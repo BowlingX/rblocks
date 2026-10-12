@@ -11,6 +11,7 @@ import {
   defineResolverInput,
   field,
   mapWithConcurrency,
+  resolveError,
   unwrapZodSchema,
 } from './index.js'
 
@@ -394,6 +395,26 @@ describe('defineResolver', () => {
       { weather: 'sunny in berlin' },
       { weather: 'sunny in tokyo' },
     ])
+  })
+
+  it('fails only the inputs whose resolve rejects', async () => {
+    const input = defineResolverInput<string>()({
+      name: 'per-item-failing',
+      input: field.object({ city: field.string() }),
+    })
+    const resolver = defineResolver(input, {
+      resolve: async ({ city }) => {
+        if (city === 'atlantis') throw new Error('No such city')
+        return city
+      },
+    })
+
+    const results = await resolver.adapter(
+      [{ city: 'atlantis' }, { city: 'tokyo' }],
+      { signal: AbortSignal.timeout(5000) },
+    )
+
+    expect(results).toEqual([resolveError('No such city'), 'tokyo'])
   })
 
   it('adapter delegates to load for batch resolvers', async () => {

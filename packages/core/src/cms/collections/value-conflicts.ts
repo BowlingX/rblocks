@@ -30,6 +30,12 @@ export function valueConflicts(error: unknown) {
   return conflicts.length > 0 ? conflicts : null
 }
 
+/** The parent field a failed write named an unfitting parent in; null when it failed otherwise. */
+export function invalidParentField(error: unknown) {
+  const detail = extractErrorDetail(error, ErrorCode.CollectionParentInvalid)
+  return hasStringFields(detail, ['field'] as const) ? detail.field : null
+}
+
 /** Field errors naming the item that holds each taken value, at the conflicting field or `pathOf` it. */
 export function conflictErrorSchema(
   intl: IntlShape,

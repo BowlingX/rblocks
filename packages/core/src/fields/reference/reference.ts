@@ -19,7 +19,10 @@ import {
 import { registerReferenceTarget } from './targets.js'
 
 export type ReferenceFieldOptions = Omit<BaseFieldMeta, 'yjs'> &
-  Pick<IndexableFieldMeta, 'index'>
+  Pick<IndexableFieldMeta, 'index'> & {
+    /** `'remove'` takes the reference out when the referenced item is deleted: a single reference becomes null, a list loses the entry, and restoring the item does not bring it back. Top-level fields of collections only; without it the reference stays and publishes warn about it. */
+    onDelete?: 'remove'
+  }
 
 const referenceCustomField = createCustomField<BuiltinControls>()
 
@@ -80,10 +83,10 @@ export function reference(
   collection: CollectionSchema | string,
   options: ReferenceFieldOptions & { multiple?: boolean } = {},
 ): z.ZodType {
-  const { multiple, ...meta } = options
+  const { multiple, onDelete, ...meta } = options
   const name = typeof collection === 'string' ? collection : collection.name
   const value = itemReferenceSchema(name)
-  const target = { collection: name }
+  const target = { collection: name, ...(onDelete && { onDelete }) }
   const field: z.ZodType = multiple
     ? referenceCustomField(value.array().default([]), {
         ...meta,

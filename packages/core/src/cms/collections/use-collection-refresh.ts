@@ -25,6 +25,9 @@ import {
 
 type Changed = Set<string> | 'all'
 
+/** How collection refreshes gather a burst of changes. */
+export const COLLECTION_REFRESH_BURST = { quietMs: 300, maxWaitMs: 2000 }
+
 const LIST_QUERIES = [
   CollectionGridItemsQuery,
   ContentCollectionItemsCountQuery,
@@ -58,14 +61,11 @@ function refetchCollections(client: ApolloClient, changed: Changed) {
 /** Collects which collections changed in a burst and refetches only their lists and counts; publish events touch every collection. */
 function createRefresh(client: ApolloClient) {
   let changed: Changed = new Set()
-  const burst = createBurstScheduler(
-    () => {
-      const refetch = changed
-      changed = new Set()
-      refetchCollections(client, refetch)
-    },
-    { quietMs: 300, maxWaitMs: 2000 },
-  )
+  const burst = createBurstScheduler(() => {
+    const refetch = changed
+    changed = new Set()
+    refetchCollections(client, refetch)
+  }, COLLECTION_REFRESH_BURST)
   return {
     all() {
       changed = 'all'
@@ -79,30 +79,40 @@ function createRefresh(client: ApolloClient) {
   }
 }
 
+/** Calls `onChange` with the collection a draft, publish operation or collection write changed, or without one once a publish applies. */
+export function useCollectionChanges(onChange: (name?: string) => void) {
+  useSubscription(PublishOperationChangedSubscription, {
+    ignoreResults: true,
+    onData({ data }) {
+      const name = data.data?.publishOperationChanged?.affectedCollection
+      if (name) onChange(name)
+    },
+  })
+  useSubscription(PublishChangedSubscription, {
+    ignoreResults: true,
+    onData({ data }) {
+      if (data.data?.publishChanged?.publish?.status === 'applied') {
+        onChange()
+      }
+    },
+  })
+  useSubscription(ContentCollectionChangedSubscription, {
+    ignoreResults: true,
+    onData({ data }) {
+      const name = data.data?.collectionChanged?.collection?.name
+      if (name) onChange(name)
+    },
+  })
+}
+
 /** Refetches the listed items and counts once per burst of draft, publish and collection changes, e.g. by other editors. Returns the scheduler for a collection's own list changes. */
 export function useCollectionRefresh() {
   const client = useApolloClient()
   const [refresh] = useState(() => createRefresh(client))
   useEffect(() => refresh.cancel, [refresh])
-
-  useSubscription(PublishOperationChangedSubscription, {
-    onData({ data }) {
-      const name = data.data?.publishOperationChanged?.affectedCollection
-      if (name) refresh.collection(name)
-    },
-  })
-  useSubscription(PublishChangedSubscription, {
-    onData({ data }) {
-      if (data.data?.publishChanged?.publish?.status === 'applied') {
-        refresh.all()
-      }
-    },
-  })
-  useSubscription(ContentCollectionChangedSubscription, {
-    onData({ data }) {
-      const name = data.data?.collectionChanged?.collection?.name
-      if (name) refresh.collection(name)
-    },
+  useCollectionChanges((name) => {
+    if (name === undefined) refresh.all()
+    else refresh.collection(name)
   })
   return refresh.collection
 }

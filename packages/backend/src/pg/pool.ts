@@ -17,9 +17,11 @@ function tracked(instance: Pool) {
   return instance
 }
 
+/** The API's pool; JIT is off, since compiling a batched collection read took 400 ms against 13 ms to run it. */
 export const pool = tracked(
   new Pool({
     connectionString: config.DATABASE_URL,
+    options: '-c jit=off',
     max: config.PG_POOL_MAX,
   }),
 )

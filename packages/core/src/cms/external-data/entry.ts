@@ -1,5 +1,7 @@
 import type { ExternalFieldDescriptor } from '#schema'
 
+import { resolveErrorOf } from '#schema/resolvers.js'
+
 import type { Batches, ExternalFieldEntry, FetchItem } from './types.js'
 
 export function inputCacheKey(input: unknown) {
@@ -15,6 +17,17 @@ export function toPlainInput(input: unknown): unknown {
   return Object.fromEntries(
     Object.entries(input).map(([key, value]) => [key, toPlainInput(value)]),
   )
+}
+
+/** The data a resolver returned for input `index`, throwing the error of the whole response or of that input. */
+export function responseDataAt(
+  response: { data?: unknown[]; error?: string } | undefined,
+  index: number,
+) {
+  const data = response?.data?.[index]
+  const error = response?.error ?? resolveErrorOf(data)
+  if (error !== undefined) throw new Error(error)
+  return data
 }
 
 export function makeFieldKey(nodeId: string, fieldPath: string) {

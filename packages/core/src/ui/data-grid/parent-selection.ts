@@ -8,7 +8,7 @@ export function syncParentSelection<TData extends RowData>(
     const { subRows } = row
     if (!subRows || subRows.length === 0) continue
     syncParentSelection(subRows, selection)
-    if (!row.getCanSelect()) continue
+    if (!row.getCanSelect() || !row.getCanSelectSubRows()) continue
     const selectable = subRows.filter((child) => child.getCanSelect())
     const allSelected =
       selectable.length > 0 && selectable.every((child) => selection[child.id])
@@ -17,9 +17,12 @@ export function syncParentSelection<TData extends RowData>(
   }
 }
 
-/** A row is shown selected when it is selected itself or all its children are. */
+/** A row is shown selected when it is selected itself or, while selecting a parent selects its children, all its children are. */
 export function isRowEffectivelySelected<TData extends RowData>(
   row: Row<TData>,
 ) {
-  return row.getIsSelected() || row.getIsAllSubRowsSelected()
+  return (
+    row.getIsSelected() ||
+    (row.getCanSelectSubRows() && row.getIsAllSubRowsSelected())
+  )
 }

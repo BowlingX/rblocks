@@ -116,41 +116,113 @@ comment on function app_public.collection_item_usages(uuid[]) is 'The references
 grant execute on function app_public.collection_item_usages(uuid[]) to ":DB_ROLE_USER";
 
 
--- The marker id and collection come out of an offset 0 subquery: compared as plain
--- values, uuid and text equality are leakproof, so the item lookup uses the primary
--- key under row level security instead of scanning every visible item per row
--- (500 posts at 100k items, as the site's role: 15 ms against 10 s).
+-- Marker ids come out of an offset 0 subquery: compared as plain values they are
+-- leakproof, so lookups use the primary key under row level security (500 posts at
+-- 100k items: 15 ms against 10 s). Levels are unrolled, not `with recursive`, so the
+-- body stays inlinable; at 1M items one path takes 4.7 ms, five paths three deep 11.7 ms.
 create or replace function app_public.collection_item_referenced_items(
   p_item app_public.collection_item,
   p_fields text[],
   p_published boolean default false
 ) returns setof app_public.collection_item
-language sql stable rows 4 as $$
-  select t.*
-  from unnest(p_fields) with ordinality as f(key, field_position)
-  cross join lateral jsonb_path_query(
-    case
-      when p_published then app_public.collection_item_live_data(p_item)
-      when (select app_private.require_permission('content_read')) then p_item.data
-    end -> f.key,
-    'lax $[*] ? (@."$item" == true)'
-  ) with ordinality as m(marker, position)
-  cross join lateral (
-    select
-      case when pg_input_is_valid(m.marker ->> 'id', 'uuid') then (m.marker ->> 'id')::uuid end as id,
-      m.marker ->> 'collection' as collection
-    offset 0
-  ) r
-  join app_public.collection_item t on t.id = r.id
-  join app_public.collection c on c.id = t.collection_id and c.name = r.collection
-  where case when p_published
-    then app_public.collection_item_live_data(t) is not null
-    else t.deleted_at is null
-  end
-  order by f.field_position, m.position
+language sql stable rows 8 as $$
+  with path as (
+    select p.path, p.position, s.segments[cardinality(s.segments)] as field,
+      array_to_string(s.segments[:cardinality(s.segments) - 1], '.') as parent,
+      cardinality(s.segments) as depth
+    from unnest(p_fields[:16]) with ordinality as p(path, position)
+    cross join lateral (select string_to_array(p.path, '.') as segments) s
+    where cardinality(s.segments) <= 3
+  ),
+  level1 as (
+    select t as item, p.path, array[p.position, m.position] as ord
+    from path p
+    cross join lateral jsonb_path_query(
+      case
+        when p_published then app_public.collection_item_live_data(p_item)
+        when (select app_private.require_permission('content_read')) then p_item.data
+      end -> p.field,
+      'lax $[*] ? (@."$item" == true)'
+    ) with ordinality as m(marker, position)
+    cross join lateral (
+      select
+        case when pg_input_is_valid(m.marker ->> 'id', 'uuid') then (m.marker ->> 'id')::uuid end as id,
+        m.marker ->> 'collection' as collection
+      offset 0
+    ) r
+    join app_public.collection_item t on t.id = r.id
+    join app_public.collection c on c.id = t.collection_id and c.name = r.collection
+    where p.depth = 1 and m.position <= 500
+      and case when p_published
+        then app_public.collection_item_live_data(t) is not null
+        else t.deleted_at is null
+      end
+    order by ord
+    limit 500
+  ),
+  level2 as (
+    select t as item, p.path, s.ord || array[p.position, m.position] as ord
+    from level1 s
+    join path p on p.depth = 2 and p.parent = s.path
+    cross join lateral jsonb_path_query(
+      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end -> p.field,
+      'lax $[*] ? (@."$item" == true)'
+    ) with ordinality as m(marker, position)
+    cross join lateral (
+      select
+        case when pg_input_is_valid(m.marker ->> 'id', 'uuid') then (m.marker ->> 'id')::uuid end as id,
+        m.marker ->> 'collection' as collection
+      offset 0
+    ) r
+    join app_public.collection_item t on t.id = r.id
+    join app_public.collection c on c.id = t.collection_id and c.name = r.collection
+    where m.position <= 500
+      and case when p_published
+        then app_public.collection_item_live_data(t) is not null
+        else t.deleted_at is null
+      end
+    order by ord
+    limit 500
+  ),
+  level3 as (
+    select t as item, s.ord || array[p.position, m.position] as ord
+    from level2 s
+    join path p on p.depth = 3 and p.parent = s.path
+    cross join lateral jsonb_path_query(
+      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end -> p.field,
+      'lax $[*] ? (@."$item" == true)'
+    ) with ordinality as m(marker, position)
+    cross join lateral (
+      select
+        case when pg_input_is_valid(m.marker ->> 'id', 'uuid') then (m.marker ->> 'id')::uuid end as id,
+        m.marker ->> 'collection' as collection
+      offset 0
+    ) r
+    join app_public.collection_item t on t.id = r.id
+    join app_public.collection c on c.id = t.collection_id and c.name = r.collection
+    where m.position <= 500
+      and case when p_published
+        then app_public.collection_item_live_data(t) is not null
+        else t.deleted_at is null
+      end
+    order by ord
+    limit 500
+  )
+  select (x.item).*
+  from (
+    select u.item, u.ord,
+      row_number() over (partition by (u.item).id order by cardinality(u.ord), u.ord) as seen
+    from (
+      select item, ord from level1
+      union all select item, ord from level2
+      union all select item, ord from level3
+    ) u
+  ) x
+  where x.seen = 1
+  order by cardinality(x.ord), x.ord
 $$;
 
-comment on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nThe items the references in the top-level fields `pFields` point at, in field and list order: from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out.';
+comment on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nThe items the references in `pFields` point at: top-level reference fields, or dot paths of up to three of them such as `category.parent`, which expand only below their listed parent path (at most 16 paths). Each item comes once, those of the first level in field and list order, deeper ones after them; each level and each field reads at most 500. Reads go from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out, with the items below them.';
 
 grant execute on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) to ":DB_ROLE_USER";
 

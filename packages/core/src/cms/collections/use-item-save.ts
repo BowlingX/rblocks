@@ -11,11 +11,15 @@ import type { CollectionSchema } from '#schema/collection.js'
 import { ErrorCode } from '#errors'
 import { extractErrorCode } from '#errors/extract-error-code.js'
 import { useErrorMessage } from '#errors/use-error-message.js'
-import { useFormSubmitState } from '#ui/form/json-form'
+import { fieldErrorsSchema, useFormSubmitState } from '#ui/form/json-form'
 
 import type { CollectionMutations } from './use-collection-mutations.js'
 
-import { conflictErrorSchema, valueConflicts } from './value-conflicts.js'
+import {
+  conflictErrorSchema,
+  invalidParentField,
+  valueConflicts,
+} from './value-conflicts.js'
 
 export interface StoredItem {
   rowId: string
@@ -72,6 +76,15 @@ export function useItemSave({
       const conflicts = valueConflicts(cause)
       if (conflicts) {
         setExtraErrors(conflictErrorSchema(intl, conflicts))
+        return
+      }
+      const parentField = invalidParentField(cause)
+      if (parentField) {
+        setExtraErrors(
+          fieldErrorsSchema([
+            { path: parentField, message: describeError(cause) },
+          ]),
+        )
         return
       }
       setError({

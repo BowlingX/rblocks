@@ -737,6 +737,12 @@
       "value": "Sitzung abgelaufen"
     }
   ],
+  "3OLqFQ": [
+    {
+      "type": 0,
+      "value": "Das übergeordnete Element muss ein anderer Eintrag dieser Sammlung sein und darf nicht unter diesem Eintrag liegen."
+    }
+  ],
   "3OrdgP": [
     {
       "type": 0,
@@ -1841,6 +1847,12 @@
     {
       "type": 0,
       "value": "Nebeneinander"
+    }
+  ],
+  "CVs0UP": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag hat noch untergeordnete Einträge. Verschiebe oder lösche sie zuerst."
     }
   ],
   "CW0Ho3": [
@@ -4553,6 +4565,12 @@
       "value": "Veröffentlichung fehlgeschlagen"
     }
   ],
+  "Y6Hvdc": [
+    {
+      "type": 0,
+      "value": "Mehr als 10.000 Einträge verweisen auf diesen Eintrag, zu viele, um ihre Verweise auf einmal zu entfernen."
+    }
+  ],
   "YBgSW9": [
     {
       "type": 0,
@@ -5001,6 +5019,16 @@
     {
       "type": 1,
       "value": "name"
+    }
+  ],
+  "bImkv1": [
+    {
+      "type": 1,
+      "value": "fields"
+    },
+    {
+      "type": 0,
+      "value": " verlieren den Verweis; das Wiederherstellen des Eintrags bringt ihn nicht zurück."
     }
   ],
   "bJEU5f": [

@@ -350,6 +350,17 @@ describe('collection items', () => {
     })
   })
 
+  test('ignores a cursor naming an item of another collection', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const foreign = await createItem(client, 'links', { label: 'Home' })
+      await createItem(client, 'redirects', redirect('/a'))
+      expect(
+        await listItems(client, 'redirects', { after: foreign.id }),
+      ).toEqual([])
+    })
+  })
+
   test('refuses a filter on a field the collection does not index', async () => {
     await withRootDb(async (client) => {
       await begin(client)

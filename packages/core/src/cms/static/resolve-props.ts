@@ -1,9 +1,15 @@
 import type * as z from 'zod'
 
+import { pick } from 'es-toolkit'
+
 import type { ResolveAction } from '#cms/external-data/types.js'
+import type { CollectionSchema } from '#schema/collection.js'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import { processPropsForRender } from '#cms/richtext/process-props.js'
+import { mapReferences, referencesIn } from '#content/collections/expand.js'
+import { pickFieldsSchema } from '#content/collections/pick-fields.js'
+import { referenceFieldTarget } from '#fields/reference/targets.js'
 import {
   collectExternalFields,
   type ExternalFieldDescriptor,
@@ -25,13 +31,19 @@ export interface PrepareContext {
   resolveDocumentHref?: DocumentHrefResolver
 }
 
-/** Stored field values shaped the way a component receives them: richtext rendered with its assets and links, external fields resolved. */
+/** Stored field values shaped the way a component receives them: richtext rendered with its assets and links, external fields resolved. Every resolver call starts before the first await, so they share one batch. */
 export async function prepareProps(
   props: Record<string, unknown>,
   propsSchema: z.ZodType,
   externalFields: readonly ExternalFieldDescriptor[],
   { cachedResolve, resolveDocumentHref }: PrepareContext,
 ) {
+  const requests = cachedResolve
+    ? externalFieldRequests(props, [...externalFields])
+    : []
+  for (const { descriptor, input } of requests) {
+    cachedResolve?.(descriptor.resolver, input).catch(() => null)
+  }
   const processed = processPropsForRender(
     props,
     propsSchema,
@@ -43,17 +55,16 @@ export async function prepareProps(
       resolveDocumentHref,
     ),
   )
-  if (externalFields.length === 0 || !cachedResolve) return processed
-  return resolveExternalFields(
-    processed,
-    externalFieldRequests(props, [...externalFields]),
-    cachedResolve,
-    { clone: false },
-  )
+  if (requests.length === 0 || !cachedResolve) return processed
+  return resolveExternalFields(processed, requests, cachedResolve, {
+    clone: false,
+  })
 }
 
 export interface PropsResolverConfig {
   resolve: ResolveAction
+  /** Shares one batcher across several resolvers, so all their values make one `ResolveAction` per resolver. */
+  cachedResolve?: CachedResolve
   resolveDocumentHref?: DocumentHrefResolver
   /** Called once per call that left fields degraded, with every failure. */
   onFailures?: (failures: ResolverFailure[]) => void
@@ -62,12 +73,17 @@ export interface PropsResolverConfig {
 /** Shapes values of `schema`, e.g. collection items, like component props, with one resolver request per resolver for all of them. */
 export function createPropsResolver<TSchema extends z.ZodObject>(
   schema: TSchema,
-  { resolve, resolveDocumentHref, onFailures }: PropsResolverConfig,
+  {
+    resolve,
+    resolveDocumentHref,
+    onFailures,
+    cachedResolve,
+  }: PropsResolverConfig,
 ) {
   const externalFields = collectExternalFields(schema)
   return async (values: readonly Record<string, unknown>[]) => {
     const context = {
-      cachedResolve: createCachedResolve(resolve),
+      cachedResolve: cachedResolve ?? createCachedResolve(resolve),
       resolveDocumentHref,
     }
     const prepared = await Promise.all(
@@ -84,4 +100,123 @@ export function createPropsResolver<TSchema extends z.ZodObject>(
     if (failures.length > 0) onFailures?.(failures)
     return prepared as MetaPropsOf<TSchema>[]
   }
+}
+
+interface PathNode {
+  fields: string[] | undefined
+  below: Map<string, PathNode>
+}
+
+type PropsItem = { id: string; data: object }
+
+/** The distinct items each path node shapes, with their collection. */
+interface NodeItems {
+  collection: CollectionSchema
+  node: PathNode
+  items: Map<string, PropsItem>
+}
+
+function pathNode(paths: readonly string[] | undefined): PathNode {
+  const fields: string[] = []
+  const below = new Map<string, string[]>()
+  for (const path of paths ?? []) {
+    const [head = '', ...rest] = path.split('.')
+    if (rest.length === 0) fields.push(head)
+    else below.set(head, [...(below.get(head) ?? []), rest.join('.')])
+  }
+  return {
+    fields: paths === undefined ? undefined : fields,
+    below: new Map([...below].map(([head, rest]) => [head, pathNode(rest)])),
+  }
+}
+
+function collectItems(
+  collection: CollectionSchema,
+  items: readonly PropsItem[],
+  node: PathNode,
+  byNode: Map<PathNode, NodeItems>,
+) {
+  for (const item of items) {
+    if (node.fields?.length !== 0) {
+      const entry = byNode.get(node) ?? { collection, node, items: new Map() }
+      entry.items.set(item.id, item)
+      byNode.set(node, entry)
+    }
+    for (const [head, child] of node.below) {
+      const target = referenceFieldTarget(collection, head)
+      const referenced = referencesIn(
+        (item.data as Record<string, unknown>)[head],
+      ).flatMap((reference) => reference.item ?? [])
+      if (target) collectItems(target, referenced, child, byNode)
+    }
+  }
+}
+
+async function shapeItems(
+  byNode: ReadonlyMap<PathNode, NodeItems>,
+  config: PropsResolverConfig,
+) {
+  const cachedResolve =
+    config.cachedResolve ?? createCachedResolve(config.resolve)
+  const groups = Map.groupBy(
+    byNode.values(),
+    ({ collection, node }) =>
+      `${collection.name}\n${node.fields?.join() ?? '*'}`,
+  )
+  const props = new Map<PathNode, ReadonlyMap<string, unknown>>()
+  await Promise.all(
+    [...groups.values()].map(async (group) => {
+      const { collection, node } = group[0]!
+      const { fields } = node
+      const items = new Map(group.flatMap((entry) => [...entry.items]))
+      const values = await createPropsResolver(
+        pickFieldsSchema(collection, fields),
+        { ...config, cachedResolve },
+      )(
+        [...items.values()].map(({ data }) =>
+          fields ? pick(data as Record<string, unknown>, fields) : data,
+        ) as Record<string, unknown>[],
+      )
+      const byId = new Map(
+        [...items.keys()].map((id, index) => [id, values[index]]),
+      )
+      for (const entry of group) props.set(entry.node, byId)
+    }),
+  )
+  return props
+}
+
+function withProps<T extends PropsItem>(
+  item: T,
+  node: PathNode,
+  props: ReadonlyMap<PathNode, ReadonlyMap<string, unknown>>,
+): T {
+  const own = props.get(node)
+  return {
+    ...mapReferences(item, node.below, (reference, child) =>
+      reference.item
+        ? { ...reference, item: withProps(reference.item, child, props) }
+        : reference,
+    ),
+    ...(own?.has(item.id) ? { props: own.get(item.id) } : {}),
+  }
+}
+
+/**
+ * The items with the fields along `paths` shaped like component props, under
+ * `props` of the item that holds them: `cover` on each item, `author.avatar`
+ * on the author item its expanded reference carries; every field without
+ * `paths`. One request per resolver for all of them.
+ */
+export async function resolveCollectionItems<T extends PropsItem>(
+  collection: CollectionSchema,
+  items: readonly T[],
+  paths: readonly string[] | undefined,
+  config: PropsResolverConfig,
+) {
+  const node = pathNode(paths)
+  const byNode = new Map<PathNode, NodeItems>()
+  collectItems(collection, items, node, byNode)
+  const props = await shapeItems(byNode, config)
+  return items.map((item) => withProps(item, node, props))
 }

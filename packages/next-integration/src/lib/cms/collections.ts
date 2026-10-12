@@ -10,11 +10,25 @@ const categories = defineCollection({
   publishable: true,
   publicRead: true,
   sortable: true,
+  parentField: 'parent',
   fields: field.object({
     name: field.string({ label: 'Name', index: 'unique' }),
     description: field
       .string({ label: 'Description', widget: 'textarea' })
       .optional(),
+    parent: reference('categories', { label: 'Parent category', index: true }),
+  }),
+})
+
+const authors = defineCollection({
+  name: 'authors',
+  label: 'Authors',
+  titleField: 'name',
+  publishable: true,
+  publicRead: true,
+  fields: field.object({
+    name: field.string({ label: 'Name', index: 'unique' }),
+    avatar: asset({ label: 'Avatar' }).optional(),
   }),
 })
 
@@ -29,7 +43,16 @@ const posts = defineCollection({
     slug: field.string({ label: 'Slug', index: 'unique' }),
     date: field.date({ label: 'Date', index: true }),
     featured: field.boolean({ label: 'Featured', index: true }),
-    category: reference(categories, { label: 'Category', index: true }),
+    category: reference(categories, {
+      label: 'Category',
+      index: true,
+      onDelete: 'remove',
+    }),
+    author: reference(authors, {
+      label: 'Author',
+      index: true,
+      onDelete: 'remove',
+    }),
     cover: asset({ label: 'Cover image' }).optional(),
     content: field.richtext({ label: 'Content' }),
   }),
@@ -48,4 +71,4 @@ const redirects = defineCollection({
   }),
 })
 
-export const collections = { categories, posts, redirects }
+export const collections = { authors, categories, posts, redirects }

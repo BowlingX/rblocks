@@ -58,4 +58,8 @@ export const messages = {
     defaultMessage:
       '{affects, select, links {Links to it stop working until it is restored from the trash.} embeds {Its symbol embeds are removed from these drafts, and restoring it from the trash does not bring them back.} other {Links to it stop working until it is restored from the trash. Its symbol embeds are removed from these drafts and do not come back with a restore.}}',
   }),
+  removedReferences: defineMessage<{ readonly fields: MessageValue }>({
+    defaultMessage:
+      '{fields} lose the reference; restoring the item does not bring it back.',
+  }),
 }

@@ -53,6 +53,9 @@ declare
   v_collection app_public.collection := app_private.writable_collection(p_collection);
   v_id uuid;
 begin
+  if v_collection.parent_field is not null then
+    perform app_private.lock_collection_tree(v_collection.id);
+  end if;
   insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
   values (
     v_collection.id,
@@ -63,6 +66,7 @@ begin
     app_public.current_user_id()
   )
   returning id into v_id;
+  perform app_private.assert_collection_parents(v_collection.id, array[v_id]);
   if v_collection.sortable and p_order_index is null then
     perform app_private.append_order_keys(v_collection.id, array[v_id]);
   end if;
@@ -82,8 +86,18 @@ create or replace function app_public.update_collection_item(
 ) returns app_public.collection_item
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
-  v_item app_public.collection_item := app_private.lock_collection_item(p_id, p_revision);
+  v_tree_id uuid;
+  v_item app_public.collection_item;
 begin
+  perform app_private.assert_content_write();
+  select c.id into v_tree_id
+  from app_public.collection_item i
+  join app_public.collection c on c.id = i.collection_id
+  where i.id = p_id and i.data -> c.parent_field is distinct from p_data -> c.parent_field;
+  if v_tree_id is not null then
+    perform app_private.lock_collection_tree(v_tree_id);
+  end if;
+  v_item := app_private.lock_collection_item(p_id, p_revision);
   if v_item.data = p_data then
     return v_item;
   end if;
@@ -94,13 +108,17 @@ begin
       updated_by = app_public.current_user_id()
   where id = p_id
   returning * into v_item;
+  if v_tree_id is not null then
+    perform app_private.assert_collection_parents(v_tree_id, array[p_id]);
+    perform app_private.assert_collection_acyclic(v_tree_id, p_id);
+  end if;
   perform app_private.index_collection_items(array[p_id], false);
   perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
 
-comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. Needs `content_write`.';
+comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item (`BL017`). Needs `content_write`.';
 
 
 create or replace function app_private.set_collection_item_deleted(
@@ -111,27 +129,53 @@ create or replace function app_private.set_collection_item_deleted(
 ) returns app_public.collection_item
 language plpgsql volatile as $$
 declare
-  v_item app_public.collection_item := app_private.lock_collection_item(p_id, p_revision);
+  v_tree app_public.collection;
+  v_item app_public.collection_item;
 begin
+  perform app_private.assert_content_write();
+  select c.* into v_tree
+  from app_public.collection_item i
+  join app_public.collection c on c.id = i.collection_id
+  where i.id = p_id and c.parent_field is not null;
+  if v_tree.id is not null then
+    perform app_private.lock_collection_tree(v_tree.id);
+  end if;
+  v_item := app_private.lock_collection_item(p_id, p_revision);
   if (v_item.deleted_at is not null) = p_deleted then
     return v_item;
+  end if;
+  if v_tree.id is not null and p_deleted
+    and not v_tree.delete_rules @> jsonb_build_array(jsonb_build_object('field', v_tree.parent_field)) then
+    perform app_private.assert_collection_childless(v_tree.id, p_id);
   end if;
   update app_public.collection_item
   set deleted_at = case when p_deleted then now() end,
       deleted_by = case when p_deleted then app_public.current_user_id() end,
-      data = coalesce(p_data, data),
+      data = case
+        when p_deleted then coalesce(p_data, data)
+        else app_private.without_gone_rule_refs(
+          collection_id,
+          app_private.without_missing_parent(collection_id, coalesce(p_data, data))
+        )
+      end,
       revision = revision + 1,
       updated_at = now(),
       updated_by = app_public.current_user_id()
   where id = p_id
   returning * into v_item;
+  if v_tree.id is not null and not p_deleted then
+    perform app_private.assert_collection_parents(v_tree.id, array[p_id]);
+  end if;
+  if p_deleted then
+    perform app_private.apply_delete_rules(v_item.collection_id, array[p_id]);
+  end if;
   perform app_private.index_collection_items(array[p_id], false);
   perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
 
-comment on function app_private.set_collection_item_deleted(uuid, integer, boolean, jsonb) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`, replacing its data with `p_data` when given.';
+comment on function app_private.set_collection_item_deleted(uuid, integer, boolean, jsonb) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`, replacing its data with `p_data` when given. In a tree collection an item with child items cannot be deleted (`BL018`) unless the parent field removes references, and an item restored below a parent that is gone becomes a root. Deleting removes the item from the rule fields of the items referencing it; restoring takes references to deleted items out of the item''s own rule fields.';
 
 
 create or replace function app_public.delete_collection_item(p_id uuid, p_revision integer)
@@ -203,6 +247,9 @@ begin
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 10000 then
     raise exception 'An import takes an array of at most 10000 items' using errcode = 'BL013';
   end if;
+  if v_collection.parent_field is not null then
+    perform app_private.lock_collection_tree(v_collection.id);
+  end if;
   with inserted as (
     insert into app_public.collection_item (collection_id, data, draft_is_live, created_by, updated_by)
     select v_collection.id, item.value, not v_collection.publishable,
@@ -215,6 +262,7 @@ begin
   if v_ids is null then
     return 0;
   end if;
+  perform app_private.assert_collection_parents(v_collection.id, v_ids);
   if v_collection.sortable then
     perform app_private.append_order_keys(v_collection.id, v_ids);
   end if;

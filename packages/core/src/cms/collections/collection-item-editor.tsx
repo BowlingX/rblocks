@@ -16,6 +16,7 @@ import { createFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import type { CollectionMutations } from './use-collection-mutations.js'
 
+import { CollectionItemContext } from './collection-item-context.js'
 import { messages } from './collection-item.lang.js'
 import {
   type SaveError,
@@ -135,25 +136,31 @@ export function CollectionItemEditor({
     reset()
     clear()
   }, [reset, clear])
+  const edited = useMemo(
+    () => (item ? { collection: collection.name, itemId: item.rowId } : null),
+    [collection.name, item],
+  )
   return (
     <FormPane.Root>
       <FormPane.Body>
         <FormCustomControls>
-          <JsonForm
-            key={formKey}
-            id={formId}
-            aria-label={intl.formatMessage(messages.formLabel)}
-            title={title}
-            titleSuffix={headerActions}
-            schema={schemaProps.jsonSchema}
-            uiSchema={schemaProps.uiSchema}
-            validator={schemaProps.validator}
-            formData={formData}
-            extraErrors={extraErrors}
-            onChange={handleChange}
-            onSubmit={save}
-            readonly={readOnly}
-          />
+          <CollectionItemContext value={edited}>
+            <JsonForm
+              key={formKey}
+              id={formId}
+              aria-label={intl.formatMessage(messages.formLabel)}
+              title={title}
+              titleSuffix={headerActions}
+              schema={schemaProps.jsonSchema}
+              uiSchema={schemaProps.uiSchema}
+              validator={schemaProps.validator}
+              formData={formData}
+              extraErrors={extraErrors}
+              onChange={handleChange}
+              onSubmit={save}
+              readonly={readOnly}
+            />
+          </CollectionItemContext>
         </FormCustomControls>
         {error ? <SaveErrorAlert error={error} onReload={onReload} /> : null}
       </FormPane.Body>

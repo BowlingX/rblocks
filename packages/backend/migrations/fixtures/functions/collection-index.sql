@@ -255,6 +255,7 @@ language plpgsql volatile as $$
 declare
   v_retired integer;
   v_changed uuid[];
+  v_trees uuid[];
 begin
   update app_public.collection
   set retired_at = now()
@@ -264,7 +265,8 @@ begin
   with upserted as (
     insert into app_public.collection as c (name, title_field, publishable, public_read, sortable, spec)
     select entry.key, entry.value ->> 'titleField', (entry.value ->> 'publishable')::boolean,
-      (entry.value ->> 'publicRead')::boolean, (entry.value ->> 'sortable')::boolean, entry.value - 'dataSchema'
+      (entry.value ->> 'publicRead')::boolean, (entry.value ->> 'sortable')::boolean,
+      entry.value - 'dataSchema' - 'parentField' - 'deleteRules'
     from jsonb_each(coalesce(p_collections, '{}')) as entry
     on conflict (name) do update
       set title_field = excluded.title_field,
@@ -278,10 +280,22 @@ begin
   )
   select array_agg(id) into v_changed from upserted;
 
-  update app_public.collection c
-  set data_schema = coalesce(entry.value -> 'dataSchema', '{}')
-  from jsonb_each(coalesce(p_collections, '{}')) as entry
-  where c.name = entry.key and c.data_schema is distinct from coalesce(entry.value -> 'dataSchema', '{}');
+  with updated as (
+    update app_public.collection c
+    set data_schema = coalesce(entry.value -> 'dataSchema', '{}'),
+        parent_field = entry.value ->> 'parentField',
+        delete_rules = coalesce(entry.value -> 'deleteRules', '[]')
+    from jsonb_each(coalesce(p_collections, '{}')) as entry
+    where c.name = entry.key
+      and (c.data_schema, c.parent_field, c.delete_rules) is distinct from (
+        coalesce(entry.value -> 'dataSchema', '{}'),
+        entry.value ->> 'parentField',
+        coalesce(entry.value -> 'deleteRules', '[]')
+      )
+    returning c.id, new.parent_field is not null and old.parent_field is distinct from new.parent_field as new_tree
+  )
+  select array_agg(id) filter (where new_tree) into v_trees from updated;
+  v_changed := array(select distinct unnest(coalesce(v_changed, '{}') || coalesce(v_trees, '{}')));
 
   update app_private.collection_field f
   set retired_at = now()
@@ -323,7 +337,7 @@ begin
 end;
 $$;
 
-comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections with the JSON Schema of their item data, retires collections the app no longer defines, and replaces every indexed field whose definition changed with a new one. Queues a reindex for every collection whose index spec changed (a new data schema alone needs none) and returns how many changed or retired.';
+comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections with the JSON Schema of their item data, their parent field and delete rules, retires collections the app no longer defines, and replaces every indexed field whose definition changed with a new one. Queues a reindex for every collection whose index spec or parent field changed, so the reindex makes items whose parent is gone roots (a new data schema or delete rule alone needs none), and returns how many changed or retired.';
 
 
 create or replace function app_private.reindex_collection_batch(p_collection_id uuid, p_after uuid, p_limit int) returns uuid
@@ -392,7 +406,8 @@ comment on function app_private.notify_collection_changed(uuid) is 'Announces on
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void
 language sql volatile as $$
   delete from app_private.collection_field where collection_id = p_collection_id and retired_at is not null;
+  select app_private.null_dangling_parents(p_collection_id);
   select app_private.notify_collection_changed(p_collection_id);
 $$;
 
-comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values and announces the change on `collection:changed`, since a changed publish flow or visibility changes what live reads return.';
+comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values, makes items of a tree collection whose parent is gone roots, and announces the change on `collection:changed`, since a changed publish flow or visibility changes what live reads return.';

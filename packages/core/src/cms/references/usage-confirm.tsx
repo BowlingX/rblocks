@@ -18,6 +18,8 @@ import {
 
 type UsageImpact = 'asset' | 'document' | 'item'
 
+const NO_FIELDS: readonly string[] = []
+
 /** Which references deleting a document breaks: links recover with a restore, symbol embeds do not. */
 function documentAffects(rows: readonly UsageRow[]) {
   const embeds = rows.some((row) => row.kinds.includes('symbol'))
@@ -35,6 +37,7 @@ function impactBanner(
   usages: NodeUsages,
   impact: UsageImpact,
   intl: IntlShape,
+  removedFrom: readonly string[],
 ) {
   if (usages.error) {
     return (
@@ -58,6 +61,11 @@ function impactBanner(
             affects: documentAffects(usages.rows),
           })
         : intl.formatMessage(IMPACT_MESSAGES[impact])}
+      {removedFrom.length > 0
+        ? ` ${intl.formatMessage(messages.removedReferences, {
+            fields: intl.formatList(removedFrom),
+          })}`
+        : null}
     </Dialog.Banner>
   )
 }
@@ -70,10 +78,13 @@ type UsageTarget =
       nodeId?: string | null
       impact: Exclude<UsageImpact, 'item'>
       itemIds?: never
+      removedFrom?: never
     }
   | {
       /** Collection items the action removes, in place of `nodeId`; null while nothing is selected. */
       itemIds: readonly string[] | null
+      /** Fields that lose their references to the items, e.g. `Blog posts › Category`. */
+      removedFrom?: readonly string[]
       nodeId?: never
       impact?: never
     }
@@ -93,6 +104,7 @@ export function UsageConfirm({
   nodeId = null,
   itemIds,
   impact,
+  removedFrom = NO_FIELDS,
   ...confirm
 }: UsageConfirmProps) {
   const intl = useIntl()
@@ -110,7 +122,9 @@ export function UsageConfirm({
       description={used ? null : confirm.description}
       confirmLoading={usages.loading}
       size={used ? 'wide' : 'sm'}
-      banner={warn ? impactBanner(usages, impact ?? 'item', intl) : null}
+      banner={
+        warn ? impactBanner(usages, impact ?? 'item', intl, removedFrom) : null
+      }
     >
       {used ? <UsageGrid usages={usages} onNavigate={close} /> : null}
     </Dialog.Confirm>

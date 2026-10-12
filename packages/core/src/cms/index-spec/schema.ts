@@ -17,6 +17,7 @@ const MAX_DATA_SCHEMA_LENGTH = 512 * 1024
 
 const jsonPath = z.string().min(1).max(1024)
 const ownerName = z.string().min(1).max(128)
+const fieldKey = z.string().min(1).max(256)
 
 const searchEntrySchema = z.object({
   path: jsonPath,
@@ -42,10 +43,22 @@ const searchOwnerSchema = z.object({
 })
 
 const collectionOwnerSchema = searchOwnerSchema.extend({
-  titleField: z.string().min(1).max(256),
+  titleField: fieldKey,
   publishable: z.boolean(),
   publicRead: z.boolean(),
   sortable: z.boolean(),
+  /** The indexed reference to the collection itself naming each item's parent; absent for flat collections. */
+  parentField: fieldKey.optional(),
+  /** Top-level reference fields whose references are removed when their item is deleted. */
+  deleteRules: z
+    .array(
+      z.object({
+        field: fieldKey,
+        target: z.string().regex(COLLECTION_NAME),
+      }),
+    )
+    .max(MAX_ENTRIES)
+    .optional(),
   values: z.array(valueEntrySchema).max(MAX_ENTRIES),
   /** JSON Schema of the item data the collection's fields output; the backend validates every item write with it. */
   dataSchema: z

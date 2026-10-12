@@ -8,6 +8,7 @@ import type {
 import type { DocumentStatus } from '#gql/graphql.js'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { IndexedValueOf } from '#schema/indexed.js'
+import type { MetaPropsOf } from '#schema/type-utils.js'
 
 type Join<P extends string, K extends string> = P extends '' ? K : `${P}.${K}`
 
@@ -151,37 +152,146 @@ export type ReferenceFieldKey<C extends CollectionSchema> = {
   [K in CollectionFieldKey<C>]: [TargetOf<C, K>] extends [never] ? never : K
 }[CollectionFieldKey<C>]
 
-type Expanded<T extends CollectionSchema, V> = V extends readonly (infer E)[]
-  ? Expanded<T, E>[]
+type Head<P extends string> = P extends `${infer H}.${string}` ? H : P
+
+type Below<P extends string, H extends string> = P extends `${H}.${infer R}`
+  ? R
+  : never
+
+type Leaf<P extends string> = P extends `${string}.${string}` ? never : P
+
+type TargetPaths<
+  C extends CollectionSchema,
+  K extends string,
+  D extends unknown[],
+> =
+  TargetOf<C, K> extends infer T extends CollectionSchema
+    ? `${K}.${PathsOf<T, ReferenceFieldKey<T>, D>}`
+    : never
+
+type PathsOf<
+  C extends CollectionSchema,
+  K extends string,
+  D extends unknown[],
+> = D['length'] extends 2
+  ? K
+  : { [F in K]: F | TargetPaths<C, F, [...D, 0]> }[K]
+
+/** References of the read fields `K` to expand, and dot paths below them up to three hops, such as `category.parent`. */
+export type ExpandPath<
+  C extends CollectionSchema,
+  K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+> = PathsOf<C, K & ReferenceFieldKey<C>, []>
+
+type Expanded<
+  T extends CollectionSchema,
+  V,
+  E extends string,
+> = V extends readonly (infer I)[]
+  ? Expanded<T, I, E>[]
   : V extends ItemReferenceValue
-    ? V & { item: CollectionItem<T> | null }
+    ? V & { item: ExpandedItemOf<T, CollectionFieldKey<T>, E> | null }
     : V
 
-/** An item whose reference fields `E` carry the referenced item under `item`, null when it is not readable. */
-export type ExpandedItem<
+type ExpandedItemOf<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C>,
-  E extends K,
+  E extends string,
 > = [E] extends [never]
   ? CollectionItem<C, K>
   : Omit<CollectionItem<C, K>, 'data'> & {
-      data: Omit<CollectionItem<C, K>['data'], E> & {
-        [P in E]: Expanded<
-          TargetOf<C, P>,
-          CollectionData<C>[P & keyof CollectionData<C>]
-        >
+      data: Omit<CollectionItem<C, K>['data'], Head<E>> & {
+        [P in Head<E> & K]: TargetOf<C, P> extends infer T extends
+          CollectionSchema
+          ? Expanded<
+              T,
+              CollectionData<C>[P & keyof CollectionData<C>],
+              Below<E, P>
+            >
+          : never
       }
     }
+
+/** An item whose references along the paths `E` carry the referenced item under `item`, null when it is not readable. */
+export type ExpandedItem<
+  C extends CollectionSchema,
+  K extends CollectionFieldKey<C>,
+  E extends ExpandPath<C, K>,
+> = ExpandedItemOf<C, K, E>
+
+/** The `fields` of a collection's data shaped like component props: richtext rendered with its assets and links, asset and external fields resolved. */
+export type ResolvedProps<
+  C extends CollectionSchema,
+  F extends CollectionFieldKey<C>,
+> = MetaPropsOf<z.ZodObject<Pick<C['fields']['shape'], F>>>
+
+type ReferencedItemOf<V> = V extends readonly (infer I)[]
+  ? ReferencedItemOf<I>
+  : V extends { item: infer N }
+    ? NonNullable<N>
+    : never
+
+/** Fields of an item to shape like component props: its read fields, and dot paths into the items its expanded references carry, such as `author.avatar`. */
+export type ItemResolvePath<
+  C extends CollectionSchema,
+  I extends { data: object },
+> =
+  | (keyof I['data'] & string)
+  | {
+      [P in keyof I['data'] & string]: ReferencedItemOf<
+        I['data'][P]
+      > extends infer N extends { data: object }
+        ? TargetOf<C, P> extends infer T extends CollectionSchema
+          ? `${P}.${ItemResolvePath<T, N>}`
+          : never
+        : never
+    }[keyof I['data'] & string]
+
+type WithReferencedProps<
+  T extends CollectionSchema,
+  V,
+  R extends string,
+> = V extends readonly (infer I)[]
+  ? WithReferencedProps<T, I, R>[]
+  : V extends { item: infer N }
+    ? Omit<V, 'item'> & {
+        item:
+          | (NonNullable<N> extends infer M extends { data: object }
+              ? ItemWithProps<T, M, R>
+              : never)
+          | Extract<N, null>
+      }
+    : V
+
+/** An item whose fields along the paths `R` are shaped like component props, under `props` of the item that holds them. */
+export type ItemWithProps<
+  C extends CollectionSchema,
+  I extends { data: object },
+  R extends string,
+> = [R] extends [never]
+  ? I
+  : Omit<I, 'data'> & {
+      data: Omit<I['data'], Head<Exclude<R, Leaf<R>>>> & {
+        [P in Head<Exclude<R, Leaf<R>>> & keyof I['data']]: TargetOf<
+          C,
+          P
+        > extends infer T extends CollectionSchema
+          ? WithReferencedProps<T, I['data'][P], Below<R, P>>
+          : never
+      }
+    } & ([Leaf<R>] extends [never]
+        ? unknown
+        : { props: ResolvedProps<C, Leaf<R> & CollectionFieldKey<C>> })
 
 export interface CollectionFindArgs<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-  E extends K & ReferenceFieldKey<C> = K & ReferenceFieldKey<C>,
+  E extends ExpandPath<C, K> = ExpandPath<C, K>,
 > {
   where?: CollectionWhere<C>
   /** Reads only these top-level fields, e.g. to leave the body out of a teaser list. */
   fields?: readonly K[]
-  /** Reference fields whose items to read in the same request, under each reference's `item`: live items for live reads, drafts otherwise. */
+  /** References whose items to read in the same request, under each reference's `item`, and dot paths below them up to three hops (`category.parent`): live items for live reads, drafts otherwise. */
   expand?: readonly E[]
   /** Defaults to `$order` in sortable collections and `$id` (creation order) otherwise; with `search` and no order, results come by relevance. */
   orderBy?: CollectionSortKey<C>

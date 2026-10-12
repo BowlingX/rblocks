@@ -58,27 +58,40 @@ const UNPUBLISH_COPY: ConfirmCopy = {
   action: gridMessages.unpublish,
 }
 
+/** Groups of rows written one group after another, e.g. children before their parents. */
+export type WriteStages<TRow> = (rows: readonly TRow[]) => readonly TRow[][]
+
+const ONE_STAGE = <TRow>(rows: readonly TRow[]) => [[...rows]]
+
+async function writeAll<TRow>(
+  rows: readonly TRow[],
+  write: (row: TRow) => Promise<unknown>,
+) {
+  const results = await Promise.allSettled(rows.map((row) => write(row)))
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed) throw failed.reason
+}
+
 /** A confirmed write to one row or many, naming the row or counting them, that toasts the outcome. */
 function useBulkConfirm<TRow extends CollectionRow>(
   collection: CollectionSchema,
   copy: BulkCopy,
   write: (row: TRow) => Promise<unknown>,
+  stages: WriteStages<TRow> = ONE_STAGE,
 ) {
   const intl = useIntl()
   const run = useActionToast(copy.failed)
   const runAll = useCallback(
     (rows: readonly TRow[]) =>
       run(
-        async () => {
-          const results = await Promise.allSettled(
-            rows.map((row) => write(row)),
-          )
-          const failed = results.find((result) => result.status === 'rejected')
-          if (failed) throw failed.reason
-        },
+        () =>
+          stages(rows).reduce(
+            (done, stage) => done.then(() => writeAll(stage, write)),
+            Promise.resolve(),
+          ),
         intl.formatMessage(copy.done, { count: rows.length }),
       ),
-    [run, write, intl, copy.done],
+    [run, write, stages, intl, copy.done],
   )
   return useConfirmAction(
     (rows: readonly TRow[]) => (rows.length === 1 ? copy.one : copy.many),
@@ -90,14 +103,20 @@ function useBulkConfirm<TRow extends CollectionRow>(
   )
 }
 
-/** Confirmed deletes, single or bulk, and unpublishes of a collection's items, toasting the outcome. */
+/** Confirmed deletes, single or bulk in `removeStages`, and unpublishes of a collection's items, toasting the outcome. */
 export function useItemActions(
   collection: CollectionSchema,
   mutations: CollectionMutations,
+  removeStages?: WriteStages<CollectionRow>,
 ) {
   const intl = useIntl()
   const runUnpublish = useActionToast(messages.unpublishFailed)
-  const remove = useBulkConfirm(collection, DELETE, mutations.remove)
+  const remove = useBulkConfirm(
+    collection,
+    DELETE,
+    mutations.remove,
+    removeStages,
+  )
   const unpublish = useConfirmAction(UNPUBLISH_COPY, (row: CollectionRow) =>
     runUnpublish(
       () => mutations.unpublish(row),

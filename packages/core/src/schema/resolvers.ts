@@ -69,6 +69,20 @@ export async function mapWithConcurrency<T, R>(
   return results
 }
 
+const RESOLVE_ERROR = '$resolveError'
+
+/** What a resolver adapter returns in place of one input's data when only that input failed, so the others still resolve. */
+export function resolveError(message: string) {
+  return { [RESOLVE_ERROR]: message }
+}
+
+/** The message of a `resolveError` result, or undefined for data. */
+export function resolveErrorOf(value: unknown) {
+  return value != null && typeof value === 'object' && RESOLVE_ERROR in value
+    ? String((value as Record<string, unknown>)[RESOLVE_ERROR])
+    : undefined
+}
+
 export function defineResolver<
   TInput extends z.ZodType,
   TData,
@@ -133,7 +147,11 @@ export function defineResolver<
             resolveFn(item as z.infer<TInput>, ctx as TContext, {
               signal,
               refresh,
-            }),
+            }).catch((error: unknown) =>
+              resolveError(
+                error instanceof Error ? error.message : String(error),
+              ),
+            ),
           limit,
         )
       }

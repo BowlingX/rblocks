@@ -1,11 +1,10 @@
-import type { ExternalField } from '@rblocks/core/schema'
+import type { ExternalFieldStatus } from '@rblocks/core/schema'
 
 /** How many skeletons stand in for the entries an external field is still loading. */
 export function loadingPlaceholders(
-  field: ExternalField<readonly unknown[], unknown>,
+  status: ExternalFieldStatus,
+  loaded: number,
   expected: number,
 ) {
-  return field.status === 'loading'
-    ? Math.max(0, expected - (field.data?.length ?? 0))
-    : 0
+  return status === 'loading' ? Math.max(0, expected - loaded) : 0
 }

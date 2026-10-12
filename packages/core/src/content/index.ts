@@ -1,14 +1,23 @@
 export { collectionCacheTag } from '#cms/static/cache.js'
 
 export {
+  type CollectionQuery,
+  createCollectionBatchReader,
+} from './collections/batch.js'
+export {
   type CollectionClient,
-  type CollectionClientOptions,
   type CollectionFind,
   collectionReads,
   createCollectionClient,
 } from './collections/client.js'
-export { referencedCollections } from './collections/expand.js'
+export type { CollectionClientOptions } from './collections/page-reader.js'
+export { expandPaths, referencedCollections } from './collections/expand.js'
 export { pickFieldsSchema } from './collections/pick-fields.js'
+export {
+  ancestorsOf,
+  type CollectionTreeNode,
+  toTree,
+} from './collections/tree.js'
 export {
   csvItems,
   csvRows,
@@ -34,7 +43,11 @@ export type {
   CollectionSortKey,
   CollectionWhere,
   ExpandedItem,
+  ExpandPath,
+  ItemResolvePath,
+  ItemWithProps,
   ReferenceFieldKey,
+  ResolvedProps,
 } from './collections/types.js'
 export { iteratePages, type Page } from './page.js'
 export { type ContentSource, contentRequest } from './source.js'

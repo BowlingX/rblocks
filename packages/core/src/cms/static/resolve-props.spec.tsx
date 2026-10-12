@@ -2,10 +2,13 @@ import { isValidElement } from 'react'
 
 import { describe, expect, it, vi } from 'vitest'
 
+import { itemReference } from '#fields/reference/helpers.js'
+import { reference } from '#fields/reference/reference.js'
 import { defineResolver, defineResolverInput, field } from '#schema'
+import { defineCollection } from '#schema/collection.js'
 
 import { createResolveAction } from './create-resolve-action.js'
-import { createPropsResolver } from './resolve-props.js'
+import { createPropsResolver, resolveCollectionItems } from './resolve-props.js'
 
 const coverInput = defineResolverInput<{ alt: string }>()({
   name: 'cover',
@@ -64,5 +67,95 @@ describe('createPropsResolver', () => {
     expect(onFailures).toHaveBeenCalledWith([
       expect.objectContaining({ resolver: 'cover', fieldPath: 'cover' }),
     ])
+  })
+
+  it('sends an app resolver and the richtext assets of the same values in one request', async () => {
+    const resolve = vi.fn(async (requests: { inputs: unknown[] }[]) =>
+      requests.map(({ inputs }) => ({ data: inputs.map(() => ({})) })),
+    )
+    const withAssets = field.object({
+      body: field.richtext({ assets: { accept: ['image'] } }),
+      cover: field.external(coverInput),
+    })
+    await createPropsResolver(withAssets, { resolve })([
+      {
+        body: {
+          type: 'doc',
+          content: [
+            {
+              type: 'asset',
+              attrs: {
+                id: 'a1b2c3d4-1234-4abc-8def-1234567890ab',
+                kind: 'image',
+              },
+            },
+          ],
+        },
+        cover: { url: 'a' },
+      },
+    ])
+    expect(resolve).toHaveBeenCalledOnce()
+    expect(resolve.mock.calls[0]?.[0]).toHaveLength(2)
+  })
+})
+
+describe('resolveCollectionItems', () => {
+  const authors = defineCollection({
+    name: 'authors',
+    titleField: 'name',
+    fields: field.object({
+      name: field.string(),
+      cover: field.external(coverInput),
+    }),
+  })
+  const posts = defineCollection({
+    name: 'posts',
+    titleField: 'title',
+    fields: field.object({
+      title: field.string(),
+      cover: field.external(coverInput),
+      author: reference(authors),
+      coauthors: reference(authors, { multiple: true }),
+    }),
+  })
+  const author = (url: string) => ({
+    id: url,
+    data: { name: url, cover: { url } },
+  })
+  const marker = (id: string, item: unknown) => ({
+    ...itemReference('authors', id),
+    item,
+  })
+
+  it('shapes fields of expanded items under their own props, in one request', async () => {
+    load.mockClear()
+    const [post] = await resolveCollectionItems(
+      posts,
+      [
+        {
+          id: 'p',
+          data: {
+            title: 'p',
+            cover: { url: 'p' },
+            author: marker('a', author('a')),
+            coauthors: [marker('b', author('b')), marker('c', null)],
+          },
+        },
+      ],
+      ['cover', 'author.cover', 'coauthors.cover'],
+      { resolve: createResolveAction([defineResolver(coverInput, { load })]) },
+    )
+    expect(load).toHaveBeenCalledOnce()
+    expect(post).toMatchObject({
+      props: { cover: { data: { alt: 'alt:p' } } },
+      data: {
+        author: { item: { props: { cover: { data: { alt: 'alt:a' } } } } },
+        coauthors: [
+          { item: { props: { cover: { data: { alt: 'alt:b' } } } } },
+          { item: null },
+        ],
+      },
+    })
+    expect(post).not.toHaveProperty('props.title')
   })
 })

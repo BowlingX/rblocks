@@ -98,6 +98,10 @@ export const productsResolver = defineResolver(productsInput, {
 With `load`, return results in input order: the result at index `n` answers
 the input at index `n`.
 
+An input that fails fails only its own field. With `resolve`, a rejected input does that by
+itself; a `load` resolver returns `resolveError(message)` from `@rblocks/core/schema` in place of
+that input's result.
+
 Both get `{ signal, refresh }` as their third argument. Pass `signal` on to
 `fetch`: it aborts once the request outlasts the resolve action's timeout (30
 seconds, `createResolveAction(resolvers, { timeoutMs })`), and the request fails
@@ -173,7 +177,8 @@ export const resolve = createResolveAction([
 ```
 
 With `@rblocks/next`, `createResolvers([productsResolver])` adds the built-in
-resolvers for you. Each resolver exposes an `adapter`, a normalized interface
+resolvers for you, including the one of [`collectionQuery`](/schema/fields/collection-query)
+fields; an app with an `id` passes it as `createResolvers([...], { appId })`. Each resolver exposes an `adapter`, a normalized interface
 the runtime calls regardless of whether the resolver uses `resolve` or `load`.
 
 ## In the component
@@ -225,9 +230,12 @@ method. Every external field path is a valid first argument (including array
 paths like `` `products.${index}.product` ``), with that field's input type
 enforced as the second.
 
-`refetch` calls the resolver immediately with the given input, bypassing stale
-detection and without changing the stored input values. It updates the field
-state and returns the fetched data:
+`refetch` calls the resolver immediately with the given input and returns the
+fetched data; the field's props and the stored input stay as they are, so keep
+the result in component state, for example to page through a list. Spread
+`input` to change part of it. In the editor it reads what the canvas reads; on
+the published site it runs as a server action, where fields that project their
+data, such as assets, cannot be refetched.
 
 ```tsx twoslash
 // @filename: product-card.schema.ts
@@ -263,7 +271,10 @@ type ProductCardProps = PropsOf<typeof productCardSchema>
 
 export function ProductCard({ product, refetch }: ProductCardProps) {
   const handleRefresh = async () => {
-    const data = await refetch('product', { productId: 'new-id' })
+    const data = await refetch('product', {
+      ...product.input,
+      productId: 'new-id',
+    })
   }
   // …
 }

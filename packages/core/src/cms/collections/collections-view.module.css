@@ -25,4 +25,12 @@
     min-inline-size: 0;
     min-block-size: 0;
   }
+
+  .treeTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    min-inline-size: 0;
+    inline-size: 100%;
+  }
 }

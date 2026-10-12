@@ -1,31 +1,14 @@
-import { reference } from '@rblocks/core/fields'
-import {
-  defineComponent,
-  defineResolverInput,
-  field,
-  type PropsOf,
-} from '@rblocks/core/schema'
+import { collectionQuery } from '@rblocks/core/fields'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Newspaper } from 'lucide-react'
 
-import type { BlogPostSummary } from '../blog/post'
-
+import { TEASER_READ } from '../blog/post'
 import { collections } from '../collections'
 import { heading, inline } from './richtext-defaults'
 import { paddingProps, paddingSpacing } from './spacing'
 
-export const blogPostsInput = defineResolverInput<BlogPostSummary[]>()({
-  name: 'blogPosts',
-  input: field.object(
-    {
-      category: reference(collections.categories, {
-        label: 'Category',
-        description: 'Only posts of this category; all posts when empty.',
-      }),
-      limit: field.number({ label: 'Number of posts' }).int().min(1).max(12),
-    },
-    { label: 'Posts' },
-  ),
-})
+/** How many posts the section lists unless editors change it. */
+export const BLOG_POSTS_DEFAULT_COUNT = 3
 
 export const blogPostsSchema = defineComponent({
   type: 'blogPosts',
@@ -37,7 +20,7 @@ export const blogPostsSchema = defineComponent({
     paddingBottom: 96,
     eyebrow: inline('JOURNAL'),
     title: heading('Stories from the islands', 2),
-    posts: { category: null, limit: 3 },
+    posts: {},
   }),
   props: field.object({
     ...paddingProps(),
@@ -53,7 +36,14 @@ export const blogPostsSchema = defineComponent({
           'font-display text-[clamp(30px,3.6vw,48px)] leading-[1.12] text-balance text-navy',
       },
     }),
-    posts: field.external(blogPostsInput, { refetch: 'always' }),
+    posts: collectionQuery(collections.posts, {
+      label: 'Posts',
+      ...TEASER_READ,
+      orderBy: 'date',
+      direction: 'desc',
+      first: BLOG_POSTS_DEFAULT_COUNT,
+      editable: { where: ['category', 'featured'], first: { max: 12 } },
+    }),
   }),
   editor: {
     spacing: paddingSpacing,

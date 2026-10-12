@@ -69,7 +69,8 @@ export function Testimonials({
   const paddingStyle = usePaddingStyle(paddingTop, paddingBottom)
   const items = testimonials.data ?? []
   const placeholderCount = loadingPlaceholders(
-    testimonials,
+    testimonials.status,
+    items.length,
     testimonials.input.count,
   )
 

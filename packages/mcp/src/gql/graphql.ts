@@ -2116,6 +2116,8 @@ export type Collection = Node & {
   itemCount?: Maybe<Scalars['Int']['output']>;
   /** The `name` from `defineCollection`, unique across the backend. */
   name: Scalars['String']['output'];
+  /** The top-level reference field naming each item's parent within the collection, which makes the collection a tree. Null for flat collections. */
+  parentField?: Maybe<Scalars['String']['output']>;
   /** Whether live items are readable with `content_read_published`, e.g. by the site. */
   publicRead: Scalars['Boolean']['output'];
   /** Whether items go live through the publish flow: every item write queues the operation it needs in the draft publish. Otherwise the draft is live. */
@@ -2194,7 +2196,7 @@ export type CollectionItem = Node & {
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
-  /** The items the references in the top-level fields `pFields` point at, in field and list order: from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out. */
+  /** The items the references in `pFields` point at: top-level reference fields, or dot paths of up to three of them such as `category.parent`, which expand only below their listed parent path (at most 16 paths). Each item comes once, those of the first level in field and list order, deeper ones after them; each level and each field reads at most 500. Reads go from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out, with the items below them. */
   referencedItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   references: ContentRefConnection;
@@ -2285,6 +2287,23 @@ export type CollectionItemOrderBy =
   | 'ROW_ID_DESC'
   | 'UPDATED_AT_ASC'
   | 'UPDATED_AT_DESC';
+
+/** The page one query of `collectionItemsBatch` reads. */
+export type CollectionItemsBatchEntry = {
+  __typename?: 'CollectionItemsBatchEntry';
+  items: Array<Maybe<CollectionItem>>;
+};
+
+/** One read of `collectionItemsBatch`, with the arguments of `collectionItemsList`. */
+export type CollectionItemsRead = {
+  after?: InputMaybe<Scalars['UUID']['input']>;
+  collection: Scalars['String']['input'];
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  filter?: InputMaybe<Scalars['JSON']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  sort?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** Methods to use when ordering `Collection`. */
 export type CollectionOrderBy =
@@ -4748,7 +4767,7 @@ export type Mutation = {
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
-  /** Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. Needs `content_write`. */
+  /** Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item (`BL017`). Needs `content_write`. */
   updateCollectionItem?: Maybe<UpdateCollectionItemPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
@@ -6424,9 +6443,11 @@ export type Query = Node & {
   collectionItemById?: Maybe<CollectionItem>;
   /** The references to the given collection items from documents and other items, ordered by referencing variant or item. References among the given items, from documents in the trash and from deleted items are skipped. Requires `content_read`. */
   collectionItemUsages?: Maybe<ContentRefConnection>;
+  /** Pages of up to 100 collection queries, read like `collectionItemsList` in one statement and returned in query order; live items with `published`. */
+  collectionItemsBatch: Array<CollectionItemsBatchEntry>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, or single-valued fields to `null` for items without a value; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
@@ -7038,6 +7059,13 @@ export type QueryCollectionItemUsagesArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   pItemIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemsBatchArgs = {
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  queries: Array<CollectionItemsRead>;
 };
 
 

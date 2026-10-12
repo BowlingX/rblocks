@@ -49,6 +49,30 @@ export const ContentCollectionItemsQuery = graphql(`
   }
 `)
 
+export const ContentCollectionItemsBatchQuery = graphql(`
+  query ContentCollectionItemsBatch(
+    $queries: [CollectionItemsRead!]!
+    $published: Boolean!
+    $fields: [String]
+    $expand: [String]
+    $withExpand: Boolean! = false
+  ) {
+    collectionItemsBatch(queries: $queries, published: $published) {
+      items {
+        ...ContentCollectionItem
+        liveData(pFields: $fields) @include(if: $published)
+        draftData(pFields: $fields) @skip(if: $published)
+        referencedItemsList(pFields: $expand, pPublished: $published)
+          @include(if: $withExpand) {
+          ...ContentCollectionItem
+          liveData @include(if: $published)
+          draftData @skip(if: $published)
+        }
+      }
+    }
+  }
+`)
+
 export const ContentCollectionItemsCountQuery = graphql(`
   query ContentCollectionItemsCount(
     $collection: String!

@@ -6,9 +6,10 @@ import type { InferSlots, SlotDef } from './component.js'
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
 import type { ProseMirrorNode } from './prosemirror.js'
 import type { ResolverInput } from './resolvers.js'
-import type { ExternalField } from './types.js'
+import type { ExternalField, externalFieldBrand } from './types.js'
 
 declare const externalDataPhantom: unique symbol
+declare const externalRefetchPhantom: unique symbol
 
 export type StringKeyOf<T> = Extract<
   { [K in keyof T]-?: NonNullable<T[K]> extends string ? K : never }[keyof T],
@@ -18,8 +19,10 @@ export type StringKeyOf<T> = Extract<
 export type ResolverType<T> =
   T extends ResolverInput<z.ZodType, infer TData> ? TData : never
 
-export interface ZodExternalField<TData = unknown> {
+/** Type-level marker of an external field: the data it resolves to and, when it differs from the stored value, the input `refetch` takes. */
+export interface ZodExternalField<TData = unknown, TRefetch = never> {
   readonly [externalDataPhantom]: TData
+  readonly [externalRefetchPhantom]: TRefetch
 }
 
 type TransformRichTextField<T> = T extends (infer U)[]
@@ -30,11 +33,15 @@ type TransformRichTextField<T> = T extends (infer U)[]
 
 // The reverse `ProseMirrorNode extends T` check matches richtext exactly: a bare
 // `T extends ProseMirrorNode` also captures any object with a `type` field.
-type TransformRichText<T> = T extends ProseMirrorNode
-  ? ProseMirrorNode extends T
-    ? ReactNode
-    : TransformRichTextField<T>
-  : TransformRichTextField<T>
+type TransformRichText<T> = T extends unknown
+  ? typeof externalFieldBrand extends keyof T
+    ? T
+    : T extends ProseMirrorNode
+      ? ProseMirrorNode extends T
+        ? ReactNode
+        : TransformRichTextField<T>
+      : TransformRichTextField<T>
+  : never
 
 type UnwrapZodModifiers<T> =
   T extends z.ZodOptional<infer U>
@@ -88,7 +95,7 @@ type InferUnionOptions<T extends readonly unknown[]> = T extends readonly [
   : never
 
 type InferFieldWithExternals<T> =
-  T extends ZodExternalField<infer TData>
+  T extends ZodExternalField<infer TData, unknown>
     ? T extends z.ZodType
       ? ExternalField<TData, z.infer<T>>
       : ExternalField<TData>
@@ -133,8 +140,11 @@ type CollectUnionOverloads<
   : never
 
 type CollectExternalOverloads<T, Prefix extends string> =
-  T extends ZodExternalField<infer TData>
-    ? (fieldPath: Prefix, input: z.infer<T & z.ZodType>) => Promise<TData>
+  T extends ZodExternalField<infer TData, infer TRefetch>
+    ? (
+        fieldPath: Prefix,
+        input: [TRefetch] extends [never] ? z.infer<T & z.ZodType> : TRefetch,
+      ) => Promise<TData>
     : T extends z.ZodArray<infer TItem>
       ? CollectExternalOverloads<TItem, `${Prefix}.${number}`>
       : T extends z.ZodDiscriminatedUnion<infer Options>

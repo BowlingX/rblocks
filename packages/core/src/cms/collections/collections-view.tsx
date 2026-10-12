@@ -5,6 +5,7 @@ import {
   type ReactElement,
   useCallback,
   useEffect,
+  useMemo,
   useState,
 } from 'react'
 
@@ -22,6 +23,7 @@ import { CollectionList } from './collection-list.js'
 import { CollectionTrash } from './collection-trash.js'
 import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
+import { removedReferenceLabels } from './delete-rules.js'
 import { useCollectionMutations } from './use-collection-mutations.js'
 import { useCollectionRefresh } from './use-collection-refresh.js'
 
@@ -44,6 +46,7 @@ export interface CollectionsViewProps {
 
 function ActiveCollection({
   collection,
+  collections,
   itemId,
   onOpenItem,
   onListChanged,
@@ -51,7 +54,7 @@ function ActiveCollection({
   onTrashChange,
 }: Pick<
   CollectionsViewProps,
-  'itemId' | 'onOpenItem' | 'trash' | 'onTrashChange'
+  'collections' | 'itemId' | 'onOpenItem' | 'trash' | 'onTrashChange'
 > & {
   collection: CollectionSchema
   onListChanged: (collection: string) => void
@@ -64,6 +67,10 @@ function ActiveCollection({
   const close = useCallback(() => onOpenItem(null), [onOpenItem])
   const showTrash = useCallback(() => onTrashChange(true), [onTrashChange])
   const hideTrash = useCallback(() => onTrashChange(false), [onTrashChange])
+  const removedFrom = useMemo(
+    () => removedReferenceLabels(collections, collection),
+    [collections, collection],
+  )
   return (
     <>
       {trash ? (
@@ -86,6 +93,7 @@ function ActiveCollection({
           onNewItem={openNew}
           onShowTrash={showTrash}
           drawerHostRef={setContainer}
+          removedFrom={removedFrom}
         />
       )}
       <CollectionItemDrawer
@@ -124,6 +132,7 @@ export function CollectionsView({
         <ActiveCollection
           key={collection.name}
           collection={collection}
+          collections={collections}
           itemId={itemId}
           onOpenItem={onOpenItem}
           onListChanged={refreshCollection}
