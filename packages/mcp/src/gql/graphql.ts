@@ -2194,6 +2194,8 @@ export type CollectionItem = Node & {
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
+  /** The items the references in the top-level fields `pFields` point at, in field and list order: from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out. */
+  referencedItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   references: ContentRefConnection;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
@@ -2217,6 +2219,13 @@ export type CollectionItemDraftDataArgs = {
 /** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
 export type CollectionItemLiveDataArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemReferencedItemsListArgs = {
+  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -6417,7 +6426,7 @@ export type Query = Node & {
   collectionItemUsages?: Maybe<ContentRefConnection>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;

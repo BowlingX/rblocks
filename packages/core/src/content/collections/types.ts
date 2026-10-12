@@ -1,5 +1,10 @@
 import type * as z from 'zod'
 
+import type {
+  ItemReferenceValue,
+  ReferenceTo,
+  referencedCollection,
+} from '#fields/reference/types.js'
 import type { DocumentStatus } from '#gql/graphql.js'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { IndexedValueOf } from '#schema/indexed.js'
@@ -69,7 +74,7 @@ type RangeConditions<V> = [V] extends [boolean]
   ? unknown
   : { gt?: V; gte?: V; lt?: V; lte?: V }
 
-/** A value to match, or comparisons that must all hold; booleans take `eq` and `in` only. */
+/** A value to match, or comparisons that must all hold; booleans take `eq` and `in` only, `in` takes up to 500 values. */
 export type CollectionCondition<V> =
   | V
   | ({ eq?: V; in?: readonly V[] } & RangeConditions<V>)
@@ -121,13 +126,58 @@ export interface CollectionItem<
   publishedAt: string | null
 }
 
+type ReferenceTargetOf<T> = typeof referencedCollection extends keyof T
+  ? T extends ReferenceTo<infer C extends CollectionSchema>
+    ? C
+    : never
+  : never
+
+type FieldSchema<
+  C extends CollectionSchema,
+  K extends string,
+> = C['fields']['shape'][K]
+
+/** Top-level fields of a collection built with `reference`. */
+export type ReferenceFieldKey<C extends CollectionSchema> = {
+  [K in CollectionFieldKey<C>]: [ReferenceTargetOf<FieldSchema<C, K>>] extends [
+    never,
+  ]
+    ? never
+    : K
+}[CollectionFieldKey<C>]
+
+type Expanded<T extends CollectionSchema, V> = V extends readonly (infer E)[]
+  ? Expanded<T, E>[]
+  : V extends ItemReferenceValue
+    ? V & { item: CollectionItem<T> | null }
+    : V
+
+/** An item whose reference fields `E` carry the referenced item under `item`, null when it is not readable. */
+export type ExpandedItem<
+  C extends CollectionSchema,
+  K extends CollectionFieldKey<C>,
+  E extends K,
+> = [E] extends [never]
+  ? CollectionItem<C, K>
+  : Omit<CollectionItem<C, K>, 'data'> & {
+      data: Omit<CollectionItem<C, K>['data'], E> & {
+        [P in E]: Expanded<
+          ReferenceTargetOf<FieldSchema<C, P>>,
+          CollectionData<C>[P & keyof CollectionData<C>]
+        >
+      }
+    }
+
 export interface CollectionFindArgs<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+  E extends K & ReferenceFieldKey<C> = K & ReferenceFieldKey<C>,
 > {
   where?: CollectionWhere<C>
   /** Reads only these top-level fields, e.g. to leave the body out of a teaser list. */
   fields?: readonly K[]
+  /** Reference fields whose items to read in the same request, under each reference's `item`: live items for live reads, drafts otherwise. */
+  expand?: readonly E[]
   /** Defaults to `$order` in sortable collections and `$id` (creation order) otherwise; with `search` and no order, results come by relevance. */
   orderBy?: CollectionSortKey<C>
   direction?: 'asc' | 'desc'

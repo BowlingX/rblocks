@@ -56,7 +56,7 @@ Items are written only through functions (`create_`, `update_`, `delete_`, `rest
 
 `collectionItemsList(collection, published, filter, sort, desc, search, after, first)` returns one page as a plain list (the function pages itself, so there is no connection):
 
-- **Filters** map indexed fields (and `$id`, the item id) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte`. Single-valued fields join their value row, so the planner can drive the page from the value index; multi-valued fields test with `exists` and match when any value does.
+- **Filters** map indexed fields (and `$id`, the item id) to a value or to `eq`, `in` (up to 500 values, a full page of ids), `gt`, `gte`, `lt`, `lte`. Single-valued fields join their value row, so the planner can drive the page from the value index; multi-valued fields test with `exists` and match when any value does.
 - **Sorts** take an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`. Field sorts walk the value index in two keyset branches: values first, then items without one (reversed when descending). `after` names the last item of the previous page.
 - **Search without a sort** ranks the first 5,000 matches; the GIN index leads with `collection_id` (`btree_gin`) so a search stays inside its collection.
 - **Counts** stop at a cap (`collectionItemsCount`), so a large collection shows "10,000+" instead of counting a million rows.
@@ -103,6 +103,8 @@ The daily `purgeDeletedCollectionItems` task removes items deleted more than `CO
 ## Reading through the content API
 
 The [content API](/content-api) reads `liveData`, a computed field holding the published data or, without a publish flow, the saved draft, so the app's `content:read_published` token can read public collections of either kind; `publishedData` itself is not exposed. A per-item flag, `draft_is_live`, says which applies: writes set it from the collection and the reindex after a sync follows a changed `publishable`. The field reads the row only, so the planner inlines it; looking up the collection per item cost 11 ms per 500-item page against 0.8 ms.
+
+`referencedItemsList(fields, published)` on an item returns the items its top-level reference fields point at, in field and list order: from the live data to live items, or from the draft to items that are not deleted. It reads the markers in the item's data, so it needs no reference index, and it runs as the caller, so row level security leaves out items of collections the token may not read. PostGraphile inlines it into the page query, so `find({ expand })` is one statement: 500 posts with a category and two related items each take 16 ms as the site's role with 1M items in the table, against 8.6 ms without expanding. The marker id is compared as a plain value, since a cast inside the join condition is not leakproof and would keep row level security from using the primary key.
 
 Collections without a publish flow announce every write on `collection:changed` (one notification per statement), as does the end of every collection reindex, since a synced change of `publishable` or `publicRead` changes what live reads return. The `collectionChanged` subscription lets `registerCacheInvalidations` revalidate `collection:<name>`; publishable collections reach the same tag through their publish.
 

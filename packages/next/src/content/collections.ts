@@ -1,28 +1,22 @@
-import type { ItemReferenceValue } from '@rblocks/core/fields'
-import type {
-  CollectionRegistry,
-  CollectionSchema,
-  MetaPropsOf,
-} from '@rblocks/core/schema'
+import type { CollectionSchema, MetaPropsOf } from '@rblocks/core/schema'
 import type * as z from 'zod'
 
 import { createPropsResolver } from '@rblocks/core/cms/static'
 import {
-  COLLECTION_PAGE_MAX,
   type CollectionCountArgs,
-  type CollectionData,
   type CollectionFieldKey,
   type CollectionFind,
   type CollectionFindArgs,
   type CollectionItem,
   collectionCacheTag,
+  type ExpandedItem,
+  type Page,
+  type ReferenceFieldKey,
   collectionReads,
   createCollectionClient,
-  type Page,
   pickFieldsSchema,
+  referencedCollections,
 } from '@rblocks/core/content'
-import { isItemReference } from '@rblocks/core/fields'
-import { chunk } from 'es-toolkit'
 import { cacheLife, cacheTag } from 'next/cache'
 
 import { appById } from '../apps.js'
@@ -41,14 +35,20 @@ async function cachedRead(
   args: object,
 ) {
   'use cache'
-  cacheTag(collectionCacheTag(name))
+  const collection = appById(appId).collections[name]
+  if (!collection) {
+    throw new Error(
+      `@rblocks/next: app "${appId}" defines no collection "${name}".`,
+    )
+  }
+  const { expand = [] } = args as CollectionFindArgs<CollectionSchema>
+  const expanded = referencedCollections(collection, expand)
+  cacheTag(
+    ...[collection, ...expanded].map((tagged) =>
+      collectionCacheTag(tagged.name),
+    ),
+  )
   const result = await readPublished<unknown>(`collection "${name}"`, () => {
-    const collection = appById(appId).collections[name]
-    if (!collection) {
-      throw new Error(
-        `@rblocks/next: app "${appId}" defines no collection "${name}".`,
-      )
-    }
     const client = createCollectionClient(collection, publishedContentSource)
     return method === 'find'
       ? client.find(args as CollectionFindArgs<CollectionSchema>)
@@ -103,109 +103,19 @@ async function resolveItems<
   }))
 }
 
-/** Top-level fields of a collection that hold item references. */
-export type ReferenceFieldKey<C extends CollectionSchema> = {
-  [K in CollectionFieldKey<C>]: NonNullable<
-    CollectionData<C>[K & keyof CollectionData<C>]
-  > extends ItemReferenceValue | readonly ItemReferenceValue[]
-    ? K
-    : never
-}[CollectionFieldKey<C>]
-
-type Expanded<R extends CollectionRegistry, V> = V extends readonly (infer E)[]
-  ? Expanded<R, E>[]
-  : V extends ItemReferenceValue<infer N>
-    ? V & { item: N extends keyof R ? CollectionItem<R[N]> | null : null }
-    : V
-
-/** An item whose reference fields `E` carry the live referenced item under `item`, null when it is not live. */
-export type ExpandedItem<
-  R extends CollectionRegistry,
-  C extends CollectionSchema,
-  K extends CollectionFieldKey<C>,
-  E extends K,
-> = Omit<CollectionItem<C, K>, 'data'> & {
-  data: Omit<CollectionItem<C, K>['data'], E> & {
-    [P in E]: Expanded<R, CollectionData<C>[P & keyof CollectionData<C>]>
-  }
-}
-
-async function liveItemsById(
-  appId: string,
-  references: readonly ItemReferenceValue[],
-) {
-  const { collections } = appById(appId)
-  const byCollection = Map.groupBy(
-    references.filter(({ collection }) => collections[collection]),
-    ({ collection }) => collection,
-  )
-  const pages = await Promise.all(
-    [...byCollection].flatMap(([name, refs]) =>
-      chunk(
-        [...new Set(refs.map(({ id }) => id))].toSorted(),
-        COLLECTION_PAGE_MAX,
-      ).map(
-        (ids) =>
-          cachedRead(appId, name, 'find', {
-            where: { $id: { in: ids } },
-            first: ids.length,
-          }) as Promise<Page<CollectionItem<CollectionSchema>>>,
-      ),
-    ),
-  )
-  return new Map(
-    pages.flatMap((page) => page.items).map((item) => [item.id, item]),
-  )
-}
-
-async function expandItems<T extends { data: object }>(
-  appId: string,
-  items: readonly T[],
-  fields: readonly string[],
-) {
-  const valueOf = (item: T, field: string) =>
-    (item.data as Record<string, unknown>)[field]
-  const found = await liveItemsById(
-    appId,
-    items
-      .flatMap((item) =>
-        fields.flatMap((field) => [valueOf(item, field)].flat()),
-      )
-      .filter((value) => isItemReference(value)),
-  )
-  const withItem = (value: unknown) =>
-    isItemReference(value)
-      ? { ...value, item: found.get(value.id) ?? null }
-      : value
-  return items.map((item) => ({
-    ...item,
-    data: {
-      ...item.data,
-      ...Object.fromEntries(
-        fields.map((field) => {
-          const value = valueOf(item, field)
-          return [
-            field,
-            Array.isArray(value)
-              ? value.map((entry) => withItem(entry))
-              : withItem(value),
-          ]
-        }),
-      ),
-    },
-  }))
-}
-
 /** Cached reads of one collection's live items; a publish (or, without a publish flow, any save) of the collection refreshes them. */
-export function cachedCollection<
-  C extends CollectionSchema,
-  R extends CollectionRegistry = CollectionRegistry,
->(appId: string, collection: C) {
-  const find: CollectionFind<C> = <K extends CollectionFieldKey<C>>(
-    args: CollectionFindArgs<C, K> = {},
+export function cachedCollection<C extends CollectionSchema>(
+  appId: string,
+  collection: C,
+) {
+  const find: CollectionFind<C> = <
+    K extends CollectionFieldKey<C>,
+    E extends K & ReferenceFieldKey<C>,
+  >(
+    args: CollectionFindArgs<C, K, E> = {},
   ) =>
     cachedRead(appId, collection.name, 'find', args) as Promise<
-      Page<CollectionItem<C, K>>
+      Page<ExpandedItem<C, K, E>>
     >
   return {
     collection,
@@ -221,19 +131,9 @@ export function cachedCollection<
       items: readonly CollectionItem<C, K>[],
       fields?: readonly F[],
     ) => resolveItems(appId, collection, items, fields),
-    /** The items with the live items their reference `fields` point at under each reference's `item`, in one cached read per referenced collection; call it in the cached function that reads them. */
-    expand: <
-      K extends CollectionFieldKey<C>,
-      E extends K & ReferenceFieldKey<C>,
-    >(
-      items: readonly CollectionItem<C, K>[],
-      fields: readonly E[],
-    ) =>
-      expandItems(appId, items, fields) as Promise<ExpandedItem<R, C, K, E>[]>,
   }
 }
 
-export type CachedCollection<
-  C extends CollectionSchema,
-  R extends CollectionRegistry = CollectionRegistry,
-> = ReturnType<typeof cachedCollection<C, R>>
+export type CachedCollection<C extends CollectionSchema> = ReturnType<
+  typeof cachedCollection<C>
+>

@@ -1,4 +1,5 @@
 import { buildContentIndexSpec } from '@rblocks/core/cms/index-spec'
+import { itemReference, reference } from '@rblocks/core/fields'
 import { defineCollection, field } from '@rblocks/core/schema'
 import { expect, test } from 'vitest'
 
@@ -139,6 +140,76 @@ test('rejects item data that does not fit the synced schema', async () => {
     expect(
       listed.data?.collectionItemsList?.map((item) => item?.draftData),
     ).not.toContainEqual({ title: 'Fine', topic: 'news' })
+  } finally {
+    await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
+      spec: buildContentIndexSpec({}),
+    })
+  }
+})
+
+const ReferencedItemsQuery = graphql(`
+  query ReferencedCollectionItems($collection: String!) {
+    collectionItemsList(pCollection: $collection, pPublished: true) {
+      referencedItemsList(pFields: ["tag", "secret"], pPublished: true) {
+        liveData
+      }
+    }
+  }
+`)
+
+test('reads the items of reference fields, leaving out those the token may not read', async () => {
+  const tags = defineCollection({
+    name: 'graphql-tags',
+    titleField: 'name',
+    publicRead: true,
+    fields: field.object({ name: field.string() }),
+  })
+  const secrets = defineCollection({
+    name: 'graphql-secrets',
+    titleField: 'name',
+    fields: field.object({ name: field.string() }),
+  })
+  const posts = defineCollection({
+    name: 'graphql-posts',
+    titleField: 'title',
+    publicRead: true,
+    fields: field.object({
+      title: field.string(),
+      tag: reference(tags),
+      secret: reference(secrets),
+    }),
+  })
+  const machine = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
+  await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
+    spec: buildContentIndexSpec({ collections: [tags, secrets, posts] }),
+  })
+  try {
+    const { headers } = await signedInUser('collections-references')
+    const create = async (collection: string, data: object) => {
+      const created = await runAuthenticatedGraphQLQuery(
+        CreateItemMutation,
+        headers,
+        { collection, data },
+      )
+      return created.data?.createCollectionItem?.result?.rowId ?? ''
+    }
+    const tag = await create('graphql-tags', { name: 'News' })
+    const secret = await create('graphql-secrets', { name: 'Hidden' })
+    await create('graphql-posts', {
+      title: 'Hello',
+      tag: itemReference('graphql-tags', tag),
+      secret: itemReference('graphql-secrets', secret),
+    })
+
+    const read = await runAuthenticatedGraphQLQuery(
+      ReferencedItemsQuery,
+      await serviceBearerHeaders(),
+      { collection: 'graphql-posts' },
+    )
+    expect(read.errors).toBeUndefined()
+    expect(read.data?.collectionItemsList).toEqual([
+      { referencedItemsList: [{ liveData: { name: 'News' } }] },
+    ])
   } finally {
     await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
       spec: buildContentIndexSpec({}),

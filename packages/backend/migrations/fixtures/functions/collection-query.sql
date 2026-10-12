@@ -87,7 +87,7 @@ begin
     return format('%s = %s', p_column, app_private.collection_value_literal(p_key, p_kind, p_condition));
   end if;
   for v_op, v_operand in select key, value from jsonb_each(p_condition) loop
-    if v_op = 'in' and jsonb_typeof(v_operand) = 'array' and jsonb_array_length(v_operand) between 1 and 100 then
+    if v_op = 'in' and jsonb_typeof(v_operand) = 'array' and jsonb_array_length(v_operand) between 1 and 500 then
       v_tests := v_tests || format('%s in (%s)', p_column, (
         select string_agg(app_private.collection_value_literal(p_key, p_kind, element), ', ')
         from jsonb_array_elements(v_operand) as element
@@ -319,7 +319,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in`, `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions; `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections); `pAfter` continues after that item. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(

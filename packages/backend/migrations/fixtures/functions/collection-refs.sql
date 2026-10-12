@@ -116,6 +116,45 @@ comment on function app_public.collection_item_usages(uuid[]) is 'The references
 grant execute on function app_public.collection_item_usages(uuid[]) to ":DB_ROLE_USER";
 
 
+-- The marker id and collection come out of an offset 0 subquery: compared as plain
+-- values, uuid and text equality are leakproof, so the item lookup uses the primary
+-- key under row level security instead of scanning every visible item per row
+-- (500 posts at 100k items, as the site's role: 15 ms against 10 s).
+create or replace function app_public.collection_item_referenced_items(
+  p_item app_public.collection_item,
+  p_fields text[],
+  p_published boolean default false
+) returns setof app_public.collection_item
+language sql stable rows 4 as $$
+  select t.*
+  from unnest(p_fields) with ordinality as f(key, field_position)
+  cross join lateral jsonb_path_query(
+    case
+      when p_published then app_public.collection_item_live_data(p_item)
+      when (select app_private.require_permission('content_read')) then p_item.data
+    end -> f.key,
+    'lax $[*] ? (@."$item" == true)'
+  ) with ordinality as m(marker, position)
+  cross join lateral (
+    select
+      case when pg_input_is_valid(m.marker ->> 'id', 'uuid') then (m.marker ->> 'id')::uuid end as id,
+      m.marker ->> 'collection' as collection
+    offset 0
+  ) r
+  join app_public.collection_item t on t.id = r.id
+  join app_public.collection c on c.id = t.collection_id and c.name = r.collection
+  where case when p_published
+    then app_public.collection_item_live_data(t) is not null
+    else t.deleted_at is null
+  end
+  order by f.field_position, m.position
+$$;
+
+comment on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nThe items the references in the top-level fields `pFields` point at, in field and list order: from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out.';
+
+grant execute on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.publish_reference_warnings(
   p_publish_id uuid,
   p_op_ids uuid[] default null,

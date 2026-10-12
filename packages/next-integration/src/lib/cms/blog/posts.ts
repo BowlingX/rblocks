@@ -1,7 +1,4 @@
-import type { CollectionItem } from '@rblocks/core/content'
-
-import { collectionCacheTag } from '@rblocks/core/content'
-import { cacheTag } from 'next/cache'
+import type { ExpandedItem } from '@rblocks/core/content'
 
 import type { BlogPostSummary } from './post'
 
@@ -16,17 +13,12 @@ const SUMMARY_FIELDS = ['title', 'slug', 'date', 'category', 'cover'] as const
 
 type SummaryField = (typeof SUMMARY_FIELDS)[number]
 
-function tagPosts() {
-  cacheTag(collectionCacheTag('posts'), collectionCacheTag('categories'))
-}
+type SummaryItem = ExpandedItem<Posts, SummaryField, 'category'>
 
-async function summaries(list: readonly CollectionItem<Posts, SummaryField>[]) {
-  const [expanded, resolved] = await Promise.all([
-    posts.expand(list, ['category']),
-    posts.resolve(list, ['cover']),
-  ])
+async function summaries(list: readonly SummaryItem[]) {
+  const resolved = await posts.resolve(list, ['cover'])
   return new Map(
-    expanded.map((post, index): [string, BlogPostSummary] => [
+    list.map((post, index): [string, BlogPostSummary] => [
       post.id,
       {
         id: post.id,
@@ -45,10 +37,9 @@ export interface PostsRequest {
   limit: number
 }
 
-/** The newest live posts for each request, optionally of one category; categories and covers resolve once for all of them. */
+/** The newest live posts for each request with their categories, optionally of one category; covers resolve once for all of them. */
 export async function latestPosts(requests: readonly PostsRequest[]) {
   'use cache'
-  tagPosts()
   const pages = await Promise.all(
     requests.map(({ category, limit }) =>
       posts.find({
@@ -57,6 +48,7 @@ export async function latestPosts(requests: readonly PostsRequest[]) {
         direction: 'desc',
         first: limit,
         fields: SUMMARY_FIELDS,
+        expand: ['category'],
       }),
     ),
   )
@@ -72,8 +64,7 @@ export async function latestPosts(requests: readonly PostsRequest[]) {
 /** The live post with the slug, its summary and rendered body; null when there is none. */
 export async function blogPost(slug: string) {
   'use cache'
-  tagPosts()
-  const found = await posts.findOne({ where: { slug } })
+  const found = await posts.findOne({ where: { slug }, expand: ['category'] })
   if (!found) return null
   const [byId, [resolved]] = await Promise.all([
     summaries([found]),

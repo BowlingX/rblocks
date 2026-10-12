@@ -1,13 +1,14 @@
 import type { PoolClient } from 'pg'
 
 import { defineCollection, field } from '@rblocks/core/schema'
+import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
 import { addAssetNode } from '../helpers/asset-tree.js'
 import { createItem } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
-import { becomeOwner, withRootDb } from '../helpers/pg-session.js'
+import { becomeOwner, withOwner, withRootDb } from '../helpers/pg-session.js'
 import {
   baselineVariantId,
   becomePublisher,
@@ -181,6 +182,39 @@ describe('collection item references', () => {
           in_published: true,
         },
       ])
+    })
+  })
+
+  test('reads the items reference fields point at in field and list order, live ones for live reads', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const [news, travel, food] = [
+        await createItem(client, 'categories', { name: 'News' }),
+        await createItem(client, 'categories', { name: 'Travel' }),
+        await createItem(client, 'categories', { name: 'Food' }),
+      ]
+      await withOwner(client, () =>
+        client.query('select app_private.set_collection_items_live($1, true)', [
+          [news.id, food.id],
+        ]),
+      )
+      await createItem(client, 'notes', {
+        title: 'n',
+        category: itemRef(travel.id),
+        related: [itemRef(food.id), itemRef(randomUUID()), itemRef(news.id)],
+      })
+      const referenced = async (published: boolean) => {
+        const { rows } = await client.query<{ ids: string[] }>(
+          `select array(
+             select t.id from app_public.collection_item_referenced_items(i, array['category', 'related'], $1) t
+           ) as ids
+           from app_public.collection_items('notes', $1) i`,
+          [published],
+        )
+        return rows[0]?.ids
+      }
+      expect(await referenced(false)).toEqual([travel.id, food.id, news.id])
+      expect(await referenced(true)).toEqual([food.id, news.id])
     })
   })
 

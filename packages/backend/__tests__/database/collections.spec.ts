@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { orderIndexBetween } from '@rblocks/core/cms/tree-order'
 import { defineCollection, field } from '@rblocks/core/schema'
+import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
@@ -217,6 +218,13 @@ describe('collection items', () => {
 
       expect(await byIds({ $id: { in: [c!.id, a!.id] } })).toEqual(['/a', '/c'])
       expect(await byIds({ $id: b!.id, permanent: false })).toEqual(['/b'])
+      expect(
+        await byIds({
+          $id: {
+            in: [...Array.from({ length: 499 }, () => randomUUID()), b!.id],
+          },
+        }),
+      ).toEqual(['/b'])
     })
   })
 
