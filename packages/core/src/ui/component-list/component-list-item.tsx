@@ -29,6 +29,8 @@ interface ComponentListItemProps {
   entry: ComponentListEntry
   index: number
   rowIndex: number
+  /** The last item of its category, or of the list. */
+  sectionEnd?: boolean
   totalCount: number
   virtualStart: number
   ref?: Ref<HTMLDivElement>
@@ -38,6 +40,7 @@ export const ComponentListItem = memo(function ComponentListItem({
   entry,
   index,
   rowIndex,
+  sectionEnd,
   totalCount,
   virtualStart,
   ref,
@@ -90,6 +93,7 @@ export const ComponentListItem = memo(function ComponentListItem({
       value={entry}
       index={index}
       data-index={rowIndex}
+      data-section-end={sectionEnd || undefined}
       data-unavailable={unavailable || undefined}
       aria-disabled={unavailable || undefined}
       className={styles['itemOuter']}

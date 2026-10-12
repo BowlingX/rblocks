@@ -55,6 +55,14 @@
     padding: var(--blocks-spacing-sm) var(--blocks-spacing-sm) 0;
     user-select: none;
 
+    &[data-section-end] {
+      height: calc(
+        var(--blocks-component-list-item-height, 152px) +
+          var(--blocks-spacing-sm)
+      );
+      padding-bottom: var(--blocks-spacing-sm);
+    }
+
     &[data-highlighted] > .item {
       border-color: var(--blocks-primary);
     }
