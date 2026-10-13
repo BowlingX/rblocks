@@ -132,7 +132,7 @@ The worker applies collection operations (`apply_collection_ops`) before the tre
 - **Slug paths.** Offline operations apply first, so freed live slug paths can be claimed in the same pass. An item whose live slug path another live item holds fails alone ("Its live path … belongs to another live item") and the pass retries once without it; any other error fails the whole pass.
 - Publishing keeps no earlier versions of an item.
 
-Applied operations appear in the audit timeline as `collection_item` events (published, unpublished, deleted), count in the publish's audit row, and add the collection to `affectedTargets.collectionNames`, which `registerCacheInvalidations` maps to the `collection:<name>` tag.
+Applied operations appear in the audit timeline as `collection_item` events (published, unpublished, deleted), count in the publish's audit row, and add the collection to `affectedTargets.collectionNames`, which `registerCacheInvalidations` maps to the `collection:<name>` tag. `collectionItemIds` names the items of collections with at most 1,000 changed items for their `collection-item:<id>` tags; `bulkCollectionNames` lists the others, which invalidate `collection-items:<name>`. Publishing 250k items takes 37 ms to derive these sets.
 
 The daily `purgeDeletedCollectionItems` task removes items deleted more than `COLLECTION_ITEM_RETENTION_DAYS` (default 30) ago once they are no longer live; until then a deletion can be restored.
 
@@ -165,7 +165,7 @@ The [content API](/content-api) reads `liveData`: the published data, or the sav
 - A validation rule keeps `referencedBy` off expanded items, ancestors and batches; nothing expands below it.
 - With 100k posts and a 101k-item category tree, 50 categories take 1.2 ms with one direct read, 38 ms with four `within` reads of 100-item subtrees, 83 ms with 1k-item subtrees; ten 10k-item subtrees with four reads 8 ms; 500 categories with one `within` read about 250 ms.
 
-Collections without a publish flow announce every write on `collection:changed` (one notification per statement), as does the end of every collection reindex, since a synced `publishable` or `publicRead` changes what live reads return. `registerCacheInvalidations` revalidates `collection:<name>` through the `collectionChanged` subscription; publishable collections reach the tag through their publish.
+Collections without a publish flow announce every write on `collection:changed` (one notification per statement), as does the end of every collection reindex, since a synced `publishable` or `publicRead` changes what live reads return. The notification names up to 100 changed items (`itemIds`), null above that, after a reindex (event `reindex`) and for collections the subscriber may not read. `registerCacheInvalidations` revalidates `collection:<name>` with the items' `collection-item:<id>` tags, or `collection-items:<name>` when they are unknown, through the `collectionChanged` subscription; publishable collections reach the tags through their publish.
 
 ## Trees
 

@@ -245,6 +245,7 @@ export const ContentCollectionChangedSubscription = graphql(`
         rowId
         name
       }
+      itemIds
     }
   }
 `)

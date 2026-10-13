@@ -189,6 +189,13 @@ collection, the collections they `expand` and those of their `referencedBy` entr
 of their `within` conditions, since a move changes what lies below an item. A cached function that
 calls them takes those tags over.
 
+A read naming one item, such as `get(id)` or `findOne` by `$id`, `$slugPath` or a unique field
+alone (a value or `{ eq }`, no `search`), is tagged by what it found instead:
+`collection-item:<id>` for the item, the items above it in its tree, and the items its `expand`
+reaches, found or not, plus `collection-items:<name>` of those collections. Publishing another post
+then keeps a cached `/blog/[slug]` page. A read finding nothing keeps the collection tag, so an
+item published under that key ends the miss.
+
 - Arguments are part of the cache key, so pass dates at the precision you need (a day above, never
   `new Date()` itself).
 - Publishing an item, or saving one in a collection without a publish flow, revalidates the tag

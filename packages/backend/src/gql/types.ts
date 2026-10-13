@@ -2134,8 +2134,11 @@ export type Collection = Node & {
 export type CollectionChangedPayload = {
   __typename?: 'CollectionChangedPayload';
   collection?: Maybe<Collection>;
+  /** `changed` after writes, `reindex` after the collection was reindexed. */
   event: Scalars['String']['output'];
   id?: Maybe<Scalars['UUID']['output']>;
+  /** The changed items; null after a reindex, when more than 100 items changed, or when `collection` is null. */
+  itemIds?: Maybe<Array<Scalars['UUID']['output']>>;
 };
 
 /**
@@ -5707,7 +5710,7 @@ export type PublicIdentityProviderEdge = {
 /** The unit of editor intent that groups operations to apply atomically, like a git commit. */
 export type Publish = Node & {
   __typename?: 'Publish';
-  /** Pages, subtrees, variants, symbols and collections the applied operations of this publish touched, for cache invalidation. */
+  /** Pages, subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, for cache invalidation. */
   affectedTargets?: Maybe<PublishAffectedTarget>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Optional human description ("Q3 release", "Fix typo on /about"). */
@@ -5757,6 +5760,10 @@ export type PublishPublishOperationsArgs = {
 /** Cache targets of the applied operations of a publish. Each list is distinct and null when empty. */
 export type PublishAffectedTarget = {
   __typename?: 'PublishAffectedTarget';
+  /** Collections with more changed items than that; any of their items may have changed. */
+  bulkCollectionNames?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Collection items whose live state the publish changed, of collections with at most 1,000 such items. */
+  collectionItemIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
   /** Collections whose items were published, unpublished or deleted. */
   collectionNames?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages. */

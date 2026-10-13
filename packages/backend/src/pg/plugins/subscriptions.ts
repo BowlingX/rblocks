@@ -172,6 +172,7 @@ export const SubscriptionsPlugin = extendSchema((build) => {
   const asset = r['asset']
   const assetTree = r['asset_tree']
   const collection = r['collection']
+  if (!collection) throw new Error('pgResource missing for collection')
 
   return {
     typeDefs: subscriptionsTypeDefs,
@@ -207,7 +208,18 @@ export const SubscriptionsPlugin = extendSchema((build) => {
       AssetChangedPayload: { plans: makePayloadPlans(asset, 'asset') },
       AssetTreeChangedPayload: { plans: makePayloadPlans(assetTree, 'row') },
       CollectionChangedPayload: {
-        plans: makePayloadPlans(collection, 'collection'),
+        plans: {
+          ...makePayloadPlans(collection, 'collection'),
+          itemIds(event: JSONParseStep<Payload & { items: string[] | null }>) {
+            return lambda(
+              [
+                collection.get({ id: event.get('id') }).get('id'),
+                event.get('items'),
+              ],
+              ([readable, items]) => (readable ? items : null),
+            )
+          },
+        },
       },
     },
   }

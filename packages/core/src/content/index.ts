@@ -1,4 +1,8 @@
-export { collectionCacheTag } from '#cms/static/cache.js'
+export {
+  collectionCacheTag,
+  collectionItemCacheTag,
+  collectionItemsCacheTag,
+} from '#cms/static/cache.js'
 
 export {
   type CollectionQuery,
@@ -19,6 +23,7 @@ export {
   referrerNames,
   withinKeys,
 } from './collections/expand.js'
+export { identifiesItem, itemTagIds } from './collections/item-tags.js'
 export { pickFieldsSchema } from './collections/pick-fields.js'
 export {
   ancestorsOf,

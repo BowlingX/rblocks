@@ -430,6 +430,61 @@ describe('GraphQL subscriptions end-to-end', () => {
       }
     }))
 
+  test('collectionChanged names the changed items only of collections the subscriber may read', async () => {
+    type CollectionChangedPayload = {
+      collectionChanged: {
+        id: string
+        collection: { name: string } | null
+        itemIds: string[] | null
+      } | null
+    }
+    const itemId = crypto.randomUUID()
+    await using owner = await openOwnerClient()
+    const { rows } = await owner.client.query<{ id: string; name: string }>(
+      `insert into app_public.collection (name, title_field, publishable, public_read, sortable, spec)
+       values ('subs-public', 'title', false, true, false, '{}'), ('subs-private', 'title', false, false, false, '{}')
+       returning id, name`,
+    )
+    const ids = Object.fromEntries(rows.map((row) => [row.name, row.id]))
+    try {
+      await using subscriber = await openWsSubscriber(
+        serverHandle.port,
+        await serviceBearerHeaders(),
+      )
+      const stream = subscriber.subscribe<CollectionChangedPayload>(
+        `subscription { collectionChanged { id collection { name } itemIds } }`,
+      )
+      const notifyBoth = () =>
+        owner.client.query(
+          `select app_private.notify_collection_changed(id, array[$1::uuid])
+           from unnest($2::uuid[]) id`,
+          [itemId, [ids['subs-private'], ids['subs-public']]],
+        )
+      const seen = new Map<string, unknown>()
+      while (seen.size < 2) {
+        // oxlint-disable-next-line no-await-in-loop
+        const msg = await triggerUntilMessage(stream.next(), notifyBoth)
+        const payload = msg.payload?.data?.collectionChanged
+        if (payload) seen.set(payload.id, payload)
+      }
+      expect(seen.get(ids['subs-public']!)).toEqual({
+        id: ids['subs-public'],
+        collection: { name: 'subs-public' },
+        itemIds: [itemId],
+      })
+      expect(seen.get(ids['subs-private']!)).toEqual({
+        id: ids['subs-private'],
+        collection: null,
+        itemIds: null,
+      })
+    } finally {
+      await owner.client.query(
+        `delete from app_public.collection where id = any($1::uuid[])`,
+        [Object.values(ids)],
+      )
+    }
+  })
+
   test('assetChanged and assetTreeChanged reject anonymous subscribers', async () => {
     await expectSubscriptionRejected(
       {},

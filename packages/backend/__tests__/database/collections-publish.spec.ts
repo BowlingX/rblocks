@@ -48,6 +48,16 @@ const setDeleted = async (client: PoolClient, id: string, deleted: boolean) =>
 const liveSources = async (client: PoolClient) =>
   sources(await listItems(client, 'redirects', { published: true }))
 
+async function collectionTargets(client: PoolClient, publishId: string) {
+  const { rows } = await client.query(
+    `select t.collection_names, t.collection_item_ids, t.bulk_collection_names
+     from app_public.publish p, app_public.publish_affected_targets(p) t
+     where p.id = $1`,
+    [publishId],
+  )
+  return rows[0]
+}
+
 const submission = {
   email: 'a@example.com',
   message: 'Hi',
@@ -115,6 +125,24 @@ describe('collection publishing', () => {
     })
   })
 
+  test('names the published items of a collection up to 1,000, and the collection above that', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      await client.query(
+        `select app_public.import_collection_items('redirects', (
+           select jsonb_agg(jsonb_build_object('source', '/' || n, 'target', '/new', 'permanent', false, 'tags', '[]'::jsonb))
+           from generate_series(1, 1001) n
+         ))`,
+      )
+      const { publishId } = await submitAndApplyDraft(client)
+      expect(await collectionTargets(client, publishId)).toEqual({
+        collection_names: ['redirects'],
+        collection_item_ids: null,
+        bulk_collection_names: ['redirects'],
+      })
+    })
+  })
+
   test('applies publishes and takes deleted and unpublished items offline', async () => {
     await withPublisher(async (client) => {
       await begin(client)
@@ -137,12 +165,11 @@ describe('collection publishing', () => {
       })
       expect(await liveSources(client)).toEqual([])
 
-      const { rows: targets } = await client.query(
-        `select (app_public.publish_affected_targets(p)).collection_names
-         from app_public.publish p where p.id = $1`,
-        [publishId],
-      )
-      expect(targets[0].collection_names).toEqual(['redirects'])
+      expect(await collectionTargets(client, publishId)).toEqual({
+        collection_names: ['redirects'],
+        collection_item_ids: [deleted.id, unpublished.id].toSorted(),
+        bulk_collection_names: null,
+      })
 
       await becomeAdmin(client)
       const { rows: detail } = await client.query(

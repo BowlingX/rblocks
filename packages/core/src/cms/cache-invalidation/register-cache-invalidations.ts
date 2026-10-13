@@ -2,7 +2,10 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
 import { chunk } from 'es-toolkit'
 
-import type { DocumentVariantChangedSubscription } from '#gql/graphql.js'
+import type {
+  ContentCollectionChangedSubscription as CollectionChangedSubscription,
+  DocumentVariantChangedSubscription,
+} from '#gql/graphql.js'
 
 import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/collections/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
@@ -24,6 +27,8 @@ import {
 import {
   ancestorSlugPaths,
   collectionCacheTag,
+  collectionItemCacheTag,
+  collectionItemsCacheTag,
   pageCacheTag,
   subtreeCacheTag,
   symbolCacheTag,
@@ -100,9 +105,9 @@ export function registerCacheInvalidations(
       if (data.assetChanged) assetQueue.add(data.assetChanged)
     }),
     listen(CollectionDoc, 'collectionChanged', (data) => {
-      const name = data.collectionChanged?.collection?.name
-      if (!name) return
-      invalidateTags([collectionCacheTag(name)]).catch((err: unknown) => {
+      const payload = data.collectionChanged
+      if (!payload) return
+      handleCollectionChanged(payload, ctx).catch((err: unknown) => {
         console.error('[rblocks] failed to revalidate a collection:', err)
       })
     }),
@@ -115,6 +120,28 @@ export function registerCacheInvalidations(
       await subscriber[Symbol.asyncDispose]()
     },
   }
+}
+
+/** A collection's listings, and its changed items or, when they are unknown, every item-tagged read. */
+function collectionChangedTags(
+  name: string,
+  itemIds: readonly string[] | null | undefined,
+) {
+  return [
+    collectionCacheTag(name),
+    ...(itemIds
+      ? itemIds.map((id) => collectionItemCacheTag(id))
+      : [collectionItemsCacheTag(name)]),
+  ]
+}
+
+export async function handleCollectionChanged(
+  payload: NonNullable<CollectionChangedSubscription['collectionChanged']>,
+  ctx: Pick<HandleContext, 'invalidateTags'>,
+) {
+  const name = payload.collection?.name
+  if (name)
+    await ctx.invalidateTags(collectionChangedTags(name, payload.itemIds))
 }
 
 type TaggedVariant = Pick<
@@ -230,7 +257,7 @@ export async function handleAssetsChanged(
   )(assetIds, { endpoint: ctx.graphqlUrl, accessToken })
   const tags = [
     ...variants.flatMap((variant) => variantTags(variant)),
-    ...collections.map((name) => collectionCacheTag(name)),
+    ...collections.flatMap((name) => collectionChangedTags(name, null)),
   ]
   await ctx.invalidateTags([...new Set(tags)])
 }
@@ -275,6 +302,8 @@ function publishTags(hydrated: HydratedPublish) {
     ...hydrated.affectedSymbolIds.map(symbolCacheTag),
     ...hydrated.affectedSymbolSlugs.map((slug) => symbolSlugCacheTag(slug)),
     ...hydrated.affectedCollections.map(collectionCacheTag),
+    ...hydrated.affectedCollectionItemIds.map(collectionItemCacheTag),
+    ...hydrated.affectedBulkCollections.map(collectionItemsCacheTag),
   ]
 }
 

@@ -370,6 +370,8 @@ export const HydratePublishQuery = graphql(`
         symbolIds
         symbolSlugPaths
         collectionNames
+        collectionItemIds
+        bulkCollectionNames
       }
     }
   }

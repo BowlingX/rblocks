@@ -281,7 +281,7 @@ begin
       using errcode = 'BL016';
   end if;
   delete from app_public.collection_item where id = p_id;
-  perform app_private.notify_collection_changed(v_item.collection_id);
+  perform app_private.notify_collection_changed(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;

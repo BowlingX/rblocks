@@ -20,6 +20,10 @@ export interface HydratedPublish {
   affectedSymbolSlugs: string[]
   /** Names of the collections whose items were published, unpublished or deleted. */
   affectedCollections: string[]
+  /** Collection items whose live state changed, of collections with at most 1,000 such items. */
+  affectedCollectionItemIds: string[]
+  /** Collections with more changed items than that; any of their items may have changed. */
+  affectedBulkCollections: string[]
 }
 
 /** A failed publish keeps the ops that did apply, so it needs hydration as much as an applied one. */
@@ -57,6 +61,8 @@ export async function hydratePublish(
     affectedSymbolIds: present(targets?.symbolIds),
     affectedSymbolSlugs: present(targets?.symbolSlugPaths),
     affectedCollections: present(targets?.collectionNames),
+    affectedCollectionItemIds: present(targets?.collectionItemIds),
+    affectedBulkCollections: present(targets?.bulkCollectionNames),
   }
 }
 

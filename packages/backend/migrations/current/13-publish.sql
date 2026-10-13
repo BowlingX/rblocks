@@ -158,7 +158,9 @@ create type app_public.publish_affected_targets as (
   variant_ids        uuid[],
   symbol_ids         uuid[],
   symbol_slug_paths  text[],
-  collection_names   text[]
+  collection_names   text[],
+  collection_item_ids   uuid[],
+  bulk_collection_names text[]
 );
 
 comment on type app_public.publish_affected_targets is 'Cache targets of the applied operations of a publish. Each list is distinct and null when empty.';
@@ -168,6 +170,8 @@ comment on column app_public.publish_affected_targets.variant_ids is 'Variants w
 comment on column app_public.publish_affected_targets.symbol_ids is 'Symbol documents touched by content or symbol-tree operations.';
 comment on column app_public.publish_affected_targets.symbol_slug_paths is 'Current symbol-tree slug paths of the touched symbols.';
 comment on column app_public.publish_affected_targets.collection_names is 'Collections whose items were published, unpublished or deleted.';
+comment on column app_public.publish_affected_targets.collection_item_ids is 'Collection items whose live state the publish changed, of collections with at most 1,000 such items.';
+comment on column app_public.publish_affected_targets.bulk_collection_names is 'Collections with more changed items than that; any of their items may have changed.';
 
 --!include functions/publish-operation-fields.sql
 
