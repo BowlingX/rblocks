@@ -668,3 +668,92 @@ export const ReadonlyMulti = meta.story({
     expect(about).not.toBeChecked()
   },
 })
+
+const STATUS: Record<string, string> = {
+  home: 'Published',
+  about: 'Changed',
+  'post-1': 'Draft',
+}
+
+const getNodeDescription = (node: StaticDataSourceNode) =>
+  STATUS[node.id] ?? 'Published'
+
+/** `getNodeDescription` adds a second line under each label, here a publish status; `getSelectedLabel` shows picks as paths. Picked nodes open in view. */
+export const WithDescriptions = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['post-2'])
+    return (
+      <div style={{ width: 360 }}>
+        <TreeSelect
+          multiple
+          selectionMode="independent"
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          getNodeDescription={getNodeDescription}
+          getSelectedLabel={(node) =>
+            node.parentId
+              ? `${dataSource.getNode(node.parentId)?.label} / ${node.label}`
+              : node.label
+          }
+          placeholder="Pick pages…"
+          value={value}
+          onValueChange={setValue}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+    await expect(canvas.getByText('Blog / Second post')).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Pick pages…' }))
+    const row = await body.findByRole('treeitem', { name: /Second post/u })
+    await expect(within(row).getByText('Published')).toBeInTheDocument()
+    await expect(
+      within(body.getByRole('treeitem', { name: /First post/u })).getByText(
+        'Draft',
+      ),
+    ).toBeInTheDocument()
+  },
+})
+
+/** `isNodeDisabled` keeps a row's checkbox but disables it, e.g. while a list holds as many picks as it may. */
+export const FullList = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['home', 'about'])
+    return (
+      <div style={{ width: 360 }}>
+        <TreeSelect
+          multiple
+          selectionMode="independent"
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          isNodeDisabled={(node) =>
+            value.length >= 2 && !value.includes(node.id)
+          }
+          defaultExpandedIds={defaultExpandedIds}
+          placeholder="Pick two pages…"
+          value={value}
+          onValueChange={setValue}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Pick two pages…' }),
+    )
+    await expect(
+      await body.findByRole('checkbox', { name: 'Settings' }),
+    ).toHaveAttribute('data-disabled')
+    await userEvent.click(body.getByRole('checkbox', { name: 'Home' }))
+    await waitFor(() =>
+      expect(
+        body.getByRole('checkbox', { name: 'Settings' }),
+      ).not.toHaveAttribute('data-disabled'),
+    )
+  },
+})

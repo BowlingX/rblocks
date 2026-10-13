@@ -1,8 +1,7 @@
 import * as Y from 'yjs'
 import * as z from 'zod'
 
-import type { DefaultSlotChild } from '#schema'
-
+import { seededSlots } from '#schema'
 import { resolveStructuralDefaults } from '#schema/meta'
 
 import type { SlotRules } from './slot-rules.js'
@@ -84,7 +83,7 @@ export function createNodeFactory(deps: {
     parentId: string,
     type: string,
     providedProps: Record<string, unknown>,
-    defaultSlotsOverride?: Record<string, DefaultSlotChild[]>,
+    defaultSlotsOverride?: unknown,
   ): string {
     const schema = getSchema(type)
     const nodeId = tree.generateNodeKey()
@@ -105,7 +104,7 @@ export function createNodeFactory(deps: {
     populatePropsFromSchema(propsMap, mergedProps, parsedProps, shape)
 
     if (schema.slots) {
-      const effectiveDefaults = defaultSlotsOverride ?? schema.defaultSlots
+      const effectiveDefaults = seededSlots(schema, defaultSlotsOverride)
 
       for (const slotName of Object.keys(schema.slots)) {
         const slotId = `${nodeId}:${slotName}`
@@ -120,9 +119,7 @@ export function createNodeFactory(deps: {
               slotId,
               child.type,
               (child.props ?? {}) as Record<string, unknown>,
-              child.defaultSlots as
-                | Record<string, DefaultSlotChild[]>
-                | undefined,
+              child.defaultSlots,
             )
           }
         }

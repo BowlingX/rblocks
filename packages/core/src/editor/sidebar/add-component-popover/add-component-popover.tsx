@@ -38,7 +38,7 @@ export const AddComponentPopover = memo(function AddComponentPopover<
   const intl = useIntl()
   const state = useAddComponentPopoverState()
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const insertion = useComponentInsertion(registry, state.target)
+  const insertion = useComponentInsertion(state.target)
 
   const popupProps = useMemo(
     () => ({
@@ -76,7 +76,8 @@ export const AddComponentPopover = memo(function AddComponentPopover<
       popupProps={popupProps}
     >
       <ComponentList
-        registry={insertion.registry}
+        registry={registry}
+        types={insertion.types}
         onDragStart={state.onDragStart}
         onDragEnd={state.onDragEnd}
         onSelectType={insertion.onSelectType}

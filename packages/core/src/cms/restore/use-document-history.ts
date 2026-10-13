@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
+import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
 import { useFragment } from '#gql/fragment-masking.js'
 
 import {
@@ -20,10 +21,12 @@ export function useDocumentHistory(documentId: string | null) {
     () => ({ documentId: documentId ?? '', first: PAGE_SIZE }),
     [documentId],
   )
-  const { data, loading, fetchMore, refetch } = useQuery(
-    DocumentPublishHistoryQuery,
-    { variables, skip: !documentId, fetchPolicy: 'cache-first' },
-  )
+  const historyQuery = useQuery(DocumentPublishHistoryQuery, {
+    variables,
+    skip: !documentId,
+    fetchPolicy: 'cache-first',
+  })
+  const { data, loading, fetchMore, refetch } = historyQuery
 
   const connection = data?.document?.documentPublishHistories
   const nodeRefs = useCompactNodes(connection?.nodes)
@@ -31,7 +34,9 @@ export function useDocumentHistory(documentId: string | null) {
 
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
 
-  return { rows, loading, refetch, ...pagination }
+  const refresh = useQueryRefresh(historyQuery, connection !== undefined)
+
+  return { rows, loading, refetch, refresh, ...pagination }
 }
 
 export type DocumentHistoryRow = ReturnType<

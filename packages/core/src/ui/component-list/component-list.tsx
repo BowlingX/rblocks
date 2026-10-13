@@ -39,6 +39,8 @@ export interface ComponentListProps
     Pick<ComponentProps<typeof Panel.Root>, 'style' | 'className'> {
   /** Component registry mapping type names to schema + component */
   registry: ComponentRegistry<SchemaRegistry>
+  /** The types to list, e.g. those that fit where a pick inserts; every registered type when omitted. Previews still show slotted children of any registered type. */
+  types?: ReadonlySet<string> | null
   /** Callback when a drag starts from the list, with the dragged component type */
   onDragStart?: (type: string) => void
   /** Callback when a drag from the list ends */
@@ -65,6 +67,7 @@ export interface ComponentListProps
 
 export const ComponentList = memo(function ComponentList({
   registry,
+  types,
   onDragStart,
   onDragEnd,
   onSelectType,
@@ -77,7 +80,7 @@ export const ComponentList = memo(function ComponentList({
 }: ComponentListProps) {
   const intl = useIntl()
   const virtualizerRef = useRef<Virtualizer | null>(null)
-  const list = useComponentListRows(registry)
+  const list = useComponentListRows(registry, types)
   const appearance = usePreviewAppearance()
   const handleItemHighlighted = useRevealHighlight(
     virtualizerRef,

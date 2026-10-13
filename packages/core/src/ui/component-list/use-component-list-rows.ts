@@ -31,8 +31,12 @@ function entryMatcher(filter: Filter, query: string) {
  */
 export function useComponentListRows(
   registry: ComponentRegistry<SchemaRegistry>,
+  types?: ReadonlySet<string> | null,
 ) {
-  const entries = useMemo(() => buildComponentListEntries(registry), [registry])
+  const entries = useMemo(
+    () => buildComponentListEntries(registry, types),
+    [registry, types],
+  )
   const groups = useMemo(() => groupEntries(entries), [entries])
   const [filterText, setFilterText] = useState('')
   const [collapsed, setCollapsed] =

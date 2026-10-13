@@ -19,10 +19,13 @@ import {
   type ItemResolvePath,
   type ItemWithProps,
   type Page,
+  type ReferrersEntry,
+  type WithReferrers,
   collectionReads,
   createCollectionBatchReader,
   createCollectionClient,
   readCollections,
+  referrerNames,
   withinKeys,
 } from '@rblocks/core/content'
 import { cacheLife, cacheTag } from 'next/cache'
@@ -48,15 +51,25 @@ function collectionOf(app: App, name: string) {
   return collection
 }
 
-/** The cache tags of a read of `collection`. */
+/** The cache tags of a read of `collection`, with the collections it names resolved through `app`. */
 function readTags(
+  app: App,
   collection: CollectionSchema,
-  read: { expand?: readonly string[]; where?: object | null },
+  read: {
+    expand?: readonly string[]
+    where?: object | null
+    referencedBy?: Readonly<Record<string, ReferrersEntry>>
+  },
 ) {
-  return readCollections(collection, {
-    expand: read.expand,
-    subtrees: withinKeys(read.where),
-  }).map((tagged) => collectionCacheTag(tagged.name))
+  return readCollections(
+    collection,
+    {
+      expand: read.expand,
+      subtrees: withinKeys(read.where),
+      referencedBy: read.referencedBy,
+    },
+    app.collections,
+  ).map((tagged) => collectionCacheTag(tagged.name))
 }
 
 async function cachedRead(
@@ -66,10 +79,13 @@ async function cachedRead(
   args: object,
 ) {
   'use cache'
-  const collection = collectionOf(appById(appId), name)
-  cacheTag(...readTags(collection, args))
+  const app = appById(appId)
+  const collection = collectionOf(app, name)
+  cacheTag(...readTags(app, collection, args))
   const result = await readPublished<unknown>(`collection "${name}"`, () => {
-    const client = createCollectionClient(collection, publishedContentSource)
+    const client = createCollectionClient(collection, publishedContentSource, {
+      collections: app.collections,
+    })
     return method === 'find'
       ? client.find(args as CollectionFindArgs<CollectionSchema>)
       : client.count(args as CollectionCountArgs<CollectionSchema>)
@@ -91,7 +107,7 @@ export async function cachedCollectionQueries(
   cacheTag(
     ...new Set(
       queries.flatMap((query) =>
-        readTags(collectionOf(app, query.collection), query),
+        readTags(app, collectionOf(app, query.collection), query),
       ),
     ),
   )
@@ -155,13 +171,15 @@ export function cachedCollection<C extends CollectionSchema>(
   const find: CollectionFind<C> = <
     K extends CollectionFieldKey<C>,
     E extends ExpandPath<C, K>,
+    const R extends Record<string, ReferrersEntry>,
   >(
-    args: CollectionFindArgs<C, K, E> = {},
+    args: CollectionFindArgs<C, K, E, R> = {},
   ) =>
     cachedRead(appId, collection.name, 'find', {
       ...args,
       expand: expandPaths(collection, args.expand ?? []),
-    }) as Promise<Page<ExpandedItem<C, K, E>>>
+      referencedBy: referrerNames(args.referencedBy),
+    }) as Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
   return {
     collection,
     find,

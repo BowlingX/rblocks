@@ -1,8 +1,15 @@
 import type { ItemReferenceValue } from '#fields/reference/types.js'
-import type { CollectionSchema } from '#schema/collection.js'
+import type {
+  CollectionRegistry,
+  CollectionSchema,
+} from '#schema/collection.js'
 
 import { isItemReference } from '#fields/reference/helpers.js'
 import { referenceFieldTarget } from '#fields/reference/targets.js'
+
+import type { ReferrersEntry } from './types.js'
+
+import { orderVariables } from './order-variables.js'
 
 const EXPAND_HOPS_MAX = 3
 const EXPAND_PATHS_MAX = 16
@@ -54,10 +61,52 @@ export const withinKeys = (where: object | null | undefined) =>
       : [],
   )
 
-/** The collections a read depends on: its own, those its `expand` paths lead to, and the trees its `subtrees` reference fields read below an item, e.g. to tag cached reads. */
+type Referrers = Readonly<Record<string, ReferrersEntry>>
+
+/** A `referencedBy` entry with its collection resolved. */
+export type ReferrerRead = ReferrersEntry & { collection: CollectionSchema }
+
+/** The collection a `referencedBy` entry reads: the one it gives, or the one of `registry` it names. */
+function referrerCollection(
+  alias: string,
+  entry: ReferrersEntry,
+  registry: CollectionRegistry | undefined,
+) {
+  if (typeof entry.collection !== 'string') return entry.collection
+  const named = registry?.[entry.collection]
+  if (!named) {
+    throw new Error(
+      `referencedBy "${alias}": collection "${entry.collection}" is not registered.`,
+    )
+  }
+  return named
+}
+
+/** `referencedBy` with every entry naming its collection, e.g. for a cache key; `collections` resolves the names again. */
+export function referrerNames(referencedBy: Referrers | undefined) {
+  if (!referencedBy) return
+  const named: Record<string, ReferrersEntry> = {}
+  for (const [alias, entry] of Object.entries(referencedBy)) {
+    named[alias] = {
+      ...entry,
+      collection:
+        typeof entry.collection === 'string'
+          ? entry.collection
+          : entry.collection.name,
+    }
+  }
+  return named
+}
+
+/** The collections a read depends on: its own, those its `expand` paths lead to, the trees its `subtrees` reference fields read below an item, and those its `referencedBy` entries read, resolved through `registry` when they name them, e.g. to tag cached reads. */
 export function readCollections(
   collection: CollectionSchema,
-  read: { expand?: readonly string[]; subtrees?: readonly string[] },
+  read: {
+    expand?: readonly string[]
+    subtrees?: readonly string[]
+    referencedBy?: Referrers
+  },
+  registry?: CollectionRegistry,
 ) {
   return [
     ...new Set([
@@ -66,8 +115,59 @@ export function readCollections(
       ...(read.subtrees ?? []).flatMap(
         (key) => referenceFieldTarget(collection, key) ?? [],
       ),
+      ...Object.entries(read.referencedBy ?? {}).map(([alias, entry]) =>
+        referrerCollection(alias, entry, registry),
+      ),
     ]),
   ]
+}
+
+/** A read's `referencedBy` entries in alias order, their collections resolved through `registry` when named, checked to point at items of `collection`; throws for an entry that does not. */
+export function referrerReads(
+  collection: CollectionSchema,
+  referencedBy: Referrers | undefined,
+  registry?: CollectionRegistry,
+): [string, ReferrerRead][] {
+  const reads = Object.entries(referencedBy ?? {})
+    .toSorted(([left], [right]) => left.localeCompare(right))
+    .map(([alias, entry]): [string, ReferrerRead] => [
+      alias,
+      { ...entry, collection: referrerCollection(alias, entry, registry) },
+    ])
+  for (const [alias, entry] of reads) {
+    if (
+      referenceFieldTarget(entry.collection, entry.field)?.name !==
+      collection.name
+    ) {
+      throw new Error(
+        `referencedBy "${alias}": field "${entry.field}" of collection "${entry.collection.name}" does not reference collection "${collection.name}".`,
+      )
+    }
+    if (entry.within && !collection.parentField) {
+      throw new Error(
+        `referencedBy "${alias}": collection "${collection.name}" is no tree, so it reads no items within.`,
+      )
+    }
+  }
+  return reads
+}
+
+/** The API variables of a read with the checked `reads`: one read per entry, each projecting its own fields. */
+export function referencedByVariables(
+  reads: readonly (readonly [string, ReferrerRead])[],
+) {
+  const entries = reads.map(([, entry]) => entry)
+  return {
+    referencedBy: entries.map((entry) => ({
+      collection: entry.collection.name,
+      field: entry.field,
+      within: entry.within ?? false,
+      ...orderVariables(entry),
+      first: entry.first ?? null,
+      fields: entry.fields ? [...entry.fields] : null,
+    })),
+    withReferencedBy: entries.length > 0,
+  }
 }
 
 /** The reference segments of an expand path; throws for a path the collection cannot expand. */

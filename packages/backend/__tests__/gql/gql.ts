@@ -66,8 +66,6 @@ type Documents = {
     "\n  query IsAuthenticated {\n    isAuthenticated\n  }\n": typeof types.IsAuthenticatedDocument,
     "\n  query CurrentUserId {\n    currentUserId\n  }\n": typeof types.CurrentUserIdDocument,
     "\n  query HydratePublishTest($publishId: UUID!) {\n    publish(rowId: $publishId) {\n      rowId\n      status\n      affectedTargets {\n        slugPaths\n        variantIds\n      }\n    }\n  }\n": typeof types.HydratePublishTestDocument,
-    "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": typeof types.SyncCollectionsDocument,
-    "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": typeof types.CreateCollectionItemDocument,
     "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n": typeof types.CollectionItemsDocument,
     "\n  mutation ImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n": typeof types.ImportCollectionItemsDocument,
     "\n  query ReferencedCollectionItems($collection: String!) {\n    collectionItemsList(pCollection: $collection, pPublished: true) {\n      referencedItemsList(pFields: [\"tag\", \"secret\"], pPublished: true) {\n        liveData\n      }\n    }\n  }\n": typeof types.ReferencedCollectionItemsDocument,
@@ -106,6 +104,7 @@ type Documents = {
     "\n      query FetchOpsWithSource($rowId: UUID!) {\n        publish(rowId: $rowId) {\n          publishOperations {\n            nodes {\n              __typename\n              operation\n              targetId\n              ... on PublishOperationAdd {\n                documentSource {\n                  __typename\n                  rowId\n                  ... on PageNode {\n                    name\n                    slug\n                  }\n                  ... on DocumentFolder {\n                    name\n                    slug\n                  }\n                }\n              }\n              ... on PublishOperationPublishContent {\n                documentSource {\n                  __typename\n                  rowId\n                  ... on PageNode {\n                    name\n                    slug\n                  }\n                  ... on DocumentFolder {\n                    name\n                    slug\n                  }\n                }\n              }\n            }\n          }\n        }\n      }\n    ": typeof types.FetchOpsWithSourceDocument,
     "\n  mutation CreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n        rowId\n        displayName\n      }\n    }\n  }\n": typeof types.CreateDocDocument,
     "\n  mutation PublishDoc($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.PublishDocDocument,
+    "\n  query ReferencedBy($reads: [CollectionReferrersRead!]!) {\n    collectionItemsList(pCollection: \"graphql-referrer-tags\", pSort: \"name\") {\n      draftData\n      referencedBy(reads: $reads) {\n        referrers {\n          item {\n            rowId\n          }\n          data\n        }\n      }\n    }\n  }\n": typeof types.ReferencedByDocument,
     "\n  query ResolvePublishedPage($slugPath: String!) {\n    resolvePublishedPage(slugPath: $slugPath) {\n      __typename\n      rowId\n      slug\n      slugPath\n      resolvedDocument\n    }\n  }\n": typeof types.ResolvePublishedPageDocument,
     "\n  query ResolvePage($slugPath: String!) {\n    resolvePage(slugPath: $slugPath) {\n      __typename\n      rowId\n      slug\n      ... on PageNode {\n        slugPath\n        resolvedDocument\n      }\n    }\n  }\n": typeof types.ResolvePageDocument,
     "\n        mutation ResolveCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n            result {\n              documentId\n            }\n          }\n        }\n      ": typeof types.ResolveCreateDocDocument,
@@ -151,6 +150,8 @@ type Documents = {
     "\n  query VariantReferences($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      references(condition: { inDraft: true }) {\n        nodes {\n          __typename\n          ... on AssetReference {\n            asset {\n              rowId\n            }\n          }\n          ... on SymbolReference {\n            document {\n              rowId\n            }\n          }\n          ... on DocumentLinkReference {\n            document {\n              rowId\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.VariantReferencesDocument,
     "\n  query DocumentLocation($documentId: UUID!) {\n    document(rowId: $documentId) {\n      location {\n        tree\n        nodeRowId\n        name\n        slugPath\n      }\n    }\n  }\n": typeof types.DocumentLocationDocument,
     "\n  query VariantsPublishingAssets($assetIds: [UUID!]!) {\n    variantsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n": typeof types.VariantsPublishingAssetsDocument,
+    "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": typeof types.SyncCollectionsDocument,
+    "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": typeof types.CreateCollectionItemDocument,
 };
 const documents: Documents = {
     "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n": types.AdminCreateProviderDocument,
@@ -205,8 +206,6 @@ const documents: Documents = {
     "\n  query IsAuthenticated {\n    isAuthenticated\n  }\n": types.IsAuthenticatedDocument,
     "\n  query CurrentUserId {\n    currentUserId\n  }\n": types.CurrentUserIdDocument,
     "\n  query HydratePublishTest($publishId: UUID!) {\n    publish(rowId: $publishId) {\n      rowId\n      status\n      affectedTargets {\n        slugPaths\n        variantIds\n      }\n    }\n  }\n": types.HydratePublishTestDocument,
-    "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": types.SyncCollectionsDocument,
-    "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": types.CreateCollectionItemDocument,
     "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n": types.CollectionItemsDocument,
     "\n  mutation ImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n": types.ImportCollectionItemsDocument,
     "\n  query ReferencedCollectionItems($collection: String!) {\n    collectionItemsList(pCollection: $collection, pPublished: true) {\n      referencedItemsList(pFields: [\"tag\", \"secret\"], pPublished: true) {\n        liveData\n      }\n    }\n  }\n": types.ReferencedCollectionItemsDocument,
@@ -245,6 +244,7 @@ const documents: Documents = {
     "\n      query FetchOpsWithSource($rowId: UUID!) {\n        publish(rowId: $rowId) {\n          publishOperations {\n            nodes {\n              __typename\n              operation\n              targetId\n              ... on PublishOperationAdd {\n                documentSource {\n                  __typename\n                  rowId\n                  ... on PageNode {\n                    name\n                    slug\n                  }\n                  ... on DocumentFolder {\n                    name\n                    slug\n                  }\n                }\n              }\n              ... on PublishOperationPublishContent {\n                documentSource {\n                  __typename\n                  rowId\n                  ... on PageNode {\n                    name\n                    slug\n                  }\n                  ... on DocumentFolder {\n                    name\n                    slug\n                  }\n                }\n              }\n            }\n          }\n        }\n      }\n    ": types.FetchOpsWithSourceDocument,
     "\n  mutation CreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n        rowId\n        displayName\n      }\n    }\n  }\n": types.CreateDocDocument,
     "\n  mutation PublishDoc($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.PublishDocDocument,
+    "\n  query ReferencedBy($reads: [CollectionReferrersRead!]!) {\n    collectionItemsList(pCollection: \"graphql-referrer-tags\", pSort: \"name\") {\n      draftData\n      referencedBy(reads: $reads) {\n        referrers {\n          item {\n            rowId\n          }\n          data\n        }\n      }\n    }\n  }\n": types.ReferencedByDocument,
     "\n  query ResolvePublishedPage($slugPath: String!) {\n    resolvePublishedPage(slugPath: $slugPath) {\n      __typename\n      rowId\n      slug\n      slugPath\n      resolvedDocument\n    }\n  }\n": types.ResolvePublishedPageDocument,
     "\n  query ResolvePage($slugPath: String!) {\n    resolvePage(slugPath: $slugPath) {\n      __typename\n      rowId\n      slug\n      ... on PageNode {\n        slugPath\n        resolvedDocument\n      }\n    }\n  }\n": types.ResolvePageDocument,
     "\n        mutation ResolveCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n            result {\n              documentId\n            }\n          }\n        }\n      ": types.ResolveCreateDocDocument,
@@ -290,6 +290,8 @@ const documents: Documents = {
     "\n  query VariantReferences($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      references(condition: { inDraft: true }) {\n        nodes {\n          __typename\n          ... on AssetReference {\n            asset {\n              rowId\n            }\n          }\n          ... on SymbolReference {\n            document {\n              rowId\n            }\n          }\n          ... on DocumentLinkReference {\n            document {\n              rowId\n            }\n          }\n        }\n      }\n    }\n  }\n": types.VariantReferencesDocument,
     "\n  query DocumentLocation($documentId: UUID!) {\n    document(rowId: $documentId) {\n      location {\n        tree\n        nodeRowId\n        name\n        slugPath\n      }\n    }\n  }\n": types.DocumentLocationDocument,
     "\n  query VariantsPublishingAssets($assetIds: [UUID!]!) {\n    variantsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n": types.VariantsPublishingAssetsDocument,
+    "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": types.SyncCollectionsDocument,
+    "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": types.CreateCollectionItemDocument,
 };
 
 /**
@@ -517,14 +519,6 @@ export function graphql(source: "\n  query HydratePublishTest($publishId: UUID!)
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"): (typeof documents)["\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
 export function graphql(source: "\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n"): (typeof documents)["\n  query CollectionItems($collection: String!, $filter: JSON) {\n    collectionItemsList(pCollection: $collection, pFilter: $filter) {\n      rowId\n      draftData\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -674,6 +668,10 @@ export function graphql(source: "\n  mutation CreateDoc($rowId: UUID!, $data: Ba
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation PublishDoc($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation PublishDoc($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ReferencedBy($reads: [CollectionReferrersRead!]!) {\n    collectionItemsList(pCollection: \"graphql-referrer-tags\", pSort: \"name\") {\n      draftData\n      referencedBy(reads: $reads) {\n        referrers {\n          item {\n            rowId\n          }\n          data\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query ReferencedBy($reads: [CollectionReferrersRead!]!) {\n    collectionItemsList(pCollection: \"graphql-referrer-tags\", pSort: \"name\") {\n      draftData\n      referencedBy(reads: $reads) {\n        referrers {\n          item {\n            rowId\n          }\n          data\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -854,6 +852,14 @@ export function graphql(source: "\n  query DocumentLocation($documentId: UUID!) 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query VariantsPublishingAssets($assetIds: [UUID!]!) {\n    variantsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n"): (typeof documents)["\n  query VariantsPublishingAssets($assetIds: [UUID!]!) {\n    variantsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"): (typeof documents)["\n  mutation SyncCollections($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

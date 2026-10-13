@@ -95,11 +95,15 @@ language plpgsql volatile as $$
 begin
   update app_public.collection_item
   set published_data = case when p_live then data end,
-      published_search_text = case when p_live then search_text end,
       published_order_index = case when p_live then order_index end,
       published_at = case when p_live then now() end
   where id = any (p_ids)
     and case when p_live then status <> 'published' else published_data is not null end;
+
+  update app_private.collection_item_search
+  set published_search_text = case when p_live then search_text end
+  where item_id = any (p_ids)
+    and published_search_text is distinct from case when p_live then search_text end;
 
   delete from app_private.collection_item_value
   where item_id = any (p_ids) and not in_draft;

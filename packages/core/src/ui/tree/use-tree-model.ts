@@ -9,7 +9,11 @@ import { useFlatTree } from './use-flat-tree.js'
 import { useNodeResolvers } from './use-node-resolvers.js'
 import { useScrollToSelection } from './use-scroll-to-selection.js'
 import { useTreeStoreState } from './use-tree-store-state.js'
-import { useTreeVirtualizer } from './use-tree-virtualizer.js'
+import {
+  TREE_DESCRIBED_ITEM_HEIGHT,
+  TREE_ITEM_HEIGHT,
+  useTreeVirtualizer,
+} from './use-tree-virtualizer.js'
 
 type TreeStoreState = ReturnType<typeof useTreeStoreState>
 type TreeView = ReturnType<typeof useTreeView>
@@ -86,6 +90,7 @@ export function useTreeView<TNode extends TreeNode>(
   const resolvers = useNodeResolvers(dataSource, {
     getNodeLabel: props.getNodeLabel,
     getNodeIcon: props.getNodeIcon,
+    getNodeDescription: props.getNodeDescription,
     canRename: props.canRename,
     onRename: props.onRename,
     readOnly,
@@ -103,11 +108,15 @@ export function useTreeView<TNode extends TreeNode>(
     expandedIds,
   })
 
+  const itemHeight = props.getNodeDescription
+    ? TREE_DESCRIBED_ITEM_HEIGHT
+    : TREE_ITEM_HEIGHT
   const { virtualizer, scrollToIndex } = useTreeVirtualizer(
     treeRef,
     flat.nodes.length,
     draggedId === null ? -1 : flat.getNodeIndex(draggedId),
+    itemHeight,
   )
 
-  return { ...resolvers, ...flat, virtualizer, scrollToIndex }
+  return { ...resolvers, ...flat, itemHeight, virtualizer, scrollToIndex }
 }

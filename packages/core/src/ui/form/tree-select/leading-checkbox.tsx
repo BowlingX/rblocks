@@ -12,6 +12,7 @@ interface LeadingCheckboxProps {
   state: CheckState
   onToggle: (nodeId: string) => void
   readOnly?: boolean
+  disabled?: boolean
 }
 
 export const LeadingCheckbox = memo(function LeadingCheckbox({
@@ -20,6 +21,7 @@ export const LeadingCheckbox = memo(function LeadingCheckbox({
   state,
   onToggle,
   readOnly,
+  disabled,
 }: LeadingCheckboxProps) {
   const handleChange = useCallback(() => onToggle(nodeId), [onToggle, nodeId])
 
@@ -32,6 +34,7 @@ export const LeadingCheckbox = memo(function LeadingCheckbox({
       indeterminate={state === 'indeterminate'}
       onCheckedChange={handleChange}
       readOnly={readOnly}
+      disabled={disabled}
     />
   )
 })

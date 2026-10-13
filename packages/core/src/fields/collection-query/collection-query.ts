@@ -118,7 +118,9 @@ function whereControl(
     const control = filterControl(collection, column, problems)
     return control ? [[key, control] as const] : []
   })
-  return z.object(Object.fromEntries(controls)).default({})
+  return field
+    .object(Object.fromEntries(controls), { label: 'Filters' })
+    .default({})
 }
 
 /** A switch per filter on a tree that keeps the items below the chosen one too, on unless editors switch it off. */
@@ -126,18 +128,19 @@ function withinControl(
   columns: readonly CollectionField[],
   keys: readonly string[],
 ) {
-  return z
+  return field
     .object(
       Object.fromEntries(
         keys.map((key) => [
           key,
           field
             .boolean({
-              label: `${columns.find((column) => column.key === key)?.label ?? key}: include items below`,
+              label: columns.find((column) => column.key === key)?.label ?? key,
             })
             .default(true),
         ]),
       ),
+      { label: 'Include items below' },
     )
     .prefault({})
 }

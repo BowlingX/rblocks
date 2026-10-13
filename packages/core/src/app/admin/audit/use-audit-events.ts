@@ -12,6 +12,7 @@ import type {
 } from '#gql/graphql.js'
 import type { SortingState } from '#ui/data-grid'
 
+import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.js'
 import { useFragment } from '#gql/fragment-masking.js'
@@ -89,14 +90,16 @@ export function useAuditEvents(preset?: AuditActorPreset | null) {
     [filterVariables, sorting],
   )
 
-  const { data, loading, fetchMore } = useQuery(AdminAuditEventsQuery, {
+  const eventsQuery = useQuery(AdminAuditEventsQuery, {
     variables,
     fetchPolicy: 'cache-and-network',
   })
-  const { data: count } = useQuery(AdminAuditEventsCountQuery, {
+  const { data, loading, fetchMore } = eventsQuery
+  const countQuery = useQuery(AdminAuditEventsCountQuery, {
     variables: filterVariables,
     fetchPolicy: 'cache-and-network',
   })
+  const count = countQuery.data
   const connection = data?.auditEvents
   const events = useFragment(
     AuditEventRowFragment,
@@ -104,6 +107,11 @@ export function useAuditEvents(preset?: AuditActorPreset | null) {
   )
 
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
+  const refresh = useQueryRefresh(
+    eventsQuery,
+    connection !== undefined,
+    countQuery,
+  )
 
   const updateFilters = useCallback(
     (patch: Partial<AuditFilters>) =>
@@ -124,6 +132,7 @@ export function useAuditEvents(preset?: AuditActorPreset | null) {
     updateFilters,
     sorting,
     setSorting,
+    refresh,
     ...pagination,
     totalCount: count?.auditEventsCount ?? 0,
   }

@@ -36,6 +36,7 @@ export function HistoryDialog({
     hasNextPage,
     loadMore,
     refetch,
+    refresh,
     totalCount,
   } = useDocumentHistory(documentId)
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
@@ -70,6 +71,7 @@ export function HistoryDialog({
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={loadMore}
+      refresh={refresh}
       totalCount={totalCount}
       loadedCount={rows.length}
       onRestore={restore.request}

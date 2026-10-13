@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { blogCategory, categoryHref } from '@/lib/cms/blog/categories'
+import { postHref } from '@/lib/cms/blog/post'
 import { blogKickerClassName } from '@/lib/cms/components/blog-posts/BlogPostCard'
 import { PostCards } from '@/lib/cms/components/blog-posts/PostGrid'
 
@@ -62,13 +63,24 @@ async function BlogCategory({ path }: { path: Promise<string[]> }) {
           </p>
         ) : null}
         {children.length > 0 ? (
-          <ul className="mt-8 flex flex-wrap gap-3">
+          <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {children.map((child) => (
-              <li key={child.id}>
+              <li key={child.id} className="border border-navy/20 px-5 py-4">
                 <CategoryLink
                   category={child}
-                  className="inline-block border border-navy/20 px-4 py-2 text-navy"
+                  className="font-display text-xl text-navy"
                 />
+                {child.referencedBy.latest.length > 0 ? (
+                  <ul className="mt-3 space-y-1.5 text-sm text-navy/70">
+                    {child.referencedBy.latest.map((post) => (
+                      <li key={post.id}>
+                        <Link href={postHref(post.data.slug)}>
+                          {post.data.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </li>
             ))}
           </ul>

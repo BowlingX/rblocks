@@ -6,7 +6,7 @@ import { Pencil, Power, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
-import type { CellContext } from '#ui/data-grid'
+import type { CellContext, DataGridRefresh } from '#ui/data-grid'
 
 import { BadgeList } from '#ui/badge'
 import {
@@ -28,6 +28,8 @@ export interface ProvidersGridProps {
   onToggle: (provider: IdentityProviderRowFragment) => void
   onDelete: (provider: IdentityProviderRowFragment) => void
   emptyAction?: ReactNode
+  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
+  refresh?: DataGridRefresh
 }
 
 type Cell = CellContext<IdentityProviderRowFragment, unknown>
@@ -72,6 +74,7 @@ export function ProvidersGrid({
   onToggle,
   onDelete,
   emptyAction,
+  refresh,
 }: ProvidersGridProps) {
   const intl = useIntl()
   const columns = useMemo(
@@ -154,6 +157,7 @@ export function ProvidersGrid({
       getRowId={rowId}
       fluidColumnId="issuer"
       isLoading={loading}
+      {...refresh}
       emptyState={
         <EmptyState
           title={intl.formatMessage(messages.emptyTitle)}

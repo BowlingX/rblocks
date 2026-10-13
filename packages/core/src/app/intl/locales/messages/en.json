@@ -7260,6 +7260,12 @@
       "value": "Defaults to the part of the email before the @."
     }
   ],
+  "rELDbB": [
+    {
+      "type": 0,
+      "value": "Refresh"
+    }
+  ],
   "rLo23E": [
     {
       "type": 0,

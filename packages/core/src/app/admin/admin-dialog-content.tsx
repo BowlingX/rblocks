@@ -67,6 +67,7 @@ export function AdminDialogContent() {
         value="users"
         label={intl.formatMessage(messages.tabUsers)}
         icon={<Users />}
+        fill
       >
         <UsersSection
           onShowActivity={canAudit ? showUserActivity : undefined}
@@ -76,6 +77,7 @@ export function AdminDialogContent() {
         value="providers"
         label={intl.formatMessage(messages.tabProviders)}
         icon={<KeyRound />}
+        fill
       >
         <ProvidersSection />
       </Tabs.Item>
@@ -83,6 +85,7 @@ export function AdminDialogContent() {
         value="clients"
         label={intl.formatMessage(messages.tabClients)}
         icon={<AppWindow />}
+        fill
       >
         <ClientsSection
           onShowActivity={canAudit ? showClientActivity : undefined}
@@ -100,6 +103,7 @@ export function AdminDialogContent() {
           value={AUDIT_TAB}
           label={intl.formatMessage(messages.tabAudit)}
           icon={<ScrollText />}
+          fill
         >
           <AuditSection preset={auditPreset} />
         </Tabs.Item>

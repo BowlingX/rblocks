@@ -36,4 +36,8 @@
   .fieldShield {
     display: contents;
   }
+
+  .loading {
+    padding: var(--blocks-spacing-sm);
+  }
 }

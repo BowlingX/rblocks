@@ -36,6 +36,7 @@ import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
 import { CollectionNestingPlugin } from './plugins/collection-nesting.js'
 import { CollectionValidationPlugin } from './plugins/collection-validation.js'
 import { CollectionItemsBatchPlugin } from './plugins/collections/items-batch.js'
+import { CollectionReferencedByPlugin } from './plugins/collections/referenced-by.js'
 import { IndexSpecPlugin } from './plugins/index-spec.js'
 import { ListPageArgsPlugin } from './plugins/list-page-args.js'
 import { PublishOperationExtensionPlugin } from './plugins/publish-operation-extension.js'
@@ -166,6 +167,7 @@ export function createPreset(
       CollectionValidationPlugin,
       CollectionNestingPlugin,
       CollectionItemsBatchPlugin,
+      CollectionReferencedByPlugin,
       ListPageArgsPlugin,
       ResolveDocumentPlugin,
       AuditPublishDetailPlugin,

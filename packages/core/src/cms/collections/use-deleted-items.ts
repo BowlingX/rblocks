@@ -11,6 +11,7 @@ import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.j
 
 import { type CollectionRow, toCollectionRow } from './collection-row.js'
 import { DeletedCollectionItemsQuery } from './operations.js'
+import { useListRefresh } from './use-collection-refresh.js'
 
 const PAGE_SIZE = 50
 
@@ -29,10 +30,11 @@ export function useDeletedItems(collection: string) {
     () => ({ collection, first: PAGE_SIZE }),
     [collection],
   )
-  const { data, previousData, loading, fetchMore } = useQuery(
-    DeletedCollectionItemsQuery,
-    { variables, fetchPolicy: 'cache-and-network' },
-  )
+  const query = useQuery(DeletedCollectionItemsQuery, {
+    variables,
+    fetchPolicy: 'cache-and-network',
+  })
+  const { data, previousData, loading, fetchMore } = query
   const connection = (data ?? previousData)?.deletedCollectionItems
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
   const nodes = useCompactNodes(connection?.nodes)
@@ -45,5 +47,11 @@ export function useDeletedItems(collection: string) {
       })),
     [nodes],
   )
-  return { rows, loading: loading && !connection, ...pagination }
+  const refresh = useListRefresh(collection, query, connection !== undefined)
+  return {
+    rows,
+    loading: loading && !connection,
+    refresh,
+    ...pagination,
+  }
 }

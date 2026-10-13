@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo } from 'react'
 
-import type { ComponentRegistry, SchemaRegistry } from '#cms'
 import type { InsertTarget } from '#editor/store.js'
 
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
@@ -18,25 +17,12 @@ import { useUndoableEdit } from '#editor/node-keys/use-node-selection.js'
 
 const SELECTION_ORDER = ['inside', 'after'] as const
 
-function filterRegistry<TRegistry extends SchemaRegistry>(
-  registry: ComponentRegistry<TRegistry>,
-  keep: (type: string) => boolean,
-) {
-  const entries = Object.entries(registry).filter(([type]) => keep(type))
-  return entries.length === Object.keys(registry).length
-    ? registry
-    : (Object.fromEntries(entries) as typeof registry)
-}
-
 /**
  * The components the popover offers and where a click inserts them: at
  * `target` when given (only fitting types are listed), otherwise inside the
  * selected node's first fitting slot, else after it, else at the root.
  */
-export function useComponentInsertion<TRegistry extends SchemaRegistry>(
-  registry: ComponentRegistry<TRegistry>,
-  target: InsertTarget | null,
-) {
+export function useComponentInsertion(target: InsertTarget | null) {
   const doc = useDocumentNavigation()?.currentDoc ?? null
   const reachable = useReachableComponentTypes()
   const selectedNodeId = useEditorStore((s) =>
@@ -49,15 +35,13 @@ export function useComponentInsertion<TRegistry extends SchemaRegistry>(
       ? selectedNodeId
       : null
 
-  const visibleRegistry = useMemo(() => {
-    const offered =
+  const types = useMemo(
+    () =>
       target && doc
         ? new Set(typesInsertableAt(doc, target, reachable))
-        : reachable
-    return offered
-      ? filterRegistry(registry, (type) => offered.has(type))
-      : registry
-  }, [registry, reachable, target, doc])
+        : reachable,
+    [reachable, target, doc],
+  )
 
   const placement = useCallback(
     (type: string) => {
@@ -82,5 +66,5 @@ export function useComponentInsertion<TRegistry extends SchemaRegistry>(
     [placement],
   )
 
-  return { registry: visibleRegistry, onSelectType, isTypeSelectable }
+  return { types, onSelectType, isTypeSelectable }
 }

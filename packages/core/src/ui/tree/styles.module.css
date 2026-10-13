@@ -56,7 +56,6 @@
   .item {
     display: flex;
     align-items: center;
-    height: 2rem;
     padding-inline-start: var(--blocks-spacing-xs);
     padding-inline-end: var(--blocks-spacing-sm);
     font-size: var(--blocks-font-size-sm);
@@ -67,6 +66,10 @@
     --tree-item-hover-surface: var(--blocks-muted);
     background-color: var(--tree-item-surface);
     transition: background-color var(--blocks-transition-fast);
+
+    &[data-disabled] {
+      color: var(--blocks-muted-foreground);
+    }
 
     &[data-selected] {
       --tree-item-surface: var(--blocks-accent);
@@ -143,6 +146,13 @@
 
   .label {
     flex: 1;
+  }
+
+  .describedLabel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
   }
 
   .renameInput {

@@ -55,6 +55,18 @@ export const ContentCollectionItemDraftFragment = graphql(`
   }
 `)
 
+/** An item a `referencedBy` read found, with the data its read projects. */
+export const ContentCollectionReferrerFragment = graphql(`
+  fragment ContentCollectionReferrer on CollectionReferrer {
+    item {
+      ...ContentCollectionItem
+      treePath(pPublished: $published)
+      slugPath(pPublished: $published)
+    }
+    data
+  }
+`)
+
 export const ContentCollectionItemsQuery = graphql(`
   query ContentCollectionItems(
     $collection: String!
@@ -70,6 +82,8 @@ export const ContentCollectionItemsQuery = graphql(`
     $withExpand: Boolean! = false
     $withAncestors: Boolean! = false
     $withReferencedAncestors: Boolean! = false
+    $referencedBy: [CollectionReferrersRead!]! = []
+    $withReferencedBy: Boolean! = false
   ) {
     collectionItemsList(
       pCollection: $collection
@@ -82,6 +96,12 @@ export const ContentCollectionItemsQuery = graphql(`
       pFirst: $first
     ) {
       ...ContentCollectionPageItem
+      referencedBy(reads: $referencedBy, published: $published)
+        @include(if: $withReferencedBy) {
+        referrers {
+          ...ContentCollectionReferrer
+        }
+      }
     }
   }
 `)

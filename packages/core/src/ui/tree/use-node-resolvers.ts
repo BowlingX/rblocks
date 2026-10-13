@@ -5,6 +5,7 @@ import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 interface UseNodeResolversOptions<TNode extends TreeNode> {
   getNodeLabel: (node: TNode) => string
   getNodeIcon?: (node: TNode) => ReactNode
+  getNodeDescription?: (node: TNode) => ReactNode
   canRename?: (node: TNode) => boolean
   onRename?: (nodeId: string, newLabel: string) => void
   readOnly?: boolean
@@ -12,8 +13,20 @@ interface UseNodeResolversOptions<TNode extends TreeNode> {
 
 const NEVER_RENAME = () => false
 
+/** A node renderer as one taking node ids; undefined without a renderer. */
+function byId<TNode extends TreeNode>(
+  dataSource: TreeDataSource<TNode>,
+  render: ((node: TNode) => ReactNode) | undefined,
+) {
+  if (!render) return
+  return (nodeId: string) => {
+    const node = dataSource.getNode(nodeId)
+    return node ? render(node) : null
+  }
+}
+
 /**
- * Wrap the node-level `getNodeLabel` / `getNodeIcon` / `canRename` props into
+ * Wrap the node-level `getNodeLabel` / `getNodeIcon` / `getNodeDescription` / `canRename` props into
  * id-based resolvers backed by the data source.
  */
 export function useNodeResolvers<TNode extends TreeNode>(
@@ -21,6 +34,7 @@ export function useNodeResolvers<TNode extends TreeNode>(
   {
     getNodeLabel,
     getNodeIcon,
+    getNodeDescription,
     canRename,
     onRename,
     readOnly,
@@ -34,13 +48,14 @@ export function useNodeResolvers<TNode extends TreeNode>(
     [dataSource, getNodeLabel],
   )
 
-  const getNodeIconById = useMemo(() => {
-    if (!getNodeIcon) return
-    return (nodeId: string) => {
-      const node = dataSource.getNode(nodeId)
-      return node ? getNodeIcon(node) : null
-    }
-  }, [dataSource, getNodeIcon])
+  const getNodeIconById = useMemo(
+    () => byId(dataSource, getNodeIcon),
+    [dataSource, getNodeIcon],
+  )
+  const getNodeDescriptionById = useMemo(
+    () => byId(dataSource, getNodeDescription),
+    [dataSource, getNodeDescription],
+  )
 
   const canRenameById = useMemo(() => {
     if (readOnly) return NEVER_RENAME
@@ -55,6 +70,7 @@ export function useNodeResolvers<TNode extends TreeNode>(
   return {
     getNodeLabel: getNodeLabelById,
     getNodeIcon: getNodeIconById,
+    getNodeDescription: getNodeDescriptionById,
     canRenameById,
   }
 }

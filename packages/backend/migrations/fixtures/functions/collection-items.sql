@@ -60,16 +60,13 @@ begin
   values (
     v_collection.id,
     p_data,
-    case when v_collection.sortable then p_order_index end,
+    case when v_collection.sortable then coalesce(p_order_index, (app_private.next_order_keys(v_collection.id, 1))[1]) end,
     not v_collection.publishable,
     app_public.current_user_id(),
     app_public.current_user_id()
   )
   returning id into v_id;
   perform app_private.assert_collection_parents(v_collection.id, array[v_id]);
-  if v_collection.sortable and p_order_index is null then
-    perform app_private.append_order_keys(v_collection.id, array[v_id]);
-  end if;
   perform app_private.index_collection_items(array[v_id], false);
   if v_collection.parent_field is not null then
     perform app_private.refresh_collection_paths(v_collection.id, array[v_id], false, true);
@@ -319,6 +316,7 @@ language plpgsql volatile security definer set search_path = pg_catalog, public 
 declare
   v_collection app_public.collection := app_private.writable_collection(p_collection);
   v_ids uuid[];
+  v_keys text[];
 begin
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 10000 then
     raise exception 'An import takes an array of at most 10000 items' using errcode = 'BL013';
@@ -326,9 +324,12 @@ begin
   if v_collection.parent_field is not null then
     perform app_private.lock_collection_tree(v_collection.id);
   end if;
+  if v_collection.sortable then
+    v_keys := app_private.next_order_keys(v_collection.id, jsonb_array_length(p_items));
+  end if;
   with inserted as (
-    insert into app_public.collection_item (collection_id, data, draft_is_live, created_by, updated_by)
-    select v_collection.id, item.value, not v_collection.publishable,
+    insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
+    select v_collection.id, item.value, v_keys[item.n], not v_collection.publishable,
       app_public.current_user_id(), app_public.current_user_id()
     from jsonb_array_elements(p_items) with ordinality as item(value, n)
     order by item.n
@@ -339,9 +340,6 @@ begin
     return 0;
   end if;
   perform app_private.assert_collection_parents(v_collection.id, v_ids);
-  if v_collection.sortable then
-    perform app_private.append_order_keys(v_collection.id, v_ids);
-  end if;
   perform app_private.index_collection_items(v_ids, false);
   if v_collection.parent_field is not null then
     perform app_private.refresh_collection_paths(v_collection.id, v_ids, false, true);

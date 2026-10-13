@@ -1,12 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import type { ApolloClient } from '@apollo/client'
+import type { ApolloClient, NetworkStatus } from '@apollo/client'
 
 import { useApolloClient, useSubscription } from '@apollo/client/react'
 import { noop } from 'es-toolkit'
 
+import type { DataGridRefresh } from '#ui/data-grid'
+
+import { isRefreshing } from '#cms/apollo/use-query-refresh.js'
 import {
   PublishChangedSubscription,
   PublishOperationChangedSubscription,
@@ -17,6 +20,7 @@ import {
 } from '#content/collections/operations.js'
 import { createBurstScheduler } from '#utils/burst-scheduler.js'
 
+import { collectionVersions } from './collection-versions.js'
 import {
   CollectionGridItemsQuery,
   CollectionItemCountQuery,
@@ -58,13 +62,15 @@ function refetchCollections(client: ApolloClient, changed: Changed) {
   }
 }
 
-/** Collects which collections changed in a burst and refetches only their lists and counts; publish events touch every collection. */
-function createRefresh(client: ApolloClient) {
+/** Gathers which collections changed in a burst, then bumps their versions and hands them to the handler; publish events touch every collection. */
+function createBursts(client: ApolloClient) {
   let changed: Changed = new Set()
+  let handle: (touched: Changed) => void = noop
   const burst = createBurstScheduler(() => {
-    const refetch = changed
+    const touched = changed
     changed = new Set()
-    refetchCollections(client, refetch)
+    collectionVersions(client).bump(touched)
+    handle(touched)
   }, COLLECTION_REFRESH_BURST)
   return {
     all() {
@@ -75,12 +81,15 @@ function createRefresh(client: ApolloClient) {
       if (changed !== 'all') changed.add(name)
       burst.schedule()
     },
+    handleWith(next: (touched: Changed) => void) {
+      handle = next
+    },
     cancel: burst.cancel,
   }
 }
 
 /** Calls `onChange` with the collection a draft, publish operation or collection write changed, or without one once a publish applies. */
-export function useCollectionChanges(onChange: (name?: string) => void) {
+function useCollectionChanges(onChange: (name?: string) => void) {
   useSubscription(PublishOperationChangedSubscription, {
     ignoreResults: true,
     onData({ data }) {
@@ -105,14 +114,36 @@ export function useCollectionChanges(onChange: (name?: string) => void) {
   })
 }
 
-/** Refetches the listed items and counts once per burst of draft, publish and collection changes, e.g. by other editors. Returns the scheduler for a collection's own list changes. */
+/** Calls `onBurst` once per burst of draft, publish and collection changes, e.g. by other editors, with the collections they touched or `'all'` after a publish, after bumping their versions. Returns the scheduler for a collection's own changes. */
+export function useCollectionBursts(onBurst: (changed: Changed) => void) {
+  const client = useApolloClient()
+  const [bursts] = useState(() => createBursts(client))
+  useEffect(() => bursts.handleWith(onBurst), [bursts, onBurst])
+  useEffect(() => bursts.cancel, [bursts])
+  useCollectionChanges((name) => {
+    if (name === undefined) bursts.all()
+    else bursts.collection(name)
+  })
+  return bursts.collection
+}
+
+/** Refetches the listed items and counts once per burst of collection changes. Returns the scheduler for a collection's own list changes. */
 export function useCollectionRefresh() {
   const client = useApolloClient()
-  const [refresh] = useState(() => createRefresh(client))
-  useEffect(() => refresh.cancel, [refresh])
-  useCollectionChanges((name) => {
-    if (name === undefined) refresh.all()
-    else refresh.collection(name)
-  })
-  return refresh.collection
+  return useCollectionBursts((changed) => refetchCollections(client, changed))
+}
+
+/** A list query's background reload, and a refresh of the collection's lists, counts and readers, e.g. for a grid's refresh button. */
+export function useListRefresh(
+  collection: string,
+  query: { loading: boolean; networkStatus: NetworkStatus },
+  shown: boolean,
+): DataGridRefresh {
+  const client = useApolloClient()
+  const onRefresh = useCallback(() => {
+    const changed = new Set([collection])
+    collectionVersions(client).bump(changed)
+    refetchCollections(client, changed)
+  }, [client, collection])
+  return { isRefreshing: isRefreshing(query, shown), onRefresh }
 }

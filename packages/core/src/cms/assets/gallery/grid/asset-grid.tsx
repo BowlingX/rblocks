@@ -12,7 +12,7 @@ import {
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment as AssetGalleryItemData } from '#gql/graphql.js'
-import type { Row } from '#ui/data-grid'
+import type { DataGridRefresh, Row } from '#ui/data-grid'
 
 import {
   type CellContext,
@@ -197,6 +197,8 @@ export interface AssetGridProps {
   emptyState?: ReactNode
   /** Accessible label for the grid. */
   'aria-label': string
+  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
+  refresh?: DataGridRefresh
 }
 
 /**
@@ -226,6 +228,7 @@ export function AssetGrid({
   readOnly = false,
   emptyState,
   'aria-label': ariaLabel,
+  refresh,
 }: AssetGridProps) {
   const intl = useIntl()
 
@@ -303,6 +306,7 @@ export function AssetGrid({
         sorting={sorting}
         onSortingChange={handleSortingChange}
         isLoading={loading}
+        {...refresh}
         isLoadingMore={loadingMore}
         hasNextPage={hasNextPage}
         onLoadMore={onLoadMore}

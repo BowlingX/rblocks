@@ -40,15 +40,30 @@ $$;
 comment on function app_private.collection_search_vector(uuid, jsonb) is 'The search vector of collection item data, by its collection''s synced search spec.';
 
 
-create or replace function app_private.tg__collection_item_search_text() returns trigger
+create or replace function app_private.tg__collection_item_search_insert() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
-  new.search_text := app_private.collection_search_vector(new.collection_id, new.data);
-  return new;
+  insert into app_private.collection_item_search (item_id, collection_id, search_text)
+  select n.id, n.collection_id, app_private.collection_search_vector(n.collection_id, n.data)
+  from inserted n;
+  return null;
 end;
 $$;
 
-comment on function app_private.tg__collection_item_search_text() is 'Keeps an item''s draft search vector in line with its data.';
+comment on function app_private.tg__collection_item_search_insert() is 'Adds the draft search vectors of the items a statement inserted.';
+
+
+create or replace function app_private.tg__collection_item_search_update() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  update app_private.collection_item_search
+  set search_text = app_private.collection_search_vector(new.collection_id, new.data)
+  where item_id = new.id;
+  return null;
+end;
+$$;
+
+comment on function app_private.tg__collection_item_search_update() is 'Keeps an item''s draft search vector in line with its changed data.';
 
 
 create or replace function app_private.collection_value_rows(p_collection_id uuid, p_data jsonb)
@@ -239,20 +254,27 @@ $$;
 comment on function app_private.index_collection_items(uuid[], boolean, boolean) is 'Brings the value index of the given items in line with their draft data (or, with `p_published`, their live data), writing only the rows that changed. Raises BL015 with the conflicts as JSON detail when a unique field''s value belongs to another item, unless `p_claim_unique` is off.';
 
 
-create or replace function app_private.append_order_keys(p_collection_id uuid, p_ids uuid[]) returns void
-language sql volatile as $$
+create or replace function app_private.next_order_keys(p_collection_id uuid, p_count integer) returns text[]
+language sql stable as $$
   with recursive keys(n, key) as (
-    select 1::bigint, app_private.order_key_after(
+    select 1, app_private.order_key_after(
       (select max(order_index) from app_public.collection_item where collection_id = p_collection_id)
     )
     union all
-    select n + 1, app_private.order_key_after(key) from keys where n < cardinality(p_ids)
+    select n + 1, app_private.order_key_after(key) from keys where n < p_count
   )
+  select coalesce(array_agg(key order by n) filter (where n <= p_count), '{}') from keys
+$$;
+
+comment on function app_private.next_order_keys(uuid, integer) is 'The order keys of `p_count` items placed after the last item of a sortable collection, in order.';
+
+
+create or replace function app_private.append_order_keys(p_collection_id uuid, p_ids uuid[]) returns void
+language sql volatile as $$
   update app_public.collection_item i
-  set order_index = keys.key
-  from unnest(p_ids) with ordinality as item(id, n)
-  join keys using (n)
-  where i.id = item.id
+  set order_index = placed.key
+  from unnest(p_ids, app_private.next_order_keys(p_collection_id, cardinality(p_ids))) as placed(id, key)
+  where i.id = placed.id
 $$;
 
 comment on function app_private.append_order_keys(uuid, uuid[]) is 'Places the given items of a sortable collection after its last item, in array order.';
@@ -379,7 +401,7 @@ begin
   end if;
 
   with fresh as (
-    select source.id, not c.publishable as draft_is_live, draft.vector as search_text,
+    select source.id, source.collection_id, not c.publishable as draft_is_live, draft.vector as search_text,
       case
         when source.published_data is null then null
         when source.published_data = source.data then draft.vector
@@ -391,15 +413,20 @@ begin
       select app_private.collection_search_vector(source.collection_id, source.data) as vector
     ) as draft
     where source.id = any (v_ids)
+  ),
+  flagged as (
+    update app_public.collection_item i
+    set draft_is_live = fresh.draft_is_live
+    from fresh
+    where i.id = fresh.id and i.draft_is_live is distinct from fresh.draft_is_live
   )
-  update app_public.collection_item i
-  set search_text = fresh.search_text,
-      published_search_text = fresh.published_search_text,
-      draft_is_live = fresh.draft_is_live
-  from fresh
-  where i.id = fresh.id
-    and (i.search_text, i.published_search_text, i.draft_is_live)
-      is distinct from (fresh.search_text, fresh.published_search_text, fresh.draft_is_live);
+  insert into app_private.collection_item_search (item_id, collection_id, search_text, published_search_text)
+  select id, collection_id, search_text, published_search_text from fresh
+  on conflict (item_id) do update
+  set search_text = excluded.search_text,
+      published_search_text = excluded.published_search_text
+  where (collection_item_search.search_text, collection_item_search.published_search_text)
+    is distinct from (excluded.search_text, excluded.published_search_text);
 
   perform app_private.index_collection_items(v_ids, false, false);
   perform app_private.index_collection_items(v_ids, true, false);

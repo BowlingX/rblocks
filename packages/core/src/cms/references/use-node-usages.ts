@@ -2,10 +2,11 @@
 
 import { useMemo } from 'react'
 
-import type { ErrorLike } from '@apollo/client'
+import type { ErrorLike, NetworkStatus } from '@apollo/client'
 
 import { useQuery } from '@apollo/client/react'
 
+import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.js'
 import { type FragmentType, useFragment } from '#gql/fragment-masking.js'
@@ -32,8 +33,10 @@ interface UsageConnection {
 
 interface UsageQueryState<TVariables extends object> {
   loading: boolean
+  networkStatus: NetworkStatus
   error?: ErrorLike
   fetchMore: Parameters<typeof useFetchMorePagination<TVariables>>[1]
+  refetch: () => Promise<unknown>
 }
 
 /** Unmasks usage references and groups them into one row per referencing variant or item. */
@@ -45,17 +48,20 @@ export function useUsageRows(nodes: UsageNodes) {
 
 function usePagedUsages<TVariables extends object>(
   connection: UsageConnection | null | undefined,
-  { loading, error, fetchMore }: UsageQueryState<TVariables>,
+  state: UsageQueryState<TVariables>,
   variables: TVariables,
 ) {
+  const { loading, error, fetchMore } = state
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
   const { refs, rows } = useUsageRows(connection?.nodes)
+  const refresh = useQueryRefresh(state, Boolean(connection))
   return {
     rows,
     loadedCount: refs.length,
     ...pagination,
     loading: loading && !connection,
     error,
+    refresh,
   }
 }
 

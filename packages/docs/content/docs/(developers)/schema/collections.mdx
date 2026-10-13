@@ -91,10 +91,11 @@ export const categories = defineCollection({
   needs a new location (`RESTORE_PARENT_MISSING`), which the CMS asks for.
 - The CMS shows trees of any size while the grid is neither searched nor sorted by a column,
   loading them page by page in tree order. Sortable trees reorder siblings by dragging; the item
-  form changes the parent. In the trash, items deleted together nest below the one they were
-  deleted with.
+  form changes the parent, picking from the tree. In the trash, items deleted together nest below
+  the one they were deleted with.
 - Reads list trees in tree order, filter subtrees, find items by slug path and read breadcrumbs
-  with `expand: ['$ancestors']`; see [trees in the content API](/content-api#trees). `toTree(items)`
+  with `expand: ['$ancestors']`, and read the items referencing every item below one with
+  `referencedBy` and `within`; see [trees in the content API](/content-api#trees). `toTree(items)`
   and `ancestorsOf(items, item)` from `@rblocks/core/content` build trees and breadcrumbs from
   loaded items by their `tree.ids`.
 - Live trees follow publishes item by item. An item whose live parent is offline, or that a

@@ -11,6 +11,7 @@ export const messages = {
     collapseRow: { defaultMessage: 'Collapse row' },
     reorderColumn: { defaultMessage: 'Order' },
     dragRow: { defaultMessage: 'Drag to reorder' },
+    refresh: { defaultMessage: 'Refresh' },
   }),
   loadedOfTotal: defineMessage<{
     readonly items: MessageValue

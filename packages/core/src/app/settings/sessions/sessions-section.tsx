@@ -261,7 +261,16 @@ function SignOutOthersButton({
 /** The signed-in user's sessions, each other one of which can be signed out. */
 export function SessionsSection() {
   const intl = useIntl()
-  const { data: sessions, error, isPending, refetch } = useListSessions()
+  const {
+    data: sessions,
+    error,
+    isPending,
+    isRefetching,
+    refetch,
+  } = useListSessions()
+  const refresh = useCallback(() => {
+    void refetch()
+  }, [refetch])
   const parsedRows = useSessionRows(sessions)
   const rows = parsedRows ?? NO_ROWS
   const { request, dialog } = useSignOut()
@@ -288,6 +297,8 @@ export function SessionsSection() {
             fluidColumnId="device"
             enableSorting={false}
             isLoading={isPending || !parsedRows}
+            isRefreshing={isRefetching}
+            onRefresh={refresh}
             skeletonRows={3}
             count={count}
             footerActions={

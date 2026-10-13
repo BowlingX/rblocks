@@ -1,11 +1,12 @@
 import type { Step } from 'postgraphile/grafast'
 
-import { ErrorCode } from '@rblocks/core/errors'
 import { type PgCodec, TYPES } from 'postgraphile/@dataplan/pg'
-import { access, each, lambda, object, SafeError } from 'postgraphile/grafast'
+import { access, each, object } from 'postgraphile/grafast'
 import { extendSchema, gql } from 'postgraphile/utils'
 
 import type { TypedFieldArgs } from '#pg/types.js'
+
+import { cappedList } from './capped-list.js'
 
 const QUERIES_MAX = 100
 
@@ -58,14 +59,11 @@ export const CollectionItemsBatchPlugin = extendSchema((build) => {
             _$root: Step,
             fieldArgs: TypedFieldArgs<BatchArgs>,
           ) {
-            const $queries = lambda(fieldArgs.getRaw('queries'), (queries) => {
-              if (queries.length > QUERIES_MAX) {
-                throw new SafeError('Too many collection queries', {
-                  code: ErrorCode.CollectionRequestInvalid,
-                })
-              }
-              return queries
-            })
+            const $queries = cappedList(
+              fieldArgs.getRaw('queries'),
+              QUERIES_MAX,
+              'Too many collection queries',
+            )
             const $published = fieldArgs.getRaw('published')
             return each($queries, ($query) =>
               object({ query: $query, published: $published }),

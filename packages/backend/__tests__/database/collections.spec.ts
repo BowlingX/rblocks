@@ -8,13 +8,14 @@ import * as z from 'zod'
 
 import {
   createItem,
-  rejectionOf,
-  type Item,
   listItems,
+  readAsSite,
   redirect,
   redirects,
+  rejectionOf,
   sources,
   submissions,
+  type Item,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { becomeUser, withOwner, withRootDb } from '../helpers/pg-session.js'
@@ -139,9 +140,7 @@ describe('collection items', () => {
         ]),
       )
 
-      await client.query(
-        `select set_config('jwt.claims.permissions', 'content_read_published', true)`,
-      )
+      await readAsSite(client)
       expect(
         sources(await listItems(client, 'redirects', { published: true })),
       ).toEqual(['/live'])
@@ -166,9 +165,7 @@ describe('collection items', () => {
         [live.id, JSON.stringify(redirect('/draft'))],
       )
 
-      await client.query(
-        `select set_config('jwt.claims.permissions', 'content_read_published', true)`,
-      )
+      await readAsSite(client)
       const { rows } = await client.query(
         `select app_public.collection_item_live_data(i) as live
          from app_public.collection_items($1, true) i`,

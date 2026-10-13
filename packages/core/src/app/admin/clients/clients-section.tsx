@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
 
+import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { Button } from '#ui/button'
@@ -58,9 +59,11 @@ export interface ClientsSectionProps {
 
 export function ClientsSection({ onShowActivity }: ClientsSectionProps) {
   const intl = useIntl()
-  const { data, loading } = useQuery(AdminOauthClientsQuery, {
+  const listQuery = useQuery(AdminOauthClientsQuery, {
     fetchPolicy: 'cache-and-network',
   })
+  const { data, loading } = listQuery
+  const refresh = useQueryRefresh(listQuery, data !== undefined)
   const clients = useFragment(
     ClientFragment,
     useCompactNodes(data?.managedOauthClients?.nodes),
@@ -97,6 +100,7 @@ export function ClientsSection({ onShowActivity }: ClientsSectionProps) {
     <div className={layout['section']}>
       <ListToolbar actions={createButton} />
       <ClientsGrid
+        refresh={refresh}
         clients={clients}
         loading={loading && clients.length === 0}
         onEdit={editDialog.show}

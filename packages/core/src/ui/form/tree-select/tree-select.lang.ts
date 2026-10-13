@@ -5,4 +5,5 @@ export const messages = defineMessages({
   clear: { defaultMessage: 'Clear selection' },
   remove: { defaultMessage: 'Remove' },
   toggle: { defaultMessage: 'Show options' },
+  loading: { defaultMessage: 'Loading…' },
 })

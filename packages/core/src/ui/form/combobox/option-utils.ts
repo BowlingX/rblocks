@@ -1,4 +1,9 @@
-import { type Option, type Options, isOptionGroup } from '#ui/form/options.js'
+import {
+  type Option,
+  type OptionGroup,
+  type Options,
+  isOptionGroup,
+} from '#ui/form/options.js'
 
 export interface BaseUIGroup<V> {
   value: string
@@ -61,3 +66,30 @@ export function mergeComboboxOptions<V>(
 
   return [...missing, ...searchResults]
 }
+
+const unlessPicked = <V>(
+  option: Option<V, string>,
+  picked: ReadonlySet<V>,
+): Option<V, string> =>
+  picked.has(option.value) || option.disabled
+    ? option
+    : { ...option, disabled: true }
+
+const groupUnlessPicked = <V>(
+  group: OptionGroup<V, string>,
+  picked: ReadonlySet<V>,
+): OptionGroup<V, string> => ({
+  ...group,
+  options: group.options.map((option) => unlessPicked(option, picked)),
+})
+
+/** `options` with every option outside `picked` disabled, e.g. while a list holds as many values as it may. */
+export const disableUnpicked = <V>(
+  options: readonly Options<V, string>[],
+  picked: ReadonlySet<V>,
+) =>
+  options.map((option) =>
+    isOptionGroup(option)
+      ? groupUnlessPicked(option, picked)
+      : unlessPicked(option, picked),
+  )

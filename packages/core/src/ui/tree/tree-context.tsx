@@ -41,6 +41,10 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   getNodeLabel: (nodeId: string) => string
   /** Get node icon */
   getNodeIcon?: (nodeId: string) => ReactNode
+  /** Get the description line under a node's label */
+  getNodeDescription?: (nodeId: string) => ReactNode
+  /** Height of every row in pixels */
+  itemHeight: number
   /** Render action buttons for a node */
   renderNodeActions?: (nodeId: string) => ReactNode
   /** Render leading content for a node (e.g. a selection checkbox) */
@@ -55,6 +59,8 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   onSelectChange?: (nodeId: string | null) => void
   /** Restrict which nodes can be selected; unselectable nodes toggle expansion instead */
   canSelect?: (nodeId: string) => boolean
+  /** Disabled nodes render muted */
+  isNodeDisabled?: (nodeId: string) => boolean
   /** Callback when hover changes */
   onHoverChange?: (nodeId: string | null) => void
   /** Callback when an inline rename is committed */

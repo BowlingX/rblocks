@@ -161,6 +161,49 @@ describe('buildComponentListEntries', () => {
     it('keeps empty slots null', () => {
       expect(getSlotValue('previewEmpty')).toBeNull()
     })
+
+    it('lists only the given types, seeding their default children with the slots the parent gives them, like an insert does', () => {
+      const columnsSchema = defineComponent({
+        type: 'previewColumns',
+        props: field.object({ title: field.string().default('') }),
+        slots: { cells: { label: 'Cells' } },
+        defaultSlots: { cells: [{ type: 'previewChild' }] },
+      })
+      const sectionSchema = defineComponent({
+        type: 'previewSection',
+        props: field.object({ title: field.string().default('') }),
+        slots: { rows: { label: 'Rows' } },
+        defaultSlots: {
+          rows: [
+            {
+              type: 'previewColumns',
+              defaultSlots: {
+                cells: [{ type: 'previewChild' }, { type: 'previewChild' }],
+              },
+            },
+          ],
+        },
+      })
+      const registry = {
+        previewChild: { schema: childSchema, component: Stub },
+        previewColumns: { schema: columnsSchema, component: Stub },
+        previewSection: { schema: sectionSchema, component: Stub },
+      } as unknown as ComponentRegistry<SchemaRegistry>
+      const entries = buildComponentListEntries(
+        registry,
+        new Set(['previewSection']),
+      )
+      expect(entries.map((entry) => entry.type)).toEqual(['previewSection'])
+      const [section] = entries
+      type Slotted = { props: { slots: Record<string, SlotElement> } }
+      type SlotElement = {
+        props: { children: Slotted; 'data-slot-count': number }
+      }
+      const rows = (section!.data as Slotted['props']).slots['rows']!
+      expect(rows.props.children.props.slots['cells']!.props).toMatchObject({
+        'data-slot-count': 2,
+      })
+    })
   })
 
   describe('richtext fields', () => {

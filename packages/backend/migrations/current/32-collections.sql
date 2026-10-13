@@ -73,8 +73,6 @@ create table app_public.collection_item (
   published_data        jsonb,
   order_index           text collate "C",
   published_order_index text collate "C",
-  search_text           tsvector not null default '',
-  published_search_text tsvector,
   created_by            text references app_auth."user"(id) on delete set null,
   updated_by            text references app_auth."user"(id) on delete set null,
   created_at            timestamptz not null default now(),
@@ -114,8 +112,6 @@ comment on column app_public.collection_item.data is E'@behavior -attribute:sele
 comment on column app_public.collection_item.published_data is E'@behavior -attribute:select\nThe live data of a publishable collection. Null until the item is first published, after it is unpublished or deleted, and always in collections without a publish flow. Read it through `liveData`.';
 comment on column app_public.collection_item.order_index is 'Draft fractional order key in sortable collections, compared byte-wise. Null in other collections.';
 comment on column app_public.collection_item.published_order_index is 'The live order key of a publishable, sortable collection. Null otherwise.';
-comment on column app_public.collection_item.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the draft''s searchable fields. Server-side only.';
-comment on column app_public.collection_item.published_search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the live data of a publishable collection. Server-side only.';
 comment on column app_public.collection_item.draft_is_live is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nWhether the draft is the live data, as in collections without a publish flow. Set on write; the reindex after a sync follows a changed `publishable`.';
 comment on column app_public.collection_item.deleted_at is 'Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published.';
 comment on column app_public.collection_item.deleted_by is E'@behavior -attribute:select\nWho deleted the draft. Null while it is not deleted. Read it through `deletedByUser`.';
@@ -142,16 +138,31 @@ create index collection_item_tree_idx on app_public.collection_item (collection_
   where sort_path is not null;
 create index collection_item_published_tree_idx on app_public.collection_item (collection_id, published_sort_path, id)
   where published_sort_path is not null;
-create index collection_item_search_idx on app_public.collection_item using gin (collection_id, search_text);
-create index collection_item_published_search_idx on app_public.collection_item using gin (collection_id, published_search_text)
-  where published_search_text is not null;
 create index collection_item_created_by_idx on app_public.collection_item (created_by) where created_by is not null;
 create index collection_item_updated_by_idx on app_public.collection_item (updated_by) where updated_by is not null;
 create index collection_item_deleted_idx on app_public.collection_item (deleted_at) where deleted_at is not null;
 create index collection_item_deleted_by_idx on app_public.collection_item (deleted_by) where deleted_by is not null;
 create index collection_item_trash_idx on app_public.collection_item (collection_id, deleted_at desc, id desc) where deleted_at is not null;
 
-comment on index app_public.collection_item_search_idx is 'Search scoped to one collection: btree_gin lets the GIN scan intersect the collection with the matched lexemes.';
+-- Apart from the item row: every rewrite of a row re-inserts all of its lexemes into a GIN
+-- index, so renaming the root of a 10k-item subtree of 5 KB items took 5 s with the vectors
+-- on the row and takes 0.6 s with them here; a leaf create 3.8 ms against 3.5 ms.
+create table app_private.collection_item_search (
+  item_id               uuid primary key references app_public.collection_item(id) on delete cascade,
+  collection_id         uuid not null,
+  search_text           tsvector not null default '',
+  published_search_text tsvector
+);
+
+comment on table app_private.collection_item_search is 'The search vectors of an item''s searchable fields, apart from the item row so rewrites of the row (tree paths, order keys, publish and delete flags) leave the full-text indexes alone.';
+comment on column app_private.collection_item_search.search_text is 'Search vector over the draft''s searchable fields, kept in line with the data by trigger.';
+comment on column app_private.collection_item_search.published_search_text is 'Search vector over the live data of a publishable collection, copied from the draft on publish. Null while nothing is live.';
+
+create index collection_item_search_idx on app_private.collection_item_search using gin (collection_id, search_text);
+create index collection_item_published_search_idx on app_private.collection_item_search using gin (collection_id, published_search_text)
+  where published_search_text is not null;
+
+comment on index app_private.collection_item_search_idx is 'Search scoped to one collection: btree_gin lets the GIN scan intersect the collection with the matched lexemes.';
 
 
 create table app_private.collection_item_value (
@@ -209,10 +220,17 @@ create statistics app_private.collection_item_value_empty_stats (mcv)
 
 --!include functions/collection-index.sql
 
-create trigger _100_collection_item_search_text
-  before insert or update of data on app_public.collection_item
+create trigger _100_collection_item_search_insert
+  after insert on app_public.collection_item
+  referencing new table as inserted
+  for each statement
+  execute function app_private.tg__collection_item_search_insert();
+
+create trigger _100_collection_item_search_update
+  after update of data on app_public.collection_item
   for each row
-  execute function app_private.tg__collection_item_search_text();
+  when (old.data is distinct from new.data)
+  execute function app_private.tg__collection_item_search_update();
 
 alter table app_public.collection_item enable row level security;
 

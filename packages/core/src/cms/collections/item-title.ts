@@ -29,3 +29,24 @@ export function referencedItemLabel(intl: IntlShape, title?: string | null) {
   if (title === undefined) return intl.formatMessage(messages.missingItem)
   return title || intl.formatMessage(messages.untitled)
 }
+
+/** An item's place in a tree: the titles from the root down to it, such as `Travel / Islands`. */
+export const itemPathLabel = (
+  intl: IntlShape,
+  titles: readonly (string | null | undefined)[],
+) => titles.map((title) => referencedItemLabel(intl, title)).join(' / ')
+
+/** The path label of an item read with the items above it, leaving out those that are not readable. */
+export const rowPathLabel = (
+  intl: IntlShape,
+  row: {
+    draftTitle?: string | null
+    ancestorsList?: readonly ({ draftTitle?: string | null } | null)[] | null
+  },
+) =>
+  itemPathLabel(intl, [
+    ...(row.ancestorsList ?? []).flatMap((above) =>
+      above ? [above.draftTitle] : [],
+    ),
+    row.draftTitle,
+  ])

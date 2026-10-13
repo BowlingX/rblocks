@@ -39,6 +39,7 @@ const API_REACHABLE = [
   'begin_user_asset_upload',
   'can_read_content',
   'collection_path_ids',
+  'collection_referrer_ids',
   'compose_document_slug_path',
   'compose_document_slug_prefix',
   'compose_published_slug_path',

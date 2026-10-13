@@ -30,6 +30,7 @@ interface TabItemData {
   icon?: ReactNode
   disabled?: boolean
   padded?: boolean
+  fill?: boolean
   content: ReactNode
 }
 
@@ -159,6 +160,7 @@ export function Root({
           icon: props.icon,
           disabled: props.disabled,
           padded: props.padded,
+          fill: props.fill,
           content: props.children,
         })
       }
@@ -222,7 +224,11 @@ export function Root({
           <BaseTabs.Panel
             key={tab.value}
             value={tab.value}
-            className={cx(styles['panel'], tab.padded && styles['panelPadded'])}
+            className={cx(
+              styles['panel'],
+              tab.padded && styles['panelPadded'],
+              tab.fill && styles['panelFill'],
+            )}
             // Panels here always hold focusable content, so they need no tab stop of their own.
             tabIndex={-1}
           >

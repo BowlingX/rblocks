@@ -397,7 +397,7 @@ export const DropAfterLoadedRows = meta.story({
   },
 })
 
-/** A collection with a `parentField` lists as a tree. Dragging reorders an item among its siblings; a drop into another group is ignored, since parents change in the item form. */
+/** A collection with a `parentField` lists as a tree. Dragging reorders an item among its siblings, right away; a drop into another group is ignored, since parents change in the item form. */
 export const Tree = meta.story({
   beforeEach({ msw }) {
     msw.use(...collectionStoryHandlers(seedTopics(), { onWrite }))
@@ -427,6 +427,13 @@ export const Tree = meta.story({
     const [[, move]] = moves as [[string, { orderIndex: string }]]
     expect(move.orderIndex > TOPIC_KEYS[2]!).toBe(true)
     expect(move.orderIndex < TOPIC_KEYS[4]!).toBe(true)
+    const position = (name: string) =>
+      within(table)
+        .getAllByRole('row')
+        .findIndex((row) => within(row).queryByText(name))
+    await waitFor(() =>
+      expect(position('Topic A1')).toBeGreaterThan(position('Topic A2x')),
+    )
   },
 })
 

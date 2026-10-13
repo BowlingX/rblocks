@@ -15,6 +15,7 @@ export type { CollectionClientOptions } from './collections/page-reader.js'
 export {
   expandPaths,
   readCollections,
+  referrerNames,
   withinKeys,
 } from './collections/expand.js'
 export { pickFieldsSchema } from './collections/pick-fields.js'
@@ -45,14 +46,19 @@ export type {
   CollectionIndexedKey,
   CollectionInput,
   CollectionItem,
+  CollectionReferrersRead,
   CollectionSortKey,
   CollectionWhere,
   ExpandedItem,
   ExpandPath,
   ItemResolvePath,
   ItemWithProps,
+  ReferencedBy,
   ReferenceFieldKey,
+  ReferrerFieldKey,
+  ReferrersEntry,
   ResolvedProps,
+  WithReferrers,
 } from './collections/types.js'
 export { iteratePages, type Page } from './page.js'
 export { type ContentSource, contentRequest } from './source.js'

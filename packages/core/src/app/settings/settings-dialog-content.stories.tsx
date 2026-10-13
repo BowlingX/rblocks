@@ -8,11 +8,13 @@ import {
   avatarUploadConfigHandler,
   confirmReauthPassword,
   continueReauthWith,
+  listSessionsHandler,
   reauthenticateHandler,
   requestHold,
   serveAccountSetup,
   sessionHandler,
   ssoStartHandler,
+  STORY_SESSIONS,
   withReauthDialog,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 import { SESSION_NOT_FRESH } from '#app/auth/reauth/with-fresh-session.js'
@@ -262,5 +264,40 @@ export const DisconnectAfterPasswordReauth = meta.story({
   play: async ({ canvasElement }) => {
     await disconnectGoogle(canvasElement)
     await expectDisconnectRetried(await confirmReauthPassword())
+  },
+})
+
+/** A long session list fills the Sessions tab and scrolls inside its grid. */
+export const ManySessions = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={{ height: '24rem' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: serveAccountSetup(
+    { password: true },
+    listSessionsHandler(() =>
+      HttpResponse.json(
+        Array.from({ length: 30 }, (_, index) => ({
+          ...STORY_SESSIONS[1],
+          id: `session-${index}`,
+          token: `token-${index}`,
+        })),
+      ),
+    ),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Sessions' }))
+    const grid = await canvas.findByRole('table', { name: 'Active sessions' })
+    await waitFor(() =>
+      expect(within(grid).getAllByRole('row').length).toBeGreaterThan(5),
+    )
+    const scroller = grid.parentElement!
+    const panel = canvas.getByRole('tabpanel')
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    await expect(panel.scrollHeight).toBe(panel.clientHeight)
   },
 })

@@ -6,7 +6,7 @@ import { Pencil, Power, RefreshCw, ScrollText, Trash2 } from 'lucide-react'
 import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
-import type { CellContext } from '#ui/data-grid'
+import type { CellContext, DataGridRefresh } from '#ui/data-grid'
 
 import { Badge, BadgeList } from '#ui/badge'
 import {
@@ -40,6 +40,8 @@ export interface ClientsGridProps {
   /** Opens the audit timeline of a machine client; hidden when absent. */
   onShowActivity?: (client: OauthClientRowFragment) => void
   emptyAction?: ReactNode
+  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
+  refresh?: DataGridRefresh
 }
 
 type ClientHandlers = Pick<
@@ -144,6 +146,7 @@ export function ClientsGrid({
   onDelete,
   onShowActivity,
   emptyAction,
+  refresh,
 }: ClientsGridProps) {
   const intl = useIntl()
   const columns = useMemo(
@@ -226,6 +229,7 @@ export function ClientsGrid({
       getRowId={rowId}
       fluidColumnId="redirectUris"
       isLoading={loading}
+      {...refresh}
       emptyState={
         <EmptyState
           title={intl.formatMessage(messages.emptyTitle)}

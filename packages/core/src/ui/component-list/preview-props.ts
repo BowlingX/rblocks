@@ -21,7 +21,11 @@ import {
   renderStaticRichText,
   slotFixture,
 } from '#cms'
-import { resolveStructuralDefaults } from '#schema'
+import {
+  type DefaultSlotChild,
+  resolveStructuralDefaults,
+  seededSlots,
+} from '#schema'
 
 export interface ComponentListEntry extends Pick<
   ComponentSchemaInput,
@@ -33,11 +37,7 @@ export interface ComponentListEntry extends Pick<
 
 function buildSlotChildren<TRegistry extends SchemaRegistry>(
   slotName: string,
-  defaultChildren: readonly {
-    type: string
-    props?: unknown
-    defaultSlots?: unknown
-  }[],
+  defaultChildren: readonly DefaultSlotChild[],
   registry: ComponentRegistry<TRegistry>,
 ) {
   if (defaultChildren.length === 0) return null
@@ -47,11 +47,10 @@ function buildSlotChildren<TRegistry extends SchemaRegistry>(
       const entry = registry[child.type]
       if (!entry) return null
 
-      const childProps = buildEntryPreviewProps(
-        entry,
-        registry,
-        (child.props ?? {}) as Record<string, unknown>,
-      )
+      const childProps = buildEntryPreviewProps(entry, registry, {
+        props: (child.props ?? {}) as Record<string, unknown>,
+        defaultSlots: child.defaultSlots,
+      })
       if (!childProps) return null
 
       return createElement(
@@ -114,14 +113,15 @@ function applyExternalFieldStubs(
   }
 }
 
+/** Preview props of a component, with its slots seeded like an inserted node: from `overrides.defaultSlots` when a parent's default children give them, else from its own `defaultSlots`. */
 function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
   entry: ComponentRegistryEntry,
   registry: ComponentRegistry<TRegistry>,
-  propsOverride?: Record<string, unknown>,
+  overrides: { props?: Record<string, unknown>; defaultSlots?: unknown } = {},
 ) {
   const { schema } = entry
 
-  const defaults = resolveDefaults(entry, propsOverride)
+  const defaults = resolveDefaults(entry, overrides.props)
 
   applyExternalFieldStubs(defaults, schema)
 
@@ -133,22 +133,14 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
   )
 
   if (schema.slots) {
+    const seeded = seededSlots(schema, overrides.defaultSlots)
     const slots: Record<string, ReactNode> = {}
     for (const slotName of Object.keys(schema.slots)) {
-      const defaultChildren =
-        (
-          schema.defaultSlots as
-            | Record<
-                string,
-                readonly {
-                  type: string
-                  props?: unknown
-                  defaultSlots?: unknown
-                }[]
-              >
-            | undefined
-        )?.[slotName] ?? []
-      slots[slotName] = buildSlotChildren(slotName, defaultChildren, registry)
+      slots[slotName] = buildSlotChildren(
+        slotName,
+        seeded?.[slotName] ?? [],
+        registry,
+      )
     }
     processed['slots'] = slots
   }
@@ -156,12 +148,15 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
   return processed
 }
 
+/** The list entries of `types`, or of every registered type, with preview props whose slotted children may be of any registered type. */
 export function buildComponentListEntries<TRegistry extends SchemaRegistry>(
   registry: ComponentRegistry<TRegistry>,
+  types?: ReadonlySet<string> | null,
 ) {
   const entries: ComponentListEntry[] = []
 
   for (const [type, entry] of Object.entries(registry)) {
+    if (types && !types.has(type)) continue
     const props = buildEntryPreviewProps(entry, registry)
     if (!props) continue
 

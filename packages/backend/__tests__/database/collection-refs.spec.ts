@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
 import { addAssetNode } from '../helpers/asset-tree.js'
-import { createItem } from '../helpers/collections.js'
+import { createItem, readAsSite } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { becomeOwner, withOwner, withRootDb } from '../helpers/pg-session.js'
 import {
@@ -293,9 +293,7 @@ describe('collection item references', () => {
         name: 'Note',
         category: itemRef(leaf.id, 'topics'),
       })
-      await client.query(
-        `select set_config('jwt.claims.permissions', 'content_read_published', true)`,
-      )
+      await readAsSite(client)
       const { rows } = await client.query<{ ids: string[] }>(
         `select array(
            select t.id from app_public.collection_item_referenced_items(

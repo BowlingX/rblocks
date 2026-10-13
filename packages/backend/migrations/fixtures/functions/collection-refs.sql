@@ -258,6 +258,102 @@ comment on function app_public.collection_item_ancestors(app_public.collection_i
 grant execute on function app_public.collection_item_ancestors(app_public.collection_item, boolean) to ":DB_ROLE_USER";
 
 
+create or replace function app_private.collection_referrers_page_sql(
+  p_collection app_public.collection,
+  p_live boolean,
+  p_field app_private.collection_field,
+  p_reference text,
+  p_sort text,
+  p_desc boolean,
+  p_first integer
+) returns text
+language plpgsql stable as $$
+declare
+  v_value record := app_private.collection_value_sql(p_field, p_live, format('%I.ref_value %s', 'f' || p_field.id, p_reference));
+begin
+  return app_private.collection_sort_sql(
+    p_collection, p_live,
+    coalesce(v_value.o_join, '') || app_private.collection_items_from(p_collection, p_live, null, null)
+      || coalesce(' and ' || v_value.o_condition, ''),
+    coalesce(p_sort, app_private.collection_default_sort(p_collection)), coalesce(p_desc, false),
+    null, least(greatest(coalesce(p_first, 10), 1), 50), null);
+end;
+$$;
+
+comment on function app_private.collection_referrers_page_sql(app_public.collection, boolean, app_private.collection_field, text, text, boolean, integer) is 'SQL for one page of the items of `p_collection` whose reference field `p_field` matches `p_reference`, a comparison of its value row such as `= t.target`, ordered by `p_sort` like `collection_items` and at most `p_first` (up to 50, 10 by default); live items with `p_live`.';
+
+
+-- One statement per read for every target. Subtree reads take the cheaper of two
+-- plans per target: up to 200 items in the subtree, its ids drive the value index;
+-- larger ones walk the sort order and test membership. At 100k posts, 50 categories
+-- with four reads (two of them subtrees) take 38 ms with 100-item subtrees and 83 ms
+-- with 1k-item ones; one call per category and read took 143 and 537 ms.
+create or replace function app_private.collection_referrer_ids(
+  p_collection text,
+  p_field text,
+  p_within boolean,
+  p_targets uuid[],
+  p_published boolean,
+  p_sort text,
+  p_desc boolean,
+  p_first integer
+) returns table (target_id uuid, item_id uuid)
+language plpgsql stable security definer set search_path = pg_catalog, public set jit = off as $$
+declare
+  v_collection app_public.collection := app_private.readable_collection(p_collection, p_published);
+  v_live boolean := p_published and v_collection.publishable;
+  v_field app_private.collection_field := app_private.indexed_field(v_collection.id, p_field);
+  v_page text := 'select t.target, page.id, page.k from unnest(%s::uuid[]) t(target)
+    cross join lateral (select p.id, row_number() over () as k from (%s) p) page';
+  v_target app_public.collection;
+  v_range text;
+  v_small uuid[] := p_targets;
+  v_large uuid[];
+  v_probe text := '= t.target';
+begin
+  if v_field.kind <> 'uuid' then
+    raise exception 'Field % holds no references', p_field using errcode = 'BL013';
+  end if;
+  if coalesce(cardinality(p_targets), 0) = 0 then
+    return;
+  end if;
+  if p_within then
+    select c.* into v_target
+    from app_public.collection_item i
+    join app_public.collection c on c.id = i.collection_id
+    where i.id = p_targets[1];
+    if v_target.id is null then
+      return;
+    end if;
+    perform app_private.readable_tree(v_target.id, p_published);
+    v_range := format(
+      'select a.id from app_public.collection_item anchor join app_public.collection_item a on %s where anchor.id = t.target',
+      app_private.collection_range_sql('a', p_published and v_target.publishable, 'anchor.collection_id',
+        format('anchor.%I', app_private.collection_sort_path_column(p_published and v_target.publishable))));
+    execute format(
+      'select array_agg(t.target) filter (where s.size <= 200), array_agg(t.target) filter (where s.size > 200)
+       from unnest($1::uuid[]) t(target) cross join lateral (select count(*) as size from (%s limit 201) x) s',
+      v_range)
+      into v_small, v_large using p_targets;
+    v_probe := format('= any (array(%s))', v_range);
+  end if;
+  return query execute format(
+    'select r.target, r.id from (%s) r order by array_position($3, r.target), r.k',
+    array_to_string(array_remove(array[
+      case when v_small is not null then format(v_page, '$1',
+        app_private.collection_referrers_page_sql(v_collection, v_live, v_field, v_probe, p_sort, p_desc, p_first)) end,
+      case when v_large is not null then format(v_page, '$2',
+        app_private.collection_referrers_page_sql(v_collection, v_live, v_field, format('in (%s)', v_range), p_sort, p_desc, p_first)) end
+    ], null), ' union all '))
+    using v_small, v_large, p_targets;
+end;
+$$;
+
+comment on function app_private.collection_referrer_ids(text, text, boolean, uuid[], boolean, text, boolean, integer) is 'Per target, the ids of the items of `p_collection` whose indexed reference field `p_field` points at it, or with `p_within` at it or an item below it in its tree, ordered by `p_sort` like `collection_items` and at most `p_first` (up to 50), draft or live with `p_published`. Raises when the session may not read either collection, the field is not indexed or holds no references, or the targets form no tree for `p_within`.';
+
+grant execute on function app_private.collection_referrer_ids(text, text, boolean, uuid[], boolean, text, boolean, integer) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.publish_reference_warnings(
   p_publish_id uuid,
   p_op_ids uuid[] default null,

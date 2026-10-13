@@ -8,11 +8,15 @@ import {
 
 export const TREE_ITEM_HEIGHT = 32
 
+/** Row height of a tree whose nodes show a description line. */
+export const TREE_DESCRIBED_ITEM_HEIGHT = 44
+
 /** Virtualizes the flat rows, keeping the dragged row mounted even when it scrolls out of view. */
 export function useTreeVirtualizer(
   treeRef: RefObject<HTMLDivElement | null>,
   count: number,
   draggedIndex: number,
+  itemHeight: number,
 ) {
   const rangeExtractor = useCallback(
     (range: Range) => {
@@ -28,7 +32,7 @@ export function useTreeVirtualizer(
   const virtualizer = useVirtualizer({
     count,
     getScrollElement: () => treeRef.current,
-    estimateSize: () => TREE_ITEM_HEIGHT,
+    estimateSize: () => itemHeight,
     overscan: 10, // Increased to reduce issues with keyboard navigation to virtualized nodes
     rangeExtractor,
   })
