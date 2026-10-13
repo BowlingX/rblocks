@@ -287,6 +287,8 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
     [animateTransform, transformRef],
   )
 
+  const getTransform = useCallback(() => transformRef.current, [transformRef])
+
   const { animateToElement, fitToElement, fitToContent } = useElementFraming(
     options,
     measure,
@@ -297,6 +299,7 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
   return useMemo(
     () => ({
       animateTo,
+      getTransform,
       animateToElement,
       fitToElement,
       fitToContent,
@@ -308,6 +311,7 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
     }),
     [
       animateTo,
+      getTransform,
       animateToElement,
       fitToElement,
       fitToContent,

@@ -47,7 +47,7 @@ export function TreeBrowserPanel<TNode extends TreeNode>({
 }: TreeBrowserPanelProps<TNode>) {
   if (!view.tree.dataSource) {
     return view.tree.loading ? (
-      <TreeBrowserSkeleton />
+      <TreeSkeleton />
     ) : (
       <div className={emptyState()}>{emptyMessage}</div>
     )
@@ -83,7 +83,7 @@ export function TreeBrowserPanel<TNode extends TreeNode>({
   )
 }
 
-function TreeBrowserSkeleton() {
+export function TreeSkeleton() {
   return (
     <div className={styles['skeleton']} aria-busy="true" aria-live="polite">
       <div className={styles['skeletonRow']} />
