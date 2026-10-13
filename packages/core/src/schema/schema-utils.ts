@@ -25,6 +25,7 @@ export function walkZodWrappers<T>(
 
     if (
       current instanceof z.ZodDefault ||
+      current instanceof z.ZodPrefault ||
       current instanceof z.ZodOptional ||
       current instanceof z.ZodNullable ||
       current instanceof z.ZodLazy ||
@@ -214,6 +215,19 @@ export function isPlainStringSchema(schema: z.ZodType) {
 }
 
 /** The values a literal or enum schema matches; empty for anything else. */
+/** Values attached to zod schemas outside their meta; `get` looks through wrappers. */
+export function schemaSideStore<T>() {
+  const values = new WeakMap<z.ZodType, T>()
+  return {
+    set<S extends z.ZodType>(schema: S, value: T) {
+      values.set(schema, value)
+      return schema
+    },
+    get: (schema: z.ZodType) =>
+      walkZodWrappers(schema, (current) => values.get(current)).result,
+  }
+}
+
 export function literalValues(schema: z.ZodType | undefined): unknown[] {
   if (!schema) return []
   const def = unwrapZodSchema(schema)._zod.def as {

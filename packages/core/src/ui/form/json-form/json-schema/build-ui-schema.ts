@@ -16,6 +16,7 @@ import {
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
 import { getEmptyValue } from './empty-value.js'
+import { applyFieldMessages } from './ui-messages.js'
 import {
   applyBaseMeta,
   applyControlMeta,
@@ -57,6 +58,7 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
   const unwrapped = unwrapZodSchema(zodField)
   const meta = getFieldMeta(zodField)
 
+  applyFieldMessages(zodField, uiSchema)
   applyArrayOptions(unwrapped, meta, uiSchema)
 
   if (meta && applyFieldMeta(meta, zodField, jsonSchema, uiSchema)) {

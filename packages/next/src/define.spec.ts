@@ -144,8 +144,19 @@ describe('defineApp', () => {
   test('resolves registry factories with the default-locale catalog', () => {
     const assetMetadataSchema = field.object({})
     const site = defineTestApp({
-      messages: { 'hero.label': 'Hero' },
+      messages: { 'hero.label': 'Hero', 'posts.title': 'Title' },
       assetMetadataSchema: () => assetMetadataSchema,
+      collections: ({ intl }) => ({
+        posts: defineCollection({
+          name: 'posts',
+          titleField: 'title',
+          fields: field.object({
+            title: field.string({
+              label: intl.formatMessage({ id: 'posts.title' }),
+            }),
+          }),
+        }),
+      }),
       componentRegistry: ({ intl }) => ({
         hero: {
           schema: defineComponent({
@@ -159,5 +170,8 @@ describe('defineApp', () => {
     })
     expect(site.schemaRegistry['hero']?.displayLabel).toBe('Hero')
     expect(site.assetMetadataSchema).toBe(assetMetadataSchema)
+    expect(site.indexSpec.collections['posts']?.dataSchema).toMatchObject({
+      properties: { title: { title: 'Title' } },
+    })
   })
 })

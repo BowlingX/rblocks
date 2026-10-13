@@ -1,0 +1,36 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as Pick from './collection-pick.stories'
+import * as Query from './collection-query.stories'
+
+<Meta title="Fields/Collections/Overview" />
+
+# Collection fields
+
+Fields that point at collection items, or read collection items into a component's props. The query
+and pick stories render the editor's props form at sidebar width and list, next to it, the items the
+editor's collection resolver returns for the current values. Change a filter and the list follows.
+
+## Scenarios
+
+| Need                                  | Build with                                               | Story                                                            |
+| ------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
+| Point at one item                     | `reference(collection)`                                  | Reference: Picks draft items, Missing item                       |
+| Point at several items, up to a limit | `reference(collection, { multiple: true, maxItems })`    | Reference: Full list, Follows renames                            |
+| Point into a tree                     | a reference into a collection with `parentField`         | Reference: Picks from tree, Hides own subtree, Large tree search |
+| Link pages of one type                | `link({ documentType })`                                 | Link: Single document type filter                                |
+| A fixed list of items                 | `collectionQuery(collection, { where, orderBy, first })` | Query: Fixed query                                               |
+| Editors filter by an item             | `editable.where` with an indexed reference               | Query: Filter by reference                                       |
+| Editors filter by a branch of a tree  | `editable.where` with a reference into a tree            | Query: Filter within tree                                        |
+| Editors filter by options and flags   | `editable.where` with option and boolean fields          | Query: Filter by option and flag                                 |
+| Editors choose order and count        | `editable.orderBy`, `direction`, `first.max`             | Query: Order, direction, count                                   |
+| Editors pick items by hand            | `collectionPick(collection, { max })`                    | Pick: Pick items, Pick from tree, Full pick, Missing item        |
+| Labels in the editor's language       | translated by rblocks; exports keep English              | Query: German labels                                             |
+
+## In context
+
+<Canvas of={Query.FilterWithinTree} />
+
+<Canvas of={Query.OrderDirectionCount} />
+
+<Canvas of={Pick.PickItems} />

@@ -14,10 +14,9 @@ import { Field as BaseField } from '@base-ui/react/field'
 import { Info, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { fieldLabel } from '#ui/form/field-label.js'
+import { fieldLabel, fieldLabelText } from '#ui/form/field-label.js'
 import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { Input } from '#ui/form/input'
-import { truncate } from '#ui/shared/truncate.js'
 import { Tooltip } from '#ui/tooltip'
 
 import { messages } from './field.lang.js'
@@ -164,7 +163,7 @@ export function FieldLabel({
   return (
     <label {...props} className={fieldLabel({ class: className })}>
       <span
-        className={truncate()}
+        className={fieldLabelText()}
         title={typeof children === 'string' ? children : undefined}
       >
         {children}

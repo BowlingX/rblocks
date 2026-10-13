@@ -5,8 +5,14 @@ import type { BaseFieldMeta } from '#schema/types.js'
 
 import { expandPaths, pathTarget } from '#content/collections/expand.js'
 import { COLLECTION_RESOLVER_NAME } from '#schema/collection.js'
+import {
+  type FieldLabelSource,
+  withFieldMessages,
+} from '#schema/field-messages.js'
 import { registerCmsMeta } from '#schema/registry.js'
 import { failureMessage } from '#utils/failure-message.js'
+
+import { DEFAULT_LABELS, messages } from './collection-query.lang.js'
 
 interface ReadConfig {
   collection: string
@@ -147,4 +153,29 @@ export function collectionField(
       resolverConfig: config,
     },
   )
+}
+
+export type LabelKey = keyof typeof messages
+
+/** A generated control's English label and where a form takes the label it shows from. */
+export interface ControlLabel {
+  label: string
+  source: FieldLabelSource
+}
+
+export const coreLabel = (key: LabelKey) => ({
+  label: DEFAULT_LABELS[key],
+  source: messages[key],
+})
+
+/** Builds a control with its English label and records where forms take its labels from. */
+export function labelled<T extends z.ZodType>(
+  { label, source }: ControlLabel,
+  build: (meta: { label: string }) => T,
+  options?: Readonly<Record<string, FieldLabelSource>>,
+) {
+  return withFieldMessages(build({ label }), {
+    label: source,
+    ...(options && { options }),
+  })
 }

@@ -9,10 +9,13 @@
     "build": "next build && serwist build serwist.config.mts",
     "start": "next start",
     "lint-ts": "next typegen && tsc --noEmit",
-    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify",
     "test": "vitest",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\"",
-    "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage"
+    "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
+    "intl:extract": "formatjs extract 'src/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --out-file src/lib/i18n/lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
+    "intl:compile": "formatjs compile-folder --ast src/lib/i18n/lang src/lib/i18n/compiled",
+    "intl:verify": "node ../../intl-verify.mjs src/lib/i18n/lang src/lib/i18n/compiled 'src/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*'"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -29,12 +32,14 @@
     "postcss": "^8.5.23",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-intl": "^12.1.4",
     "tailwindcss": "^4.3.0",
     "tailwindcss-motion": "^1.1.1",
     "zod": "^4.5.4"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^1.51.2",
+    "@formatjs/cli": "^6.16.33",
     "@serwist/cli": "^9.5.12",
     "@serwist/next": "^9.5.12",
     "@swc/plugin-formatjs": "^13",

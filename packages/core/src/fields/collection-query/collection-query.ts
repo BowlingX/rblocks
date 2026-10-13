@@ -1,3 +1,4 @@
+import { mapValues } from 'es-toolkit'
 import * as z from 'zod'
 
 import type {
@@ -29,21 +30,39 @@ import type {
 
 import { reference } from '../reference/reference.js'
 import { referenceTarget } from '../reference/targets.js'
+import { DEFAULT_LABELS, messages } from './collection-query.lang.js'
 import {
   type CollectionListConfig,
   collectionField,
   type CollectionReadOptions,
+  coreLabel,
   countProblem,
+  type LabelKey,
+  labelled,
   readConfig,
 } from './config.js'
 
-const SYSTEM_SORTS: Record<string, string> = {
-  $id: 'Creation order',
-  $createdAt: 'Created',
-  $updatedAt: 'Updated',
-  $order: 'Manual order',
-  $tree: 'Tree order',
-}
+const SYSTEM_SORTS = new Map<string, LabelKey>([
+  ['$id', 'sortCreation'],
+  ['$createdAt', 'sortCreated'],
+  ['$updatedAt', 'sortUpdated'],
+  ['$order', 'sortManual'],
+  ['$tree', 'sortTree'],
+])
+
+const DIRECTIONS = {
+  asc: 'ascending',
+  desc: 'descending',
+} as const satisfies Record<string, LabelKey>
+
+const fieldLabel = (
+  collection: CollectionSchema,
+  columns: readonly CollectionField[],
+  key: string,
+) => ({
+  label: columns.find((column) => column.key === key)?.label ?? key,
+  source: { collection: collection.name, field: key },
+})
 
 export interface CollectionQueryOptions<
   C extends CollectionSchema,
@@ -68,36 +87,58 @@ export interface CollectionQueryOptions<
   }
 }
 
+function enumFilter(
+  collection: CollectionSchema,
+  columns: readonly CollectionField[],
+  key: string,
+  values: readonly string[],
+) {
+  const schema = collection.fields.shape[key] as z.ZodType
+  const names = (getFieldMeta(schema) as EnumFieldMeta | undefined)?.enumNames
+  return labelled(
+    fieldLabel(collection, columns, key),
+    (meta) =>
+      field
+        .enum({
+          ...meta,
+          options: values.map((value, index) => ({
+            value,
+            label: names?.[index] ?? value,
+          })),
+        })
+        .nullable()
+        .optional(),
+    Object.fromEntries(
+      values.map((option) => [
+        option,
+        { collection: collection.name, field: key, option },
+      ]),
+    ),
+  )
+}
+
 function filterControl(
   collection: CollectionSchema,
+  columns: readonly CollectionField[],
   column: CollectionField,
   problems: string[],
 ): z.ZodType | null {
   const schema = collection.fields.shape[column.key] as z.ZodType
-  const label = { label: column.label }
+  const label = fieldLabel(collection, columns, column.key)
   if (column.kind === 'item') {
     const target = referenceTarget(schema)
-    return target ? reference(target, label) : null
+    return target ? labelled(label, (meta) => reference(target, meta)) : null
   }
-  if (column.kind === 'boolean') return field.boolean(label).optional()
+  if (column.kind === 'boolean') {
+    return labelled(label, (meta) => field.boolean(meta).optional())
+  }
   const values = literalValues(schema).map(String)
-  if (values.length === 0) {
-    problems.push(
-      `filter "${column.key}" needs a reference, option or boolean field.`,
-    )
-    return null
-  }
-  const names = (getFieldMeta(schema) as EnumFieldMeta | undefined)?.enumNames
-  return field
-    .enum({
-      ...label,
-      options: values.map((value, index) => ({
-        value,
-        label: names?.[index] ?? value,
-      })),
-    })
-    .nullable()
-    .optional()
+  if (values.length > 0)
+    return enumFilter(collection, columns, column.key, values)
+  problems.push(
+    `filter "${column.key}" needs a reference, option or boolean field.`,
+  )
+  return null
 }
 
 function whereControl(
@@ -115,33 +156,39 @@ function whereControl(
       problems.push(`filter "${key}" is not an indexed field.`)
       return []
     }
-    const control = filterControl(collection, column, problems)
+    const control = filterControl(collection, columns, column, problems)
     return control ? [[key, control] as const] : []
   })
-  return field
-    .object(Object.fromEntries(controls), { label: 'Filters' })
-    .default({})
+  return labelled(coreLabel('filters'), (meta) =>
+    field.object(Object.fromEntries(controls), meta).default({}),
+  )
 }
 
 function withinControl(
+  collection: CollectionSchema,
   columns: readonly CollectionField[],
   keys: readonly string[],
 ) {
-  return field
-    .object(
-      Object.fromEntries(
-        keys.map((key) => [
-          key,
-          field
-            .boolean({
-              label: columns.find((column) => column.key === key)?.label ?? key,
-            })
-            .default(true),
-        ]),
-      ),
-      { label: 'Include items below' },
-    )
-    .prefault({})
+  const toggles = keys.map((key) => [
+    key,
+    labelled(fieldLabel(collection, columns, key), (meta) =>
+      field.boolean(meta).default(true),
+    ),
+  ])
+  return labelled(coreLabel('includeBelow'), (meta) =>
+    field.object(Object.fromEntries(toggles), meta).prefault({}),
+  )
+}
+
+const unavailableSort = (collection: CollectionSchema, key: string) =>
+  (key === '$order' && !collection.sortable) ||
+  (key === '$tree' && !collection.parentField)
+
+function sortLabel(collection: CollectionSchema, key: string) {
+  const system = SYSTEM_SORTS.get(key)
+  return system && !unavailableSort(collection, key)
+    ? { label: DEFAULT_LABELS[system], source: messages[system] }
+    : null
 }
 
 function orderControl(
@@ -150,29 +197,50 @@ function orderControl(
   config: CollectionListConfig,
   problems: string[],
 ) {
-  const labels = new Map(
-    columns
-      .filter(({ sortable }) => sortable)
-      .map(({ key, label }) => [key, label]),
+  const sortable = new Set(
+    columns.flatMap((column) => (column.sortable ? [column.key] : [])),
   )
-  const label = (key: string) =>
-    (key === '$order' && !collection.sortable) ||
-    (key === '$tree' && !collection.parentField)
-      ? undefined
-      : (SYSTEM_SORTS[key] ?? labels.get(key))
+  const labelOf = (key: string) =>
+    sortLabel(collection, key) ??
+    (sortable.has(key) ? fieldLabel(collection, columns, key) : null)
   for (const key of [config.orderBy ?? '$id', ...config.editable.orderBy]) {
-    if (!label(key)) problems.push(`order "${key}" is not a sortable field.`)
+    if (!labelOf(key)) problems.push(`order "${key}" is not a sortable field.`)
   }
-  return field
-    .enum({
-      label: 'Order',
-      options: config.editable.orderBy.map((value) => ({
-        value,
-        label: label(value) ?? value,
-      })),
-    })
-    .optional()
+  const options = config.editable.orderBy.map((value) => ({
+    value,
+    ...(labelOf(value) ?? fieldLabel(collection, columns, value)),
+  }))
+  return labelled(
+    coreLabel('order'),
+    (meta) =>
+      field
+        .enum({
+          ...meta,
+          options: options.map((option) => ({
+            value: option.value,
+            label: option.label,
+          })),
+        })
+        .optional(),
+    Object.fromEntries(options.map(({ value, source }) => [value, source])),
+  )
 }
+
+const directionControl = () =>
+  labelled(
+    coreLabel('direction'),
+    (meta) =>
+      field
+        .enum({
+          ...meta,
+          options: Object.entries(DIRECTIONS).map(([value, key]) => ({
+            value,
+            label: DEFAULT_LABELS[key],
+          })),
+        })
+        .optional(),
+    mapValues(DIRECTIONS, (key) => messages[key]),
+  )
 
 function storedSchema(
   collection: CollectionSchema,
@@ -186,27 +254,17 @@ function storedSchema(
     shape['where'] = whereControl(collection, columns, config, problems)
   }
   const trees = treeReferenceKeys(collection, editable.where)
-  if (trees.length > 0) shape['within'] = withinControl(columns, trees)
+  if (trees.length > 0) {
+    shape['within'] = withinControl(collection, columns, trees)
+  }
   const order = orderControl(collection, columns, config, problems)
   if (editable.orderBy.length > 0) shape['orderBy'] = order
-  if (editable.direction) {
-    shape['direction'] = field
-      .enum({
-        label: 'Direction',
-        options: [
-          { value: 'asc', label: 'Ascending' },
-          { value: 'desc', label: 'Descending' },
-        ],
-      })
-      .optional()
-  }
-  if (editable.firstMax !== null) {
-    shape['first'] = field
-      .number({ label: 'Number of items' })
-      .int()
-      .min(1)
-      .max(editable.firstMax)
-      .optional()
+  if (editable.direction) shape['direction'] = directionControl()
+  const max = editable.firstMax
+  if (max !== null) {
+    shape['first'] = labelled(coreLabel('numberOfItems'), (meta) =>
+      field.number(meta).int().min(1).max(max).optional(),
+    )
   }
   return z.object(shape).default({})
 }

@@ -1,76 +1,111 @@
+import type { RegistryFactoryContext } from '@rblocks/core/app'
+
+import { defaultLocaleContext } from '@rblocks/core/app/intl/server'
 import { link, reference } from '@rblocks/core/fields'
 import { defineCollection, field } from '@rblocks/core/schema'
 
+import { defaultMessages } from '@/lib/i18n'
+
 import { asset } from './asset-metadata'
+import { messages } from './collections.lang'
 
-const categories = defineCollection({
-  name: 'categories',
-  label: 'Categories',
-  titleField: 'name',
-  publishable: true,
-  publicRead: true,
-  sortable: true,
-  parentField: 'parent',
-  slugField: 'slug',
-  fields: field.object({
-    name: field.string({ label: 'Name', index: 'unique' }),
-    slug: field.string({ label: 'Slug' }),
-    description: field
-      .string({ label: 'Description', widget: 'textarea' })
-      .optional(),
-    parent: reference('categories', { label: 'Parent category', index: true }),
-  }),
-})
+type Label = (key: keyof typeof messages) => string
 
-const authors = defineCollection({
-  name: 'authors',
-  label: 'Authors',
-  titleField: 'name',
-  publishable: true,
-  publicRead: true,
-  fields: field.object({
-    name: field.string({ label: 'Name', index: 'unique' }),
-    avatar: asset({ label: 'Avatar' }).optional(),
-  }),
-})
-
-const posts = defineCollection({
-  name: 'posts',
-  label: 'Blog posts',
-  titleField: 'title',
-  publishable: true,
-  publicRead: true,
-  fields: field.object({
-    title: field.string({ label: 'Title', index: true }),
-    slug: field.string({ label: 'Slug', index: 'unique' }),
-    date: field.date({ label: 'Date', index: true }),
-    featured: field.boolean({ label: 'Featured', index: true }),
-    category: reference(categories, {
-      label: 'Category',
-      index: true,
-      onDelete: 'remove',
+const categoriesOf = (label: Label) =>
+  defineCollection({
+    name: 'categories',
+    label: label('categories'),
+    titleField: 'name',
+    publishable: true,
+    publicRead: true,
+    sortable: true,
+    parentField: 'parent',
+    slugField: 'slug',
+    fields: field.object({
+      name: field.string({ label: label('name'), index: 'unique' }),
+      slug: field.string({ label: label('slug') }),
+      description: field
+        .string({ label: label('description'), widget: 'textarea' })
+        .optional(),
+      parent: reference('categories', {
+        label: label('parentCategory'),
+        index: true,
+      }),
     }),
-    author: reference(authors, {
-      label: 'Author',
-      index: true,
-      onDelete: 'remove',
+  })
+
+const authorsOf = (label: Label) =>
+  defineCollection({
+    name: 'authors',
+    label: label('authors'),
+    titleField: 'name',
+    publishable: true,
+    publicRead: true,
+    fields: field.object({
+      name: field.string({ label: label('name'), index: 'unique' }),
+      avatar: asset({ label: label('avatar') }).optional(),
     }),
-    cover: asset({ label: 'Cover image' }).optional(),
-    content: field.richtext({ label: 'Content' }),
-  }),
-})
+  })
 
-const redirects = defineCollection({
-  name: 'redirects',
-  label: 'Redirects',
-  titleField: 'source',
-  publishable: true,
-  publicRead: true,
-  fields: field.object({
-    source: field.string({ label: 'From', index: 'unique' }),
-    target: link({ label: 'To', index: true }),
-    permanent: field.boolean({ label: 'Permanent', index: true }),
-  }),
-})
+const postsOf = (
+  label: Label,
+  categories: ReturnType<typeof categoriesOf>,
+  authors: ReturnType<typeof authorsOf>,
+) =>
+  defineCollection({
+    name: 'posts',
+    label: label('posts'),
+    titleField: 'title',
+    publishable: true,
+    publicRead: true,
+    fields: field.object({
+      title: field.string({ label: label('title'), index: true }),
+      slug: field.string({ label: label('slug'), index: 'unique' }),
+      date: field.date({ label: label('date'), index: true }),
+      featured: field.boolean({ label: label('featured'), index: true }),
+      category: reference(categories, {
+        label: label('category'),
+        index: true,
+        onDelete: 'remove',
+      }),
+      author: reference(authors, {
+        label: label('author'),
+        index: true,
+        onDelete: 'remove',
+      }),
+      cover: asset({ label: label('cover') }).optional(),
+      content: field.richtext({ label: label('content') }),
+    }),
+  })
 
-export const collections = { authors, categories, posts, redirects }
+const redirectsOf = (label: Label) =>
+  defineCollection({
+    name: 'redirects',
+    label: label('redirects'),
+    titleField: 'source',
+    publishable: true,
+    publicRead: true,
+    fields: field.object({
+      source: field.string({ label: label('source'), index: 'unique' }),
+      target: link({ label: label('target'), index: true }),
+      permanent: field.boolean({ label: label('permanent'), index: true }),
+    }),
+  })
+
+/** The blog's collections with labels in the editor's language. */
+export function createCollections({ intl }: RegistryFactoryContext) {
+  const label: Label = (key) => intl.formatMessage(messages[key])
+  const categories = categoriesOf(label)
+  const authors = authorsOf(label)
+  return {
+    authors,
+    categories,
+    posts: postsOf(label, categories, authors),
+    redirects: redirectsOf(label),
+  }
+}
+
+/** The collections in the default locale, for schemas and types defined at module level. */
+export const collections = createCollections(
+  defaultLocaleContext(defaultMessages),
+)

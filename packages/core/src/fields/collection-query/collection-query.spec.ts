@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { createIntl } from 'react-intl'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as z from 'zod'
 
@@ -8,17 +9,22 @@ import type { ProseMirrorNode } from '#schema/prosemirror.js'
 import type { PropsOf } from '#schema/type-utils.js'
 import type { CMSFieldMetaWithControl, EnumFieldMeta } from '#schema/types.js'
 
+import { deLocaleModule } from '#app/intl/locales/de.js'
 import { defineCollection } from '#schema/collection.js'
 import { defineComponent } from '#schema/component.js'
+import { isCollectionLabel } from '#schema/field-messages.js'
 import { field } from '#schema/fields/index.js'
 import { getFieldMeta } from '#schema/schema-utils.js'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema/index.js'
+import { localizeUiSchema } from '#ui/form/json-form/json-schema/ui-messages.js'
 
 import { ITEM_CONTROL_NAME } from '../reference/control-names.js'
 import { itemReference } from '../reference/helpers.js'
 import { reference } from '../reference/reference.js'
+import { collectionLabelResolver } from './collection-labels.js'
 import { collectionPick } from './collection-pick.js'
 import { collectionQuery } from './collection-query.js'
+import { DEFAULT_LABELS, messages } from './collection-query.lang.js'
 
 const categories = defineCollection({
   name: 'categories',
@@ -120,6 +126,65 @@ describe('collectionQuery', () => {
     )
     expect(uiSchema['posts']).toMatchObject({ 'ui:field': 'ExternalField' })
     expect(uiSchema['picked']).toMatchObject({ 'ui:field': 'ExternalField' })
+  })
+
+  it('labels its controls in the form language and in English for exports', () => {
+    const props = z.object({
+      posts: collectionQuery(posts, {
+        editable: {
+          where: ['featured'],
+          orderBy: ['$createdAt', 'title'],
+          direction: true,
+          first: { max: 9 },
+        },
+      }),
+      picked: collectionPick(posts, { max: 3 }),
+    })
+    const germanPosts = defineCollection({
+      name: 'posts',
+      titleField: 'title',
+      publicRead: true,
+      fields: z.object({
+        title: field.string({ label: 'Titel', index: true }),
+        featured: field.boolean({ label: 'Hervorgehoben', index: true }),
+      }),
+    })
+    const intl = createIntl({ locale: 'de', messages: deLocaleModule.messages })
+    const resolveCollectionLabel = collectionLabelResolver({
+      posts: germanPosts,
+    })
+    const uiSchema = localizeUiSchema(
+      createFormSchemaProps(props).uiSchema,
+      (source) =>
+        isCollectionLabel(source)
+          ? resolveCollectionLabel(source)
+          : intl.formatMessage(source),
+    )
+    expect(uiSchema['posts']).toMatchObject({
+      where: {
+        'ui:title': 'Filter',
+        featured: { 'ui:title': 'Hervorgehoben' },
+      },
+      orderBy: {
+        'ui:title': 'Reihenfolge',
+        'ui:enumNames': ['Erstellt', 'Titel'],
+      },
+      direction: {
+        'ui:title': 'Richtung',
+        'ui:enumNames': ['Aufsteigend', 'Absteigend'],
+      },
+      first: { 'ui:title': 'Anzahl der Einträge' },
+    })
+    expect(uiSchema['picked']).toMatchObject({
+      items: { 'ui:title': 'Einträge' },
+    })
+
+    const exported = JSON.stringify(z.toJSONSchema(props, { io: 'input' }))
+    expect(exported).toContain('"title":"Filters"')
+    expect(exported).not.toContain('defaultMessage')
+    expect(Object.values(DEFAULT_LABELS)).toEqual(
+      Object.values(messages).map(({ defaultMessage }) => defaultMessage),
+    )
   })
 
   it('stores at most `max` picked items', () => {

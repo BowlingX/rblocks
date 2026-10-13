@@ -3,20 +3,16 @@ import type * as z from 'zod'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { CMSFieldMetaWithControl } from '#schema/types.js'
 
-import { getFieldMeta, walkZodWrappers } from '#schema/schema-utils.js'
+import {
+  getFieldMeta,
+  schemaSideStore,
+  walkZodWrappers,
+} from '#schema/schema-utils.js'
 
-const targets = new WeakMap<z.ZodType, CollectionSchema | string>()
+const targets = schemaSideStore<CollectionSchema | string>()
 
-export function registerReferenceTarget(
-  field: z.ZodType,
-  target: CollectionSchema | string,
-) {
-  targets.set(field, target)
-}
-
-export function referenceTarget(field: z.ZodType) {
-  return walkZodWrappers(field, (current) => targets.get(current)).result
-}
+export const registerReferenceTarget = targets.set
+export const referenceTarget = targets.get
 
 export function referenceOnDelete(field: z.ZodType) {
   return walkZodWrappers(field, (current) => {

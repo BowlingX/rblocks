@@ -16,7 +16,9 @@ import { reference } from '../reference/reference.js'
 import {
   collectionField,
   type CollectionReadOptions,
+  coreLabel,
   countProblem,
+  labelled,
   readConfig,
 } from './config.js'
 
@@ -43,11 +45,9 @@ export function collectionPick<
   countProblem(problems, 'max', max, PICK_MAX)
   const stored = z
     .object({
-      items: reference(collection, {
-        label: 'Items',
-        multiple: true,
-        maxItems: max,
-      }),
+      items: labelled(coreLabel('items'), (meta) =>
+        reference(collection, { ...meta, multiple: true, maxItems: max }),
+      ),
     })
     .default({ items: [] })
   return collectionField(

@@ -22,7 +22,8 @@ export const content = createContentApi(app)
 
 Modules the app imports, such as an [external resolver](/external-data) that lists posts, would
 import `app` in a cycle. They create the API from the collections alone, and it finds the app when
-it reads: `createContentApi({ collections })`, plus `id` for an app with one.
+it reads: `createContentApi({ collections })`, plus `id` for an app with one. With a
+[collections factory](/schema/localization#collections), pass the resolved collections.
 
 Every registered [collection](/schema/collections) appears under `content.collections`, typed by
 its schema:

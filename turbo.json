@@ -40,6 +40,8 @@
       "dependsOn": ["lint-ts"],
       "inputs": [
         "src/**",
+        "lang/**",
+        "$TURBO_ROOT$/intl-verify.mjs",
         "__tests__/**",
         ".storybook/**",
         ".oxlintrc.json",
