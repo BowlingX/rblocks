@@ -22,8 +22,8 @@ import { useToast } from '#ui/toast'
 import { readLocalStorage, writeLocalStorage } from '#utils/local-storage.js'
 import '#ui/theme/color-schemes/all.css'
 
-const THEME_KEY = 'rblocks.theme'
-const COLOR_SCHEME_KEY = 'rblocks.color-scheme'
+export const THEME_KEY = 'rblocks.theme'
+export const COLOR_SCHEME_KEY = 'rblocks.color-scheme'
 
 interface Appearance {
   theme: ThemeName | 'system'

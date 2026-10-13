@@ -8,7 +8,11 @@ import {
   sessionHandler,
   updateUserHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
-import { SessionThemeProvider } from '#app/theme/session-theme-provider.jsx'
+import {
+  COLOR_SCHEME_KEY,
+  SessionThemeProvider,
+  THEME_KEY,
+} from '#app/theme/session-theme-provider.jsx'
 
 import { AppearanceSection } from './appearance-section.js'
 
@@ -32,6 +36,8 @@ const meta = preview.meta({
   decorators: adminStoryDecorators,
   beforeEach: () => {
     updateUserRequests.mockClear()
+    localStorage.removeItem(THEME_KEY)
+    localStorage.removeItem(COLOR_SCHEME_KEY)
   },
   render: () => (
     <SessionThemeProvider>
