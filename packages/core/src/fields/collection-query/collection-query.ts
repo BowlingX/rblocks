@@ -46,6 +46,7 @@ const SYSTEM_SORTS = new Map<string, LabelKey>([
   ['$id', 'sortCreation'],
   ['$createdAt', 'sortCreated'],
   ['$updatedAt', 'sortUpdated'],
+  ['$publishedAt', 'sortPublished'],
   ['$order', 'sortManual'],
   ['$tree', 'sortTree'],
 ])
@@ -127,7 +128,11 @@ function filterControl(
   const label = fieldLabel(collection, columns, column.key)
   if (column.kind === 'item') {
     const target = referenceTarget(schema)
-    return target ? labelled(label, (meta) => reference(target, meta)) : null
+    return target
+      ? labelled(label, (meta) =>
+          reference(target, { ...meta, multiple: true, maxItems: 50 }),
+        )
+      : null
   }
   if (column.kind === 'boolean') {
     return labelled(label, (meta) => field.boolean(meta).optional())
@@ -182,7 +187,8 @@ function withinControl(
 
 const unavailableSort = (collection: CollectionSchema, key: string) =>
   (key === '$order' && !collection.sortable) ||
-  (key === '$tree' && !collection.parentField)
+  (key === '$tree' && !collection.parentField) ||
+  (key === '$publishedAt' && !collection.publishable)
 
 function sortLabel(collection: CollectionSchema, key: string) {
   const system = SYSTEM_SORTS.get(key)

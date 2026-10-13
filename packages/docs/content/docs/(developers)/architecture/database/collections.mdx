@@ -64,30 +64,48 @@ Items are written only through functions (`create_`, `update_`, `delete_`, `rest
 
 ## Queries
 
-`collectionItemsList(collection, published, filter, sort, desc, search, after, first)` returns one page as a plain list; the function pages itself.
+`collectionItemsList(collection, published, filter, sort, desc, search, after, first, offset)` returns one page as a plain list; the function pages itself.
 
-- **Filters** map indexed fields and `$id` to a value or to `eq`, `in` (up to 500 values, a full page of ids), `gt`, `gte`, `lt`, `lte`. Single-valued fields join their value row, so the value index can drive the page; multi-valued fields test with `exists` and match when any value does.
+- **Filters** map indexed fields, `$id` and the item timestamps `$createdAt`, `$updatedAt` and `$publishedAt` to a value or to conditions (`eq`, `in` with up to 500 values, ranges, `ne`, `notIn`, `exists`, `all`), combined with `$or` and `$not` one level deep. Timestamps compare the item columns; `$publishedAt` exists only in publishable collections, since items without a publish flow are never published.
+- **The compiler** lives in two layers. `content-filter.sql` turns a filter into parts (`filter_parts`) and a condition into SQL on any column (`filter_condition_sql` for one value, `filter_list_tests` for lists), without knowing the tables. `collection-query.sql` supplies the row source, the value joins and the sort. Top-level conditions on single-valued fields join their value row, so the value index can drive the page; lists, `$or` and `$not` test with `exists`. Every single-valued field keeps exactly one value row per item (empty when there is no value), so `ne` tests that row and `$not` compiles to `(...) is not true`: a condition and its negation split the items in two. A list field has no rows when it is empty, so its negations compile to `not exists`.
 - **`null`** matches the empty row of a single-valued field through a partial index. Expression statistics on that predicate give the planner each field's empty share: at 100k items a field-sorted page takes 0.1 to 0.4 ms with 20 % or 0.05 % empty (34 ms at 0.05 % without them).
-- **Sorts** take an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`. Field sorts walk the value index in two keyset branches: values first, then items without one (reversed when descending).
+- **Sorts** take an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$publishedAt`, `$order`. Field sorts walk the value index in two keyset branches: values first, then items without one (reversed when descending). Draft reads sort never-published items as published at infinity, so they come last ascending.
 - **`after`** names the last item of the previous page; when that item left the listing, the read fails with `BL014` and the client starts over.
+- **`offset`** skips up to 10,000 items instead of `after`. Each keyset branch of a field sort then reads `first + offset` rows, so the cost grows with the offset.
 - **Search without a sort** ranks the first 5,000 matches; the GIN index leads with `collection_id` (`btree_gin`) to stay inside the collection.
 - **Counts** stop at a cap (`collectionItemsCount`), so a large collection shows "10,000+".
 
-Only indexed fields filter or sort, so every query is index-backed. A page whose only condition is on its sort field runs with `enable_sort = off`: the shared value column makes the planner estimate such a range at one row and sort every match, where walking the ordered index visits only matching rows.
+Only indexed fields filter or sort, so every query is index-backed.
 
 Measured on 1M redirects, 1M submissions and 50k posts with 5 KB of richtext each:
 
-| Case                                  | Time               |
-| ------------------------------------- | ------------------ |
-| Key lookup (unique field)             | 0.5 ms             |
-| Keyset page at 90 % (by id, by field) | 0.5 ms / 0.9 ms    |
-| Selective filter (1 %) + sort         | 0.7 ms             |
-| 90 % boolean filter + text sort       | 1.1 ms             |
-| Range filter on the sort field        | 2.2 ms             |
-| Rare / common term search             | 0.4 ms / 100 ms    |
-| Capped count                          | 13 ms              |
-| Single save                           | 2 ms               |
-| Import                                | about 8.5k items/s |
+| Case                                       | Time               |
+| ------------------------------------------ | ------------------ |
+| Key lookup (unique field)                  | 0.5 ms             |
+| Keyset page at 90 % (by id, by field)      | 0.5 ms / 0.9 ms    |
+| Selective filter (1 %) + sort              | 0.7 ms             |
+| 90 % boolean filter + text sort            | 1.1 ms             |
+| Range filter on the sort field             | 2.2 ms             |
+| `$publishedAt` page (live / draft)         | 0.5 ms / 93 ms     |
+| Offset 1,000 / 10,000, filtered field sort | 14 ms / 150 ms     |
+| Rare / common term search                  | 0.4 ms / 100 ms    |
+| Capped count                               | 13 ms              |
+| Single save                                | 2 ms               |
+| Import                                     | about 8.5k items/s |
+
+Field-sorted pages walk the value index in order, with sorting off, and test every row in a fenced lateral, so the page ends after its last match. The planner multiplies the share of a field by the share of non-null values in its column, underestimates broad filters and ranges on the sort field up to tenfold and would otherwise sort every match. Conditions on the sort field itself, including `ne`, `notIn` and a `$not` of positive tests, narrow the walk (`collection_sort_pushdown`); with no other condition the walk is exact. With other conditions each arm reads at most `(first + offset) × 20` value rows (at least 1,000), and only when an arm stops there before the page is full does the page fall back to the planner's own plan. Reference `within` compiles to `= any (array(...))`, computed once, so no misestimated subtree can drive the join. On 1M redirects and 1M posts:
+
+| Case                                                | Time         |
+| --------------------------------------------------- | ------------ |
+| Live boolean filter (14 %) sorted by a number field | 1.8 ms       |
+| `$or` over two fields, by id / by a date field      | 0.9 / 1.8 ms |
+| `ne` and `$not` of a bound on the sort field        | 0.7 / 0.6 ms |
+| `notIn` / `all` (three values) on a list            | 0.5 / 1.8 ms |
+| `within` one / ten subtrees, sorted by date         | 5.5 / 9 ms   |
+| Selective filter (0.04 %) past the walked stretch   | 144 ms       |
+| Capped count (10,000) of a broad `$or`              | 384 ms       |
+
+A broad `$or` has no value index to start from, so its capped count reads both fields' value rows.
 
 ## Permissions
 
@@ -122,14 +140,14 @@ The daily `purgeDeletedCollectionItems` task removes items deleted more than `CO
 
 The [content API](/content-api) reads `liveData`: the published data, or the saved draft without a publish flow, so the app's `content:read_published` token reads public collections of either kind. `publishedData` itself is not exposed. A per-item flag, `draft_is_live`, picks the source; writes set it from the collection, and the reindex after a sync follows a changed `publishable`. The field reads only the row, so the planner inlines it (0.8 ms per 500-item page, 11 ms with a collection lookup per item).
 
-`referencedItemsList(fields, published)` returns the items an item's top-level reference fields point at, in field and list order, then those of dot paths below them (up to three hops and 16 paths): live items from live data, or undeleted items from the draft.
+`referencedItemsList(expand, published)` returns the items the entries of `expand` reach, in entry and list order, then those of their nested entries (three levels, 16 entries per level): live items from live data, or undeleted items from the draft. Each entry's path becomes a jsonpath built from quoted field names (`expand_jsonpath`), so clients never send a jsonpath, and it passes through objects, lists and union branches. An item reached by several entries comes once with the union of their `fields`, all fields when one names none; hops read the unprojected data, and the projection runs as a lateral `jsonb_populate_record`, once per item.
 
 - It reads the markers in the item's data and needs no reference index.
 - It runs as the caller, so row level security leaves out unreadable items with the items below them.
 - Its levels are unrolled CTEs, so PostgreSQL still inlines it into the page query and `find({ expand })` stays one statement.
 - The marker id compares as a plain value; a cast in the join condition is not leakproof and would keep row level security from using the primary key.
 - A validation rule rejects it below another one (also through `references`), since nesting would expand as deep as the query, and endlessly through self references.
-- With 1M items, as the site's role, 500 posts take 1.5 ms unexpanded, 4.7 ms with one path, 6.3 ms with `category.parent`, 7.4 ms with a category and two related items, 11.7 ms with five paths three deep; draft reads 14 to 26 ms.
+- On 100k posts, a 50-item page takes 3.3 ms with one hop and 3.9 ms with two, live or draft. The API pool runs with `jit = off`: the plan's estimate would otherwise cross the JIT threshold and spend 35 ms compiling.
 
 `collectionItemsBatch(queries, published)` reads up to 100 `collectionItemsList` queries, of any collections, in one statement.
 

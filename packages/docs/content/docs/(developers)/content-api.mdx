@@ -55,10 +55,23 @@ left out with a warning.
 
 ### Filters and order
 
-`where` takes the fields marked `index` and the item id `$id`. A value means equality; an object
-combines `eq`, `in`, `gt`, `gte`, `lt` and `lte`, and all conditions must hold. Nested fields use
-their dot path (`seo.slug`), and a list field matches when any of its values does. `null` selects
-items without a value in a single-valued field, such as root categories with `{ parent: null }`.
+`where` takes the fields marked `index`, the item id `$id` and the item timestamps. Nested fields
+use their dot path (`seo.slug`). A value means equality; an object combines conditions that must all
+hold:
+
+| Condition        | Single-valued field             | List field                      |
+| ---------------- | ------------------------------- | ------------------------------- |
+| `v`, `{ eq: v }` | the value is `v`                | some value is `v`               |
+| `in`             | the value is listed (up to 500) | some value is listed            |
+| `gt`, `gte`, ... | the value is in range           | one value is in the whole range |
+| `ne`, `notIn`    | another value, or none          | no value is `v` or listed       |
+| `exists`         | there is a value, or none       | there are values, or none       |
+| `all`            |                                 | every listed value is there     |
+| `null`           | there is no value               |                                 |
+
+`$or` takes 2 to 8 objects of conditions and matches items that fit any of them; `$not` takes one
+and matches exactly the items it does not, including items without a value. Neither nests further,
+and one filter combines at most 16 conditions.
 
 ```ts twoslash
 import { defineCollection, field } from '@rblocks/core/schema'
@@ -72,24 +85,59 @@ const posts = defineCollection({
     status: field.enum({ options: ['draft', 'review', 'final'], index: true }),
     views: field.number({ index: true }),
     featured: field.boolean({ index: true }),
+    tags: field.array(field.string({ index: true })),
   }),
 })
 
 const where: CollectionWhere<typeof posts> = {
   status: { in: ['review', 'final'] },
-  views: { gte: 100 },
-  featured: true,
+  tags: { all: ['travel', 'food'], ne: 'draft' },
+  $or: [{ featured: true }, { views: { gte: 100 } }],
 }
 ```
 
-Only indexed fields are part of the type, and booleans compare with `eq` and `in` only.
+Only indexed fields are part of the type, booleans compare with `eq` and `in` only, and `all` is
+offered for list fields only.
+
+The timestamps take ISO strings or dates:
+
+- `$createdAt`: when the item was created.
+- `$updatedAt`: when its draft was last saved; publishing leaves it unchanged.
+- `$publishedAt`: in publishable collections, when the live item last changed, for "changed since"
+  reads, sitemap `lastmod` and date archives. Drafts that were never published have none.
 
 `orderBy` takes an indexed single-valued field that is not a boolean, or a system order: `$id`
-(creation order, the default), `$createdAt`, `$updatedAt` and, in [sortable](/schema/collections)
-collections, `$order`, the order editors arrange. Items without a value come last when ascending.
+(creation order, the default), `$createdAt`, `$updatedAt`, `$publishedAt` in publishable
+collections and, in [sortable](/schema/collections) collections, `$order`, the order editors
+arrange. Items without a value come last when ascending.
 
 `search` runs a fulltext search over the searchable fields. Without `orderBy` the results come by
 relevance as a single page; with it, they page like any other listing.
+
+### Numbered pages
+
+`offset` skips up to 10,000 items instead of `after`, for numbered pages such as `/blog/page/3`.
+`count` with the same `where` gives the number of pages up to its cap; a result above the cap means
+there are more, and readers continue with `nextCursor`, which offset pages return too.
+
+```ts
+const perPage = 20
+const where = { category: categoryId }
+const [{ items }, total] = await Promise.all([
+  content.collections.posts.find({
+    where,
+    orderBy: 'date',
+    direction: 'desc',
+    first: perPage,
+    offset: (page - 1) * perPage,
+  }),
+  content.collections.posts.count({ where }),
+])
+const pages = Math.ceil(Math.min(total, 10_000) / perPage)
+```
+
+The cost of a page grows with its offset, so long or endless lists page with `after`. A search
+ordered by relevance ranks its first 5,000 matches, so offsets beyond them return empty pages.
 
 ### Trees
 
@@ -97,8 +145,8 @@ In a [tree collection](/schema/collections#trees):
 
 - `orderBy: '$tree'`, the default, lists every item right before the items below it, siblings in
   their order.
-- `$within` keeps an item and every item below it; `$notWithin` keeps every other item. A reference
-  into a tree takes `within` for the same.
+- `$within` keeps an item and every item below it; `$notWithin` keeps every other item. Both take
+  an id or a list of up to 50. A reference into a tree takes `within` for the same.
 - `$slugPath` finds items by slug path, with a `slugField`.
 
 ```ts
@@ -228,18 +276,29 @@ level reads at most 500 items. `resolve` takes the same paths, so `['cover', 'au
 shapes the avatar under `props` of the expanded author item.
 
 GraphQL clients select `referencedItemsList` on a collection item, in the same query as the page.
-It returns the items of the named top-level fields in field and list order, then those of dot paths
-below them, each item once. Items the token may not read are left out, with the items below them.
-It cannot be selected below another `referencedItemsList`; dot paths reach deeper references:
+`pExpand` lists entries: a `path` of field names leading to item references through objects, lists
+and union branches, optionally the `fields` to read from the items it reaches, and `expand` entries
+continuing from those items, three levels deep. Each item comes once, with the fields of every entry
+that reached it. Items the token may not read are left out, with the items below them. It cannot be
+selected below another `referencedItemsList`; nested entries reach deeper references:
 
 ```graphql
 query Posts {
   collectionItemsList(pCollection: "posts", pPublished: true) {
     rowId
     liveData(pFields: ["title", "category"])
-    category: referencedItemsList(pFields: ["category"], pPublished: true) {
+    category: referencedItemsList(
+      pExpand: [
+        {
+          path: ["category"]
+          fields: ["name", "parent"]
+          expand: [{ path: ["parent"], fields: ["name"] }]
+        }
+      ]
+      pPublished: true
+    ) {
       rowId
-      liveData(pFields: ["name"])
+      liveData
     }
   }
 }

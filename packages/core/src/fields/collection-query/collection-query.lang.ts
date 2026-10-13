@@ -12,6 +12,7 @@ export const messages = defineMessages({
   sortCreation: { defaultMessage: 'Creation order' },
   sortCreated: { defaultMessage: 'Created' },
   sortUpdated: { defaultMessage: 'Updated' },
+  sortPublished: { defaultMessage: 'Published' },
   sortManual: { defaultMessage: 'Manual order' },
   sortTree: { defaultMessage: 'Tree order' },
 })
@@ -29,6 +30,7 @@ export const DEFAULT_LABELS = {
   sortCreation: 'Creation order',
   sortCreated: 'Created',
   sortUpdated: 'Updated',
+  sortPublished: 'Published',
   sortManual: 'Manual order',
   sortTree: 'Tree order',
 } satisfies Record<keyof typeof messages, string>

@@ -7,8 +7,7 @@ import {
   type ValidationRule,
 } from 'graphql'
 
-const SAME_PATHS =
-  '; pass dot paths such as "category.parent" in pFields instead'
+const SAME_PATHS = '; nest the paths in pExpand instead'
 const ABOVE_LISTED = '; it already lists every item above'
 const LISTED_ONLY = '; only the items a query lists read their referrers'
 const NO_EXPANSION = '; items read through referencedBy do not expand'

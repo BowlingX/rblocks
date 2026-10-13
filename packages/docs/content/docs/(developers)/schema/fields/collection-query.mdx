@@ -66,7 +66,8 @@ The developer fixes the query; `editable` hands parts of it to editors:
 - `where`, `orderBy`, `direction` and `first` (at most 500) work like a
   [content API](/content-api) `find`. `where` stays fixed and invisible to editors.
 - `editable.where` lists indexed reference, option and boolean fields editors may filter by. A
-  reference filter uses the item picker; a boolean filter keeps the items where the field is true.
+  reference filter picks up to 50 items and keeps the items pointing at any of them; a boolean
+  filter keeps the items where the field is true.
 - `editable.orderBy`, `editable.direction` and `editable.first` let editors change the order and
   the number of items, up to `max`.
 

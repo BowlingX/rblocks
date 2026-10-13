@@ -11,7 +11,7 @@ export const cappedList = <T>(
 ) =>
   lambda($list, (list) => {
     if (list.length > max) {
-      throw new SafeError(message, { code: ErrorCode.CollectionRequestInvalid })
+      throw new SafeError(message, { code: ErrorCode.ContentRequestInvalid })
     }
     return list
   })

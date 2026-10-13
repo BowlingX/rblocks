@@ -2200,7 +2200,7 @@ export type CollectionItem = Node & {
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
   /** The items referencing this one, per read (at most 4), returned in read order; live items with `published`. Not selectable below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another `referencedBy`. */
   referencedBy: Array<CollectionReferrersEntry>;
-  /** Items referenced by `pFields`: top-level reference fields or dot paths up to three deep such as `category.parent`, each expanding only below its listed parent path (at most 16 paths). Each item comes once, first level in field and list order, deeper levels after; each level and field reads at most 500. With `pPublished` live data to live items, otherwise draft to non-deleted items (needs `content_read`). Unreadable items are left out with everything below them. */
+  /** Items the references along `pExpand` point at. `pExpand` lists entries `{ path, fields, expand }`: `path` holds 1 to 8 field names leading to item references through objects, lists and union branches (e.g. `["sections", "author"]`), `fields` the top-level fields to read from the items reached (null for all), `expand` the entries continuing from those items, three levels and 16 entries per level at most. Each item comes once, first level in entry and list order, deeper levels after, with the top-level fields of every entry that reached it, all of them when one entry names none; each level and entry reads at most 500. With `pPublished` live data to live items, otherwise draft to non-deleted items (needs `content_read`). Unreadable items are left out with everything below them. */
   referencedItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   references: ContentRefConnection;
@@ -2247,7 +2247,7 @@ export type CollectionItemReferencedByArgs = {
 
 /** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemReferencedItemsListArgs = {
-  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  pExpand?: InputMaybe<Scalars['JSON']['input']>;
   pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -2334,6 +2334,7 @@ export type CollectionItemsRead = {
   desc?: InputMaybe<Scalars['Boolean']['input']>;
   filter?: InputMaybe<Scalars['JSON']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
   sort?: InputMaybe<Scalars['String']['input']>;
 };
@@ -6506,7 +6507,7 @@ export type Query = Node & {
   collectionItemsBatch: Array<CollectionItemsBatchEntry>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields or `$id` to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte`; reference fields also take `within` (an item and those below it), single-valued fields `null` (no value). Trees add `$within`, `$notWithin` and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
@@ -7145,6 +7146,7 @@ export type QueryCollectionItemsListArgs = {
   pDesc?: InputMaybe<Scalars['Boolean']['input']>;
   pFilter?: InputMaybe<Scalars['JSON']['input']>;
   pFirst?: InputMaybe<Scalars['Int']['input']>;
+  pOffset?: InputMaybe<Scalars['Int']['input']>;
   pPublished?: InputMaybe<Scalars['Boolean']['input']>;
   pSearch?: InputMaybe<Scalars['String']['input']>;
   pSort?: InputMaybe<Scalars['String']['input']>;

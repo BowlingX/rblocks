@@ -130,6 +130,10 @@ alter table app_public.collection_item alter column published_data set compressi
 
 create index collection_item_collection_idx on app_public.collection_item (collection_id, id);
 create index collection_item_updated_idx on app_public.collection_item (collection_id, updated_at, id);
+-- Live $publishedAt pages at 1M items: 50 ms without, 0.5 ms with; publishing 20k items costs 6 % more.
+-- Draft sorts stay unindexed (93 ms): an index covering id and deleted_at drew id lookups into skip scans.
+create index collection_item_published_at_idx on app_public.collection_item (collection_id, published_at, id)
+  where published_at is not null;
 create index collection_item_order_idx on app_public.collection_item (collection_id, order_index, id)
   where order_index is not null;
 create index collection_item_published_order_idx on app_public.collection_item (collection_id, published_order_index, id)
@@ -214,6 +218,8 @@ create statistics app_private.collection_item_value_empty_stats (mcv)
 --!include functions/collection-tree.sql
 
 --!include functions/collection-delete-rules.sql
+
+--!include functions/content-filter.sql
 
 --!include functions/collection-index.sql
 

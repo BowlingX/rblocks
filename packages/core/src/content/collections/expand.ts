@@ -1,3 +1,5 @@
+import { isPlainObject } from 'es-toolkit'
+
 import type { ItemReferenceValue } from '#fields/reference/types.js'
 import type {
   CollectionRegistry,
@@ -49,13 +51,23 @@ export const treeReferenceKeys = (
     (key) => referenceFieldTarget(collection, key)?.parentField !== undefined,
   )
 
-/** The fields a filter compares with `within`. */
-export const withinKeys = (where: object | null | undefined) =>
-  Object.entries(where ?? {}).flatMap(([key, condition]) =>
-    typeof condition === 'object' && condition !== null && 'within' in condition
-      ? [key]
-      : [],
-  )
+/** The fields a filter compares with `within`, also inside `$or` and `$not`. */
+export function withinKeys(where: object | null | undefined) {
+  if (!isPlainObject(where)) return []
+  const { $or, $not } = where
+  const groups = [where, ...(Array.isArray($or) ? $or : []), $not]
+  return [
+    ...new Set(
+      groups.flatMap((group) =>
+        isPlainObject(group)
+          ? Object.entries(group).flatMap(([key, condition]) =>
+              isPlainObject(condition) && 'within' in condition ? [key] : [],
+            )
+          : [],
+      ),
+    ),
+  ]
+}
 
 type Referrers = Readonly<Record<string, ReferrersEntry>>
 
@@ -209,8 +221,21 @@ export function expandPaths(
 const isAncestorsPath = (path: string) =>
   path === ANCESTORS || path.endsWith(`.${ANCESTORS}`)
 
+interface ExpandEntry {
+  path: string[]
+  fields: null
+  expand: ExpandEntry[]
+}
+
+const expandEntries = (tree: PathTree): ExpandEntry[] =>
+  [...tree].map(([segment, below]) => ({
+    path: [segment],
+    fields: null,
+    expand: expandEntries(below),
+  }))
+
 export function expandVariables(paths: readonly string[]) {
-  const expand = paths.filter((path) => !isAncestorsPath(path))
+  const expand = expandEntries(pathTree(paths))
   return {
     expand,
     withExpand: expand.length > 0,

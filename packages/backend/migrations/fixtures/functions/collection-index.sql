@@ -1,31 +1,3 @@
-create or replace function app_private.collection_typed_value(
-  p_kind text,
-  p_value jsonb,
-  out text_value text,
-  out num_value double precision,
-  out time_value timestamptz,
-  out bool_value boolean,
-  out ref_value uuid
-)
-language sql stable parallel safe as $$
-  select
-    case when p_kind = 'text' and json_type = 'string' then left(raw, 512) end,
-    case when p_kind = 'number' and json_type = 'number' and pg_input_is_valid(raw, 'double precision')
-      then raw::double precision end,
-    case when p_kind = 'time' and json_type = 'string' and pg_input_is_valid(time_raw, 'timestamptz')
-      then time_raw::timestamptz end,
-    case when p_kind = 'boolean' and json_type = 'boolean' then raw::boolean end,
-    case when p_kind = 'uuid' and json_type = 'string' and pg_input_is_valid(raw, 'uuid') then raw::uuid end
-  from (
-    select jsonb_typeof(p_value) as json_type, p_value #>> '{}' as raw,
-      case when p_value #>> '{}' ~ '^\d{4}-\d{2}-\d{2}$' then (p_value #>> '{}') || 'T00:00:00Z'
-        else p_value #>> '{}' end as time_raw
-  ) as value
-$$;
-
-comment on function app_private.collection_typed_value(text, jsonb) is 'A JSON value typed for a field kind''s value-index column; all null when it does not fit. Text is cut to 512 characters, a plain date read as midnight UTC.';
-
-
 create or replace function app_private.collection_search_vector(p_collection_id uuid, p_data jsonb) returns tsvector
 language sql stable parallel safe set jit = off as $$
   select app_private.leaves_search_vector(array(
@@ -82,7 +54,7 @@ language sql stable parallel safe as $$
     from app_private.collection_field f
     cross join lateral unnest(f.paths) as p
     cross join lateral jsonb_path_query(p_data, p, '{}', true) as found(value)
-    cross join lateral app_private.collection_typed_value(f.kind, found.value) as typed
+    cross join lateral app_private.typed_index_value(f.kind, found.value) as typed
     where f.collection_id = p_collection_id
       and f.retired_at is null
       and num_nonnulls(typed.text_value, typed.num_value, typed.time_value, typed.bool_value, typed.ref_value) > 0

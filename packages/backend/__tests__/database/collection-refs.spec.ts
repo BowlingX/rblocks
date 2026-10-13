@@ -225,7 +225,7 @@ describe('collection item references', () => {
       const referenced = async (published: boolean) => {
         const { rows } = await client.query<{ ids: string[] }>(
           `select array(
-             select t.id from app_public.collection_item_referenced_items(i, array['category', 'related'], $1) t
+             select t.id from app_public.collection_item_referenced_items(i, '[{"path": ["category"]}, {"path": ["related"]}]', $1) t
            ) as ids
            from app_public.collection_items('notes', $1) i`,
           [published],
@@ -237,7 +237,7 @@ describe('collection item references', () => {
     })
   })
 
-  test('expands dot paths up to three levels below their listed parent path, each item once', async () => {
+  test('expands entries up to three levels below the items their parent entry reached, each item once', async () => {
     await withPublisher(async (client) => {
       await begin(client)
       const chain: { id: string }[] = []
@@ -262,18 +262,135 @@ describe('collection item references', () => {
          ) as ids
          from app_public.collection_items('notes', false) i`,
         [
-          [
-            'category',
-            'related',
-            'category.parent',
-            'category.parent.parent',
-            'category.parent.parent.parent',
-            'related.parent.parent',
-          ],
+          JSON.stringify([
+            {
+              path: ['category'],
+              expand: [
+                {
+                  path: ['parent'],
+                  expand: [
+                    { path: ['parent'], expand: [{ path: ['parent'] }] },
+                  ],
+                },
+              ],
+            },
+            { path: ['related'] },
+          ]),
         ],
       )
       expect(rows[0]?.ids).toEqual([leaf!.id, mid!.id, root!.id])
       expect(rows[0]?.ids).not.toContain(top!.id)
+    })
+  })
+
+  test('follows references nested in objects, lists and union branches, quoting every field name', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const [a, b, c, d] = [
+        await createItem(client, 'categories', { name: 'A' }),
+        await createItem(client, 'categories', { name: 'B' }),
+        await createItem(client, 'categories', { name: 'C' }),
+        await createItem(client, 'categories', { name: 'D' }),
+      ]
+      await createItem(client, 'notes', {
+        title: 'n',
+        seo: { author: itemRef(a.id) },
+        sections: [
+          { kind: 'quote', author: itemRef(b.id) },
+          { kind: 'text' },
+          { kind: 'quote', author: [itemRef(c.id)] },
+        ],
+        'odd "key"': itemRef(d.id),
+      })
+      const { rows } = await client.query<{ ids: string[] }>(
+        `select array(
+           select t.id from app_public.collection_item_referenced_items(i, $1, false) t
+         ) as ids
+         from app_public.collection_items('notes', false) i`,
+        [
+          JSON.stringify([
+            { path: ['seo', 'author'] },
+            { path: ['sections', 'author'] },
+            { path: ['odd "key"'] },
+          ]),
+        ],
+      )
+      expect(rows[0]?.ids).toEqual([a.id, b.id, c.id, d.id])
+    })
+  })
+
+  test('reads the fields of every entry that reached an item, all of them when one names none, and hops through fields it leaves out', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const root = await createItem(client, 'categories', {
+        name: 'Root',
+        slug: 'r',
+      })
+      const mid = await createItem(client, 'categories', {
+        name: 'Mid',
+        slug: 'm',
+        parent: itemRef(root.id),
+      })
+      await createItem(client, 'notes', {
+        title: 'n',
+        category: itemRef(mid.id),
+        related: [itemRef(mid.id)],
+      })
+      const read = async (expand: object[]) => {
+        const { rows } = await client.query<{ id: string; data: object }>(
+          `select t.id, t.data
+           from app_public.collection_items('notes', false) i,
+             app_public.collection_item_referenced_items(i, $1, false) t`,
+          [JSON.stringify(expand)],
+        )
+        return rows
+      }
+      expect(
+        await read([
+          {
+            path: ['category'],
+            fields: ['name'],
+            expand: [{ path: ['parent'], fields: ['name'] }],
+          },
+          { path: ['related'], fields: ['slug'] },
+        ]),
+      ).toEqual([
+        { id: mid.id, data: { name: 'Mid', slug: 'm' } },
+        { id: root.id, data: { name: 'Root' } },
+      ])
+      expect(
+        await read([
+          { path: ['category'], fields: ['name'] },
+          { path: ['related'] },
+        ]),
+      ).toEqual([
+        {
+          id: mid.id,
+          data: { name: 'Mid', slug: 'm', parent: itemRef(root.id) },
+        },
+      ])
+    })
+  })
+
+  test('reads at most 16 entries per level', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const targets = []
+      for (let n = 0; n < 17; n++) {
+        targets.push(await createItem(client, 'categories', { name: `C${n}` }))
+      }
+      await createItem(client, 'notes', {
+        title: 'n',
+        ...Object.fromEntries(targets.map((t, n) => [`k${n}`, itemRef(t.id)])),
+      })
+      const { rows } = await client.query<{ ids: string[] }>(
+        `select array(
+           select t.id from app_public.collection_item_referenced_items(i, $1, false) t
+         ) as ids
+         from app_public.collection_items('notes', false) i`,
+        [JSON.stringify(targets.map((_, n) => ({ path: [`k${n}`] })))],
+      )
+      expect(rows[0]?.ids).toEqual(targets.slice(0, 16).map((t) => t.id))
     })
   })
 
@@ -297,7 +414,7 @@ describe('collection item references', () => {
       const { rows } = await client.query<{ ids: string[] }>(
         `select array(
            select t.id from app_public.collection_item_referenced_items(
-             i, array['category', 'category.parent', 'category.parent.parent'], true
+             i, '[{"path": ["category"], "expand": [{"path": ["parent"], "expand": [{"path": ["parent"]}]}]}]', true
            ) t
          ) as ids
          from app_public.collection_items('topics', true) i

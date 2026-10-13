@@ -7,6 +7,7 @@ import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
 import {
+  countItems,
   createItem,
   listItems,
   readAsSite,
@@ -231,6 +232,123 @@ describe('collection items', () => {
     })
   })
 
+  test('filters and sorts by item timestamps, never-published drafts without a publish time', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const [a, b, c] = [
+        await createItem(client, 'redirects', redirect('/a')),
+        await createItem(client, 'redirects', redirect('/b')),
+        await createItem(client, 'redirects', redirect('/c')),
+      ]
+      await withOwner(client, async () => {
+        await client.query(
+          'select app_private.set_collection_items_live($1, true)',
+          [[a!.id, b!.id]],
+        )
+        await client.query(
+          `update app_public.collection_item i
+           set created_at = t.at, updated_at = t.at + interval '1 day',
+             published_at = case when i.published_data is not null then t.at + interval '2 days' end
+           from (values ($1::uuid, '2026-01-01'::timestamptz), ($2, '2026-02-01'), ($3, '2026-03-01')) as t(id, at)
+           where i.id = t.id`,
+          [a!.id, b!.id, c!.id],
+        )
+      })
+      const list = (options: Parameters<typeof listItems>[2]) =>
+        listItems(client, 'redirects', options).then(sources)
+
+      expect(
+        await list({ filter: { $createdAt: { gte: '2026-02-01' } } }),
+      ).toEqual(['/b', '/c'])
+      expect(
+        await list({ filter: { $updatedAt: { lt: '2026-02-02' } } }),
+      ).toEqual(['/a'])
+      expect(
+        await list({
+          published: true,
+          filter: { $publishedAt: { gt: '2026-01-15' } },
+        }),
+      ).toEqual(['/b'])
+      expect(await list({ sort: '$publishedAt' })).toEqual(['/a', '/b', '/c'])
+      expect(await list({ sort: '$publishedAt', desc: true })).toEqual([
+        '/c',
+        '/b',
+        '/a',
+      ])
+      expect(await list({ sort: '$publishedAt', after: a!.id })).toEqual([
+        '/b',
+        '/c',
+      ])
+      expect(
+        await list({ published: true, sort: '$publishedAt', desc: true }),
+      ).toEqual(['/b', '/a'])
+    })
+  })
+
+  test('refuses publish times in a collection without a publish flow', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      await expect(
+        listItems(client, 'submissions', { sort: '$publishedAt' }),
+      ).rejects.toMatchObject({ code: 'BL013' })
+    })
+  })
+
+  test('pages by offset like by cursor, also through items without a value', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      for (const [source, hits] of [
+        ['/a', 3],
+        ['/b', null],
+        ['/c', 1],
+        ['/d', null],
+        ['/e', 2],
+      ] as const) {
+        await createItem(client, 'redirects', redirect(source, { hits }))
+      }
+      for (const sort of ['$id', 'hits']) {
+        for (const desc of [false, true]) {
+          const all = sources(
+            await listItems(client, 'redirects', { sort, desc }),
+          )
+          const pages = []
+          for (const offset of [0, 2, 4]) {
+            pages.push(
+              ...sources(
+                await listItems(client, 'redirects', {
+                  sort,
+                  desc,
+                  first: 2,
+                  offset,
+                }),
+              ),
+            )
+          }
+          expect(pages).toEqual(all)
+        }
+      }
+    })
+  })
+
+  test.each([
+    { offset: 1, withCursor: true },
+    { offset: 10_001, withCursor: false },
+  ])(
+    'refuses offset $offset (with a cursor: $withCursor)',
+    async ({ offset, withCursor }) => {
+      await withRootDb(async (client) => {
+        await begin(client)
+        const item = await createItem(client, 'redirects', redirect('/a'))
+        await expect(
+          listItems(client, 'redirects', {
+            offset,
+            ...(withCursor && { after: item.id }),
+          }),
+        ).rejects.toMatchObject({ code: 'BL013' })
+      })
+    },
+  )
+
   test('filters, sorts and pages by indexed values, single-valued fields without a value last', async () => {
     await withRootDb(async (client) => {
       await begin(client)
@@ -350,6 +468,125 @@ describe('collection items', () => {
         )
       expect(await empty('source')).toEqual(['/b', '/c'])
       expect(await empty('hits')).toEqual(['/b', '/c'])
+    })
+  })
+
+  test('negates single values and lists, items without a value included, and combines conditions with $or and $not', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      for (const [source, extra] of [
+        ['/a', { hits: 1, tags: ['x', 'y'] }],
+        ['/b', { hits: 2, tags: ['x'], permanent: true }],
+        ['/c', { tags: [] }],
+        ['/d', { hits: 3, tags: ['y', 'z'], permanent: true }],
+      ] as const) {
+        await createItem(client, 'redirects', redirect(source, extra))
+      }
+      const matches = (filter: object, options = {}) =>
+        listItems(client, 'redirects', { filter, ...options }).then(sources)
+
+      expect(await matches({ hits: { ne: 2 } })).toEqual(['/a', '/c', '/d'])
+      expect(await matches({ hits: { notIn: [1, 3] } })).toEqual(['/b', '/c'])
+      expect(await matches({ hits: { exists: true } })).toEqual([
+        '/a',
+        '/b',
+        '/d',
+      ])
+      expect(await matches({ hits: { exists: false } })).toEqual(['/c'])
+      expect(await matches({ tags: { ne: 'x' } })).toEqual(['/c', '/d'])
+      expect(await matches({ tags: { notIn: ['x', 'z'] } })).toEqual(['/c'])
+      expect(await matches({ tags: { all: ['x', 'y'] } })).toEqual(['/a'])
+      expect(await matches({ tags: { exists: false } })).toEqual(['/c'])
+      expect(
+        await matches({ $or: [{ permanent: true }, { hits: 1 }] }),
+      ).toEqual(['/a', '/b', '/d'])
+      expect(await matches({ $not: { tags: 'x' } })).toEqual(['/c', '/d'])
+      expect(
+        await matches(
+          { $or: [{ permanent: true }, { tags: 'x' }] },
+          { sort: 'hits', first: 1, offset: 1 },
+        ),
+      ).toEqual(['/b'])
+      expect(await matches({ hits: { ne: 2 } }, { sort: 'hits' })).toEqual([
+        '/a',
+        '/d',
+        '/c',
+      ])
+      expect(
+        await matches({ hits: { ne: 2 } }, { sort: 'hits', desc: true }),
+      ).toEqual(['/c', '/d', '/a'])
+      expect(
+        await matches({ $not: { hits: { lt: 2 } } }, { sort: 'hits' }),
+      ).toEqual(['/b', '/d', '/c'])
+      expect(
+        await matches(
+          { $not: { hits: { lt: 2 } } },
+          { sort: 'hits', desc: true },
+        ),
+      ).toEqual(['/c', '/d', '/b'])
+
+      const count = (filter: object) => countItems(client, 'redirects', filter)
+      for (const condition of [
+        { hits: { gte: 2 } },
+        { hits: { ne: 2 } },
+        { tags: 'y' },
+        { tags: { notIn: ['z'] } },
+        { permanent: true, hits: { lt: 3 } },
+      ]) {
+        expect(
+          (await count(condition)) + (await count({ $not: condition })),
+        ).toBe(4)
+      }
+    })
+  })
+
+  test.each([
+    { $or: [{ $or: [{ hits: 1 }, { hits: 2 }] }, { hits: 3 }] },
+    { $or: [{ hits: 1 }] },
+    { hits: { all: [1, 2] } },
+    {
+      $or: Array.from({ length: 4 }, (_, branch) =>
+        Object.fromEntries(
+          ['hits', 'permanent', 'since', 'tags', 'source'].map((key) => [
+            key,
+            { exists: branch % 2 === 0 },
+          ]),
+        ),
+      ),
+    },
+  ])('refuses the filter %j', async (filter) => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      await expect(
+        listItems(client, 'redirects', { filter }),
+      ).rejects.toMatchObject({ code: 'BL013' })
+    })
+  })
+
+  test('finds the matches of a field-sorted page beyond the first thousand values', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      await client.query(
+        'select app_public.import_collection_items($1, $2::jsonb)',
+        [
+          'redirects',
+          JSON.stringify(
+            Array.from({ length: 1200 }, (_, hits) =>
+              redirect(`/r${hits}`, { hits, permanent: hits >= 1150 }),
+            ),
+          ),
+        ],
+      )
+      const page = (options: Parameters<typeof listItems>[2]) =>
+        listItems(client, 'redirects', {
+          filter: { permanent: true },
+          sort: 'hits',
+          ...options,
+        }).then((rows) => rows.map((row) => Number(row.data['hits'])))
+
+      expect(await page({ first: 3 })).toEqual([1150, 1151, 1152])
+      expect(await page({ first: 3, offset: 47 })).toEqual([1197, 1198, 1199])
+      expect(await page({ first: 3, desc: true })).toEqual([1199, 1198, 1197])
     })
   })
 

@@ -54,14 +54,16 @@ const byAuthorProps = field.object({
   }),
 })
 
-/** An indexed reference in `editable.where` filters with the item picker. */
+/** An indexed reference in `editable.where` filters with the item picker, matching any picked item. */
 export const FilterByReference = meta.story({
   render: () => (
     <CollectionFieldsStory
       props={byAuthorProps}
       initial={{
         articles: {
-          where: { author: itemReference('authors', authorId(0)) },
+          where: {
+            author: [0, 1].map((n) => itemReference('authors', authorId(n))),
+          },
         },
       }}
     />
@@ -69,9 +71,13 @@ export const FilterByReference = meta.story({
   play: async ({ canvasElement }) => {
     await expectResolvedItems(canvasElement, 'articles', [
       'Article 01',
+      'Article 02',
       'Article 04',
+      'Article 05',
       'Article 07',
+      'Article 08',
       'Article 10',
+      'Article 11',
     ])
   },
 })
@@ -90,7 +96,7 @@ export const FilterWithinTree = meta.story({
     <CollectionFieldsStory
       props={withinProps}
       initial={{
-        articles: { where: { topic: itemReference('topics', topicId(0)) } },
+        articles: { where: { topic: [itemReference('topics', topicId(0))] } },
       }}
     />
   ),

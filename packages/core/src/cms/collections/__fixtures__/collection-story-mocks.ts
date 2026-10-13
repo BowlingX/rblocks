@@ -358,9 +358,14 @@ function conditionMatches(
 
 /** Matches a `CollectionWhere` on field values: equality, `in`, `null` and tree `within`. */
 function whereMatches(find: Find, treePath: TreePath, where: unknown) {
-  const within = (id: unknown, anchor: unknown) => {
+  const within = (id: unknown, anchors: unknown) => {
     const target = typeof id === 'string' ? find(id) : undefined
-    return target !== undefined && treePath(target).includes(String(anchor))
+    return (
+      target !== undefined &&
+      [anchors]
+        .flat()
+        .some((anchor) => treePath(target).includes(String(anchor)))
+    )
   }
   const conditions = Object.entries((where ?? {}) as Record<string, unknown>)
   return (item: StoryItem) =>

@@ -7,60 +7,21 @@ import type {
 } from '#fields/reference/types.js'
 import type { DocumentStatus } from '#gql/graphql.js'
 import type { CollectionSchema } from '#schema/collection.js'
-import type { IndexedValueOf } from '#schema/indexed.js'
 import type { MetaPropsOf } from '#schema/type-utils.js'
 
-type Join<P extends string, K extends string> = P extends '' ? K : `${P}.${K}`
+import type {
+  FieldCondition,
+  FieldConditions,
+  FieldSortKeys,
+  IdCondition,
+  IndexEntries,
+  TimeCondition,
+  WhereGroups,
+} from '../conditions.js'
 
-type Unwrapped<T> = T extends
-  | z.ZodOptional<infer I>
-  | z.ZodNullable<infer I>
-  | z.ZodDefault<infer I>
-  | z.ZodPrefault<infer I>
-  | z.ZodReadonly<infer I>
-  | z.ZodCatch<infer I>
-  | z.ZodNonOptional<infer I>
-  ? I
-  : never
+export type { FieldCondition as CollectionCondition } from '../conditions.js'
 
-interface IndexEntry<K extends string, V, M extends boolean> {
-  key: K
-  value: V
-  multiple: M
-}
-
-type IsList<T> =
-  NonNullable<z.output<T & z.ZodType>> extends readonly unknown[] ? true : false
-
-type EntriesOf<
-  T,
-  P extends string,
-  M extends boolean,
-  D extends unknown[],
-> = D['length'] extends 6
-  ? never
-  : [IndexedValueOf<T>] extends [never]
-    ? [Unwrapped<T>] extends [never]
-      ? T extends z.ZodArray<infer E>
-        ? EntriesOf<E, P, true, [...D, 0]>
-        : T extends z.ZodObject<infer S>
-          ? {
-              [K in keyof S & string]: EntriesOf<S[K], Join<P, K>, M, [...D, 0]>
-            }[keyof S & string]
-          : T extends z.ZodDiscriminatedUnion<infer O> | z.ZodUnion<infer O>
-            ? EntriesOf<O[number], P, M, [...D, 0]>
-            : never
-      : EntriesOf<Unwrapped<T>, P, M, D>
-    : IndexEntry<P, IndexedValueOf<T>, IsList<T> extends true ? true : M>
-
-type Entries<C extends CollectionSchema> =
-  EntriesOf<C['fields'], '', false, []> extends infer E extends IndexEntry<
-    string,
-    unknown,
-    boolean
-  >
-    ? E
-    : never
+type Entries<C extends CollectionSchema> = IndexEntries<C['fields']>
 
 export type CollectionData<C extends CollectionSchema> = z.output<C['fields']>
 
@@ -70,15 +31,6 @@ export type CollectionInput<C extends CollectionSchema> = z.input<C['fields']>
 /** Keys of the fields marked `index`, dot-separated for nested fields. */
 export type CollectionIndexedKey<C extends CollectionSchema> = Entries<C>['key']
 
-type RangeConditions<V> = [V] extends [boolean]
-  ? unknown
-  : { gt?: V; gte?: V; lt?: V; lte?: V }
-
-/** A value or comparisons that must all hold; booleans take only `eq` and `in`, `in` up to 500 values. */
-export type CollectionCondition<V> =
-  | V
-  | ({ eq?: V; in?: readonly V[] } & RangeConditions<V>)
-
 type Names<
   C extends CollectionSchema,
   K extends 'parentField' | 'slugField',
@@ -86,52 +38,66 @@ type Names<
 
 type IsTree<C extends CollectionSchema> = Names<C, 'parentField'>
 
-type SubtreeCondition<C extends CollectionSchema, K extends string> =
-  TargetOf<C, K> extends infer T extends CollectionSchema
-    ? IsTree<T> extends true
-      ? { within: string }
-      : never
-    : never
+type IsPublishable<C extends CollectionSchema> =
+  NonNullable<C['publishable']> extends true ? true : false
 
-/** Conditions on indexed fields and `$id` that must all hold; multi-valued fields match any value, `null` matches an empty single-valued field, tree references take `within`. */
-export type CollectionWhere<C extends CollectionSchema> = {
-  readonly [E in Entries<C> as E['key']]?:
-    | CollectionCondition<E['value']>
-    | (E['multiple'] extends true ? never : null)
-    | SubtreeCondition<C, E['key']>
-} & {
-  readonly $id?: string | { eq?: string; in?: readonly string[] }
-} & (IsTree<C> extends true
+type Subtrees = string | readonly string[]
+
+type SubtreeConditions<C extends CollectionSchema> = {
+  [
+    K in Entries<C>['key'] as TargetOf<C, K> extends infer T extends
+      CollectionSchema
+      ? IsTree<T> extends true
+        ? K
+        : never
+      : never
+  ]: {
+    /** An item, or up to 50, and every item below them. */
+    within: Subtrees
+  }
+}
+
+type CollectionWhereFields<C extends CollectionSchema> = FieldConditions<
+  C['fields'],
+  SubtreeConditions<C>
+> & {
+  readonly $id?: IdCondition
+  readonly $createdAt?: TimeCondition
+  /** When the draft was last saved; publishing leaves it. */
+  readonly $updatedAt?: TimeCondition
+} & (IsPublishable<C> extends true
     ? {
-        /** An item and every item below it. */
-        readonly $within?: string
-        /** Every item except an item and the items below it. */
-        readonly $notWithin?: string
+        /** When the live item last changed; never-published drafts have none. */
+        readonly $publishedAt?: TimeCondition
+      }
+    : unknown) &
+  (IsTree<C> extends true
+    ? {
+        /** An item, or up to 50, and every item below them. */
+        readonly $within?: Subtrees
+        /** Every item except the given ones and the items below them. */
+        readonly $notWithin?: Subtrees
       }
     : unknown) &
   (Names<C, 'slugField'> extends true
     ? {
         /** Slug paths from the root down, such as `travel/islands`. */
-        readonly $slugPath?: string | { eq?: string; in?: readonly string[] }
+        readonly $slugPath?: FieldCondition<string>
       }
     : unknown)
 
-type FieldSortKey<C extends CollectionSchema> = {
-  [
-    E in Entries<C> as E['multiple'] extends true
-      ? never
-      : [E['value']] extends [boolean]
-        ? never
-        : E['key']
-  ]: E
-}
+/** Conditions on indexed fields, `$id` and item timestamps that must all hold, with `$or` and `$not` one level deep; list fields match when one value fits, `null` matches an empty single-valued field, tree references take `within`. */
+export type CollectionWhere<C extends CollectionSchema> = WhereGroups<
+  CollectionWhereFields<C>
+>
 
-/** Indexed single-valued non-boolean fields and system orders; `$order` in sortable collections, `$tree` (parents first) in trees. */
+/** Indexed single-valued non-boolean fields and system orders; `$publishedAt` in publishable collections (never-published drafts last ascending), `$order` in sortable ones, `$tree` (parents first) in trees. */
 export type CollectionSortKey<C extends CollectionSchema> =
-  | keyof FieldSortKey<C>
+  | FieldSortKeys<C['fields']>
   | '$id'
   | '$createdAt'
   | '$updatedAt'
+  | (IsPublishable<C> extends true ? '$publishedAt' : never)
   | (NonNullable<C['sortable']> extends true ? '$order' : never)
   | (IsTree<C> extends true ? '$tree' : never)
 
@@ -433,6 +399,8 @@ export interface CollectionFindArgs<
   first?: number
   /** `nextCursor` of the previous page. */
   after?: string | null
+  /** Skips this many items instead of `after`, at most 10,000, e.g. for numbered pages. */
+  offset?: number
   /** Up to four aliased reads of the items whose indexed reference points at each listed item; unpaged and unexpanded. */
   referencedBy?: R & ReferencedBy<C, R>
 }

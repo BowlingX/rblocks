@@ -103,10 +103,11 @@ export async function listItems(
     search?: string
     after?: string
     first?: number
+    offset?: number
   } = {},
 ) {
   const { rows } = await client.query<Item & { data: Record<string, string> }>(
-    `select * from app_public.collection_items($1, $2, $3::jsonb, $4, $5, $6, $7, $8)`,
+    `select * from app_public.collection_items($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9)`,
     [
       collection,
       options.published ?? false,
@@ -116,9 +117,22 @@ export async function listItems(
       options.search ?? null,
       options.after ?? null,
       options.first ?? 50,
+      options.offset ?? null,
     ],
   )
   return rows
+}
+
+export async function countItems(
+  client: PoolClient,
+  collection: string,
+  filter: object,
+) {
+  const { rows } = await client.query<{ count: number }>(
+    `select app_public.collection_items_count($1, false, $2::jsonb) as count`,
+    [collection, JSON.stringify(filter)],
+  )
+  return rows[0]!.count
 }
 
 export const sources = (rows: { data: Record<string, string> }[]) =>

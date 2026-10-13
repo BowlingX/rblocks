@@ -115,7 +115,7 @@ test('reads the items referencing each listed item, per read', async () => {
         })),
       },
     )
-    expect(errorCode(tooMany.errors)).toBe('COLLECTION_REQUEST_INVALID')
+    expect(errorCode(tooMany.errors)).toBe('CONTENT_REQUEST_INVALID')
   })
 })
 
@@ -123,7 +123,7 @@ const READ = `reads: [{ collection: "graphql-referrer-posts", field: "tag" }]`
 
 test.each([
   [
-    `collectionItemsList(pCollection: "graphql-referrer-posts") { referencedItemsList(pFields: ["tag"]) { referencedBy(${READ}) { referrers { item { rowId } } } } }`,
+    `collectionItemsList(pCollection: "graphql-referrer-posts") { referencedItemsList(pExpand: [{ path: ["tag"] }]) { referencedBy(${READ}) { referrers { item { rowId } } } } }`,
     'referencedBy cannot be selected below referencedItemsList; only the items a query lists read their referrers.',
   ],
   [
