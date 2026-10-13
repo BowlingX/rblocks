@@ -50,7 +50,10 @@ export function AppShellAreaNav() {
     <Link to={AREA_ROOT[target]} data-area={target} onClick={returnToArea} />
   )
   return (
-    <SegmentedNav.Root label={intl.formatMessage(messages.areas)}>
+    <SegmentedNav.Root
+      label={intl.formatMessage(messages.areas)}
+      activeKey={area}
+    >
       <SegmentedNav.Link active={area === 'canvas'} render={link('canvas')}>
         {intl.formatMessage(messages.canvas)}
       </SegmentedNav.Link>
