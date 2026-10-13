@@ -62,7 +62,14 @@ interface Request {
 type Failed = { error: string }
 
 function filterValue(value: unknown) {
-  if (isItemReference(value)) return value.id
+  if (Array.isArray(value)) {
+    const ids = [
+      ...new Set(
+        value.flatMap((item) => (isItemReference(item) ? [item.id] : [])),
+      ),
+    ]
+    return ids.length > 0 ? ids : undefined
+  }
   return value === true || typeof value === 'string' ? value : undefined
 }
 
@@ -78,8 +85,10 @@ function editableWhere(
   for (const key of config.editable.where) {
     const value = filterValue(values[key])
     if (value === undefined) continue
-    where[key] =
-      trees.has(key) && within[key] !== false ? { within: value } : value
+    if (!Array.isArray(value)) where[key] = value
+    else if (trees.has(key) && within[key] !== false) {
+      where[key] = { within: value }
+    } else where[key] = { in: value }
   }
   return Object.keys(where).length > 0 ? where : undefined
 }

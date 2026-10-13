@@ -13,6 +13,7 @@ import {
   topics,
 } from '../helpers/collection-trees.js'
 import {
+  countItems,
   listItems,
   readAsSite,
   rejectionOf,
@@ -45,14 +46,6 @@ const list = async (
   options: Parameters<typeof listItems>[2] = {},
   collection = 'path-topics',
 ) => names(await listItems(client, collection, options))
-
-async function count(client: PoolClient, collection: string, filter: object) {
-  const { rows } = await client.query<{ count: number }>(
-    `select app_public.collection_items_count($1, false, $2::jsonb) as count`,
-    [collection, JSON.stringify(filter)],
-  )
-  return rows[0]!.count
-}
 
 async function travelTree(client: PoolClient) {
   const travel = await create(client, topic('Travel'), 'a0')
@@ -104,7 +97,7 @@ describe('tree reads', () => {
         'Beaches',
         'Coasts',
       ])
-      expect(await count(client, 'path-topics', filter)).toBe(4)
+      expect(await countItems(client, 'path-topics', filter)).toBe(4)
       expect(await list(client, { filter: { $within: islands.id } })).toEqual([
         'Islands',
         'Beaches',
@@ -168,8 +161,55 @@ describe('tree reads', () => {
           await list(client, { filter, sort: 'day' }, 'tree-posts'),
         ).toEqual(['Hotels', 'Sand'])
         // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
-        expect(await count(client, 'tree-posts', filter)).toBe(2)
+        expect(await countItems(client, 'tree-posts', filter)).toBe(2)
       }
+    }))
+
+  test('keeps the items below any of several items, also through references and on the sort field', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const { travel, islands, beaches, news } = await travelTree(client)
+      const anchors = [islands.id, news.id]
+      expect(await list(client, { filter: { $within: anchors } })).toEqual([
+        'Islands',
+        'Beaches',
+        'News',
+      ])
+      expect(await list(client, { filter: { $notWithin: anchors } })).toEqual([
+        'Travel',
+        'Coasts',
+      ])
+      const post = (title: string, day: string, topicId: string) =>
+        create(
+          client,
+          {
+            title,
+            day,
+            topic: itemReference('path-topics', topicId),
+            tags: [],
+          },
+          null,
+          'tree-posts',
+        )
+      await post('Sand', '2026-03-01', beaches.id)
+      await post('Press', '2026-02-01', news.id)
+      await post('Hotels', '2026-01-01', travel.id)
+      expect(
+        await list(
+          client,
+          { filter: { topic: { within: [beaches.id, news.id] } }, sort: 'day' },
+          'tree-posts',
+        ),
+      ).toEqual(['Press', 'Sand'])
+      expect(
+        (
+          await list(
+            client,
+            { filter: { topic: { within: travel.id } }, sort: 'topic' },
+            'tree-posts',
+          )
+        ).toSorted(),
+      ).toEqual(['Hotels', 'Sand'])
     }))
 
   test('rejects within for a tree the session may not read', () =>

@@ -18,6 +18,7 @@ export interface CollectionSchema<
   TName extends string = string,
   TParent extends string = string,
   TSlug extends string = string,
+  TPublishable extends boolean = boolean,
 > {
   /** Lowercase letters, digits, `-` and `_`; also the database key, so renaming starts a new collection. */
   name: TName
@@ -32,7 +33,7 @@ export interface CollectionSchema<
   /** Partial defaults for a new item. */
   defaultValues?: () => Partial<z.input<TFields>>
   /** Items go live through the publish flow; without it every save is live at once. */
-  publishable?: boolean
+  publishable?: TPublishable
   /** Published items are readable with published-content access; without it only editors read them. */
   publicRead?: boolean
   /** Items keep a manual order editors arrange, sortable by `$order`. */
@@ -59,7 +60,17 @@ export function defineCollection<
   const TName extends string = string,
   const TParent extends keyof z.output<TFields> & string = never,
   const TSlug extends StringKeyOf<z.output<TFields>> = never,
->(input: CollectionSchema<TFields, TSortable, TName, TParent, TSlug>) {
+  const TPublishable extends boolean = false,
+>(
+  input: CollectionSchema<
+    TFields,
+    TSortable,
+    TName,
+    TParent,
+    TSlug,
+    TPublishable
+  >,
+) {
   const { name, fields, titleField } = input
   if (!COLLECTION_NAME.test(name)) {
     throw new Error(

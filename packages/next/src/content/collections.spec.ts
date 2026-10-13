@@ -90,6 +90,19 @@ describe('cachedCollection', () => {
     )
   })
 
+  it('tags the collections of within conditions inside $or and $not', async () => {
+    find.mockResolvedValue(page)
+    await cachedCollection('collections', posts).find({
+      where: { $or: [{ category: { within: 'c' } }, { $id: 'p' }] },
+    } as never)
+    expect(vi.mocked(cacheTag).mock.calls.flat().toSorted()).toEqual(
+      [
+        collectionCacheTag('categories'),
+        collectionCacheTag('posts'),
+      ].toSorted(),
+    )
+  })
+
   it('serves nothing for a while when the CMS is unreachable during the build', async () => {
     process.env['NEXT_PHASE'] = PHASE_PRODUCTION_BUILD
     vi.spyOn(console, 'error').mockImplementation(() => {})

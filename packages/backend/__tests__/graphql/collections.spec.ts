@@ -130,7 +130,10 @@ test('validates item data for tokens that may write but not read the collection'
 const ReferencedItemsQuery = graphql(`
   query ReferencedCollectionItems($collection: String!) {
     collectionItemsList(pCollection: $collection, pPublished: true) {
-      referencedItemsList(pFields: ["tag", "secret"], pPublished: true) {
+      referencedItemsList(
+        pExpand: [{ path: ["tag"] }, { path: ["secret"] }]
+        pPublished: true
+      ) {
         liveData
       }
     }
@@ -188,12 +191,12 @@ test('rejects referencedItemsList below another one, also through fragments and 
     query: `
       query Nested {
         collectionItemsList(pCollection: "graphql-posts") {
-          referencedItemsList(pFields: ["tag"]) { ...Deeper }
+          referencedItemsList(pExpand: [{ path: ["tag"] }]) { ...Deeper }
         }
       }
       fragment Deeper on CollectionItem {
         references {
-          nodes { ... on ItemReference { item { referencedItemsList(pFields: ["tag"]) { rowId } } } }
+          nodes { ... on ItemReference { item { referencedItemsList(pExpand: [{ path: ["tag"] }]) { rowId } } } }
         }
       }
     `,
@@ -202,7 +205,7 @@ test('rejects referencedItemsList below another one, also through fragments and 
   expect(nested.errors).toEqual([
     expect.objectContaining({
       message:
-        'referencedItemsList cannot be selected below another referencedItemsList; pass dot paths such as "category.parent" in pFields instead.',
+        'referencedItemsList cannot be selected below another referencedItemsList; nest the paths in pExpand instead.',
     }),
   ])
 })
@@ -223,7 +226,7 @@ test('rejects ancestorsList below another one and allows it below referencedItem
     }),
   ])
   const below = await read(
-    'referencedItemsList(pFields: ["tag"]) { ancestorsList { rowId } }',
+    'referencedItemsList(pExpand: [{ path: ["tag"] }]) { ancestorsList { rowId } }',
   )
   expect(JSON.stringify(below.errors ?? [])).not.toContain(
     'cannot be selected below',
@@ -235,7 +238,7 @@ const BatchQuery = graphql(`
     collectionItemsBatch(queries: $queries, published: true) {
       items {
         liveData
-        referencedItemsList(pFields: ["tag"], pPublished: true) {
+        referencedItemsList(pExpand: [{ path: ["tag"] }], pPublished: true) {
           liveData
         }
       }
@@ -308,6 +311,6 @@ test('reads several queries of different collections in one request, each in que
         })),
       },
     )
-    expect(errorCode(tooMany.errors)).toBe('COLLECTION_REQUEST_INVALID')
+    expect(errorCode(tooMany.errors)).toBe('CONTENT_REQUEST_INVALID')
   })
 })

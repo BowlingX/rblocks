@@ -2273,9 +2273,6 @@
   "cmfttW": {
     "defaultMessage": "Issue a client secret"
   },
-  "coEOJP": {
-    "defaultMessage": "This request does not fit the collection: a field is not indexed or a value has the wrong type."
-  },
   "cqGuEn": {
     "defaultMessage": "{count, plural, one {Item restored} other {# items restored}}"
   },
@@ -2878,6 +2875,9 @@
   },
   "njqGJJ": {
     "defaultMessage": "Linked accounts"
+  },
+  "nr9a6q": {
+    "defaultMessage": "This query does not fit: a field is not indexed, a condition does not apply to it or a value has the wrong type."
   },
   "ntfspd": {
     "defaultMessage": "Setting…"

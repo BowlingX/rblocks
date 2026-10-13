@@ -33,6 +33,7 @@ export const CollectionItemsBatchPlugin = extendSchema((build) => {
         search: String
         after: UUID
         first: Int
+        offset: Int
       }
 
       """
@@ -92,6 +93,7 @@ export const CollectionItemsBatchPlugin = extendSchema((build) => {
               { ...arg('search', TYPES.text), name: 'p_search' },
               { ...arg('after', TYPES.uuid), name: 'p_after' },
               { ...arg('first', TYPES.int), name: 'p_first' },
+              { ...arg('offset', TYPES.int), name: 'p_offset' },
             ])
           },
         },

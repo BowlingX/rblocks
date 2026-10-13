@@ -3257,9 +3257,6 @@
   "8A2OUq": {
     "defaultMessage": "Dieser Eintrag wurde geändert, seit du ihn geöffnet hast. Lade ihn neu und wiederhole deine Änderung."
   },
-  "coEOJP": {
-    "defaultMessage": "Diese Anfrage passt nicht zur Sammlung: Ein Feld ist nicht indiziert oder ein Wert hat den falschen Typ."
-  },
   "f58J+p": {
     "defaultMessage": "Die App definiert diese Sammlung nicht mehr, ihre Einträge können daher nicht geändert werden."
   },
@@ -3559,5 +3556,8 @@
   },
   "zSOvI0": {
     "defaultMessage": "Filter"
+  },
+  "nr9a6q": {
+    "defaultMessage": "Diese Abfrage passt nicht: Ein Feld ist nicht indiziert, eine Bedingung passt nicht dazu oder ein Wert hat den falschen Typ."
   }
 }

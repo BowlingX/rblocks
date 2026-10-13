@@ -110,14 +110,17 @@ describe('createCollectionResolver', () => {
   it('reads equal queries once, however their stored values are written', async () => {
     const read = vi.fn(pages(() => [item(a)]))
     const { run, resolve } = setup(read)
-    const where = { category: itemReference('categories', c) }
+    const where = { category: [itemReference('categories', c)] }
     const results = await run([
       { value: { first: 2, where }, config: list },
       { value: { where, first: 2 }, config: list },
     ])
     expect(read).toHaveBeenCalledOnce()
     expect(read.mock.calls[0]?.[0]).toEqual([
-      expect.objectContaining({ where: { category: { within: c } }, first: 2 }),
+      expect.objectContaining({
+        where: { category: { within: [c] } },
+        first: 2,
+      }),
     ])
     expect(results).toEqual([
       {
@@ -133,18 +136,22 @@ describe('createCollectionResolver', () => {
     expect(resolve).toHaveBeenCalledOnce()
   })
 
-  it('keeps the items below a chosen tree item unless editors switch that off', async () => {
+  it('keeps the items below the chosen tree items unless editors switch that off, and skips an empty choice', async () => {
     const read = vi.fn(pages(() => []))
     const { run } = setup(read)
-    const where = { category: itemReference('categories', c) }
+    const where = {
+      category: [c, a, c].map((id) => itemReference('categories', id)),
+    }
     await run([
       { value: { where }, config: list },
       { value: { where, within: { category: false } }, config: list },
+      { value: { where: { category: [] }, first: 3 }, config: list },
     ])
     expect(read.mock.calls[0]?.[0]).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ where: { category: { within: c } } }),
-        expect.objectContaining({ where: { category: c } }),
+        expect.objectContaining({ where: { category: { within: [c, a] } } }),
+        expect.objectContaining({ where: { category: { in: [c, a] } } }),
+        expect.objectContaining({ where: undefined, first: 3 }),
       ]),
     )
   })

@@ -77,7 +77,7 @@ export function collectionReads<C extends CollectionSchema>(
     E extends ExpandPath<C, K> = never,
     const R extends Record<string, ReferrersEntry> = never,
   >(
-    args: Omit<CollectionFindArgs<C, K, E, R>, 'after'> = {},
+    args: Omit<CollectionFindArgs<C, K, E, R>, 'after' | 'offset'> = {},
   ) =>
     iteratePages((after) =>
       find<K, E, R>({

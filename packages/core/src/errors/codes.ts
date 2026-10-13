@@ -44,8 +44,8 @@ export const ErrorCode = {
   CollectionItemConflict: 'COLLECTION_ITEM_CONFLICT',
   CollectionRetired: 'COLLECTION_RETIRED',
   CollectionValueTaken: 'COLLECTION_VALUE_TAKEN',
-  CollectionRequestInvalid: 'COLLECTION_REQUEST_INVALID',
-  CollectionCursorStale: 'COLLECTION_CURSOR_STALE',
+  ContentRequestInvalid: 'CONTENT_REQUEST_INVALID',
+  ContentCursorStale: 'CONTENT_CURSOR_STALE',
   CollectionItemLive: 'COLLECTION_ITEM_LIVE',
   CollectionParentInvalid: 'COLLECTION_PARENT_INVALID',
   CollectionCascadeTooLarge: 'COLLECTION_CASCADE_TOO_LARGE',
@@ -229,13 +229,13 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
   },
   {
     sqlstate: 'BL013',
-    code: ErrorCode.CollectionRequestInvalid,
+    code: ErrorCode.ContentRequestInvalid,
     message:
-      'This request does not fit the collection: a field is not indexed or a value has the wrong type.',
+      'This query does not fit: a field is not indexed, a condition does not apply to it or a value has the wrong type.',
   },
   {
     sqlstate: 'BL014',
-    code: ErrorCode.CollectionCursorStale,
+    code: ErrorCode.ContentCursorStale,
     message:
       'The list changed while you paged through it. Start again from the first page.',
   },
@@ -270,9 +270,9 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
   {
     sqlstate: '23514',
     constraint: 'collection_item_order_key',
-    code: ErrorCode.CollectionRequestInvalid,
+    code: ErrorCode.ContentRequestInvalid,
     message:
-      'This request does not fit the collection: a field is not indexed or a value has the wrong type.',
+      'This query does not fit: a field is not indexed, a condition does not apply to it or a value has the wrong type.',
   },
   {
     sqlstate: '23514',

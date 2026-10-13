@@ -149,6 +149,14 @@ describe('collection client', () => {
     expect(page).toMatchObject({ items: [{ id: 'a' }], nextCursor: null })
   })
 
+  it('skips items by offset', async () => {
+    const { client, variables } = clientFor({
+      data: { collectionItemsList: [] },
+    })
+    await client.find({ offset: 40, first: 20 })
+    expect(variables()).toMatchObject({ offset: 40, after: null, first: 21 })
+  })
+
   it('pages lists of one item', async () => {
     const { client, variables } = clientFor({
       data: {
@@ -225,7 +233,10 @@ describe('collection client', () => {
     } = await client.find({ expand: ['category', 'related'] })
 
     expect(variables()).toMatchObject({
-      expand: ['category', 'related'],
+      expand: [
+        { path: ['category'], fields: null, expand: [] },
+        { path: ['related'], fields: null, expand: [] },
+      ],
       withExpand: true,
     })
     expect(article?.data.category?.item?.data).toEqual({ name: 'News' })
@@ -272,7 +283,7 @@ describe('collection client', () => {
     >().toEqualTypeOf<CollectionItem<typeof categories> | null>()
   })
 
-  it('expands dot paths in the same request, sending the paths they pass through', async () => {
+  it('expands dot paths in the same request, sending them as a tree of entries', async () => {
     const categories = defineCollection({
       name: 'categories',
       titleField: 'name',
@@ -318,7 +329,13 @@ describe('collection client', () => {
     } = await client.find({ expand: ['category.parent'] })
 
     expect(variables()).toMatchObject({
-      expand: ['category', 'category.parent'],
+      expand: [
+        {
+          path: ['category'],
+          fields: null,
+          expand: [{ path: ['parent'], fields: null, expand: [] }],
+        },
+      ],
     })
     expect(article?.data.category?.item?.data.parent?.item?.data.name).toBe(
       'Root',
@@ -398,7 +415,7 @@ describe('collection client', () => {
     } = await client.find({ expand: ['topic.$ancestors'] })
 
     expect(variables()).toMatchObject({
-      expand: ['topic'],
+      expand: [{ path: ['topic'], fields: null, expand: [] }],
       withExpand: true,
       withAncestors: false,
       withReferencedAncestors: true,

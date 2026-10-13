@@ -81,6 +81,7 @@ export interface PageArgs {
   search?: string
   first?: number
   after?: string | null
+  offset?: number
   referrers?: readonly (readonly [string, ReferrerRead])[]
 }
 
@@ -114,6 +115,7 @@ export function pageVariables(args: PageArgs & { where?: object }) {
     ...filterVariables(args),
     ...orderVariables(args),
     after: args.after ?? null,
+    offset: args.offset ?? null,
     first: pageWindow(args).read,
   }
 }

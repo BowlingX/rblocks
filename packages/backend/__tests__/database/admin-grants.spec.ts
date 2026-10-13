@@ -50,6 +50,7 @@ const API_REACHABLE = [
   'delete_tree_node_impl',
   'duplicate_tree_node_impl',
   'ensure_published_folder_ancestors',
+  'expand_jsonpath',
   'expire_asset_upload',
   'fail_asset_upload',
   'finish_publish',

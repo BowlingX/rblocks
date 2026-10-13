@@ -120,32 +120,60 @@ comment on function app_public.collection_item_usages(uuid[]) is 'References fro
 grant execute on function app_public.collection_item_usages(uuid[]) to ":DB_ROLE_USER";
 
 
+create or replace function app_private.expand_jsonpath(p_path jsonb) returns jsonpath
+language sql immutable parallel safe as $$
+  select case when count(*) between 1 and 8 and bool_and(jsonb_typeof(segment.value) = 'string') then
+    ('lax $' || string_agg('.' || segment.value::text || '[*]', '' order by segment.position) || ' ? (@."$item" == true)')::jsonpath
+  end
+  from jsonb_array_elements(case when jsonb_typeof(p_path) = 'array' then p_path else '[]' end)
+    with ordinality as segment(value, position)
+$$;
+
+comment on function app_private.expand_jsonpath(jsonb) is 'The jsonpath reaching the item references along `p_path`, 1 to 8 field names through objects, lists and union branches such as `["sections", "author"]`; null for anything else.';
+
+grant execute on function app_private.expand_jsonpath(jsonb) to ":DB_ROLE_USER";
+
+
 -- Marker ids pass an offset 0 subquery so they compare as leakproof values and hit the primary
--- key under RLS (500 posts at 100k items: 10 s -> 15 ms). Unrolled levels keep the body inlinable.
--- 1M items: one path 4.7 ms, five paths three deep 11.7 ms.
+-- key under RLS (500 posts at 100k items: 10 s -> 15 ms). Unrolled levels keep the body inlinable,
+-- and the projection runs as a lateral, so it is evaluated once per item, not once per column.
+-- 100k posts, 50-item page (jit off, as in the API pool): one hop 3.3 ms, two hops 3.9 ms.
 create or replace function app_public.collection_item_referenced_items(
   p_item app_public.collection_item,
-  p_fields text[],
+  p_expand jsonb,
   p_published boolean default false
 ) returns setof app_public.collection_item
 language sql stable rows 8 as $$
-  with path as (
-    select p.path, p.position, s.segments[cardinality(s.segments)] as field,
-      array_to_string(s.segments[:cardinality(s.segments) - 1], '.') as parent,
-      cardinality(s.segments) as depth
-    from unnest(p_fields[:16]) with ordinality as p(path, position)
-    cross join lateral (select string_to_array(p.path, '.') as segments) s
-    where cardinality(s.segments) <= 3
+  with entry1 as (
+    select e.value as entry, e.position::integer as position, app_private.expand_jsonpath(e.value -> 'path') as jp
+    from jsonb_array_elements(case when jsonb_typeof(p_expand) = 'array' then p_expand else '[]' end)
+      with ordinality as e(value, position)
+    where e.position <= 16
+  ),
+  entry2 as (
+    select p.position as parent, e.value as entry, e.position::integer as position, app_private.expand_jsonpath(e.value -> 'path') as jp
+    from entry1 p
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(p.entry -> 'expand') = 'array' then p.entry -> 'expand' else '[]' end)
+      with ordinality as e(value, position)
+    where e.position <= 16
+  ),
+  entry3 as (
+    select p.parent as grandparent, p.position as parent, e.value as entry, e.position::integer as position,
+      app_private.expand_jsonpath(e.value -> 'path') as jp
+    from entry2 p
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(p.entry -> 'expand') = 'array' then p.entry -> 'expand' else '[]' end)
+      with ordinality as e(value, position)
+    where e.position <= 16
   ),
   level1 as (
-    select t as item, p.path, array[p.position, m.position] as ord
-    from path p
+    select t as item, p.position as e1, p.entry -> 'fields' as fields, array[p.position, m.position] as ord
+    from entry1 p
     cross join lateral jsonb_path_query(
       case
         when p_published then app_public.collection_item_live_data(p_item)
         when (select app_private.require_permission('content_read')) then p_item.data
-      end -> p.field,
-      'lax $[*] ? (@."$item" == true)'
+      end,
+      p.jp
     ) with ordinality as m(marker, position)
     cross join lateral (
       select
@@ -155,7 +183,7 @@ language sql stable rows 8 as $$
     ) r
     join app_public.collection_item t on t.id = r.id
     join app_public.collection c on c.id = t.collection_id and c.name = r.collection
-    where p.depth = 1 and m.position <= 500
+    where m.position <= 500
       and case when p_published
         then app_public.collection_item_live_data(t) is not null
         else t.deleted_at is null
@@ -164,12 +192,12 @@ language sql stable rows 8 as $$
     limit 500
   ),
   level2 as (
-    select t as item, p.path, s.ord || array[p.position, m.position] as ord
+    select t as item, s.e1, p.position as e2, p.entry -> 'fields' as fields, s.ord || array[p.position, m.position] as ord
     from level1 s
-    join path p on p.depth = 2 and p.parent = s.path
+    join entry2 p on p.parent = s.e1
     cross join lateral jsonb_path_query(
-      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end -> p.field,
-      'lax $[*] ? (@."$item" == true)'
+      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end,
+      p.jp
     ) with ordinality as m(marker, position)
     cross join lateral (
       select
@@ -188,12 +216,12 @@ language sql stable rows 8 as $$
     limit 500
   ),
   level3 as (
-    select t as item, s.ord || array[p.position, m.position] as ord
+    select t as item, p.entry -> 'fields' as fields, s.ord || array[p.position, m.position] as ord
     from level2 s
-    join path p on p.depth = 3 and p.parent = s.path
+    join entry3 p on p.grandparent = s.e1 and p.parent = s.e2
     cross join lateral jsonb_path_query(
-      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end -> p.field,
-      'lax $[*] ? (@."$item" == true)'
+      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end,
+      p.jp
     ) with ordinality as m(marker, position)
     cross join lateral (
       select
@@ -210,24 +238,39 @@ language sql stable rows 8 as $$
       end
     order by ord
     limit 500
+  ),
+  reached as (
+    select item, ord, fields from level1
+    union all select item, ord, fields from level2
+    union all select item, ord, fields from level3
+  ),
+  firsts as (
+    select distinct on ((r.item).id) r.item, r.ord
+    from reached r
+    order by (r.item).id, cardinality(r.ord), r.ord
+  ),
+  projected as (
+    select (r.item).id as id,
+      case when bool_or(jsonb_typeof(r.fields) is distinct from 'array') then null
+        else coalesce(array_agg(distinct f.field) filter (where f.field is not null), '{}')
+      end as fields
+    from reached r
+    left join lateral jsonb_array_elements_text(case when jsonb_typeof(r.fields) = 'array' then r.fields end) as f(field) on true
+    group by (r.item).id
   )
-  select (x.item).*
-  from (
-    select u.item, u.ord,
-      row_number() over (partition by (u.item).id order by cardinality(u.ord), u.ord) as seen
-    from (
-      select item, ord from level1
-      union all select item, ord from level2
-      union all select item, ord from level3
-    ) u
-  ) x
-  where x.seen = 1
-  order by cardinality(x.ord), x.ord
+  select shown.*
+  from firsts f
+  join projected p on p.id = (f.item).id
+  cross join lateral jsonb_populate_record(f.item, case when p.fields is null then '{}'::jsonb else jsonb_build_object(
+    'data', app_private.pick_keys((f.item).data, p.fields),
+    'published_data', app_private.pick_keys((f.item).published_data, p.fields)
+  ) end) as shown
+  order by cardinality(f.ord), f.ord
 $$;
 
-comment on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nItems referenced by `pFields`: top-level reference fields or dot paths up to three deep such as `category.parent`, each expanding only below its listed parent path (at most 16 paths). Each item comes once, first level in field and list order, deeper levels after; each level and field reads at most 500. With `pPublished` live data to live items, otherwise draft to non-deleted items (needs `content_read`). Unreadable items are left out with everything below them.';
+comment on function app_public.collection_item_referenced_items(app_public.collection_item, jsonb, boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nItems the references along `pExpand` point at. `pExpand` lists entries `{ path, fields, expand }`: `path` holds 1 to 8 field names leading to item references through objects, lists and union branches (e.g. `["sections", "author"]`), `fields` the top-level fields to read from the items reached (null for all), `expand` the entries continuing from those items, three levels and 16 entries per level at most. Each item comes once, first level in entry and list order, deeper levels after, with the top-level fields of every entry that reached it, all of them when one entry names none; each level and entry reads at most 500. With `pPublished` live data to live items, otherwise draft to non-deleted items (needs `content_read`). Unreadable items are left out with everything below them.';
 
-grant execute on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) to ":DB_ROLE_USER";
+grant execute on function app_public.collection_item_referenced_items(app_public.collection_item, jsonb, boolean) to ":DB_ROLE_USER";
 
 
 -- Path ids pass an offset 0 subquery like the markers above, decoded inline since
@@ -267,14 +310,14 @@ create or replace function app_private.collection_referrers_page_sql(
 ) returns text
 language plpgsql stable as $$
 declare
-  v_value record := app_private.collection_value_sql(p_field, p_live, format('%I.ref_value %s', 'f' || p_field.id, p_reference));
+  v_value record := app_private.collection_value_sql(p_field, p_live, 'f' || p_field.id, format('%I.ref_value %s', 'f' || p_field.id, p_reference));
 begin
   return app_private.collection_sort_sql(
     p_collection, p_live,
     coalesce(v_value.o_join, '') || app_private.collection_items_from(p_collection, p_live, null, null)
       || coalesce(' and ' || v_value.o_condition, ''),
     coalesce(p_sort, app_private.collection_default_sort(p_collection)), coalesce(p_desc, false),
-    null, least(greatest(coalesce(p_first, 10), 1), 50), null);
+    null, least(greatest(coalesce(p_first, 10), 1), 50), 0, null);
 end;
 $$;
 

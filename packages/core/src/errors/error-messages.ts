@@ -88,11 +88,11 @@ export const errorMessages = defineMessages({
   COLLECTION_VALUE_TAKEN: {
     defaultMessage: 'Another item already uses this value for a unique field.',
   },
-  COLLECTION_REQUEST_INVALID: {
+  CONTENT_REQUEST_INVALID: {
     defaultMessage:
-      'This request does not fit the collection: a field is not indexed or a value has the wrong type.',
+      'This query does not fit: a field is not indexed, a condition does not apply to it or a value has the wrong type.',
   },
-  COLLECTION_CURSOR_STALE: {
+  CONTENT_CURSOR_STALE: {
     defaultMessage:
       'The list changed while you paged through it. Start again from the first page.',
   },

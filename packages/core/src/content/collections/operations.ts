@@ -32,7 +32,7 @@ export const ContentCollectionPageItemFragment = graphql(`
     ancestorsList(pPublished: $published) @include(if: $withAncestors) {
       ...ContentCollectionItemRead
     }
-    referencedItemsList(pFields: $expand, pPublished: $published)
+    referencedItemsList(pExpand: $expand, pPublished: $published)
       @include(if: $withExpand) {
       ...ContentCollectionItemRead
       ancestorsList(pPublished: $published)
@@ -72,9 +72,10 @@ export const ContentCollectionItemsQuery = graphql(`
     $desc: Boolean
     $search: String
     $after: UUID
+    $offset: Int
     $first: Int
     $fields: [String]
-    $expand: [String]
+    $expand: JSON
     $withExpand: Boolean! = false
     $withAncestors: Boolean! = false
     $withReferencedAncestors: Boolean! = false
@@ -89,6 +90,7 @@ export const ContentCollectionItemsQuery = graphql(`
       pDesc: $desc
       pSearch: $search
       pAfter: $after
+      pOffset: $offset
       pFirst: $first
     ) {
       ...ContentCollectionPageItem
@@ -107,7 +109,7 @@ export const ContentCollectionItemsBatchQuery = graphql(`
     $queries: [CollectionItemsRead!]!
     $published: Boolean!
     $fields: [String]
-    $expand: [String]
+    $expand: JSON
     $withExpand: Boolean! = false
     $withAncestors: Boolean! = false
     $withReferencedAncestors: Boolean! = false

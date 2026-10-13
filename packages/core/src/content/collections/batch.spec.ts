@@ -88,7 +88,7 @@ describe('createCollectionBatchReader', () => {
     expect(sent).toContainEqual(
       expect.objectContaining({
         fields: ['category', 'title'],
-        expand: ['category'],
+        expand: [{ path: ['category'], fields: null, expand: [] }],
         queries: [
           expect.objectContaining({ first: 51 }),
           expect.objectContaining({ first: 2 }),

@@ -5367,12 +5367,6 @@
       "value": "Issue a client secret"
     }
   ],
-  "coEOJP": [
-    {
-      "type": 0,
-      "value": "This request does not fit the collection: a field is not indexed or a value has the wrong type."
-    }
-  ],
   "cqGuEn": [
     {
       "type": 6,
@@ -6957,6 +6951,12 @@
     {
       "type": 0,
       "value": "Linked accounts"
+    }
+  ],
+  "nr9a6q": [
+    {
+      "type": 0,
+      "value": "This query does not fit: a field is not indexed, a condition does not apply to it or a value has the wrong type."
     }
   ],
   "ntfspd": [

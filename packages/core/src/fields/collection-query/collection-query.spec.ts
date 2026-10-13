@@ -18,7 +18,7 @@ import { getFieldMeta } from '#schema/schema-utils.js'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema/index.js'
 import { localizeUiSchema } from '#ui/form/json-form/json-schema/ui-messages.js'
 
-import { ITEM_CONTROL_NAME } from '../reference/control-names.js'
+import { ITEM_LIST_CONTROL_NAME } from '../reference/control-names.js'
 import { itemReference } from '../reference/helpers.js'
 import { reference } from '../reference/reference.js'
 import { collectionLabelResolver } from './collection-labels.js'
@@ -72,7 +72,7 @@ describe('collectionQuery', () => {
     )
   })
 
-  it('lets editors filter by reference with the item picker', () => {
+  it('lets editors filter by several references with the item picker', () => {
     const list = collectionQuery(posts, {
       editable: { where: ['category', 'kind', 'featured'] },
     }) as unknown as z.ZodLazy<z.ZodDefault<z.ZodObject>>
@@ -82,7 +82,7 @@ describe('collectionQuery', () => {
     const category = where.unwrap().shape['category'] as z.ZodType
     expect(
       (getFieldMeta(category) as CMSFieldMetaWithControl).control?.name,
-    ).toBe(ITEM_CONTROL_NAME)
+    ).toBe(ITEM_LIST_CONTROL_NAME)
   })
 
   it('orders a tree in tree order and lets editors include the items below a chosen one', () => {
@@ -109,6 +109,31 @@ describe('collectionQuery', () => {
     expect(() =>
       collectionQuery(posts, { editable: { orderBy: ['$tree' as never] } }),
     ).toThrow('order "$tree" is not a sortable field')
+  })
+
+  it('orders publishable collections by publish time only', () => {
+    const news = defineCollection({
+      name: 'news',
+      titleField: 'title',
+      publishable: true,
+      publicRead: true,
+      fields: z.object({ title: field.string() }),
+    })
+    const list = collectionQuery(news, {
+      editable: { orderBy: ['$publishedAt'] },
+    }) as unknown as z.ZodLazy<z.ZodDefault<z.ZodObject>>
+    expect(
+      (
+        getFieldMeta(
+          list.unwrap().unwrap().shape['orderBy'] as z.ZodType,
+        ) as EnumFieldMeta
+      ).enumNames,
+    ).toEqual(['Published'])
+    expect(() =>
+      collectionQuery(posts, {
+        editable: { orderBy: ['$publishedAt' as never] },
+      }),
+    ).toThrow('order "$publishedAt" is not a sortable field')
   })
 
   it('renders as a form of its editable controls', () => {

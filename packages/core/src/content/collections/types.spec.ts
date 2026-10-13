@@ -123,6 +123,45 @@ describe('collection query types', () => {
     expectTypeOf<'$order'>().toExtend<CollectionSortKey<typeof faqs>>()
   })
 
+  it('negates conditions and combines them with $or and $not one level deep', () => {
+    type Where = CollectionWhere<typeof posts>
+    expectTypeOf<{
+      views: { ne: 3; exists: true }
+      category: { notIn: ['news'] }
+    }>().toExtend<Where>()
+    expectTypeOf<{ tags: { all: ['a', 'b']; ne: 'c' } }>().toExtend<Where>()
+    expectTypeOf<{ views: { all: [1] } }>().not.toExtend<Where>()
+    expectTypeOf<{
+      $or: [{ featured: true }, { views: { gte: 10 } }]
+      $not: { category: 'news' }
+    }>().toExtend<Where>()
+    expectTypeOf<{
+      $or: [{ $not: { featured: true } }]
+    }>().not.toExtend<Where>()
+    expectTypeOf<{ topic: { within: string[] } }>().toExtend<Where>()
+    expectTypeOf<{ $within: string[] }>().toExtend<
+      CollectionWhere<typeof topics>
+    >()
+  })
+
+  it('filters and sorts by publish time only in publishable collections', () => {
+    const news = defineCollection({
+      name: 'news',
+      titleField: 'title',
+      publishable: true,
+      fields: z.object({ title: field.string() }),
+    })
+    expectTypeOf<{
+      $createdAt: { gte: Date }
+      $updatedAt: string
+      $publishedAt: { lt: string }
+    }>().toExtend<CollectionWhere<typeof news>>()
+    expectTypeOf<'$publishedAt'>().toExtend<CollectionSortKey<typeof news>>()
+    expectTypeOf<{ $publishedAt: string }>().not.toExtend<
+      CollectionWhere<typeof posts>
+    >()
+  })
+
   it('takes tree orders, subtrees and slug paths only where a tree has them', () => {
     type Where = CollectionWhere<typeof posts>
     expectTypeOf<{ topic: { within: string } }>().toExtend<Where>()

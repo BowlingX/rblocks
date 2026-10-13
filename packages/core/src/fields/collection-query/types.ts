@@ -9,6 +9,8 @@ import type {
 import type { Page } from '#content/page.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
+import type { ItemReferenceValue } from '../reference/types.js'
+
 /** Indexed top-level fields editors may filter by. */
 export type EditableFilterKey<C extends CollectionSchema> = Exclude<
   CollectionIndexedKey<C>,
@@ -21,12 +23,14 @@ type FieldValue<C extends CollectionSchema, K> = ElementOf<
   NonNullable<CollectionData<C>[K & keyof CollectionData<C>]>
 >
 
-/** `null` matches any value; a boolean filters only when `true`. */
+/** `null` or an empty list matches any value; a boolean filters only when `true`; references match any of the picked items. */
 type FilterValue<C extends CollectionSchema, K> =
   FieldValue<C, K> extends infer V
     ? V extends boolean
       ? boolean
-      : V | null
+      : V extends ItemReferenceValue
+        ? V[]
+        : V | null
     : never
 
 /** What a collection list stores: the query parts editors may change. */

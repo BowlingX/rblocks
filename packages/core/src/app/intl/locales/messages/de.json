@@ -5363,12 +5363,6 @@
       "value": "Client-Secret ausstellen"
     }
   ],
-  "coEOJP": [
-    {
-      "type": 0,
-      "value": "Diese Anfrage passt nicht zur Sammlung: Ein Feld ist nicht indiziert oder ein Wert hat den falschen Typ."
-    }
-  ],
   "cqGuEn": [
     {
       "type": 6,
@@ -6937,6 +6931,12 @@
     {
       "type": 0,
       "value": "Verknüpfte Konten"
+    }
+  ],
+  "nr9a6q": [
+    {
+      "type": 0,
+      "value": "Diese Abfrage passt nicht: Ein Feld ist nicht indiziert, eine Bedingung passt nicht dazu oder ein Wert hat den falschen Typ."
     }
   ],
   "ntfspd": [
