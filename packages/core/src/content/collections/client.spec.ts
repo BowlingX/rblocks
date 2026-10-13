@@ -6,7 +6,8 @@ import { reference } from '#fields/reference/reference.js'
 import { type CollectionSchema, defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 
-import type { CollectionItem } from './types.js'
+import type { CollectionClientOptions } from './page-reader.js'
+import type { CollectionItem, ReferrerFieldKey } from './types.js'
 
 import { createCollectionClient } from './client.js'
 import { readCollections, referencedCollections, withinKeys } from './expand.js'
@@ -35,6 +36,14 @@ function clientOf<C extends CollectionSchema>(
   collection: C,
   ...responses: unknown[]
 ) {
+  return clientWith(collection, {}, ...responses)
+}
+
+function clientWith<C extends CollectionSchema>(
+  collection: C,
+  options: CollectionClientOptions,
+  ...responses: unknown[]
+) {
   const fetchFn = vi.fn<typeof fetch>(async () => {
     const next = responses.shift()
     return next instanceof Response ? next : Response.json(next)
@@ -51,7 +60,7 @@ function clientOf<C extends CollectionSchema>(
       tokens,
       fetchFn,
     },
-    { onInvalidItem },
+    { onInvalidItem, ...options },
   )
   const variables = (call = 0) =>
     JSON.parse(String(fetchFn.mock.calls[call]?.[1]?.body)).variables
@@ -59,6 +68,11 @@ function clientOf<C extends CollectionSchema>(
 }
 
 const clientFor = (...responses: unknown[]) => clientOf(posts, ...responses)
+
+const referrer = (id: string, data: unknown) => {
+  const { liveData, ...item } = row(id, data)
+  return { item, data: liveData }
+}
 
 describe('collection client', () => {
   it('reads one page of live items, parsed with the schema, and the cursor of the next', async () => {
@@ -410,5 +424,142 @@ describe('collection client', () => {
     await expect(
       client.find({ expand: ['topic.$ancestors.parent' as never] }),
     ).rejects.toThrow('does not follow reference fields')
+  })
+
+  it('reads the items referencing each listed item per referencedBy entry, typed by their collection', async () => {
+    const topics = defineCollection({
+      name: 'topics',
+      titleField: 'name',
+      parentField: 'parent',
+      fields: z.object({
+        name: field.string(),
+        parent: reference('topics', { index: true }),
+      }),
+    })
+    const articles = defineCollection({
+      name: 'articles',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        day: field.date({ index: true }),
+        topic: reference(topics, { index: true }),
+        note: reference(topics),
+      }),
+    })
+    const { client, variables } = clientOf(topics, {
+      data: {
+        collectionItemsList: [
+          {
+            ...row('t', { name: 'Travel', parent: null }),
+            referencedBy: [
+              { referrers: [referrer('c', { name: 'Islands', parent: null })] },
+              {
+                referrers: [
+                  referrer('a', { title: 'Hello' }),
+                  referrer('b', { title: 3 }),
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    const {
+      items: [travel],
+    } = await client.find({
+      referencedBy: {
+        latest: {
+          collection: articles,
+          field: 'topic',
+          fields: ['title'],
+          orderBy: 'day',
+          direction: 'desc',
+          first: 3,
+          within: true,
+        },
+        children: { collection: topics, field: 'parent' },
+      },
+    })
+
+    expect(variables()).toMatchObject({
+      referencedBy: [
+        {
+          collection: 'topics',
+          field: 'parent',
+          within: false,
+          sort: null,
+          desc: false,
+          first: null,
+          fields: null,
+        },
+        {
+          collection: 'articles',
+          field: 'topic',
+          within: true,
+          sort: 'day',
+          desc: true,
+          first: 3,
+          fields: ['title'],
+        },
+      ],
+      withReferencedBy: true,
+    })
+    expect(travel?.referencedBy.latest.map(({ data }) => data)).toEqual([
+      { title: 'Hello' },
+    ])
+    expect(travel?.referencedBy.children.map(({ id }) => id)).toEqual(['c'])
+    expectTypeOf(travel!.referencedBy.latest).toEqualTypeOf<
+      CollectionItem<typeof articles, 'title'>[]
+    >()
+    expectTypeOf(travel!.referencedBy.children).toEqualTypeOf<
+      CollectionItem<typeof topics>[]
+    >()
+    expect(
+      readCollections(topics, {
+        referencedBy: { latest: { collection: articles, field: 'topic' } },
+      }),
+    ).toEqual([topics, articles])
+
+    expectTypeOf<
+      ReferrerFieldKey<typeof articles, typeof topics>
+    >().toEqualTypeOf<'topic'>()
+    await expect(
+      client.find({
+        referencedBy: { x: { collection: articles, field: 'day' as never } },
+      }),
+    ).rejects.toThrow('does not reference collection "topics"')
+    const named = clientWith(
+      topics,
+      { collections: { articles, topics } },
+      { data: { collectionItemsList: [] } },
+    )
+    await named.client.find({
+      referencedBy: { latest: { collection: 'articles', field: 'topic' } },
+    } as never)
+    expect(named.variables()).toMatchObject({
+      referencedBy: [{ collection: 'articles', field: 'topic' }],
+    })
+    await expect(
+      client.find({
+        referencedBy: { x: { collection: 'articles', field: 'topic' } },
+      } as never),
+    ).rejects.toThrow('collection "articles" is not registered')
+    const notes = defineCollection({
+      name: 'notes',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        related: reference('notes', { index: true }),
+      }),
+    })
+    await expect(
+      clientOf(notes).client.find({
+        referencedBy: {
+          // @ts-expect-error only trees read items within
+          x: { collection: notes, field: 'related', within: true },
+        },
+      }),
+    ).rejects.toThrow('collection "notes" is no tree')
   })
 })

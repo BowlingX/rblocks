@@ -115,6 +115,7 @@ export function AssetGalleryDialogContent({
     hasNextPage,
     loadMore,
     refetch,
+    refresh,
     activeQuery,
   } = useAssetGalleryItems(state)
 
@@ -162,6 +163,7 @@ export function AssetGalleryDialogContent({
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={loadMore}
+      refresh={refresh}
       onDropAsset={moveAsset}
       onEditAsset={picker ? undefined : edit.show}
       onDeleteAsset={effectiveReadOnly ? undefined : deleteConfirm.request}

@@ -116,6 +116,10 @@ export interface DataGridProps<TData extends RowData> {
   overlay?: ReactNode
   /** Right-aligned footer content, e.g. a copy or export action. */
   footerActions?: ReactNode
+  /** Adds a refresh button at the end of the footer, e.g. to reload rows other editors changed. */
+  onRefresh?: () => void
+  /** Whether shown rows reload in the background; spins the refresh button, while skeletons stay for the initial load and further pages. */
+  isRefreshing?: boolean
   /** Grows to fill the remaining height of a flex column. */
   fill?: boolean
   /** Accessible label for the grid. */
@@ -123,6 +127,12 @@ export interface DataGridProps<TData extends RowData> {
   /** Additional class name on the framed grid, e.g. to set its height. */
   className?: string
 }
+
+/** A grid's background reload and refresh button, e.g. from a refreshable query. */
+export type DataGridRefresh = Pick<
+  DataGridProps<RowData>,
+  'isRefreshing' | 'onRefresh'
+>
 
 function DataGridOverlay({ children }: { children: ReactNode }) {
   if (!children) return null
@@ -142,6 +152,8 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
     getRowProps,
     count,
     footerActions,
+    onRefresh,
+    isRefreshing,
     fill = false,
     'aria-label': ariaLabel,
     className,
@@ -227,6 +239,8 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
           count={count}
           rowCount={rows.length}
           actions={footerActions}
+          onRefresh={onRefresh}
+          isRefreshing={isRefreshing}
         />
         <DataGridOverlay>{overlay}</DataGridOverlay>
       </div>

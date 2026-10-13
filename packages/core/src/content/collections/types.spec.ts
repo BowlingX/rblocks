@@ -128,6 +128,7 @@ describe('collection query types', () => {
     expectTypeOf<{ topic: { within: string } }>().toExtend<Where>()
     expectTypeOf<{ faq: { within: string } }>().not.toExtend<Where>()
     expectTypeOf<{ $within: string }>().not.toExtend<Where>()
+    expectTypeOf<{ $notWithin: string }>().not.toExtend<Where>()
     expectTypeOf<{
       $within: string
       $slugPath: { in: string[] }

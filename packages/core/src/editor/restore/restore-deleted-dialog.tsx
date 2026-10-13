@@ -91,8 +91,15 @@ export function RestoreDeletedDialog({
   onOpenChange,
   trees,
 }: RestoreDeletedDialogProps) {
-  const { rows, loading, loadingMore, hasNextPage, loadMore, totalCount } =
-    useOrphanedDocuments(trees, !open)
+  const {
+    rows,
+    loading,
+    loadingMore,
+    hasNextPage,
+    loadMore,
+    totalCount,
+    refresh,
+  } = useOrphanedDocuments(trees, !open)
   const intl = useIntl()
   const { restoreDeletedNode } = useRestoreActions()
   const resolveError = useErrorMessage()
@@ -168,6 +175,7 @@ export function RestoreDeletedDialog({
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={loadMore}
+      refresh={refresh}
       onRestore={confirm.request}
     >
       <Dialog.Confirm {...confirm.dialog} />

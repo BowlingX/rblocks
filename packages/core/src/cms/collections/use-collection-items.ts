@@ -15,6 +15,7 @@ import { collectionFields } from './collection-fields.js'
 import { type CollectionRow, toCollectionRow } from './collection-row.js'
 import { CollectionGridItemsQuery } from './operations.js'
 import { useCollectionCounts } from './use-collection-counts.js'
+import { useListRefresh } from './use-collection-refresh.js'
 
 const PAGE_SIZE = 50
 
@@ -51,7 +52,7 @@ function useCollectionCount(collection: string, search: string | null) {
     : (data?.collectionItemsCount ?? null)
 }
 
-/** A collection's draft items in the requested order, page by page; with the parent field `tree`, in tree order and without the references the tree shows as nesting. */
+/** A collection's draft items in the requested order, page by page; with the parent field `tree`, in tree order and without the references the tree shows as nesting. Unsorted items of a sortable collection follow their cached order keys, so a move shows before the list reloads. */
 export function useCollectionItems(
   collection: CollectionSchema,
   sorting: SortingState,
@@ -73,10 +74,11 @@ export function useCollectionItems(
     }),
     [collection, sorting, term, tree],
   )
-  const { data, previousData, loading, fetchMore } = useQuery(
-    CollectionGridItemsQuery,
-    { variables, fetchPolicy: 'cache-and-network' },
-  )
+  const query = useQuery(CollectionGridItemsQuery, {
+    variables,
+    fetchPolicy: 'cache-and-network',
+  })
+  const { data, previousData, loading, fetchMore } = query
   const totalCount = useCollectionCount(collection.name, term)
   const rows = (data ?? previousData)?.collectionItemsList
   const listed = useMemo(
@@ -86,7 +88,7 @@ export function useCollectionItems(
         .map((row) => toCollectionRow(row)),
     [rows],
   )
-  const manualOrder = variables.sort === '$order' && !variables.desc
+  const manualOrder = collection.sortable === true && sorting.length === 0
   const items = useMemo(
     () => (manualOrder ? listed.toSorted(byManualOrder) : listed),
     [manualOrder, listed],
@@ -104,10 +106,13 @@ export function useCollectionItems(
   )
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
 
+  const refresh = useListRefresh(collection.name, query, rows !== undefined)
+
   return {
     items,
     totalCount,
     loading: loading && !rows,
+    refresh,
     loadingMore: pagination.loadingMore,
     hasNextPage: pagination.hasNextPage,
     loadMore: pagination.loadMore,

@@ -22,12 +22,8 @@ export const CollectionCountsQuery = graphql(`
   }
 `)
 
-export const CollectionTreeLocationsQuery = graphql(`
-  query CollectionTreeLocations(
-    $collection: String!
-    $first: Int!
-    $after: UUID
-  ) {
+export const CollectionTreeNodesQuery = graphql(`
+  query CollectionTreeNodes($collection: String!, $first: Int!, $after: UUID) {
     collectionItemsList(
       pCollection: $collection
       pPublished: false
@@ -37,6 +33,7 @@ export const CollectionTreeLocationsQuery = graphql(`
     ) {
       rowId
       draftTitle
+      status
       treePath
     }
   }
@@ -140,6 +137,7 @@ export const ItemReferenceOptionsQuery = graphql(`
     $search: String
     $filter: JSON
     $first: Int
+    $tree: Boolean! = false
   ) {
     collectionItemsList(
       pCollection: $collection
@@ -151,6 +149,10 @@ export const ItemReferenceOptionsQuery = graphql(`
       rowId
       status
       draftTitle
+      ancestorsList @include(if: $tree) {
+        rowId
+        draftTitle
+      }
     }
   }
 `)

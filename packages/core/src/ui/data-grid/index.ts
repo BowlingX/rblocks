@@ -3,7 +3,7 @@ export {
   createDataGridColumns,
   type DataGridColumn,
 } from './data-grid-columns.js'
-export type { DataGridProps } from './data-grid.js'
+export type { DataGridProps, DataGridRefresh } from './data-grid.js'
 export type { DataGridCount } from './data-grid-footer.js'
 export { useDataGridCount } from './use-data-grid-count.js'
 export { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'

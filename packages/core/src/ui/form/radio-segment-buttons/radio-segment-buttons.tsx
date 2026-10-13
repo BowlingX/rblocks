@@ -3,11 +3,8 @@ import {
   type ReactNode,
   cloneElement,
   useCallback,
-  useEffect,
-  useMemo,
   useRef,
   useState,
-  useLayoutEffect,
 } from 'react'
 
 import { Field as BaseUiField } from '@base-ui/react/field'
@@ -16,6 +13,7 @@ import { RadioGroup } from '@base-ui/react/radio-group'
 import { cx } from 'cva'
 
 import { fieldSurface } from '#ui/form/field-surface.js'
+import { SegmentIndicator } from '#ui/shared/segment-indicator.jsx'
 import { truncate } from '#ui/shared/truncate.js'
 import { VisuallyHidden } from '#ui/visually-hidden'
 
@@ -39,119 +37,6 @@ function SegmentLabel({ label }: { label: ReactNode }) {
 }
 
 type ExtractValue<T> = T extends Option<infer V> ? V : never
-
-interface IndicatorPosition {
-  left: number
-  width: number
-}
-
-interface SegmentIndicatorProps {
-  containerRef: React.RefObject<HTMLDivElement | null>
-  activeSelector: string
-  labelClassName: string
-  /** Used to trigger recalculation when the active element changes */
-  activeValue: unknown
-}
-
-/**
- * SegmentIndicator - Handles the sliding indicator positioning
- *
- * Uses ResizeObserver to track size changes and positions the indicator
- * without animation on initial mount for a smooth experience.
- */
-function SegmentIndicator({
-  containerRef,
-  activeSelector,
-  labelClassName,
-  activeValue,
-}: SegmentIndicatorProps) {
-  const [position, setPosition] = useState<IndicatorPosition | null>(null)
-  const [isInitialRender, setIsInitialRender] = useState(true)
-
-  const calculatePosition = useCallback(() => {
-    const container = containerRef.current
-    if (!container) return null
-
-    const activeButton = container.querySelector(
-      activeSelector,
-    ) as HTMLElement | null
-
-    if (!activeButton) return null
-
-    const label = activeButton.closest(
-      `.${labelClassName}`,
-    ) as HTMLElement | null
-    if (!label) return null
-
-    // Layout metrics, not `getBoundingClientRect`: a popup animating open is
-    // scaled, and a transformed rect would place the indicator at the scaled
-    // offset, which paint then scales again. `offsetLeft` is measured from the
-    // same padding edge the indicator's `left` resolves against.
-    if (label.offsetWidth <= 0) return null
-
-    return { left: label.offsetLeft, width: label.offsetWidth }
-  }, [containerRef, activeSelector, labelClassName])
-
-  // Calculate position synchronously on layout to prevent flash
-  // activeValue is included to trigger recalculation when selection changes
-  useLayoutEffect(() => {
-    const newPosition = calculatePosition()
-    setPosition(newPosition)
-  }, [calculatePosition, activeValue])
-
-  useEffect(() => {
-    if (position && isInitialRender) {
-      // Use requestAnimationFrame to ensure the initial position is painted
-      // before enabling transitions
-      const frameId = requestAnimationFrame(() => {
-        setIsInitialRender(false)
-      })
-      return () => cancelAnimationFrame(frameId)
-    }
-  }, [position, isInitialRender])
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    const resizeObserver = new ResizeObserver(() => {
-      const newPosition = calculatePosition()
-      setPosition(newPosition)
-    })
-
-    resizeObserver.observe(container)
-
-    // Also observe all labels for individual size changes
-    const labels = container.querySelectorAll(`.${labelClassName}`)
-    labels.forEach((label) => void resizeObserver.observe(label))
-
-    return () => resizeObserver.disconnect()
-  }, [containerRef, labelClassName, calculatePosition])
-
-  const indicatorStyle = useMemo(
-    () =>
-      position
-        ? {
-            left: position.left,
-            width: position.width,
-            transition: isInitialRender ? 'none' : undefined,
-          }
-        : undefined,
-    [position, isInitialRender],
-  )
-
-  if (!position || position.width <= 0) {
-    return null
-  }
-
-  return (
-    <div
-      className={styles['indicator']}
-      aria-hidden="true"
-      style={indicatorStyle}
-    />
-  )
-}
 
 interface Props<
   TOption extends Option<string | number>,
@@ -265,8 +150,8 @@ export function RadioSegmentButtons<
       <SegmentIndicator
         containerRef={containerRef}
         activeSelector={CHECKED_SELECTOR}
-        labelClassName={styles['label']!}
-        activeValue={currentValue}
+        segmentSelector={`.${styles['label']}`}
+        activeKey={currentValue}
       />
       {renderOptions(options)}
     </RadioGroup>

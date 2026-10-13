@@ -342,6 +342,7 @@ export function CollectionTrash({
         fluidColumnId={collection.titleField}
         isLoading={list.loading}
         isLoadingMore={list.loadingMore}
+        {...list.refresh}
         hasNextPage={list.hasNextPage}
         onLoadMore={list.loadMore}
         estimateRowSize={44}

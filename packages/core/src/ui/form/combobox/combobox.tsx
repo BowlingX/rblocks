@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -23,11 +24,27 @@ import type { ComboboxOption, ComboboxOptions } from './types.js'
 import { ComboboxPopup } from './combobox-popup.js'
 import { messages } from './combobox.lang.js'
 import { Chips, Clear, Field, Input, Trigger } from './field.js'
+import { disableUnpicked } from './option-utils.js'
 import { SelectedChips } from './selected-chips.js'
 import { useCloseSnapshot } from './use-close-snapshot.js'
 import { useComboboxItems } from './use-combobox-items.js'
 
 const noLabel = () => ''
+
+/** `options` with the unpicked ones disabled once `value` holds `maxItems` values. */
+function useMaxItems<Value>(
+  options: readonly ComboboxOptions<Value>[],
+  value: Value | readonly Value[] | null | undefined,
+  maxItems: number | undefined,
+) {
+  const picked = Array.isArray(value) ? (value as readonly Value[]) : null
+  const full =
+    maxItems !== undefined && picked !== null && picked.length >= maxItems
+  return useMemo(
+    () => (full ? disableUnpicked(options, new Set(picked)) : options),
+    [full, options, picked],
+  )
+}
 
 export interface CommonComboboxProps<
   Value,
@@ -41,6 +58,8 @@ export interface CommonComboboxProps<
     Multiple extends true ? (value: Value[]) => void : (value: Value) => void
   >
   multiple?: Multiple & boolean
+  /** With `multiple` and a controlled `value`, the most values it takes: once it holds that many, the other options are disabled. */
+  maxItems?: number
   disabled?: boolean
   readOnly?: boolean
   /** Show a clear button when the combobox has a value */
@@ -102,6 +121,7 @@ export function Combobox<
   defaultValue,
   onValueChange,
   multiple,
+  maxItems,
   disabled,
   readOnly,
   clearable,
@@ -124,8 +144,9 @@ export function Combobox<
     query,
     onOpenChange,
   )
+  const offered = useMaxItems<Value>(options, value, maxItems)
   const { flatItems, grouped, items } = useComboboxItems(
-    options,
+    offered,
     creatable,
     listQuery,
   )

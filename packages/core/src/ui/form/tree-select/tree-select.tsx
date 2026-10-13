@@ -20,8 +20,14 @@ import {
   useFieldFocus,
 } from '#ui/form/field'
 import { popupSurface } from '#ui/form/popup-surface.js'
+import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
-import { Tree, type TreeNode, type TreeProps } from '#ui/tree'
+import {
+  Tree,
+  type TreeDataSource,
+  type TreeNode,
+  type TreeProps,
+} from '#ui/tree'
 
 import styles from './styles.module.css'
 import { TreeSelectField } from './tree-select-trigger.js'
@@ -35,6 +41,7 @@ interface TreeSelectBaseProps<TNode extends TreeNode> extends Pick<
   | 'rootId'
   | 'getNodeLabel'
   | 'getNodeIcon'
+  | 'getNodeDescription'
   | 'showSearch'
   | 'defaultExpandedIds'
 > {
@@ -55,8 +62,18 @@ interface TreeSelectBaseProps<TNode extends TreeNode> extends Pick<
   >
   /** Restrict which nodes can be picked; unselectable rows render without a checkbox and ignore activation */
   isNodeSelectable?: (node: TNode) => boolean
+  /** Rows shown muted that cannot be picked right now; multi keeps their checkbox, disabled */
+  isNodeDisabled?: (node: TNode) => boolean
+  /** With `multiple`, the most nodes it takes: once it holds that many, the others show disabled */
+  maxItems?: number
+  /** Label of a picked node in the field, e.g. its path; defaults to `getNodeLabel` */
+  getSelectedLabel?: (node: TNode) => string
   /** Label for a selected id that is missing from the data source (defaults to the raw id) */
   getMissingNodeLabel?: (nodeId: string) => string
+  /** The nodes are still loading; the popup shows a loading status in place of the tree */
+  loading?: boolean
+  /** Called when the popup opens or closes, e.g. to load the nodes on first open */
+  onOpenChange?: (open: boolean) => void
   /** Called when focus enters the field or its popup */
   onFocus?: () => void
   /** Called when focus leaves both the field and its popup */
@@ -95,6 +112,68 @@ export type TreeSelectProps<TNode extends TreeNode = TreeNode> =
   | SingleTreeSelectProps<TNode>
   | MultiTreeSelectProps<TNode>
 
+/** The nodes above `ids`, so the popup opens with the picked nodes in view; a single pick the tree reveals itself. */
+function ancestorIds<TNode extends TreeNode>(
+  dataSource: TreeDataSource<TNode>,
+  ids: readonly string[],
+) {
+  const above = new Set<string>()
+  for (const id of ids) {
+    for (
+      let parent = dataSource.getParent(id);
+      parent !== null && !above.has(parent);
+      parent = dataSource.getParent(parent)
+    ) {
+      above.add(parent)
+    }
+  }
+  return [...above]
+}
+
+/** `isNodeDisabled`, and once `picked` holds `maxItems` nodes, every node outside it too. */
+function useFullDisabled<TNode extends TreeNode>(
+  picked: readonly string[] | null,
+  maxItems: number | undefined,
+  isNodeDisabled: ((node: TNode) => boolean) | undefined,
+) {
+  const full =
+    picked !== null && maxItems !== undefined && picked.length >= maxItems
+  return useMemo(() => {
+    if (!full) return isNodeDisabled
+    const kept = new Set(picked)
+    return (node: TNode) =>
+      !kept.has(node.id) || (isNodeDisabled?.(node) ?? false)
+  }, [full, picked, isNodeDisabled])
+}
+
+/** The popup's open state, reported to `onOpenChange`. */
+function useOpenState(onOpenChange: ((open: boolean) => void) | undefined) {
+  const [open, setOpen] = useState(false)
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      setOpen(next)
+      onOpenChange?.(next)
+    },
+    [onOpenChange],
+  )
+  const closePopup = useCallback(
+    () => handleOpenChange(false),
+    [handleOpenChange],
+  )
+  return { open, handleOpenChange, closePopup }
+}
+
+function TreeSelectLoading() {
+  const intl = useIntl()
+  return (
+    <div className={styles['loading']} aria-busy>
+      <Text variant="secondary" size="sm">
+        {intl.formatMessage(messages.loading)}
+      </Text>
+    </div>
+  )
+}
+
 // Keep the popover on the top/bottom axis; never flip to left/right.
 const COLLISION_AVOIDANCE = { fallbackAxisSide: 'none' } as const
 
@@ -111,6 +190,7 @@ function TreeSelectControl<TNode extends TreeNode>({
     rootId = 'root',
     getNodeLabel,
     getNodeIcon,
+    getNodeDescription,
     placeholder,
     readOnly,
     clearable,
@@ -119,13 +199,17 @@ function TreeSelectControl<TNode extends TreeNode>({
     className,
     positionerProps,
     isNodeSelectable,
+    isNodeDisabled,
+    maxItems,
+    loading,
+    onOpenChange,
     onFocus,
     onBlur,
   } = props
 
   const intl = useIntl()
   const portalContainer = usePortalContainer()
-  const [open, setOpen] = useState(false)
+  const { open, handleOpenChange, closePopup } = useOpenState(onOpenChange)
   const triggerRef = useRef<HTMLDivElement>(null)
   const positionerRef = useRef<HTMLDivElement>(null)
 
@@ -160,10 +244,23 @@ function TreeSelectControl<TNode extends TreeNode>({
 
   const mergedPositionerRef = useMergedRefs(positionerRef, positionerProps?.ref)
 
-  const closePopup = useCallback(() => setOpen(false), [])
+  const { selectedIds } = selection
+  const disabledNodes = useFullDisabled(
+    multiple ? selectedIds : null,
+    maxItems,
+    isNodeDisabled,
+  )
+  const expandedIds = useMemo(
+    () => [
+      ...(defaultExpandedIds ?? []),
+      ...(multiple ? ancestorIds(dataSource, selectedIds) : []),
+    ],
+    [defaultExpandedIds, dataSource, multiple, selectedIds],
+  )
   const treeProps = useTreeSelectRows({
     dataSource,
     isNodeSelectable,
+    isNodeDisabled: disabledNodes,
     readOnly,
     multiple,
     singleValue,
@@ -191,7 +288,7 @@ function TreeSelectControl<TNode extends TreeNode>({
   )
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <TreeSelectField
         triggerProps={triggerProps}
         labels={labels}
@@ -223,15 +320,20 @@ function TreeSelectControl<TNode extends TreeNode>({
             {/* A fresh Field.Root: a surrounding base-ui Field's label must not
                 rename the portaled search input and row checkboxes. */}
             <Field.Root className={styles['fieldShield']}>
-              <Tree
-                dataSource={dataSource}
-                rootId={rootId}
-                getNodeLabel={getNodeLabel}
-                getNodeIcon={getNodeIcon}
-                showSearch={showSearch}
-                defaultExpandedIds={defaultExpandedIds}
-                {...treeProps}
-              />
+              {loading ? (
+                <TreeSelectLoading />
+              ) : (
+                <Tree
+                  dataSource={dataSource}
+                  rootId={rootId}
+                  getNodeLabel={getNodeLabel}
+                  getNodeIcon={getNodeIcon}
+                  getNodeDescription={getNodeDescription}
+                  showSearch={showSearch}
+                  defaultExpandedIds={expandedIds}
+                  {...treeProps}
+                />
+              )}
             </Field.Root>
           </Popover.Popup>
         </Popover.Positioner>

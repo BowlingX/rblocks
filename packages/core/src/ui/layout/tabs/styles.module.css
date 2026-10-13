@@ -192,6 +192,12 @@
     overflow: auto;
     container-type: scroll-state;
 
+    &.panelFill {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
     &:focus-visible {
       outline: 2px solid var(--blocks-ring);
       outline-offset: -1px;

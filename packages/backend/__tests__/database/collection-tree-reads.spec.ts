@@ -12,7 +12,12 @@ import {
   topic,
   topics,
 } from '../helpers/collection-trees.js'
-import { listItems, rejectionOf, updateItem } from '../helpers/collections.js'
+import {
+  listItems,
+  readAsSite,
+  rejectionOf,
+  updateItem,
+} from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { withPublisher } from '../helpers/publish.js'
 
@@ -47,12 +52,6 @@ async function count(client: PoolClient, collection: string, filter: object) {
     [collection, JSON.stringify(filter)],
   )
   return rows[0]!.count
-}
-
-async function readAsSite(client: PoolClient) {
-  await client.query(
-    `select set_config('jwt.claims.permissions', 'content_read_published', true)`,
-  )
 }
 
 async function travelTree(client: PoolClient) {
@@ -110,6 +109,20 @@ describe('tree reads', () => {
         'Islands',
         'Beaches',
       ])
+    }))
+
+  test('leaves out an item and the items below it with $notWithin', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const { islands } = await travelTree(client)
+      expect(
+        await list(client, { filter: { $notWithin: islands.id } }),
+      ).toEqual(['Travel', 'Coasts', 'News'])
+      expect(
+        await list(client, {
+          filter: { $notWithin: '00000000-0000-0000-0000-000000000000' },
+        }),
+      ).toEqual(['Travel', 'Islands', 'Beaches', 'Coasts', 'News'])
     }))
 
   test('reads the live subtree while a move stays a draft', () =>

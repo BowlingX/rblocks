@@ -118,6 +118,40 @@ $$;
 comment on function app_private.collection_condition_sql(text, text, jsonb, text) is 'SQL for one filter condition of the field `p_key` of kind `p_kind` on the column expression `p_column`: a plain value means equality, an object combines `eq`, `in`, `gt`, `gte`, `lt` and `lte` (booleans take `eq` only).';
 
 
+create or replace function app_private.readable_tree(p_collection_id uuid, p_published boolean) returns app_public.collection
+language plpgsql stable as $$
+declare
+  v_collection app_public.collection;
+begin
+  select * into v_collection from app_public.collection where id = p_collection_id;
+  perform app_private.readable_collection(v_collection.name, p_published);
+  if v_collection.parent_field is null then
+    raise exception 'Items of collection % form no tree', v_collection.name using errcode = 'BL013';
+  end if;
+  return v_collection;
+end;
+$$;
+
+comment on function app_private.readable_tree(uuid, boolean) is 'The collection `p_collection_id`, once the session may read it, draft or with `p_published` live. Raises when its items form no tree.';
+
+
+create or replace function app_private.collection_sort_path_column(p_live boolean) returns text
+language sql immutable as $$
+  select case when p_live then 'published_sort_path' else 'sort_path' end
+$$;
+
+comment on function app_private.collection_sort_path_column(boolean) is 'The column holding the depth-first sort path of the live tree, or with `p_live` off the draft tree.';
+
+
+create or replace function app_private.collection_range_sql(p_alias text, p_live boolean, p_collection text, p_sort_path text) returns text
+language sql immutable as $$
+  select format('%1$I.collection_id = %2$s and %1$I.%3$I >= %4$s and %1$I.%3$I < %4$s || ''0''',
+    p_alias, p_collection, app_private.collection_sort_path_column(p_live), p_sort_path)
+$$;
+
+comment on function app_private.collection_range_sql(text, boolean, text, text) is 'SQL selecting, over items `p_alias`, the items of the collection `p_collection` from the sort path `p_sort_path` down, an item and every item below it in the draft or with `p_live` the live tree; both are SQL expressions.';
+
+
 -- The range reads the tree index: at 100k items a page of a 10k-item subtree takes
 -- 0.4 ms, and a page of posts referencing it, sorted by date, 17 ms.
 create or replace function app_private.collection_subtree_sql(p_alias text, p_anchor jsonb, p_published boolean) returns text
@@ -135,18 +169,13 @@ begin
   if not found then
     return 'false';
   end if;
-  select * into v_collection from app_public.collection where id = v_anchor.collection_id;
-  perform app_private.readable_collection(v_collection.name, p_published);
-  if v_collection.parent_field is null then
-    raise exception 'Items of collection % form no tree', v_collection.name using errcode = 'BL013';
-  end if;
+  v_collection := app_private.readable_tree(v_anchor.collection_id, p_published);
   v_live := p_published and v_collection.publishable;
   v_sort := case when v_live then v_anchor.published_sort_path else v_anchor.sort_path end;
   if v_sort is null then
     return 'false';
   end if;
-  return format('%1$I.collection_id = %2$L and %1$I.%3$I >= %4$L and %1$I.%3$I < %5$L',
-    p_alias, v_collection.id, case when v_live then 'published_sort_path' else 'sort_path' end, v_sort, v_sort || '0');
+  return app_private.collection_range_sql(p_alias, v_live, quote_literal(v_collection.id), quote_literal(v_sort));
 end;
 $$;
 
@@ -155,6 +184,29 @@ comment on function app_private.collection_subtree_sql(text, jsonb, boolean) is 
 
 -- Single-valued fields join their value row, so the planner may drive the scan
 -- from the value index; multi-valued fields test with exists to avoid duplicates.
+create or replace function app_private.collection_value_sql(
+  p_field app_private.collection_field,
+  p_live boolean,
+  p_test text,
+  out o_join text,
+  out o_condition text
+)
+language sql immutable as $$
+  select
+    case when not p_field.multiple then format(
+      ' join app_private.collection_item_value %1$I on %1$I.item_id = i.id and %2$s', v.alias, v.test) end,
+    case when p_field.multiple then format(
+      'exists (select 1 from app_private.collection_item_value %1$I where %1$I.item_id = i.id and %2$s)', v.alias, v.test) end
+  from (
+    select 'f' || p_field.id as alias,
+      format('%1$I.field_id = %2$s and %1$I.%3$I and %4$s',
+        'f' || p_field.id, p_field.id, case when p_live then 'in_published' else 'in_draft' end, p_test) as test
+  ) v
+$$;
+
+comment on function app_private.collection_value_sql(app_private.collection_field, boolean, text) is 'SQL testing, over items `i`, the draft or with `p_live` the live values of the indexed field `p_field` with `p_test` on its value row `f<field id>`: a join for single-valued fields, otherwise an `exists` condition, the other one null.';
+
+
 create or replace function app_private.collection_items_from(
   p_collection app_public.collection,
   p_published boolean,
@@ -165,7 +217,6 @@ create or replace function app_private.collection_items_from(
 language plpgsql stable as $$
 declare
   v_live boolean := p_published and p_collection.publishable;
-  v_flag text := case when v_live then 'in_published' else 'in_draft' end;
   v_joins text := '';
   v_conditions text[] := array[
     format('i.collection_id = %L', p_collection.id),
@@ -175,11 +226,12 @@ declare
   v_condition jsonb;
   v_field app_private.collection_field;
   v_alias text;
-  v_test text;
+  v_value record;
 begin
   if p_search is not null then
-    v_conditions := v_conditions || format('i.%I @@ app_private.prefix_search_query(%L)',
-      case when v_live then 'published_search_text' else 'search_text' end, p_search);
+    v_joins := format(
+      ' join app_private.collection_item_search search on search.item_id = i.id and search.collection_id = %L and search.%I @@ app_private.prefix_search_query(%L)',
+      p_collection.id, case when v_live then 'published_search_text' else 'search_text' end, p_search);
   end if;
   if p_filter is not null
      and (jsonb_typeof(p_filter) <> 'object' or (select count(*) from jsonb_object_keys(p_filter)) > 8) then
@@ -192,8 +244,10 @@ begin
       v_conditions := v_conditions || app_private.collection_condition_sql(v_key, 'uuid', v_condition, 'i.id');
       continue;
     end if;
-    if v_key = '$within' and p_collection.parent_field is not null then
-      v_conditions := v_conditions || app_private.collection_subtree_sql('i', v_condition, p_published);
+    if v_key in ('$within', '$notWithin') and p_collection.parent_field is not null then
+      v_conditions := v_conditions || format(
+        case when v_key = '$within' then '%s' else 'not (%s)' end,
+        app_private.collection_subtree_sql('i', v_condition, p_published));
       continue;
     end if;
     if v_key = '$slugPath' and p_collection.slug_field is not null then
@@ -203,29 +257,23 @@ begin
     end if;
     v_field := app_private.indexed_field(p_collection.id, v_key);
     v_alias := 'f' || v_field.id;
-    v_test := format('%1$I.field_id = %2$s and %1$I.%3$I and %4$s',
-      v_alias, v_field.id, v_flag, case
-        when jsonb_typeof(v_condition) = 'null' and not v_field.multiple then app_private.collection_empty_value_sql(v_alias)
-        when v_field.kind = 'uuid' and jsonb_typeof(v_condition) = 'object' and v_condition - 'within' = '{}' then format(
-          '%I.ref_value in (select s.id from app_public.collection_item s where %s)',
-          v_alias, app_private.collection_subtree_sql('s', v_condition -> 'within', p_published))
-        else app_private.collection_condition_sql(
-          v_field.key, v_field.kind, v_condition, format('%I.%I', v_alias, app_private.collection_value_column(v_field.kind)))
-      end);
-    if v_field.multiple then
-      v_conditions := v_conditions || format(
-        'exists (select 1 from app_private.collection_item_value %1$I where %1$I.item_id = i.id and %2$s)',
-        v_alias, v_test);
-    else
-      v_joins := v_joins || format(
-        ' join app_private.collection_item_value %1$I on %1$I.item_id = i.id and %2$s', v_alias, v_test);
-    end if;
+    v_value := app_private.collection_value_sql(v_field, v_live, case
+      when jsonb_typeof(v_condition) = 'null' and not v_field.multiple then app_private.collection_empty_value_sql(v_alias)
+      when v_field.kind = 'uuid' and jsonb_typeof(v_condition) = 'object' and v_condition - 'within' = '{}' then format(
+        '%I.ref_value in (select s.id from app_public.collection_item s where %s)',
+        v_alias, app_private.collection_subtree_sql('s', v_condition -> 'within', p_published))
+      else app_private.collection_condition_sql(
+        v_field.key, v_field.kind, v_condition, format('%I.%I', v_alias, app_private.collection_value_column(v_field.kind)))
+    end);
+    v_joins := v_joins || coalesce(v_value.o_join, '');
+    v_conditions := v_conditions || v_value.o_condition;
   end loop;
+  v_conditions := array_remove(v_conditions, null);
   return v_joins || ' where ' || array_to_string(v_conditions, ' and ');
 end;
 $$;
 
-comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The filter key `$id` matches item ids, `$within` an item of a tree collection and the items below it, `$slugPath` slug paths, `null` items without a value in a single-valued field, and `{"within": id}` on a reference field the items referencing that item or one below it; the condition on the indexed sort field `p_sort` is left to the sort query.';
+comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The filter key `$id` matches item ids, `$within` an item of a tree collection and the items below it, `$notWithin` every other item, `$slugPath` slug paths, `null` items without a value in a single-valued field, and `{"within": id}` on a reference field the items referencing that item or one below it; the condition on the indexed sort field `p_sort` is left to the sort query.';
 
 
 -- Field sorts walk the value index: values first, then the empty rows of items
@@ -341,6 +389,18 @@ $$;
 comment on function app_private.collection_page_in_index_order(text) is 'Runs a page query whose only condition is on its sort field, steering the planner to the ordered index walk.';
 
 
+create or replace function app_private.collection_default_sort(p_collection app_public.collection) returns text
+language sql immutable as $$
+  select case
+    when p_collection.parent_field is not null then '$tree'
+    when p_collection.sortable then '$order'
+    else '$id'
+  end
+$$;
+
+comment on function app_private.collection_default_sort(app_public.collection) is 'The order a read of the collection takes without a sort: tree order in trees, the manual order in sortable collections, creation order otherwise.';
+
+
 create or replace function app_public.collection_items(
   p_collection text,
   p_published boolean default false,
@@ -356,17 +416,13 @@ rows 50 as $$
 declare
   v_collection app_public.collection := app_private.readable_collection(p_collection, p_published);
   v_live boolean := p_published and v_collection.publishable;
-  v_sort text := coalesce(p_sort, case
-    when v_collection.parent_field is not null then '$tree'
-    when v_collection.sortable then '$order'
-    else '$id'
-  end);
+  v_sort text := coalesce(p_sort, app_private.collection_default_sort(v_collection));
   v_limit integer := least(greatest(coalesce(p_first, 50), 1), 500);
   v_page text;
 begin
   if p_search is not null and p_sort is null then
     return query execute format(
-      'select i.* from (select i.id, ts_rank_cd(i.%1$I, app_private.prefix_search_query(%2$L)) as rank from app_public.collection_item i%3$s limit 5000) as ranked join app_public.collection_item i on i.id = ranked.id order by ranked.rank desc, ranked.id limit %4$s',
+      'select i.* from (select i.id, ts_rank_cd(search.%1$I, app_private.prefix_search_query(%2$L)) as rank from app_public.collection_item i%3$s limit 5000) as ranked join app_public.collection_item i on i.id = ranked.id order by ranked.rank desc, ranked.id limit %4$s',
       case when v_live then 'published_search_text' else 'search_text' end,
       p_search,
       app_private.collection_items_from(v_collection, p_published, p_filter, p_search),
@@ -387,7 +443,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, `$notWithin` every other item, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(

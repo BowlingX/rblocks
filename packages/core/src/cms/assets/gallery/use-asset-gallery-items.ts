@@ -9,6 +9,7 @@ import type {
   AssetSearchNodesQuery as AssetSearchNodesResult,
 } from '#gql/graphql.js'
 
+import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
 import { useFetchMorePagination } from '#cms/restore/use-connection-pagination.js'
 import { useFragment } from '#gql/fragment-masking.js'
 
@@ -91,10 +92,13 @@ export function useAssetGalleryItems(state: AssetGalleryViewState) {
     activeQuery.variables,
   )
 
+  const refresh = useQueryRefresh(active, connection != null)
+
   return {
     items,
     loading: active.loading,
     refetch,
+    refresh,
     activeQuery,
     ...pagination,
     totalCount: connection?.totalCount ?? null,

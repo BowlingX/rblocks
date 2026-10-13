@@ -17,6 +17,7 @@ import { useShallow } from 'zustand/shallow'
 
 import { IconButton } from '#ui/icon-button'
 import { truncate } from '#ui/shared/truncate.js'
+import { Text } from '#ui/text'
 
 import type { FlatTreeNode } from './use-flat-tree.js'
 
@@ -36,7 +37,6 @@ interface TreeItemProps {
 }
 
 const INDENT_PER_LEVEL = 16
-const ITEM_HEIGHT = 32
 
 function TreeItemExpander({ node }: { node: FlatTreeNode }) {
   const intl = useIntl()
@@ -124,7 +124,7 @@ function TreeItemLabel({
   isEditing: boolean
 }) {
   const intl = useIntl()
-  const { onRename, treeRef } = useTreeContext()
+  const { onRename, treeRef, getNodeDescription } = useTreeContext()
   const { setEditingId } = useTreeActions()
   const filterText = useTreeStore((s) => s.filterText)
 
@@ -142,9 +142,18 @@ function TreeItemLabel({
   )
 
   if (!isEditing) {
+    const highlighted = <HighlightedText text={label} highlight={filterText} />
+    if (!getNodeDescription) {
+      return (
+        <span className={cx(styles['label'], truncate())}>{highlighted}</span>
+      )
+    }
     return (
-      <span className={cx(styles['label'], truncate())}>
-        <HighlightedText text={label} highlight={filterText} />
+      <span className={styles['describedLabel']}>
+        <span className={truncate()}>{highlighted}</span>
+        <Text render={<span />} variant="secondary" size="sm" truncate>
+          {getNodeDescription(nodeId)}
+        </Text>
       </span>
     )
   }
@@ -194,12 +203,12 @@ function useTreeItemFlags(nodeId: string) {
   )
 }
 
-const rowStyle = (offsetY: number): CSSProperties => ({
+const rowStyle = (offsetY: number, height: number): CSSProperties => ({
   position: 'absolute',
   top: 0,
   left: 0,
   width: '100%',
-  height: ITEM_HEIGHT,
+  height,
   transform: `translateY(${offsetY}px)`,
 })
 
@@ -207,14 +216,19 @@ export const TreeItem = memo(function TreeItem({
   node,
   offsetY,
 }: TreeItemProps) {
-  const { treeId, getNodeLabel, getNodeIcon } = useTreeContext()
+  const { treeId, getNodeLabel, getNodeIcon, itemHeight, isNodeDisabled } =
+    useTreeContext()
+  const disabled = isNodeDisabled?.(node.id) || undefined
   const { isSelected, isHovered, isFocused, isEditing, isBeingDragged } =
     useTreeItemFlags(node.id)
   useTreeNodeData(node.id)
 
   const icon = getNodeIcon?.(node.id)
   const handlers = useTreeItemHandlers({ node, isSelected, isEditing })
-  const style = useMemo(() => rowStyle(offsetY), [offsetY])
+  const style = useMemo(
+    () => rowStyle(offsetY, itemHeight),
+    [offsetY, itemHeight],
+  )
 
   return (
     <div
@@ -227,6 +241,7 @@ export const TreeItem = memo(function TreeItem({
       data-dragging={isBeingDragged || undefined}
       data-expanded={node.isExpanded || undefined}
       data-has-children={node.hasChildren || undefined}
+      data-disabled={disabled}
       data-match={node.matchesFilter}
       onClick={handlers.handleClick}
       onDoubleClick={handlers.handleDoubleClick}
@@ -236,6 +251,7 @@ export const TreeItem = memo(function TreeItem({
       role="treeitem"
       aria-expanded={node.hasChildren ? node.isExpanded : undefined}
       aria-selected={isSelected}
+      aria-disabled={disabled}
       aria-level={node.depth + 1}
       aria-setsize={node.siblingCount}
       aria-posinset={node.index + 1}

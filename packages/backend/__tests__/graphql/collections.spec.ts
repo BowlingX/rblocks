@@ -1,11 +1,14 @@
-import { buildContentIndexSpec } from '@rblocks/core/cms/index-spec'
 import { itemReference, reference } from '@rblocks/core/fields'
 import { defineCollection, field } from '@rblocks/core/schema'
 import { expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
-import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 
+import {
+  CreateItemMutation,
+  itemCreator,
+  withSyncedCollections,
+} from '../helpers/collection-api.js'
 import {
   errorCode,
   runAuthenticatedGraphQLQuery,
@@ -16,25 +19,6 @@ import {
 } from '../helpers/utils.js'
 
 setup()
-
-const SyncMutation = graphql(`
-  mutation SyncCollections($spec: JSON!) {
-    syncContentIndexSpec(input: { spec: $spec }) {
-      changed
-    }
-  }
-`)
-
-const CreateItemMutation = graphql(`
-  mutation CreateCollectionItem($collection: String!, $data: JSON!) {
-    createCollectionItem(input: { pCollection: $collection, pData: $data }) {
-      result {
-        rowId
-        revision
-      }
-    }
-  }
-`)
 
 const ItemsQuery = graphql(`
   query CollectionItems($collection: String!, $filter: JSON) {
@@ -55,11 +39,7 @@ const notes = defineCollection({
 })
 
 test('creates and lists collection items through the API', async () => {
-  const machine = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
-  await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-    spec: buildContentIndexSpec({ collections: [notes] }),
-  })
-  try {
+  await withSyncedCollections([notes], async () => {
     const { headers } = await signedInUser('collections')
     for (const [title, topic] of [
       ['First', 'news'],
@@ -81,11 +61,7 @@ test('creates and lists collection items through the API', async () => {
     expect(
       listed.data?.collectionItemsList?.map((item) => item?.draftData),
     ).toEqual([{ title: 'Second', topic: 'docs' }])
-  } finally {
-    await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-      spec: buildContentIndexSpec({}),
-    })
-  }
+  })
 })
 
 const fieldErrorsOf = (errors: readonly unknown[] | undefined) =>
@@ -101,11 +77,7 @@ const ImportItemsMutation = graphql(`
 `)
 
 test('rejects item data that does not fit the synced schema', async () => {
-  const machine = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
-  await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-    spec: buildContentIndexSpec({ collections: [notes] }),
-  })
-  try {
+  await withSyncedCollections([notes], async () => {
     const { headers } = await signedInUser('collections-invalid')
     const created = await runAuthenticatedGraphQLQuery(
       CreateItemMutation,
@@ -141,11 +113,7 @@ test('rejects item data that does not fit the synced schema', async () => {
     expect(
       listed.data?.collectionItemsList?.map((item) => item?.draftData),
     ).not.toContainEqual({ title: 'Fine', topic: 'news' })
-  } finally {
-    await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-      spec: buildContentIndexSpec({}),
-    })
-  }
+  })
 })
 
 const ReferencedItemsQuery = graphql(`
@@ -180,20 +148,9 @@ test('reads the items of reference fields, leaving out those the token may not r
       secret: reference(secrets),
     }),
   })
-  const machine = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
-  await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-    spec: buildContentIndexSpec({ collections: [tags, secrets, posts] }),
-  })
-  try {
+  await withSyncedCollections([tags, secrets, posts], async () => {
     const { headers } = await signedInUser('collections-references')
-    const create = async (collection: string, data: object) => {
-      const created = await runAuthenticatedGraphQLQuery(
-        CreateItemMutation,
-        headers,
-        { collection, data },
-      )
-      return created.data?.createCollectionItem?.result?.rowId ?? ''
-    }
+    const create = itemCreator(headers)
     const tag = await create('graphql-tags', { name: 'News' })
     const secret = await create('graphql-secrets', { name: 'Hidden' })
     await create('graphql-posts', {
@@ -211,11 +168,7 @@ test('reads the items of reference fields, leaving out those the token may not r
     expect(read.data?.collectionItemsList).toEqual([
       { referencedItemsList: [{ liveData: { name: 'News' } }] },
     ])
-  } finally {
-    await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-      spec: buildContentIndexSpec({}),
-    })
-  }
+  })
 })
 
 test('rejects referencedItemsList below another one, also through fragments and other fields', async () => {
@@ -292,20 +245,9 @@ test('reads several queries of different collections in one request, each in que
     publicRead: true,
     fields: field.object({ title: field.string(), tag: reference(tags) }),
   })
-  const machine = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
-  await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-    spec: buildContentIndexSpec({ collections: [tags, posts] }),
-  })
-  try {
+  await withSyncedCollections([tags, posts], async () => {
     const { headers } = await signedInUser('collections-batch')
-    const create = async (collection: string, data: object) => {
-      const created = await runAuthenticatedGraphQLQuery(
-        CreateItemMutation,
-        headers,
-        { collection, data },
-      )
-      return created.data?.createCollectionItem?.result?.rowId ?? ''
-    }
+    const create = itemCreator(headers)
     const news = await create('graphql-batch-tags', { name: 'News' })
     await create('graphql-batch-tags', { name: 'Travel' })
     await create('graphql-batch-posts', {
@@ -356,9 +298,5 @@ test('reads several queries of different collections in one request, each in que
       },
     )
     expect(errorCode(tooMany.errors)).toBe('COLLECTION_REQUEST_INVALID')
-  } finally {
-    await runAuthenticatedGraphQLQuery(SyncMutation, machine, {
-      spec: buildContentIndexSpec({}),
-    })
-  }
+  })
 })

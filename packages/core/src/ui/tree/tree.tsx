@@ -9,6 +9,7 @@ import { SharedTooltip } from '#ui/tooltip'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 import type { FlatTreeNode } from './use-flat-tree.js'
+import type { useTreeVirtualizer } from './use-tree-virtualizer.js'
 
 import styles from './styles.module.css'
 import { type TreeContextValue, TreeProvider } from './tree-context.js'
@@ -28,7 +29,6 @@ import {
   useTreeSelectionHandlers,
   useTreeView,
 } from './use-tree-model.js'
-import { TREE_ITEM_HEIGHT, useTreeVirtualizer } from './use-tree-virtualizer.js'
 
 interface TreeListProps {
   nodes: FlatTreeNode[]
@@ -77,6 +77,8 @@ export interface TreeProps<
   getNodeLabel: (node: TNode) => string
   /** Function to get icon for a node */
   getNodeIcon?: (node: TNode) => ReactNode
+  /** A second, muted line under a node's label, e.g. its publish status; rows grow to fit it */
+  getNodeDescription?: (node: TNode) => ReactNode
   /** Controlled selected node ID */
   selectedId?: string | null
   /** Callback when selection changes */
@@ -86,6 +88,8 @@ export interface TreeProps<
    * unselectable node toggles its expansion instead of moving the selection.
    */
   canSelect?: (nodeId: string) => boolean
+  /** Disabled nodes render muted and cannot be selected; they still expand. */
+  isNodeDisabled?: (nodeId: string) => boolean
   /**
    * Custom action for Enter/Space (or Enter from the search box) on the focused
    * node. Overrides the default select behaviour — e.g. checkable trees pass a
@@ -126,6 +130,26 @@ export interface TreeProps<
   emptyState?: ReactNode
 }
 
+/** `canSelect` and `onNodeActivate` with disabled nodes left out. */
+function useEnabledNodes({
+  canSelect,
+  onNodeActivate,
+  isNodeDisabled,
+}: Pick<TreeProps, 'canSelect' | 'onNodeActivate' | 'isNodeDisabled'>) {
+  return useMemo(() => {
+    if (!isNodeDisabled) return { canSelect, onNodeActivate }
+    return {
+      canSelect: (nodeId: string) =>
+        !isNodeDisabled(nodeId) && (canSelect?.(nodeId) ?? true),
+      onNodeActivate:
+        onNodeActivate &&
+        ((nodeId: string) => {
+          if (!isNodeDisabled(nodeId)) onNodeActivate(nodeId)
+        }),
+    }
+  }, [canSelect, onNodeActivate, isNodeDisabled])
+}
+
 function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
   const {
     dataSource,
@@ -139,6 +163,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
   const treeRef = useRef<HTMLDivElement>(null)
   const treeId = useId()
 
+  const { canSelect, onNodeActivate } = useEnabledNodes(props)
   const state = useSyncedTreeState(props)
   const { store, focusedId, editingId, draggedId } = state
   const view = useTreeView(props, state, treeRef)
@@ -158,8 +183,8 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
     collapse: state.collapse,
     scrollToIndex: view.scrollToIndex,
     onSelectChange: selection.handleSelectChange,
-    canSelect: props.canSelect,
-    onNodeActivate: props.onNodeActivate,
+    canSelect,
+    onNodeActivate,
     getNodeById: view.getNodeById,
     getNodeLabel: view.getNodeLabel,
     getNodeIndex,
@@ -180,16 +205,16 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
       getNodeData: dataSource.getNode,
       isDragging: draggedId !== null,
       setDragging: state.setDragging,
-      itemHeight: TREE_ITEM_HEIGHT,
+      itemHeight: view.itemHeight,
       treeRef,
       expand: state.expand,
     },
   )
 
-  const { renderNodeActions, renderNodeLeading, onDrop, canSelect, onRename } =
-    props
+  const { renderNodeActions, renderNodeLeading, onDrop, onRename } = props
+  const { isNodeDisabled } = props
   const { getNodeById, getAncestorIds, getNodeLabel, getNodeIcon } = view
-  const { canRenameById, scrollToIndex } = view
+  const { getNodeDescription, itemHeight, canRenameById, scrollToIndex } = view
   const { handleSelectChange, handleHoverChange } = selection
   const contextValue = useMemo<TreeContextValue<TNode>>(
     () => ({
@@ -202,6 +227,8 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
       getAncestorIds,
       getNodeLabel,
       getNodeIcon,
+      getNodeDescription,
+      itemHeight,
       renderNodeActions,
       renderNodeLeading,
       enableDragDrop,
@@ -209,6 +236,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
       onDrop,
       onSelectChange: handleSelectChange,
       canSelect,
+      isNodeDisabled,
       onHoverChange: handleHoverChange,
       onRename,
       canRenameById,
@@ -226,6 +254,8 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
       getAncestorIds,
       getNodeLabel,
       getNodeIcon,
+      getNodeDescription,
+      itemHeight,
       renderNodeActions,
       renderNodeLeading,
       enableDragDrop,
@@ -233,6 +263,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
       onDrop,
       handleSelectChange,
       canSelect,
+      isNodeDisabled,
       handleHoverChange,
       onRename,
       canRenameById,

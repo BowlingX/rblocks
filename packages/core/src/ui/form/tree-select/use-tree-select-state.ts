@@ -39,7 +39,8 @@ export function useTreeSelectState<TNode extends TreeNode>(
   props: TreeSelectProps<TNode>,
   rootId: string,
 ) {
-  const { dataSource, getNodeLabel, getMissingNodeLabel } = props
+  const { dataSource, getMissingNodeLabel } = props
+  const getNodeLabel = props.getSelectedLabel ?? props.getNodeLabel
   const multiple = props.multiple === true
   const singleProps = props as unknown as SingleShape
   const multiProps = props as unknown as MultiShape

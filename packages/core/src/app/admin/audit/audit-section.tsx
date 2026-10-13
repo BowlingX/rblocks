@@ -49,6 +49,7 @@ export function AuditSection({ preset }: AuditSectionProps) {
         totalCount={list.totalCount}
         hasNextPage={list.hasNextPage}
         onLoadMore={list.loadMore}
+        refresh={list.refresh}
         sorting={list.sorting}
         onSortingChange={list.setSorting}
         onShowChanges={showChanges}

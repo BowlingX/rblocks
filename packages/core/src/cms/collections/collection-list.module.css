@@ -54,6 +54,10 @@
     &[aria-current] {
       background-color: var(--blocks-accent);
     }
+
+    &:active {
+      background-color: var(--blocks-accent-active);
+    }
   }
 
   .label {

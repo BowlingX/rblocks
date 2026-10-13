@@ -1,5 +1,7 @@
+import { useState } from 'react'
+
 import { Ellipsis } from 'lucide-react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
@@ -113,5 +115,37 @@ export const PanelInside = meta.story({
     expect(
       await within(dialog).findByRole('button', { name: /save/iu }),
     ).toBeInTheDocument()
+  },
+})
+
+/** A popover mounted open, e.g. once the panel holding it shows on request, still animates in. */
+export const MountedOpen = meta.story({
+  render: function Render() {
+    const [shown, setShown] = useState(false)
+    return shown ? (
+      <Popover open trigger="Trigger" title="Opened on mount">
+        Content
+      </Popover>
+    ) : (
+      <Button onClick={() => setShown(true)}>Show</Button>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const doc = canvasElement.ownerDocument
+    let entered = false
+    const observer = new MutationObserver(() => {
+      entered ||= doc.querySelector('[data-starting-style]') !== null
+    })
+    observer.observe(doc.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-starting-style'],
+    })
+    await userEvent.click(canvas.getByRole('button', { name: 'Show' }))
+    await within(doc.body).findByText('Opened on mount')
+    await waitFor(() => expect(entered).toBe(true))
+    observer.disconnect()
   },
 })

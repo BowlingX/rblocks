@@ -135,3 +135,10 @@ export async function rejectionOf(write: Promise<unknown>) {
   }
   throw new Error('The write succeeded')
 }
+
+/** Leaves the session `content_read_published` only, as the site's token reads. */
+export async function readAsSite(client: PoolClient) {
+  await client.query(
+    `select set_config('jwt.claims.permissions', 'content_read_published', true)`,
+  )
+}

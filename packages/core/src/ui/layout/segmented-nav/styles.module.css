@@ -1,5 +1,12 @@
 @layer blocks.components {
+  .root {
+    --segment-indicator-bg: var(--blocks-border);
+    position: relative;
+  }
+
   .link {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     height: calc(2rem - 6px);
@@ -14,13 +21,13 @@
       }
     }
 
+    &:active:not([aria-current]) {
+      background-color: var(--blocks-accent-active);
+    }
+
     &:focus-visible {
       outline: 2px solid var(--blocks-ring);
       outline-offset: 1px;
-    }
-
-    &[aria-current] {
-      background-color: var(--blocks-border);
     }
   }
 }

@@ -29,7 +29,11 @@ export const posts = defineCollection({
 
 In the editor the field renders as a search over the collection's drafts, labelled by its
 `titleField` and the item's publish status. With `multiple`, `maxItems` caps how many items the
-picker takes, and longer lists fail validation. It works in collections, component props and
+picker takes, and longer lists fail validation. A reference into a
+[tree collection](/schema/collections#trees) of up to 5,000 items picks from the whole draft tree
+instead, searched in place, with each item's status under its title; a full list disables the
+other items. Larger trees keep the search and label its results with their path, such as
+`Travel / Islands`. Either way a parent field never offers the edited item or the items below it. It works in collections, component props and
 document meta. With `index: true` in a collection, the item id becomes a filterable key in the
 [content API](/content-api).
 

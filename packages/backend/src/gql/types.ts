@@ -2198,6 +2198,8 @@ export type CollectionItem = Node & {
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** The live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
+  /** The items referencing this one, per read (at most 4), returned in read order; live items with `published`. Not selectable below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another `referencedBy`. */
+  referencedBy: Array<CollectionReferrersEntry>;
   /** The items the references in `pFields` point at: top-level reference fields, or dot paths of up to three of them such as `category.parent`, which expand only below their listed parent path (at most 16 paths). Each item comes once, those of the first level in field and list order, deeper ones after them; each level and each field reads at most 500. Reads go from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out, with the items below them. */
   referencedItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `ContentRef`. */
@@ -2233,6 +2235,13 @@ export type CollectionItemDraftDataArgs = {
 /** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
 export type CollectionItemLiveDataArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+export type CollectionItemReferencedByArgs = {
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  reads: Array<CollectionReferrersRead>;
 };
 
 
@@ -2338,6 +2347,32 @@ export type CollectionOrderBy =
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
+
+/** An item one read of `referencedBy` finds, with its live or draft data as the read projects it. */
+export type CollectionReferrer = {
+  __typename?: 'CollectionReferrer';
+  data?: Maybe<Scalars['JSON']['output']>;
+  item: CollectionItem;
+};
+
+/** The items one read of `referencedBy` finds. */
+export type CollectionReferrersEntry = {
+  __typename?: 'CollectionReferrersEntry';
+  referrers: Array<CollectionReferrer>;
+};
+
+/** One read of `referencedBy`: the items of `collection` whose indexed reference field `field` points at the item, or with `within` at it or an item below it in its tree, ordered by `sort` like `collectionItemsList`. */
+export type CollectionReferrersRead = {
+  collection: Scalars['String']['input'];
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  field: Scalars['String']['input'];
+  /** The top-level fields each referring item's `data` holds; all fields when null. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** At most 50; defaults to 10. */
+  first?: InputMaybe<Scalars['Int']['input']>;
+  sort?: InputMaybe<Scalars['String']['input']>;
+  within?: InputMaybe<Scalars['Boolean']['input']>;
+};
 
 export type CompleteAssetMultipartUploadPayload = {
   __typename?: 'CompleteAssetMultipartUploadPayload';
@@ -6471,7 +6506,7 @@ export type Query = Node & {
   collectionItemsBatch: Array<CollectionItemsBatchEntry>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, `$notWithin` every other item, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;

@@ -5,6 +5,7 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 
@@ -39,15 +40,17 @@ function withoutLabelled<Value>(
   return values.filter((value) => !known.has(value))
 }
 
-/** Labels the selected values of {@link AsyncCombobox}: picked results are remembered, anything else goes through `resolve`; values it cannot label, or that have no `resolve`, fall back to the raw value. */
+/** Labels the selected values of {@link AsyncCombobox}: picked results are remembered, anything else goes through `resolve`, and a new `resolveKey` resolves every selected value again; values it cannot label, or that have no `resolve`, fall back to the raw value. */
 export function useAsyncResolve<Value>(
   resolve: AsyncResolveFn<Value> | undefined,
   value: Value | readonly Value[] | null | undefined,
   multiple: boolean | undefined,
+  resolveKey?: unknown,
 ) {
   const [labelled, setLabelled] = useState<Option<Value, string>[]>([])
   const [unmatched, setUnmatched] = useState<Option<Value, string>[]>([])
   const [failed, setFailed] = useState(false)
+  const resolvedKey = useRef(resolveKey)
   const values = useMemo(() => toValueList(value, multiple), [value, multiple])
   const known = useMemo(
     () => [...labelled, ...unmatched],
@@ -71,7 +74,10 @@ export function useAsyncResolve<Value>(
 
   // oxlint-disable-next-line react-doctor/no-set-state-after-await-in-effect -- every update is skipped once the effect's controller aborts
   useEffect(() => {
-    const unknown = withoutLabelled(values, getKnown())
+    const unknown =
+      resolvedKey.current === resolveKey
+        ? withoutLabelled(values, getKnown())
+        : [...values]
     if (unknown.length === 0 || !resolve) return
 
     const controller = new AbortController()
@@ -81,11 +87,15 @@ export function useAsyncResolve<Value>(
       try {
         const next = await resolve(unknown, controller.signal)
         if (controller.signal.aborted) return
-        setLabelled((prev) => [...prev, ...next])
+        const fresh = new Set(unknown)
+        const kept = (prev: Option<Value, string>[]) =>
+          prev.filter((option) => !fresh.has(option.value))
+        setLabelled((prev) => [...kept(prev), ...next])
         setUnmatched((prev) => [
-          ...prev,
+          ...kept(prev),
           ...withoutLabelled(unknown, next).map((v) => rawOption(v)),
         ])
+        resolvedKey.current = resolveKey
       } catch {
         if (controller.signal.aborted) return
         setFailed(true)
@@ -95,7 +105,7 @@ export function useAsyncResolve<Value>(
     void run()
 
     return () => controller.abort()
-  }, [resolve, values])
+  }, [resolve, values, resolveKey])
 
   const resolved = useMemo(() => {
     const labels = resolve

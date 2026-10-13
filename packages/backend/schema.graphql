@@ -590,6 +590,11 @@ type CollectionItem implements Node {
     """The method to use when ordering `ContentRef`."""
     orderBy: [ContentRefOrderBy!] = [PRIMARY_KEY_ASC]
   ): ContentRefConnection!
+
+  """
+  The items referencing this one, per read (at most 4), returned in read order; live items with `published`. Not selectable below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another `referencedBy`.
+  """
+  referencedBy(reads: [CollectionReferrersRead!]!, published: Boolean): [CollectionReferrersEntry!]!
 }
 
 """
@@ -2539,6 +2544,32 @@ enum AssetCategory {
   other
 }
 
+"""A connection to a list of `CollectionItem` values."""
+type CollectionItemConnection {
+  """A list of `CollectionItem` objects."""
+  nodes: [CollectionItem]!
+
+  """
+  A list of edges which contains the `CollectionItem` and cursor to aid in pagination.
+  """
+  edges: [CollectionItemEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `CollectionItem` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""A `CollectionItem` edge in the connection."""
+type CollectionItemEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `CollectionItem` at the end of the edge."""
+  node: CollectionItem
+}
+
 """
 Sort field for the asset gallery listing. `natural` follows the tree order (sibling order indexes).
 """
@@ -2584,32 +2615,6 @@ enum ManagedUserSort {
   status
   created_at
   last_seen_at
-}
-
-"""A connection to a list of `CollectionItem` values."""
-type CollectionItemConnection {
-  """A list of `CollectionItem` objects."""
-  nodes: [CollectionItem]!
-
-  """
-  A list of edges which contains the `CollectionItem` and cursor to aid in pagination.
-  """
-  edges: [CollectionItemEdge]!
-
-  """Information to aid in pagination."""
-  pageInfo: PageInfo!
-
-  """The count of *all* `CollectionItem` you could get from the connection."""
-  totalCount: Int!
-}
-
-"""A `CollectionItem` edge in the connection."""
-type CollectionItemEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `CollectionItem` at the end of the edge."""
-  node: CollectionItem
 }
 
 """A connection to a list of `AuditEvent` values."""
@@ -4622,6 +4627,312 @@ input SetOauthClientDisabledInput {
   pDisabled: Boolean
 }
 
+"""The output of our `deleteCollectionItem` mutation."""
+type DeleteCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""Methods to use when ordering `CollectionItem`."""
+enum CollectionItemOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  COLLECTION_ID_ASC
+  COLLECTION_ID_DESC
+  UPDATED_AT_ASC
+  UPDATED_AT_DESC
+}
+
+"""All input for the `deleteCollectionItem` mutation."""
+input DeleteCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+}
+
+"""The output of our `moveCollectionItem` mutation."""
+type MoveCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `moveCollectionItem` mutation."""
+input MoveCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pOrderIndex: String
+}
+
+"""The output of our `purgeCollectionItem` mutation."""
+type PurgeCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `purgeCollectionItem` mutation."""
+input PurgeCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+}
+
+"""The output of our `createCollectionItem` mutation."""
+type CreateCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `createCollectionItem` mutation."""
+input CreateCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pCollection: String
+  pData: JSON
+  pOrderIndex: String
+}
+
+"""The output of our `updateCollectionItem` mutation."""
+type UpdateCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `updateCollectionItem` mutation."""
+input UpdateCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pData: JSON
+  pRevision: Int
+}
+
+"""The output of our `restoreCollectionItem` mutation."""
+type RestoreCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `restoreCollectionItem` mutation."""
+input RestoreCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+  pData: JSON
+  pTargetParentId: UUID
+  pRestoreToRoot: Boolean
+}
+
+"""The output of our `unbanUser` mutation."""
+type UnbanUserPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: ManagedUser
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `ManagedUser`. May be used by Relay 1."""
+  managedUserEdge(
+    """The method to use when ordering `ManagedUser`."""
+    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): ManagedUserEdge
+}
+
+"""All input for the `unbanUser` mutation."""
+input UnbanUserInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pUserId: String
+}
+
+"""The output of our `setUserRole` mutation."""
+type SetUserRolePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: ManagedUser
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `ManagedUser`. May be used by Relay 1."""
+  managedUserEdge(
+    """The method to use when ordering `ManagedUser`."""
+    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): ManagedUserEdge
+}
+
+"""All input for the `setUserRole` mutation."""
+input SetUserRoleInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pUserId: String
+  pRole: UserRole
+}
+
+"""The output of our `banUser` mutation."""
+type BanUserPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: ManagedUser
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `ManagedUser`. May be used by Relay 1."""
+  managedUserEdge(
+    """The method to use when ordering `ManagedUser`."""
+    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): ManagedUserEdge
+}
+
+"""All input for the `banUser` mutation."""
+input BanUserInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pUserId: String
+  pReason: String
+  pExpiresAt: Datetime
+}
+
 """The output of our `revertSymbolPublishOperation` mutation."""
 type RevertSymbolPublishOperationPayload {
   """
@@ -5221,102 +5532,6 @@ input AddTemplateNodeInput {
   pName: String
 }
 
-"""The output of our `unbanUser` mutation."""
-type UnbanUserPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: ManagedUser
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ManagedUser`. May be used by Relay 1."""
-  managedUserEdge(
-    """The method to use when ordering `ManagedUser`."""
-    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ManagedUserEdge
-}
-
-"""All input for the `unbanUser` mutation."""
-input UnbanUserInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pUserId: String
-}
-
-"""The output of our `setUserRole` mutation."""
-type SetUserRolePayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: ManagedUser
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ManagedUser`. May be used by Relay 1."""
-  managedUserEdge(
-    """The method to use when ordering `ManagedUser`."""
-    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ManagedUserEdge
-}
-
-"""All input for the `setUserRole` mutation."""
-input SetUserRoleInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pUserId: String
-  pRole: UserRole
-}
-
-"""The output of our `banUser` mutation."""
-type BanUserPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: ManagedUser
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ManagedUser`. May be used by Relay 1."""
-  managedUserEdge(
-    """The method to use when ordering `ManagedUser`."""
-    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ManagedUserEdge
-}
-
-"""All input for the `banUser` mutation."""
-input BanUserInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pUserId: String
-  pReason: String
-  pExpiresAt: Datetime
-}
-
 """The output of our `revertPublishOperation` mutation."""
 type RevertPublishOperationPayload {
   """
@@ -5752,216 +5967,6 @@ input UpdateDocumentVariantSettingsInput {
   pOrderIndex: String
 }
 
-"""The output of our `deleteCollectionItem` mutation."""
-type DeleteCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""Methods to use when ordering `CollectionItem`."""
-enum CollectionItemOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
-  ROW_ID_ASC
-  ROW_ID_DESC
-  COLLECTION_ID_ASC
-  COLLECTION_ID_DESC
-  UPDATED_AT_ASC
-  UPDATED_AT_DESC
-}
-
-"""All input for the `deleteCollectionItem` mutation."""
-input DeleteCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-}
-
-"""The output of our `moveCollectionItem` mutation."""
-type MoveCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `moveCollectionItem` mutation."""
-input MoveCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pOrderIndex: String
-}
-
-"""The output of our `purgeCollectionItem` mutation."""
-type PurgeCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `purgeCollectionItem` mutation."""
-input PurgeCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-}
-
-"""The output of our `createCollectionItem` mutation."""
-type CreateCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `createCollectionItem` mutation."""
-input CreateCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pCollection: String
-  pData: JSON
-  pOrderIndex: String
-}
-
-"""The output of our `updateCollectionItem` mutation."""
-type UpdateCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `updateCollectionItem` mutation."""
-input UpdateCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pData: JSON
-  pRevision: Int
-}
-
-"""The output of our `restoreCollectionItem` mutation."""
-type RestoreCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `restoreCollectionItem` mutation."""
-input RestoreCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-  pData: JSON
-  pTargetParentId: UUID
-  pRestoreToRoot: Boolean
-}
-
 """The output of our `queueCollectionItemUnpublish` mutation."""
 type QueueCollectionItemUnpublishPayload {
   """
@@ -6304,6 +6309,38 @@ input CollectionItemsRead {
 """The page one query of `collectionItemsBatch` reads."""
 type CollectionItemsBatchEntry {
   items: [CollectionItem]!
+}
+
+"""
+One read of `referencedBy`: the items of `collection` whose indexed reference field `field` points at the item, or with `within` at it or an item below it in its tree, ordered by `sort` like `collectionItemsList`.
+"""
+input CollectionReferrersRead {
+  collection: String!
+  field: String!
+  within: Boolean
+  sort: String
+  desc: Boolean
+
+  """At most 50; defaults to 10."""
+  first: Int
+
+  """
+  The top-level fields each referring item's `data` holds; all fields when null.
+  """
+  fields: [String!]
+}
+
+"""
+An item one read of `referencedBy` finds, with its live or draft data as the read projects it.
+"""
+type CollectionReferrer {
+  item: CollectionItem!
+  data: JSON
+}
+
+"""The items one read of `referencedBy` finds."""
+type CollectionReferrersEntry {
+  referrers: [CollectionReferrer!]!
 }
 
 """A single tree-shape change captured in a publish (rename, move, etc)."""
@@ -6702,6 +6739,9 @@ type Query implements Node {
   """Get a single `PublishedTree`."""
   publishedTree(rowId: UUID!): PublishedTree
 
+  """Get a single `CollectionItem`."""
+  collectionItem(rowId: UUID!): CollectionItem
+
   """Get a single `DocumentPublishHistory`."""
   documentPublishHistory(rowId: UUID!): DocumentPublishHistory
 
@@ -6710,9 +6750,6 @@ type Query implements Node {
 
   """Get a single `DocumentVariant`."""
   documentVariant(rowId: UUID!): DocumentVariant
-
-  """Get a single `CollectionItem`."""
-  collectionItem(rowId: UUID!): CollectionItem
 
   """
   Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
@@ -7002,6 +7039,96 @@ type Query implements Node {
   resolvePublishedPath(pUrlPath: String!): PublishedTree
 
   """
+  Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
+  """
+  assetSubtreeNodes(
+    pRootId: UUID
+    pCategory: [AssetCategory]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`.
+  """
+  deletedCollectionItems(
+    pCollection: String
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): CollectionItemConnection
+
+  """
+  One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, `$notWithin` every other item, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.
+  """
+  collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int): [CollectionItem]
+
+  """
+  Lists the usable asset nodes directly inside a folder; a null `pParentId` means the tree root. `pCategory` (null = all) restricts to the given media categories and `pMime` (null = all) to exact content types. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time. Use `assetSubtreeNodes` to include nested folders, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
+  """
+  assetFolderNodes(
+    pParentId: UUID
+    pSort: AssetGallerySort
+    pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.
+  """
+  assetSearchNodes(
+    pSearch: String
+    pSort: AssetGallerySort
+    pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
   Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.
   """
   resolveSymbolPath(pUrlPath: String!): SymbolTree
@@ -7130,72 +7257,6 @@ type Query implements Node {
   ): TemplateTreeConnection
 
   """
-  Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
-  """
-  assetSubtreeNodes(
-    pRootId: UUID
-    pCategory: [AssetCategory]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
-
-  """
-  Lists the usable asset nodes directly inside a folder; a null `pParentId` means the tree root. `pCategory` (null = all) restricts to the given media categories and `pMime` (null = all) to exact content types. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time. Use `assetSubtreeNodes` to include nested folders, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
-  """
-  assetFolderNodes(
-    pParentId: UUID
-    pSort: AssetGallerySort
-    pDesc: Boolean
-    pCategory: [AssetCategory]
-    pMime: [String]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
-
-  """
-  Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.
-  """
-  assetSearchNodes(
-    pSearch: String
-    pSort: AssetGallerySort
-    pDesc: Boolean
-    pCategory: [AssetCategory]
-    pMime: [String]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
-
-  """
   Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids.
   """
   documentLinkTargets(
@@ -7280,6 +7341,29 @@ type Query implements Node {
   ): DocumentTreeConnection
 
   """
+  Users whose name or email starts with the given words (every word must match), optionally narrowed by role and status. Requires the `user_manage` permission (raises otherwise).
+  """
+  searchManagedUsers(
+    pQuery: String
+    pRole: UserRole
+    pStatus: ManagedUserStatus
+    pSort: ManagedUserSort
+    pDesc: Boolean
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): ManagedUserConnection
+
+  """
   The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`.
   """
   variantsPublishingAssets(
@@ -7312,53 +7396,6 @@ type Query implements Node {
   Resolves a variant for a document. With `pVariantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
   """
   resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
-
-  """
-  Users whose name or email starts with the given words (every word must match), optionally narrowed by role and status. Requires the `user_manage` permission (raises otherwise).
-  """
-  searchManagedUsers(
-    pQuery: String
-    pRole: UserRole
-    pStatus: ManagedUserStatus
-    pSort: ManagedUserSort
-    pDesc: Boolean
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): ManagedUserConnection
-
-  """
-  The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`.
-  """
-  deletedCollectionItems(
-    pCollection: String
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): CollectionItemConnection
-
-  """
-  One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.
-  """
-  collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int): [CollectionItem]
 
   """
   The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. `auditEventsCount` counts it. Requires the `audit_read` permission (raises otherwise).
@@ -7750,6 +7787,14 @@ type Query implements Node {
     id: ID!
   ): PublishedTree
 
+  """Reads a single `CollectionItem` using its globally unique `ID`."""
+  collectionItemById(
+    """
+    The globally unique `ID` to be used in selecting a single `CollectionItem`.
+    """
+    id: ID!
+  ): CollectionItem
+
   """
   Reads a single `DocumentPublishHistory` using its globally unique `ID`.
   """
@@ -7775,14 +7820,6 @@ type Query implements Node {
     """
     id: ID!
   ): DocumentVariant
-
-  """Reads a single `CollectionItem` using its globally unique `ID`."""
-  collectionItemById(
-    """
-    The globally unique `ID` to be used in selecting a single `CollectionItem`.
-    """
-    id: ID!
-  ): CollectionItem
 
   """Reads and enables pagination through a set of `AuditAdminDetail`."""
   auditAdminDetails(
@@ -8190,64 +8227,6 @@ type Query implements Node {
     orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishedTreeConnection
 
-  """Reads and enables pagination through a set of `SymbolTree`."""
-  symbolTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: SymbolTreeCondition
-
-    """The method to use when ordering `SymbolTree`."""
-    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): SymbolTreeConnection
-
-  """Reads and enables pagination through a set of `TemplateTree`."""
-  templateTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: TemplateTreeCondition
-
-    """The method to use when ordering `TemplateTree`."""
-    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): TemplateTreeConnection
-
   """
   Reads and enables pagination through a set of `DocumentPublishHistory`.
   """
@@ -8307,6 +8286,64 @@ type Query implements Node {
     """The method to use when ordering `ManagedUser`."""
     orderBy: [ManagedUserOrderBy!] = [PRIMARY_KEY_ASC]
   ): ManagedUserConnection
+
+  """Reads and enables pagination through a set of `SymbolTree`."""
+  symbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: SymbolTreeCondition
+
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): SymbolTreeConnection
+
+  """Reads and enables pagination through a set of `TemplateTree`."""
+  templateTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: TemplateTreeCondition
+
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): TemplateTreeConnection
 
   """Reads and enables pagination through a set of `DocumentTree`."""
   documentTrees(
@@ -8743,6 +8780,94 @@ type Mutation {
   ): SetOauthClientDisabledPayload
 
   """
+  Deletes an item's draft, provided it is still at `pRevision`; in a tree collection the items below it go to the trash with it. In a publishable collection the items stay live until the deletion is published. Needs `content_write`.
+  """
+  deleteCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeleteCollectionItemInput!
+  ): DeleteCollectionItemPayload
+
+  """
+  Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`.
+  """
+  moveCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveCollectionItemInput!
+  ): MoveCollectionItemPayload
+
+  """
+  Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`.
+  """
+  purgeCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: PurgeCollectionItemInput!
+  ): PurgeCollectionItemPayload
+
+  """
+  Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.
+  """
+  createCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateCollectionItemInput!
+  ): CreateCollectionItemPayload
+
+  """
+  Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item, at most 64 levels deep (`BL017`), and a slug path must be free (`BL015`). Needs `content_write`.
+  """
+  updateCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateCollectionItemInput!
+  ): UpdateCollectionItemPayload
+
+  """
+  Brings a deleted item's draft back, provided it is still at `pRevision`, together with the items deleted with it below it. `pData` replaces its data, e.g. to give a unique field another value than the one a different item took meanwhile. In a tree collection whose parent of the item is gone, pass `pTargetParentId` or `pRestoreToRoot` to place it elsewhere. Needs `content_write`.
+  """
+  restoreCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreCollectionItemInput!
+  ): RestoreCollectionItemPayload
+
+  """Lifts a ban. Requires the `user_manage` permission."""
+  unbanUser(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UnbanUserInput!
+  ): UnbanUserPayload
+
+  """
+  Changes a user's role. Refused for your own account and when it would demote the last active admin. Requires the `user_manage` permission.
+  """
+  setUserRole(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: SetUserRoleInput!
+  ): SetUserRolePayload
+
+  """
+  Bans a user, ends their sessions and revokes their delegated tokens. `pExpiresAt` null means until unbanned. Refused for your own account and for the last active admin. Requires the `user_manage` permission.
+  """
+  banUser(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: BanUserInput!
+  ): BanUserPayload
+
+  """
   Reverts an applied symbol-tree operation, queuing the inverse operation into the draft.
   """
   revertSymbolPublishOperation(
@@ -8922,34 +9047,6 @@ type Mutation {
     input: AddTemplateNodeInput!
   ): AddTemplateNodePayload
 
-  """Lifts a ban. Requires the `user_manage` permission."""
-  unbanUser(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UnbanUserInput!
-  ): UnbanUserPayload
-
-  """
-  Changes a user's role. Refused for your own account and when it would demote the last active admin. Requires the `user_manage` permission.
-  """
-  setUserRole(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: SetUserRoleInput!
-  ): SetUserRolePayload
-
-  """
-  Bans a user, ends their sessions and revokes their delegated tokens. `pExpiresAt` null means until unbanned. Refused for your own account and for the last active admin. Requires the `user_manage` permission.
-  """
-  banUser(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: BanUserInput!
-  ): BanUserPayload
-
   """
   Reverts an applied document-tree move / rename_slug / update_metadata operation, queuing the inverse operation into the draft.
   """
@@ -9079,66 +9176,6 @@ type Mutation {
     """
     input: UpdateDocumentVariantSettingsInput!
   ): UpdateDocumentVariantSettingsPayload
-
-  """
-  Deletes an item's draft, provided it is still at `pRevision`; in a tree collection the items below it go to the trash with it. In a publishable collection the items stay live until the deletion is published. Needs `content_write`.
-  """
-  deleteCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteCollectionItemInput!
-  ): DeleteCollectionItemPayload
-
-  """
-  Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`.
-  """
-  moveCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: MoveCollectionItemInput!
-  ): MoveCollectionItemPayload
-
-  """
-  Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`.
-  """
-  purgeCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: PurgeCollectionItemInput!
-  ): PurgeCollectionItemPayload
-
-  """
-  Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.
-  """
-  createCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateCollectionItemInput!
-  ): CreateCollectionItemPayload
-
-  """
-  Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item, at most 64 levels deep (`BL017`), and a slug path must be free (`BL015`). Needs `content_write`.
-  """
-  updateCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateCollectionItemInput!
-  ): UpdateCollectionItemPayload
-
-  """
-  Brings a deleted item's draft back, provided it is still at `pRevision`, together with the items deleted with it below it. `pData` replaces its data, e.g. to give a unique field another value than the one a different item took meanwhile. In a tree collection whose parent of the item is gone, pass `pTargetParentId` or `pRestoreToRoot` to place it elsewhere. Needs `content_write`.
-  """
-  restoreCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: RestoreCollectionItemInput!
-  ): RestoreCollectionItemPayload
 
   """
   Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`.

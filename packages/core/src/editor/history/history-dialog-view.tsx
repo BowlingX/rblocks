@@ -10,6 +10,7 @@ import type {
   HistoryGridRow,
   HistoryGroupRow,
 } from '#cms/restore'
+import type { DataGridRefresh } from '#ui/data-grid'
 
 import { restoreRowAction } from '#editor/restore'
 import { Badge } from '#ui/badge'
@@ -104,6 +105,8 @@ export interface HistoryDialogViewProps {
   onRestore: (row: HistoryEntryRow) => void
   onCompare: (row: HistoryEntryRow) => void
   children?: ReactNode
+  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
+  refresh?: DataGridRefresh
 }
 
 export function HistoryDialogView({
@@ -119,6 +122,7 @@ export function HistoryDialogView({
   onRestore,
   onCompare,
   children,
+  refresh,
 }: HistoryDialogViewProps) {
   const intl = useIntl()
 
@@ -195,6 +199,7 @@ export function HistoryDialogView({
         defaultExpanded={true}
         enableSorting={false}
         isLoading={loading}
+        {...refresh}
         onLoadMore={onLoadMore}
         hasNextPage={hasNextPage}
         isLoadingMore={loadingMore}

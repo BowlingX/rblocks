@@ -277,6 +277,33 @@ export const FooterActions = meta.story({
   ),
 })
 
+/** `onRefresh` adds a refresh button at the end of the footer; `isRefreshing` spins it while shown rows reload, so the rows stay in place. */
+export const Refresh = meta.story({
+  render: function Render() {
+    const [refreshing, setRefreshing] = useState(false)
+    return (
+      <GridFrame>
+        <DataGrid.Root<DemoRow>
+          aria-label="People"
+          columns={columns}
+          data={makeRows(12)}
+          getRowId={getRowId}
+          count={{ label: people }}
+          isRefreshing={refreshing}
+          onRefresh={() => setRefreshing(true)}
+        />
+      </GridFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const refresh = canvas.getByRole('button', { name: 'Refresh' })
+    await userEvent.click(refresh)
+    await waitFor(() => expect(refresh).toBeDisabled())
+    await expect(canvas.getAllByRole('row')).toHaveLength(13)
+  },
+})
+
 /**
  * Toggleable row selection. A checkbox column with a select-all header is
  * auto-prepended; the header goes indeterminate on a partial selection.

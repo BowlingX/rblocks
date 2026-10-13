@@ -9,7 +9,11 @@ export type {
   SlotDef,
   SlotsRecord,
 } from './component.js'
-export { collectExternalFields, defineComponent } from './component.js'
+export {
+  collectExternalFields,
+  defineComponent,
+  seededSlots,
+} from './component.js'
 export type { SymbolRefAllowed } from './symbol-ref.js'
 export { SYMBOL_REF_TYPE, symbolRef } from './symbol-ref.js'
 export type {

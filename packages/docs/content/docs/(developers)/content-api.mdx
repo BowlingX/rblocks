@@ -94,7 +94,8 @@ by relevance as a single page; with it, they page like any other listing.
 
 In a [tree collection](/schema/collections#trees), `orderBy: '$tree'`, the default, lists every
 item right before the items below it, siblings in their order. `$within` keeps an item and every
-item below it, a reference into a tree takes `within` for the same, and with a `slugField`,
+item below it, `$notWithin` every other item, a reference into a tree takes `within` for the same,
+and with a `slugField`,
 `$slugPath` finds items by slug path:
 
 ```ts
@@ -134,7 +135,8 @@ const { items } = await content.collections.posts.find({
 ### Caching
 
 The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>`, plus the
-collections they `expand` and the trees their `within` conditions read, since moving an item
+collections they `expand`, the collections their `referencedBy` entries read and the trees their
+`within` conditions read, since moving an item
 changes which items lie below another; a cached function that calls them takes those tags over. Their
 arguments are part of the cache key, so pass dates at the precision you need (a day above, never
 `new Date()` itself). Publishing
@@ -243,6 +245,70 @@ query Posts {
 Items of a tree have `ancestorsList(pPublished)`, root first, `treePath(pPublished)` and
 `slugPath(pPublished)`; without `pPublished` they read the draft tree and need a token that reads
 drafts. `ancestorsList` may sit below `referencedItemsList`, but not below another `ancestorsList`.
+
+### Referring items
+
+`referencedBy` reads the other direction: per alias, the items whose indexed reference field
+points at each listed item, such as the newest posts of every category, in the same request. Each
+entry names the referencing collection and its field, and takes `fields`, `orderBy`, `direction`
+and `first` (at most 50, 10 by default). In a tree, `within: true` also reads the items pointing at
+an item below the listed one:
+
+```ts
+const { categories, posts } = content.collections
+const { items } = await categories.find({
+  where: { parent: travelId },
+  referencedBy: {
+    latest: {
+      collection: posts.collection,
+      field: 'category',
+      within: true,
+      fields: ['title', 'slug'],
+      orderBy: 'date',
+      direction: 'desc',
+      first: 3,
+    },
+  },
+})
+const titles = items[0]?.referencedBy.latest.map((post) => post.data.title)
+```
+
+A read takes up to four entries. The referring items are typed by their collection and its read
+`fields`, are not paged and carry no expanded references; batched reads and collection fields do
+not take `referencedBy`.
+
+GraphQL clients select `referencedBy(reads, published)` on the items of a listing, one entry per
+read in read order, each referring item with the `data` its read's `fields` project. It cannot be
+selected below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another
+`referencedBy`, and the items it returns do not expand further:
+
+```graphql
+query Categories {
+  collectionItemsList(pCollection: "categories", pPublished: true) {
+    rowId
+    referencedBy(
+      reads: [
+        {
+          collection: "posts"
+          field: "category"
+          sort: "date"
+          desc: true
+          first: 3
+          fields: ["title", "slug"]
+        }
+      ]
+      published: true
+    ) {
+      referrers {
+        item {
+          rowId
+        }
+        data
+      }
+    }
+  }
+}
+```
 
 ## Clients outside Next.js
 

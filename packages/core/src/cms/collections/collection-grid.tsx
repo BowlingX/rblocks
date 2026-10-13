@@ -239,6 +239,7 @@ type CollectionList = Pick<
   | 'totalCount'
   | 'loading'
   | 'loadingMore'
+  | 'refresh'
   | 'hasNextPage'
   | 'loadMore'
 >
@@ -370,6 +371,7 @@ export function CollectionGrid({
       onSortingChange={onSortingChange}
       isLoading={list.loading}
       isLoadingMore={list.loadingMore}
+      {...list.refresh}
       hasNextPage={list.hasNextPage}
       onLoadMore={list.loadMore}
       estimateRowSize={rowSizeOf(fields)}

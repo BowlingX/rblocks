@@ -1,9 +1,16 @@
 'use client'
 
-import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react'
+import {
+  type ComponentPropsWithRef,
+  type ReactElement,
+  type ReactNode,
+  useRef,
+} from 'react'
 
 import { useRender } from '@base-ui/react/use-render'
+import { cx } from 'cva'
 
+import { SegmentIndicator } from '#ui/shared/segment-indicator.jsx'
 import { segmentedTrack } from '#ui/shared/segmented-track.js'
 import { Text } from '#ui/text'
 
@@ -16,10 +23,16 @@ export interface RootProps {
   children: ReactNode
 }
 
-/** Links between the sections of an app, shown as a segmented control. */
+/** Links between the sections of an app, shown as a segmented control whose highlight slides to the current one. */
 export function Root({ label, className, children }: RootProps) {
+  const navRef = useRef<HTMLElement>(null)
   return (
-    <nav aria-label={label} className={segmentedTrack({ class: className })}>
+    <nav
+      ref={navRef}
+      aria-label={label}
+      className={segmentedTrack({ class: cx(styles['root'], className) })}
+    >
+      <SegmentIndicator containerRef={navRef} activeSelector="[aria-current]" />
       {children}
     </nav>
   )

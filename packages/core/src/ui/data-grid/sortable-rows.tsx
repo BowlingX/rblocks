@@ -27,6 +27,9 @@ export interface RowReorder<TData> {
   next: TData | null
 }
 
+/** Rows take their place in the reordered data at once; the order a drop leads to, such as a tree keeping children below their parent, can differ from the one the drag showed. */
+const snapAfterDrop = () => false
+
 export function SortableDataGridRow<TData extends RowData>(
   props: DataGridRowProps<TData>,
 ) {
@@ -38,7 +41,7 @@ export function SortableDataGridRow<TData extends RowData>(
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: props.row.id })
+  } = useSortable({ id: props.row.id, animateLayoutChanges: snapAfterDrop })
   const handle = useMemo(
     () => ({
       ...attributes,

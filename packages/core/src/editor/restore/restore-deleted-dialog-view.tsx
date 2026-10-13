@@ -6,6 +6,7 @@ import { Folder } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
+import type { DataGridRefresh } from '#ui/data-grid'
 
 import { Badge } from '#ui/badge'
 import {
@@ -103,6 +104,8 @@ export interface RestoreDeletedDialogViewProps {
   totalCount: number
   onRestore: (row: OrphanedDocumentRow) => void
   children?: ReactNode
+  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
+  refresh?: DataGridRefresh
 }
 
 export function RestoreDeletedDialogView({
@@ -116,6 +119,7 @@ export function RestoreDeletedDialogView({
   totalCount,
   onRestore,
   children,
+  refresh,
 }: RestoreDeletedDialogViewProps) {
   const intl = useIntl()
 
@@ -185,6 +189,7 @@ export function RestoreDeletedDialogView({
         fluidColumnId="name"
         defaultExpanded={true}
         isLoading={loading}
+        {...refresh}
         onLoadMore={onLoadMore}
         hasNextPage={hasNextPage}
         isLoadingMore={loadingMore}

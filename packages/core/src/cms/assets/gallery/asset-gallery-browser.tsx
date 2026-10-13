@@ -3,6 +3,7 @@
 import { type ReactNode, useMemo } from 'react'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
+import type { DataGridRefresh } from '#ui/data-grid'
 
 import { ListToolbar } from '#ui/list-toolbar'
 
@@ -56,6 +57,7 @@ export interface AssetGalleryBrowserProps {
   toolbarActions?: ReactNode
   /** Integrated upload wiring: grid dropzone, in-grid upload rows and the picker input. */
   upload?: AssetGalleryUpload
+  refresh?: DataGridRefresh
 }
 
 /**
@@ -84,6 +86,7 @@ export function AssetGalleryBrowser({
   readOnly,
   toolbarActions,
   upload,
+  refresh,
 }: AssetGalleryBrowserProps) {
   const uploading = useMemo(
     () => Boolean(upload && hasActiveUploads(upload.rows)),
@@ -109,6 +112,7 @@ export function AssetGalleryBrowser({
           actions={toolbarActions}
         />
         <GalleryGridSection
+          refresh={refresh}
           items={items}
           totalCount={totalCount}
           loading={loading}

@@ -10,7 +10,7 @@ import type { CollectionRegistry } from '#schema/collection.js'
 import {
   mockCollectionItemCountQueryBlocks,
   mockCollectionGridItemsQueryBlocks,
-  mockCollectionTreeLocationsQueryBlocks,
+  mockCollectionTreeNodesQueryBlocks,
   mockCollectionCountsQueryBlocks,
   mockCollectionItemQueryBlocks,
   mockContentCollectionItemsQueryBlocks,
@@ -236,6 +236,11 @@ function pageAfter(
 const byIds = (filter: unknown) => {
   const ids = (filter as { $id?: { in?: string[] } } | null)?.$id?.in
   return (item: StoryItem) => !ids || ids.includes(item.rowId)
+}
+
+const outside = (treePath: (item: StoryItem) => string[], filter: unknown) => {
+  const anchor = (filter as { $notWithin?: string } | null)?.$notWithin
+  return (item: StoryItem) => !anchor || !treePath(item).includes(anchor)
 }
 
 const row = ({
@@ -473,7 +478,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
         },
       })
     }),
-    mockCollectionTreeLocationsQueryBlocks(({ variables }) =>
+    mockCollectionTreeNodesQueryBlocks(({ variables }) =>
       HttpResponse.json({
         data: {
           collectionItemsList: store
@@ -482,6 +487,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
               __typename: 'CollectionItem' as const,
               rowId: item.rowId,
               draftTitle: titleOf(item),
+              status: item.status,
               treePath: store.treePath(item),
             })),
         },
@@ -493,12 +499,23 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
           collectionItemsList: store
             .listed(variables.collection, variables.search)
             .filter(byIds(variables.filter))
+            .filter(outside(store.treePath, variables.filter))
             .slice(0, variables.first ?? 50)
             .map((item) => ({
               __typename: 'CollectionItem' as const,
               rowId: item.rowId,
               status: item.status,
               draftTitle: titleOf(item),
+              ancestorsList: variables.tree
+                ? store
+                    .treePath(item)
+                    .slice(0, -1)
+                    .map((id) => ({
+                      __typename: 'CollectionItem' as const,
+                      rowId: id,
+                      draftTitle: titleOf(store.find(id)!),
+                    }))
+                : undefined,
             })),
         },
       }),

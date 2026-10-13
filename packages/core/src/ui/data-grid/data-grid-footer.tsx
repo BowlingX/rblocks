@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import { RefreshButton } from '#ui/refresh-button'
 import { Text } from '#ui/text'
 
 import { messages } from './data-grid.lang.js'
@@ -22,6 +23,8 @@ interface DataGridFooterProps {
   count?: DataGridCount
   rowCount: number
   actions?: ReactNode
+  onRefresh?: () => void
+  isRefreshing?: boolean
 }
 
 function CountText({
@@ -48,20 +51,32 @@ function CountText({
   )
 }
 
-/** Renders nothing unless the grid counts rows or has footer actions. */
+/** Renders nothing unless the grid counts rows, has footer actions or refreshes. */
 export function DataGridFooter({
   count,
   rowCount,
   actions,
+  onRefresh,
+  isRefreshing,
 }: DataGridFooterProps) {
-  if (!count && !actions) return null
+  const intl = useIntl()
+  if (!count && !actions && !onRefresh) return null
   return (
     <div className={styles['footer']}>
       {count && rowCount > 0 ? (
         <CountText count={count} rowCount={rowCount} />
       ) : null}
-      {actions ? (
-        <div className={styles['footerActions']}>{actions}</div>
+      {actions || onRefresh ? (
+        <div className={styles['footerActions']}>
+          {actions}
+          {onRefresh ? (
+            <RefreshButton
+              label={intl.formatMessage(messages.refresh)}
+              loading={isRefreshing}
+              onClick={onRefresh}
+            />
+          ) : null}
+        </div>
       ) : null}
     </div>
   )

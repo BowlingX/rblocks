@@ -6,6 +6,9 @@ const { categories, posts } = content.collections
 /** How many of a category's newest posts its page lists. */
 const CATEGORY_POSTS = 24
 
+/** How many newest posts each category right below lists. */
+const CHILD_POSTS = 3
+
 /** The page of a category, `/blog/category/travel/islands`; null for one without a slug path. */
 export const categoryHref = ({
   tree,
@@ -13,7 +16,7 @@ export const categoryHref = ({
   tree: { slugPath: string | null } | null
 }) => (tree?.slugPath ? `/blog/category/${tree.slugPath}` : null)
 
-/** The live category at the slug path with the categories above it, the categories right below it, and the newest posts of it and every category below it; null when there is none. */
+/** The live category at the slug path with the categories above it, the categories right below it with the newest posts within each, and the newest posts of it and every category below it; null when there is none. */
 export async function blogCategory(path: readonly string[]) {
   'use cache'
   const category = await categories.findOne({
@@ -22,7 +25,20 @@ export async function blogCategory(path: readonly string[]) {
   })
   if (!category) return null
   const [children, listed] = await Promise.all([
-    categories.find({ where: { parent: category.id } }),
+    categories.find({
+      where: { parent: category.id },
+      referencedBy: {
+        latest: {
+          collection: posts.collection,
+          field: 'category',
+          within: true,
+          fields: ['title', 'slug'],
+          orderBy: 'date',
+          direction: 'desc',
+          first: CHILD_POSTS,
+        },
+      },
+    }),
     posts.find({
       ...TEASER_READ,
       where: { category: { within: category.id } },

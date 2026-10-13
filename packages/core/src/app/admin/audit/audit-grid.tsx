@@ -6,7 +6,12 @@ import { FileDiff, Folder } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { AuditEventRowFragment } from '#gql/graphql.js'
-import type { CellContext, RowAction, SortingState } from '#ui/data-grid'
+import type {
+  CellContext,
+  DataGridRefresh,
+  RowAction,
+  SortingState,
+} from '#ui/data-grid'
 
 import { Badge } from '#ui/badge'
 import {
@@ -46,6 +51,8 @@ export interface AuditGridProps {
   sorting: SortingState
   onSortingChange: (sorting: SortingState) => void
   onShowChanges: (event: AuditEventRowFragment) => void
+  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
+  refresh?: DataGridRefresh
 }
 
 type Cell = CellContext<AuditEventRowFragment, unknown>
@@ -166,6 +173,7 @@ export function AuditGrid({
   sorting,
   onSortingChange,
   onShowChanges,
+  refresh,
 }: AuditGridProps) {
   const intl = useIntl()
 
@@ -233,6 +241,7 @@ export function AuditGrid({
       sorting={sorting}
       onSortingChange={onSortingChange}
       isLoading={loading}
+      {...refresh}
       isLoadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={onLoadMore}

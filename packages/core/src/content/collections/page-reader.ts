@@ -3,13 +3,17 @@ import type * as z from 'zod'
 import { memoize } from 'es-toolkit'
 
 import type { ItemReferenceValue } from '#fields/reference/types.js'
-import type { CollectionSchema } from '#schema/collection.js'
+import type {
+  CollectionRegistry,
+  CollectionSchema,
+} from '#schema/collection.js'
 
 import {
   type FragmentType,
   useFragment as unmask,
 } from '#gql/fragment-masking.js'
 
+import type { ReferrerRead } from './expand.js'
 import type { CollectionItem, CollectionItemTree } from './types.js'
 
 import { referencedCollections, withReferencedItems } from './expand.js'
@@ -18,7 +22,9 @@ import {
   ContentCollectionItemFragment,
   ContentCollectionItemReadFragment,
   ContentCollectionPageItemFragment,
+  ContentCollectionReferrerFragment,
 } from './operations.js'
+import { orderVariables } from './order-variables.js'
 import { pickFieldsSchema } from './pick-fields.js'
 import { treeOfPath } from './tree.js'
 
@@ -30,6 +36,8 @@ export interface CollectionClientOptions {
   drafts?: boolean
   /** Called for an item whose stored data no longer fits the schema; it is left out of results. Defaults to a console warning. */
   onInvalidItem?: (id: string, error: z.ZodError) => void
+  /** Resolves collections a read names instead of giving, e.g. `referencedBy` entries passed through a cache key. */
+  collections?: CollectionRegistry
 }
 
 type ReadRow = FragmentType<typeof ContentCollectionItemReadFragment>
@@ -42,6 +50,8 @@ export type PageRow = FragmentType<typeof ContentCollectionPageItemFragment>
 /** The draft a write returns. */
 export type DraftRow = FragmentType<typeof ContentCollectionItemDraftFragment>
 
+type ReferrerRow = FragmentType<typeof ContentCollectionReferrerFragment>
+
 type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
   liveData?: unknown
   draftData?: unknown
@@ -51,6 +61,7 @@ type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
   referencedItemsList?:
     | readonly ((ReadRow & { ancestorsList?: AncestorRows }) | null)[]
     | null
+  referencedBy?: readonly { referrers: readonly ReferrerRow[] }[] | null
 }
 
 function treeOf(row: StoredRow): CollectionItemTree | null {
@@ -60,6 +71,7 @@ function treeOf(row: StoredRow): CollectionItemTree | null {
 
 type ReadItem = CollectionItem<CollectionSchema> & {
   ancestors?: CollectionItem<CollectionSchema>[]
+  referencedBy?: Record<string, CollectionItem<CollectionSchema>[]>
 }
 
 const readRow = (row: ReadRow): StoredRow =>
@@ -74,6 +86,8 @@ export interface PageArgs {
   search?: string
   first?: number
   after?: string | null
+  /** The checked `referencedBy` entries, in the order the request reads them. */
+  referrers?: readonly (readonly [string, ReferrerRead])[]
 }
 
 const warnInvalid = (collection: string) => (id: string, error: z.ZodError) => {
@@ -107,8 +121,7 @@ export function filterVariables(args: { where?: object; search?: string }) {
 export function pageVariables(args: PageArgs & { where?: object }) {
   return {
     ...filterVariables(args),
-    sort: args.orderBy ?? null,
-    desc: args.direction === 'desc',
+    ...orderVariables(args),
     after: args.after ?? null,
     first: pageWindow(args).read,
   }
@@ -120,6 +133,11 @@ function cursorAfter(rows: readonly StoredRow[], first: number) {
   const more = rows.length > first || rows.length === COLLECTION_PAGE_MAX
   return more && last ? unmask(ContentCollectionItemFragment, last).rowId : null
 }
+
+const withReferrers = (
+  item: ReadItem,
+  referencedBy: ReadItem['referencedBy'] | null,
+): ReadItem => (referencedBy ? { ...item, referencedBy } : item)
 
 /** Turns stored rows into items parsed with their collection's schema, live data or drafts as `options` read. */
 export function createPageReader(options: CollectionClientOptions) {
@@ -196,6 +214,31 @@ export function createPageReader(options: CollectionClientOptions) {
     )
   }
 
+  /** The items each of the `referrers` read for a row, under their aliases; undefined for a row read without them. */
+  function referrersOf(
+    referrers: readonly (readonly [string, ReferrerRead])[],
+  ) {
+    const reads = referrers.map(([alias, entry]) => ({
+      alias,
+      collection: entry.collection,
+      schema: pickFieldsSchema(entry.collection, entry.fields),
+    }))
+    return ({ referencedBy }: StoredRow) =>
+      referencedBy &&
+      Object.fromEntries(
+        reads.map(({ alias, collection, schema }, index) => [
+          alias,
+          (referencedBy[index]?.referrers ?? []).flatMap((referrer) => {
+            const { item, data } = unmask(
+              ContentCollectionReferrerFragment,
+              referrer,
+            )
+            return toItem(item, data, collection, schema) ?? []
+          }),
+        ]),
+      )
+  }
+
   /** One page of `collection` from the rows a request with `args` read. */
   function parsePage(
     collection: CollectionSchema,
@@ -209,9 +252,17 @@ export function createPageReader(options: CollectionClientOptions) {
     const expand = args.expand ?? []
     const schema = pickFieldsSchema(collection, args.fields ?? undefined)
     const itemOf = referencedItem(collection, expand, rows)
+    const referencedBy = referrersOf(args.referrers ?? [])
     const items = rows.slice(0, first).flatMap((row) => {
       const item = toItem(row, dataOf(row), collection, schema)
-      return item ? [withReferencedItems(item, expand, itemOf)] : []
+      return item
+        ? [
+            withReferrers(
+              withReferencedItems(item, expand, itemOf),
+              referencedBy(row),
+            ),
+          ]
+        : []
     })
     return { items, nextCursor: paged ? cursorAfter(rows, first) : null }
   }

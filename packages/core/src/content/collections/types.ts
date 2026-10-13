@@ -106,6 +106,8 @@ export type CollectionWhere<C extends CollectionSchema> = {
     ? {
         /** An item and every item below it. */
         readonly $within?: string
+        /** Every item except an item and the items below it, e.g. the places an item may move to. */
+        readonly $notWithin?: string
       }
     : unknown) &
   (Names<C, 'slugField'> extends true
@@ -340,10 +342,84 @@ export type ItemWithProps<
         ? unknown
         : { props: ResolvedProps<C, Leaf<R> & CollectionFieldKey<C>> })
 
+/** Indexed top-level reference fields of `S` pointing at items of `C`. */
+export type ReferrerFieldKey<
+  S extends CollectionSchema,
+  C extends CollectionSchema,
+> = {
+  [K in CollectionIndexedKey<S> & ReferenceFieldKey<S>]: TargetOf<
+    S,
+    K
+  > extends infer T extends CollectionSchema
+    ? T['name'] extends C['name']
+      ? K
+      : never
+    : never
+}[CollectionIndexedKey<S> & ReferenceFieldKey<S>]
+
+/** One `referencedBy` read of `C`: the items of `collection` whose `field` points at a listed item. */
+export interface CollectionReferrersRead<
+  C extends CollectionSchema,
+  S extends CollectionSchema = CollectionSchema,
+  F extends CollectionFieldKey<S> = CollectionFieldKey<S>,
+> {
+  collection: S
+  field: ReferrerFieldKey<S, C>
+  /** Reads only these top-level fields of the referencing items. */
+  fields?: readonly F[]
+  orderBy?: CollectionSortKey<S>
+  direction?: 'asc' | 'desc'
+  /** At most 50. Defaults to 10. */
+  first?: number
+  /** Also reads the items pointing at an item below the listed one. */
+  within?: IsTree<C> extends true ? boolean : never
+}
+
+/** The shape every `referencedBy` entry has, before it is checked against its collection. */
+export interface ReferrersEntry {
+  /** The referencing collection, or its name when the client resolves names through its `collections`. */
+  collection: CollectionSchema | string
+  field: string
+  fields?: readonly string[]
+  orderBy?: string
+  direction?: 'asc' | 'desc'
+  first?: number
+  within?: boolean
+}
+
+type ReadFields<S extends CollectionSchema, R> = R extends {
+  fields: readonly (infer F extends CollectionFieldKey<S>)[]
+}
+  ? F
+  : CollectionFieldKey<S>
+
+/** `referencedBy` entries checked against the collections they read. */
+export type ReferencedBy<C extends CollectionSchema, R> = {
+  [A in keyof R]: R[A] extends { collection: infer S extends CollectionSchema }
+    ? CollectionReferrersRead<C, S, ReadFields<S, R[A]>>
+    : never
+}
+
+/** `I` with the items each `referencedBy` entry of `R` read, under its alias; `I` itself without entries or with entries not known by alias. */
+export type WithReferrers<I, R> = [R] extends [never]
+  ? I
+  : string extends keyof R
+    ? I
+    : I & {
+        referencedBy: {
+          [A in keyof R]: R[A] extends {
+            collection: infer S extends CollectionSchema
+          }
+            ? CollectionItem<S, ReadFields<S, R[A]>>[]
+            : never
+        }
+      }
+
 export interface CollectionFindArgs<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
   E extends ExpandPath<C, K> = ExpandPath<C, K>,
+  R extends Record<string, ReferrersEntry> = never,
 > {
   where?: CollectionWhere<C>
   /** Reads only these top-level fields, e.g. to leave the body out of a teaser list. */
@@ -359,6 +435,8 @@ export interface CollectionFindArgs<
   first?: number
   /** `nextCursor` of the previous page. */
   after?: string | null
+  /** Per alias, up to four reads of the items whose indexed reference field points at each listed item, e.g. a category's newest posts, in the same request; live items for live reads, drafts otherwise. With `within`, a tree's items also read those pointing at the items below them. Referring items carry no expanded references and are not paged. */
+  referencedBy?: R & ReferencedBy<C, R>
 }
 
 export interface CollectionCountArgs<C extends CollectionSchema> {

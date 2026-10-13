@@ -15,7 +15,12 @@ import {
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { ManagedUserRowFragment } from '#gql/graphql.js'
-import type { CellContext, RowAction, SortingState } from '#ui/data-grid'
+import type {
+  CellContext,
+  DataGridRefresh,
+  RowAction,
+  SortingState,
+} from '#ui/data-grid'
 
 import { Badge, BadgeList } from '#ui/badge'
 import {
@@ -60,6 +65,8 @@ export interface UsersGridProps {
   onLoadMore: () => void
   sorting: SortingState
   onSortingChange: (sorting: SortingState) => void
+  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
+  refresh?: DataGridRefresh
 }
 
 type Cell = CellContext<ManagedUserRowFragment, unknown>
@@ -201,6 +208,7 @@ export function UsersGrid({
   sorting,
   onSortingChange,
   handlers,
+  refresh,
 }: UsersGridProps) {
   const intl = useIntl()
 
@@ -270,6 +278,7 @@ export function UsersGrid({
       sorting={sorting}
       onSortingChange={onSortingChange}
       isLoading={loading}
+      {...refresh}
       isLoadingMore={loadingMore}
       hasNextPage={hasNextPage}
       onLoadMore={onLoadMore}

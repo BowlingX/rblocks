@@ -22,6 +22,8 @@ interface AsyncComboboxProps<
   search: AsyncSearchFn<Value>
   /** Async function to resolve initial values into display options. */
   resolve?: AsyncResolveFn<Value>
+  /** A new key resolves the selected values again, e.g. after the items they name changed. */
+  resolveKey?: unknown
   /** Quiet time in ms after the last keystroke before a request is sent. */
   debounce?: number
   /** Minimum characters before search is triggered. Defaults to 1, so an empty input never searches; 0 also loads the unfiltered list when the popup opens. */
@@ -57,11 +59,13 @@ export function AsyncCombobox<
   id,
   search,
   resolve,
+  resolveKey,
   placeholder,
   value,
   defaultValue,
   onValueChange,
   multiple,
+  maxItems,
   disabled,
   readOnly,
   clearable,
@@ -89,7 +93,7 @@ export function AsyncCombobox<
     pending: resolving,
     failed: resolveFailed,
     remember,
-  } = useAsyncResolve(resolve, value, multiple)
+  } = useAsyncResolve(resolve, value, multiple, resolveKey)
 
   const mergedOptions = useMemo(
     () => mergeComboboxOptions(options, resolved),
@@ -125,6 +129,7 @@ export function AsyncCombobox<
       defaultValue={defaultValue}
       onValueChange={handleValueChange}
       multiple={multiple}
+      maxItems={maxItems}
       disabled={disabled}
       readOnly={readOnly}
       clearable={clearable}

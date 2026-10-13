@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 
+import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useFragment } from '#gql/fragment-masking.js'
 import { Button } from '#ui/button'
@@ -40,9 +41,11 @@ const providerValues = (provider: IdentityProviderRowFragment) => ({
 
 export function ProvidersSection() {
   const intl = useIntl()
-  const { data, loading } = useQuery(AdminIdentityProvidersQuery, {
+  const listQuery = useQuery(AdminIdentityProvidersQuery, {
     fetchPolicy: 'cache-and-network',
   })
+  const { data, loading } = listQuery
+  const refresh = useQueryRefresh(listQuery, data !== undefined)
   const providers = useFragment(
     ProviderFragment,
     useCompactNodes(data?.identityProviders?.nodes),
@@ -78,6 +81,7 @@ export function ProvidersSection() {
     <div className={layout['section']}>
       <ListToolbar actions={addButton} />
       <ProvidersGrid
+        refresh={refresh}
         providers={providers}
         loading={loading && providers.length === 0}
         onEdit={form.openEdit}

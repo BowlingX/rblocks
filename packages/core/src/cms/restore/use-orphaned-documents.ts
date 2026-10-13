@@ -6,6 +6,7 @@ import { useQuery } from '@apollo/client/react'
 
 import type { TreeKind } from '#gql/graphql.js'
 
+import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
 import { useFragment } from '#gql/fragment-masking.js'
 
 import {
@@ -19,11 +20,12 @@ const PAGE_SIZE = 30
 
 export function useOrphanedDocuments(trees: TreeKind[], skip = false) {
   const variables = useMemo(() => ({ first: PAGE_SIZE, trees }), [trees])
-  const { data, loading, fetchMore } = useQuery(OrphanedDocumentsQuery, {
+  const orphansQuery = useQuery(OrphanedDocumentsQuery, {
     variables,
     fetchPolicy: 'cache-and-network',
     skip,
   })
+  const { data, loading, fetchMore } = orphansQuery
 
   const connection = data?.orphanedDocuments
   const nodeRefs = useCompactNodes(connection?.nodes)
@@ -31,7 +33,9 @@ export function useOrphanedDocuments(trees: TreeKind[], skip = false) {
 
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
 
-  return { rows, loading, ...pagination }
+  const refresh = useQueryRefresh(orphansQuery, connection !== undefined)
+
+  return { rows, loading, refresh, ...pagination }
 }
 
 export type OrphanedDocumentRow = ReturnType<

@@ -9,14 +9,28 @@ import type { CustomControlProps } from '#ui/form/json-form'
 
 import { abortableContext } from '#cms/apollo/abortable-context.js'
 import { useEditedItemId } from '#cms/collections/collection-item-context.js'
+import { useCollectionVersion } from '#cms/collections/collection-versions.js'
 import { ITEM_STATUS_LABELS } from '#cms/collections/item-status.js'
-import { referencedItemLabel } from '#cms/collections/item-title.js'
+import {
+  referencedItemLabel,
+  rowPathLabel,
+} from '#cms/collections/item-title.js'
 import { ItemReferenceOptionsQuery } from '#cms/collections/operations.js'
 import { AsyncCombobox } from '#ui/form/combobox'
 
 import type { ItemReferenceValue } from '../reference/types.js'
 
 import { itemReference } from '../reference/helpers.js'
+import {
+  type ItemPickerMode,
+  ItemTreeSelect,
+  useItemPickerMode,
+} from './item-reference-tree.js'
+import {
+  type ItemPickerProps,
+  selectedIds,
+  type Selection,
+} from './item-selection.js'
 
 const PAGE_SIZE = 20
 const NO_REFERENCES: ItemReferenceValue[] = []
@@ -29,13 +43,12 @@ interface ItemControlOptions extends Record<string, unknown> {
 
 type ItemControlProps<T> = CustomControlProps<T, ItemControlOptions>
 
-type Selection = string | string[] | null
-
-/** Searches and labels a collection's drafts as the signed-in editor; ids that resolve to nothing read as missing. */
-function useItemOptions(collection: string) {
+/** Searches and labels a collection's drafts as the signed-in editor; ids that resolve to nothing read as missing. Items of a tree read as their path; the edited item, and in a tree the items below it, are left out. */
+function useItemOptions(collection: string, mode: ItemPickerMode) {
   const client = useApolloClient()
   const intl = useIntl()
   const editedId = useEditedItemId(collection)
+  const { tree, statuses } = mode
 
   const query = useCallback(
     async (
@@ -44,7 +57,7 @@ function useItemOptions(collection: string) {
     ) => {
       const { data } = await client.query({
         query: ItemReferenceOptionsQuery,
-        variables: { collection, ...variables },
+        variables: { collection, tree, ...variables },
         fetchPolicy: 'no-cache',
         context: abortableContext(signal),
       })
@@ -53,24 +66,33 @@ function useItemOptions(collection: string) {
           ? [
               {
                 value: row.rowId,
-                label: referencedItemLabel(intl, row.draftTitle),
-                description: intl.formatMessage(
-                  ITEM_STATUS_LABELS[row.status ?? 'draft'],
-                ),
+                label: rowPathLabel(intl, row),
+                description: statuses
+                  ? intl.formatMessage(
+                      ITEM_STATUS_LABELS[row.status ?? 'draft'],
+                    )
+                  : undefined,
               },
             ]
           : [],
       )
     },
-    [client, collection, intl],
+    [client, collection, tree, statuses, intl],
   )
 
   const search = useCallback(
     async (term: string, signal: AbortSignal) =>
       (
-        await query({ search: term.trim() || null, first: PAGE_SIZE }, signal)
+        await query(
+          {
+            search: term.trim() || null,
+            first: PAGE_SIZE,
+            filter: tree && editedId ? { $notWithin: editedId } : null,
+          },
+          signal,
+        )
       ).filter((option) => option.value !== editedId),
-    [query, editedId],
+    [query, tree, editedId],
   )
 
   const resolve = useCallback(
@@ -99,36 +121,14 @@ function useItemOptions(collection: string) {
 
 function ItemCombobox({
   collection,
+  mode,
   value,
   multiple,
-  full = false,
+  maxItems,
   onChange,
   ...rest
-}: {
-  collection: string
-  value: Selection
-  multiple: boolean
-  /** The list holds as many items as it may: only its own stay pickable. */
-  full?: boolean
-  onChange: (next: Selection) => void
-  id: string
-  disabled?: boolean
-  readOnly?: boolean
-  placeholder?: string
-}) {
-  const { search: searchItems, resolve } = useItemOptions(collection)
-  const search = useCallback(
-    async (term: string, signal: AbortSignal) => {
-      const found = await searchItems(term, signal)
-      return full
-        ? found.map((option) => ({
-            ...option,
-            disabled: ![value].flat().includes(option.value),
-          }))
-        : found
-    },
-    [searchItems, full, value],
-  )
+}: ItemPickerProps & { mode: ItemPickerMode }) {
+  const { search, resolve } = useItemOptions(collection, mode)
   const clear = useCallback(
     () => onChange(multiple ? [] : null),
     [onChange, multiple],
@@ -140,12 +140,24 @@ function ItemCombobox({
       resolve={resolve}
       value={value}
       onValueChange={onChange}
+      resolveKey={useCollectionVersion(collection)}
       multiple={multiple}
+      maxItems={maxItems}
       clearable
       onClear={clear}
       minChars={0}
       debounce={250}
     />
+  )
+}
+
+/** Picks items of a collection: from its tree while it is a tree of at most `TREE_PICKER_MAX` items, otherwise through search. */
+function ItemPicker(props: ItemPickerProps) {
+  const mode = useItemPickerMode(props.collection)
+  return mode.asTree ? (
+    <ItemTreeSelect {...props} mode={mode} />
+  ) : (
+    <ItemCombobox {...props} mode={mode} />
   )
 }
 
@@ -168,7 +180,7 @@ export function ItemReferenceControl({
     [onChange, collection],
   )
   return (
-    <ItemCombobox
+    <ItemPicker
       collection={collection}
       value={value?.id ?? null}
       multiple={false}
@@ -200,19 +212,18 @@ export function ItemReferenceListControl({
   const handleChange = useCallback(
     (next: Selection) =>
       onChange(
-        [next ?? []]
-          .flat()
+        selectedIds(next)
           .slice(0, maxItems)
           .map((entry) => itemReference(collection, entry)),
       ),
     [onChange, collection, maxItems],
   )
   return (
-    <ItemCombobox
+    <ItemPicker
       collection={collection}
       value={ids}
       multiple
-      full={maxItems !== undefined && ids.length >= maxItems}
+      maxItems={maxItems}
       onChange={handleChange}
       id={id}
       disabled={disabled}

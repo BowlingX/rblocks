@@ -1,7 +1,11 @@
 'use client'
 
+import { useMemo } from 'react'
+
+import { ListTree } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import type { TreeLocationSource } from '#editor/tree-location'
 import type { CollectionSchema } from '#schema/collection.js'
 
 import { ParentLocationContent, type ResolveFn } from '#editor/restore'
@@ -10,7 +14,9 @@ import { FormDialog } from '#ui/form/form-dialog'
 
 import type { StoredItem } from './use-item-save.js'
 
-import { useCollectionLocation } from './use-collection-location.js'
+import { useCollectionTreeSource } from './use-collection-tree-source.js'
+
+const anywhere = () => true
 
 /** A deleted item to restore elsewhere, since its parent is gone, with why. */
 export interface ItemRestorePlacing {
@@ -33,9 +39,19 @@ export function ItemRestoreLocationDialog({
   onCancel,
 }: LocationDialogProps) {
   const intl = useIntl()
-  const { location, locationError } = useCollectionLocation(
-    collection,
+  const { dataSource, error } = useCollectionTreeSource(
+    collection.name,
     placing === null,
+  )
+  const location = useMemo<TreeLocationSource | null>(
+    () =>
+      dataSource && {
+        dataSource,
+        rootIcon: <ListTree />,
+        getNodeIcon: () => collection.icon ?? null,
+        isNodeSelectable: anywhere,
+      },
+    [dataSource, collection.icon],
   )
   return (
     <FormDialog
@@ -48,7 +64,7 @@ export function ItemRestoreLocationDialog({
           key={placing.item.rowId}
           message={placing.message}
           location={location}
-          locationError={locationError}
+          locationError={error}
           onResolve={onResolve}
           onCancel={onCancel}
         />

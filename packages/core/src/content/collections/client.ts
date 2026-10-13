@@ -13,11 +13,18 @@ import type {
   CollectionWhere,
   ExpandedItem,
   ExpandPath,
+  ReferrersEntry,
+  WithReferrers,
 } from './types.js'
 
 import { iteratePages, type Page } from '../page.js'
 import { type ContentSource, contentRequest } from '../source.js'
-import { expandPaths, expandVariables } from './expand.js'
+import {
+  expandPaths,
+  expandVariables,
+  referencedByVariables,
+  referrerReads,
+} from './expand.js'
 import {
   ContentCollectionItemsCountQuery,
   ContentCollectionItemsQuery,
@@ -42,13 +49,14 @@ const IMPORT_CHUNK = 10_000
 
 type WriteResult = { item?: { result?: DraftRow | null } | null }
 
-/** A collection's `find`: one page of items, holding only the read `fields` when it names them, with the items of the `expand` references. */
+/** A collection's `find`: one page of items, holding only the read `fields` when it names them, with the items of the `expand` references and the items `referencedBy` reads. */
 export type CollectionFind<C extends CollectionSchema> = <
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
   E extends ExpandPath<C, K> = never,
+  const R extends Record<string, ReferrersEntry> = never,
 >(
-  args?: CollectionFindArgs<C, K, E>,
-) => Promise<Page<ExpandedItem<C, K, E>>>
+  args?: CollectionFindArgs<C, K, E, R>,
+) => Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
 
 /** `findOne`, `get`, `iterate` and `for await` over every item, built on a collection's `find`. */
 export function collectionReads<C extends CollectionSchema>(
@@ -57,17 +65,23 @@ export function collectionReads<C extends CollectionSchema>(
   const findOne = async <
     K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
     E extends ExpandPath<C, K> = never,
+    const R extends Record<string, ReferrersEntry> = never,
   >(
-    args: Omit<CollectionFindArgs<C, K, E>, 'first' | 'after'> = {},
-  ) => (await find<K, E>({ ...args, first: 1 })).items[0] ?? null
+    args: Omit<CollectionFindArgs<C, K, E, R>, 'first' | 'after'> = {},
+  ) => (await find<K, E, R>({ ...args, first: 1 })).items[0] ?? null
   const iterate = <
     K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
     E extends ExpandPath<C, K> = never,
+    const R extends Record<string, ReferrersEntry> = never,
   >(
-    args: Omit<CollectionFindArgs<C, K, E>, 'after'> = {},
+    args: Omit<CollectionFindArgs<C, K, E, R>, 'after'> = {},
   ) =>
     iteratePages((after) =>
-      find<K, E>({ ...args, after, first: args.first ?? COLLECTION_PAGE_MAX }),
+      find<K, E, R>({
+        ...args,
+        after,
+        first: args.first ?? COLLECTION_PAGE_MAX,
+      }),
     )
   return {
     /** The first matching item, or null. */
@@ -130,21 +144,29 @@ export function createCollectionClient<C extends CollectionSchema>(
   const find: CollectionFind<C> = async <
     K extends CollectionFieldKey<C>,
     E extends ExpandPath<C, K>,
+    const R extends Record<string, ReferrersEntry>,
   >(
-    args: CollectionFindArgs<C, K, E> = {},
+    args: CollectionFindArgs<C, K, E, R> = {},
   ) => {
     const expand = expandPaths(collection, args.expand ?? [])
+    const referrers = referrerReads(
+      collection,
+      args.referencedBy,
+      options.collections,
+    )
     const data = await contentRequest(source, ContentCollectionItemsQuery, {
       collection: collection.name,
       published,
       ...pageVariables(args),
       fields: args.fields ? [...args.fields] : null,
       ...expandVariables(expand),
+      ...referencedByVariables(referrers),
     })
     return reader.parsePage(collection, data.collectionItemsList, {
       ...args,
       expand,
-    }) as Page<ExpandedItem<C, K, E>>
+      referrers,
+    }) as Page<WithReferrers<ExpandedItem<C, K, E>, R>>
   }
 
   return {

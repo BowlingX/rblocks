@@ -3,6 +3,7 @@
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
+import type { DataGridRefresh } from '#ui/data-grid'
 
 import type { AssetGridSelection } from './gallery-selection.js'
 import type { AssetGallerySortState } from './gallery-state.js'
@@ -30,6 +31,7 @@ export interface GalleryGridSectionProps {
   readOnly?: boolean
   isSearching: boolean
   upload?: AssetGalleryUpload
+  refresh?: DataGridRefresh
 }
 
 /**
@@ -54,6 +56,7 @@ export function GalleryGridSection({
   readOnly,
   isSearching,
   upload,
+  refresh,
 }: GalleryGridSectionProps) {
   const intl = useIntl()
   const activeUpload = upload && !isSearching ? upload : undefined
@@ -62,6 +65,7 @@ export function GalleryGridSection({
   return (
     <div className={styles['grid']} {...dropzoneProps}>
       <AssetGrid
+        refresh={refresh}
         items={activeUpload ? activeUpload.items : items}
         totalCount={totalCount}
         searching={isSearching}

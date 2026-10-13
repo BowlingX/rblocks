@@ -1,5 +1,11 @@
 import type * as React from 'react'
-import { type PropsWithChildren, type ReactNode, memo, useState } from 'react'
+import {
+  type PropsWithChildren,
+  type ReactNode,
+  memo,
+  useDeferredValue,
+  useState,
+} from 'react'
 
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
@@ -82,6 +88,12 @@ function CustomTrigger({
 
 export type PopoverProps = WithTrigger | WithRenderTrigger
 
+/** `open` held back for the first render when a popover mounts open, e.g. once the panel holding it shows, so it still plays its enter transition. */
+function useEnteringOpen(open: boolean | undefined) {
+  const mounted = useDeferredValue(true, open ? false : undefined)
+  return open && mounted
+}
+
 const Popover = memo(function InnerPopover(props: PopoverProps) {
   const {
     children,
@@ -91,13 +103,15 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     positionerProps,
     portalProps,
     popupProps,
+    open,
     ...rest
   } = props
   const portalContainer = usePortalContainer()
   const [popupElement, setPopupElement] = useState<HTMLElement | null>(null)
+  const entering = useEnteringOpen(open)
 
   return (
-    <BasePopover.Root {...rest}>
+    <BasePopover.Root {...rest} open={entering}>
       {'renderTrigger' in props && props.renderTrigger ? (
         <CustomTrigger
           renderTrigger={props.renderTrigger}

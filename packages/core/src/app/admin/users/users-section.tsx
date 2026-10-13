@@ -76,6 +76,7 @@ export function UsersSection({ onShowActivity }: UsersSectionProps) {
         totalCount={list.totalCount}
         hasNextPage={list.hasNextPage}
         onLoadMore={list.loadMore}
+        refresh={list.refresh}
         sorting={list.sorting}
         onSortingChange={list.setSorting}
         handlers={handlers}

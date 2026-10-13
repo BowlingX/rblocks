@@ -220,6 +220,7 @@ export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
         fluidColumnId="document"
         estimateRowSize={48}
         isLoading={loading}
+        {...usages.refresh}
         onLoadMore={loadMore}
         hasNextPage={hasNextPage}
         isLoadingMore={loadingMore}

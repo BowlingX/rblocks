@@ -67,6 +67,7 @@ export function SettingsDialogContent() {
         value="sessions"
         label={intl.formatMessage(messages.sessions)}
         icon={<MonitorSmartphone />}
+        fill
       >
         <SessionsSection />
       </Tabs.Item>
