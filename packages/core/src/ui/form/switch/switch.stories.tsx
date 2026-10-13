@@ -1,8 +1,7 @@
-import { useState } from 'react'
-
 import preview from '#.storybook/preview'
 import { Field } from '#ui/form/field'
 
+import { controlledToggle, toggleStories } from '../toggle.story-fixtures.js'
 import { Switch } from './switch.js'
 
 /**
@@ -50,71 +49,32 @@ export const Checked = meta.story({
 /**
  * Disabled switch
  */
-export const Disabled = meta.story({
-  args: {
-    label: 'Cannot be changed',
-    disabled: true,
-    defaultChecked: false,
-  },
-})
+export const Disabled = meta.story(toggleStories.disabled)
 
 /**
  * Disabled and checked switch
  */
-export const DisabledChecked = meta.story({
-  args: {
-    label: 'Always on',
-    disabled: true,
-    defaultChecked: true,
-  },
-})
+export const DisabledChecked = meta.story(toggleStories.disabledChecked)
 
 /**
  * Readonly switch — visible but not interactive
  */
-export const Readonly = meta.story({
-  args: {
-    label: 'Read-only off',
-    readOnly: true,
-    defaultChecked: false,
-  },
-})
+export const Readonly = meta.story(
+  toggleStories.readOnly('Read-only off', false),
+)
 
 /**
  * Readonly and checked switch
  */
-export const ReadonlyChecked = meta.story({
-  args: {
-    label: 'Read-only on',
-    readOnly: true,
-    defaultChecked: true,
-  },
-})
+export const ReadonlyChecked = meta.story(
+  toggleStories.readOnly('Read-only on', true),
+)
 
 /**
  * Controlled switch with external state
  */
 export const Controlled = meta.story({
-  render: function Render() {
-    const [checked, setChecked] = useState(false)
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <Switch
-          label="Dark mode"
-          checked={checked}
-          onCheckedChange={setChecked}
-        />
-        <p
-          style={{
-            fontSize: '0.75rem',
-            color: 'var(--blocks-muted-foreground)',
-          }}
-        >
-          Status: {checked ? 'On' : 'Off'}
-        </p>
-      </div>
-    )
-  },
+  render: controlledToggle(Switch, 'Dark mode', 'On', 'Off'),
 })
 
 /**

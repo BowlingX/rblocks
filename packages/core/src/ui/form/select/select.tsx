@@ -1,16 +1,11 @@
 import type * as React from 'react'
-import {
-  type ComponentProps,
-  type MouseEvent,
-  type ReactNode,
-  useCallback,
-} from 'react'
+import { type ComponentProps, type ReactNode, useCallback } from 'react'
 
 import { Select as BaseSelect } from '@base-ui/react/select'
 import { cx } from 'cva'
-import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
-import { useIntl } from 'react-intl'
+import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 
+import { FieldClearButton } from '#ui/form/field-clear-button.jsx'
 import { fieldText } from '#ui/form/field-surface.js'
 import {
   fieldClear,
@@ -32,17 +27,16 @@ import {
   type Options,
   findOptionByValue,
   findOptionsByValues,
+  isOptionGroup,
 } from '#ui/form/options.js'
 import {
   popupList,
   popupPositioner,
   popupSurface,
 } from '#ui/form/popup-surface.js'
-import { IconButton } from '#ui/icon-button'
 import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 import { usePortalContainer } from '#ui/theme'
 
-import { messages } from './select.lang.js'
 import styles from './styles.module.css'
 
 export type SelectOption<Value> = Option<Value, ReactNode>
@@ -109,9 +103,154 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
 
 const emptyMultipleValue = [] as const
 
-const stopPointerDown: NonNullable<
-  ComponentProps<typeof IconButton>['onPointerDown']
-> = (e) => e.stopPropagation()
+interface ValueLabelContext<Value> {
+  options: readonly Options<Value>[]
+  defaultValue: unknown
+  placeholder: string | undefined
+}
+
+function multipleValueLabel<Value>(
+  val: Value[] | undefined,
+  { options, defaultValue, placeholder }: ValueLabelContext<Value>,
+) {
+  if (val?.length === 0) {
+    return <span className={fieldPlaceholderClass}>{placeholder}</span>
+  }
+  return findOptionsByValues((val || defaultValue) as Value[], options)
+    .map((option) => option.label)
+    .join(', ')
+}
+
+function selectedLabel<Value>(
+  val: Value,
+  { options, defaultValue }: ValueLabelContext<Value>,
+) {
+  return findOptionByValue((val || defaultValue || null) as Value, options)
+    ?.label
+}
+
+function singleValueLabel<Value>(
+  val: Value,
+  context: ValueLabelContext<Value>,
+) {
+  const label = selectedLabel(val, context)
+  if (val !== EMPTY_STR_VALUE) return label
+  return (
+    <span className={fieldPlaceholderClass}>
+      {label || context.placeholder}
+    </span>
+  )
+}
+
+function isFilledValue(value: unknown) {
+  return value != null && value !== EMPTY_STR_VALUE
+}
+
+function hasSelectValue(value: unknown, multiple: boolean | undefined) {
+  return multiple
+    ? Array.isArray(value) && value.length > 0
+    : isFilledValue(value)
+}
+
+interface SelectTriggerProps {
+  wrapperClassName: string | undefined
+  triggerProps: ComponentProps<typeof BaseSelect.Trigger> | undefined
+  showClear: boolean | undefined
+  onClear: (() => void) | undefined
+  children: ComponentProps<typeof BaseSelect.Value>['children']
+}
+
+function SelectTrigger({
+  wrapperClassName,
+  triggerProps,
+  showClear,
+  onClear,
+  children,
+}: SelectTriggerProps) {
+  return (
+    <div
+      className={fieldRoot({
+        class: cx(wrapperClassName, showClear && styles['hasClear']),
+      })}
+    >
+      <BaseSelect.Trigger
+        className={fieldText({ class: styles['trigger'] })}
+        {...triggerProps}
+      >
+        <BaseSelect.Value className={fieldValueTextClass}>
+          {children}
+        </BaseSelect.Value>
+      </BaseSelect.Trigger>
+      {showClear && (
+        <FieldClearButton
+          className={fieldClear({ errorOffset: true })}
+          onClear={onClear}
+        />
+      )}
+      <BaseSelect.Icon className={styles['triggerIcon']}>
+        <ChevronDown className={fieldIcon()} />
+      </BaseSelect.Icon>
+    </div>
+  )
+}
+
+function renderOption<Value>(option: Options<Value>) {
+  if (!isOptionGroup(option)) {
+    return <OptionItem option={option} key={String(option.value)} />
+  }
+  return (
+    <BaseSelect.Group key={option.groupLabel}>
+      <BaseSelect.GroupLabel className={listboxGroupLabel()}>
+        {option.groupLabel}
+      </BaseSelect.GroupLabel>
+      {option.options.map((opt) => (
+        <OptionItem option={opt} key={String(opt.value)} />
+      ))}
+    </BaseSelect.Group>
+  )
+}
+
+interface SelectPopupProps<Value> {
+  options: readonly Options<Value>[]
+  portalProps: ComponentProps<typeof BaseSelect.Portal> | undefined
+  positionerProps: ComponentProps<typeof BaseSelect.Positioner> | undefined
+}
+
+function SelectPopup<Value>({
+  options,
+  portalProps,
+  positionerProps,
+}: SelectPopupProps<Value>) {
+  const portalContainer = usePortalContainer()
+  return (
+    <BaseSelect.Portal container={portalContainer} {...portalProps}>
+      <BaseSelect.Positioner
+        alignItemWithTrigger={false}
+        sideOffset={8}
+        {...positionerProps}
+        className={cx(popupPositioner(), positionerProps?.className)}
+      >
+        <BaseSelect.Popup
+          className={popupSurface({ list: true, class: styles['popup'] })}
+        >
+          <BaseSelect.ScrollUpArrow
+            className={cx(styles['scrollArrow'], styles['scrollUpArrow'])}
+          >
+            <ChevronUp className={listboxIcon()} />
+          </BaseSelect.ScrollUpArrow>
+          <BaseSelect.List className={popupList({ class: styles['list'] })}>
+            {options.map((option) => renderOption(option))}
+          </BaseSelect.List>
+          <BaseSelect.ScrollDownArrow
+            className={cx(styles['scrollArrow'], styles['scrollDownArrow'])}
+          >
+            <ChevronDown className={listboxIcon()} />
+          </BaseSelect.ScrollDownArrow>
+        </BaseSelect.Popup>
+      </BaseSelect.Positioner>
+    </BaseSelect.Portal>
+  )
+}
 
 export function Select<
   TOption extends SelectOptions<unknown>,
@@ -127,140 +266,45 @@ export function Select<
   positionerProps,
   triggerWrapperClassName,
   multiple,
-  readOnly,
   clearable,
   onClear,
   ...rest
 }: Props<TOption, Multiple, Value>) {
-  const intl = useIntl()
-  const portalContainer = usePortalContainer()
-
-  const hasValue = multiple
-    ? Array.isArray(value) && value.length > 0
-    : value !== null && value !== undefined && value !== EMPTY_STR_VALUE
-  const showClear = clearable && hasValue
-
-  const handleClear = useCallback(
-    (e: MouseEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      onClear?.()
-    },
-    [onClear],
-  )
-
+  const valueOptions = options as readonly Options<Value>[]
+  const showClear = clearable && hasSelectValue(value, multiple)
   const valueRenderer = useCallback(
     (val: Value) => {
-      if (multiple) {
-        if ((val as Value[])?.length === 0) {
-          return <span className={fieldPlaceholderClass}>{placeholder}</span>
-        }
-        const selectedOptions = findOptionsByValues(
-          (val || defaultValue) as Value[],
-          options as readonly Options<Value>[],
-        )
-        return selectedOptions.map((option) => option.label).join(', ')
-      }
-
-      const label = findOptionByValue(
-        (val || defaultValue || null) as Value,
-        options as readonly Options<Value>[],
-      )?.label
-      return val === EMPTY_STR_VALUE ? (
-        <span className={fieldPlaceholderClass}>{label || placeholder}</span>
-      ) : (
-        label
-      )
+      const context = { options: valueOptions, defaultValue, placeholder }
+      return multiple
+        ? multipleValueLabel(val as Value[], context)
+        : singleValueLabel(val, context)
     },
-    [multiple, defaultValue, options, placeholder],
+    [multiple, defaultValue, valueOptions, placeholder],
   )
+  const emptyValue = (
+    multiple ? emptyMultipleValue : EMPTY_STR_VALUE
+  ) as Value & Value[]
 
   return (
     <BaseSelect.Root<Value, Multiple>
-      value={
-        value === null
-          ? ((multiple ? emptyMultipleValue : EMPTY_STR_VALUE) as Value &
-              Value[])
-          : (value as Value & Value[])
-      }
-      defaultValue={
-        (defaultValue ??
-          (multiple ? emptyMultipleValue : EMPTY_STR_VALUE)) as Value & Value[]
-      }
+      value={value === null ? emptyValue : (value as Value & Value[])}
+      defaultValue={(defaultValue ?? emptyValue) as Value & Value[]}
       multiple={multiple}
-      readOnly={readOnly}
       {...rest}
     >
-      <div
-        className={fieldRoot({
-          class: cx(triggerWrapperClassName, showClear && styles['hasClear']),
-        })}
+      <SelectTrigger
+        wrapperClassName={triggerWrapperClassName}
+        triggerProps={triggerProps}
+        showClear={showClear}
+        onClear={onClear}
       >
-        <BaseSelect.Trigger
-          className={fieldText({ class: styles['trigger'] })}
-          {...triggerProps}
-        >
-          <BaseSelect.Value className={fieldValueTextClass}>
-            {valueRenderer}
-          </BaseSelect.Value>
-        </BaseSelect.Trigger>
-        {showClear && (
-          <IconButton
-            className={fieldClear({ errorOffset: true })}
-            aria-label={intl.formatMessage(messages.clear)}
-            tabIndex={-1}
-            variant="muted"
-            size="sm"
-            onClick={handleClear}
-            onPointerDown={stopPointerDown}
-          >
-            <X />
-          </IconButton>
-        )}
-        <BaseSelect.Icon className={styles['triggerIcon']}>
-          <ChevronDown className={fieldIcon()} />
-        </BaseSelect.Icon>
-      </div>
-      <BaseSelect.Portal container={portalContainer} {...portalProps}>
-        <BaseSelect.Positioner
-          alignItemWithTrigger={false}
-          sideOffset={8}
-          {...positionerProps}
-          className={cx(popupPositioner(), positionerProps?.className)}
-        >
-          <BaseSelect.Popup
-            className={popupSurface({ list: true, class: styles['popup'] })}
-          >
-            <BaseSelect.ScrollUpArrow
-              className={cx(styles['scrollArrow'], styles['scrollUpArrow'])}
-            >
-              <ChevronUp className={listboxIcon()} />
-            </BaseSelect.ScrollUpArrow>
-            <BaseSelect.List className={popupList({ class: styles['list'] })}>
-              {(options as readonly Options<Value>[]).map((option) => {
-                if ('groupLabel' in option) {
-                  return (
-                    <BaseSelect.Group key={option.groupLabel}>
-                      <BaseSelect.GroupLabel className={listboxGroupLabel()}>
-                        {option.groupLabel}
-                      </BaseSelect.GroupLabel>
-                      {option.options.map((opt) => (
-                        <OptionItem option={opt} key={String(opt.value)} />
-                      ))}
-                    </BaseSelect.Group>
-                  )
-                }
-                return <OptionItem option={option} key={String(option.value)} />
-              })}
-            </BaseSelect.List>
-            <BaseSelect.ScrollDownArrow
-              className={cx(styles['scrollArrow'], styles['scrollDownArrow'])}
-            >
-              <ChevronDown className={listboxIcon()} />
-            </BaseSelect.ScrollDownArrow>
-          </BaseSelect.Popup>
-        </BaseSelect.Positioner>
-      </BaseSelect.Portal>
+        {valueRenderer}
+      </SelectTrigger>
+      <SelectPopup
+        options={valueOptions}
+        portalProps={portalProps}
+        positionerProps={positionerProps}
+      />
     </BaseSelect.Root>
   )
 }

@@ -12,12 +12,6 @@ import type { OAuthTokenClient } from './token-client.js'
 
 export type CreateWsClient = (options: ClientOptions) => Client
 
-type NodeWebSocketCtor = new (
-  url: string,
-  protocols?: string | string[],
-  options?: { headers?: Record<string, string> },
-) => unknown
-
 export interface SubscriberOptions {
   /** WebSocket URL to the GraphQL endpoint (e.g. `ws://localhost:9005/api/graphql`). */
   wsEndpoint: string
@@ -62,11 +56,10 @@ function isUnauthenticated(error: unknown) {
   )
 }
 
-function wrapWithBearer(
-  Base: NodeWebSocketCtor,
-  tokenClient: OAuthTokenClient,
-): NodeWebSocketCtor {
-  const BaseCtor = Base as unknown as new (...args: unknown[]) => object
+function bearerWebSocket(tokenClient: OAuthTokenClient) {
+  const BaseCtor = NodeWebSocket as unknown as new (
+    ...args: unknown[]
+  ) => object
   return class BearerAuthWebSocket extends BaseCtor {
     constructor(url: string, protocols?: string | string[]) {
       const token = tokenClient.peekToken()
@@ -74,52 +67,23 @@ function wrapWithBearer(
       if (token) headers['Authorization'] = `Bearer ${token}`
       super(url, protocols, { headers })
     }
-  } as unknown as NodeWebSocketCtor
+  }
 }
 
-export function createSubscriber(options: SubscriberOptions): Subscriber {
-  const factory = options.createWsClient ?? createClient
-  const webSocketImpl = wrapWithBearer(
-    NodeWebSocket as unknown as NodeWebSocketCtor,
-    options.tokenClient,
-  )
-
-  const logPrefix = options.name
-    ? `[rblocks] subscriber[${options.name}]`
-    : '[rblocks] subscriber'
+function connectionLifecycle(options: SubscriberOptions) {
+  const { name, wsEndpoint, tokenClient } = options
+  const logPrefix = `[rblocks] subscriber${name ? `[${name}]` : ''}`
   let attempts = 0
   let wasConnected = false
   let handshakeOk = false
   let renewingToken = false
 
-  const client = factory({
-    url: async () => {
-      attempts++
-      handshakeOk = false
-      console.info(
-        `${logPrefix} connect attempt (${attempts})`,
-        options.wsEndpoint,
-      )
-      try {
-        await options.tokenClient.getAccessToken()
-      } catch (err) {
-        console.error(`${logPrefix} connect attempt (${attempts}) failed:`, err)
-      }
-      return options.wsEndpoint
-    },
-    webSocketImpl,
-    retryAttempts: Infinity,
-    retryWait: async (retries) => {
-      await sleep(backoffMs(retries))
-    },
-    shouldRetry: () => true,
-    keepAlive: 10_000,
-    connectionAckWaitTimeout: 10_000,
+  return {
     on: {
       connected: () => {
         console.info(
           `${logPrefix} ${wasConnected ? 'reconnected' : 'connected'}`,
-          options.wsEndpoint,
+          wsEndpoint,
           `(attempt ${attempts})`,
         )
         wasConnected = true
@@ -135,23 +99,50 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
           code === 4401 ||
           code === 4403 ||
           (!handshakeOk && code !== 1000 && code !== 1001)
-        if (rejected) options.tokenClient.invalidate()
+        if (rejected) tokenClient.invalidate()
       },
       error: (err) => {
         console.error(`${logPrefix} error (attempt ${attempts}):`, err)
       },
+    } satisfies ClientOptions['on'],
+    url: async () => {
+      attempts++
+      handshakeOk = false
+      console.info(`${logPrefix} connect attempt (${attempts})`, wsEndpoint)
+      try {
+        await tokenClient.getAccessToken()
+      } catch (err) {
+        console.error(`${logPrefix} connect attempt (${attempts}) failed:`, err)
+      }
+      return wsEndpoint
     },
+    renewToken: (client: Client) => {
+      if (renewingToken) return
+      renewingToken = true
+      tokenClient.invalidate()
+      client.terminate()
+    },
+  }
+}
+
+export function createSubscriber(options: SubscriberOptions): Subscriber {
+  const factory = options.createWsClient ?? createClient
+  const connection = connectionLifecycle(options)
+  const client = factory({
+    url: connection.url,
+    webSocketImpl: bearerWebSocket(options.tokenClient),
+    retryAttempts: Infinity,
+    retryWait: async (retries) => {
+      await sleep(backoffMs(retries))
+    },
+    shouldRetry: () => true,
+    keepAlive: 10_000,
+    connectionAckWaitTimeout: 10_000,
+    on: connection.on,
   })
 
   const dispose = async () => {
     await client.dispose()
-  }
-
-  const renewToken = () => {
-    if (renewingToken) return
-    renewingToken = true
-    options.tokenClient.invalidate()
-    client.terminate()
   }
 
   return {
@@ -173,7 +164,7 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
           error: (error) => {
             sink.error(error)
             if (stopped) return
-            if (isUnauthenticated(error)) renewToken()
+            if (isUnauthenticated(error)) connection.renewToken(client)
             retry = setTimeout(start, backoffMs(failures++))
           },
           complete: sink.complete ?? noop,

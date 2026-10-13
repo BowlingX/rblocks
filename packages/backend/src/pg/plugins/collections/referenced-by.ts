@@ -2,6 +2,7 @@ import {
   listOfCodec,
   loadOneWithPgClient,
   type PgClient,
+  type PgExecutor,
   type PgSelectSingleStep,
   TYPES,
 } from 'postgraphile/@dataplan/pg'
@@ -9,6 +10,10 @@ import { access, each, object, type Step } from 'postgraphile/grafast'
 import { sql } from 'postgraphile/pg-sql2'
 import { extendSchema, gql } from 'postgraphile/utils'
 
+import type {
+  CollectionItemReferencedByArgs,
+  CollectionReferrersRead,
+} from '#gql-types.js'
 import type { TypedFieldArgs } from '#pg/types.js'
 
 import { cappedList } from './capped-list.js'
@@ -18,24 +23,9 @@ const READS_MAX = 4
 const UUID_LIST = listOfCodec(TYPES.uuid)
 const TEXT_LIST = listOfCodec(TYPES.text)
 
-interface ReferrersRead {
-  collection: string
-  field: string
-  within?: boolean | null
-  sort?: string | null
-  desc?: boolean | null
-  first?: number | null
-  fields?: readonly string[] | null
-}
-
-interface ReferencedByArgs {
-  reads: ReferrersRead[]
-  published?: boolean | null
-}
-
 type Lookup = readonly [
   id: string,
-  read: ReferrersRead,
+  read: CollectionReferrersRead,
   published: boolean | null | undefined,
 ]
 
@@ -51,12 +41,7 @@ const readOf = ([, read, published]: Lookup) => [
 
 async function referrerIds(client: PgClient, lookups: readonly Lookup[]) {
   const keys = lookups.map((lookup) => JSON.stringify(readOf(lookup)))
-  const reads = new Map<string, Set<string>>()
-  for (const [index, key] of keys.entries()) {
-    const targets = reads.get(key) ?? new Set<string>()
-    targets.add(lookups[index]![0])
-    reads.set(key, targets)
-  }
+  const reads = Map.groupBy(lookups, (_, index) => keys[index]!)
   const { rows } = await client.query<{
     n: number
     target_id: string
@@ -72,9 +57,10 @@ async function referrerIds(client: PgClient, lookups: readonly Lookup[]) {
       order by g.n, r.k`,
     values: [
       JSON.stringify(
-        Array.from(reads, ([key, targets]) =>
-          (JSON.parse(key) as unknown[]).concat([Array.from(targets)]),
-        ),
+        Array.from(reads, ([key, group]) => [
+          ...(JSON.parse(key) as unknown[]),
+          [...new Set(group.map(([id]) => id))],
+        ]),
       ),
     ],
   })
@@ -88,84 +74,90 @@ async function referrerIds(client: PgClient, lookups: readonly Lookup[]) {
   )
 }
 
+const referencedByTypeDefs = gql`
+  """
+  One read of \`referencedBy\`: the items of \`collection\` whose indexed reference field \`field\` points at the item, or with \`within\` at it or an item below it in its tree, ordered by \`sort\` like \`collectionItemsList\`.
+  """
+  input CollectionReferrersRead {
+    collection: String!
+    field: String!
+    within: Boolean
+    sort: String
+    desc: Boolean
+    """
+    At most 50; defaults to 10.
+    """
+    first: Int
+    """
+    The top-level fields each referring item's \`data\` holds; all fields when null.
+    """
+    fields: [String!]
+  }
+
+  """
+  An item one read of \`referencedBy\` finds, with its live or draft data as the read projects it.
+  """
+  type CollectionReferrer {
+    item: CollectionItem!
+    data: JSON
+  }
+
+  """
+  The items one read of \`referencedBy\` finds.
+  """
+  type CollectionReferrersEntry {
+    referrers: [CollectionReferrer!]!
+  }
+
+  extend type CollectionItem {
+    """
+    The items referencing this one, per read (at most 4), returned in read order; live items with \`published\`. Not selectable below \`referencedItemsList\`, \`ancestorsList\`, \`collectionItemsBatch\` or another \`referencedBy\`.
+    """
+    referencedBy(
+      reads: [CollectionReferrersRead!]!
+      published: Boolean
+    ): [CollectionReferrersEntry!]!
+  }
+`
+
+function referencedByPlan(executor: PgExecutor) {
+  return (
+    $item: PgSelectSingleStep,
+    fieldArgs: TypedFieldArgs<CollectionItemReferencedByArgs>,
+  ) => {
+    const $id = $item.get('id')
+    const $reads = cappedList(
+      fieldArgs.getRaw('reads'),
+      READS_MAX,
+      'Too many referencedBy reads',
+    )
+    const $published = fieldArgs.getRaw('published')
+    return each($reads, ($read) =>
+      object({
+        fields: access($read, 'fields'),
+        published: $published,
+        ids: loadOneWithPgClient(
+          executor,
+          [$id, $read, $published],
+          (client, lookups) =>
+            referrerIds(client, lookups as readonly Lookup[]),
+        ),
+      }),
+    )
+  }
+}
+
 /** `CollectionItem.referencedBy`: per read, the items whose reference field points at the item, one statement per read for a whole page. */
 export const CollectionReferencedByPlugin = extendSchema((build) => {
   const items = build.input.pgRegistry.pgResources['collection_item']
   if (!items) throw new Error('pgResource missing for collection_item')
 
   return {
-    typeDefs: gql`
-      """
-      One read of \`referencedBy\`: the items of \`collection\` whose indexed reference field \`field\` points at the item, or with \`within\` at it or an item below it in its tree, ordered by \`sort\` like \`collectionItemsList\`.
-      """
-      input CollectionReferrersRead {
-        collection: String!
-        field: String!
-        within: Boolean
-        sort: String
-        desc: Boolean
-        """
-        At most 50; defaults to 10.
-        """
-        first: Int
-        """
-        The top-level fields each referring item's \`data\` holds; all fields when null.
-        """
-        fields: [String!]
-      }
-
-      """
-      An item one read of \`referencedBy\` finds, with its live or draft data as the read projects it.
-      """
-      type CollectionReferrer {
-        item: CollectionItem!
-        data: JSON
-      }
-
-      """
-      The items one read of \`referencedBy\` finds.
-      """
-      type CollectionReferrersEntry {
-        referrers: [CollectionReferrer!]!
-      }
-
-      extend type CollectionItem {
-        """
-        The items referencing this one, per read (at most 4), returned in read order; live items with \`published\`. Not selectable below \`referencedItemsList\`, \`ancestorsList\`, \`collectionItemsBatch\` or another \`referencedBy\`.
-        """
-        referencedBy(
-          reads: [CollectionReferrersRead!]!
-          published: Boolean
-        ): [CollectionReferrersEntry!]!
-      }
-    `,
+    typeDefs: referencedByTypeDefs,
     objects: {
       CollectionItem: {
         plans: {
-          referencedBy(
-            $item: PgSelectSingleStep,
-            fieldArgs: TypedFieldArgs<ReferencedByArgs>,
-          ) {
-            const $id = $item.get('id')
-            const $reads = cappedList(
-              fieldArgs.getRaw('reads'),
-              READS_MAX,
-              'Too many referencedBy reads',
-            )
-            const $published = fieldArgs.getRaw('published')
-            return each($reads, ($read) =>
-              object({
-                fields: access($read, 'fields'),
-                published: $published,
-                ids: loadOneWithPgClient(
-                  items.executor,
-                  [$id, $read, $published],
-                  (client, lookups) =>
-                    referrerIds(client, lookups as readonly Lookup[]),
-                ),
-              }),
-            )
-          },
+          referencedBy: referencedByPlan(items.executor),
         },
       },
       CollectionReferrersEntry: {

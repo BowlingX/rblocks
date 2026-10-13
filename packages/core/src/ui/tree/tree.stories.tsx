@@ -331,21 +331,29 @@ function RowActionsMenu() {
 
 const renderRowActions = () => <RowActionsMenu />
 
+function RowActionsTree({
+  nodes,
+  height,
+}: {
+  nodes: StaticTreeNode[]
+  height: number
+}) {
+  const dataSource = useMemo(() => createStaticDataSource(nodes), [nodes])
+  return (
+    <div style={{ height, width: 400 }}>
+      <Tree
+        dataSource={dataSource}
+        getNodeLabel={staticNodeLabel}
+        getNodeIcon={staticNodeIcon}
+        renderNodeActions={renderRowActions}
+      />
+    </div>
+  )
+}
+
 /** A thousand rows, each with an actions menu; all rows share one tooltip, which names the hovered trigger. */
 export const LargeTreeWithRowActions = meta.story({
-  render: function LargeTreeWithRowActionsStory() {
-    const dataSource = useMemo(() => createStaticDataSource(rowActionNodes), [])
-    return (
-      <div style={{ height: 600, width: 400 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={staticNodeLabel}
-          getNodeIcon={staticNodeIcon}
-          renderNodeActions={renderRowActions}
-        />
-      </div>
-    )
-  },
+  render: () => <RowActionsTree nodes={rowActionNodes} height={600} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
@@ -365,22 +373,7 @@ const nestedRowActionNodes = [
 
 /** Row actions keep to themselves: hidden ones are unreachable, ← returns to the tree, double-clicks leave the row alone. */
 export const RowActionsInteraction = meta.story({
-  render: function RowActionsInteractionStory() {
-    const dataSource = useMemo(
-      () => createStaticDataSource(nestedRowActionNodes),
-      [],
-    )
-    return (
-      <div style={{ height: 200, width: 400 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={staticNodeLabel}
-          getNodeIcon={staticNodeIcon}
-          renderNodeActions={renderRowActions}
-        />
-      </div>
-    )
-  },
+  render: () => <RowActionsTree nodes={nestedRowActionNodes} height={200} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const tree = canvas.getByRole('tree')

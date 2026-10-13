@@ -61,11 +61,7 @@ function scanOwners(values: NodeValues, key: string) {
   return owners
 }
 
-export function createReferenceIndex(deps: {
-  values: NodeValues
-  meta: Y.Map<unknown>
-}) {
-  const { values, meta } = deps
+function createOwnerIndex(keysOf: (owner: string) => Set<string>) {
   const keysByOwner = new Map<string, Set<string>>()
   const ownersByKey = new Map<string, Set<string>>()
   const listeners = new Set<(added: string[]) => void>()
@@ -95,18 +91,25 @@ export function createReferenceIndex(deps: {
 
   function flush(dirty: Iterable<string>) {
     const next = new Map<string, Set<string>>()
-    for (const owner of dirty) {
-      next.set(
-        owner,
-        owner === META_OWNER ? markerKeys(meta) : ownerKeys(values.get(owner)),
-      )
-    }
+    for (const owner of dirty) next.set(owner, keysOf(owner))
     const added: string[] = []
     for (const [owner, keys] of next) link(owner, keys, added)
     for (const [owner, keys] of next) unlink(owner, keys)
     if (added.length === 0) return
     for (const listener of listeners) listener(added)
   }
+
+  return { ownersByKey, listeners, flush }
+}
+
+export function createReferenceIndex(deps: {
+  values: NodeValues
+  meta: Y.Map<unknown>
+}) {
+  const { values, meta } = deps
+  const { ownersByKey, listeners, flush } = createOwnerIndex((owner) =>
+    owner === META_OWNER ? markerKeys(meta) : ownerKeys(values.get(owner)),
+  )
 
   flush([...values.keys(), META_OWNER])
 

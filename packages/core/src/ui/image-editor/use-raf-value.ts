@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useFrameQueue } from '#utils/use-frame-queue.js'
+
 /**
  * Coalesces writes to one per animation frame, so a pointer stream at device
  * rate still commits at most once per paint.
  */
 export function useRafValue<T>(commit: ((value: T) => void) | undefined) {
   const [pending, setPending] = useState<T | null>(null)
-  const rafRef = useRef<number | null>(null)
-  const pendingRef = useRef<T | null>(null)
   const lastRef = useRef<T | null>(null)
   const commitRef = useRef(commit)
 
@@ -17,36 +17,17 @@ export function useRafValue<T>(commit: ((value: T) => void) | undefined) {
     commitRef.current = commit
   }, [commit])
 
-  const take = useCallback(() => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-    const next = pendingRef.current
-    pendingRef.current = null
-    return next
-  }, [])
-
-  const flush = useCallback(() => {
-    const next = take()
+  const apply = useCallback((next: T | null) => {
     if (next !== null) {
       lastRef.current = next
       setPending(next)
       commitRef.current?.(next)
     }
     return lastRef.current
-  }, [take])
+  }, [])
+  const { take, schedule } = useFrameQueue(apply)
 
-  const schedule = useCallback(
-    (next: T) => {
-      pendingRef.current = next
-      rafRef.current ??= requestAnimationFrame(() => {
-        rafRef.current = null
-        flush()
-      })
-    },
-    [flush],
-  )
+  const flush = useCallback(() => apply(take()), [apply, take])
 
   const clear = useCallback(() => {
     lastRef.current = null

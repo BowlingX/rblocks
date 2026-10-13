@@ -3,7 +3,7 @@ import { Button } from '#ui/button'
 import { Field } from '#ui/form/field'
 import { Switch } from '#ui/form/switch'
 
-import { Panel } from './index.js'
+import { Panel, type PanelProps } from './index.js'
 
 /**
  * A compound component for displaying content in a panel with optional header, body, and footer.
@@ -13,6 +13,19 @@ const meta = preview.meta({
   title: 'UI/Panel',
   component: Panel.Root,
 })
+
+function TitledPanel({
+  title,
+  children,
+  ...props
+}: PanelProps & { title: string }) {
+  return (
+    <Panel.Root {...props}>
+      <Panel.Header title={title} />
+      <Panel.Body>{children}</Panel.Body>
+    </Panel.Root>
+  )
+}
 
 /**
  * Basic static panel with header and body
@@ -104,29 +117,17 @@ export const WithFooter = meta.story({
  */
 export const Nested = meta.story({
   render: () => (
-    <Panel.Root>
-      <Panel.Header title="Parent Panel" />
-      <Panel.Body>
-        <Panel.Root collapsible defaultOpen>
-          <Panel.Header title="Nested Panel 1" />
-          <Panel.Body>
-            <Switch label="Enable feature" />
-          </Panel.Body>
-        </Panel.Root>
-        <Panel.Root collapsible defaultOpen>
-          <Panel.Header title="Nested Panel 2" />
-          <Panel.Body>
-            <Field label="Setting" />
-          </Panel.Body>
-        </Panel.Root>
-        <Panel.Root collapsible>
-          <Panel.Header title="Nested Panel 3 (Collapsed)" />
-          <Panel.Body>
-            <Field label="Hidden setting" />
-          </Panel.Body>
-        </Panel.Root>
-      </Panel.Body>
-    </Panel.Root>
+    <TitledPanel title="Parent Panel">
+      <TitledPanel title="Nested Panel 1" collapsible defaultOpen>
+        <Switch label="Enable feature" />
+      </TitledPanel>
+      <TitledPanel title="Nested Panel 2" collapsible defaultOpen>
+        <Field label="Setting" />
+      </TitledPanel>
+      <TitledPanel title="Nested Panel 3 (Collapsed)" collapsible>
+        <Field label="Hidden setting" />
+      </TitledPanel>
+    </TitledPanel>
   ),
 })
 
@@ -135,22 +136,13 @@ export const Nested = meta.story({
  */
 export const DeepNesting = meta.story({
   render: () => (
-    <Panel.Root>
-      <Panel.Header title="Level 1" />
-      <Panel.Body>
-        <Panel.Root collapsible defaultOpen>
-          <Panel.Header title="Level 2" />
-          <Panel.Body>
-            <Panel.Root collapsible defaultOpen>
-              <Panel.Header title="Level 3" />
-              <Panel.Body>
-                <Switch label="Deeply nested option" />
-              </Panel.Body>
-            </Panel.Root>
-          </Panel.Body>
-        </Panel.Root>
-      </Panel.Body>
-    </Panel.Root>
+    <TitledPanel title="Level 1">
+      <TitledPanel title="Level 2" collapsible defaultOpen>
+        <TitledPanel title="Level 3" collapsible defaultOpen>
+          <Switch label="Deeply nested option" />
+        </TitledPanel>
+      </TitledPanel>
+    </TitledPanel>
   ),
 })
 
@@ -160,12 +152,9 @@ export const DeepNesting = meta.story({
 export const LongTitle = meta.story({
   render: () => (
     <div style={{ maxWidth: '300px' }}>
-      <Panel.Root>
-        <Panel.Header title="This is a very long panel title that should truncate when space is limited" />
-        <Panel.Body>
-          <Field label="Content" />
-        </Panel.Body>
-      </Panel.Root>
+      <TitledPanel title="This is a very long panel title that should truncate when space is limited">
+        <Field label="Content" />
+      </TitledPanel>
     </div>
   ),
 })
@@ -176,24 +165,15 @@ export const LongTitle = meta.story({
 export const Stacked = meta.story({
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <Panel.Root>
-        <Panel.Header title="Section A" />
-        <Panel.Body>
-          <Field label="Field A" />
-        </Panel.Body>
-      </Panel.Root>
-      <Panel.Root collapsible defaultOpen>
-        <Panel.Header title="Section B (Collapsible)" />
-        <Panel.Body>
-          <Field label="Field B" />
-        </Panel.Body>
-      </Panel.Root>
-      <Panel.Root>
-        <Panel.Header title="Section C" />
-        <Panel.Body>
-          <Field label="Field C" />
-        </Panel.Body>
-      </Panel.Root>
+      <TitledPanel title="Section A">
+        <Field label="Field A" />
+      </TitledPanel>
+      <TitledPanel title="Section B (Collapsible)" collapsible defaultOpen>
+        <Field label="Field B" />
+      </TitledPanel>
+      <TitledPanel title="Section C">
+        <Field label="Field C" />
+      </TitledPanel>
     </div>
   ),
 })
@@ -203,11 +183,8 @@ export const Stacked = meta.story({
  */
 export const Disabled = meta.story({
   render: () => (
-    <Panel.Root collapsible disabled defaultOpen>
-      <Panel.Header title="Disabled Panel" />
-      <Panel.Body>
-        <Switch label="This panel cannot be collapsed" disabled />
-      </Panel.Body>
-    </Panel.Root>
+    <TitledPanel title="Disabled Panel" collapsible disabled defaultOpen>
+      <Switch label="This panel cannot be collapsed" disabled />
+    </TitledPanel>
   ),
 })

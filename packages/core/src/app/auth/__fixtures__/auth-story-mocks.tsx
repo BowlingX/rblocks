@@ -298,6 +298,17 @@ export const withReauthDialog: Decorator = (Story) => (
   </>
 )
 
+/** `within` plus button lookups by accessible name. */
+export function withinButtons(element: HTMLElement) {
+  const canvas = within(element)
+  return {
+    ...canvas,
+    findButton: (name: string) => canvas.findByRole('button', { name }),
+    getButton: (name: string) => canvas.getByRole('button', { name }),
+    queryButton: (name: string) => canvas.queryByRole('button', { name }),
+  }
+}
+
 export function findReauthDialog() {
   return within(document.body).findByRole('dialog', {
     name: 'Confirm it’s you',
@@ -307,9 +318,9 @@ export function findReauthDialog() {
 /** Types a password into the re-auth dialog and confirms it. */
 export async function confirmReauthPassword() {
   const dialog = await findReauthDialog()
-  const reauth = within(dialog)
+  const reauth = withinButtons(dialog)
   await userEvent.type(await reauth.findByLabelText(/password/iu), 'secret')
-  await userEvent.click(reauth.getByRole('button', { name: 'Confirm' }))
+  await userEvent.click(reauth.getButton('Confirm'))
   return dialog
 }
 
@@ -317,9 +328,7 @@ export async function confirmReauthPassword() {
 export async function continueReauthWith(provider: string) {
   const dialog = await findReauthDialog()
   await userEvent.click(
-    await within(dialog).findByRole('button', {
-      name: `Continue with ${provider}`,
-    }),
+    await withinButtons(dialog).findButton(`Continue with ${provider}`),
   )
   return dialog
 }

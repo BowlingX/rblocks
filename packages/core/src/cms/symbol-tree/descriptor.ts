@@ -3,13 +3,12 @@ import type { SymbolTreeRowFragment as SymbolTreeRow } from '#gql/graphql.js'
 import {
   deleteVariables,
   moveVariables,
+  optimisticTreeRow,
   type OptimisticRowFields,
   renameVariables,
   reorderVariables,
-  rowSlugPath,
   treeRowAccess,
   type CommandTreeDescriptor,
-  treeRowBase,
 } from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 
@@ -53,23 +52,14 @@ function maskRow<T extends SymbolTreeRow>(row: T) {
     : Extract<SymbolTreeRowRef, { __typename?: 'Symbol' }>
 }
 
-function buildOptimisticRow(fields: OptimisticRowFields) {
-  if (fields.nodeType === 'folder') {
-    return maskRow({
-      __typename: 'SymbolFolder',
-      ...treeRowBase(fields),
-      slugPath: rowSlugPath(fields),
-      nodeType: 'folder',
-    })
-  }
-  return maskRow({
-    __typename: 'Symbol',
-    ...treeRowBase(fields),
-    slugPath: rowSlugPath(fields),
-    nodeType: 'symbol',
-    documentId: fields.documentId,
-  })
-}
+const buildOptimisticRow = (fields: OptimisticRowFields) =>
+  maskRow(
+    optimisticTreeRow(fields, 'SymbolFolder', {
+      __typename: 'Symbol',
+      nodeType: 'symbol',
+      documentId: fields.documentId,
+    }),
+  )
 
 export const symbolTreeDescriptor: CommandTreeDescriptor<
   typeof operations,

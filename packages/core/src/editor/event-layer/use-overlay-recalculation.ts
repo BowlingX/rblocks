@@ -11,7 +11,7 @@ import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import * as iframeLayoutObserver from '../iframe-observer.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
-import { scheduleAfterDomUpdate } from '../utils.js'
+import { useStructureChangeMeasure } from '../use-structure-change-measure.js'
 import { hitTestAt } from './hit-test.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
 
@@ -97,21 +97,11 @@ function useRecalculationTriggers(
     }
   }, [transformedElementRef, layoutIframeId, recalculateOverlays])
 
-  useEffect(() => {
-    if (!doc || !transformedElementRef) return
-
-    let cancelScheduled: (() => void) | null = null
-    const handleStructureChange = () => {
-      cancelScheduled?.()
-      cancelScheduled = scheduleAfterDomUpdate(() => recalculateOverlays(true))
-    }
-
-    doc.tree.observe(handleStructureChange)
-    return () => {
-      doc.tree.unobserve(handleStructureChange)
-      cancelScheduled?.()
-    }
-  }, [doc, transformedElementRef, recalculateOverlays])
+  const remeasure = useCallback(
+    () => recalculateOverlays(true),
+    [recalculateOverlays],
+  )
+  useStructureChangeMeasure(transformedElementRef ? doc : null, remeasure)
 }
 
 /**

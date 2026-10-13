@@ -5,7 +5,6 @@ import {
   type Ref,
   createContext,
   use,
-  useCallback,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -20,13 +19,12 @@ import type {
   ScreenRect,
   ViewportPadding,
 } from './geometry.js'
+import type { AttachGestureListeners } from './hooks/useCanvasGestures.js'
 
-import { useCameraTransform } from './hooks/useCameraTransform.js'
-import { useCanvasAnimation } from './hooks/useCanvasAnimation.js'
 import {
-  type AttachGestureListeners,
-  useCanvasGestures,
-} from './hooks/useCanvasGestures.js'
+  type UseCanvasMotionOptions,
+  useCanvasMotion,
+} from './hooks/useCanvasMotion.js'
 import { useCanvasNavigation } from './hooks/useCanvasNavigation.js'
 import { useInitialCanvasView } from './hooks/useInitialCanvasView.js'
 import styles from './styles.module.css'
@@ -106,123 +104,24 @@ export const useCanvasControls = () => {
   return context
 }
 
-/**
- * An **Infinite Canvas** component that supports zooming, panning, and dragging.
- */
-function InfiniteCanvas({
-  children,
-  minZoom = 0.1,
-  maxZoom = 10,
-  className,
-  style,
-  contentClassName,
-  initialScale = 1,
-  initialTranslateX = 0,
-  initialTranslateY = 0,
-  viewportPadding,
-  center,
-  initialView,
-  reducedMotion,
-  onTransformEnd,
-  onTransformStart,
-  onScaleChange,
-  ref,
-}: InfiniteCanvasProps) {
-  const centerAxis = center === true ? 'both' : center
-  const centerX = centerAxis === 'both' || centerAxis === 'horizontal'
-  const centerY = centerAxis === 'both' || centerAxis === 'vertical'
-  const initialTransform = useMemo(
-    () => ({ x: initialTranslateX, y: initialTranslateY, scale: initialScale }),
-    [initialTranslateX, initialTranslateY, initialScale],
-  )
+function centerAxes(center: InfiniteCanvasProps['center']) {
+  const axis = center === true ? 'both' : center
+  return {
+    centerX: axis === 'both' || axis === 'horizontal',
+    centerY: axis === 'both' || axis === 'vertical',
+  }
+}
 
-  const viewportPaddingRef = useRef(viewportPadding)
-  useLayoutEffect(() => {
-    viewportPaddingRef.current = viewportPadding
-  }, [viewportPadding])
+type CanvasEngineOptions = UseCanvasMotionOptions &
+  Pick<InfiniteCanvasProps, 'viewportPadding' | 'center' | 'initialView'>
 
-  const canvasRef = useRef<HTMLDivElement>(null)
-  const cancelAnimationRef = useRef<(() => void) | null>(null)
-
-  const { cameraRef, contentRef, onGestureChange, toggleDragMode } =
-    useCameraTransform({
-      initialTransform,
-      onTransformStart,
-      onTransformEnd,
-      onScaleChange,
-    })
-
-  const {
-    transformStateRef,
-    setTransform,
-    attachGestureListeners,
-    isDragging,
-    setIsDragging,
-    dragModeEnabled,
-    setDragModeEnabled,
-    handlePointerDown,
-    handlePointerUp,
-    handlePointerMove,
-  } = useCanvasGestures({
-    canvasRef,
-    cancelAnimationRef,
-    initialScale,
-    onChange: onGestureChange,
-    initialX: initialTranslateX,
-    initialY: initialTranslateY,
-    minZoom,
-    maxZoom,
-  })
-
-  const { animateTransform, cancelAnimation } = useCanvasAnimation({
-    transformRef: transformStateRef,
-    setTransform,
-    reducedMotion,
-  })
-
-  useLayoutEffect(() => {
-    cancelAnimationRef.current = cancelAnimation
-  }, [cancelAnimation])
-
-  const navigation = useCanvasNavigation({
-    canvasRef,
-    contentRef,
-    viewportPaddingRef,
-    transformRef: transformStateRef,
-    animateTransform,
-    minZoom,
-    maxZoom,
-    initialTransform,
-    initialView,
-    centerX,
-    centerY,
-  })
-
-  useInitialCanvasView({
-    canvasRef,
-    contentRef,
-    viewportPaddingRef,
-    initialView,
-    initialTransform,
-    centerX,
-    centerY,
-    setTransform,
-    resetView: navigation.resetView,
-  })
-
-  const setDragMode = useCallback(
-    (enabled: boolean) => {
-      // Cancel any running animation (e.g. scrollToRect) so it doesn't
-      // interfere with drag mode or fire stale transformEnd callbacks.
-      if (enabled) cancelAnimation()
-      else setIsDragging(false)
-      setDragModeEnabled(enabled)
-      toggleDragMode(enabled)
-    },
-    [setDragModeEnabled, setIsDragging, cancelAnimation, toggleDragMode],
-  )
-
-  const controls: CanvasControls = useMemo(
+function useControlsValue(
+  motion: ReturnType<typeof useCanvasMotion>,
+  navigation: ReturnType<typeof useCanvasNavigation>,
+) {
+  const { isDragging, dragModeEnabled, setDragMode, attachGestureListeners } =
+    motion
+  return useMemo<CanvasControls>(
     () => ({
       ...navigation,
       isDragging,
@@ -238,7 +137,48 @@ function InfiniteCanvas({
       attachGestureListeners,
     ],
   )
+}
 
+function useCanvasEngine(
+  ref: Ref<InfiniteCanvasRef> | undefined,
+  {
+    viewportPadding,
+    center,
+    initialView,
+    ...motionOptions
+  }: CanvasEngineOptions,
+) {
+  const viewportPaddingRef = useRef(viewportPadding)
+  useLayoutEffect(() => {
+    viewportPaddingRef.current = viewportPadding
+  }, [viewportPadding])
+
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const motion = useCanvasMotion(canvasRef, motionOptions)
+  const { cameraRef, contentRef } = motion
+  const { initialTransform, minZoom, maxZoom } = motionOptions
+  const placement = {
+    canvasRef,
+    contentRef,
+    viewportPaddingRef,
+    initialView,
+    initialTransform,
+    ...centerAxes(center),
+  }
+  const navigation = useCanvasNavigation({
+    ...placement,
+    transformRef: motion.transformStateRef,
+    animateTransform: motion.animateTransform,
+    minZoom,
+    maxZoom,
+  })
+  useInitialCanvasView({
+    ...placement,
+    setTransform: motion.setTransform,
+    resetView: navigation.resetView,
+  })
+
+  const controls = useControlsValue(motion, navigation)
   useImperativeHandle(
     ref,
     () => ({
@@ -248,22 +188,54 @@ function InfiniteCanvas({
     }),
     [controls, contentRef],
   )
+  const pointerHandlers = {
+    onPointerDown: motion.handlePointerDown,
+    onPointerMove: motion.handlePointerMove,
+    onPointerUp: motion.handlePointerUp,
+    onPointerCancel: motion.handlePointerUp,
+  }
+  return { canvasRef, cameraRef, contentRef, controls, pointerHandlers }
+}
 
+function dragCursor(dragModeEnabled: boolean, isDragging: boolean) {
+  if (!dragModeEnabled) return 'default'
+  return isDragging ? 'grabbing' : 'grab'
+}
+
+const DRAG_MODE_CAMERA_STYLE: React.CSSProperties = { pointerEvents: 'none' }
+const INTERACTIVE_CAMERA_STYLE: React.CSSProperties = { pointerEvents: 'auto' }
+
+/**
+ * An **Infinite Canvas** component that supports zooming, panning, and dragging.
+ */
+function InfiniteCanvas({
+  children,
+  minZoom = 0.1,
+  maxZoom = 10,
+  className,
+  style,
+  contentClassName,
+  initialScale = 1,
+  initialTranslateX = 0,
+  initialTranslateY = 0,
+  ref,
+  ...options
+}: InfiniteCanvasProps) {
+  const initialTransform = useMemo(
+    () => ({ x: initialTranslateX, y: initialTranslateY, scale: initialScale }),
+    [initialTranslateX, initialTranslateY, initialScale],
+  )
+  const { canvasRef, cameraRef, contentRef, controls, pointerHandlers } =
+    useCanvasEngine(ref, { ...options, initialTransform, minZoom, maxZoom })
+  const { dragModeEnabled, isDragging } = controls
   const rootStyle = useMemo<React.CSSProperties>(
     () => ({
-      cursor: dragModeEnabled ? (isDragging ? 'grabbing' : 'grab') : 'default',
+      cursor: dragCursor(dragModeEnabled, isDragging),
       WebkitUserSelect: dragModeEnabled ? 'none' : 'auto',
       userSelect: dragModeEnabled ? 'none' : 'auto',
       ...style,
     }),
     [dragModeEnabled, isDragging, style],
-  )
-
-  const cameraStyle = useMemo<React.CSSProperties>(
-    () => ({
-      pointerEvents: dragModeEnabled ? 'none' : 'auto',
-    }),
-    [dragModeEnabled],
   )
 
   return (
@@ -273,16 +245,15 @@ function InfiniteCanvas({
         data-testid="infinite-canvas-root"
         className={cx(className, styles['root'])}
         style={rootStyle}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+        {...pointerHandlers}
       >
         <div
           data-testid="infinite-canvas-camera"
           ref={cameraRef}
           className={styles['camera']}
-          style={cameraStyle}
+          style={
+            dragModeEnabled ? DRAG_MODE_CAMERA_STYLE : INTERACTIVE_CAMERA_STYLE
+          }
         >
           <div
             data-testid="infinite-canvas-content"

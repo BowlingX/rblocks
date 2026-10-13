@@ -84,30 +84,26 @@ async function findHashImportTargets(relPath: string): Promise<string[]> {
 }
 
 async function traceRound(
-  toTrace: string[],
+  toTrace: Set<string>,
   knownEntries: Set<string>,
   allFiles: Set<string>,
 ): Promise<Set<string>> {
-  if (toTrace.length === 0) return allFiles
+  if (toTrace.size === 0) return allFiles
 
-  const { fileList } = await nodeFileTrace(toTrace, { base })
-  for (const f of fileList) allFiles.add(f)
-
+  const { fileList } = await nodeFileTrace([...toTrace], { base })
   const candidates = await Promise.all(
     fileList.values().map((relPath) => findHashImportTargets(relPath)),
   )
-  const newEntries: string[] = []
-  for (const resolvedAbs of candidates.flat()) {
-    if (!knownEntries.has(resolvedAbs)) {
-      knownEntries.add(resolvedAbs)
-      newEntries.push(resolvedAbs)
-    }
-  }
-  return traceRound(newEntries, knownEntries, allFiles)
+  const newEntries = new Set(candidates.flat()).difference(knownEntries)
+  return traceRound(
+    newEntries,
+    knownEntries.union(newEntries),
+    allFiles.union(fileList),
+  )
 }
 
 function traceUntilStable(seedEntries: Set<string>): Promise<Set<string>> {
-  return traceRound([...seedEntries], new Set(seedEntries), new Set())
+  return traceRound(seedEntries, seedEntries, new Set())
 }
 
 const entries = new Set(

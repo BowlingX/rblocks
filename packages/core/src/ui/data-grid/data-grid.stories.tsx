@@ -395,12 +395,29 @@ export const Sorting = meta.story({
   },
 })
 
+type CheckState = boolean | 'mixed'
+
+function expectCheckState(box: HTMLElement | undefined, state: CheckState) {
+  if (state === 'mixed') {
+    expect(box).toBePartiallyChecked()
+    return
+  }
+  expect(box).not.toBePartiallyChecked()
+  if (state) expect(box).toBeChecked()
+  else expect(box).not.toBeChecked()
+}
+
 function hierarchyDriver(canvas: ReturnType<typeof within>) {
   const checkboxes = () =>
     canvas.getAllByRole('checkbox', { name: /select row/iu })
   return {
-    checkboxes,
     toggle: (index: number) => userEvent.click(checkboxes()[index]!),
+    expectChecks: (states: Record<number, CheckState>) =>
+      waitFor(() => {
+        for (const [index, state] of Object.entries(states)) {
+          expectCheckState(checkboxes()[Number(index)], state)
+        }
+      }),
     expandTo: async (label: string, rowCount: number) => {
       const row = canvas.getByText(label).closest('tr')!
       await userEvent.click(
@@ -442,7 +459,7 @@ export const Hierarchical = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const { checkboxes, toggle, expandTo } = hierarchyDriver(canvas)
+    const { toggle, expectChecks, expandTo } = hierarchyDriver(canvas)
 
     expect(canvas.getByRole('table')).toHaveAttribute('aria-rowcount', '2')
 
@@ -451,49 +468,30 @@ export const Hierarchical = meta.story({
     expect(canvas.getByText('Web')).toBeInTheDocument()
 
     await toggle(2)
-    await waitFor(() => expect(checkboxes()[1]).toBePartiallyChecked())
+    await expectChecks({ 1: 'mixed' })
 
     await toggle(3)
-    await waitFor(() => {
-      expect(checkboxes()[1]).toBeChecked()
-      expect(checkboxes()[1]).not.toBePartiallyChecked()
-      expect(checkboxes()[0]).toBePartiallyChecked()
-    })
+    await expectChecks({ 1: true, 0: 'mixed' })
 
     await toggle(1)
-    await waitFor(() => {
-      expect(checkboxes()[1]).not.toBeChecked()
-      expect(checkboxes()[2]).not.toBeChecked()
-      expect(checkboxes()[3]).not.toBeChecked()
-      expect(checkboxes()[0]).not.toBeChecked()
-      expect(checkboxes()[0]).not.toBePartiallyChecked()
-    })
+    await expectChecks({ 1: false, 2: false, 3: false, 0: false })
 
     await toggle(0)
-    await waitFor(() => {
-      expect(checkboxes()[0]).toBeChecked()
-      expect(checkboxes()[4]).toBeChecked()
-    })
+    await expectChecks({ 0: true, 4: true })
 
     await toggle(0)
-    await waitFor(() => {
-      expect(checkboxes()[2]).not.toBeChecked()
-      expect(checkboxes()[4]).not.toBeChecked()
-    })
+    await expectChecks({ 2: false, 4: false })
 
     await toggle(5)
-    await waitFor(() => expect(checkboxes()[5]).toBeChecked())
+    await expectChecks({ 5: true })
 
     await expandTo('Design', 8)
 
     await toggle(6)
-    await waitFor(() => expect(checkboxes()[5]).toBePartiallyChecked())
+    await expectChecks({ 5: 'mixed' })
 
     await toggle(7)
-    await waitFor(() => {
-      expect(checkboxes()[5]).not.toBeChecked()
-      expect(checkboxes()[5]).not.toBePartiallyChecked()
-    })
+    await expectChecks({ 5: false })
   },
 })
 
@@ -519,24 +517,17 @@ export const HierarchicalIndependentSelection = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const { checkboxes, toggle, expandTo } = hierarchyDriver(canvas)
+    const { toggle, expectChecks, expandTo } = hierarchyDriver(canvas)
     await expandTo('Engineering', 4)
     await expandTo('Frontend', 6)
 
     await toggle(2)
     await toggle(3)
-    await waitFor(() => {
-      expect(checkboxes()[3]).toBeChecked()
-      expect(checkboxes()[1]).not.toBeChecked()
-      expect(checkboxes()[1]).not.toBePartiallyChecked()
-    })
+    await expectChecks({ 3: true, 1: false })
 
     await toggle(1)
     await toggle(2)
-    await waitFor(() => {
-      expect(checkboxes()[2]).not.toBeChecked()
-      expect(checkboxes()[1]).toBeChecked()
-    })
+    await expectChecks({ 2: false, 1: true })
   },
 })
 
@@ -579,6 +570,20 @@ export const AsyncDefaultExpanded = meta.story({
   },
 })
 
+type SetRows = (update: (rows: DemoRow[]) => DemoRow[]) => void
+
+function useLoadMore(setRows: SetRows, pageSize: number, delay: number) {
+  const [loading, setLoading] = useState(false)
+  const loadMore = useCallback(() => {
+    setLoading(true)
+    setTimeout(() => {
+      setRows((prev) => [...prev, ...makeRows(pageSize, prev.length)])
+      setLoading(false)
+    }, delay)
+  }, [setRows, pageSize, delay])
+  return [loading, loadMore] as const
+}
+
 /**
  * Consumer-driven infinite scroll. The grid calls `onLoadMore` near the end;
  * the consumer appends a page and toggles `isLoadingMore` / `hasNextPage`.
@@ -586,16 +591,8 @@ export const AsyncDefaultExpanded = meta.story({
 export const InfiniteScroll = meta.story({
   render: function Render() {
     const [rows, setRows] = useState(() => makeRows(30))
-    const [loading, setLoading] = useState(false)
+    const [loading, loadMore] = useLoadMore(setRows, 30, 700)
     const hasNextPage = rows.length < 120
-
-    const loadMore = useCallback(() => {
-      setLoading(true)
-      setTimeout(() => {
-        setRows((prev) => [...prev, ...makeRows(30, prev.length)])
-        setLoading(false)
-      }, 700)
-    }, [])
 
     return (
       <GridFrame>
@@ -910,15 +907,8 @@ export const ReorderAcrossPages = meta.story({
   beforeEach: clearReorderSpy,
   render: function Render() {
     const [rows, setRows, handleReorder] = useReorderedRows(10)
-    const [loading, setLoading] = useState(false)
+    const [loading, loadMore] = useLoadMore(setRows, 10, 150)
     const hasNextPage = rows.length < 40
-    const loadMore = useCallback(() => {
-      setLoading(true)
-      setTimeout(() => {
-        setRows((prev) => [...prev, ...makeRows(10, prev.length)])
-        setLoading(false)
-      }, 150)
-    }, [setRows])
     return (
       <GridFrame>
         <DataGrid.Root<DemoRow>

@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo } from 'react'
 
 import { Component, FileText, LayoutTemplate, ListTree } from 'lucide-react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
-import { useMatch, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
+import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
+import { workspaceBasePath } from '#app/routes/editor/workspace-path.js'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 import { DocumentTree } from '#editor/sidebar/document-tree'
 import { StructureTree } from '#editor/sidebar/structure-tree'
@@ -35,30 +37,56 @@ const TAB_HEADERS: Record<LeftPanelTab, MessageDescriptor> = {
   templates: messages.templatesHeader,
 }
 
-export const AppShellLeftPanel = () => {
-  const intl = useIntl()
-  const navigate = useNavigate()
-  const navigation = useDocumentNavigation()
-  const match = useMatch('/documents/:documentTreeId/*')
-  const symbolMatch = useMatch('/symbols/:symbolTreeId/*')
-  const templateMatch = useMatch('/templates/:templateTreeId/*')
-  const activeDocumentTreeId = match?.params['documentTreeId'] ?? null
-  const activeSymbolTreeId = symbolMatch?.params['symbolTreeId'] ?? null
-  const activeTemplateTreeId = templateMatch?.params['templateTreeId'] ?? null
-  const hasDocument = Boolean(navigation)
+const TREE_TABS = [
+  {
+    value: 'pages',
+    kind: 'document',
+    label: messages.pagesTab,
+    Icon: FileText,
+    Tree: DocumentTree,
+  },
+  {
+    value: 'symbols',
+    kind: 'symbol',
+    label: messages.symbolsTab,
+    Icon: Component,
+    Tree: SymbolTree,
+  },
+  {
+    value: 'templates',
+    kind: 'template',
+    label: messages.templatesTab,
+    Icon: LayoutTemplate,
+    Tree: TemplateTree,
+  },
+] as const
 
+function RoutedTree({
+  kind,
+  Tree,
+  selectedId,
+}: Pick<(typeof TREE_TABS)[number], 'kind' | 'Tree'> & {
+  selectedId: string | null
+}) {
+  const navigate = useNavigate()
+  const onSelect = useCallback(
+    (rowId: string | null) => {
+      if (rowId) navigate(workspaceBasePath(kind, rowId))
+    },
+    [navigate, kind],
+  )
+  return <Tree selectedId={selectedId} onSelect={onSelect} />
+}
+
+function useLeftPanelTabState(
+  routeTab: LeftPanelTab | null,
+  hasDocument: boolean,
+) {
   const activeTab = useLeftPanelTabStore((s) => s.activeTab)
   const setActiveTab = useLeftPanelTabStore((s) => s.setActiveTab)
 
   // Keyed on the workspace kind (not the row id): follows cross-kind navigation
   // without yanking the user off Outline between two same-kind nodes.
-  const routeTab: LeftPanelTab | null = activeSymbolTreeId
-    ? 'symbols'
-    : activeTemplateTreeId
-      ? 'templates'
-      : activeDocumentTreeId
-        ? 'pages'
-        : null
   useEffect(() => {
     if (routeTab) setActiveTab(routeTab)
   }, [routeTab, setActiveTab])
@@ -86,28 +114,18 @@ export const AppShellLeftPanel = () => {
     [activeTab, setActiveTab],
   )
 
-  const handleSelectDocument = useCallback(
-    (rowId: string | null) => {
-      if (!rowId) return
-      navigate(`/documents/${rowId}`)
-    },
-    [navigate],
-  )
+  return { activeTab, handleTabChange, leftPanelContext }
+}
 
-  const handleSelectSymbol = useCallback(
-    (rowId: string | null) => {
-      if (!rowId) return
-      navigate(`/symbols/${rowId}`)
-    },
-    [navigate],
-  )
-
-  const handleSelectTemplate = useCallback(
-    (rowId: string | null) => {
-      if (!rowId) return
-      navigate(`/templates/${rowId}`)
-    },
-    [navigate],
+export const AppShellLeftPanel = () => {
+  const intl = useIntl()
+  const navigation = useDocumentNavigation()
+  const target = useWorkspaceTarget()
+  const routeTab =
+    TREE_TABS.find((tab) => tab.kind === target?.kind)?.value ?? null
+  const { activeTab, handleTabChange, leftPanelContext } = useLeftPanelTabState(
+    routeTab,
+    Boolean(navigation),
   )
 
   return (
@@ -128,7 +146,7 @@ export const AppShellLeftPanel = () => {
             value="tree"
             label={intl.formatMessage(messages.treeTab)}
             icon={<ListTree />}
-            disabled={!hasDocument}
+            disabled={!navigation}
           >
             {navigation ? (
               <StructureTree doc={navigation.currentDoc} />
@@ -138,36 +156,20 @@ export const AppShellLeftPanel = () => {
               />
             )}
           </Tabs.Item>
-          <Tabs.Item
-            value="pages"
-            label={intl.formatMessage(messages.pagesTab)}
-            icon={<FileText />}
-          >
-            <DocumentTree
-              selectedId={activeDocumentTreeId}
-              onSelect={handleSelectDocument}
-            />
-          </Tabs.Item>
-          <Tabs.Item
-            value="symbols"
-            label={intl.formatMessage(messages.symbolsTab)}
-            icon={<Component />}
-          >
-            <SymbolTree
-              selectedId={activeSymbolTreeId}
-              onSelect={handleSelectSymbol}
-            />
-          </Tabs.Item>
-          <Tabs.Item
-            value="templates"
-            label={intl.formatMessage(messages.templatesTab)}
-            icon={<LayoutTemplate />}
-          >
-            <TemplateTree
-              selectedId={activeTemplateTreeId}
-              onSelect={handleSelectTemplate}
-            />
-          </Tabs.Item>
+          {TREE_TABS.map(({ value, kind, label, Icon, Tree }) => (
+            <Tabs.Item
+              key={value}
+              value={value}
+              label={intl.formatMessage(label)}
+              icon={<Icon />}
+            >
+              <RoutedTree
+                kind={kind}
+                Tree={Tree}
+                selectedId={target?.kind === kind ? target.treeRowId : null}
+              />
+            </Tabs.Item>
+          ))}
         </Tabs.Root>
       </ResizableSidebar>
     </LeftPanelProvider>

@@ -1,11 +1,4 @@
-import {
-  type ReactNode,
-  createContext,
-  useCallback,
-  use,
-  useMemo,
-  useRef,
-} from 'react'
+import { type ReactNode, createContext, use, useMemo } from 'react'
 
 interface ContainerHandlers {
   expand: () => void
@@ -17,6 +10,8 @@ interface ContainerHandlers {
   scrollToField?: (fieldId: string) => Promise<void> | void
 }
 
+type ContainerMap = Map<string, ContainerHandlers[]>
+
 const NATIVELY_FOCUSABLE_TAGS = new Set([
   'INPUT',
   'SELECT',
@@ -24,10 +19,119 @@ const NATIVELY_FOCUSABLE_TAGS = new Set([
   'BUTTON',
 ])
 
+const FOCUSABLE_DESCENDANT =
+  'input, select, textarea, button, [contenteditable], [tabindex]:not([tabindex="-1"])'
+
+const MAX_EXPAND_ITERATIONS = 20
+
 // Native form controls accept `.focus()` even when their tabIndex is -1
 // (e.g. Base UI managing tabindex on a hidden field's trigger).
 function isProgrammaticallyFocusable(el: HTMLElement) {
   return el.tabIndex >= 0 || NATIVELY_FOCUSABLE_TAGS.has(el.tagName)
+}
+
+function focusTarget(element: HTMLElement) {
+  return isProgrammaticallyFocusable(element)
+    ? element
+    : element.querySelector<HTMLElement>(FOCUSABLE_DESCENDANT)
+}
+
+function focusField(fieldId: string) {
+  const element = document.querySelector(`#${fieldId}`)
+  element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  if (element instanceof HTMLElement) focusTarget(element)?.focus()
+}
+
+function isStrictAncestorPath(fieldId: string, prefix: string) {
+  if (fieldId === prefix || !fieldId.startsWith(`${prefix}_`)) return false
+  // RJSF widget IDs use a doubled underscore (e.g. `__anyof_select`) for
+  // siblings of the field, not children; don't expand for those.
+  return fieldId.charAt(prefix.length + 1) !== '_'
+}
+
+function ancestorContainers(containers: ContainerMap, fieldId: string) {
+  return [...containers].filter(([prefix]) =>
+    isStrictAncestorPath(fieldId, prefix),
+  )
+}
+
+function findShallowestClosedContainer(
+  containers: ContainerMap,
+  fieldId: string,
+) {
+  let shallowest: ContainerHandlers | undefined
+  let shallowestDepth = Number.POSITIVE_INFINITY
+  const ancestors = ancestorContainers(containers, fieldId)
+  for (const [prefix, handlersList] of ancestors) {
+    const depth = prefix.split('_').length
+    if (depth >= shallowestDepth) continue
+    const closed = handlersList.find((handlers) => !handlers.isExpanded())
+    if (!closed) continue
+    shallowestDepth = depth
+    shallowest = closed
+  }
+  return shallowest
+}
+
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+async function scrollAncestors(containers: ContainerMap, fieldId: string) {
+  const tasks = ancestorContainers(containers, fieldId)
+    .flatMap(([, handlersList]) =>
+      handlersList.map((handlers) => handlers.scrollToField?.(fieldId)),
+    )
+    .filter(Boolean)
+  if (tasks.length > 0) await Promise.all(tasks)
+  await nextFrame()
+}
+
+async function expandAncestors(
+  containers: ContainerMap,
+  fieldId: string,
+  remaining: number,
+) {
+  if (remaining === 0) return
+  await scrollAncestors(containers, fieldId)
+  const container = findShallowestClosedContainer(containers, fieldId)
+  if (!container) return
+  container.expand()
+  // Let newly-revealed sub-containers mount and register.
+  await nextFrame()
+  await expandAncestors(containers, fieldId, remaining - 1)
+}
+
+async function expandContainersAndFocus(
+  containers: ContainerMap,
+  fieldId: string,
+) {
+  await expandAncestors(containers, fieldId, MAX_EXPAND_ITERATIONS)
+  await scrollAncestors(containers, fieldId)
+  await nextFrame()
+  focusField(fieldId)
+}
+
+function createFormNavigation() {
+  // Multiple handlers per prefix: an ArrayFieldTemplate at depth ≥ 2 may
+  // contribute `scrollToField` while its wrapping popover contributes
+  // `expand`/`isExpanded` on the same path.
+  const containers: ContainerMap = new Map()
+  return {
+    navigateToField: (fieldId: string) =>
+      expandContainersAndFocus(containers, fieldId),
+    registerContainer: (pathPrefix: string, handlers: ContainerHandlers) => {
+      const list = containers.get(pathPrefix) ?? []
+      list.push(handlers)
+      containers.set(pathPrefix, list)
+      return () => {
+        const current = containers.get(pathPrefix)
+        if (!current) return
+        const index = current.indexOf(handlers)
+        if (index !== -1) current.splice(index, 1)
+        if (current.length === 0) containers.delete(pathPrefix)
+      }
+    },
+  }
 }
 
 interface FormNavigationContextValue {
@@ -50,118 +154,7 @@ interface FormNavigationProviderProps {
 export function FormNavigationProvider({
   children,
 }: FormNavigationProviderProps) {
-  // Multiple handlers per prefix: an ArrayFieldTemplate at depth ≥ 2 may
-  // contribute `scrollToField` while its wrapping popover contributes
-  // `expand`/`isExpanded` on the same path.
-  const containersRef = useRef<Map<string, ContainerHandlers[]>>(new Map())
-
-  const registerContainer = useCallback(
-    (pathPrefix: string, handlers: ContainerHandlers) => {
-      const list = containersRef.current.get(pathPrefix) ?? []
-      list.push(handlers)
-      containersRef.current.set(pathPrefix, list)
-      return () => {
-        const current = containersRef.current.get(pathPrefix)
-        if (!current) return
-        const index = current.indexOf(handlers)
-        if (index !== -1) current.splice(index, 1)
-        if (current.length === 0) containersRef.current.delete(pathPrefix)
-      }
-    },
-    [],
-  )
-
-  const navigateToField = useCallback((fieldId: string) => {
-    const isStrictAncestorPath = (prefix: string) => {
-      if (fieldId === prefix || !fieldId.startsWith(`${prefix}_`)) return false
-      // RJSF widget IDs use a doubled underscore (e.g. `__anyof_select`) for
-      // siblings of the field, not children — don't expand for those.
-      return fieldId.charAt(prefix.length + 1) !== '_'
-    }
-
-    const findShallowestClosedContainer = () => {
-      let shallowest: { prefix: string; handlers: ContainerHandlers } | null =
-        null
-      let shallowestDepth = Number.POSITIVE_INFINITY
-
-      for (const [prefix, handlersList] of containersRef.current) {
-        if (!isStrictAncestorPath(prefix)) continue
-        const depth = prefix.split('_').length
-        if (depth >= shallowestDepth) continue
-
-        for (const handlers of handlersList) {
-          if (handlers.isExpanded()) continue
-          shallowestDepth = depth
-          shallowest = { prefix, handlers }
-          break
-        }
-      }
-
-      return shallowest
-    }
-
-    const nextFrame = () =>
-      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-
-    const scrollAncestors = async () => {
-      const tasks: Promise<void>[] = []
-      for (const [prefix, handlersList] of containersRef.current) {
-        if (!isStrictAncestorPath(prefix)) continue
-        for (const handlers of handlersList) {
-          if (!handlers.scrollToField) continue
-          const result = handlers.scrollToField(fieldId)
-          if (result) tasks.push(result)
-        }
-      }
-      if (tasks.length > 0) await Promise.all(tasks)
-      await nextFrame()
-    }
-
-    const expandContainersAndFocus = async () => {
-      const maxIterations = 20
-      let iterations = 0
-
-      while (iterations < maxIterations) {
-        // oxlint-disable-next-line no-await-in-loop
-        await scrollAncestors()
-
-        const container = findShallowestClosedContainer()
-        if (!container) break
-
-        container.handlers.expand()
-        iterations++
-
-        // Let newly-revealed sub-containers mount and register.
-        // oxlint-disable-next-line no-await-in-loop
-        await nextFrame()
-      }
-
-      await scrollAncestors()
-      await nextFrame()
-
-      const element = document.querySelector(`#${fieldId}`)
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        if (element instanceof HTMLElement) {
-          const focusable = isProgrammaticallyFocusable(element)
-            ? element
-            : element.querySelector<HTMLElement>(
-                'input, select, textarea, button, [contenteditable], [tabindex]:not([tabindex="-1"])',
-              )
-
-          focusable?.focus()
-        }
-      }
-    }
-
-    return expandContainersAndFocus()
-  }, [])
-
-  const value = useMemo(
-    () => ({ navigateToField, registerContainer }),
-    [navigateToField, registerContainer],
-  )
-
+  const value = useMemo(() => createFormNavigation(), [])
   return <FormNavigationContext value={value}>{children}</FormNavigationContext>
 }
 

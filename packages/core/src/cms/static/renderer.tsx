@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 
 import type { ResolveAction } from '#cms/external-data/types.js'
 import type { ComponentRegistry } from '#cms/renderer/types.js'
+import type { ComponentSchemaInput } from '#schema'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import {
@@ -46,111 +47,107 @@ export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   const externalData =
     external ??
     (resolve ? collectStaticExternalData(document, registry, resolve) : null)
-  const cachedResolve = externalData?.cachedResolve ?? null
 
   return (
     <>
-      {document.root.map((node) => (
-        <NodeRenderer
-          key={node.id}
-          node={node}
-          registry={registry}
-          cachedResolve={cachedResolve}
-          resolve={resolve}
-          resolveDocumentHref={resolveDocumentHref}
-        />
-      ))}
+      {renderNodes(document.root, {
+        registry,
+        cachedResolve: externalData?.cachedResolve ?? null,
+        resolve,
+        resolveDocumentHref,
+      })}
     </>
   )
 }
 
-interface NodeRendererProps<TRegistry extends SchemaRegistry> {
-  node: StaticNode
+interface RenderContext<TRegistry extends SchemaRegistry> {
   registry: ComponentRegistry<TRegistry>
   cachedResolve: CachedResolve | null
   resolve?: ResolveAction
   resolveDocumentHref?: DocumentHrefResolver
 }
 
-async function NodeRenderer<TRegistry extends SchemaRegistry>({
+function renderNodes<TRegistry extends SchemaRegistry>(
+  nodes: StaticNode[],
+  context: RenderContext<TRegistry>,
+) {
+  return nodes.map((node) => (
+    <NodeRenderer key={node.id} node={node} context={context} />
+  ))
+}
+
+function withRefetch(
+  props: Record<string, unknown>,
+  schema: ComponentSchemaInput,
+  resolve: ResolveAction | undefined,
+) {
+  if (!resolve || !hasExternalFields(schema)) return props
+  const maps = buildRefetchMaps(schema)
+  const refetch = async (fieldPath: string, input: Record<string, unknown>) => {
+    'use server'
+    return await runRefetch(maps, resolve, fieldPath, input)
+  }
+  return { ...props, refetch }
+}
+
+function renderSlots<TRegistry extends SchemaRegistry>(
+  node: StaticNode,
+  slotNames: string[],
+  context: RenderContext<TRegistry>,
+) {
+  const childrenBySlot = groupChildrenBySlot(node)
+  const slots: Record<string, ReactNode> = {}
+  const counts: Record<string, number> = {}
+  for (const slotName of slotNames) {
+    const slotChildren = childrenBySlot[slotName] ?? []
+    counts[slotName] = slotChildren.length
+    slots[slotName] = slotElement(
+      slotName,
+      slotChildren.length,
+      renderNodes(slotChildren, context),
+    )
+  }
+  writeSlotCounts(slots, counts)
+  return slots
+}
+
+function NodeRenderer<TRegistry extends SchemaRegistry>({
   node,
-  registry,
-  cachedResolve,
-  resolve,
-  resolveDocumentHref,
-}: NodeRendererProps<TRegistry>) {
+  context,
+}: {
+  node: StaticNode
+  context: RenderContext<TRegistry>
+}) {
   if (node.type === NODE_TYPE_SLOT) return null
 
   // `$symbol-ref` is inlined by the backend resolver into `node.children`;
   // it has no component of its own, so render the children directly.
   if (node.type === NODE_TYPE_SYMBOL_REF) {
-    return (
-      <>
-        {node.children.map((child) => (
-          <NodeRenderer
-            key={child.id}
-            node={child}
-            registry={registry}
-            cachedResolve={cachedResolve}
-            resolve={resolve}
-            resolveDocumentHref={resolveDocumentHref}
-          />
-        ))}
-      </>
-    )
+    return <>{renderNodes(node.children, context)}</>
   }
 
-  const entry = registry[node.type]
-  if (!entry) return null
+  const entry = context.registry[node.type]
+  return entry ? (
+    <ComponentNodeRenderer node={node} entry={entry} context={context} />
+  ) : null
+}
 
-  const { component: Component, schema } = entry
-
-  let processedProps = await prepareNodeProps(node, schema, {
-    cachedResolve,
-    resolveDocumentHref,
-  })
-
-  if (hasExternalFields(schema) && resolve) {
-    const maps = buildRefetchMaps(schema)
-    const boundResolve = resolve
-
-    const refetch = async (
-      fieldPath: string,
-      input: Record<string, unknown>,
-    ) => {
-      'use server'
-      return await runRefetch(maps, boundResolve, fieldPath, input)
-    }
-    processedProps = { ...processedProps, refetch }
+async function ComponentNodeRenderer<TRegistry extends SchemaRegistry>({
+  node,
+  entry: { component: Component, schema },
+  context,
+}: {
+  node: StaticNode
+  entry: ComponentRegistry<TRegistry>[string]
+  context: RenderContext<TRegistry>
+}) {
+  const processedProps = await prepareNodeProps(node, schema, context)
+  const slots =
+    schema.slots && renderSlots(node, Object.keys(schema.slots), context)
+  const props = {
+    ...withRefetch(processedProps, schema, context.resolve),
+    ...(slots && { slots }),
   }
-
-  let slots: Record<string, ReactNode> | undefined
-  if (schema.slots) {
-    const childrenBySlot = groupChildrenBySlot(node)
-    slots = {}
-    const counts: Record<string, number> = {}
-    for (const slotName of Object.keys(schema.slots)) {
-      const slotChildren = childrenBySlot[slotName] ?? []
-      counts[slotName] = slotChildren.length
-      slots[slotName] = slotElement(
-        slotName,
-        slotChildren.length,
-        slotChildren.map((child) => (
-          <NodeRenderer
-            key={child.id}
-            node={child}
-            registry={registry}
-            cachedResolve={cachedResolve}
-            resolve={resolve}
-            resolveDocumentHref={resolveDocumentHref}
-          />
-        )),
-      )
-    }
-    writeSlotCounts(slots, counts)
-  }
-
-  const props = { ...processedProps, ...(slots && { slots }) }
 
   // @ts-expect-error -- registry types are validated at the call site
   return <Component {...props} />

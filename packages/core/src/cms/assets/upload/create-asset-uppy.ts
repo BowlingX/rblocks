@@ -2,7 +2,7 @@ import type { ApolloClient } from '@apollo/client'
 import type { Body, Meta, UppyFile } from '@uppy/core'
 import type { IntlShape } from 'react-intl'
 
-import AwsS3 from '@uppy/aws-s3'
+import AwsS3, { type AwsS3Part, type UploadResult } from '@uppy/aws-s3'
 import Uppy, { RestrictionError } from '@uppy/core'
 import ThumbnailGenerator from '@uppy/thumbnail-generator'
 
@@ -92,31 +92,52 @@ function randomSlug(fileName: string) {
   return `${stem}-${Math.random().toString(36).slice(2, 8)}${extension}`
 }
 
-export function createAssetUppy({
-  client,
-  config,
-  intl,
-  autoProceed = true,
-  getParentId,
-  getSeedOrderIndex,
-}: CreateAssetUppyOptions) {
-  const maxBytesByMime = maxBytesByMimeType(config.acceptedTypes)
-  const usedSlugs = new Set<string>()
-  const handledAssetIds = new Set<string>()
-  let lastOrderIndex: string | null = null
-
-  function nextSlug(fileName: string, fileId: string) {
-    const base = slugify(fileName) || fileId.slice(-8)
-    const [stem, extension] = splitExtension(base)
-    let candidate = base
-    let counter = 2
-    while (usedSlugs.has(candidate)) {
-      candidate = `${stem}-${counter}${extension}`
-      counter += 1
-    }
-    usedSlugs.add(candidate)
-    return candidate
+function nextSlug(usedSlugs: Set<string>, fileName: string, fileId: string) {
+  const base = slugify(fileName) || fileId.slice(-8)
+  const [stem, extension] = splitExtension(base)
+  let candidate = base
+  let counter = 2
+  while (usedSlugs.has(candidate)) {
+    candidate = `${stem}-${counter}${extension}`
+    counter += 1
   }
+  usedSlugs.add(candidate)
+  return candidate
+}
+
+function withFreeSlug<TResult>(
+  usedSlugs: Set<string>,
+  file: AssetUppyFile,
+  mutate: (slug: string) => Promise<TResult>,
+) {
+  const fileName = file.name ?? 'file'
+  const attempt = async (count: number, slug: string): Promise<TResult> => {
+    try {
+      return await mutate(slug)
+    } catch (error) {
+      if (
+        !hasGraphQLErrorCode(error, ErrorCode.SlugConflict) ||
+        count >= SLUG_RETRY_LIMIT
+      ) {
+        throw error
+      }
+      return attempt(
+        count + 1,
+        count === SLUG_RETRY_LIMIT - 1
+          ? randomSlug(fileName)
+          : nextSlug(usedSlugs, fileName, file.id),
+      )
+    }
+  }
+  return attempt(0, nextSlug(usedSlugs, fileName, file.id))
+}
+
+function createUploadStarter(
+  uppy: AssetUppy,
+  { getParentId, getSeedOrderIndex }: CreateAssetUppyOptions,
+) {
+  const usedSlugs = new Set<string>()
+  let lastOrderIndex: string | null = null
 
   function claimOrderIndex() {
     lastOrderIndex = nextOrderIndex(
@@ -125,34 +146,7 @@ export function createAssetUppy({
     return lastOrderIndex
   }
 
-  async function createAsset<TResult>(
-    file: AssetUppyFile,
-    mutate: (input: CreateAssetUploadInput) => Promise<TResult>,
-  ) {
-    const fileName = file.name ?? 'file'
-    const orderIndex = claimOrderIndex()
-    const parentId = getParentId?.() ?? null
-    let slug = nextSlug(fileName, file.id)
-    for (let attempt = 0; ; attempt += 1) {
-      try {
-        // oxlint-disable-next-line no-await-in-loop
-        return await mutate(uploadInputFor(file, slug, orderIndex, parentId))
-      } catch (error) {
-        if (
-          !hasGraphQLErrorCode(error, ErrorCode.SlugConflict) ||
-          attempt >= SLUG_RETRY_LIMIT
-        ) {
-          throw error
-        }
-        slug =
-          attempt === SLUG_RETRY_LIMIT - 1
-            ? randomSlug(fileName)
-            : nextSlug(fileName, file.id)
-      }
-    }
-  }
-
-  async function startUpload<
+  return async function startUpload<
     TResult extends { asset?: { rowId: string } | null },
   >(
     file: AssetUppyFile,
@@ -161,7 +155,11 @@ export function createAssetUppy({
       input: CreateAssetUploadInput,
     ) => Promise<TResult | null | undefined>,
   ) {
-    const result = await createAsset(file, mutate)
+    const orderIndex = claimOrderIndex()
+    const parentId = getParentId?.() ?? null
+    const result = await withFreeSlug(usedSlugs, file, (slug) =>
+      mutate(uploadInputFor(file, slug, orderIndex, parentId)),
+    )
     const assetId = result?.asset?.rowId
     if (!result || !assetId) {
       throw new Error(`${mutationName} returned no payload`)
@@ -169,66 +167,25 @@ export function createAssetUppy({
     uppy.setFileMeta(file.id, { assetId })
     return result
   }
+}
 
-  function abortAsset(assetId: string | undefined) {
-    if (!assetId || handledAssetIds.has(assetId)) return
-    handledAssetIds.add(assetId)
-    client
-      .mutate({ mutation: AbortAssetUploadMutation, variables: { assetId } })
-      .catch(() => {})
-  }
+type StartUpload = ReturnType<typeof createUploadStarter>
 
-  const uppy: AssetUppy = new Uppy<AssetMeta, AssetBody>({
-    autoProceed,
-    locale: {
-      strings: {
-        youCanOnlyUploadFileTypes: intl.formatMessage(
-          errorMessages.ASSET_MIME_FORBIDDEN,
-        ),
-        noDuplicates: intl.formatMessage(messages.duplicateFile, {
-          fileName: '%{fileName}',
-        }),
-      },
-      pluralize: (count) => (count === 1 ? 0 : 1),
-    },
-    restrictions: {
-      allowedFileTypes: allowedFileTypesFrom(config),
-    },
-    onBeforeFileAdded(file) {
-      const type = resolveAssetMime(file.type, file.name)
-      const maxBytes = maxBytesByMime.get(type) ?? Infinity
-      if ((file.size ?? 0) > maxBytes) {
-        throw new RestrictionError(
-          intl.formatMessage(messages.fileTooLarge, {
-            name: file.name,
-            max: formatBytes(intl, maxBytes),
-          }),
-        )
-      }
-      return { ...file, type }
-    },
-  })
-
-  uppy.use(ThumbnailGenerator, {
-    thumbnailWidth: 320,
-    waitForThumbnailsBeforeUpload: false,
-  })
-
-  uppy.use(AwsS3, {
-    shouldUseMultipart: (file) => (file.size ?? 0) > 100 * 1024 * 1024,
-    async getUploadParameters(file) {
+function uploadStartHandlers(client: ApolloClient, startUpload: StartUpload) {
+  return {
+    async getUploadParameters(file: AssetUppyFile) {
       const result = await startUpload(file, 'createAssetUpload', (input) =>
         client
           .mutate({ mutation: CreateAssetUploadMutation, variables: { input } })
           .then(({ data }) => data?.createAssetUpload),
       )
       return {
-        method: 'PUT',
+        method: 'PUT' as const,
         url: result.url,
         headers: result.headers as Record<string, string>,
       }
     },
-    async createMultipartUpload(file) {
+    async createMultipartUpload(file: AssetUppyFile) {
       const result = await startUpload(
         file,
         'createAssetMultipartUpload',
@@ -242,7 +199,20 @@ export function createAssetUppy({
       )
       return { uploadId: result.uploadId, key: result.key }
     },
-    async signPart(_file, { key, uploadId, partNumber }) {
+  }
+}
+
+interface PartUpload {
+  key: string
+  uploadId: string
+}
+
+function multipartPartHandlers(client: ApolloClient) {
+  return {
+    async signPart(
+      _file: AssetUppyFile,
+      { key, uploadId, partNumber }: PartUpload & { partNumber: number },
+    ) {
       const { data } = await client.mutate({
         mutation: SignAssetPartMutation,
         variables: { assetId: key, uploadId, partNumber },
@@ -250,7 +220,7 @@ export function createAssetUppy({
       if (!data?.signAssetPart) throw new Error('signAssetPart failed')
       return { url: data.signAssetPart.url }
     },
-    async listParts(_file, { key, uploadId }) {
+    async listParts(_file: AssetUppyFile, { key, uploadId }: UploadResult) {
       if (!uploadId) return []
       const { data } = await client.query({
         query: AssetUploadPartsQuery,
@@ -263,7 +233,10 @@ export function createAssetUppy({
         ETag: part.etag,
       }))
     },
-    async completeMultipartUpload(_file, { key, uploadId, parts }) {
+    async completeMultipartUpload(
+      _file: AssetUppyFile,
+      { key, uploadId, parts }: PartUpload & { parts: AwsS3Part[] },
+    ) {
       const { data } = await client.mutate({
         mutation: CompleteAssetMultipartUploadMutation,
         variables: {
@@ -280,18 +253,55 @@ export function createAssetUppy({
       }
       return {}
     },
-    abortMultipartUpload(_file, { key }) {
-      abortAsset(key)
-    },
-  })
+  }
+}
 
+function uppyLocale(intl: IntlShape) {
+  return {
+    strings: {
+      youCanOnlyUploadFileTypes: intl.formatMessage(
+        errorMessages.ASSET_MIME_FORBIDDEN,
+      ),
+      noDuplicates: intl.formatMessage(messages.duplicateFile, {
+        fileName: '%{fileName}',
+      }),
+    },
+    pluralize: (count: number) => (count === 1 ? 0 : 1),
+  }
+}
+
+function fileSizeGuard(config: AssetUploadConfigValue, intl: IntlShape) {
+  const maxBytesByMime = maxBytesByMimeType(config.acceptedTypes)
+  return (file: AssetUppyFile) => {
+    const type = resolveAssetMime(file.type, file.name)
+    const maxBytes = maxBytesByMime.get(type) ?? Infinity
+    if ((file.size ?? 0) > maxBytes) {
+      throw new RestrictionError(
+        intl.formatMessage(messages.fileTooLarge, {
+          name: file.name,
+          max: formatBytes(intl, maxBytes),
+        }),
+      )
+    }
+    return { ...file, type }
+  }
+}
+
+function bindUploadLifecycle(uppy: AssetUppy, client: ApolloClient) {
+  const handledAssetIds = new Set<string>()
+  function abortAsset(assetId: string | undefined) {
+    if (!assetId || handledAssetIds.has(assetId)) return
+    handledAssetIds.add(assetId)
+    client
+      .mutate({ mutation: AbortAssetUploadMutation, variables: { assetId } })
+      .catch(() => {})
+  }
   uppy.on('upload-error', (file, error) => {
     if (!file) return
     uppy.setFileMeta(file.id, {
       serverErrorCode: extractErrorCode(error) ?? 'generic',
     })
   })
-
   uppy.on('upload-success', (file) => {
     const assetId = file?.meta.assetId
     if (!file || !assetId) return
@@ -310,9 +320,36 @@ export function createAssetUppy({
         })
       })
   })
-
   uppy.on('file-removed', (file) => {
     abortAsset(file.meta.assetId)
+  })
+  return abortAsset
+}
+
+export function createAssetUppy(options: CreateAssetUppyOptions) {
+  const { client, config, intl, autoProceed = true } = options
+  const uppy: AssetUppy = new Uppy<AssetMeta, AssetBody>({
+    autoProceed,
+    locale: uppyLocale(intl),
+    restrictions: {
+      allowedFileTypes: allowedFileTypesFrom(config),
+    },
+    onBeforeFileAdded: fileSizeGuard(config, intl),
+  })
+  const startUpload = createUploadStarter(uppy, options)
+
+  uppy.use(ThumbnailGenerator, {
+    thumbnailWidth: 320,
+    waitForThumbnailsBeforeUpload: false,
+  })
+
+  const abortAsset = bindUploadLifecycle(uppy, client)
+
+  uppy.use(AwsS3, {
+    shouldUseMultipart: (file) => (file.size ?? 0) > 100 * 1024 * 1024,
+    ...uploadStartHandlers(client, startUpload),
+    ...multipartPartHandlers(client),
+    abortMultipartUpload: (_file, { key }) => abortAsset(key),
   })
 
   return uppy

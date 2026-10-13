@@ -5,6 +5,7 @@ import {
   type FormContextType,
   type RJSFSchema,
   type StrictRJSFSchema,
+  type UIOptionsType,
   type UiSchema,
   getTemplate,
   getUiOptions,
@@ -34,53 +35,95 @@ function rendersOwnLabel<
   return structural && !isCustomWidget(uiSchema)
 }
 
-export function FieldTemplate<
-  T,
-  S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = FormContextType,
->({
+function useFieldErrorVisibility() {
+  const [touched, setTouched] = useState(false)
+  const onBlur = useCallback(() => setTouched(true), [])
+  const errorsCtx = useErrorsOptional()
+  return { showErrors: touched || errorsCtx?.submitted === true, onBlur }
+}
+
+function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
   id,
   fieldPathId,
   children,
   rawErrors = EMPTY_ERRORS,
   rawDescription,
-  classNames,
-  style,
-  disabled,
   label,
-  hidden,
-  displayLabel,
-  readonly,
-  onRemoveProperty,
-  onKeyRenameBlur,
-  onKeyRename,
-  required,
   schema,
   uiSchema,
-  registry,
-}: FieldTemplateProps<T, S, F>) {
-  const uiOptions = getUiOptions(uiSchema)
-  const WrapIfAdditionalTemplate = getTemplate<
-    'WrapIfAdditionalTemplate',
-    T,
-    S,
-    F
-  >('WrapIfAdditionalTemplate', registry, uiOptions)
+  uiOptions,
+  showErrors,
+  onBlur,
+}: FieldTemplateProps<T, S, F> &
+  ReturnType<typeof useFieldErrorVisibility> & {
+    uiOptions: UIOptionsType<T, S, F> & {
+      external?: unknown
+      labelPosition?: 'side' | 'top'
+    }
+  }) {
+  if (rendersOwnLabel(schema, uiSchema)) {
+    return (
+      <FieldRawErrorsProvider value={rawErrors}>
+        {children}
+      </FieldRawErrorsProvider>
+    )
+  }
+  return (
+    <Field
+      error={showErrors ? (rawErrors[0] ?? null) : null}
+      label={label}
+      helperText={rawDescription}
+      // NOTE: Potentially revisit this
+      controlId={uiOptions.widget === 'CustomControlWidget' ? id : undefined}
+      labelPosition={uiOptions.labelPosition}
+      multiline={uiOptions.widget === 'TextareaWidget'}
+      onBlur={onBlur}
+      suffix={
+        uiOptions.external ? (
+          <ExternalFieldSuffix fieldPath={fieldPathOf(fieldPathId)} />
+        ) : undefined
+      }
+    >
+      {children}
+    </Field>
+  )
+}
 
-  const [touched, setTouched] = useState(false)
-  const handleBlur = useCallback(() => setTouched(true), [])
-  const errorsCtx = useErrorsOptional()
-  const showErrors = touched || errorsCtx?.submitted === true
+export function FieldTemplate<
+  T,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>(props: FieldTemplateProps<T, S, F>) {
+  const {
+    id,
+    children,
+    rawDescription,
+    classNames,
+    style,
+    disabled,
+    label,
+    hidden,
+    displayLabel,
+    readonly,
+    onRemoveProperty,
+    onKeyRenameBlur,
+    onKeyRename,
+    required,
+    schema,
+    uiSchema,
+    registry,
+  } = props
+  const errorVisibility = useFieldErrorVisibility()
+  const uiOptions = getUiOptions(uiSchema)
+  const WrapIfAdditionalTemplate = getTemplate(
+    'WrapIfAdditionalTemplate',
+    registry,
+    uiOptions,
+  )
 
   if (hidden) {
     return <div className={styles['hidden']}>{children}</div>
   }
-
-  const isExternalField = !!(uiOptions as Record<string, unknown>)['external']
-  const isCustomControl = uiOptions.widget === 'CustomControlWidget'
-  const labelPosition = (uiOptions as Record<string, unknown>)[
-    'labelPosition'
-  ] as 'side' | 'top' | undefined
 
   return (
     // oxlint-disable-next-line react/static-components -- stable RJSF registry template
@@ -101,29 +144,7 @@ export function FieldTemplate<
       uiSchema={uiSchema}
       registry={registry}
     >
-      {rendersOwnLabel(schema, uiSchema) ? (
-        <FieldRawErrorsProvider value={rawErrors}>
-          {children}
-        </FieldRawErrorsProvider>
-      ) : (
-        <Field
-          error={showErrors && rawErrors.length > 0 ? rawErrors[0] : null}
-          label={label}
-          helperText={rawDescription}
-          // NOTE: Potentially revisit this
-          controlId={isCustomControl ? id : undefined}
-          labelPosition={labelPosition}
-          multiline={uiOptions.widget === 'TextareaWidget'}
-          onBlur={handleBlur}
-          suffix={
-            isExternalField ? (
-              <ExternalFieldSuffix fieldPath={fieldPathOf(fieldPathId)} />
-            ) : undefined
-          }
-        >
-          {children}
-        </Field>
-      )}
+      <FieldBody {...props} {...errorVisibility} uiOptions={uiOptions} />
     </WrapIfAdditionalTemplate>
   )
 }

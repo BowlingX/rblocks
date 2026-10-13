@@ -1,5 +1,5 @@
 import { HttpResponse, http } from 'msw'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
@@ -10,6 +10,7 @@ import {
   requestHold,
   sessionHandler,
   updateUserHandler,
+  withinButtons,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 import {
   mockCreateAvatarUploadMutationBlocks,
@@ -100,14 +101,10 @@ const meta = preview.meta({
 /** Without a picture the initial stands in and an upload is offered. */
 export const Default = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    expect(
-      await canvas.findByRole('button', { name: 'Upload picture' }),
-    ).toBeVisible()
+    const canvas = withinButtons(canvasElement)
+    expect(await canvas.findButton('Upload picture')).toBeVisible()
     expect(canvas.getByText('A')).toBeVisible()
-    expect(
-      canvas.queryByRole('button', { name: 'Remove' }),
-    ).not.toBeInTheDocument()
+    expect(canvas.queryButton('Remove')).not.toBeInTheDocument()
   },
 })
 
@@ -115,22 +112,18 @@ export const Default = meta.story({
 export const Upload = meta.story({
   beforeEach: upload.hold,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await canvas.findByRole('button', { name: 'Upload picture' })
+    const canvas = withinButtons(canvasElement)
+    await canvas.findButton('Upload picture')
     const file = new File([new Uint8Array(64)], 'me.png', { type: 'image/png' })
     await userEvent.upload(canvas.getByLabelText('Profile picture'), file)
 
-    expect(
-      await canvas.findByRole('button', { name: 'Uploading…' }),
-    ).toBeDisabled()
+    expect(await canvas.findButton('Uploading…')).toBeDisabled()
     upload.release()
     await waitFor(() => {
       expect(uploadedBytes).toHaveBeenCalledWith(64)
       expect(finalizedUploads).toHaveBeenCalledWith('avatar-1')
     })
-    expect(
-      await canvas.findByRole('button', { name: 'Change picture' }),
-    ).toBeVisible()
+    expect(await canvas.findButton('Change picture')).toBeVisible()
   },
 })
 
@@ -140,22 +133,20 @@ export const Remove = meta.story({
     msw.use(...storySession(STORY_PICTURE))
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Remove' }))
+    const canvas = withinButtons(canvasElement)
+    await userEvent.click(await canvas.findButton('Remove'))
 
     await waitFor(() => expect(removals).toHaveBeenCalledOnce())
-    expect(
-      await canvas.findByRole('button', { name: 'Upload picture' }),
-    ).toBeVisible()
+    expect(await canvas.findButton('Upload picture')).toBeVisible()
   },
 })
 
 /** Saving is enabled once the display name changes. */
 export const Rename = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     const field = await canvas.findByLabelText('Display name')
-    const save = canvas.getByRole('button', { name: 'Save' })
+    const save = canvas.getButton('Save')
     expect(field).toHaveValue('Ada Admin')
     expect(save).toBeDisabled()
 

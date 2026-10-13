@@ -44,11 +44,132 @@ export interface AssetGalleryTreeProps {
 
 const canRenameFolder = (node: GalleryTreeNode) => node.nodeType === 'folder'
 
+const getNodeIcon = (node: GalleryTreeNode) =>
+  node.nodeType === 'root' ? <Images /> : <Folder />
+
 const DELETE_COPY: ConfirmCopy = {
   title: messages.confirmDeleteTitle,
   description: messages.confirmDeleteDescription,
   action: messages.deleteFolder,
   destructive: true,
+}
+
+type GalleryTree = ReturnType<typeof useAssetGalleryTree>
+
+function useFolderLabel() {
+  const intl = useIntl()
+  return useCallback(
+    (node: GalleryTreeNode) =>
+      node.nodeType === 'root'
+        ? intl.formatMessage(messages.uncategorized)
+        : node.name,
+    [intl],
+  )
+}
+
+function useDeleteFolderConfirm({ dataSource, deleteNode }: GalleryTree) {
+  const deleteConfirmed = useCallback(
+    async (nodeId: string) => {
+      await deleteNode(nodeId)
+    },
+    [deleteNode],
+  )
+  return useConfirmAction(DELETE_COPY, deleteConfirmed, (nodeId) => ({
+    name: dataSource?.getNode(nodeId)?.name,
+  }))
+}
+
+function useFolderSelection(
+  dataSource: GalleryTree['dataSource'],
+  selectedFolderId: string | null,
+  onSelectFolder: (id: string | null) => void,
+) {
+  useEffect(() => {
+    if (!dataSource || !selectedFolderId) return
+    if (!dataSource.getNode(selectedFolderId)) {
+      onSelectFolder(null)
+    }
+  }, [dataSource, selectedFolderId, onSelectFolder])
+
+  const onSelectChange = useCallback(
+    (nodeId: string | null) => {
+      onSelectFolder(
+        nodeId === null || nodeId === GALLERY_ROOT_ID ? null : nodeId,
+      )
+    },
+    [onSelectFolder],
+  )
+  return { selectedId: selectedFolderId ?? GALLERY_ROOT_ID, onSelectChange }
+}
+
+interface FolderTreeProps {
+  tree: GalleryTree
+  getNodeLabel: (node: GalleryTreeNode) => string
+  selectedFolderId: string | null
+  onSelectFolder: (id: string | null) => void
+  readOnly: boolean
+  interactive: boolean
+  onDeleteFolder: (nodeId: string) => void
+}
+
+function FolderTree({
+  tree,
+  getNodeLabel,
+  selectedFolderId,
+  onSelectFolder,
+  readOnly,
+  interactive,
+  onDeleteFolder,
+}: FolderTreeProps) {
+  const intl = useIntl()
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const selectionProps = useFolderSelection(
+    tree.dataSource,
+    selectedFolderId,
+    onSelectFolder,
+  )
+
+  const renderNodeActions = useCallback(
+    (nodeId: string) =>
+      nodeId === GALLERY_ROOT_ID ? null : (
+        <AssetFolderActions
+          nodeId={nodeId}
+          onRename={setEditingId}
+          onDelete={onDeleteFolder}
+        />
+      ),
+    [onDeleteFolder],
+  )
+
+  if (!tree.dataSource) {
+    return tree.loading ? null : (
+      <Text variant="secondary" size="sm">
+        {intl.formatMessage(messages.emptyFolders)}
+      </Text>
+    )
+  }
+  return (
+    <Tree
+      dataSource={tree.dataSource}
+      getNodeLabel={getNodeLabel}
+      getNodeIcon={getNodeIcon}
+      {...selectionProps}
+      expandedIds={tree.expandedIds}
+      onExpandedChange={tree.onExpandedChange}
+      enableDragDrop={!readOnly}
+      onDrop={tree.handleDrop}
+      canDrag={tree.canDrag}
+      canDrop={tree.canDrop}
+      dragMoveType={DRAG_TYPE_ASSET_MOVE}
+      acceptDrag={acceptAssetMoveDrag}
+      readOnly={!interactive}
+      editingId={editingId}
+      onEditingIdChange={setEditingId}
+      onRename={tree.renameNode}
+      canRename={canRenameFolder}
+      renderNodeActions={interactive ? renderNodeActions : undefined}
+    />
+  )
 }
 
 export function AssetGalleryTree({
@@ -60,70 +181,8 @@ export function AssetGalleryTree({
 }: AssetGalleryTreeProps) {
   const intl = useIntl()
   const tree = useAssetGalleryTree({ onDropAsset })
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const interactive = !readOnly && !dimmed
-
-  const handleSelectChange = useCallback(
-    (nodeId: string | null) => {
-      onSelectFolder(
-        nodeId === null || nodeId === GALLERY_ROOT_ID ? null : nodeId,
-      )
-    },
-    [onSelectFolder],
-  )
-
-  const { dataSource } = tree
-  useEffect(() => {
-    if (!dataSource || !selectedFolderId) return
-    if (!dataSource.getNode(selectedFolderId)) {
-      onSelectFolder(null)
-    }
-  }, [dataSource, selectedFolderId, onSelectFolder])
-
-  const getNodeLabel = useCallback(
-    (node: GalleryTreeNode) =>
-      node.nodeType === 'root'
-        ? intl.formatMessage(messages.uncategorized)
-        : node.name,
-    [intl],
-  )
-
-  const getNodeIcon = useCallback(
-    (node: GalleryTreeNode) =>
-      node.nodeType === 'root' ? <Images /> : <Folder />,
-    [],
-  )
-
-  const startRename = useCallback((nodeId: string) => setEditingId(nodeId), [])
-
-  const { deleteNode } = tree
-  const deleteConfirmed = useCallback(
-    async (nodeId: string) => {
-      await deleteNode(nodeId)
-    },
-    [deleteNode],
-  )
-  const deleteConfirm = useConfirmAction(
-    DELETE_COPY,
-    deleteConfirmed,
-    (nodeId) => ({
-      name: dataSource?.getNode(nodeId)?.name,
-    }),
-  )
-
-  const renderNodeActions = useCallback(
-    (nodeId: string) => {
-      if (nodeId === GALLERY_ROOT_ID) return null
-      return (
-        <AssetFolderActions
-          nodeId={nodeId}
-          onRename={startRename}
-          onDelete={deleteConfirm.request}
-        />
-      )
-    },
-    [startRename, deleteConfirm.request],
-  )
+  const deleteConfirm = useDeleteFolderConfirm(tree)
+  const getNodeLabel = useFolderLabel()
 
   const { expandNode } = tree
   const handleFolderCreated = useCallback(
@@ -150,35 +209,15 @@ export function AssetGalleryTree({
         onFolderCreated={handleFolderCreated}
         readOnly={readOnly}
       />
-      {tree.dataSource ? (
-        <Tree
-          dataSource={tree.dataSource}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
-          selectedId={selectedFolderId ?? GALLERY_ROOT_ID}
-          onSelectChange={handleSelectChange}
-          expandedIds={tree.expandedIds}
-          onExpandedChange={tree.onExpandedChange}
-          enableDragDrop={!readOnly}
-          onDrop={tree.handleDrop}
-          canDrag={tree.canDrag}
-          canDrop={tree.canDrop}
-          dragMoveType={DRAG_TYPE_ASSET_MOVE}
-          acceptDrag={acceptAssetMoveDrag}
-          readOnly={!interactive}
-          editingId={editingId}
-          onEditingIdChange={setEditingId}
-          onRename={tree.renameNode}
-          canRename={canRenameFolder}
-          renderNodeActions={interactive ? renderNodeActions : undefined}
-        />
-      ) : (
-        !tree.loading && (
-          <Text variant="secondary" size="sm">
-            {intl.formatMessage(messages.emptyFolders)}
-          </Text>
-        )
-      )}
+      <FolderTree
+        tree={tree}
+        getNodeLabel={getNodeLabel}
+        selectedFolderId={selectedFolderId}
+        onSelectFolder={onSelectFolder}
+        readOnly={readOnly}
+        interactive={!readOnly && !dimmed}
+        onDeleteFolder={deleteConfirm.request}
+      />
       <UsageConfirm
         {...deleteConfirm.dialog}
         nodeId={deleteConfirm.subject}

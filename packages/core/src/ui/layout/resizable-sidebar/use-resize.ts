@@ -3,6 +3,8 @@
 import type React from 'react'
 import { useCallback, useRef, useState } from 'react'
 
+import { clamp } from '#ui/canvas/geometry.js'
+
 /** Width of the collapsed sidebar in pixels */
 export const COLLAPSED_WIDTH = 12
 
@@ -35,67 +37,73 @@ function keyboardResizeDirection(key: string, position: 'left' | 'right') {
 }
 
 /** Progressive resistance via x / (1 + kx): never fully stops, gets harder. */
-function rubberBand(overdrag: number, scale: number, coefficient: number) {
-  const normalized = overdrag / scale
-  const damped = normalized / (1 + normalized * coefficient)
-  return damped * scale
-}
-
-/** Rubber band resistance when dragging below minWidth (closing). */
-function applyCloseResistance(
-  rawWidth: number,
-  minWidth: number,
-  collapsedWidth: number,
-) {
-  if (rawWidth >= minWidth) {
-    return rawWidth
-  }
-
-  const overDrag = minWidth - rawWidth
-  const resistedOverDrag = rubberBand(
-    overDrag,
-    RUBBER_BAND_SCALE,
-    RUBBER_BAND_COEFFICIENT,
-  )
-  const resistedWidth = minWidth - resistedOverDrag
-
-  return Math.max(collapsedWidth, resistedWidth)
+function rubberBand(overdrag: number) {
+  const normalized = overdrag / RUBBER_BAND_SCALE
+  const damped = normalized / (1 + normalized * RUBBER_BAND_COEFFICIENT)
+  return damped * RUBBER_BAND_SCALE
 }
 
 /** Rubber band resistance when dragging above maxWidth. */
 function applyExpandResistance(rawWidth: number, maxWidth: number) {
-  if (rawWidth <= maxWidth) {
-    return rawWidth
-  }
+  if (rawWidth <= maxWidth) return rawWidth
+  return maxWidth + rubberBand(rawWidth - maxWidth)
+}
 
-  const overDrag = rawWidth - maxWidth
-  const resistedOverDrag = rubberBand(
-    overDrag,
-    RUBBER_BAND_SCALE,
-    RUBBER_BAND_COEFFICIENT,
-  )
+interface WidthBounds {
+  minWidth: number
+  maxWidth: number
+}
 
-  return maxWidth + resistedOverDrag
+function collapsedDragWidth(rawWidth: number, { maxWidth }: WidthBounds) {
+  return rawWidth <= maxWidth
+    ? clamp(rawWidth, COLLAPSED_WIDTH, maxWidth)
+    : applyExpandResistance(rawWidth, maxWidth)
+}
+
+/** Rubber band resistance below minWidth (closing) and above maxWidth. */
+function openDragWidth(rawWidth: number, { minWidth, maxWidth }: WidthBounds) {
+  if (rawWidth >= minWidth) return applyExpandResistance(rawWidth, maxWidth)
+  return Math.max(COLLAPSED_WIDTH, minWidth - rubberBand(minWidth - rawWidth))
 }
 
 interface SnapTarget {
-  collapsed: boolean
-  width: number
+  collapsed?: boolean
+  width?: number
 }
 
-function snapAfterDragFromCollapsed(
+function snapFromCollapsed(
   rawWidth: number,
-  minWidth: number,
-  maxWidth: number,
+  { minWidth, maxWidth }: WidthBounds,
+  hasDragged: boolean,
 ): SnapTarget {
-  const expandThreshold = minWidth * EXPAND_SNAP_RATIO
-  if (rawWidth < expandThreshold) {
+  // A click (no drag) on the collapsed sidebar expands it
+  if (!hasDragged) return { collapsed: false, width: minWidth }
+  if (rawWidth < minWidth * EXPAND_SNAP_RATIO) {
     return { collapsed: true, width: COLLAPSED_WIDTH }
   }
-  return {
-    collapsed: false,
-    width: rawWidth < minWidth ? minWidth : maxWidth,
+  return { collapsed: false, width: rawWidth < minWidth ? minWidth : maxWidth }
+}
+
+/** Past minWidth: collapse beyond the threshold, else spring back */
+function snapFromOpen(
+  rawWidth: number,
+  { minWidth, maxWidth }: WidthBounds,
+): SnapTarget {
+  if (rawWidth < minWidth) {
+    const collapse = minWidth - rawWidth >= SNAP_THRESHOLD
+    return collapse ? { collapsed: true, width: minWidth } : { width: minWidth }
   }
+  return rawWidth > maxWidth ? { width: maxWidth } : {}
+}
+
+const DRAG_FROM_COLLAPSED = {
+  dragWidth: collapsedDragWidth,
+  snap: snapFromCollapsed,
+}
+
+const DRAG_FROM_OPEN: typeof DRAG_FROM_COLLAPSED = {
+  dragWidth: openDragWidth,
+  snap: snapFromOpen,
 }
 
 interface UseResizeOptions {
@@ -119,6 +127,14 @@ interface UseResizeOptions {
   onCollapsedChange?: (collapsed: boolean) => void
 }
 
+interface ResizeState extends WidthBounds {
+  width: number
+  isCollapsed: boolean
+  position: 'left' | 'right'
+  setWidth: (width: number) => void
+  setCollapsed: (collapsed: boolean) => void
+}
+
 function useControllableState<T>(
   controlled: T | undefined,
   fallback: T,
@@ -130,6 +146,112 @@ function useControllableState<T>(
     [onChange],
   )
   return [controlled ?? internal ?? fallback, setValue] as const
+}
+
+function usePointerResize(
+  state: ResizeState,
+  setIsResizing: (resizing: boolean) => void,
+) {
+  const { width, isCollapsed, minWidth, maxWidth, position } = state
+  const { setWidth, setCollapsed } = state
+  const dragRef = useRef({ startX: 0, startWidth: 0, rawWidth: 0 })
+
+  return useCallback(
+    (e: React.PointerEvent) => {
+      e.preventDefault()
+      const drag = dragRef.current
+      drag.startX = e.clientX
+      drag.startWidth = isCollapsed ? COLLAPSED_WIDTH : width
+      drag.rawWidth = drag.startWidth
+
+      let hasDragged = false
+      const startedCollapsed = isCollapsed
+      const start = startedCollapsed ? DRAG_FROM_COLLAPSED : DRAG_FROM_OPEN
+      const bounds = { minWidth, maxWidth }
+      const controller = new AbortController()
+      const { signal } = controller
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        const delta = moveEvent.clientX - drag.startX
+        if (Math.abs(delta) > CLICK_THRESHOLD && !hasDragged) {
+          hasDragged = true
+          setIsResizing(true)
+          if (startedCollapsed) setCollapsed(false)
+        }
+        if (!hasDragged) return
+        drag.rawWidth = drag.startWidth + (position === 'left' ? delta : -delta)
+        setWidth(start.dragWidth(drag.rawWidth, bounds))
+      }
+
+      const handlePointerUp = () => {
+        setIsResizing(false)
+        controller.abort()
+        const snap = start.snap(drag.rawWidth, bounds, hasDragged)
+        if (snap.collapsed !== undefined) setCollapsed(snap.collapsed)
+        if (snap.width !== undefined) setWidth(snap.width)
+      }
+
+      document.addEventListener('pointermove', handlePointerMove, { signal })
+      document.addEventListener('pointerup', handlePointerUp, { signal })
+    },
+    [
+      width,
+      minWidth,
+      maxWidth,
+      setWidth,
+      position,
+      isCollapsed,
+      setCollapsed,
+      setIsResizing,
+    ],
+  )
+}
+
+function useDoubleClickResize(state: ResizeState, defaultWidth: number) {
+  const { width, isCollapsed, maxWidth, setWidth, setCollapsed } = state
+  const previousWidthRef = useRef(defaultWidth)
+
+  return useCallback(() => {
+    if (isCollapsed) {
+      setCollapsed(false)
+      return
+    }
+
+    // Toggle between max and the remembered width
+    if (width === maxWidth) {
+      setWidth(
+        previousWidthRef.current === maxWidth
+          ? defaultWidth
+          : previousWidthRef.current,
+      )
+    } else {
+      previousWidthRef.current = width
+      setWidth(maxWidth)
+    }
+  }, [width, maxWidth, defaultWidth, setWidth, isCollapsed, setCollapsed])
+}
+
+function useKeyboardResize(state: ResizeState) {
+  const { width, isCollapsed, minWidth, maxWidth, position } = state
+  const { setWidth, setCollapsed } = state
+
+  return useCallback(
+    (e: React.KeyboardEvent) => {
+      const direction = keyboardResizeDirection(e.key, position)
+      if (direction === 0) return
+      e.preventDefault()
+      if (isCollapsed) {
+        if (direction > 0) {
+          setCollapsed(false)
+          setWidth(minWidth)
+        }
+        return
+      }
+      const next = width + direction * KEYBOARD_STEP
+      setWidth(clamp(next, minWidth, maxWidth))
+    },
+    [width, minWidth, maxWidth, position, isCollapsed, setWidth, setCollapsed],
+  )
 }
 
 export function useResize({
@@ -154,160 +276,23 @@ export function useResize({
     onCollapsedChange,
   )
   const [isResizing, setIsResizing] = useState(false)
-  const startXRef = useRef(0)
-  const startWidthRef = useRef(0)
-  const previousWidthRef = useRef(defaultWidth)
-  const rawWidthRef = useRef(0)
 
   const width = isResizing ? storedWidth : Math.min(storedWidth, maxWidth)
-
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      e.preventDefault()
-      startXRef.current = e.clientX
-      startWidthRef.current = isCollapsed ? COLLAPSED_WIDTH : width
-      rawWidthRef.current = startWidthRef.current
-
-      let hasDragged = false
-      const startedCollapsed = isCollapsed
-
-      const controller = new AbortController()
-
-      const handlePointerMove = (moveEvent: PointerEvent) => {
-        const delta = moveEvent.clientX - startXRef.current
-        const absDelta = Math.abs(delta)
-
-        if (absDelta > CLICK_THRESHOLD && !hasDragged) {
-          hasDragged = true
-          setIsResizing(true)
-
-          if (startedCollapsed) {
-            setCollapsed(false)
-          }
-        }
-
-        if (!hasDragged) return
-
-        const rawWidth =
-          position === 'left'
-            ? startWidthRef.current + delta
-            : startWidthRef.current - delta
-
-        rawWidthRef.current = rawWidth
-
-        let displayWidth: number
-        if (startedCollapsed) {
-          if (rawWidth <= maxWidth) {
-            displayWidth = Math.max(
-              COLLAPSED_WIDTH,
-              Math.min(maxWidth, rawWidth),
-            )
-          } else {
-            displayWidth = applyExpandResistance(rawWidth, maxWidth)
-          }
-        } else if (rawWidth < minWidth) {
-          displayWidth = applyCloseResistance(
-            rawWidth,
-            minWidth,
-            COLLAPSED_WIDTH,
-          )
-        } else if (rawWidth > maxWidth) {
-          displayWidth = applyExpandResistance(rawWidth, maxWidth)
-        } else {
-          displayWidth = rawWidth
-        }
-        setWidth(displayWidth)
-      }
-
-      const handlePointerUp = () => {
-        setIsResizing(false)
-        controller.abort()
-
-        const currentRawWidth = rawWidthRef.current
-
-        // A click (no drag) on the collapsed sidebar expands it
-        if (startedCollapsed && !hasDragged) {
-          setCollapsed(false)
-          setWidth(minWidth)
-          return
-        }
-
-        if (startedCollapsed) {
-          const snap = snapAfterDragFromCollapsed(
-            currentRawWidth,
-            minWidth,
-            maxWidth,
-          )
-          setCollapsed(snap.collapsed)
-          setWidth(snap.width)
-          return
-        }
-
-        // Past minWidth: collapse beyond the threshold, else spring back
-        if (currentRawWidth < minWidth) {
-          if (minWidth - currentRawWidth >= SNAP_THRESHOLD) {
-            setCollapsed(true)
-          }
-          setWidth(minWidth)
-          return
-        }
-
-        if (currentRawWidth > maxWidth) {
-          setWidth(maxWidth)
-        }
-      }
-
-      document.addEventListener('pointermove', handlePointerMove, {
-        signal: controller.signal,
-      })
-      document.addEventListener('pointerup', handlePointerUp, {
-        signal: controller.signal,
-      })
-    },
-    [width, minWidth, maxWidth, setWidth, position, isCollapsed, setCollapsed],
-  )
-
-  const handleDoubleClick = useCallback(() => {
-    if (isCollapsed) {
-      setCollapsed(false)
-      return
-    }
-
-    // Toggle between max and the remembered width
-    if (width === maxWidth) {
-      setWidth(
-        previousWidthRef.current === maxWidth
-          ? defaultWidth
-          : previousWidthRef.current,
-      )
-    } else {
-      previousWidthRef.current = width
-      setWidth(maxWidth)
-    }
-  }, [width, maxWidth, defaultWidth, setWidth, isCollapsed, setCollapsed])
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      const direction = keyboardResizeDirection(e.key, position)
-      if (direction === 0) return
-      e.preventDefault()
-      if (isCollapsed) {
-        if (direction > 0) {
-          setCollapsed(false)
-          setWidth(minWidth)
-        }
-        return
-      }
-      const next = width + direction * KEYBOARD_STEP
-      setWidth(Math.min(maxWidth, Math.max(minWidth, next)))
-    },
-    [width, minWidth, maxWidth, position, isCollapsed, setWidth, setCollapsed],
-  )
-
-  const displayWidth = isCollapsed ? COLLAPSED_WIDTH : width
+  const state = {
+    width,
+    isCollapsed,
+    minWidth,
+    maxWidth,
+    position,
+    setWidth,
+    setCollapsed,
+  }
+  const handlePointerDown = usePointerResize(state, setIsResizing)
+  const handleDoubleClick = useDoubleClickResize(state, defaultWidth)
+  const handleKeyDown = useKeyboardResize(state)
 
   return {
-    width: displayWidth,
+    width: isCollapsed ? COLLAPSED_WIDTH : width,
     isResizing,
     isCollapsed,
     handleProps: {

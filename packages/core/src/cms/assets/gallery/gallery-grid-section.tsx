@@ -41,22 +41,13 @@ export interface GalleryGridSectionProps {
  */
 export function GalleryGridSection({
   items,
-  totalCount,
-  loading,
-  loadingMore,
-  hasNextPage,
-  onLoadMore,
-  sort,
-  onSortChange,
+  isSearching,
+  upload,
   onEditAsset,
   onDeleteAsset,
   onShowAssetUsage,
   onActivateAsset,
-  selection,
-  readOnly,
-  isSearching,
-  upload,
-  refresh,
+  ...gridProps
 }: GalleryGridSectionProps) {
   const intl = useIntl()
   const activeUpload = upload && !isSearching ? upload : undefined
@@ -65,22 +56,13 @@ export function GalleryGridSection({
   return (
     <div className={styles['grid']} {...dropzoneProps}>
       <AssetGrid
-        refresh={refresh}
+        {...gridProps}
         items={activeUpload ? activeUpload.items : items}
-        totalCount={totalCount}
         searching={isSearching}
-        loading={loading}
-        loadingMore={loadingMore}
-        hasNextPage={hasNextPage}
-        onLoadMore={onLoadMore}
-        sort={sort}
-        onSortChange={onSortChange}
         onEdit={onEditAsset}
         onDelete={onDeleteAsset}
         onShowUsage={onShowAssetUsage}
         onActivate={onActivateAsset}
-        selection={selection}
-        readOnly={readOnly}
         uploadRows={activeUpload?.rows}
         onCancelUpload={upload?.onCancel}
         onRetryUpload={upload?.onRetry}

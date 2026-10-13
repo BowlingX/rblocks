@@ -14,23 +14,14 @@ import { isFolderNameConflict } from './folder-errors.js'
 import { optimisticAddFields } from './optimistic-fields.js'
 import { updateSubtreeRows } from './subtree-cache.js'
 
-/** Add, rename and delete commands for a tree, with optimistic cache writes. */
-export function useTreeEditCommands<
+function useAddNode<
   TOps extends TreeOperations,
   TRow extends TreeRowLike,
   TNode extends TreeNode,
->({
-  descriptor,
-  queryVars,
-  nodesRef,
-  pending,
-  notifyError,
-}: TreeCommandContext<TOps, TRow, TNode>) {
+>(context: TreeCommandContext<TOps, TRow, TNode>) {
+  const { descriptor, queryVars, nodesRef, pending, notifyError } = context
   const [addMutation] = useMutation(descriptor.operations.add)
-  const [deleteMutation] = useMutation(descriptor.operations.remove)
-  const [renameMutation] = useMutation(descriptor.operations.rename)
-
-  const addNode = useCallback(
+  return useCallback(
     (parentId: string | null, slug: string, opts?: AddNodeOpts) => {
       const tempId = crypto.randomUUID()
       const fields = optimisticAddFields(
@@ -67,6 +58,18 @@ export function useTreeEditCommands<
     },
     [addMutation, descriptor, queryVars, nodesRef, pending, notifyError],
   )
+}
+
+/** Add, rename and delete commands for a tree, with optimistic cache writes. */
+export function useTreeEditCommands<
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends TreeNode,
+>(context: TreeCommandContext<TOps, TRow, TNode>) {
+  const { descriptor, queryVars, nodesRef, pending, notifyError } = context
+  const addNode = useAddNode(context)
+  const [deleteMutation] = useMutation(descriptor.operations.remove)
+  const [renameMutation] = useMutation(descriptor.operations.rename)
 
   const deleteNode = useCallback(
     async (nodeId: string) => {

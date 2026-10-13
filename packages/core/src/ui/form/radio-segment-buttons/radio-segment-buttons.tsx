@@ -60,6 +60,37 @@ export const FIELD_ITEM_LABEL_ELEMENT = (
   <BaseUiField.Item render={<BaseUiField.Label htmlFor={undefined} />} />
 )
 
+function renderSegmentOption(
+  labelElement: React.ReactElement<React.HTMLAttributes<HTMLElement>>,
+  option: Option<string | number>,
+  groupDisabled: boolean | undefined,
+) {
+  return cloneElement(labelElement, {
+    key: String(option.value),
+    className: cx(styles['label'], {
+      [styles['disabled']!]: option.disabled || groupDisabled || undefined,
+    }),
+    children: (
+      <>
+        <VisuallyHidden
+          render={
+            <Radio.Root
+              value={String(option.value)}
+              disabled={option.disabled}
+              {...(groupDisabled ? { tabIndex: -1 } : {})}
+            />
+          }
+        >
+          <Radio.Indicator className={styles['radioIndicator']} />
+        </VisuallyHidden>
+        <span className={styles['labelText']}>
+          <SegmentLabel label={option.label} />
+        </span>
+      </>
+    ),
+  })
+}
+
 export function RadioSegmentButtons<
   TOption extends Option<string | number>,
   Value extends ExtractValue<TOption> = ExtractValue<TOption>,
@@ -74,70 +105,25 @@ export function RadioSegmentButtons<
   ...rest
 }: Props<TOption, Value>) {
   const containerRef = useRef<HTMLDivElement>(null)
-
   const [internalValue, setInternalValue] = useState<Value | undefined>(
     defaultValue,
   )
-
   const isControlled = controlledValue !== undefined
-  const currentValue = isControlled ? controlledValue : internalValue
 
   const handleValueChange = useCallback(
     (newValue: unknown) => {
       const typedValue = newValue as Value
-
-      if (!isControlled) {
-        setInternalValue(typedValue)
-      }
-
+      if (!isControlled) setInternalValue(typedValue)
       onValueChange?.(typedValue)
     },
     [isControlled, onValueChange],
-  )
-
-  const renderOptions = useCallback(
-    (list: readonly TOption[]) => {
-      return list.map((option) => {
-        return cloneElement(renderLabelElement, {
-          key: String(option.value),
-          className: cx(styles['label'], {
-            [styles['disabled']!]: option.disabled || disabled || undefined,
-          }),
-          children: (
-            <>
-              <VisuallyHidden
-                render={
-                  <Radio.Root
-                    value={String(option.value)}
-                    disabled={option.disabled}
-                    {...(disabled ? { tabIndex: -1 } : {})}
-                  />
-                }
-              >
-                <Radio.Indicator className={styles['radioIndicator']} />
-              </VisuallyHidden>
-              <span className={styles['labelText']}>
-                <SegmentLabel label={option.label} />
-              </span>
-            </>
-          ),
-        })
-      })
-    },
-    [renderLabelElement, disabled],
   )
 
   return (
     <RadioGroup
       ref={containerRef}
       className={cx(fieldSurface({ tone: 'card' }), styles['root'], className)}
-      value={
-        isControlled
-          ? controlledValue == null
-            ? ''
-            : String(controlledValue)
-          : undefined
-      }
+      value={isControlled ? String(controlledValue ?? '') : undefined}
       defaultValue={
         isControlled || defaultValue === undefined
           ? undefined
@@ -151,9 +137,11 @@ export function RadioSegmentButtons<
         containerRef={containerRef}
         activeSelector={CHECKED_SELECTOR}
         segmentSelector={`.${styles['label']}`}
-        activeKey={currentValue}
+        activeKey={isControlled ? controlledValue : internalValue}
       />
-      {renderOptions(options)}
+      {options.map((option) =>
+        renderSegmentOption(renderLabelElement, option, disabled),
+      )}
     </RadioGroup>
   )
 }

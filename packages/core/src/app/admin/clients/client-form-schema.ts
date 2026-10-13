@@ -17,7 +17,7 @@ const APPLICATION_TYPES = ['web', 'native'] as const
  * the https and loopback rules belong to the application type and are enforced
  * when the client is written.
  */
-export const redirectUriList = field
+const redirectUriList = field
   .array(field.string())
   .min(1)
   .superRefine((uris, ctx) => {
@@ -32,6 +32,14 @@ export const redirectUriList = field
       }
     }
   })
+
+export function redirectUrisField(intl: IntlShape) {
+  return clientCustomField(redirectUriList, {
+    label: intl.formatMessage(messages.redirectUrisLabel),
+    description: intl.formatMessage(messages.redirectUrisDescription),
+    control: { name: 'tags', options: { domains: false } },
+  })
+}
 
 function isJson(value: string) {
   try {
@@ -101,10 +109,67 @@ export function keyInput(keys: KeySource) {
   }
 }
 
+export function scopesField(intl: IntlShape, app: boolean) {
+  return clientCustomField(field.array(field.string()).min(1), {
+    label: intl.formatMessage(messages.scopesLabel),
+    control: { name: 'scopes', options: { app } },
+  })
+}
+
+export function switchField(
+  intl: IntlShape,
+  name: 'confidential' | 'skipConsent',
+) {
+  return field.boolean({
+    widget: 'switch',
+    label: intl.formatMessage(messages[`${name}Label` as const]),
+    placeholder: intl.formatMessage(messages[`${name}Placeholder` as const]),
+    description: intl.formatMessage(messages[`${name}Description` as const]),
+  })
+}
+
+function machineBranch(intl: IntlShape) {
+  return z.object({
+    kind: z.literal('machine'),
+    scopes: scopesField(intl, false),
+    keys: field.discriminatedUnion(
+      'source',
+      [
+        z.object({ source: z.literal('secret') }),
+        jwksBranch(intl),
+        jwksUriBranch(intl),
+      ],
+      keySourceMeta(intl),
+    ),
+  })
+}
+
 /**
  * Both branches would share one ui-schema entry under the same property name,
  * so the app branch names its scopes apart from the machine one.
  */
+function appBranch(intl: IntlShape) {
+  return z.object({
+    kind: z.literal('app'),
+    redirectUris: redirectUrisField(intl),
+    applicationType: field
+      .enum({
+        label: intl.formatMessage(messages.applicationTypeLabel),
+        description: intl.formatMessage(messages.applicationTypeDescription),
+        options: APPLICATION_TYPES.map((value) => ({
+          value,
+          label: intl.formatMessage(
+            value === 'web' ? messages.typeWeb : messages.typeNative,
+          ),
+        })),
+      })
+      .default('web'),
+    confidential: switchField(intl, 'confidential').default(true),
+    appScopes: scopesField(intl, true),
+    skipConsent: switchField(intl, 'skipConsent').default(false),
+  })
+}
+
 export function createClientDefinition(intl: IntlShape) {
   return defineComponent({
     type: 'oauthClient',
@@ -120,74 +185,7 @@ export function createClientDefinition(intl: IntlShape) {
         .optional(),
       config: field.discriminatedUnion(
         'kind',
-        [
-          z.object({
-            kind: z.literal('machine'),
-            scopes: clientCustomField(field.array(field.string()).min(1), {
-              label: intl.formatMessage(messages.scopesLabel),
-              control: { name: 'scopes', options: { app: false } },
-            }),
-            keys: field.discriminatedUnion(
-              'source',
-              [
-                z.object({ source: z.literal('secret') }),
-                jwksBranch(intl),
-                jwksUriBranch(intl),
-              ],
-              keySourceMeta(intl),
-            ),
-          }),
-          z.object({
-            kind: z.literal('app'),
-            redirectUris: clientCustomField(redirectUriList, {
-              label: intl.formatMessage(messages.redirectUrisLabel),
-              description: intl.formatMessage(messages.redirectUrisDescription),
-              control: { name: 'tags', options: { domains: false } },
-            }),
-            applicationType: field
-              .enum({
-                label: intl.formatMessage(messages.applicationTypeLabel),
-                description: intl.formatMessage(
-                  messages.applicationTypeDescription,
-                ),
-                options: APPLICATION_TYPES.map((value) => ({
-                  value,
-                  label: intl.formatMessage(
-                    value === 'web' ? messages.typeWeb : messages.typeNative,
-                  ),
-                })),
-              })
-              .default('web'),
-            confidential: field
-              .boolean({
-                widget: 'switch',
-                label: intl.formatMessage(messages.confidentialLabel),
-                placeholder: intl.formatMessage(
-                  messages.confidentialPlaceholder,
-                ),
-                description: intl.formatMessage(
-                  messages.confidentialDescription,
-                ),
-              })
-              .default(true),
-            appScopes: clientCustomField(field.array(field.string()).min(1), {
-              label: intl.formatMessage(messages.scopesLabel),
-              control: { name: 'scopes', options: { app: true } },
-            }),
-            skipConsent: field
-              .boolean({
-                widget: 'switch',
-                label: intl.formatMessage(messages.skipConsentLabel),
-                placeholder: intl.formatMessage(
-                  messages.skipConsentPlaceholder,
-                ),
-                description: intl.formatMessage(
-                  messages.skipConsentDescription,
-                ),
-              })
-              .default(false),
-          }),
-        ],
+        [machineBranch(intl), appBranch(intl)],
         radioUnionMeta(intl.formatMessage(messages.kindLabel), {
           machine: intl.formatMessage(messages.kindMachine),
           app: intl.formatMessage(messages.kindApp),

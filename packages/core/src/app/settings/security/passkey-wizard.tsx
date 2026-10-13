@@ -67,7 +67,7 @@ interface PasskeyWizardProps {
   invitation?: string
 }
 
-export function PasskeyWizard({
+function usePasskeyWizard({
   open,
   onOpenChange,
   onAdded,
@@ -77,19 +77,14 @@ export function PasskeyWizard({
   const authClient = useAuthClient()
   const toast = useToast()
   const [step, setStep] = useState<PasskeyStep>({ id: 'name' })
-  const { formData, handleChange, reset, formKey } =
-    useJsonFormState(INITIAL_DATA)
-  const passkeyNameSchemaProps = useFormSchemaProps(createPasskeyNameDefinition)
+  const { reset, ...form } = useJsonFormState(INITIAL_DATA)
+  const close = useCallback(() => onOpenChange(false), [onOpenChange])
 
   useLayoutEffect(() => {
     if (!open) return
     setStep({ id: 'name' })
     reset()
   }, [open, reset])
-
-  const close = useCallback(() => {
-    onOpenChange(false)
-  }, [onOpenChange])
 
   const register = useCallback(
     async (name: string | undefined) => {
@@ -125,24 +120,29 @@ export function PasskeyWizard({
   )
 
   const backToName = useCallback(() => setStep({ id: 'name' }), [])
+  return { step, form, close, handleSubmit, backToName }
+}
+
+export function PasskeyWizard(props: PasskeyWizardProps) {
+  const intl = useIntl()
+  const passkeyNameSchemaProps = useFormSchemaProps(createPasskeyNameDefinition)
+  const { step, form, close, handleSubmit, backToName } =
+    usePasskeyWizard(props)
+  const title = intl.formatMessage(messages.addPasskey)
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Window
-        size="sm"
-        aria-label={intl.formatMessage(messages.addPasskey)}
-        className={framelessPanels}
-      >
+    <Dialog.Root open={props.open} onOpenChange={props.onOpenChange}>
+      <Dialog.Window size="sm" aria-label={title} className={framelessPanels}>
         {step.id === 'name' && (
           <JsonForm<PasskeyNameFormData>
-            key={formKey}
-            title={intl.formatMessage(messages.addPasskey)}
-            aria-label={intl.formatMessage(messages.addPasskey)}
+            key={form.formKey}
+            title={title}
+            aria-label={title}
             schema={passkeyNameSchemaProps.jsonSchema}
             uiSchema={passkeyNameSchemaProps.uiSchema}
             validator={passkeyNameSchemaProps.validator}
-            formData={formData}
-            onChange={handleChange}
+            formData={form.formData}
+            onChange={form.handleChange}
             onSubmit={handleSubmit}
           >
             <FormActions
@@ -152,9 +152,7 @@ export function PasskeyWizard({
             />
           </JsonForm>
         )}
-        {step.id !== 'name' && (
-          <Dialog.Header title={intl.formatMessage(messages.addPasskey)} />
-        )}
+        {step.id !== 'name' && <Dialog.Header title={title} />}
         {step.id === 'registering' && (
           <Dialog.Body>
             <Dialog.Loading>

@@ -38,6 +38,17 @@ export interface PendingChanges {
 // NOTE: In case we will have other cases like this in the future, we should take this
 // As a base and then generalize it independent of the data structure, as the concept will be the same
 
+const isAfter = (key: string, prev: string | null) =>
+  prev === null || key > prev
+
+function fitsBetween(
+  key: string | null,
+  prev: string | null,
+  next: string | null,
+): key is string {
+  return key !== null && isAfter(key, prev) && (next === null || key < next)
+}
+
 /**
  * Walks form items left-to-right, keeping each existing key when it's
  * still strictly between the previous chosen key and the next preserved
@@ -49,36 +60,21 @@ function assignOrderKeys(
   formItems: VariantFormItem[],
   originalById: Map<string, DocumentVariantData>,
 ) {
-  const existingKeys: (string | null)[] = formItems.map((item) =>
+  const existingKeys = formItems.map((item) =>
     item.rowId ? (originalById.get(item.rowId)?.orderIndex ?? null) : null,
   )
-
-  const keys: string[] = Array.from({ length: formItems.length })
   let prevKey: string | null = null
-
-  for (let i = 0; i < formItems.length; i++) {
+  return existingKeys.map((curr, i) => {
     let nextBound: string | null = null
-    for (let j = i + 1; j < formItems.length; j++) {
-      const k = existingKeys[j] ?? null
-      if (k !== null && (prevKey === null || k > prevKey)) {
-        nextBound = k
-        break
-      }
+    for (let j = i + 1; nextBound === null && j < existingKeys.length; j++) {
+      const key = existingKeys[j] ?? null
+      if (key !== null && isAfter(key, prevKey)) nextBound = key
     }
-
-    const curr: string | null = existingKeys[i] ?? null
-    const canKeep: boolean =
-      curr !== null &&
-      (prevKey === null || curr > prevKey) &&
-      (nextBound === null || curr < nextBound)
-
-    const next: string =
-      canKeep && curr !== null ? curr : orderIndexBetween(prevKey, nextBound)
-    keys[i] = next
-    prevKey = next
-  }
-
-  return keys
+    prevKey = fitsBetween(curr, prevKey, nextBound)
+      ? curr
+      : orderIndexBetween(prevKey, nextBound)
+    return prevKey
+  })
 }
 
 type VariantComparable = Pick<

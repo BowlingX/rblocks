@@ -1,20 +1,13 @@
 import {
   copyFileSync,
+  type Dirent,
   mkdirSync,
   readFileSync,
   readdirSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { parseArgs } from 'node:util'
-
-interface PackageRecord {
-  name: string
-  version: string
-  license: string
-  dir: string
-  licenseFiles: string[]
-}
 
 const { values } = parseArgs({
   options: {
@@ -37,27 +30,30 @@ if (!scanRoot || !lookupRoot || !outDir) {
   process.exit(64)
 }
 
-function walkPackageJsons(dir: string, found: string[]) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) continue
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) {
-      walkPackageJsons(path, found)
-    } else if (
-      entry.name === 'package.json' &&
-      path.includes('/node_modules/')
-    ) {
-      found.push(path)
-    }
-  }
-  return found
+function isDependencyManifest(entry: Dirent, path: string) {
+  return entry.name === 'package.json' && path.includes('/node_modules/')
+}
+
+function packageJsonsAt(entry: Dirent, path: string) {
+  if (entry.isSymbolicLink()) return []
+  if (entry.isDirectory()) return walkPackageJsons(path)
+  return isDependencyManifest(entry, path) ? [path] : []
+}
+
+function walkPackageJsons(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    packageJsonsAt(entry, join(dir, entry.name)),
+  )
+}
+
+function licenseField(entry: unknown) {
+  return entry && typeof entry === 'object' && 'type' in entry
+    ? entry.type
+    : entry
 }
 
 function licenseType(entry: unknown) {
-  const raw =
-    entry && typeof entry === 'object' && 'type' in entry
-      ? (entry as { type?: unknown }).type
-      : entry
+  const raw = licenseField(entry)
   return typeof raw === 'string' && raw.trim() ? raw.trim() : null
 }
 
@@ -84,66 +80,75 @@ function findLicenseFiles(dir: string) {
   }
 }
 
-function slug(record: PackageRecord) {
-  return `${record.name.replaceAll('/', '__')}@${record.version}`
+function slug({ name, version }: { name: string; version: string }) {
+  return `${name.replaceAll('/', '__')}@${version}`
+}
+
+function readManifest(manifestPath: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(readFileSync(manifestPath, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+function describeThirdParty(pkg: Record<string, unknown>) {
+  const name = pkg['name']
+  if (typeof name !== 'string' || name.startsWith('@rblocks/')) return null
+  const version =
+    typeof pkg['version'] === 'string' ? pkg['version'] : 'vendored'
+  return { name, version, license: licenseExpression(pkg) }
+}
+
+function readThirdPartyPackage(manifestPath: string) {
+  const pkg = readManifest(manifestPath)
+  const described = pkg && describeThirdParty(pkg)
+  if (!described) return null
+  const dir = join(lookupRoot!, relative(scanRoot!, dirname(manifestPath)))
+  return { ...described, dir }
 }
 
 function collectPackages() {
-  const records = new Map<string, PackageRecord>()
-  for (const manifestPath of walkPackageJsons(scanRoot!, [])) {
-    let pkg: Record<string, unknown>
-    try {
-      pkg = JSON.parse(readFileSync(manifestPath, 'utf8'))
-    } catch {
-      continue
-    }
-    const name = pkg['name']
-    if (typeof name !== 'string' || name.startsWith('@rblocks/')) continue
-    const version =
-      typeof pkg['version'] === 'string' ? pkg['version'] : 'vendored'
-    const key = `${name}@${version}`
-    if (records.has(key)) continue
-    const packageDir = manifestPath.slice(0, -'/package.json'.length)
-    const dir = join(lookupRoot!, relative(scanRoot!, packageDir))
-    records.set(key, {
-      name,
-      version,
-      license: licenseExpression(pkg),
-      dir,
-      licenseFiles: findLicenseFiles(dir),
-    })
-  }
-  return [...records.values()].toSorted((a, b) =>
-    slug(a).localeCompare(slug(b)),
-  )
+  const found = walkPackageJsons(scanRoot!)
+    .map((manifestPath) => readThirdPartyPackage(manifestPath))
+    .filter((record) => record !== null)
+  return Map.groupBy(found, ({ name, version }) => `${name}@${version}`)
+    .values()
+    .map(([first]) => first!)
+    .map((record) =>
+      Object.assign(record, { licenseFiles: findLicenseFiles(record.dir) }),
+    )
+    .toArray()
+    .toSorted((a, b) => slug(a).localeCompare(slug(b)))
 }
 
-interface ApkRecord {
-  name: string
-  version: string
-  license: string
+function parseApkFields(block: string) {
+  const fields = new Map<string, string>()
+  for (const line of block.split('\n')) {
+    const separator = line.indexOf(':')
+    if (separator > 0) {
+      fields.set(line.slice(0, separator), line.slice(separator + 1))
+    }
+  }
+  return fields
+}
+
+function toApkRecord(fields: Map<string, string>) {
+  const name = fields.get('P')
+  if (!name) return null
+  return {
+    name,
+    version: fields.get('V') ?? 'unknown',
+    license: fields.get('L') ?? 'UNKNOWN',
+  }
 }
 
 function parseApkDb(path: string) {
-  const packages: ApkRecord[] = []
-  for (const block of readFileSync(path, 'utf8').split('\n\n')) {
-    const fields = new Map<string, string>()
-    for (const line of block.split('\n')) {
-      const separator = line.indexOf(':')
-      if (separator > 0) {
-        fields.set(line.slice(0, separator), line.slice(separator + 1))
-      }
-    }
-    const name = fields.get('P')
-    if (name) {
-      packages.push({
-        name,
-        version: fields.get('V') ?? 'unknown',
-        license: fields.get('L') ?? 'UNKNOWN',
-      })
-    }
-  }
-  return packages.toSorted((a, b) => a.name.localeCompare(b.name))
+  return readFileSync(path, 'utf8')
+    .split('\n\n')
+    .map((block) => toApkRecord(parseApkFields(block)))
+    .filter((record) => record !== null)
+    .toSorted((a, b) => a.name.localeCompare(b.name))
 }
 
 const packages = collectPackages()

@@ -24,18 +24,8 @@ import { Item, type TabsItemProps } from './tabs-item.js'
 
 type Orientation = 'horizontal' | 'vertical'
 
-interface TabItemData {
-  value: string
-  label: ReactNode
-  icon?: ReactNode
-  disabled?: boolean
-  padded?: boolean
-  fill?: boolean
-  content: ReactNode
-}
-
 interface TabTriggerProps {
-  tab: TabItemData
+  tab: TabsItemProps
   iconOnly: boolean
   orientation: Orientation
 }
@@ -45,39 +35,35 @@ const TOOLTIP_POSITIONER = {
   vertical: { side: 'right' },
 } as const
 
-function IconTabTrigger({
-  tab,
-  orientation,
-}: Omit<TabTriggerProps, 'iconOnly'>) {
+function TabTrigger({ tab, iconOnly, orientation }: TabTriggerProps) {
+  const tabProps = {
+    value: tab.value,
+    disabled: tab.disabled,
+    className: styles['tab'],
+  }
+  if (!iconOnly) {
+    return (
+      <BaseTabs.Tab {...tabProps}>
+        {tab.icon && (
+          <span className={iconBox({ size: 'sm' })}>{tab.icon}</span>
+        )}
+        <span className={styles['label']}>{tab.label}</span>
+      </BaseTabs.Tab>
+    )
+  }
   return (
     <WithTooltip
       label={tab.label}
       positionerProps={TOOLTIP_POSITIONER[orientation]}
       render={
         <BaseTabs.Tab
-          value={tab.value}
-          disabled={tab.disabled}
-          className={styles['tab']}
+          {...tabProps}
           aria-label={typeof tab.label === 'string' ? tab.label : undefined}
         >
           <span className={iconBox({ size: 'md' })}>{tab.icon}</span>
         </BaseTabs.Tab>
       }
     />
-  )
-}
-
-function TabTrigger({ tab, iconOnly, orientation }: TabTriggerProps) {
-  if (iconOnly) return <IconTabTrigger tab={tab} orientation={orientation} />
-  return (
-    <BaseTabs.Tab
-      value={tab.value}
-      disabled={tab.disabled}
-      className={styles['tab']}
-    >
-      {tab.icon && <span className={iconBox({ size: 'sm' })}>{tab.icon}</span>}
-      <span className={styles['label']}>{tab.label}</span>
-    </BaseTabs.Tab>
   )
 }
 
@@ -97,6 +83,14 @@ const px = (value: string) => Number.parseFloat(value) || 0
 
 const ACTIVE_TAB_SELECTOR = `[role="tab"][${TabsTabDataAttributes.active}]`
 
+function tabItems(children: ReactNode) {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<TabsItemProps>(child) && child.type === Item
+      ? [child.props]
+      : [],
+  )
+}
+
 function revealTab(list: HTMLElement, tab: HTMLElement) {
   const padding = getComputedStyle(list)
   const listRect = list.getBoundingClientRect()
@@ -115,6 +109,60 @@ function revealTab(list: HTMLElement, tab: HTMLElement) {
       list.clientHeight - px(padding.scrollPaddingBottom),
     ),
   })
+}
+
+function TabList({
+  items,
+  activeValue,
+  ...triggerProps
+}: Omit<TabTriggerProps, 'tab'> & {
+  items: TabsItemProps[]
+  activeValue: string | undefined
+}) {
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const list = listRef.current
+    const tab = list?.querySelector<HTMLElement>(ACTIVE_TAB_SELECTOR)
+    if (list && tab) revealTab(list, tab)
+  }, [activeValue])
+
+  const { orientation } = triggerProps
+  const [fadeStart, fadeEnd] = fadeClassNames[orientation]
+  return (
+    <BaseTabs.List
+      ref={listRef}
+      className={cx(styles['list'], styles[`list-${orientation}`])}
+    >
+      <span aria-hidden className={fadeStart} />
+      {items.map((tab) => (
+        <TabTrigger key={tab.value} tab={tab} {...triggerProps} />
+      ))}
+      <BaseTabs.Indicator className={styles['indicator']} />
+      <span aria-hidden className={fadeEnd} />
+    </BaseTabs.List>
+  )
+}
+
+function TabPanels({ items }: { items: TabsItemProps[] }) {
+  return (
+    <div className={styles['panels']}>
+      {items.map((tab) => (
+        <BaseTabs.Panel
+          key={tab.value}
+          value={tab.value}
+          className={cx(
+            styles['panel'],
+            tab.padded && styles['panelPadded'],
+            tab.fill && styles['panelFill'],
+          )}
+          // Panels here always hold focusable content, so they need no tab stop of their own.
+          tabIndex={-1}
+        >
+          {tab.children}
+        </BaseTabs.Panel>
+      ))}
+    </div>
+  )
 }
 
 export interface TabsRootProps {
@@ -149,24 +197,7 @@ export function Root({
   className,
   children,
 }: TabsRootProps) {
-  const items = useMemo(() => {
-    const result: TabItemData[] = []
-    Children.forEach(children, (child) => {
-      if (isValidElement(child) && child.type === Item) {
-        const props = child.props as TabsItemProps
-        result.push({
-          value: props.value,
-          label: props.label,
-          icon: props.icon,
-          disabled: props.disabled,
-          padded: props.padded,
-          fill: props.fill,
-          content: props.children,
-        })
-      }
-    })
-    return result
-  }, [children])
+  const items = useMemo(() => tabItems(children), [children])
 
   const [activeValue, setActiveValue] = useControlled({
     controlled: value,
@@ -182,15 +213,6 @@ export function Root({
     [onValueChange, setActiveValue],
   )
 
-  const listRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const list = listRef.current
-    const tab = list?.querySelector<HTMLElement>(ACTIVE_TAB_SELECTOR)
-    if (list && tab) revealTab(list, tab)
-  }, [activeValue])
-
-  const [fadeStart, fadeEnd] = fadeClassNames[orientation]
-
   return (
     <BaseTabs.Root
       value={activeValue ?? null}
@@ -203,39 +225,13 @@ export function Root({
         className,
       )}
     >
-      <BaseTabs.List
-        ref={listRef}
-        className={cx(styles['list'], styles[`list-${orientation}`])}
-      >
-        <span aria-hidden className={fadeStart} />
-        {items.map((tab) => (
-          <TabTrigger
-            key={tab.value}
-            tab={tab}
-            iconOnly={iconOnly}
-            orientation={orientation}
-          />
-        ))}
-        <BaseTabs.Indicator className={styles['indicator']} />
-        <span aria-hidden className={fadeEnd} />
-      </BaseTabs.List>
-      <div className={styles['panels']}>
-        {items.map((tab) => (
-          <BaseTabs.Panel
-            key={tab.value}
-            value={tab.value}
-            className={cx(
-              styles['panel'],
-              tab.padded && styles['panelPadded'],
-              tab.fill && styles['panelFill'],
-            )}
-            // Panels here always hold focusable content, so they need no tab stop of their own.
-            tabIndex={-1}
-          >
-            {tab.content}
-          </BaseTabs.Panel>
-        ))}
-      </div>
+      <TabList
+        items={items}
+        iconOnly={iconOnly}
+        orientation={orientation}
+        activeValue={activeValue}
+      />
+      <TabPanels items={items} />
     </BaseTabs.Root>
   )
 }

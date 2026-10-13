@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { FileDiff } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -10,20 +10,20 @@ import type {
   HistoryGridRow,
   HistoryGroupRow,
 } from '#cms/restore'
-import type { DataGridRefresh } from '#ui/data-grid'
 
 import { restoreRowAction } from '#editor/restore'
+import {
+  type RestoreGridDialogProps,
+  RestoreGridDialog,
+} from '#editor/restore/restore-grid-dialog.jsx'
 import { Badge } from '#ui/badge'
 import {
   type CellContext,
-  DataGrid,
   ExpandToggle,
   createActionsColumn,
   createDataGridColumns,
   createUserColumn,
-  useDataGridCount,
 } from '#ui/data-grid'
-import { Dialog } from '#ui/dialog'
 import { inlineRow } from '#ui/shared/inline-row.js'
 import { truncate } from '#ui/shared/truncate.js'
 import {
@@ -43,23 +43,19 @@ const getSubRows = (row: HistoryGridRow) =>
 function WhenCell({ row }: CellContext<HistoryGridRow, unknown>) {
   const intl = useIntl()
   const data = row.original
-  if (data.kind === 'group') {
-    return (
-      <span className={inlineRow()}>
-        <ExpandToggle row={row} />
-        <span className={styles['groupName']}>{data.variantName}</span>
-      </span>
-    )
-  }
   return (
     <span className={inlineRow()}>
       <ExpandToggle row={row} />
-      <span
-        className={truncate()}
-        title={intl.formatDate(data.createdAt, DATETIME_DISPLAY_FORMAT)}
-      >
-        {intl.formatDate(data.createdAt, DATETIME_COMPACT_FORMAT)}
-      </span>
+      {data.kind === 'group' ? (
+        <span className={styles['groupName']}>{data.variantName}</span>
+      ) : (
+        <span
+          className={truncate()}
+          title={intl.formatDate(data.createdAt, DATETIME_DISPLAY_FORMAT)}
+        >
+          {intl.formatDate(data.createdAt, DATETIME_COMPACT_FORMAT)}
+        </span>
+      )}
     </span>
   )
 }
@@ -79,9 +75,11 @@ function ActionCell({ row }: CellContext<HistoryGridRow, unknown>) {
   if (data.kind === 'group') return null
   return (
     <span>
-      {data.action === 'publish'
-        ? intl.formatMessage(messages.actionPublish)
-        : intl.formatMessage(messages.actionUnpublish)}
+      {intl.formatMessage(
+        data.action === 'publish'
+          ? messages.actionPublish
+          : messages.actionUnpublish,
+      )}
     </span>
   )
 }
@@ -91,41 +89,19 @@ const isPublished = (row: HistoryGridRow): row is HistoryEntryRow =>
 
 const COMPARE_ICON = <FileDiff />
 
-export interface HistoryDialogViewProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+export interface HistoryDialogViewProps extends RestoreGridDialogProps {
   groups: HistoryGroupRow[]
-  loading: boolean
-  loadingMore: boolean
-  hasNextPage: boolean
-  onLoadMore: () => void
-  /** Versions on the server and loaded so far, counted in the footer. */
-  totalCount: number
   loadedCount: number
   onRestore: (row: HistoryEntryRow) => void
   onCompare: (row: HistoryEntryRow) => void
-  children?: ReactNode
-  refresh?: DataGridRefresh
 }
 
-export function HistoryDialogView({
-  open,
-  onOpenChange,
-  groups,
-  loading,
-  loadingMore,
-  hasNextPage,
-  onLoadMore,
-  totalCount,
-  loadedCount,
-  onRestore,
-  onCompare,
-  children,
-  refresh,
-}: HistoryDialogViewProps) {
+function useHistoryColumns(
+  onRestore: HistoryDialogViewProps['onRestore'],
+  onCompare: HistoryDialogViewProps['onCompare'],
+) {
   const intl = useIntl()
-
-  const columns = useMemo(
+  return useMemo(
     () =>
       createDataGridColumns<HistoryGridRow>([
         {
@@ -177,35 +153,27 @@ export function HistoryDialogView({
       ]),
     [intl, onRestore, onCompare],
   )
+}
 
-  const count = useDataGridCount(messages.versionCount, totalCount, loadedCount)
+export function HistoryDialogView({
+  groups,
+  onRestore,
+  onCompare,
+  ...props
+}: HistoryDialogViewProps) {
+  const columns = useHistoryColumns(onRestore, onCompare)
 
   return (
-    <Dialog.GridWindow
-      open={open}
-      onOpenChange={onOpenChange}
-      title={intl.formatMessage(messages.title)}
-    >
-      <DataGrid.Root<HistoryGridRow>
-        aria-label={intl.formatMessage(messages.gridLabel)}
-        fill
-        count={count}
-        columns={columns}
-        data={groups}
-        getRowId={getRowId}
-        getSubRows={getSubRows}
-        fluidColumnId="when"
-        defaultExpanded={true}
-        enableSorting={false}
-        isLoading={loading}
-        {...refresh}
-        onLoadMore={onLoadMore}
-        hasNextPage={hasNextPage}
-        isLoadingMore={loadingMore}
-        emptyState={intl.formatMessage(messages.empty)}
-        estimateRowSize={44}
-      />
-      {children}
-    </Dialog.GridWindow>
+    <RestoreGridDialog<HistoryGridRow>
+      {...props}
+      messages={messages}
+      countMessage={messages.versionCount}
+      columns={columns}
+      data={groups}
+      getRowId={getRowId}
+      getSubRows={getSubRows}
+      fluidColumnId="when"
+      enableSorting={false}
+    />
   )
 }

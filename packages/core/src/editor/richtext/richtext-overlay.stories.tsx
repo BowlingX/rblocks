@@ -6,6 +6,8 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import {
+  type ComponentRegistry,
+  type InputPropsForType,
   type PageDocument,
   PageRenderer,
   type SchemaRegistry,
@@ -79,25 +81,25 @@ function RichTextBlock({ content }: { content: ReactNode }) {
 }
 
 // Extended registry with richtext component
-const storySchemaRegistry = {
+const storySchemas = {
   richTextBlock: richTextBlockSchema,
 } as const
 
-const storyComponentRegistry = {
+const storyComponents: ComponentRegistry<typeof storySchemas> = {
   richTextBlock: { schema: richTextBlockSchema, component: RichTextBlock },
-} as const
+}
 
 // Styled registry with nodeClasses
-const styledSchemaRegistry = {
+const styledSchemas = {
   styledRichTextBlock: styledRichTextBlockSchema,
 } as const
 
-const styledComponentRegistry = {
+const styledComponents: ComponentRegistry<typeof styledSchemas> = {
   styledRichTextBlock: {
     schema: styledRichTextBlockSchema,
     component: RichTextBlock,
   },
-} as const
+}
 
 // Single block component that shows title + heading + description
 function SingleBlockRichTextComponent({
@@ -139,46 +141,43 @@ function SingleBlockRichTextComponent({
 }
 
 // Single block registry
-const singleBlockSchemaRegistry = {
+const singleBlockSchemas = {
   singleBlockRichText: singleBlockSchema,
 } as const
 
-const singleBlockComponentRegistry = {
+const singleBlockComponents: ComponentRegistry<typeof singleBlockSchemas> = {
   singleBlockRichText: {
     schema: singleBlockSchema,
     component: SingleBlockRichTextComponent,
   },
-} as const
+}
 
-function createRichTextDocument() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: storySchemaRegistry })
+function createStoryDoc<
+  TRegistry extends SchemaRegistry,
+  TType extends keyof TRegistry & string,
+>(
+  registry: TRegistry,
+  type: TType,
+  nodes: Partial<InputPropsForType<TRegistry, TType>>[],
+) {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
+  for (const props of nodes) doc.addNode('root', type, props)
+  return doc
+}
 
-  // Add richtext blocks using ProseMirror JSON
-  doc.addNode('root', 'richTextBlock', {
-    content: pm.doc(pm.p('Double-click here to edit this text.')),
-  })
-
-  doc.addNode('root', 'richTextBlock', {
+const storyDoc = createStoryDoc(storySchemas, 'richTextBlock', [
+  { content: pm.doc(pm.p('Double-click here to edit this text.')) },
+  {
     content: pm.doc(
       pm.p('This is another editable text block.'),
       pm.p('It has multiple paragraphs.'),
     ),
-  })
+  },
+  {},
+])
 
-  // Add an empty richtext block
-  doc.addNode('root', 'richTextBlock', {})
-
-  return { ydoc, doc }
-}
-
-const { doc: storyDoc } = createRichTextDocument()
-
-function createStyledRichTextDocument() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: styledSchemaRegistry })
-
-  doc.addNode('root', 'styledRichTextBlock', {
+const styledDoc = createStoryDoc(styledSchemas, 'styledRichTextBlock', [
+  {
     content: pm.doc(
       pm.p('This paragraph has proper margins applied via nodeClasses.'),
       pm.p(
@@ -186,66 +185,61 @@ function createStyledRichTextDocument() {
       ),
       pm.p('Double-click to edit and notice the margins are preserved.'),
     ),
-  })
-
-  doc.addNode('root', 'styledRichTextBlock', {
+  },
+  {
     content: pm.doc(
       pm.p('This is a second content block.'),
       pm.p('It also uses the same nodeClasses for consistent styling.'),
     ),
-  })
+  },
+])
 
-  return { ydoc, doc }
-}
-
-const { doc: styledDoc } = createStyledRichTextDocument()
-
-function createSingleBlockDocument() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: singleBlockSchemaRegistry })
-
-  doc.addNode('root', 'singleBlockRichText', {
-    title: pm.doc(pm.p('This is a single-block title (paragraph)')),
-    heading: pm.doc(pm.h(2, 'This is a single h2 heading')),
-    description: pm.doc(
-      pm.p('This description allows multiple paragraphs.'),
-      pm.p('Press Enter here to create a new paragraph.'),
-    ),
-  })
-
-  doc.addNode('root', 'singleBlockRichText', {
-    title: pm.doc(pm.p('Another single-block title')),
-    heading: pm.doc(pm.h(2, 'Another h2 heading')),
-    description: pm.doc(
-      pm.p(
-        'Edit the fields above - Enter is disabled in title/heading fields.',
+const singleBlockDoc = createStoryDoc(
+  singleBlockSchemas,
+  'singleBlockRichText',
+  [
+    {
+      title: pm.doc(pm.p('This is a single-block title (paragraph)')),
+      heading: pm.doc(pm.h(2, 'This is a single h2 heading')),
+      description: pm.doc(
+        pm.p('This description allows multiple paragraphs.'),
+        pm.p('Press Enter here to create a new paragraph.'),
       ),
-    ),
-  })
-
-  return { ydoc, doc }
-}
-
-const { doc: singleBlockDoc } = createSingleBlockDocument()
+    },
+    {
+      title: pm.doc(pm.p('Another single-block title')),
+      heading: pm.doc(pm.h(2, 'Another h2 heading')),
+      description: pm.doc(
+        pm.p(
+          'Edit the fields above - Enter is disabled in title/heading fields.',
+        ),
+      ),
+    },
+  ],
+)
 
 const undoManagerDoc = new Y.Doc()
 const storyUndoManager = new Y.UndoManager(undoManagerDoc.getMap('undo'))
 
+interface StoryShellProps {
+  doc: PageDocument<SchemaRegistry>
+  registry: ComponentRegistry<SchemaRegistry>
+  iframeId: string
+  title: string
+  intro: string
+  panel?: { title: string; maxWidth: number; lead?: ReactNode }
+  children?: ReactNode
+}
+
 function StoryShell({
   doc,
-  page,
+  registry,
   iframeId,
   title,
   intro,
+  panel,
   children,
-}: {
-  doc: PageDocument<SchemaRegistry>
-  page: ReactNode
-  iframeId: string
-  title: string
-  intro: ReactNode
-  children?: ReactNode
-}) {
+}: StoryShellProps) {
   return (
     <UndoManagerProvider undoManager={storyUndoManager}>
       <EditorCanvasProvider>
@@ -270,39 +264,29 @@ function StoryShell({
                   <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
                     {intro}
                   </p>
-                  {page}
+                  <PageRenderer doc={doc} registry={registry} />
                 </div>
               </EditorIframe>
             </div>
           </EditorCanvas>
-          {children}
+          {panel ? (
+            <InstructionsPanel {...panel}>{children}</InstructionsPanel>
+          ) : null}
         </div>
       </EditorCanvasProvider>
     </UndoManagerProvider>
   )
 }
 
-function StoryWrapper({ children }: { children?: ReactNode }) {
-  return (
-    <StoryShell
-      doc={storyDoc}
-      page={<PageRenderer doc={storyDoc} registry={storyComponentRegistry} />}
-      iframeId="story-page"
-      title="Inline RichText Editor Test"
-      intro="Double-click on any text block below to edit inline. Press Escape or click outside to exit."
-    >
-      {children}
-    </StoryShell>
-  )
-}
-
 function InstructionsPanel({
   title,
   maxWidth,
+  lead,
   children,
 }: {
   title: string
   maxWidth: number
+  lead?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -323,13 +307,62 @@ function InstructionsPanel({
       <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 600 }}>
         {title}
       </h4>
-      {children}
+      {lead ? (
+        <p style={{ margin: '0 0 8px 0', color: '#666' }}>{lead}</p>
+      ) : null}
+      <ul style={{ margin: 0, paddingLeft: 16, lineHeight: 1.6 }}>
+        {children}
+      </ul>
     </div>
   )
 }
 
-const listStyle = { margin: 0, paddingLeft: 16, lineHeight: 1.6 }
-const leadStyle = { margin: '0 0 8px 0', color: '#666' }
+const basicPage = {
+  doc: storyDoc,
+  registry: storyComponents,
+  iframeId: 'story-page',
+  title: 'Inline RichText Editor Test',
+  intro:
+    'Double-click on any text block below to edit inline. Press Escape or click outside to exit.',
+}
+
+const styledPage = {
+  doc: styledDoc,
+  registry: styledComponents,
+  iframeId: 'styled-story-page',
+  title: 'Styled RichText with nodeClasses',
+  intro:
+    'This example uses nodeClasses to apply consistent paragraph margins in both the static renderer and the inline editor.',
+  panel: {
+    title: 'nodeClasses Demo',
+    maxWidth: 300,
+    lead: (
+      <>
+        This example demonstrates the <code>nodeClasses</code> feature which
+        applies CSS classes to TipTap nodes.
+      </>
+    ),
+  },
+}
+
+const singleBlockPage = {
+  doc: singleBlockDoc,
+  registry: singleBlockComponents,
+  iframeId: 'singleblock-story-page',
+  title: 'Single Block Mode',
+  intro:
+    'The title field uses singleBlock mode - Enter key is disabled. The description field allows multiple paragraphs.',
+  panel: {
+    title: 'Single Block Mode',
+    maxWidth: 320,
+    lead: (
+      <>
+        This example demonstrates <code>singleBlock</code> configuration
+        options.
+      </>
+    ),
+  },
+}
 
 const meta = preview.meta({
   title: 'Editor/RichText',
@@ -339,83 +372,48 @@ const meta = preview.meta({
 })
 
 export const Default = meta.story({
-  render: () => <StoryWrapper />,
+  render: () => <StoryShell {...basicPage} />,
 })
 
 export const WithInstructions = meta.story({
   render: () => (
-    <StoryWrapper>
-      <InstructionsPanel title="Testing Instructions" maxWidth={280}>
-        <ul style={listStyle}>
-          <li>Double-click a text block to edit</li>
-          <li>Type to modify the content</li>
-          <li>Press Escape to exit editing</li>
-          <li>Click outside the editor to exit</li>
-          <li>Zoom with scroll wheel while editing</li>
-          <li>Pan by dragging the canvas (outside editor)</li>
-          <li>Check that editor stays aligned with content</li>
-        </ul>
-      </InstructionsPanel>
-    </StoryWrapper>
+    <StoryShell
+      {...basicPage}
+      panel={{ title: 'Testing Instructions', maxWidth: 280 }}
+    >
+      <li>Double-click a text block to edit</li>
+      <li>Type to modify the content</li>
+      <li>Press Escape to exit editing</li>
+      <li>Click outside the editor to exit</li>
+      <li>Zoom with scroll wheel while editing</li>
+      <li>Pan by dragging the canvas (outside editor)</li>
+      <li>Check that editor stays aligned with content</li>
+    </StoryShell>
   ),
 })
 
 export const WithStyledParagraphs = meta.story({
   render: () => (
-    <StoryShell
-      doc={styledDoc}
-      page={<PageRenderer doc={styledDoc} registry={styledComponentRegistry} />}
-      iframeId="styled-story-page"
-      title="Styled RichText with nodeClasses"
-      intro="This example uses nodeClasses to apply consistent paragraph margins in both the static renderer and the inline editor."
-    >
-      <InstructionsPanel title="nodeClasses Demo" maxWidth={300}>
-        <p style={leadStyle}>
-          This example demonstrates the <code>nodeClasses</code> feature which
-          applies CSS classes to TipTap nodes.
-        </p>
-        <ul style={listStyle}>
-          <li>Paragraphs have proper margins via CSS class</li>
-          <li>Styles are consistent between static render and editor</li>
-          <li>Double-click to edit and notice margins are preserved</li>
-        </ul>
-      </InstructionsPanel>
+    <StoryShell {...styledPage}>
+      <li>Paragraphs have proper margins via CSS class</li>
+      <li>Styles are consistent between static render and editor</li>
+      <li>Double-click to edit and notice margins are preserved</li>
     </StoryShell>
   ),
 })
 
 export const WithSingleBlockMode = meta.story({
   render: () => (
-    <StoryShell
-      doc={singleBlockDoc}
-      page={
-        <PageRenderer
-          doc={singleBlockDoc}
-          registry={singleBlockComponentRegistry}
-        />
-      }
-      iframeId="singleblock-story-page"
-      title="Single Block Mode"
-      intro="The title field uses singleBlock mode - Enter key is disabled. The description field allows multiple paragraphs."
-    >
-      <InstructionsPanel title="Single Block Mode" maxWidth={320}>
-        <p style={leadStyle}>
-          This example demonstrates <code>singleBlock</code> configuration
-          options.
-        </p>
-        <ul style={listStyle}>
-          <li>
-            <strong>Title:</strong> {`{ tag: 'paragraph' }`} (one paragraph)
-          </li>
-          <li>
-            <strong>Heading:</strong> {`{ tag: 'heading', level: 2 }`} (single
-            h2)
-          </li>
-          <li>
-            <strong>Description:</strong> normal multi-paragraph
-          </li>
-        </ul>
-      </InstructionsPanel>
+    <StoryShell {...singleBlockPage}>
+      <li>
+        <strong>Title:</strong> {`{ tag: 'paragraph' }`} (one paragraph)
+      </li>
+      <li>
+        <strong>Heading:</strong> {`{ tag: 'heading', level: 2 }`} (single h2)
+      </li>
+      <li>
+        <strong>Description:</strong> normal multi-paragraph
+      </li>
     </StoryShell>
   ),
 })

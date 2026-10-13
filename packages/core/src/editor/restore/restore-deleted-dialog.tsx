@@ -86,29 +86,11 @@ function useConflictLocation(conflict: RestoreConflict | null) {
   )
 }
 
-export function RestoreDeletedDialog({
-  open,
-  onOpenChange,
-  trees,
-}: RestoreDeletedDialogProps) {
-  const {
-    rows,
-    loading,
-    loadingMore,
-    hasNextPage,
-    loadMore,
-    totalCount,
-    refresh,
-  } = useOrphanedDocuments(trees, !open)
-  const intl = useIntl()
+function useRunRestore(
+  setConflict: (conflict: RestoreConflict | null) => void,
+) {
   const { restoreDeletedNode } = useRestoreActions()
-  const resolveError = useErrorMessage()
-  const failRestore = useFailureToast(conflictMessages.errorTitle)
-  const [conflict, setConflict] = useState<RestoreConflict | null>(null)
-  const { location, locationError } = useConflictLocation(conflict)
-  const resolutionRef = useRef<ResolveOptions>({})
-
-  const runRestore = useCallback(
+  return useCallback(
     async (
       row: OrphanedDocumentRow,
       options: ResolveOptions,
@@ -123,8 +105,17 @@ export function RestoreDeletedDialog({
         return { kind: classifyConflict(error), error }
       }
     },
-    [restoreDeletedNode],
+    [restoreDeletedNode, setConflict],
   )
+}
+
+function useRestoreConflict() {
+  const resolveError = useErrorMessage()
+  const failRestore = useFailureToast(conflictMessages.errorTitle)
+  const [conflict, setConflict] = useState<RestoreConflict | null>(null)
+  const { location, locationError } = useConflictLocation(conflict)
+  const resolutionRef = useRef<ResolveOptions>({})
+  const runRestore = useRunRestore(setConflict)
 
   const restoreConfirmed = useCallback(
     async (row: OrphanedDocumentRow) => {
@@ -141,9 +132,6 @@ export function RestoreDeletedDialog({
     },
     [runRestore, failRestore, resolveError],
   )
-  const confirm = useConfirmAction(CONFIRM_COPY, restoreConfirmed, (row) => ({
-    name: orphanLabel(row, intl.formatMessage(messages.untitled)),
-  }))
 
   const onResolve = useCallback(
     async (partial: ResolveOptions): Promise<RestoreOutcome> => {
@@ -165,27 +153,38 @@ export function RestoreDeletedDialog({
     setConflict(null)
   }, [])
 
+  const conflictDialog = {
+    conflict,
+    location,
+    locationError,
+    onResolve,
+    onCancel,
+  }
+  return { restoreConfirmed, conflictDialog }
+}
+
+export function RestoreDeletedDialog({
+  open,
+  onOpenChange,
+  trees,
+}: RestoreDeletedDialogProps) {
+  const { loadMore, ...orphans } = useOrphanedDocuments(trees, !open)
+  const intl = useIntl()
+  const { restoreConfirmed, conflictDialog } = useRestoreConflict()
+  const confirm = useConfirmAction(CONFIRM_COPY, restoreConfirmed, (row) => ({
+    name: orphanLabel(row, intl.formatMessage(messages.untitled)),
+  }))
+
   return (
     <RestoreDeletedDialogView
       open={open}
       onOpenChange={onOpenChange}
-      rows={rows}
-      totalCount={totalCount}
-      loading={loading}
-      loadingMore={loadingMore}
-      hasNextPage={hasNextPage}
+      {...orphans}
       onLoadMore={loadMore}
-      refresh={refresh}
       onRestore={confirm.request}
     >
       <Dialog.Confirm {...confirm.dialog} />
-      <RestoreConflictDialog
-        conflict={conflict}
-        location={location}
-        locationError={locationError}
-        onResolve={onResolve}
-        onCancel={onCancel}
-      />
+      <RestoreConflictDialog {...conflictDialog} />
     </RestoreDeletedDialogView>
   )
 }

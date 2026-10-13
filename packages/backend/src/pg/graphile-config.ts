@@ -73,59 +73,56 @@ function readPgErrorMeta(error: unknown): PgLikeError | null {
   return { code, constraint, message, detail }
 }
 
-function maskError(error: GraphQLError) {
-  // grafserv re-wraps context-callback errors as a bare `new
-  // GraphQLError(e.message)`, so UnauthenticatedError is only recognisable by message here.
-  if (
+function errorLocation({ nodes, source, positions, path }: GraphQLError) {
+  return { nodes, source, positions, path }
+}
+
+// grafserv re-wraps context-callback errors as a bare `new
+// GraphQLError(e.message)`, so UnauthenticatedError is only recognisable by message here.
+function isUnauthenticated(error: GraphQLError) {
+  return (
     error instanceof UnauthenticatedError ||
     error.originalError instanceof UnauthenticatedError ||
     error.message === INVALID_BEARER_MESSAGE ||
     error.message === UNAUTHENTICATED_MESSAGE
-  ) {
+  )
+}
+
+function maskAuthzPgError(error: GraphQLError, pgMeta: PgLikeError) {
+  const authz = classifyAuthzPgError(pgMeta.code, pgMeta.message)
+  if (!authz) return null
+  console.warn(
+    `[authz] masked ${pgMeta.code} as ${authz}: ${pgMeta.message ?? ''}`,
+  )
+  const [message, code] =
+    authz === 'unauthenticated'
+      ? [UNAUTHENTICATED_MESSAGE, UNAUTHENTICATED_CODE]
+      : [FORBIDDEN_MESSAGE, FORBIDDEN_CODE]
+  return new GraphQLError(message, {
+    ...errorLocation(error),
+    extensions: { code },
+  })
+}
+
+function maskPgError(error: GraphQLError, pgMeta: PgLikeError) {
+  const known = findKnownPgError(pgMeta.code, pgMeta.constraint, pgMeta.message)
+  if (!known) return maskAuthzPgError(error, pgMeta)
+  return new GraphQLError(known.message, {
+    ...errorLocation(error),
+    originalError: error.originalError,
+    extensions: { code: known.code, ...jsonDetail(pgMeta.detail) },
+  })
+}
+
+function maskError(error: GraphQLError) {
+  if (isUnauthenticated(error)) {
     return new GraphQLError(error.message, {
-      nodes: error.nodes,
-      source: error.source,
-      positions: error.positions,
-      path: error.path,
+      ...errorLocation(error),
       extensions: { code: UNAUTHENTICATED_CODE },
     })
   }
   const pgMeta = readPgErrorMeta(error.originalError)
-  if (pgMeta) {
-    const known = findKnownPgError(
-      pgMeta.code,
-      pgMeta.constraint,
-      pgMeta.message,
-    )
-    if (known) {
-      return new GraphQLError(known.message, {
-        nodes: error.nodes,
-        source: error.source,
-        positions: error.positions,
-        path: error.path,
-        originalError: error.originalError,
-        extensions: { code: known.code, ...jsonDetail(pgMeta.detail) },
-      })
-    }
-    const authz = classifyAuthzPgError(pgMeta.code, pgMeta.message)
-    if (authz) {
-      console.warn(
-        `[authz] masked ${pgMeta.code} as ${authz}: ${pgMeta.message ?? ''}`,
-      )
-      const [message, code] =
-        authz === 'unauthenticated'
-          ? [UNAUTHENTICATED_MESSAGE, UNAUTHENTICATED_CODE]
-          : [FORBIDDEN_MESSAGE, FORBIDDEN_CODE]
-      return new GraphQLError(message, {
-        nodes: error.nodes,
-        source: error.source,
-        positions: error.positions,
-        path: error.path,
-        extensions: { code },
-      })
-    }
-  }
-  return defaultMaskError(error)
+  return (pgMeta && maskPgError(error, pgMeta)) ?? defaultMaskError(error)
 }
 
 function getHeaders(requestContext: Partial<Grafast.RequestContext>) {
@@ -152,6 +149,28 @@ function getRequestOrigin(
   return resolveAllowedOrigin(headers, rawUrl ?? undefined)
 }
 
+const plugins = [
+  TsvectorCodecPlugin,
+  IndexSpecPlugin,
+  CollectionValidationPlugin,
+  CollectionNestingPlugin,
+  CollectionItemsBatchPlugin,
+  CollectionReferencedByPlugin,
+  ListPageArgsPlugin,
+  ResolveDocumentPlugin,
+  AuditPublishDetailPlugin,
+  AuditEventInterfacePlugin,
+  SubscriptionsPlugin,
+  PublishOperationExtensionPlugin,
+  AssetsPlugin,
+  UserAssetsPlugin,
+  AvatarUrlPlugin,
+  AssetDeliveryPlugin,
+  AssetResolveDeliveryPlugin,
+  AssetExifPlugin,
+  AdminPlugin,
+]
+
 export function createPreset(
   pgPool: Pool,
   authInstance: AppAuthInstance,
@@ -160,27 +179,7 @@ export function createPreset(
   const admin = { auth: authInstance, authPool: authDbPool }
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
-    plugins: [
-      TsvectorCodecPlugin,
-      IndexSpecPlugin,
-      CollectionValidationPlugin,
-      CollectionNestingPlugin,
-      CollectionItemsBatchPlugin,
-      CollectionReferencedByPlugin,
-      ListPageArgsPlugin,
-      ResolveDocumentPlugin,
-      AuditPublishDetailPlugin,
-      AuditEventInterfacePlugin,
-      SubscriptionsPlugin,
-      PublishOperationExtensionPlugin,
-      AssetsPlugin,
-      UserAssetsPlugin,
-      AvatarUrlPlugin,
-      AssetDeliveryPlugin,
-      AssetResolveDeliveryPlugin,
-      AssetExifPlugin,
-      AdminPlugin,
-    ],
+    plugins,
     pgServices: [
       makePgService({
         pool: pgPool,

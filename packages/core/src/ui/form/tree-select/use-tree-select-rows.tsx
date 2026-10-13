@@ -22,49 +22,26 @@ interface UseTreeSelectRowsOptions<TNode extends TreeNode> {
 
 const NEVER_SELECT = () => false
 
-/**
- * Row behavior of the popup tree: which rows can be picked and what picking
- * does.
- */
-export function useTreeSelectRows<TNode extends TreeNode>({
-  dataSource,
-  isNodeSelectable,
-  isNodeDisabled,
-  readOnly,
-  multiple,
-  singleValue,
-  selectSingle,
-  toggle,
-  getState,
-  resolveLabel,
-  closePopup,
-}: UseTreeSelectRowsOptions<TNode>) {
-  const isSelectable = useCallback(
+function useNodePredicate<TNode extends TreeNode>(
+  dataSource: TreeDataSource<TNode>,
+  predicate: ((node: TNode) => boolean) | undefined,
+  fallback: boolean,
+) {
+  return useCallback(
     (nodeId: string) => {
-      if (!isNodeSelectable) return true
+      if (!predicate) return fallback
       const node = dataSource.getNode(nodeId)
-      return node !== null && isNodeSelectable(node)
+      return node !== null && predicate(node)
     },
-    [isNodeSelectable, dataSource],
+    [predicate, dataSource, fallback],
   )
+}
 
-  const isDisabled = useCallback(
-    (nodeId: string) => {
-      const node = isNodeDisabled && dataSource.getNode(nodeId)
-      return Boolean(node && isNodeDisabled(node))
-    },
-    [isNodeDisabled, dataSource],
-  )
-
-  const handleSingleSelect = useCallback(
-    (nodeId: string | null) => {
-      if (nodeId !== null && !isSelectable(nodeId)) return
-      selectSingle(nodeId)
-      closePopup()
-    },
-    [isSelectable, selectSingle, closePopup],
-  )
-
+function useCheckboxRows<TNode extends TreeNode>(
+  { readOnly, toggle, getState, resolveLabel }: UseTreeSelectRowsOptions<TNode>,
+  isSelectable: (nodeId: string) => boolean,
+  isDisabled: (nodeId: string) => boolean,
+) {
   const handleToggle = useCallback(
     (nodeId: string) => {
       if (isSelectable(nodeId)) toggle(nodeId)
@@ -87,20 +64,46 @@ export function useTreeSelectRows<TNode extends TreeNode>({
     [isSelectable, isDisabled, resolveLabel, getState, toggle, readOnly],
   )
 
+  return useMemo(
+    () => ({
+      renderNodeLeading,
+      onNodeActivate: readOnly ? undefined : handleToggle,
+    }),
+    [renderNodeLeading, readOnly, handleToggle],
+  )
+}
+
+/**
+ * Row behavior of the popup tree: which rows can be picked and what picking
+ * does.
+ */
+export function useTreeSelectRows<TNode extends TreeNode>(
+  options: UseTreeSelectRowsOptions<TNode>,
+) {
+  const { dataSource, isNodeSelectable, isNodeDisabled, readOnly, multiple } =
+    options
+  const { singleValue, selectSingle, closePopup } = options
+  const isSelectable = useNodePredicate(dataSource, isNodeSelectable, true)
+  const isDisabled = useNodePredicate(dataSource, isNodeDisabled, false)
+  const checkboxRows = useCheckboxRows(options, isSelectable, isDisabled)
+
+  const handleSingleSelect = useCallback(
+    (nodeId: string | null) => {
+      if (nodeId !== null && !isSelectable(nodeId)) return
+      selectSingle(nodeId)
+      closePopup()
+    },
+    [isSelectable, selectSingle, closePopup],
+  )
+
   const restrictSelection = isNodeSelectable ? isSelectable : undefined
   const canSelect = readOnly ? NEVER_SELECT : restrictSelection
-
   const disabledRows = isNodeDisabled ? isDisabled : undefined
 
   return useMemo(
     () =>
       multiple
-        ? {
-            canSelect,
-            isNodeDisabled: disabledRows,
-            renderNodeLeading,
-            onNodeActivate: readOnly ? undefined : handleToggle,
-          }
+        ? { canSelect, isNodeDisabled: disabledRows, ...checkboxRows }
         : {
             canSelect,
             isNodeDisabled: disabledRows,
@@ -111,9 +114,7 @@ export function useTreeSelectRows<TNode extends TreeNode>({
       multiple,
       canSelect,
       disabledRows,
-      renderNodeLeading,
-      readOnly,
-      handleToggle,
+      checkboxRows,
       singleValue,
       handleSingleSelect,
     ],

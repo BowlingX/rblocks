@@ -200,58 +200,11 @@ export interface AssetGridProps {
   refresh?: DataGridRefresh
 }
 
-/**
- * Server-sorted asset table for the gallery: thumbnail, name, type, size and
- * created columns with header-click sorting, endless scrolling, row actions,
- * drag & drop of rows onto the folder tree, and in-flight upload rows with
- * progress and status appended after the assets.
- */
-export function AssetGrid({
-  items,
-  totalCount,
-  searching = false,
-  uploadRows,
-  loading,
-  loadingMore,
-  hasNextPage,
-  onLoadMore,
-  sort,
-  onSortChange,
-  onEdit,
-  onDelete,
-  onShowUsage,
-  onCancelUpload,
-  onRetryUpload,
-  onActivate,
-  selection,
-  readOnly = false,
-  emptyState,
-  'aria-label': ariaLabel,
-  refresh,
-}: AssetGridProps) {
-  const intl = useIntl()
-
-  const showActions =
-    !readOnly &&
-    Boolean(onEdit || onDelete || onShowUsage || uploadRows?.length)
-
-  const data = useMemo<AssetGridRow[]>(
-    () => (uploadRows?.length ? [...items, ...uploadRows] : items),
-    [items, uploadRows],
-  )
-
-  const columns = useMemo(
-    () => buildColumns(intl, showActions),
-    [intl, showActions],
-  )
-
-  const sorting = useMemo(() => sortingStateFromGallery(sort), [sort])
-
-  const handleSortingChange = useCallback(
-    (next: SortingState) => onSortChange(galleryFromSortingState(next)),
-    [onSortChange],
-  )
-
+function useAssetGridRowBehavior(
+  selection: AssetGridSelection | undefined,
+  onActivate: ((item: AssetGalleryItemData) => void) | undefined,
+  readOnly: boolean,
+) {
   const setLabelDragImage = useLabelDragImage()
 
   const handleDragStart = useCallback(
@@ -277,7 +230,121 @@ export function AssetGrid({
     () => toMultiSelectionProps(selection),
     [selection],
   )
+  return { ...selectionProps, getRowProps }
+}
 
+type AssetGridListing = Pick<
+  AssetGridProps,
+  | 'totalCount'
+  | 'searching'
+  | 'loading'
+  | 'loadingMore'
+  | 'hasNextPage'
+  | 'onLoadMore'
+  | 'emptyState'
+>
+
+function useAssetGridListing(
+  {
+    totalCount,
+    searching,
+    loading,
+    loadingMore,
+    hasNextPage,
+    onLoadMore,
+    emptyState,
+  }: AssetGridListing,
+  loadedCount: number,
+) {
+  const intl = useIntl()
+  const count = useDataGridCount(
+    searching ? messages.searchResultCount : messages.assetCount,
+    totalCount,
+    loadedCount,
+  )
+  const total = totalCount ?? null
+  return {
+    isLoading: loading,
+    isLoadingMore: loadingMore,
+    hasNextPage,
+    onLoadMore,
+    skeletonRows: initialSkeletonRows(total),
+    loadingMoreSkeletonRows: loadMoreSkeletonRows(total, loadedCount),
+    emptyState: emptyState ?? intl.formatMessage(messages.empty),
+    count,
+  }
+}
+
+interface AssetDataGridProps extends Omit<
+  AssetGridProps,
+  keyof AssetGridActions | 'readOnly'
+> {
+  readOnly: boolean
+  showActions: boolean
+}
+
+function AssetDataGrid({
+  items,
+  uploadRows,
+  showActions,
+  sort,
+  onSortChange,
+  selection,
+  onActivate,
+  readOnly,
+  'aria-label': ariaLabel,
+  refresh,
+  ...listing
+}: AssetDataGridProps) {
+  const intl = useIntl()
+  const data = useMemo<AssetGridRow[]>(
+    () => (uploadRows?.length ? [...items, ...uploadRows] : items),
+    [items, uploadRows],
+  )
+  const columns = useMemo(
+    () => buildColumns(intl, showActions),
+    [intl, showActions],
+  )
+  const sorting = useMemo(() => sortingStateFromGallery(sort), [sort])
+  const onSortingChange = useCallback(
+    (next: SortingState) => onSortChange(galleryFromSortingState(next)),
+    [onSortChange],
+  )
+  const rowBehavior = useAssetGridRowBehavior(selection, onActivate, readOnly)
+  const listingProps = useAssetGridListing(listing, items.length)
+  return (
+    <DataGrid.Root<AssetGridRow>
+      aria-label={ariaLabel}
+      columns={columns}
+      data={data}
+      getRowId={gridRowId}
+      fluidColumnId="name"
+      manualSorting
+      sorting={sorting}
+      onSortingChange={onSortingChange}
+      {...refresh}
+      {...listingProps}
+      estimateRowSize={ESTIMATE_ROW_SIZE}
+      {...rowBehavior}
+    />
+  )
+}
+
+/**
+ * Server-sorted asset table for the gallery: thumbnail, name, type, size and
+ * created columns with header-click sorting, endless scrolling, row actions,
+ * drag & drop of rows onto the folder tree, and in-flight upload rows with
+ * progress and status appended after the assets.
+ */
+export function AssetGrid({
+  readOnly = false,
+  onEdit,
+  onDelete,
+  onShowUsage,
+  onCancelUpload,
+  onRetryUpload,
+  ...gridProps
+}: AssetGridProps) {
   const actions = useMemo<AssetGridActions>(
     () =>
       readOnly
@@ -285,39 +352,16 @@ export function AssetGrid({
         : { onEdit, onDelete, onShowUsage, onCancelUpload, onRetryUpload },
     [readOnly, onEdit, onDelete, onShowUsage, onCancelUpload, onRetryUpload],
   )
-
-  const count = useDataGridCount(
-    searching ? messages.searchResultCount : messages.assetCount,
-    totalCount,
-    items.length,
-  )
+  const showActions =
+    !readOnly &&
+    Boolean(onEdit || onDelete || onShowUsage || gridProps.uploadRows?.length)
 
   return (
     <AssetGridActionsContext value={actions}>
-      <DataGrid.Root<AssetGridRow>
-        aria-label={ariaLabel}
-        columns={columns}
-        data={data}
-        getRowId={gridRowId}
-        {...selectionProps}
-        fluidColumnId="name"
-        manualSorting
-        sorting={sorting}
-        onSortingChange={handleSortingChange}
-        isLoading={loading}
-        {...refresh}
-        isLoadingMore={loadingMore}
-        hasNextPage={hasNextPage}
-        onLoadMore={onLoadMore}
-        estimateRowSize={ESTIMATE_ROW_SIZE}
-        skeletonRows={initialSkeletonRows(totalCount ?? null)}
-        loadingMoreSkeletonRows={loadMoreSkeletonRows(
-          totalCount ?? null,
-          items.length,
-        )}
-        emptyState={emptyState ?? intl.formatMessage(messages.empty)}
-        getRowProps={getRowProps}
-        count={count}
+      <AssetDataGrid
+        {...gridProps}
+        readOnly={readOnly}
+        showActions={showActions}
       />
     </AssetGridActionsContext>
   )

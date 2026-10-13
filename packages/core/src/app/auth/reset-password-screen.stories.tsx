@@ -1,9 +1,12 @@
 import { MemoryRouter } from 'react-router'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import { SAMPLE_PUBLIC_PROVIDERS } from './__fixtures__/auth-story-mocks.jsx'
+import {
+  SAMPLE_PUBLIC_PROVIDERS,
+  withinButtons,
+} from './__fixtures__/auth-story-mocks.jsx'
 import { InviteSignedInPanel } from './reset-password-panels.js'
 import { ResetPasswordScreen } from './reset-password-screen.js'
 
@@ -74,7 +77,7 @@ export const InviteSetsPassword = meta.story({
     onResetComplete: fn(),
   },
   play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await expect(
       canvas.getByText(
         'Welcome! Choose how you want to sign in to finish setting up your account.',
@@ -85,9 +88,7 @@ export const InviteSetsPassword = meta.story({
       canvas.getByLabelText('New password'),
       'a-long-enough-password',
     )
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Set new password' }),
-    )
+    await userEvent.click(canvas.getButton('Set new password'))
 
     await waitFor(() => expect(args.onResetComplete).toHaveBeenCalled())
     await expect(canvas.queryByText('Reset your password')).toBeNull()
@@ -106,15 +107,11 @@ export const InviteOffersPasskeyAndProviders = meta.story({
     onRequestReset: fn(),
   },
   play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Set up a passkey' }),
-    )
+    const canvas = withinButtons(canvasElement)
+    await userEvent.click(canvas.getButton('Set up a passkey'))
     await expect(args.onSetUpPasskey).toHaveBeenCalled()
 
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Continue with Okta' }),
-    )
+    await userEvent.click(canvas.getButton('Continue with Okta'))
     await expect(args.onProviderSignIn).toHaveBeenCalledWith('okta')
   },
 })
@@ -132,13 +129,11 @@ export const InviteWithoutPassword = meta.story({
     onRequestReset: fn(),
   },
   play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await expect(canvas.getByText('Set up your account')).toBeVisible()
     await expect(canvas.queryByLabelText('New password')).toBeNull()
 
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Set up a passkey' }),
-    )
+    await userEvent.click(canvas.getButton('Set up a passkey'))
     await expect(args.onSetUpPasskey).toHaveBeenCalled()
   },
 })
@@ -155,13 +150,13 @@ export const InviteWhileSignedIn = meta.story({
     <InviteSignedInPanel email="ada@example.com" onSignOut={signOut} />
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await expect(
       canvas.getByText(
         'You are signed in as ada@example.com. Sign out to accept this invitation.',
       ),
     ).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Sign out' }))
+    await userEvent.click(canvas.getButton('Sign out'))
     await expect(signOut).toHaveBeenCalled()
   },
 })

@@ -1,4 +1,4 @@
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
@@ -6,6 +6,7 @@ import {
   ADMIN_SESSION,
   loginOptionsHandler,
   sessionHandler,
+  withinButtons,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 
 import { SecondFactorSetupScreen } from './second-factor-setup-screen.js'
@@ -23,12 +24,10 @@ export const Default = meta.story({
     msw.use(sessionHandler(ADMIN_SESSION), loginOptionsHandler())
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
+    await expect(await canvas.findButton('Add a passkey')).toBeInTheDocument()
     await expect(
-      await canvas.findByRole('button', { name: 'Add a passkey' }),
-    ).toBeInTheDocument()
-    await expect(
-      canvas.getByRole('button', { name: 'Set up an authenticator app' }),
+      canvas.getButton('Set up an authenticator app'),
     ).toBeInTheDocument()
   },
 })
@@ -42,16 +41,10 @@ export const PasskeysOff = meta.story({
     )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await expect(
-      await canvas.findByRole('button', {
-        name: 'Set up an authenticator app',
-      }),
+      await canvas.findButton('Set up an authenticator app'),
     ).toBeInTheDocument()
-    await waitFor(() =>
-      expect(
-        canvas.queryByRole('button', { name: 'Add a passkey' }),
-      ).toBeNull(),
-    )
+    await waitFor(() => expect(canvas.queryButton('Add a passkey')).toBeNull())
   },
 })

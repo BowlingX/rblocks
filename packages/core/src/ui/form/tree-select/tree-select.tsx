@@ -8,28 +8,18 @@ import {
   useState,
 } from 'react'
 
-import { Field } from '@base-ui/react/field'
 import { Popover } from '@base-ui/react/popover'
-import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
-import { cx } from 'cva'
 import { useIntl } from 'react-intl'
+
+import type { TreeDataSource, TreeNode, TreeProps } from '#ui/tree'
 
 import {
   SyntheticInputControl,
   type SyntheticInputControlRenderProps,
   useFieldFocus,
 } from '#ui/form/field'
-import { popupSurface } from '#ui/form/popup-surface.js'
-import { Text } from '#ui/text'
-import { usePortalContainer } from '#ui/theme'
-import {
-  Tree,
-  type TreeDataSource,
-  type TreeNode,
-  type TreeProps,
-} from '#ui/tree'
 
-import styles from './styles.module.css'
+import { TreeSelectPopup } from './tree-select-popup.js'
 import { TreeSelectField } from './tree-select-trigger.js'
 import { messages } from './tree-select.lang.js'
 import { useTreeSelectRows } from './use-tree-select-rows.js'
@@ -97,7 +87,7 @@ interface MultiTreeSelectProps<
   /**
    * `cascade` (default) checks whole subtrees and emits a compact, top-most id
    * list; `independent` toggles each node on its own and emits exactly the
-   * checked ids — the right mode when values are persisted.
+   * checked ids; the right mode when values are persisted.
    */
   selectionMode?: 'cascade' | 'independent'
   /** Selected node ids (compact top-most in `cascade` mode, exact ids in `independent` mode) */
@@ -159,88 +149,25 @@ function useOpenState(onOpenChange: ((open: boolean) => void) | undefined) {
   return { open, handleOpenChange, closePopup }
 }
 
-function TreeSelectLoading() {
-  const intl = useIntl()
-  return (
-    <div className={styles['loading']} aria-busy>
-      <Text variant="secondary" size="sm">
-        {intl.formatMessage(messages.loading)}
-      </Text>
-    </div>
-  )
-}
-
-// Keep the popover on the top/bottom axis; never flip to left/right.
-const COLLISION_AVOIDANCE = { fallbackAxisSide: 'none' } as const
-
-type TreeSelectControlProps<TNode extends TreeNode> = TreeSelectProps<TNode> & {
-  field: SyntheticInputControlRenderProps
-}
-
-function TreeSelectControl<TNode extends TreeNode>({
-  field,
-  ...props
-}: TreeSelectControlProps<TNode>) {
+function useTreeSelectTree<TNode extends TreeNode>(
+  props: TreeSelectProps<TNode>,
+  closePopup: () => void,
+) {
   const {
     dataSource,
     rootId = 'root',
     getNodeLabel,
     getNodeIcon,
     getNodeDescription,
-    placeholder,
-    readOnly,
-    clearable,
     showSearch = true,
     defaultExpandedIds,
-    className,
-    positionerProps,
     isNodeSelectable,
     isNodeDisabled,
     maxItems,
-    loading,
-    onOpenChange,
-    onFocus,
-    onBlur,
+    readOnly,
   } = props
-
-  const intl = useIntl()
-  const portalContainer = usePortalContainer()
-  const { open, handleOpenChange, closePopup } = useOpenState(onOpenChange)
-  const triggerRef = useRef<HTMLDivElement>(null)
-  const positionerRef = useRef<HTMLDivElement>(null)
-
   const selection = useTreeSelectState(props, rootId)
-  const {
-    multiple,
-    singleValue,
-    resolveLabel,
-    selectSingle,
-    toggle,
-    getState,
-  } = selection
-
-  const labels = useMemo(
-    () => ({
-      placeholder: placeholder ?? intl.formatMessage(messages.placeholder),
-      remove: intl.formatMessage(messages.remove),
-      clear: intl.formatMessage(messages.clear),
-      toggle: intl.formatMessage(messages.toggle),
-    }),
-    [intl, placeholder],
-  )
-
-  const { handleFocus, handleBlur } = useFieldFocus({
-    field,
-    triggerRef,
-    positionerRef,
-    open,
-    onFocus,
-    onBlur,
-  })
-
-  const mergedPositionerRef = useMergedRefs(positionerRef, positionerProps?.ref)
-
-  const { selectedIds } = selection
+  const { multiple, selectedIds } = selection
   const disabledNodes = useFullDisabled(
     multiple ? selectedIds : null,
     maxItems,
@@ -253,27 +180,52 @@ function TreeSelectControl<TNode extends TreeNode>({
     ],
     [defaultExpandedIds, dataSource, multiple, selectedIds],
   )
-  const treeProps = useTreeSelectRows({
+  const rowProps = useTreeSelectRows({
     dataSource,
     isNodeSelectable,
     isNodeDisabled: disabledNodes,
     readOnly,
     multiple,
-    singleValue,
-    selectSingle,
-    toggle,
-    getState,
-    resolveLabel,
+    singleValue: selection.singleValue,
+    selectSingle: selection.selectSingle,
+    toggle: selection.toggle,
+    getState: selection.getState,
+    resolveLabel: selection.resolveLabel,
     closePopup,
   })
+  const tree: TreeProps<TNode> = {
+    dataSource,
+    rootId,
+    getNodeLabel,
+    getNodeIcon,
+    getNodeDescription,
+    showSearch,
+    defaultExpandedIds: expandedIds,
+    ...rowProps,
+  }
+  return { selection, tree }
+}
 
-  const {
-    id,
-    disabled,
-    'aria-labelledby': ariaLabelledBy,
-    'aria-describedby': ariaDescribedBy,
-  } = field
-  const triggerProps = useMemo(
+function useTreeSelectLabels(placeholder: string | undefined) {
+  const intl = useIntl()
+  return useMemo(
+    () => ({
+      placeholder: placeholder ?? intl.formatMessage(messages.placeholder),
+      remove: intl.formatMessage(messages.remove),
+      clear: intl.formatMessage(messages.clear),
+      toggle: intl.formatMessage(messages.toggle),
+    }),
+    [intl, placeholder],
+  )
+}
+
+function useTriggerProps({
+  id,
+  disabled,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+}: SyntheticInputControlRenderProps) {
+  return useMemo(
     () => ({
       id,
       disabled,
@@ -282,6 +234,41 @@ function TreeSelectControl<TNode extends TreeNode>({
     }),
     [id, disabled, ariaLabelledBy, ariaDescribedBy],
   )
+}
+
+type TreeSelectControlProps<TNode extends TreeNode> = TreeSelectProps<TNode> & {
+  field: SyntheticInputControlRenderProps
+}
+
+function TreeSelectControl<TNode extends TreeNode>({
+  field,
+  ...props
+}: TreeSelectControlProps<TNode>) {
+  const {
+    placeholder,
+    readOnly,
+    clearable,
+    className,
+    positionerProps,
+    loading,
+    onOpenChange,
+    onFocus,
+    onBlur,
+  } = props
+  const { open, handleOpenChange, closePopup } = useOpenState(onOpenChange)
+  const triggerRef = useRef<HTMLDivElement>(null)
+  const positionerRef = useRef<HTMLDivElement>(null)
+  const { selection, tree } = useTreeSelectTree(props, closePopup)
+  const labels = useTreeSelectLabels(placeholder)
+  const { handleFocus, handleBlur } = useFieldFocus({
+    field,
+    triggerRef,
+    positionerRef,
+    open,
+    onFocus,
+    onBlur,
+  })
+  const triggerProps = useTriggerProps(field)
 
   return (
     <Popover.Root open={open} onOpenChange={handleOpenChange}>
@@ -296,44 +283,16 @@ function TreeSelectControl<TNode extends TreeNode>({
         className={className}
         triggerRef={triggerRef}
       />
-
-      <Popover.Portal container={portalContainer}>
-        <Popover.Positioner
-          anchor={triggerRef}
-          sideOffset={8}
-          align="start"
-          collisionAvoidance={COLLISION_AVOIDANCE}
-          {...positionerProps}
-          ref={mergedPositionerRef}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          className={cx(styles['positioner'], positionerProps?.className)}
-        >
-          <Popover.Popup
-            aria-label={labels.placeholder}
-            className={popupSurface({ list: true, class: styles['popup'] })}
-          >
-            {/* A fresh Field.Root: a surrounding base-ui Field's label must not
-                rename the portaled search input and row checkboxes. */}
-            <Field.Root className={styles['fieldShield']}>
-              {loading ? (
-                <TreeSelectLoading />
-              ) : (
-                <Tree
-                  dataSource={dataSource}
-                  rootId={rootId}
-                  getNodeLabel={getNodeLabel}
-                  getNodeIcon={getNodeIcon}
-                  getNodeDescription={getNodeDescription}
-                  showSearch={showSearch}
-                  defaultExpandedIds={expandedIds}
-                  {...treeProps}
-                />
-              )}
-            </Field.Root>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
+      <TreeSelectPopup
+        positionerProps={positionerProps}
+        positionerRef={positionerRef}
+        anchorRef={triggerRef}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        label={labels.placeholder}
+        loading={loading}
+        tree={tree}
+      />
     </Popover.Root>
   )
 }

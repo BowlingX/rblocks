@@ -67,26 +67,13 @@ export interface AssetGalleryBrowserProps {
  */
 export function AssetGalleryBrowser({
   state,
-  isSearching,
   onSelectFolder,
   onSearchChange,
-  onSortChange,
-  items,
-  totalCount,
-  loading,
-  loadingMore,
-  hasNextPage,
-  onLoadMore,
   onDropAsset,
-  onEditAsset,
-  onDeleteAsset,
-  onShowAssetUsage,
-  onActivateAsset,
-  selection,
   readOnly,
   toolbarActions,
   upload,
-  refresh,
+  ...gridProps
 }: AssetGalleryBrowserProps) {
   const uploading = useMemo(
     () => Boolean(upload && hasActiveUploads(upload.rows)),
@@ -112,22 +99,9 @@ export function AssetGalleryBrowser({
           actions={toolbarActions}
         />
         <GalleryGridSection
-          refresh={refresh}
-          items={items}
-          totalCount={totalCount}
-          loading={loading}
-          loadingMore={loadingMore}
-          hasNextPage={hasNextPage}
-          onLoadMore={onLoadMore}
+          {...gridProps}
           sort={state.sort}
-          onSortChange={onSortChange}
-          onEditAsset={onEditAsset}
-          onDeleteAsset={onDeleteAsset}
-          onShowAssetUsage={onShowAssetUsage}
-          onActivateAsset={onActivateAsset}
-          selection={selection}
           readOnly={readOnly}
-          isSearching={isSearching}
           upload={upload}
         />
       </div>

@@ -16,6 +16,7 @@ import {
   ssoStartHandler,
   STORY_SESSIONS,
   withReauthDialog,
+  withinButtons,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 import { SESSION_NOT_FRESH } from '#app/auth/reauth/with-fresh-session.js'
 import {
@@ -64,9 +65,7 @@ async function disconnectGoogle(canvasElement: HTMLElement) {
   const [google] = await canvas.findAllByRole('button', { name: 'Disconnect' })
   await userEvent.click(google!)
   const confirm = await within(document.body).findByRole('alertdialog')
-  await userEvent.click(
-    within(confirm).getByRole('button', { name: 'Disconnect' }),
-  )
+  await userEvent.click(withinButtons(confirm).getButton('Disconnect'))
 }
 
 async function expectDisconnectRetried(reauth: HTMLElement) {
@@ -89,16 +88,10 @@ const meta = preview.meta({
 export const Default = meta.story({
   beforeEach: serveAccountSetup({ password: true }),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByRole('button', { name: 'Disconnect' }),
-    ).toBeEnabled()
-    await expect(
-      canvas.getByRole('button', { name: 'Connect' }),
-    ).toBeInTheDocument()
-    await expect(
-      canvas.getByRole('button', { name: 'Change password' }),
-    ).toBeInTheDocument()
+    const canvas = withinButtons(canvasElement)
+    await expect(await canvas.findButton('Disconnect')).toBeEnabled()
+    await expect(canvas.getButton('Connect')).toBeInTheDocument()
+    await expect(canvas.getButton('Change password')).toBeInTheDocument()
   },
 })
 
@@ -120,7 +113,7 @@ export const Loading = meta.story({
     ),
   ],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await waitFor(() =>
       expect(Array.from(answeredPaths)).toEqual(
         expect.arrayContaining([
@@ -138,12 +131,8 @@ export const Loading = meta.story({
 
     avatarConfig.release()
     await canvas.findByRole('tablist')
-    await expect(
-      canvas.getByRole('button', { name: 'Upload picture' }),
-    ).toBeVisible()
-    await expect(
-      canvas.getByRole('button', { name: 'Go to Security' }),
-    ).toBeVisible()
+    await expect(canvas.getButton('Upload picture')).toBeVisible()
+    await expect(canvas.getButton('Go to Security')).toBeVisible()
   },
 })
 
@@ -151,13 +140,9 @@ export const Loading = meta.story({
 export const WithoutPassword = meta.story({
   beforeEach: serveAccountSetup(),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByRole('button', { name: 'Set a password' }),
-    ).toBeInTheDocument()
-    await expect(
-      canvas.queryByRole('button', { name: 'Change password' }),
-    ).toBeNull()
+    const canvas = withinButtons(canvasElement)
+    await expect(await canvas.findButton('Set a password')).toBeInTheDocument()
+    await expect(canvas.queryButton('Change password')).toBeNull()
   },
 })
 
@@ -165,13 +150,9 @@ export const WithoutPassword = meta.story({
 export const PasswordSignInDisabled = meta.story({
   beforeEach: serveAccountSetup({ passwordSignInEnabled: false }),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByRole('button', { name: 'Disconnect' }),
-    ).toBeDisabled()
-    await expect(
-      canvas.queryByRole('button', { name: 'Change password' }),
-    ).toBeNull()
+    const canvas = withinButtons(canvasElement)
+    await expect(await canvas.findButton('Disconnect')).toBeDisabled()
+    await expect(canvas.queryButton('Change password')).toBeNull()
     await expect(canvas.getByRole('status')).toHaveTextContent(
       'Password sign-in is switched off',
     )
@@ -182,11 +163,9 @@ export const PasswordSignInDisabled = meta.story({
 export const SecurityTab = meta.story({
   beforeEach: serveAccountSetup({ password: true }),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }))
-    await expect(
-      await canvas.findByRole('button', { name: 'Add passkey' }),
-    ).toBeInTheDocument()
+    await expect(await canvas.findButton('Add passkey')).toBeInTheDocument()
     await expect(
       canvas.getByRole('heading', { name: 'Two-factor authentication' }),
     ).toBeInTheDocument()
@@ -204,12 +183,12 @@ export const SecondFactorEnforced = meta.story({
     }),
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }))
     await expect(
       await canvas.findByText(/your last one cannot be removed/u),
     ).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Disable' })).toBeDisabled()
+    await expect(canvas.getButton('Disable')).toBeDisabled()
   },
 })
 
@@ -217,14 +196,9 @@ export const SecondFactorEnforced = meta.story({
 export const SecondFactorReminder = meta.story({
   beforeEach: serveAccountSetup({ password: true, linked: [] }),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const goToSecurity = await canvas.findByRole('button', {
-      name: 'Go to Security',
-    })
-    await userEvent.click(goToSecurity)
-    await expect(
-      await canvas.findByRole('button', { name: 'Add passkey' }),
-    ).toBeInTheDocument()
+    const canvas = withinButtons(canvasElement)
+    await userEvent.click(await canvas.findButton('Go to Security'))
+    await expect(await canvas.findButton('Add passkey')).toBeInTheDocument()
   },
 })
 

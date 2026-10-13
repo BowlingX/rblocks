@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import type { ApolloCache, ApolloClient } from '@apollo/client'
 
@@ -41,6 +41,8 @@ type WriteResult = {
   } | null
 }
 
+type ItemRef = Pick<CollectionRow, 'rowId' | 'revision'>
+
 const savedItem = (data: WriteResult | null | undefined) => {
   const row = data?.item?.result
   return row
@@ -80,38 +82,76 @@ async function followingOrderIndex(
 const itemCacheId = (cache: ApolloCache, rowId: string) =>
   cache.identify({ __typename: 'CollectionItem', rowId })
 
-const evicting = (row: Pick<CollectionRow, 'rowId' | 'revision'>) => ({
+const evicting = (row: ItemRef) => ({
   variables: { id: row.rowId, revision: row.revision },
   update(cache: ApolloCache) {
     cache.evict({ id: itemCacheId(cache, row.rowId) })
   },
 })
 
+const restoring = (row: ItemRef, data: unknown, place?: RestorePlace) => ({
+  variables: {
+    id: row.rowId,
+    revision: row.revision,
+    data,
+    ...restoreVariables(place),
+  },
+})
+
+function useMoveItem(collection: string) {
+  const client = useApolloClient()
+  const [moveItem] = useMutation(ContentMoveCollectionItemMutation)
+  return useCallback(
+    async (
+      { row, previous, next }: RowReorder<CollectionRow>,
+      hasNextPage: boolean,
+    ) => {
+      const upper =
+        next === null && previous !== null && hasNextPage
+          ? await followingOrderIndex(client, collection, previous.rowId)
+          : (next?.orderIndex ?? null)
+      const orderIndex = orderIndexBetween(previous?.orderIndex ?? null, upper)
+      const id = itemCacheId(client.cache, row.rowId)
+      client.cache.modify({ id, fields: { orderIndex: () => orderIndex } })
+      try {
+        await moveItem({ variables: { id: row.rowId, orderIndex } })
+      } catch (error) {
+        client.cache.modify({
+          id,
+          fields: { orderIndex: () => row.orderIndex },
+        })
+        throw error
+      }
+    },
+    [client, collection, moveItem],
+  )
+}
+
 /** Writes to one collection's items, keeping the cached lists in step; `onListChanged` runs after a create, delete or restore. */
 export function useCollectionMutations(
   collection: CollectionSchema,
   onListChanged: (collection: string) => void,
 ) {
-  const client = useApolloClient()
   const [create] = useMutation(ContentCreateCollectionItemMutation)
   const [update] = useMutation(ContentUpdateCollectionItemMutation)
   const [remove] = useMutation(ContentDeleteCollectionItemMutation)
   const [restore] = useMutation(ContentRestoreCollectionItemMutation)
   const [unpublish] = useMutation(ContentUnpublishCollectionItemMutation)
   const [purge] = useMutation(PurgeCollectionItemMutation)
-  const [moveItem] = useMutation(ContentMoveCollectionItemMutation)
+  const move = useMoveItem(collection.name)
 
   return useMemo(() => {
+    const { name, fields } = collection
     const listChanged = <T>(result: T) => {
-      onListChanged(collection.name)
+      onListChanged(name)
       return result
     }
     return {
       async create(data: unknown) {
         const result = await create({
           variables: {
-            collection: collection.name,
-            data: collection.fields.parse(data),
+            collection: name,
+            data: fields.parse(data),
             orderIndex: null,
           },
         })
@@ -119,62 +159,23 @@ export function useCollectionMutations(
       },
       async update(rowId: string, data: unknown, revision: number) {
         const result = await update({
-          variables: {
-            id: rowId,
-            data: collection.fields.parse(data),
-            revision,
-          },
+          variables: { id: rowId, data: fields.parse(data), revision },
         })
         return listChanged(savedItem(result.data))
       },
-      remove: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
-        remove(evicting(row)).then(listChanged),
+      remove: (row: ItemRef) => remove(evicting(row)).then(listChanged),
       /** Restores a deleted item with the items deleted with it. */
-      restore: (
-        row: Pick<CollectionRow, 'rowId' | 'revision'>,
-        data?: unknown,
-        place?: RestorePlace,
-      ) =>
-        restore({
-          variables: {
-            id: row.rowId,
-            revision: row.revision,
-            data: data === undefined ? null : collection.fields.parse(data),
-            ...restoreVariables(place),
-          },
-        }).then(listChanged),
+      restore: (row: ItemRef, data?: unknown, place?: RestorePlace) =>
+        restore(
+          restoring(row, data === undefined ? null : fields.parse(data), place),
+        ).then(listChanged),
       /** Permanently deletes a deleted item that is not live. */
-      purge: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
-        purge(evicting(row)).then(listChanged),
+      purge: (row: ItemRef) => purge(evicting(row)).then(listChanged),
       unpublish: (row: Pick<CollectionRow, 'rowId'>) =>
         unpublish({ variables: { id: row.rowId } }),
-      async move(
-        { row, previous, next }: RowReorder<CollectionRow>,
-        hasNextPage: boolean,
-      ) {
-        const upper =
-          next === null && previous !== null && hasNextPage
-            ? await followingOrderIndex(client, collection.name, previous.rowId)
-            : (next?.orderIndex ?? null)
-        const orderIndex = orderIndexBetween(
-          previous?.orderIndex ?? null,
-          upper,
-        )
-        const id = itemCacheId(client.cache, row.rowId)
-        client.cache.modify({ id, fields: { orderIndex: () => orderIndex } })
-        try {
-          await moveItem({ variables: { id: row.rowId, orderIndex } })
-        } catch (error) {
-          client.cache.modify({
-            id,
-            fields: { orderIndex: () => row.orderIndex },
-          })
-          throw error
-        }
-      },
+      move,
     }
   }, [
-    client,
     collection,
     onListChanged,
     create,
@@ -183,7 +184,7 @@ export function useCollectionMutations(
     restore,
     purge,
     unpublish,
-    moveItem,
+    move,
   ])
 }
 

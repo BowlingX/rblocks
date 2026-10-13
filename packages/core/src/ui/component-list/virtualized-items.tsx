@@ -40,7 +40,8 @@ export type Virtualizer = ReturnType<
 const isSectionEnd = (rows: readonly ComponentListRow[], index: number) =>
   rows[index + 1]?.kind !== 'item'
 
-function rowKey(row: ComponentListRow) {
+function rowKey(row: ComponentListRow | undefined, index: number) {
+  if (!row) return index
   return row.kind === 'header'
     ? `header:${row.category}`
     : `item:${row.entry.type}`
@@ -59,15 +60,15 @@ function sectionLayout(
 /** Sections with at least one row in range, their item rows and offsets. */
 function visibleSections(
   sections: readonly ComponentListSection[],
-  virtualItems: readonly VirtualItem[],
-  measurements: readonly VirtualItem[],
+  virtualizer: Virtualizer,
 ) {
+  const virtualItems = virtualizer.getVirtualItems()
   return sections.flatMap((section, index) => {
     const end = section.headerRow + sectionRowCount(section)
     const inSection = virtualItems.filter(
       (item) => item.index >= section.headerRow && item.index < end,
     )
-    const layout = sectionLayout(measurements, section)
+    const layout = sectionLayout(virtualizer.measurementsCache, section)
     if (inSection.length === 0 || !layout) return []
     const items = inSection.filter((item) => item.index > section.headerRow)
     return [{ section, index, items, layout }]
@@ -82,15 +83,34 @@ interface VirtualizedItemsProps {
   onToggleCategory: ComponentListCategoryHeaderProps['onToggle']
 }
 
-export function VirtualizedItems({
+function renderItem(
+  list: Pick<VirtualizedItemsProps, 'rows' | 'itemCount'> &
+    Pick<Virtualizer, 'measureElement'>,
+  virtualItem: VirtualItem,
+  offset: number,
+) {
+  const row = list.rows[virtualItem.index]
+  if (row?.kind !== 'item') return null
+  return (
+    <ComponentListItem
+      key={virtualItem.key}
+      entry={row.entry}
+      index={row.itemIndex}
+      rowIndex={virtualItem.index}
+      sectionEnd={isSectionEnd(list.rows, virtualItem.index)}
+      totalCount={list.itemCount}
+      ref={list.measureElement}
+      virtualStart={virtualItem.start - offset}
+    />
+  )
+}
+
+function useSectionVirtualizer({
   virtualizerRef,
   rows,
   sections,
-  itemCount,
-  onToggleCategory,
-}: VirtualizedItemsProps) {
+}: Pick<VirtualizedItemsProps, 'virtualizerRef' | 'rows' | 'sections'>) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
-  const groupIdPrefix = useId()
 
   const estimateSize = useCallback(
     (index: number) => {
@@ -100,10 +120,7 @@ export function VirtualizedItems({
     [rows],
   )
   const getItemKey = useCallback(
-    (index: number) => {
-      const row = rows[index]
-      return row ? rowKey(row) : index
-    },
+    (index: number) => rowKey(rows[index], index),
     [rows],
   )
 
@@ -121,41 +138,25 @@ export function VirtualizedItems({
   const handleScrollRef = useCallback(
     (element: HTMLDivElement | null) => {
       scrollRef.current = element
-      if (element) {
-        virtualizer.measure()
-      }
+      if (element) virtualizer.measure()
     },
     [virtualizer],
   )
 
-  const virtualItems = virtualizer.getVirtualItems()
   const totalSize = virtualizer.getTotalSize()
+  const listStyle = useMemo(() => ({ height: totalSize }), [totalSize])
+  return { virtualizer, handleScrollRef, listStyle }
+}
 
-  const virtualListStyle = useMemo(() => ({ height: totalSize }), [totalSize])
-
-  const renderItem = (virtualItem: VirtualItem, offset: number) => {
-    const row = rows[virtualItem.index]
-    if (row?.kind !== 'item') return null
-    return (
-      // oxlint-disable-next-line react-doctor/tanstack-virtual-measure-element-requires-data-index -- ComponentListItem sets data-index from its rowIndex prop
-      <ComponentListItem
-        key={virtualItem.key}
-        entry={row.entry}
-        index={row.itemIndex}
-        rowIndex={virtualItem.index}
-        sectionEnd={isSectionEnd(rows, virtualItem.index)}
-        totalCount={itemCount}
-        ref={virtualizer.measureElement}
-        virtualStart={virtualItem.start - offset}
-      />
-    )
-  }
-
-  const shown = visibleSections(
-    sections,
-    virtualItems,
-    virtualizer.measurementsCache,
-  )
+export function VirtualizedItems({
+  onToggleCategory,
+  ...props
+}: VirtualizedItemsProps) {
+  const groupIdPrefix = useId()
+  const { virtualizer, handleScrollRef, listStyle } =
+    useSectionVirtualizer(props)
+  const shown = visibleSections(props.sections, virtualizer)
+  const items = { ...props, measureElement: virtualizer.measureElement }
 
   return (
     <div
@@ -163,12 +164,14 @@ export function VirtualizedItems({
       className={styles['listContainer']}
       style={LIST_STYLE}
     >
-      <div className={styles['virtualList']} style={virtualListStyle}>
+      <div className={styles['virtualList']} style={listStyle}>
         <Autocomplete.List className={styles['listbox']}>
-          {sections.length === 0
-            ? virtualItems.map((item) => renderItem(item, 0))
+          {props.sections.length === 0
+            ? virtualizer
+                .getVirtualItems()
+                .map((item) => renderItem(items, item, 0))
             : shown.map(
-                ({ section, index, items, layout }) =>
+                ({ section, index, items: inSection, layout }) =>
                   !section.collapsed && (
                     <ComponentListGroup
                       key={section.category}
@@ -177,13 +180,14 @@ export function VirtualizedItems({
                       start={layout.itemsStart}
                       size={layout.end - layout.itemsStart}
                     >
-                      {items.map((item) => renderItem(item, layout.itemsStart))}
+                      {inSection.map((item) =>
+                        renderItem(items, item, layout.itemsStart),
+                      )}
                     </ComponentListGroup>
                   ),
               )}
         </Autocomplete.List>
         {shown.map(({ section, index, layout }) => (
-          // oxlint-disable-next-line react-doctor/tanstack-virtual-measure-element-requires-data-index -- the header sets data-index from section.headerRow
           <ComponentListCategoryHeader
             key={section.category}
             section={section}

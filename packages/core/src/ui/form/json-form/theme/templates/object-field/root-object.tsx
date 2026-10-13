@@ -87,30 +87,24 @@ function groupProperties<
   schemaProperties: Record<string, unknown>,
   uiSchema: UiSchema<T, S, F> | undefined,
 ) {
-  const primitives: ObjectFieldTemplatePropertyType[] = []
-  const collapsibles: {
+  const primitiveProperties: ObjectFieldTemplatePropertyType[] = []
+  const collapsibleProperties: {
     prop: ObjectFieldTemplatePropertyType
     external: boolean
   }[] = []
-  const arrays: ObjectFieldTemplatePropertyType[] = []
+  const arrayProperties: ObjectFieldTemplatePropertyType[] = []
 
   for (const prop of properties) {
     const kind = classifyProperty(
       schemaProperties[prop.name],
       uiSchema?.[prop.name],
     )
-    if (kind === 'external') collapsibles.push({ prop, external: true })
-    else if (kind === 'collapsible') {
-      collapsibles.push({ prop, external: false })
-    } else if (kind === 'array') arrays.push(prop)
-    else primitives.push(prop)
+    if (kind === 'array') arrayProperties.push(prop)
+    else if (kind === 'primitive') primitiveProperties.push(prop)
+    else collapsibleProperties.push({ prop, external: kind === 'external' })
   }
 
-  return {
-    primitiveProperties: primitives,
-    collapsibleProperties: collapsibles,
-    arrayProperties: arrays,
-  }
+  return { primitiveProperties, collapsibleProperties, arrayProperties }
 }
 
 function CollapsibleProperty({
@@ -231,6 +225,69 @@ function PanelRootShell<
   )
 }
 
+function RootShell<T, S extends StrictRJSFSchema, F extends FormContextType>({
+  title,
+  registry,
+  properties,
+}: Pick<RootShellProps<T, S, F>, 'title' | 'registry' | 'properties'>) {
+  const {
+    formContext: {
+      plainRoot,
+      rootHeaderPrefix,
+      rootHeaderSuffix,
+      rootErrorsPlacement = 'inside',
+      rootCollapsed,
+      rootChildren,
+    } = {},
+  } = registry
+  const rootErrors = useRootErrors()
+  const errorsAbove = rootErrorsPlacement === 'above'
+  const Shell = plainRoot ? PlainRootShell : PanelRootShell
+  const shell = {
+    title,
+    prefix: rootHeaderPrefix,
+    suffix: rootHeaderSuffix,
+    registry,
+    rootErrors: errorsAbove ? EMPTY_ERRORS : rootErrors,
+    properties,
+    collapsed: rootCollapsed,
+    bodyEnd: rootChildren,
+  }
+
+  return (
+    <>
+      {errorsAbove && (
+        <Above>
+          <RootErrors errors={rootErrors} />
+        </Above>
+      )}
+      <Shell {...shell} />
+    </>
+  )
+}
+
+function AddPropertyButton<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>(props: RootObjectProps<T, S, F>) {
+  const { schema, uiSchema, formData, registry } = props
+  if (!canExpand<T, S, F>(schema, uiSchema, formData)) return null
+  const { AddButton } = registry.templates.ButtonTemplates
+  return (
+    <div className={styles['addButtonWrapper']}>
+      <AddButton
+        id={buttonId(props.fieldPathId, 'add')}
+        className="object-property-expand"
+        onClick={props.onAddProperty}
+        disabled={props.disabled || props.readonly}
+        uiSchema={uiSchema}
+        registry={registry}
+      />
+    </div>
+  )
+}
+
 /**
  * Component for rendering root-level objects (depth 0).
  * Primitives are rendered in a Panel, objects in Collapsibles, arrays directly
@@ -240,68 +297,27 @@ function RootObjectComponent<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({
-  title,
-  properties,
-  schemaProperties,
-  schema,
-  uiSchema,
-  formData,
-  fieldPathId,
-  disabled,
-  readonly,
-  registry,
-  onAddProperty,
-}: RootObjectProps<T, S, F>) {
-  const {
-    ButtonTemplates: { AddButton },
-  } = registry.templates
-
-  const {
-    formContext: {
-      popoverPosition,
-      plainRoot,
-      rootHeaderPrefix,
-      rootHeaderSuffix,
-      rootErrorsPlacement = 'inside',
-      rootCollapsed,
-      rootChildren,
-    } = {},
-  } = registry
+>(props: RootObjectProps<T, S, F>) {
+  const { properties, schemaProperties, uiSchema, fieldPathId, registry } =
+    props
   const { primitiveProperties, collapsibleProperties, arrayProperties } =
     useMemo(
       () => groupProperties(properties, schemaProperties, uiSchema),
       [properties, schemaProperties, uiSchema],
     )
-
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
-  const rootErrors = useRootErrors()
-  const errorsAbove = rootErrorsPlacement === 'above'
-  const shell = {
-    title,
-    prefix: rootHeaderPrefix,
-    suffix: rootHeaderSuffix,
-    registry,
-    rootErrors: errorsAbove ? EMPTY_ERRORS : rootErrors,
-    properties: primitiveProperties,
-    collapsed: rootCollapsed,
-    bodyEnd: rootChildren,
-  }
   const rootRef = useRef<HTMLDivElement>(null)
 
   return (
-    <FormAnchorProvider formRef={rootRef} position={popoverPosition}>
+    <FormAnchorProvider
+      formRef={rootRef}
+      position={registry.formContext?.popoverPosition}
+    >
       <div ref={rootRef} className={styles['root']}>
-        {errorsAbove && (
-          <Above>
-            <RootErrors errors={rootErrors} />
-          </Above>
-        )}
-        {plainRoot ? (
-          <PlainRootShell {...shell} />
-        ) : (
-          <PanelRootShell {...shell} />
-        )}
+        <RootShell
+          title={props.title}
+          registry={registry}
+          properties={primitiveProperties}
+        />
 
         {collapsibleProperties.map(({ prop, external }) => (
           <CollapsibleProperty
@@ -318,18 +334,7 @@ function RootObjectComponent<
           <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
         ))}
 
-        {showAddButton && (
-          <div className={styles['addButtonWrapper']}>
-            <AddButton
-              id={buttonId(fieldPathId, 'add')}
-              className="object-property-expand"
-              onClick={onAddProperty}
-              disabled={disabled || readonly}
-              uiSchema={uiSchema}
-              registry={registry}
-            />
-          </div>
-        )}
+        <AddPropertyButton {...props} />
       </div>
     </FormAnchorProvider>
   )

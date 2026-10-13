@@ -69,21 +69,17 @@ interface ImageEditorToolbarProps {
   disabled?: boolean
 }
 
-export const ImageEditorToolbar = memo(function ImageEditorToolbar({
+const TOOLTIP_TRIGGER = {
+  render: <span className={styles['tooltipWrapper']} />,
+}
+
+function AspectPresetSelect({
   presets,
   preset,
   onPresetChange,
-  onRotate,
-  onFlip,
-  onReset,
-  guides,
-  onGuidesChange,
-  focalMode,
-  onFocalModeChange,
   disabled,
 }: ImageEditorToolbarProps) {
   const intl = useIntl()
-  const smart = focalMode === 'smart'
 
   const options = useMemo<SelectOption<AspectPresetId>[]>(
     () =>
@@ -109,16 +105,39 @@ export const ImageEditorToolbar = memo(function ImageEditorToolbar({
     [intl],
   )
 
-  const tooltipTrigger = useMemo(
-    () => ({ render: <span className={styles['tooltipWrapper']} /> }),
-    [],
-  )
-
   const handlePreset = useCallback(
     (next: AspectPresetId | null) => onPresetChange(next ?? 'free'),
     [onPresetChange],
   )
 
+  return (
+    <Tooltip
+      triggerProps={TOOLTIP_TRIGGER}
+      trigger={
+        <Select
+          options={options}
+          value={preset}
+          onValueChange={handlePreset}
+          disabled={disabled}
+          triggerProps={aspectTrigger}
+          triggerWrapperClassName={styles['aspectSelect']}
+        />
+      }
+    >
+      {intl.formatMessage(messages.aspectLabel)}
+      <span className={styles['tooltipHint']}>
+        {intl.formatMessage(messages.aspectHint)}
+      </span>
+    </Tooltip>
+  )
+}
+
+export const ImageEditorToolbar = memo(function ImageEditorToolbar(
+  props: ImageEditorToolbarProps,
+) {
+  const { focalMode, onFocalModeChange, guides, disabled } = props
+  const intl = useIntl()
+  const smart = focalMode === 'smart'
   const setSmart = useCallback(
     (next: boolean) => onFocalModeChange(next ? 'smart' : 'manual'),
     [onFocalModeChange],
@@ -130,35 +149,14 @@ export const ImageEditorToolbar = memo(function ImageEditorToolbar({
       className={styles['toolbar']}
       aria-label={intl.formatMessage(messages.toolbarLabel)}
     >
-      <Tooltip
-        triggerProps={tooltipTrigger}
-        trigger={
-          <Select
-            options={options}
-            value={preset}
-            onValueChange={handlePreset}
-            disabled={disabled}
-            triggerProps={aspectTrigger}
-            triggerWrapperClassName={styles['aspectSelect']}
-          />
-        }
-      >
-        {intl.formatMessage(messages.aspectLabel)}
-        <span className={styles['tooltipHint']}>
-          {intl.formatMessage(messages.aspectHint)}
-        </span>
-      </Tooltip>
-
+      <AspectPresetSelect {...props} />
       <Toolbar.Separator />
-
       <OrientationActions
-        onRotate={onRotate}
-        onFlip={onFlip}
+        onRotate={props.onRotate}
+        onFlip={props.onFlip}
         disabled={disabled}
       />
-
       <Toolbar.Separator />
-
       <ToolbarToggle
         label={intl.formatMessage(messages.focalToggle)}
         title={intl.formatMessage(
@@ -177,13 +175,13 @@ export const ImageEditorToolbar = memo(function ImageEditorToolbar({
         label={intl.formatMessage(messages.toggleGuides)}
         icon={<Grid3x3 />}
         pressed={guides}
-        onPressedChange={onGuidesChange}
+        onPressedChange={props.onGuidesChange}
         disabled={disabled}
       />
       <ToolbarAction
         label={intl.formatMessage(messages.reset)}
         icon={<RotateCcwSquare />}
-        onClick={onReset}
+        onClick={props.onReset}
         disabled={disabled}
       />
     </Toolbar.Root>

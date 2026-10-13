@@ -37,7 +37,8 @@ export async function prepareProps(
   externalFields: readonly ExternalFieldDescriptor[],
   { cachedResolve, resolveDocumentHref }: PrepareContext,
 ) {
-  const { resolveRichTextAssets } = await import('./static-richtext.js')
+  const { resolveRichTextAssets } =
+    await import('#cms/static/static-richtext.jsx')
   const requests = cachedResolve
     ? externalFieldRequests(props, [...externalFields])
     : []

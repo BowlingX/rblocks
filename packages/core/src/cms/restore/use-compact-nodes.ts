@@ -2,12 +2,16 @@
 
 import { useMemo } from 'react'
 
-/** Memoized non-null filter for a GraphQL connection's nullable `nodes` array. */
+/** Drops the null entries of a GraphQL list. */
+export function compactNodes<T>(
+  nodes: ReadonlyArray<T | null> | null | undefined,
+) {
+  return (nodes ?? []).filter((node): node is T => node !== null)
+}
+
+/** Memoized {@link compactNodes} for a GraphQL connection's nullable `nodes` array. */
 export function useCompactNodes<T>(
   nodes: ReadonlyArray<T | null> | null | undefined,
-): T[] {
-  return useMemo(
-    () => (nodes ?? []).filter((node): node is T => node !== null),
-    [nodes],
-  )
+) {
+  return useMemo(() => compactNodes(nodes), [nodes])
 }

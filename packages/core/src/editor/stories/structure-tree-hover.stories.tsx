@@ -1,25 +1,14 @@
 'use client'
 
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
-import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
+import { createBannerDoc } from './collab.story-fixtures.js'
 import { awaitCanvasReady } from './dnd-test-utils.js'
-import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
-
-function createHoverDoc() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: storyRegistry })
-  const bannerId = doc.addNode('root', 'banner', { text: 'Banner' })
-  const sectionId = doc.addNode('root', 'section', { title: 'Section A' })
-  doc.setNodeName(bannerId, 'Banner')
-  doc.setNodeName(sectionId, 'Section A')
-  return doc
-}
+import { storyComponentRegistry } from './dnd.story-fixtures.js'
 
 function nextFrames() {
   return new Promise((resolve) => {
@@ -30,7 +19,7 @@ function nextFrames() {
 const meta = preview.meta({
   title: 'Editor/Structure Tree Hover',
   parameters: { layout: 'fullscreen' },
-  render: ({ doc }: { doc: ReturnType<typeof createHoverDoc> }) => (
+  render: ({ doc }: { doc: ReturnType<typeof createBannerDoc> }) => (
     <Editor registry={storyComponentRegistry} doc={doc} />
   ),
 })
@@ -43,7 +32,7 @@ const meta = preview.meta({
  */
 export const TreeHoverSurvivesCanvasWrites = meta.story({
   parameters: { a11y: { test: 'todo' } },
-  args: { doc: createHoverDoc() },
+  args: { doc: createBannerDoc('Section A') },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
     const [bannerId, sectionId] = doc.getChildren('root')

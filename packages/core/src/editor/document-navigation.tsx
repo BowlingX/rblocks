@@ -69,65 +69,20 @@ function resolveStack(
   return entries
 }
 
-export function DocumentNavigation({
-  doc: rootDoc,
-  registry,
-  externalDataStore,
+function useSymbolStack({
   symbolStack: controlledSymbolStack,
   onSymbolStackChange,
-  onActivePathSymbolRemoved,
-  children,
 }: DocumentNavigationProps) {
   const [internalSymbolStack, setInternalSymbolStack] = useState<string[]>([])
   const symbolStack = controlledSymbolStack ?? internalSymbolStack
 
   const setSymbolStack = useCallback(
     (next: string[]) => {
-      if (controlledSymbolStack === undefined) {
-        setInternalSymbolStack(next)
-      }
+      if (controlledSymbolStack === undefined) setInternalSymbolStack(next)
       onSymbolStackChange?.(next)
     },
     [controlledSymbolStack, onSymbolStackChange],
   )
-
-  const [symbolReadyVersion, setSymbolReadyVersion] = useState(0)
-  const stack = useMemo(() => {
-    void symbolReadyVersion
-    return resolveStack(rootDoc, symbolStack)
-  }, [rootDoc, symbolStack, symbolReadyVersion])
-
-  useEffect(() => {
-    if (symbolStack.length === 0) return
-    const stackSet = new Set(symbolStack)
-    const readyListener = (symbolId: string) => {
-      if (stackSet.has(symbolId)) {
-        setSymbolReadyVersion((v) => v + 1)
-      }
-    }
-    const removedListener = (symbolId: string) => {
-      if (!stackSet.has(symbolId)) return
-      if (onActivePathSymbolRemoved) onActivePathSymbolRemoved()
-      else setSymbolStack([])
-    }
-    const subscribed = new Set<PageDocument<SchemaRegistry>>()
-    function subscribe(doc: PageDocument<SchemaRegistry>) {
-      if (subscribed.has(doc)) return
-      subscribed.add(doc)
-      doc.onSymbolDocReady(readyListener)
-      doc.onSymbolRemoved(removedListener)
-    }
-    subscribe(rootDoc)
-    for (const entry of stack) subscribe(entry.doc)
-    return () => {
-      for (const doc of subscribed) {
-        doc.offSymbolDocReady(readyListener)
-        doc.offSymbolRemoved(removedListener)
-      }
-    }
-  }, [rootDoc, symbolStack, stack, setSymbolStack, onActivePathSymbolRemoved])
-  const currentDoc = stack.at(-1)!.doc
-  const loadingSymbol = stack.length - 1 < symbolStack.length
 
   const pushSymbol = useCallback(
     (symbolId: string) => setSymbolStack([...symbolStack, symbolId]),
@@ -147,6 +102,55 @@ export function DocumentNavigation({
     },
     [setSymbolStack, symbolStack],
   )
+
+  return { symbolStack, setSymbolStack, pushSymbol, pop, popTo }
+}
+
+function useSymbolDocStack(
+  { doc: rootDoc, onActivePathSymbolRemoved }: DocumentNavigationProps,
+  symbolStack: string[],
+  setSymbolStack: (next: string[]) => void,
+) {
+  const [symbolReadyVersion, setSymbolReadyVersion] = useState(0)
+  const stack = useMemo(() => {
+    void symbolReadyVersion
+    return resolveStack(rootDoc, symbolStack)
+  }, [rootDoc, symbolStack, symbolReadyVersion])
+
+  useEffect(() => {
+    if (symbolStack.length === 0) return
+    const stackSet = new Set(symbolStack)
+    const readyListener = (symbolId: string) => {
+      if (stackSet.has(symbolId)) setSymbolReadyVersion((v) => v + 1)
+    }
+    const removedListener = (symbolId: string) => {
+      if (!stackSet.has(symbolId)) return
+      if (onActivePathSymbolRemoved) onActivePathSymbolRemoved()
+      else setSymbolStack([])
+    }
+    const docs = new Set([rootDoc, ...stack.map((entry) => entry.doc)])
+    for (const doc of docs) {
+      doc.onSymbolDocReady(readyListener)
+      doc.onSymbolRemoved(removedListener)
+    }
+    return () => {
+      for (const doc of docs) {
+        doc.offSymbolDocReady(readyListener)
+        doc.offSymbolRemoved(removedListener)
+      }
+    }
+  }, [rootDoc, symbolStack, stack, setSymbolStack, onActivePathSymbolRemoved])
+
+  return stack
+}
+
+export function DocumentNavigation(props: DocumentNavigationProps) {
+  const { registry, externalDataStore, children } = props
+  const { symbolStack, setSymbolStack, pushSymbol, pop, popTo } =
+    useSymbolStack(props)
+  const stack = useSymbolDocStack(props, symbolStack, setSymbolStack)
+  const currentDoc = stack.at(-1)!.doc
+  const loadingSymbol = stack.length - 1 < symbolStack.length
 
   const value = useMemo(
     () => ({

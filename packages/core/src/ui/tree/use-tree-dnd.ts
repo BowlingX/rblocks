@@ -81,6 +81,12 @@ interface UseTreeDndOptions<
   expand?: (id: string) => void
 }
 
+type ResolvedTreeDndOptions<TNode extends TreeNode> = UseTreeDndOptions<TNode> &
+  Required<Pick<TreeDndProps<TNode>, 'dragMoveType' | 'acceptDrag'>>
+type TreePointer = ReturnType<typeof locatePointer>
+type TreeDragSession = ReturnType<typeof useTreeDragSession>
+type TreeDropHover = ReturnType<typeof useTreeDropHover>
+
 const AUTO_EXPAND_DELAY = 1500
 const NO_DROP_TARGET = {}
 
@@ -153,8 +159,8 @@ function useTreeDragStart<TNode extends TreeNode>(
     canDrag,
     onDragStartNode,
     getNodeDragData,
-  }: UseTreeDndOptions<TNode>,
-  dragMoveType: string,
+    dragMoveType,
+  }: ResolvedTreeDndOptions<TNode>,
   draggedIdRef: React.RefObject<string | null>,
 ) {
   const portalContainer = usePortalContainer()
@@ -198,38 +204,13 @@ function useTreeDragStart<TNode extends TreeNode>(
   )
 }
 
-/**
- * Hook for handling native HTML5 drag and drop in the tree.
- * Includes auto-expand on hover and auto-scroll near edges.
- */
-export function useTreeDnd<TNode extends TreeNode = TreeNode>(
-  options: UseTreeDndOptions<TNode>,
-) {
-  const {
-    enabled,
-    flatNodes,
-    onDrop,
-    onDragEnd,
-    getNodeById,
-    getNodeData,
-    isDragging,
-    setDragging,
-    itemHeight,
-    treeRef,
-    expand,
-    canDrop,
-    dragMoveType = DRAG_TYPE_MOVE,
-    acceptDrag = acceptNodeDrag,
-    externalDraggedId = null,
-  } = options
-
-  const [dropIndicator, setDropIndicator] = useState<DropIndicatorState | null>(
-    null,
-  )
+function useTreeDragSession<TNode extends TreeNode>({
+  treeRef,
+  dragMoveType,
+  externalDraggedId = null,
+}: ResolvedTreeDndOptions<TNode>) {
   const draggedIdRef = useRef<string | null>(null)
   const isExternalDragRef = useRef(false)
-  const handleDragStart = useTreeDragStart(options, dragMoveType, draggedIdRef)
-
   const isDragActive = useCallback(
     () => draggedIdRef.current !== null || isExternalDragRef.current,
     [],
@@ -238,29 +219,6 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     treeRef,
     isDragActive,
   )
-  const { scheduleAutoExpand, resetAutoExpand } = useTreeAutoExpand(expand)
-
-  const clearHoverState = useCallback(() => {
-    setDropIndicator(null)
-    resetAutoExpand()
-  }, [resetAutoExpand])
-
-  const finishDrag = useCallback(() => {
-    const wasTreeDrag = draggedIdRef.current !== null
-    setDragging(false, null)
-    clearHoverState()
-    draggedIdRef.current = null
-    isExternalDragRef.current = false
-    clearScrollAnimation()
-    if (wasTreeDrag) onDragEnd?.()
-  }, [setDragging, clearHoverState, clearScrollAnimation, onDragEnd])
-
-  useEffect(() => {
-    if (!isDragging) return
-    const controller = new AbortController()
-    window.addEventListener('drop', finishDrag, { signal: controller.signal })
-    return () => controller.abort()
-  }, [isDragging, finishDrag])
 
   const readDragSource = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
@@ -280,31 +238,44 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     [dragMoveType, externalDraggedId],
   )
 
-  const handleDragOver = useCallback(
-    (event: React.DragEvent<HTMLDivElement>) => {
-      if (!acceptDrag(event.dataTransfer.types)) {
-        setDropIndicator(null)
-        return
-      }
+  const endDrag = useCallback(() => {
+    const wasTreeDrag = draggedIdRef.current !== null
+    draggedIdRef.current = null
+    isExternalDragRef.current = false
+    clearScrollAnimation()
+    return wasTreeDrag
+  }, [clearScrollAnimation])
 
-      event.preventDefault()
-      const { source, draggedId } = readDragSource(event)
+  return {
+    draggedIdRef,
+    readDragSource,
+    handleAutoScroll,
+    clearScrollAnimation,
+    endDrag,
+  }
+}
 
-      if (source === 'none' || !treeRef.current) {
-        setDropIndicator(null)
-        return
-      }
+function useTreeDropHover<TNode extends TreeNode>({
+  flatNodes,
+  getNodeById,
+  getNodeData,
+  itemHeight,
+  expand,
+  canDrop,
+}: UseTreeDndOptions<TNode>) {
+  const [dropIndicator, setDropIndicator] = useState<DropIndicatorState | null>(
+    null,
+  )
+  const { scheduleAutoExpand, resetAutoExpand } = useTreeAutoExpand(expand)
 
-      handleAutoScroll(event.clientY)
+  const clearHoverState = useCallback(() => {
+    setDropIndicator(null)
+    resetAutoExpand()
+  }, [resetAutoExpand])
 
-      const pointer = locatePointer(
-        treeRef.current,
-        event.clientX,
-        event.clientY,
-        itemHeight,
-      )
+  const hoverPointer = useCallback(
+    (pointer: TreePointer, draggedId: string | null) => {
       const targetNode = flatNodes[pointer.targetIndex]
-
       if (
         !targetNode ||
         (draggedId && wouldCreateCycle(draggedId, targetNode.id, getNodeById))
@@ -332,24 +303,78 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
       getNodeById,
       getNodeData,
       itemHeight,
-      treeRef,
-      handleAutoScroll,
+      canDrop,
       clearHoverState,
       scheduleAutoExpand,
-      canDrop,
-      acceptDrag,
-      readDragSource,
     ],
   )
 
-  const handleDragLeave = useCallback(
+  return { dropIndicator, setDropIndicator, clearHoverState, hoverPointer }
+}
+
+function useTreeDragOver<TNode extends TreeNode>(
+  { treeRef, itemHeight, acceptDrag }: ResolvedTreeDndOptions<TNode>,
+  { readDragSource, handleAutoScroll }: TreeDragSession,
+  { setDropIndicator, hoverPointer }: TreeDropHover,
+) {
+  return useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
-      if (treeRef.current?.contains(event.relatedTarget as Node | null)) return
-      clearHoverState()
-      clearScrollAnimation()
+      if (!acceptDrag(event.dataTransfer.types)) {
+        setDropIndicator(null)
+        return
+      }
+
+      event.preventDefault()
+      const { source, draggedId } = readDragSource(event)
+
+      if (source === 'none' || !treeRef.current) {
+        setDropIndicator(null)
+        return
+      }
+
+      handleAutoScroll(event.clientY)
+
+      const pointer = locatePointer(
+        treeRef.current,
+        event.clientX,
+        event.clientY,
+        itemHeight,
+      )
+      hoverPointer(pointer, draggedId)
     },
-    [treeRef, clearHoverState, clearScrollAnimation],
+    [
+      acceptDrag,
+      readDragSource,
+      treeRef,
+      handleAutoScroll,
+      itemHeight,
+      setDropIndicator,
+      hoverPointer,
+    ],
   )
+}
+
+function useTreeDragEnd<TNode extends TreeNode>(
+  options: ResolvedTreeDndOptions<TNode>,
+  { draggedIdRef, endDrag }: TreeDragSession,
+  { dropIndicator, clearHoverState }: TreeDropHover,
+) {
+  const { isDragging, setDragging, onDragEnd, onDrop, getNodeById } = options
+  const { acceptDrag, dragMoveType } = options
+
+  const finishDrag = useCallback(() => {
+    setDragging(false, null)
+    clearHoverState()
+    const wasTreeDrag = endDrag()
+    if (wasTreeDrag) onDragEnd?.()
+  }, [setDragging, clearHoverState, endDrag, onDragEnd])
+
+  useEffect(() => {
+    if (!isDragging) return
+    const controller = new AbortController()
+    window.addEventListener('drop', finishDrag, { signal: controller.signal })
+    return () => controller.abort()
+  }, [isDragging, finishDrag])
 
   const handleDrop = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
@@ -366,7 +391,48 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
       }
       finishDrag()
     },
-    [dropIndicator, getNodeById, onDrop, finishDrag, acceptDrag, dragMoveType],
+    [
+      draggedIdRef,
+      dropIndicator,
+      getNodeById,
+      onDrop,
+      finishDrag,
+      acceptDrag,
+      dragMoveType,
+    ],
+  )
+
+  return { finishDrag, handleDrop }
+}
+
+/**
+ * Hook for handling native HTML5 drag and drop in the tree.
+ * Includes auto-expand on hover and auto-scroll near edges.
+ */
+export function useTreeDnd<TNode extends TreeNode = TreeNode>(
+  options: UseTreeDndOptions<TNode>,
+) {
+  const resolved = {
+    ...options,
+    dragMoveType: options.dragMoveType ?? DRAG_TYPE_MOVE,
+    acceptDrag: options.acceptDrag ?? acceptNodeDrag,
+  }
+  const { enabled, treeRef } = options
+  const session = useTreeDragSession(resolved)
+  const handleDragStart = useTreeDragStart(resolved, session.draggedIdRef)
+  const hover = useTreeDropHover(resolved)
+  const handleDragOver = useTreeDragOver(resolved, session, hover)
+  const { finishDrag, handleDrop } = useTreeDragEnd(resolved, session, hover)
+  const { clearHoverState } = hover
+  const { clearScrollAnimation } = session
+
+  const handleDragLeave = useCallback(
+    (event: React.DragEvent<HTMLDivElement>) => {
+      if (treeRef.current?.contains(event.relatedTarget as Node | null)) return
+      clearHoverState()
+      clearScrollAnimation()
+    },
+    [treeRef, clearHoverState, clearScrollAnimation],
   )
 
   const dropTargetProps = useMemo(
@@ -382,5 +448,9 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     [enabled, handleDragOver, handleDragLeave, handleDrop, finishDrag],
   )
 
-  return { dropIndicator, handleDragStart, dropTargetProps }
+  return {
+    dropIndicator: hover.dropIndicator,
+    handleDragStart,
+    dropTargetProps,
+  }
 }

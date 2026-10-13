@@ -10,10 +10,10 @@ export { computeSortPath } from './compute-sort-path.js'
 export {
   deleteVariables,
   moveVariables,
+  optimisticTreeRow,
   parentSlugPath,
   renameVariables,
   reorderVariables,
-  rowSlugPath,
   treeRowBase,
 } from './optimistic-row.js'
 export {

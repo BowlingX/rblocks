@@ -4,68 +4,92 @@ import type { NodeFieldIndex, ScopedFieldPath } from './node-field-index.js'
 import { inputCacheKey } from '../entry.js'
 import { getInputAtPath } from '../scope.js'
 
-function fieldIsStale(
-  nodeData: NodeExternalData | undefined,
-  scoped: ScopedFieldPath,
-) {
-  if (scoped.descriptor.refetch === 'always') return false
-  const entry = nodeData?.[scoped.fieldPath]
-  if (entry?.status === 'loading') return false
-
-  const liveInput = getInputAtPath(
-    scoped.props,
-    scoped.path,
-    scoped.descriptor.inputSchema,
-  )
-  if (liveInput == null) return false
-
-  return staleEntryFor(entry, liveInput)
+interface TrackerDeps {
+  data: NodeDataMap
+  index: NodeFieldIndex
 }
 
-function staleEntryFor(
+const emptyStaleFields: string[] = []
+
+const sameFields = (a: string[], b: string[]) =>
+  a === b || (a.length === b.length && a.every((field, i) => field === b[i]))
+
+function differsFromLiveInput(
   entry: NodeExternalData[string] | undefined,
   liveInput: unknown,
 ) {
+  if (liveInput == null) return false
   if (!entry) return true
   return (
     entry.status === 'resolved' && inputCacheKey(liveInput) !== entry.inputKey
   )
 }
 
-export function createStaleTracker(deps: {
-  data: NodeDataMap
-  index: NodeFieldIndex
-}) {
-  const { data, index } = deps
-  const staleFieldsCache = new Map<string, string[]>()
-  const emptyStaleFields: string[] = []
+function fieldIsStale(
+  nodeData: NodeExternalData | undefined,
+  { descriptor, fieldPath, props, path }: ScopedFieldPath,
+) {
+  if (descriptor.refetch === 'always') return false
+  const entry = nodeData?.[fieldPath]
+  return (
+    entry?.status !== 'loading' &&
+    differsFromLiveInput(
+      entry,
+      getInputAtPath(props, path, descriptor.inputSchema),
+    )
+  )
+}
 
-  function computeStaleFields(nodeId: string) {
-    const ext = index.getNodeExternalFields(nodeId)
-    if (!ext) return emptyStaleFields
-
-    const nodeData = data.get(nodeId)
-    const stale: string[] = []
-    for (const scoped of index.inScopeFieldPaths(nodeId)) {
-      if (fieldIsStale(nodeData, scoped)) {
-        stale.push(scoped.fieldPath)
-      }
-    }
-
-    return stale.length > 0 ? stale : emptyStaleFields
+function computeStaleFields({ data, index }: TrackerDeps, nodeId: string) {
+  const nodeData = data.get(nodeId)
+  const stale: string[] = []
+  for (const scoped of index.inScopeFieldPaths(nodeId)) {
+    if (fieldIsStale(nodeData, scoped)) stale.push(scoped.fieldPath)
   }
+  return stale.length > 0 ? stale : emptyStaleFields
+}
+
+function isFieldStale(
+  { data, index }: TrackerDeps,
+  nodeId: string,
+  fieldPath: string,
+) {
+  const entry = data.get(nodeId)?.[fieldPath]
+  if (entry?.status !== 'resolved') return false
+  const found = index.findFieldDescriptor(nodeId, fieldPath)
+  if (!found) return false
+  const { ext, path, descriptor } = found
+  return differsFromLiveInput(
+    entry,
+    getInputAtPath(ext.props, path, descriptor.inputSchema),
+  )
+}
+
+function dropOutOfScopeEntries({ data, index }: TrackerDeps, nodeId: string) {
+  const nodeData = data.get(nodeId)
+  if (!nodeData) return false
+  const validPaths = new Set<string>()
+  for (const { fieldPath } of index.inScopeFieldPaths(nodeId)) {
+    validPaths.add(fieldPath)
+  }
+  let changed = false
+  const next: NodeExternalData = {}
+  for (const [path, entry] of Object.entries(nodeData)) {
+    if (validPaths.has(path)) next[path] = entry
+    else changed = true
+  }
+  if (!changed) return false
+  if (Object.keys(next).length === 0) return data.delete(nodeId)
+  data.set(nodeId, next)
+  return true
+}
+
+export function createStaleTracker(deps: TrackerDeps) {
+  const staleFieldsCache = new Map<string, string[]>()
 
   function update(nodeId: string) {
-    const newStale = computeStaleFields(nodeId)
-    const cached = staleFieldsCache.get(nodeId) ?? emptyStaleFields
-
-    if (cached === newStale) return false
-    if (
-      cached.length === newStale.length &&
-      cached.every((f, i) => f === newStale[i])
-    )
-      return false
-
+    const newStale = computeStaleFields(deps, nodeId)
+    if (sameFields(get(nodeId), newStale)) return false
     if (newStale === emptyStaleFields) {
       staleFieldsCache.delete(nodeId)
     } else {
@@ -78,57 +102,15 @@ export function createStaleTracker(deps: {
     return staleFieldsCache.get(nodeId) ?? emptyStaleFields
   }
 
-  function isFieldStale(nodeId: string, fieldPath: string) {
-    const entry = data.get(nodeId)?.[fieldPath]
-    if (!entry || entry.status !== 'resolved') return false
-
-    const found = index.findFieldDescriptor(nodeId, fieldPath)
-    if (!found) return false
-
-    const { ext, path, descriptor } = found
-    const liveInput = getInputAtPath(ext.props, path, descriptor.inputSchema)
-    return liveInput == null
-      ? false
-      : inputCacheKey(liveInput) !== entry.inputKey
+  return {
+    update,
+    get,
+    isFieldStale: (nodeId: string, fieldPath: string) =>
+      isFieldStale(deps, nodeId, fieldPath),
+    dropOutOfScopeEntries: (nodeId: string) =>
+      dropOutOfScopeEntries(deps, nodeId),
+    clear: () => staleFieldsCache.clear(),
   }
-
-  function dropOutOfScopeEntries(nodeId: string) {
-    const nodeData = data.get(nodeId)
-    if (!nodeData) return false
-
-    if (!index.getNodeExternalFields(nodeId)) {
-      data.delete(nodeId)
-      return true
-    }
-
-    const validPaths = new Set<string>()
-    for (const { fieldPath } of index.inScopeFieldPaths(nodeId)) {
-      validPaths.add(fieldPath)
-    }
-
-    let changed = false
-    const next: NodeExternalData = {}
-    for (const [path, entry] of Object.entries(nodeData)) {
-      if (validPaths.has(path)) {
-        next[path] = entry
-      } else {
-        changed = true
-      }
-    }
-    if (!changed) return false
-    if (Object.keys(next).length === 0) {
-      data.delete(nodeId)
-    } else {
-      data.set(nodeId, next)
-    }
-    return true
-  }
-
-  function clear() {
-    staleFieldsCache.clear()
-  }
-
-  return { update, get, isFieldStale, dropOutOfScopeEntries, clear }
 }
 
 export type StaleTracker = ReturnType<typeof createStaleTracker>

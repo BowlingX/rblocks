@@ -9,6 +9,7 @@ import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 
+import { compactNodes } from '#cms/restore/use-compact-nodes.js'
 import { fieldErrorSchema, useErrorSchema } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
@@ -23,9 +24,6 @@ import { messages } from './providers.lang.js'
 import { roleMappingFromJson, roleMappingToJson } from './role-mapping.js'
 import { PROVIDER_REFETCH } from './use-provider-actions.js'
 
-const strings = (list: readonly (string | null)[] | null | undefined) =>
-  (list ?? []).filter((entry): entry is string => entry !== null)
-
 export function providerFormData(
   provider: IdentityProviderRowFragment | null | undefined,
 ): ProviderFormData {
@@ -36,8 +34,8 @@ export function providerFormData(
     issuer: provider.issuer ?? '',
     clientId: provider.clientId ?? '',
     clientSecret: '',
-    scopes: strings(provider.scopes),
-    allowedDomains: strings(provider.allowedDomains),
+    scopes: compactNodes(provider.scopes),
+    allowedDomains: compactNodes(provider.allowedDomains),
     roleMapping: roleMappingFromJson(provider.roleMapping),
     pkce: provider.pkce ?? true,
     enabled: provider.enabled ?? true,

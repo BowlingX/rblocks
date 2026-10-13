@@ -12,6 +12,7 @@ import {
   AssetRecordChangedSubscription,
 } from '#fields/asset/operations.js'
 import { useFragment as unmask } from '#gql/fragment-masking.js'
+import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
 import type { Anchor } from './anchor.js'
 
@@ -36,6 +37,14 @@ export interface AssetRecord {
 interface Watcher {
   uses: (id: string) => boolean
   onChange: (id: string) => void
+}
+
+interface RecordState {
+  client: ApolloClient
+  records: Map<string, AssetRecord | null>
+  confirmed: Set<string>
+  listeners: Map<string, Set<() => void>>
+  watchers: Set<Watcher>
 }
 
 function toRecord(asset: AssetFieldEnrichmentFragment): AssetRecord {
@@ -73,73 +82,75 @@ function createQueue(
 
 function noop() {}
 
-export function createAssetRecords(client: ApolloClient) {
-  const records = new Map<string, AssetRecord | null>()
-  const confirmed = new Set<string>()
+function notify(state: RecordState, id: string) {
+  for (const listener of state.listeners.get(id) ?? []) listener()
+}
+
+function store(state: RecordState, id: string, record: AssetRecord | null) {
+  const { records } = state
+  if (records.has(id) && isEqual(records.get(id), record)) return false
+  records.set(id, record)
+  notify(state, id)
+  return true
+}
+
+// Sizes a fresh pick on its first render; `load` still confirms it over the network.
+function readRecord({ client, records }: RecordState, id: string) {
+  if (records.has(id)) return records.get(id)
+  const cached = client.cache.readFragment({
+    id: assetCacheId(id),
+    fragment: AssetFieldEnrichmentDoc,
+    fragmentName: 'AssetFieldEnrichment',
+  })
+  if (cached) records.set(id, toRecord(cached))
+  return records.get(id)
+}
+
+function isUsed({ listeners, watchers }: RecordState, id: string) {
+  return listeners.has(id) || [...watchers].some((watcher) => watcher.uses(id))
+}
+
+// An id that was already `null` after a failed load turns gone without a record change.
+function confirm(
+  state: RecordState,
+  ids: string[],
+  rows: Map<string, AssetRecord>,
+) {
+  const { confirmed } = state
+  const newlyGone = ids.filter((id) => !confirmed.has(id) && !rows.has(id))
+  for (const id of ids) confirmed.add(id)
+  const changed = ids.filter((id) => store(state, id, rows.get(id) ?? null))
+  const notified = new Set(changed)
+  for (const id of newlyGone) if (!notified.has(id)) notify(state, id)
+  return changed
+}
+
+async function queryRecords(client: ApolloClient, ids: string[]) {
+  const { data } = await client.query({
+    query: AssetFieldPreviewsQuery,
+    variables: { ids },
+    fetchPolicy: 'network-only',
+    context: {
+      fetchOptions: { signal: AbortSignal.timeout(LOAD_TIMEOUT_MS) },
+    },
+  })
+  const rows = new Map<string, AssetRecord>()
+  for (const row of data?.assetPreviews ?? []) {
+    const asset = unmask(AssetFieldEnrichmentDoc, row)
+    rows.set(asset.rowId, toRecord(asset))
+  }
+  return rows
+}
+
+function createLoader(state: RecordState) {
   const inFlight = new Map<string, Promise<unknown>>()
-  const listeners = new Map<string, Set<() => void>>()
-  const watchers = new Set<Watcher>()
-  let feed: { unsubscribe: () => void } | undefined
-  let reopening: ReturnType<typeof setTimeout> | undefined
-
-  function notify(id: string) {
-    for (const listener of listeners.get(id) ?? []) listener()
-  }
-
-  function store(id: string, record: AssetRecord | null) {
-    if (records.has(id) && isEqual(records.get(id), record)) return false
-    records.set(id, record)
-    notify(id)
-    return true
-  }
-
-  // Sizes a fresh pick on its first render; `load` still confirms it over the network.
-  function read(id: string) {
-    if (records.has(id)) return records.get(id)
-    const cached = client.cache.readFragment({
-      id: assetCacheId(id),
-      fragment: AssetFieldEnrichmentDoc,
-      fragmentName: 'AssetFieldEnrichment',
-    })
-    if (cached) records.set(id, toRecord(cached))
-    return records.get(id)
-  }
-
-  function isUsed(id: string) {
-    return (
-      listeners.has(id) || [...watchers].some((watcher) => watcher.uses(id))
-    )
-  }
-
-  // An id that was already `null` after a failed load turns gone without a record change.
-  function confirm(ids: string[], rows: Map<string, AssetRecord>) {
-    const newlyGone = ids.filter((id) => !confirmed.has(id) && !rows.has(id))
-    for (const id of ids) confirmed.add(id)
-    const changed = ids.filter((id) => store(id, rows.get(id) ?? null))
-    const notified = new Set(changed)
-    for (const id of newlyGone) if (!notified.has(id)) notify(id)
-    return changed
-  }
 
   async function fetchRecords(ids: string[]) {
     try {
-      const { data } = await client.query({
-        query: AssetFieldPreviewsQuery,
-        variables: { ids },
-        fetchPolicy: 'network-only',
-        context: {
-          fetchOptions: { signal: AbortSignal.timeout(LOAD_TIMEOUT_MS) },
-        },
-      })
-      const rows = new Map<string, AssetRecord>()
-      for (const row of data?.assetPreviews ?? []) {
-        const asset = unmask(AssetFieldEnrichmentDoc, row)
-        rows.set(asset.rowId, toRecord(asset))
-      }
-      return confirm(ids, rows)
+      return confirm(state, ids, await queryRecords(state.client, ids))
     } catch {
       for (const id of ids) {
-        if (!records.has(id)) store(id, null)
+        if (!state.records.has(id)) store(state, id, null)
         queueRetry(id)
       }
       return []
@@ -149,7 +160,7 @@ export function createAssetRecords(client: ApolloClient) {
   function load(ids: Iterable<string>, refresh = false) {
     const wanted = [...new Set(ids)]
     const missing = wanted.filter(
-      (id) => !inFlight.has(id) && (refresh || !confirmed.has(id)),
+      (id) => !inFlight.has(id) && (refresh || !state.confirmed.has(id)),
     )
     if (missing.length > 0) {
       const request = fetchRecords(missing).finally(() => {
@@ -160,15 +171,15 @@ export function createAssetRecords(client: ApolloClient) {
     return Promise.all(wanted.map((id) => inFlight.get(id))).then(noop)
   }
 
-  const queueLoad = createQueue(queueMicrotask, (ids) => void load(ids))
-
   const queueRefetch = createQueue(
     (flush) => setTimeout(flush, REFETCH_DELAY_MS),
     async (ids) => {
-      const held = ids.filter((id) => records.has(id) || isUsed(id))
+      const held = ids.filter(
+        (id) => state.records.has(id) || isUsed(state, id),
+      )
       if (held.length === 0) return
       for (const id of await fetchRecords(held)) {
-        for (const watcher of watchers) {
+        for (const watcher of state.watchers) {
           if (watcher.uses(id)) watcher.onChange(id)
         }
       }
@@ -182,16 +193,32 @@ export function createAssetRecords(client: ApolloClient) {
     },
   )
 
+  return {
+    load,
+    isLoading: (id: string) => inFlight.has(id),
+    queueLoad: createQueue(queueMicrotask, (ids) => void load(ids)),
+    queueRefetch,
+  }
+}
+
+function createFeedSync(
+  state: RecordState,
+  queueRefetch: (id: string) => void,
+) {
+  let feed: { unsubscribe: () => void } | undefined
+  let reopening: ReturnType<typeof setTimeout> | undefined
+
+  function reopenLater() {
+    feed = undefined
+    reopening ??= setTimeout(() => {
+      reopening = undefined
+      syncFeed()
+      for (const id of state.records.keys()) queueRefetch(id)
+    }, RETRY_DELAY_MS)
+  }
+
   function openFeed() {
-    const reopenLater = () => {
-      feed = undefined
-      reopening ??= setTimeout(() => {
-        reopening = undefined
-        syncFeed()
-        for (const id of records.keys()) queueRefetch(id)
-      }, RETRY_DELAY_MS)
-    }
-    feed = client
+    feed = state.client
       .subscribe({ query: AssetRecordChangedSubscription })
       .subscribe({
         next: ({ data }) => {
@@ -204,16 +231,31 @@ export function createAssetRecords(client: ApolloClient) {
   }
 
   function syncFeed() {
-    const used = listeners.size > 0 || watchers.size > 0
+    const used = state.listeners.size > 0 || state.watchers.size > 0
     if (used && !feed && reopening === undefined) return openFeed()
     if (used) return
     feed?.unsubscribe()
     feed = undefined
     clearTimeout(reopening)
     reopening = undefined
-    records.clear()
-    confirmed.clear()
+    state.records.clear()
+    state.confirmed.clear()
   }
+
+  return syncFeed
+}
+
+export function createAssetRecords(client: ApolloClient) {
+  const state: RecordState = {
+    client,
+    records: new Map(),
+    confirmed: new Set(),
+    listeners: new Map(),
+    watchers: new Set(),
+  }
+  const loader = createLoader(state)
+  const syncFeed = createFeedSync(state, loader.queueRefetch)
+  const read = (id: string) => readRecord(state, id)
 
   return {
     /** `undefined` while not loaded, `null` when the asset does not exist or its load failed. */
@@ -221,21 +263,19 @@ export function createAssetRecords(client: ApolloClient) {
 
     /** Whether the server answered that the asset does not exist (any more); false while unknown and after a failed load. */
     gone(id: string) {
-      return confirmed.has(id) && records.get(id) === null
+      return state.confirmed.has(id) && state.records.get(id) === null
     },
 
     /** Never rejects. `refresh` also asks for the ids already confirmed. */
-    load,
+    load: loader.load,
 
     /** A subscriber to an id the session does not hold queues its load. */
     subscribe(id: string, onChange: () => void) {
-      if (read(id) === undefined && !inFlight.has(id)) queueLoad(id)
-      const set = listeners.get(id) ?? new Set()
-      listeners.set(id, set.add(onChange))
+      if (read(id) === undefined && !loader.isLoading(id)) loader.queueLoad(id)
+      addToSetMap(state.listeners, id, onChange)
       syncFeed()
       return () => {
-        set.delete(onChange)
-        if (set.size === 0) listeners.delete(id)
+        removeFromSetMap(state.listeners, id, onChange)
         queueMicrotask(syncFeed)
       }
     },
@@ -243,10 +283,10 @@ export function createAssetRecords(client: ApolloClient) {
     /** Reports records that changed after their load, among the ids `uses` accepts. */
     watch(uses: Watcher['uses'], onChange: Watcher['onChange']) {
       const watcher = { uses, onChange }
-      watchers.add(watcher)
+      state.watchers.add(watcher)
       syncFeed()
       return () => {
-        watchers.delete(watcher)
+        state.watchers.delete(watcher)
         queueMicrotask(syncFeed)
       }
     },

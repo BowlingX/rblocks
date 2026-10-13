@@ -19,7 +19,6 @@ import { SignInMethodsCard } from './sign-in-methods-card.js'
 import {
   ProviderSignIn,
   type ProviderSignInProps,
-  type ProviderSignInSectionProps,
 } from './sso/provider-sign-in-buttons.js'
 import styles from './styles.module.css'
 
@@ -85,8 +84,9 @@ function PasskeyButton({ onPasskeySignIn, className }: PasskeyButtonProps) {
 
 function ProviderOnlyLogin({
   onPasskeySignIn,
+  submitting = false,
   ...section
-}: ProviderSignInSectionProps & { onPasskeySignIn?: () => void }) {
+}: LoginFormProps) {
   const intl = useIntl()
   return (
     <SignInMethodsCard
@@ -96,22 +96,20 @@ function ProviderOnlyLogin({
           <PasskeyButton onPasskeySignIn={onPasskeySignIn} />
         ) : null
       }
+      submitting={submitting}
       {...section}
     />
   )
 }
 
-export const LoginForm = ({
+function CredentialsForm({
   submitting = false,
   extraErrors,
   onValuesChange,
   onFormSubmit,
   onPasskeySignIn,
-  onForgotPassword,
-  passwordSignIn = true,
-  providers,
-  onProviderSignIn,
-}: LoginFormProps) => {
+  ...providerSignIn
+}: LoginFormProps) {
   const intl = useIntl()
   const loginSchemaProps = useFormSchemaProps(createLoginDefinition)
   const { formData, handleChange } = useJsonFormState(
@@ -127,18 +125,7 @@ export const LoginForm = ({
     [onFormSubmit],
   )
 
-  if (!passwordSignIn) {
-    return (
-      <ProviderOnlyLogin
-        submitting={submitting}
-        onPasskeySignIn={onPasskeySignIn}
-        providers={providers}
-        onProviderSignIn={onProviderSignIn}
-      />
-    )
-  }
-
-  const form = (
+  return (
     <JsonForm<LoginFormValues>
       title={intl.formatMessage(messages.loginTitle)}
       aria-label={intl.formatMessage(messages.loginTitle)}
@@ -152,12 +139,7 @@ export const LoginForm = ({
       onChange={handleChange}
       onSubmit={handleSubmit}
     >
-      <ProviderSignIn
-        providers={providers}
-        onProviderSignIn={onProviderSignIn}
-        submitting={submitting}
-        labelled
-      />
+      <ProviderSignIn {...providerSignIn} submitting={submitting} labelled />
       <Panel.Footer>
         {onPasskeySignIn && (
           <PasskeyButton
@@ -175,12 +157,19 @@ export const LoginForm = ({
       </Panel.Footer>
     </JsonForm>
   )
+}
 
-  if (!onForgotPassword) return form
+export const LoginForm = ({
+  passwordSignIn = true,
+  onForgotPassword,
+  ...props
+}: LoginFormProps) => {
+  if (!passwordSignIn) return <ProviderOnlyLogin {...props} />
+  if (!onForgotPassword) return <CredentialsForm {...props} />
 
   return (
     <div className={styles['screenStack']}>
-      {form}
+      <CredentialsForm {...props} />
       <Button
         type="button"
         variant="ghost"

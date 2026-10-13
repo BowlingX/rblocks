@@ -1,8 +1,11 @@
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
-import { SAMPLE_PUBLIC_PROVIDERS } from './__fixtures__/auth-story-mocks.jsx'
+import {
+  SAMPLE_PUBLIC_PROVIDERS,
+  withinButtons,
+} from './__fixtures__/auth-story-mocks.jsx'
 import { withAuthCardWidth } from './auth-card.story-fixtures.js'
 import { LoginForm } from './login-form.js'
 
@@ -64,10 +67,8 @@ export const WithProviders = meta.story({
     providers: SAMPLE_PUBLIC_PROVIDERS,
   },
   play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Continue with Google' }),
-    )
+    const canvas = withinButtons(canvasElement)
+    await userEvent.click(canvas.getButton('Continue with Google'))
     await expect(args.onProviderSignIn).toHaveBeenCalledWith('google')
   },
 })
@@ -85,16 +86,10 @@ export const PasswordSignInDisabled = meta.story({
     passwordSignIn: false,
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = withinButtons(canvasElement)
     await expect(canvas.queryByLabelText('E-Mail-Address')).toBeNull()
-    await expect(
-      canvas.queryByRole('button', { name: 'Forgot password?' }),
-    ).toBeNull()
-    await expect(
-      canvas.getByRole('button', { name: 'Continue with Okta' }),
-    ).toBeInTheDocument()
-    await expect(
-      canvas.getByRole('button', { name: 'Sign in with passkey' }),
-    ).toBeInTheDocument()
+    await expect(canvas.queryButton('Forgot password?')).toBeNull()
+    await expect(canvas.getButton('Continue with Okta')).toBeInTheDocument()
+    await expect(canvas.getButton('Sign in with passkey')).toBeInTheDocument()
   },
 })

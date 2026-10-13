@@ -16,11 +16,12 @@ import { createVirtualAwareness } from '#editor/virtual-room'
 
 import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
-export function createBannerDoc() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: storyRegistry })
-  const bannerId = doc.addNode('root', 'banner', { text: 'Banner' })
-  doc.setNodeName(bannerId, 'Banner')
+export function createBannerDoc(...sectionTitles: string[]) {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry: storyRegistry })
+  doc.setNodeName(doc.addNode('root', 'banner', { text: 'Banner' }), 'Banner')
+  for (const title of sectionTitles) {
+    doc.setNodeName(doc.addNode('root', 'section', { title }), title)
+  }
   return doc
 }
 

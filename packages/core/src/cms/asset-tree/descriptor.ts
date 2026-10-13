@@ -4,12 +4,11 @@ import {
   defineTreeDescriptor,
   deleteVariables,
   moveVariables,
+  optimisticTreeRow,
   renameVariables,
   type OptimisticRowFields,
   reorderVariables,
-  rowSlugPath,
   treeRowAccess,
-  treeRowBase,
 } from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 
@@ -48,23 +47,14 @@ function maskRow<T extends AssetTreeRow>(row: T) {
     : Extract<AssetTreeRowRef, { __typename?: 'AssetNode' }>
 }
 
-function buildOptimisticRow(fields: OptimisticRowFields) {
-  if (fields.nodeType === 'folder') {
-    return maskRow({
-      __typename: 'AssetFolder',
-      ...treeRowBase(fields),
-      slugPath: rowSlugPath(fields),
-      nodeType: 'folder',
-    })
-  }
-  return maskRow({
-    __typename: 'AssetNode',
-    ...treeRowBase(fields),
-    slugPath: rowSlugPath(fields),
-    nodeType: 'asset',
-    assetId: fields.documentId,
-  })
-}
+const buildOptimisticRow = (fields: OptimisticRowFields) =>
+  maskRow(
+    optimisticTreeRow(fields, 'AssetFolder', {
+      __typename: 'AssetNode',
+      nodeType: 'asset',
+      assetId: fields.documentId,
+    }),
+  )
 
 export const assetTreeDescriptor = defineTreeDescriptor<
   typeof operations,

@@ -45,39 +45,19 @@ interface LinkButtonProps {
   assets?: RichTextAssetsMeta | null
 }
 
-export const LinkButton = memo(function LinkButton({
-  editor,
-  assets,
-}: LinkButtonProps) {
-  const intl = useIntl()
+function useLinkPopover({ editor, assets }: LinkButtonProps) {
   const [open, setOpen] = useState(false)
   const [initialValues, setInitialValues] = useState<LinkFormValues>(
     EMPTY_LINK_FORM_VALUES,
   )
-  const editorDomRef = useRef<HTMLElement | null>(null)
-
-  const state = useEditorState({
-    editor,
-    selector: ({ editor: ed }) => {
-      const live = liveEditor(ed)
-      const isActive = live?.isActive(LINK_MARK_NAME) ?? false
-      const hasSelection = live ? !live.state.selection.empty : false
-      return {
-        isActive,
-        canLink:
-          (hasSelection || isActive) &&
-          (live?.can().setMark(LINK_MARK_NAME) ?? false),
-      }
-    },
-  })
-  const editing = state?.isActive ?? false
+  const finalFocus = useRef<HTMLElement | null>(null)
 
   // Snapshotted on open, so the form does not follow the selection while the
   // author is filling it in.
-  const handleOpenChange = useCallback(
+  const onOpenChange = useCallback(
     (next: boolean) => {
       if (next && editor) {
-        editorDomRef.current = editor.view.dom as HTMLElement
+        finalFocus.current = editor.view.dom as HTMLElement
         setInitialValues(
           fromLinkAttrs(
             readLinkMarkAttrs(editor.getAttributes(LINK_MARK_NAME)),
@@ -94,7 +74,7 @@ export const LinkButton = memo(function LinkButton({
   // part, so it only happens where the button exists.
   const onTransaction = useEffectEvent(
     ({ transaction }: { transaction: Transaction }) => {
-      if (transaction.getMeta(LINK_EDIT_META)) handleOpenChange(true)
+      if (transaction.getMeta(LINK_EDIT_META)) onOpenChange(true)
     },
   )
 
@@ -106,7 +86,7 @@ export const LinkButton = memo(function LinkButton({
     }
   }, [editor])
 
-  const handleSubmit = useCallback(
+  const onSubmit = useCallback(
     (values: LinkFormValues) => {
       const value = toLinkAttrs(values)
       if (editor && value) setLinkMark(editor, value)
@@ -115,24 +95,41 @@ export const LinkButton = memo(function LinkButton({
     [editor],
   )
 
-  const handleRemove = useCallback(() => {
+  const onRemove = useCallback(() => {
     editor?.chain().focus().unsetLink().run()
     setOpen(false)
   }, [editor])
 
+  return { open, onOpenChange, initialValues, finalFocus, onSubmit, onRemove }
+}
+
+export const LinkButton = memo(function LinkButton(props: LinkButtonProps) {
+  const intl = useIntl()
+  const popover = useLinkPopover(props)
+
+  const state = useEditorState({
+    editor: props.editor,
+    selector: ({ editor: ed }) => {
+      const live = liveEditor(ed)
+      const isActive = live?.isActive(LINK_MARK_NAME) ?? false
+      const hasSelection = live ? !live.state.selection.empty : false
+      return {
+        isActive,
+        canLink:
+          (hasSelection || isActive) &&
+          (live?.can().setMark(LINK_MARK_NAME) ?? false),
+      }
+    },
+  })
+  const editing = state?.isActive ?? false
   const title = intl.formatMessage(editing ? messages.editLink : messages.link)
 
   return (
     <LinkPopover
-      open={open}
-      onOpenChange={handleOpenChange}
+      {...popover}
       title={title}
-      initialValues={initialValues}
       editing={editing}
-      assets={assets}
-      onSubmit={handleSubmit}
-      onRemove={handleRemove}
-      finalFocus={editorDomRef}
+      assets={props.assets}
       trigger={
         <Toolbar.Button
           render={

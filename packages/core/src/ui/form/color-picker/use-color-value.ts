@@ -1,7 +1,9 @@
 'use client'
 
 import {
+  type Dispatch,
   type RefCallback,
+  type SetStateAction,
   useCallback,
   useEffect,
   useMemo,
@@ -16,11 +18,13 @@ import { TRANSPARENT_HEX } from './preset-colors.js'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 
+type ColorSink = (value: string | null | undefined) => void
+
 const CSS_VAR_RE = /^var\(/u
 
 const DEFAULT_HSB = parseColor('hsb(0, 100%, 100%)')
 
-function tryParseColor(value: string) {
+function tryParseColor(value: string | null | undefined) {
   if (!value || CSS_VAR_RE.test(value)) return null
   try {
     return parseColor(value === 'transparent' ? TRANSPARENT_HEX : value)
@@ -29,12 +33,21 @@ function tryParseColor(value: string) {
   }
 }
 
+function toHsb(value: string | null | undefined) {
+  return tryParseColor(value)?.toFormat('hsb')
+}
+
 function colorToString(color: Color, format: Format) {
   const hasAlpha = color.getChannelValue('alpha') < 1
   if (format === 'hex')
     return color.toString(hasAlpha ? 'hexa' : 'hex').toLowerCase()
   if (format === 'rgb') return color.toString(hasAlpha ? 'rgba' : 'rgb')
   return color.toString(hasAlpha ? 'hsla' : 'hsl')
+}
+
+function formatResolvedColor(resolved: string, format: Format) {
+  const parsed = tryParseColor(resolved)
+  return parsed ? colorToString(parsed, format) : resolved
 }
 
 function normalizeToRgb(value: string) {
@@ -59,18 +72,51 @@ export interface UseColorValueOptions {
   format?: Format
 }
 
-export function useColorValue({
-  value: controlledValue,
-  defaultValue = '',
-  onChange,
-  format = 'hex',
-}: UseColorValueOptions) {
+function usePickerColor(initialValue: string | undefined) {
+  const [pickerColor, setPickerColor] = useState<Color>(
+    () => toHsb(initialValue) ?? DEFAULT_HSB,
+  )
+  const syncPickerColor = useCallback<ColorSink>((value) => {
+    const hsb = toHsb(value)
+    if (hsb) setPickerColor(hsb)
+  }, [])
+  return { pickerColor, setPickerColor, syncPickerColor }
+}
+
+function useColorOutput(
+  { value: controlledValue, defaultValue = '', onChange }: UseColorValueOptions,
+  onExternalChange: ColorSink,
+) {
   const isControlled = controlledValue !== undefined
   const [internalValue, setInternalValue] = useState(defaultValue)
-  const rawValue = isControlled ? controlledValue : internalValue
+  const lastOutputRef = useRef(controlledValue ?? defaultValue ?? '')
 
-  const isCssVariable =
-    typeof rawValue === 'string' && CSS_VAR_RE.test(rawValue)
+  useEffect(() => {
+    if (isControlled && controlledValue !== lastOutputRef.current) {
+      onExternalChange(controlledValue)
+    }
+  }, [controlledValue, isControlled, onExternalChange])
+
+  const setValue = useCallback(
+    (newValue: string) => {
+      lastOutputRef.current = newValue
+      if (!isControlled) {
+        setInternalValue(newValue)
+      }
+      onChange?.(newValue)
+    },
+    [isControlled, onChange],
+  )
+
+  return {
+    rawValue: isControlled ? controlledValue : internalValue,
+    isControlled,
+    setValue,
+  }
+}
+
+function useColorDisplay(rawValue: string, format: Format) {
+  const isCssVariable = CSS_VAR_RE.test(rawValue)
 
   const containerElRef = useRef<HTMLElement | null>(null)
   const containerRef: RefCallback<HTMLElement> = useCallback((el) => {
@@ -94,137 +140,106 @@ export function useColorValue({
     )
   }, [isCssVariable, rawValue])
 
-  const displayColor = isCssVariable ? resolvedCssColor : rawValue || null
+  const resolveCssColor = useCallback((value: string) => {
+    const el = containerElRef.current
+    const color = el && resolveCssVariable(el, value)
+    if (color) setResolvedCss({ value, color })
+    return color
+  }, [])
 
-  const displayHex = useMemo(() => {
-    if (!resolvedCssColor) return rawValue || ''
-    const parsed = tryParseColor(resolvedCssColor)
-    if (parsed) return colorToString(parsed, format)
-    return resolvedCssColor
-  }, [resolvedCssColor, rawValue, format])
-
-  const [pickerColor, setPickerColor] = useState<Color>(() => {
-    const initial = controlledValue ?? defaultValue
-    const parsed = initial ? tryParseColor(initial) : null
-    return parsed?.toFormat('hsb') ?? DEFAULT_HSB
-  })
-
-  const lastOutputRef = useRef(controlledValue ?? defaultValue ?? '')
-
-  useEffect(() => {
-    if (resolvedCssColor) {
-      const parsed = tryParseColor(resolvedCssColor)
-      if (parsed) {
-        setPickerColor(parsed.toFormat('hsb'))
-      }
-    }
-  }, [resolvedCssColor])
-
-  useEffect(() => {
-    if (
-      isControlled &&
-      controlledValue !== lastOutputRef.current &&
-      !CSS_VAR_RE.test(controlledValue)
-    ) {
-      const parsed = tryParseColor(controlledValue)
-      if (parsed) {
-        setPickerColor(parsed.toFormat('hsb'))
-      }
-    }
-  }, [controlledValue, isControlled])
-
-  const setValue = useCallback(
-    (newValue: string) => {
-      lastOutputRef.current = newValue
-      if (!isControlled) {
-        setInternalValue(newValue)
-      }
-      onChange?.(newValue)
-    },
-    [isControlled, onChange],
+  const displayHex = useMemo(
+    () =>
+      resolvedCssColor
+        ? formatResolvedColor(resolvedCssColor, format)
+        : rawValue || '',
+    [resolvedCssColor, rawValue, format],
   )
 
-  const handleColorChange = useCallback(
-    (color: Color) => {
-      setPickerColor(color)
-      const str = colorToString(color, format)
-      setValue(str)
+  return {
+    isCssVariable,
+    displayColor: isCssVariable ? resolvedCssColor : rawValue || null,
+    displayHex,
+    containerRef,
+    resolvedCssColor,
+    resolveCssColor,
+  }
+}
+
+function useColorEditing(
+  format: Format,
+  setValue: (value: string) => void,
+  setPickerColor: Dispatch<SetStateAction<Color>>,
+) {
+  const applyParsedColor = useCallback(
+    (parsed: Color) => {
+      setPickerColor(parsed.toFormat('hsb'))
+      setValue(colorToString(parsed, format))
     },
-    [format, setValue],
+    [format, setPickerColor, setValue],
   )
 
-  const previewHexInput = useCallback(
+  const applyColorInput = useCallback(
     (inputValue: string) => {
       const parsed = tryParseColor(inputValue)
-      if (parsed) {
-        setPickerColor(parsed.toFormat('hsb'))
-        setValue(colorToString(parsed, format))
-      } else if (CSS_VAR_RE.test(inputValue)) {
-        setValue(inputValue)
-      }
+      if (parsed) applyParsedColor(parsed)
+      else if (CSS_VAR_RE.test(inputValue)) setValue(inputValue)
     },
-    [format, setValue],
+    [applyParsedColor, setValue],
   )
 
-  const commitHexInput = useCallback(
-    (inputValue: string) => {
-      if (CSS_VAR_RE.test(inputValue)) {
-        setValue(inputValue)
-        return
-      }
-      const parsed = tryParseColor(inputValue)
-      if (parsed) {
-        const str = colorToString(parsed, format)
-        setValue(str)
-        setPickerColor(parsed.toFormat('hsb'))
-      }
-    },
-    [format, setValue],
+  return { applyParsedColor, applyColorInput }
+}
+
+export function useColorValue({
+  format = 'hex',
+  ...options
+}: UseColorValueOptions) {
+  const { pickerColor, setPickerColor, syncPickerColor } = usePickerColor(
+    options.value ?? options.defaultValue,
+  )
+  const { rawValue, isControlled, setValue } = useColorOutput(
+    options,
+    syncPickerColor,
+  )
+  const { resolvedCssColor, resolveCssColor, ...display } = useColorDisplay(
+    rawValue,
+    format,
+  )
+  useEffect(() => {
+    syncPickerColor(resolvedCssColor)
+  }, [resolvedCssColor, syncPickerColor])
+  const { applyParsedColor, applyColorInput } = useColorEditing(
+    format,
+    setValue,
+    setPickerColor,
   )
 
   const handlePresetSelect = useCallback(
     (presetValue: string) => {
       const color = tryParseColor(presetValue)
       if (color) {
-        const str = colorToString(color, format)
-        setValue(str)
-        setPickerColor(color.toFormat('hsb'))
+        applyParsedColor(color)
         return
       }
-      if (CSS_VAR_RE.test(presetValue) && containerElRef.current) {
-        const resolved = resolveCssVariable(containerElRef.current, presetValue)
-        if (resolved) {
-          setResolvedCss({ value: presetValue, color: resolved })
-          const parsed = tryParseColor(resolved)
-          if (parsed) {
-            setPickerColor(parsed.toFormat('hsb'))
-          }
-        }
+      if (CSS_VAR_RE.test(presetValue)) {
+        syncPickerColor(resolveCssColor(presetValue))
       }
       setValue(presetValue)
     },
-    [format, setValue],
+    [applyParsedColor, resolveCssColor, syncPickerColor, setValue],
   )
 
   const clear = useCallback(() => {
-    lastOutputRef.current = ''
-    if (!isControlled) {
-      setInternalValue('')
-      setPickerColor(DEFAULT_HSB)
-    }
-    onChange?.('')
-  }, [isControlled, onChange])
+    setValue('')
+    if (!isControlled) setPickerColor(DEFAULT_HSB)
+  }, [isControlled, setPickerColor, setValue])
 
   return {
+    ...display,
     rawValue,
     pickerColor,
-    isCssVariable,
-    displayColor,
-    displayHex,
-    containerRef,
-    handleColorChange,
-    previewHexInput,
-    commitHexInput,
+    handleColorChange: applyParsedColor,
+    applyHexInput: applyColorInput,
     handlePresetSelect,
     clear,
   }

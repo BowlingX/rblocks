@@ -59,6 +59,37 @@ export interface VariantsFormController {
   reset(): void
 }
 
+function useSaveVariants(documentId: string) {
+  const [updateMutation] = useMutation(UpdateDocumentVariantSettingsMutation)
+  const [createMutation] = useMutation(CreateDocumentVariantMutation)
+  const [deleteMutation] = useMutation(DeleteDocumentVariantMutation)
+  return useCallback(
+    (pending: PendingChanges) => {
+      const refetch = {
+        refetchQueries: [
+          { query: FetchDocumentVariantsQuery, variables: { documentId } },
+        ],
+        awaitRefetchQueries: true,
+      }
+      return Promise.all([
+        ...pending.toUpdate.map(({ rowId, ...settings }) =>
+          updateMutation({
+            variables: { variantId: rowId, ...settings },
+            ...refetch,
+          }),
+        ),
+        ...pending.toCreate.map((variant) =>
+          createMutation({ variables: { documentId, ...variant }, ...refetch }),
+        ),
+        ...pending.toDelete.map((variantId) =>
+          deleteMutation({ variables: { variantId }, ...refetch }),
+        ),
+      ])
+    },
+    [documentId, updateMutation, createMutation, deleteMutation],
+  )
+}
+
 export function useVariantsForm(documentId: string): VariantsFormController {
   const intl = useIntl()
   const toast = useToast()
@@ -83,55 +114,12 @@ export function useVariantsForm(documentId: string): VariantsFormController {
   const isDirty = hasChanges(pending)
 
   const [saving, setSaving] = useState(false)
-
-  const [updateMutation] = useMutation(UpdateDocumentVariantSettingsMutation)
-  const [createMutation] = useMutation(CreateDocumentVariantMutation)
-  const [deleteMutation] = useMutation(DeleteDocumentVariantMutation)
+  const saveVariants = useSaveVariants(documentId)
 
   const save = useCallback(async () => {
     setSaving(true)
-    const refetchQueries = [
-      { query: FetchDocumentVariantsQuery, variables: { documentId } },
-    ]
     try {
-      await Promise.all([
-        ...pending.toUpdate.map((u) =>
-          updateMutation({
-            variables: {
-              variantId: u.rowId,
-              displayName: u.displayName,
-              startAt: u.startAt,
-              endAt: u.endAt,
-              clearStart: u.clearStart,
-              clearEnd: u.clearEnd,
-              orderIndex: u.orderIndex,
-            },
-            refetchQueries,
-            awaitRefetchQueries: true,
-          }),
-        ),
-        ...pending.toCreate.map((c) =>
-          createMutation({
-            variables: {
-              documentId,
-              variantId: c.variantId,
-              displayName: c.displayName,
-              startAt: c.startAt,
-              endAt: c.endAt,
-              orderIndex: c.orderIndex,
-            },
-            refetchQueries,
-            awaitRefetchQueries: true,
-          }),
-        ),
-        ...pending.toDelete.map((rowId) =>
-          deleteMutation({
-            variables: { variantId: rowId },
-            refetchQueries,
-            awaitRefetchQueries: true,
-          }),
-        ),
-      ])
+      await saveVariants(pending)
       setEdits(null)
     } catch {
       toast.add({
@@ -141,15 +129,7 @@ export function useVariantsForm(documentId: string): VariantsFormController {
     } finally {
       setSaving(false)
     }
-  }, [
-    createMutation,
-    deleteMutation,
-    documentId,
-    intl,
-    pending,
-    toast,
-    updateMutation,
-  ])
+  }, [saveVariants, intl, pending, toast])
 
   const reset = useCallback(() => {
     setEdits(null)

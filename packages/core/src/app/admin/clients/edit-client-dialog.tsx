@@ -12,6 +12,7 @@ import type { OauthClientRowFragment } from '#gql/graphql.js'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
+import { compactNodes } from '#cms/restore/use-compact-nodes.js'
 import { defineComponent, field } from '#schema'
 import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
 import {
@@ -31,10 +32,12 @@ import {
   keyFieldPath,
   keyInput,
   keySourceMeta,
-  redirectUriList,
+  redirectUrisField,
+  scopesField,
+  switchField,
 } from './client-form-schema.js'
 import { messages } from './clients.lang.js'
-import { clientControls, clientCustomField } from './scope-checklist.js'
+import { clientControls } from './scope-checklist.js'
 import { clientName } from './use-client-actions.js'
 
 /**
@@ -59,10 +62,7 @@ function shapeOf(client: OauthClientRowFragment): EditShape {
 }
 
 function editProps(intl: IntlShape, shape: EditShape) {
-  const scopes = clientCustomField(field.array(field.string()).min(1), {
-    label: intl.formatMessage(messages.scopesLabel),
-    control: { name: 'scopes', options: { app: shape === 'app' } },
-  })
+  const scopes = scopesField(intl, shape === 'app')
   const name = field
     .string({ label: intl.formatMessage(messages.nameLabel) })
     .min(1)
@@ -81,17 +81,8 @@ function editProps(intl: IntlShape, shape: EditShape) {
   return field.object({
     name,
     scopes,
-    redirectUris: clientCustomField(redirectUriList, {
-      label: intl.formatMessage(messages.redirectUrisLabel),
-      description: intl.formatMessage(messages.redirectUrisDescription),
-      control: { name: 'tags', options: { domains: false } },
-    }),
-    skipConsent: field.boolean({
-      widget: 'switch',
-      label: intl.formatMessage(messages.skipConsentLabel),
-      placeholder: intl.formatMessage(messages.skipConsentPlaceholder),
-      description: intl.formatMessage(messages.skipConsentDescription),
-    }),
+    redirectUris: redirectUrisField(intl),
+    skipConsent: switchField(intl, 'skipConsent'),
   })
 }
 
@@ -108,7 +99,7 @@ function initialValues(
 ): ClientEditFormData {
   const common = {
     name: clientName(client),
-    scopes: (client.scopes ?? []).filter((scope) => scope !== null),
+    scopes: compactNodes(client.scopes),
   }
   if (shape === 'keys') {
     return {
@@ -121,7 +112,7 @@ function initialValues(
   if (shape === 'machine') return common
   return {
     ...common,
-    redirectUris: (client.redirectUris ?? []).filter((uri) => uri !== null),
+    redirectUris: compactNodes(client.redirectUris),
     skipConsent: client.skipConsent ?? false,
   }
 }

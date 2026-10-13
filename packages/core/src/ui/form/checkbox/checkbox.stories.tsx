@@ -3,6 +3,7 @@ import { useState } from 'react'
 import preview from '#.storybook/preview'
 import { Field } from '#ui/form/field'
 
+import { controlledToggle, toggleStories } from '../toggle.story-fixtures.js'
 import { Checkbox } from './checkbox.js'
 
 /**
@@ -65,35 +66,17 @@ export const Indeterminate = meta.story({
 /**
  * Disabled checkbox
  */
-export const Disabled = meta.story({
-  args: {
-    label: 'Cannot be changed',
-    disabled: true,
-    defaultChecked: false,
-  },
-})
+export const Disabled = meta.story(toggleStories.disabled)
 
 /**
  * Disabled and checked checkbox
  */
-export const DisabledChecked = meta.story({
-  args: {
-    label: 'Always on',
-    disabled: true,
-    defaultChecked: true,
-  },
-})
+export const DisabledChecked = meta.story(toggleStories.disabledChecked)
 
 /**
  * Readonly checkbox — visible but not interactive
  */
-export const Readonly = meta.story({
-  args: {
-    label: 'Read-only',
-    readOnly: true,
-    defaultChecked: true,
-  },
-})
+export const Readonly = meta.story(toggleStories.readOnly('Read-only', true))
 
 /**
  * Small and medium size variants
@@ -111,26 +94,7 @@ export const Sizes = meta.story({
  * Controlled checkbox with external state
  */
 export const Controlled = meta.story({
-  render: function Render() {
-    const [checked, setChecked] = useState(false)
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <Checkbox
-          label="Enable feature"
-          checked={checked}
-          onCheckedChange={setChecked}
-        />
-        <p
-          style={{
-            fontSize: '0.75rem',
-            color: 'var(--blocks-muted-foreground)',
-          }}
-        >
-          Status: {checked ? 'Checked' : 'Unchecked'}
-        </p>
-      </div>
-    )
-  },
+  render: controlledToggle(Checkbox, 'Enable feature', 'Checked', 'Unchecked'),
 })
 
 const groupItems = [

@@ -12,8 +12,7 @@ import { rt, rtEmpty } from './richtext'
 
 const act = scenarioActs<typeof demoSchemas>()
 
-function* agentScript(): ScenarioScript {
-  yield act.wait(100)
+function* writeHero(): ScenarioScript {
   yield act.add({
     parent: 'root',
     component: 'hero',
@@ -31,7 +30,6 @@ function* agentScript(): ScenarioScript {
       backdrop: 'blocks',
     },
   })
-
   yield act.reveal({ node: '@hero', align: 'start' })
   yield act.type<'hero'>({
     node: '@hero',
@@ -53,8 +51,9 @@ function* agentScript(): ScenarioScript {
       secondaryCtaLabel: rt('inline', demoCopy.hero.secondaryCta),
     },
   })
+}
 
-  yield act.wait(900)
+function* writeFeaturesIntro(): ScenarioScript {
   yield act.add({
     parent: 'root',
     component: 'features',
@@ -78,7 +77,10 @@ function* agentScript(): ScenarioScript {
     text: demoCopy.features.intro,
     cps: 55,
   })
+}
 
+function* writeFeatures(): ScenarioScript {
+  yield* writeFeaturesIntro()
   const items = demoCopy.features.items
   const lastIndex = items.length - 1
   for (const [index, item] of items.entries()) {
@@ -110,7 +112,13 @@ function* agentScript(): ScenarioScript {
     }
     yield act.wait(300)
   }
+}
 
+function* agentScript(): ScenarioScript {
+  yield act.wait(100)
+  yield* writeHero()
+  yield act.wait(900)
+  yield* writeFeatures()
   yield act.wait(1_000)
   yield act.add({
     parent: 'root',

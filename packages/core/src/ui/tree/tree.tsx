@@ -92,7 +92,7 @@ export interface TreeProps<
   isNodeDisabled?: (nodeId: string) => boolean
   /**
    * Custom action for Enter/Space (or Enter from the search box) on the focused
-   * node. Overrides the default select behaviour — e.g. checkable trees pass a
+   * node. Overrides the default select behaviour, e.g. checkable trees pass a
    * toggle so the keyboard ticks the row's checkbox instead of selecting it.
    */
   onNodeActivate?: (nodeId: string) => void
@@ -149,31 +149,18 @@ function useEnabledNodes({
   }, [canSelect, onNodeActivate, isNodeDisabled])
 }
 
-function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
-  const {
-    dataSource,
-    showSearch = false,
-    enableDragDrop = false,
-    readOnly = false,
-    className,
-    emptyState,
-  } = props
-  const intl = useIntl()
+function useTreeModel<TNode extends TreeNode>(props: TreeProps<TNode>) {
   const treeRef = useRef<HTMLDivElement>(null)
   const treeId = useId()
-
   const { canSelect, onNodeActivate } = useEnabledNodes(props)
   const state = useSyncedTreeState(props)
-  const { store, focusedId, editingId, draggedId } = state
   const view = useTreeView(props, state, treeRef)
-  const { nodes, getNodeIndex } = view
   const selection = useTreeSelectionHandlers(props, state, view)
-
-  const { handleKeyDown, handleSearchKeyDown, handleFocus } = useTreeKeyboard({
-    flatNodes: nodes,
-    focusedId,
+  const keyboard = useTreeKeyboard({
+    flatNodes: view.nodes,
+    focusedId: state.focusedId,
     selectedId: state.selectedId,
-    isEditing: editingId !== null,
+    isEditing: state.editingId !== null,
     setFocusedId: state.setFocusedId,
     setSelectedId: state.setSelectedId,
     setEditingId: state.setEditingId,
@@ -186,90 +173,124 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
     onNodeActivate,
     getNodeById: view.getNodeById,
     getNodeLabel: view.getNodeLabel,
-    getNodeIndex,
+    getNodeIndex: view.getNodeIndex,
   })
+  const dnd = useTreeDnd<TNode>({
+    ...props,
+    enabled: Boolean(props.enableDragDrop) && !props.readOnly,
+    flatNodes: view.nodes,
+    getNodeById: view.getNodeById,
+    getNodeData: props.dataSource.getNode,
+    isDragging: state.draggedId !== null,
+    setDragging: state.setDragging,
+    itemHeight: view.itemHeight,
+    treeRef,
+    expand: state.expand,
+  })
+  return { treeRef, treeId, canSelect, state, view, selection, keyboard, dnd }
+}
 
-  const treeListId = `${treeId}-tree`
-  const activeDescendantId =
-    focusedId && getNodeIndex(focusedId) >= 0
-      ? getTreeOptionId(treeId, focusedId)
-      : undefined
+type TreeModel = ReturnType<typeof useTreeModel>
 
-  const { dropIndicator, handleDragStart, dropTargetProps } = useTreeDnd<TNode>(
-    {
-      ...props,
-      enabled: enableDragDrop && !readOnly,
-      flatNodes: nodes,
-      getNodeById: view.getNodeById,
-      getNodeData: dataSource.getNode,
-      isDragging: draggedId !== null,
-      setDragging: state.setDragging,
-      itemHeight: view.itemHeight,
-      treeRef,
-      expand: state.expand,
-    },
-  )
-
-  const { renderNodeActions, renderNodeLeading, onDrop, onRename } = props
-  const { isNodeDisabled } = props
-  const { getNodeById, getAncestorIds, getNodeLabel, getNodeIcon } = view
-  const { getNodeDescription, itemHeight, canRenameById, scrollToIndex } = view
-  const { handleSelectChange, handleHoverChange } = selection
-  const contextValue = useMemo<TreeContextValue<TNode>>(
+function useTreeViewContext(view: TreeModel['view']) {
+  return useMemo(
     () => ({
-      dataSource,
-      store,
+      flatNodes: view.nodes,
+      getNodeById: view.getNodeById,
+      getNodeIndex: view.getNodeIndex,
+      getAncestorIds: view.getAncestorIds,
+      getNodeLabel: view.getNodeLabel,
+      getNodeIcon: view.getNodeIcon,
+      getNodeDescription: view.getNodeDescription,
+      itemHeight: view.itemHeight,
+      canRenameById: view.canRenameById,
+      scrollToIndex: view.scrollToIndex,
+    }),
+    [
+      view.nodes,
+      view.getNodeById,
+      view.getNodeIndex,
+      view.getAncestorIds,
+      view.getNodeLabel,
+      view.getNodeIcon,
+      view.getNodeDescription,
+      view.itemHeight,
+      view.canRenameById,
+      view.scrollToIndex,
+    ],
+  )
+}
+
+function useTreeContextValue<TNode extends TreeNode>(
+  props: TreeProps<TNode>,
+  {
+    treeId,
+    treeRef,
+    canSelect,
+    state,
+    view,
+    selection,
+    dnd: { handleDragStart },
+  }: TreeModel,
+) {
+  const viewContext = useTreeViewContext(view)
+  return useMemo<TreeContextValue<TNode>>(
+    () => ({
+      ...viewContext,
+      dataSource: props.dataSource,
+      store: state.store,
       treeId,
-      flatNodes: nodes,
-      getNodeById,
-      getNodeIndex,
-      getAncestorIds,
-      getNodeLabel,
-      getNodeIcon,
-      getNodeDescription,
-      itemHeight,
-      renderNodeActions,
-      renderNodeLeading,
-      enableDragDrop,
-      readOnly,
-      onDrop,
-      onSelectChange: handleSelectChange,
+      renderNodeActions: props.renderNodeActions,
+      renderNodeLeading: props.renderNodeLeading,
+      enableDragDrop: props.enableDragDrop ?? false,
+      readOnly: props.readOnly ?? false,
+      onDrop: props.onDrop,
+      onSelectChange: selection.handleSelectChange,
       canSelect,
-      isNodeDisabled,
-      onHoverChange: handleHoverChange,
-      onRename,
-      canRenameById,
-      scrollToIndex,
+      isNodeDisabled: props.isNodeDisabled,
+      onHoverChange: selection.handleHoverChange,
+      onRename: props.onRename,
       treeRef,
       handleDragStart,
     }),
     [
-      dataSource,
-      store,
+      viewContext,
+      props.dataSource,
+      state.store,
       treeId,
-      nodes,
-      getNodeById,
-      getNodeIndex,
-      getAncestorIds,
-      getNodeLabel,
-      getNodeIcon,
-      getNodeDescription,
-      itemHeight,
-      renderNodeActions,
-      renderNodeLeading,
-      enableDragDrop,
-      readOnly,
-      onDrop,
-      handleSelectChange,
+      props.renderNodeActions,
+      props.renderNodeLeading,
+      props.enableDragDrop,
+      props.readOnly,
+      props.onDrop,
+      selection.handleSelectChange,
       canSelect,
-      isNodeDisabled,
-      handleHoverChange,
-      onRename,
-      canRenameById,
-      scrollToIndex,
+      props.isNodeDisabled,
+      selection.handleHoverChange,
+      props.onRename,
+      treeRef,
       handleDragStart,
     ],
   )
+}
+
+function activeOptionId(
+  treeId: string,
+  focusedId: string | null,
+  getNodeIndex: (nodeId: string) => number,
+) {
+  return focusedId && getNodeIndex(focusedId) >= 0
+    ? getTreeOptionId(treeId, focusedId)
+    : undefined
+}
+
+function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
+  const { showSearch = false, className, emptyState } = props
+  const intl = useIntl()
+  const model = useTreeModel(props)
+  const { treeId, treeRef, state, view, keyboard, dnd } = model
+  const contextValue = useTreeContextValue(props, model)
+  const treeListId = `${treeId}-tree`
 
   return (
     <TreeProvider value={contextValue}>
@@ -277,9 +298,13 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
         <div className={styles['container']}>
           {showSearch && (
             <TreeSearch
-              onNavigateKeyDown={handleSearchKeyDown}
+              onNavigateKeyDown={keyboard.handleSearchKeyDown}
               controlsId={treeListId}
-              activeDescendantId={activeDescendantId}
+              activeDescendantId={activeOptionId(
+                treeId,
+                state.focusedId,
+                view.getNodeIndex,
+              )}
             />
           )}
           <div className={styles['viewport']}>
@@ -290,17 +315,17 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
               role="tree"
               aria-label={intl.formatMessage(messages.treeLabel)}
               tabIndex={0}
-              onKeyDown={handleKeyDown}
-              onFocus={handleFocus}
-              {...dropTargetProps}
+              onKeyDown={keyboard.handleKeyDown}
+              onFocus={keyboard.handleFocus}
+              {...dnd.dropTargetProps}
             >
               <TreeList
-                nodes={nodes}
+                nodes={view.nodes}
                 virtualizer={view.virtualizer}
-                dropIndicator={dropIndicator}
+                dropIndicator={dnd.dropIndicator}
               />
             </div>
-            {nodes.length === 0 && (
+            {view.nodes.length === 0 && (
               <div className={styles['emptyLayer']}>
                 {emptyState ?? (
                   <TreeEmptyState filtering={Boolean(state.filterText)} />

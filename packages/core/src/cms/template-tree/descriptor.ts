@@ -3,13 +3,12 @@ import type { TemplateTreeRowFragment as TemplateTreeRow } from '#gql/graphql.js
 import {
   deleteVariables,
   moveVariables,
+  optimisticTreeRow,
   type OptimisticRowFields,
   renameVariables,
   reorderVariables,
-  rowSlugPath,
   treeRowAccess,
   type CommandTreeDescriptor,
-  treeRowBase,
 } from '#cms/tree-core'
 import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
 
@@ -53,23 +52,14 @@ function maskRow<T extends TemplateTreeRow>(row: T) {
     : Extract<TemplateTreeRowRef, { __typename?: 'Template' }>
 }
 
-function buildOptimisticRow(fields: OptimisticRowFields) {
-  if (fields.nodeType === 'folder') {
-    return maskRow({
-      __typename: 'TemplateFolder',
-      ...treeRowBase(fields),
-      slugPath: rowSlugPath(fields),
-      nodeType: 'folder',
-    })
-  }
-  return maskRow({
-    __typename: 'Template',
-    ...treeRowBase(fields),
-    slugPath: rowSlugPath(fields),
-    nodeType: 'template',
-    documentId: fields.documentId,
-  })
-}
+const buildOptimisticRow = (fields: OptimisticRowFields) =>
+  maskRow(
+    optimisticTreeRow(fields, 'TemplateFolder', {
+      __typename: 'Template',
+      nodeType: 'template',
+      documentId: fields.documentId,
+    }),
+  )
 
 export const templateTreeDescriptor: CommandTreeDescriptor<
   typeof operations,

@@ -12,6 +12,7 @@ import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 import { getActiveEditorStore } from '../editor-store-context.js'
 import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
 import { getNodeScreenPosition } from '../utils.js'
+import { createBannerDoc } from './collab.story-fixtures.js'
 import {
   type DropZone,
   awaitCanvasReady,
@@ -23,16 +24,28 @@ import {
 } from './dnd-test-utils.js'
 import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
-function createFlatDoc() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: storyRegistry })
-  const bannerId = doc.addNode('root', 'banner', { text: 'Banner' })
-  const sectionAId = doc.addNode('root', 'section', { title: 'Section A' })
-  const sectionBId = doc.addNode('root', 'section', { title: 'Section B' })
-  doc.setNodeName(bannerId, 'Banner')
-  doc.setNodeName(sectionAId, 'Section A')
-  doc.setNodeName(sectionBId, 'Section B')
-  return doc
+const createFlatDoc = () => createBannerDoc('Section A', 'Section B')
+
+type StoryDoc = ReturnType<typeof createFlatDoc>
+
+function waitForRootOrder(doc: StoryDoc, order: (string | undefined)[]) {
+  return waitFor(() => {
+    expect(doc.getChildren('root')).toEqual(order)
+  })
+}
+
+function waitForRootInsert(
+  doc: StoryDoc,
+  childrenBefore: string[],
+  index: number,
+  type: string,
+) {
+  return waitFor(() => {
+    const children = doc.getChildren('root')
+    expect(children.length).toBe(childrenBefore.length + 1)
+    expect(doc.getNodeType(children[index]!)).toBe(type)
+    expect(children.toSpliced(index, 1)).toEqual(childrenBefore)
+  })
 }
 
 function createContainerDoc() {
@@ -174,10 +187,12 @@ async function collectConsoleErrors(run: () => Promise<void>) {
   return errors
 }
 
-async function setupFlatScene(context: {
+interface FlatContext {
   canvasElement: HTMLElement
-  args: { doc?: ReturnType<typeof createFlatDoc> }
-}) {
+  args: { doc?: StoryDoc }
+}
+
+async function setupFlatScene(context: FlatContext) {
   const doc = context.args.doc!
   const childrenBefore = doc.getChildren('root')
   const [bannerId] = childrenBefore
@@ -188,6 +203,17 @@ async function setupFlatScene(context: {
   )
 
   return { doc, childrenBefore, bannerId: bannerId!, iframe, canvasContent }
+}
+
+async function expectSectionAMovedAfterB(
+  { args }: FlatContext,
+  move: (sectionAId: string, sectionBId: string) => Promise<void>,
+) {
+  const doc = args.doc!
+  const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
+  await move(sectionAId!, sectionBId!)
+  await waitForRootOrder(doc, [bannerId, sectionBId, sectionAId])
+  expect(doc.getChildren(`${sectionBId}:content`)).toEqual([])
 }
 
 /**
@@ -218,9 +244,7 @@ export const TreeToCanvasSelfDropIsNoop = meta.story({
       dropPoint,
     })
 
-    await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual(childrenBefore)
-    })
+    await waitForRootOrder(doc, childrenBefore)
   },
 })
 
@@ -251,13 +275,7 @@ export const AddBeforeNestedSymbolTargetsOuterRef = meta.story({
       }),
     )
 
-    await waitFor(() => {
-      const children = doc.getChildren('root')
-      expect(children.length).toBe(rootChildren.length + 1)
-      expect(children[1]).toBe(symbolRefId)
-      const newType = doc.getNodeType(children[0]!)
-      expect(newType).toBe('banner')
-    })
+    await waitForRootInsert(doc, rootChildren, 0, 'banner')
 
     const hasNoParentError = errors.some(
       (err) =>
@@ -275,20 +293,10 @@ export const AddBeforeNestedSymbolTargetsOuterRef = meta.story({
  */
 export const ReorderWithinCanvas = meta.story({
   args: { doc: createFlatDoc() },
-  play: async ({ canvasElement, args }) => {
-    const { doc } = args
-    const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
-
-    await moveInCanvas(canvasElement, sectionAId!, sectionBId!, 'after')
-
-    await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual([
-        bannerId,
-        sectionBId,
-        sectionAId,
-      ])
-    })
-  },
+  play: (context) =>
+    expectSectionAMovedAfterB(context, (sectionAId, sectionBId) =>
+      moveInCanvas(context.canvasElement, sectionAId, sectionBId, 'after'),
+    ),
 })
 
 /**
@@ -366,13 +374,7 @@ export const CanvasToTreeReorder = meta.story({
 
     await dragCanvasToTree(canvasElement, bannerId!, /^Section B/u, 0.85)
 
-    await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual([
-        sectionAId,
-        sectionBId,
-        bannerId,
-      ])
-    })
+    await waitForRootOrder(doc, [sectionAId, sectionBId, bannerId])
   },
 })
 
@@ -382,33 +384,21 @@ export const CanvasToTreeReorder = meta.story({
  */
 export const CanvasToTreeRespectsSlotTypes = meta.story({
   args: { doc: createFlatDoc() },
-  play: async ({ canvasElement, args }) => {
-    const { doc } = args
-    const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
-
-    await dragCanvasToTree(
-      canvasElement,
-      sectionAId!,
-      /^Section B/u,
-      0.5,
-      (treeContainer) =>
-        waitFor(() => {
-          expect(treeContainer.querySelector('[data-target]')).toHaveAttribute(
-            'data-position',
-            'after',
-          )
-        }),
-    )
-
-    await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual([
-        bannerId,
-        sectionBId,
+  play: (context) =>
+    expectSectionAMovedAfterB(context, (sectionAId) =>
+      dragCanvasToTree(
+        context.canvasElement,
         sectionAId,
-      ])
-      expect(doc.getChildren(`${sectionBId}:content`)).toEqual([])
-    })
-  },
+        /^Section B/u,
+        0.5,
+        (treeContainer) =>
+          waitFor(() => {
+            expect(
+              treeContainer.querySelector('[data-target]'),
+            ).toHaveAttribute('data-position', 'after')
+          }),
+      ),
+    ),
 })
 
 /**
@@ -418,32 +408,21 @@ export const CanvasToTreeRespectsSlotTypes = meta.story({
  */
 export const MoveRejectedInSlotEscalatesToSibling = meta.story({
   args: { doc: createFlatDoc() },
-  play: async ({ canvasElement, args }) => {
-    const { doc } = args
-    const [bannerId, sectionAId, sectionBId] = doc.getChildren('root')
-
-    await moveInCanvas(
-      canvasElement,
-      sectionAId!,
-      sectionBId!,
-      'inside-after',
-      {
-        afterDragOver: expectDropTarget({
-          nodeId: sectionBId,
-          position: 'after',
-        }),
-      },
-    )
-
-    await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual([
-        bannerId,
-        sectionBId,
+  play: (context) =>
+    expectSectionAMovedAfterB(context, (sectionAId, sectionBId) =>
+      moveInCanvas(
+        context.canvasElement,
         sectionAId,
-      ])
-    })
-    expect(doc.getChildren(`${sectionBId}:content`)).toEqual([])
-  },
+        sectionBId,
+        'inside-after',
+        {
+          afterDragOver: expectDropTarget({
+            nodeId: sectionBId,
+            position: 'after',
+          }),
+        },
+      ),
+    ),
 })
 
 /**
@@ -456,7 +435,7 @@ export const CreateRejectedInSlotEscalatesToSibling = meta.story({
   play: async ({ canvasElement, args }) => {
     const { doc } = args
     const childrenBefore = doc.getChildren('root')
-    const [bannerId, sectionAId, sectionBId] = childrenBefore
+    const [, sectionAId] = childrenBefore
     const slotId = `${sectionAId}:content`
 
     const { iframe, dropPoint } = await canvasPoints(
@@ -477,13 +456,7 @@ export const CreateRejectedInSlotEscalatesToSibling = meta.story({
       }),
     })
 
-    await waitFor(() => {
-      const children = doc.getChildren('root')
-      expect(children.length).toBe(childrenBefore.length + 1)
-      expect(children[0]).toBe(bannerId)
-      expect(doc.getNodeType(children[1]!)).toBe('section')
-      expect(children.slice(2)).toEqual([sectionAId, sectionBId])
-    })
+    await waitForRootInsert(doc, childrenBefore, 1, 'section')
     expect(doc.getChildren(slotId)).toEqual([])
   },
 })
@@ -532,7 +505,7 @@ export const CreateRejectedOverSlideEscalatesToSlider = meta.story({
   play: async ({ canvasElement, args }) => {
     const { doc } = args
     const childrenBefore = doc.getChildren('root')
-    const [sliderId, trailingId] = childrenBefore
+    const [sliderId] = childrenBefore
     const [activeSlideId] = doc.getChildren(`${sliderId}:slides`)
 
     const { iframe, dropPoint } = await canvasPoints(
@@ -550,12 +523,7 @@ export const CreateRejectedOverSlideEscalatesToSlider = meta.story({
       afterDragOver: expectDropTarget({ nodeId: sliderId, position: 'before' }),
     })
 
-    await waitFor(() => {
-      const children = doc.getChildren('root')
-      expect(children.length).toBe(childrenBefore.length + 1)
-      expect(doc.getNodeType(children[0]!)).toBe('banner')
-      expect(children.slice(1)).toEqual([sliderId, trailingId])
-    })
+    await waitForRootInsert(doc, childrenBefore, 0, 'banner')
   },
 })
 

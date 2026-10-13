@@ -48,17 +48,25 @@ async function openAdministration(canvasElement: HTMLElement) {
   return { body, dialog: within(dialog) }
 }
 
-async function openActivity(
+async function expectFilteredActivity(
   canvasElement: HTMLElement,
-  rowText: string,
-  tab?: string,
+  row: { text: string; tab?: string },
+  timeline: { actor: string; shown: string; hidden: string },
 ) {
   const { body, dialog } = await openAdministration(canvasElement)
-  if (tab) await userEvent.click(dialog.getByRole('tab', { name: tab }))
-  const cell = await dialog.findByText(rowText)
+  if (row.tab) await userEvent.click(dialog.getByRole('tab', { name: row.tab }))
+  const cell = await dialog.findByText(row.text)
   await userEvent.click(rowActionsButton(cell.closest('tr')!))
   await userEvent.click(await body.findByRole('menuitem', { name: 'Activity' }))
-  return dialog
+  await expect(dialog.getByRole('tab', { name: 'Audit log' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(
+    await dialog.findByRole('combobox', { name: 'Filter by actor' }),
+  ).toHaveValue(timeline.actor)
+  await dialog.findByText(timeline.shown)
+  await expect(dialog.queryByText(timeline.hidden)).toBeNull()
 }
 
 export const Default = meta.story({
@@ -87,34 +95,21 @@ export const Default = meta.story({
 /** A machine client's "Activity" opens the audit timeline filtered to it. */
 export const ClientActivity = meta.story({
   render: () => <DialogHost />,
-  play: async ({ canvasElement }) => {
-    const dialog = await openActivity(
+  play: ({ canvasElement }) =>
+    expectFilteredActivity(
       canvasElement,
-      'Deploy hook',
-      'OAuth clients',
-    )
-
-    await expect(
-      dialog.getByRole('tab', { name: 'Audit log' }),
-    ).toHaveAttribute('aria-selected', 'true')
-    await expect(
-      await dialog.findByRole('combobox', { name: 'Filter by actor' }),
-    ).toHaveValue('Deploy hook')
-    await dialog.findByText('banner.png')
-    await expect(dialog.queryByText('hero.png')).toBeNull()
-  },
+      { text: 'Deploy hook', tab: 'OAuth clients' },
+      { actor: 'Deploy hook', shown: 'banner.png', hidden: 'hero.png' },
+    ),
 })
 
 /** A user's "Activity" opens the audit timeline filtered to them. */
 export const UserActivity = meta.story({
   render: () => <DialogHost />,
-  play: async ({ canvasElement }) => {
-    const dialog = await openActivity(canvasElement, 'grace@example.com')
-
-    await expect(
-      await dialog.findByRole('combobox', { name: 'Filter by actor' }),
-    ).toHaveValue('Grace Editor')
-    await dialog.findByText('Autumn campaign')
-    await expect(dialog.queryByText('banner.png')).toBeNull()
-  },
+  play: ({ canvasElement }) =>
+    expectFilteredActivity(
+      canvasElement,
+      { text: 'grace@example.com' },
+      { actor: 'Grace Editor', shown: 'Autumn campaign', hidden: 'banner.png' },
+    ),
 })

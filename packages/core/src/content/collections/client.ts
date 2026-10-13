@@ -2,7 +2,10 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
 import { chunk } from 'es-toolkit'
 
-import type { CollectionSchema } from '#schema/collection.js'
+import type {
+  CollectionRegistry,
+  CollectionSchema,
+} from '#schema/collection.js'
 
 import type {
   CollectionCountArgs,
@@ -103,38 +106,14 @@ export function restoreVariables(place: RestorePlace | undefined) {
   }
 }
 
-/** Typed reads and writes for one collection; read data is parsed with its schema. */
-export function createCollectionClient<C extends CollectionSchema>(
+type PageReader = ReturnType<typeof createPageReader>
+
+function collectionFind<C extends CollectionSchema>(
   collection: C,
   source: ContentSource,
-  options: CollectionClientOptions = {},
+  reader: PageReader,
+  registry: CollectionRegistry | undefined,
 ) {
-  const reader = createPageReader(options)
-  const { published } = reader
-
-  const scope = (args: { where?: CollectionWhere<C>; search?: string }) => ({
-    collection: collection.name,
-    published,
-    ...filterVariables(args),
-  })
-
-  const write = async <V>(
-    document: TypedDocumentNode<WriteResult, V>,
-    variables: V,
-  ) => {
-    const data = await contentRequest(source, document, variables)
-    const row = data.item?.result
-    const item = row
-      ? (reader.writtenItem(row, collection) as CollectionItem<C> | null)
-      : null
-    if (!item) {
-      throw new Error(
-        `Collection "${collection.name}": the write returned no item that fits the schema.`,
-      )
-    }
-    return item
-  }
-
   const find: CollectionFind<C> = async <
     K extends CollectionFieldKey<C>,
     E extends ExpandPath<C, K>,
@@ -143,14 +122,10 @@ export function createCollectionClient<C extends CollectionSchema>(
     args: CollectionFindArgs<C, K, E, R> = {},
   ) => {
     const expand = expandPaths(collection, args.expand ?? [])
-    const referrers = referrerReads(
-      collection,
-      args.referencedBy,
-      options.collections,
-    )
+    const referrers = referrerReads(collection, args.referencedBy, registry)
     const data = await contentRequest(source, ContentCollectionItemsQuery, {
       collection: collection.name,
-      published,
+      published: reader.published,
       ...pageVariables(args),
       fields: args.fields ? [...args.fields] : null,
       ...expandVariables(expand),
@@ -162,21 +137,43 @@ export function createCollectionClient<C extends CollectionSchema>(
       referrers,
     }) as Page<WithReferrers<ExpandedItem<C, K, E>, R>>
   }
+  return find
+}
+
+function writtenItem<C extends CollectionSchema>(
+  reader: PageReader,
+  collection: C,
+  data: WriteResult,
+) {
+  const row = data.item?.result
+  const item = row
+    ? (reader.writtenItem(row, collection) as CollectionItem<C> | null)
+    : null
+  if (!item) {
+    throw new Error(
+      `Collection "${collection.name}": the write returned no item that fits the schema.`,
+    )
+  }
+  return item
+}
+
+function itemWrites<C extends CollectionSchema>(
+  collection: C,
+  source: ContentSource,
+  reader: PageReader,
+) {
+  const write = async <V>(
+    document: TypedDocumentNode<WriteResult, V>,
+    variables: V,
+  ) =>
+    writtenItem(
+      reader,
+      collection,
+      await contentRequest(source, document, variables),
+    )
+  const parse = (input: CollectionInput<C>) => collection.fields.parse(input)
 
   return {
-    collection,
-    /** One page of items; pass `nextCursor` as `after` for the next. Relevance-ordered searches return one page. */
-    find,
-    ...collectionReads(find),
-    /** Matching items, counted up to `cap` + 1. */
-    async count(args: CollectionCountArgs<C> = {}) {
-      const data = await contentRequest(
-        source,
-        ContentCollectionItemsCountQuery,
-        { ...scope(args), cap: args.cap ?? null },
-      )
-      return data.collectionItemsCount ?? 0
-    },
     /** Adds an item; a sortable collection places it at `orderIndex`, or last. */
     create: (
       input: CollectionInput<C>,
@@ -184,14 +181,14 @@ export function createCollectionClient<C extends CollectionSchema>(
     ) =>
       write(ContentCreateCollectionItemMutation, {
         collection: collection.name,
-        data: collection.fields.parse(input),
+        data: parse(input),
         orderIndex: placement.orderIndex ?? null,
       }),
     /** Replaces an item's draft, provided it is still at `revision`. */
     update: (id: string, input: CollectionInput<C>, revision: number) =>
       write(ContentUpdateCollectionItemMutation, {
         id,
-        data: collection.fields.parse(input),
+        data: parse(input),
         revision,
       }),
     /** Deletes an item's draft at `revision` with its tree subtree; live items stay until the deletion is published. */
@@ -207,12 +204,44 @@ export function createCollectionClient<C extends CollectionSchema>(
       write(ContentRestoreCollectionItemMutation, {
         id,
         revision,
-        data: input === undefined ? null : collection.fields.parse(input),
+        data: input === undefined ? null : parse(input),
         ...restoreVariables(place),
       }),
     /** Moves an item of a sortable collection to a fractional order key. */
     move: (id: string, orderIndex: string) =>
       write(ContentMoveCollectionItemMutation, { id, orderIndex }),
+  }
+}
+
+/** Typed reads and writes for one collection; read data is parsed with its schema. */
+export function createCollectionClient<C extends CollectionSchema>(
+  collection: C,
+  source: ContentSource,
+  options: CollectionClientOptions = {},
+) {
+  const reader = createPageReader(options)
+  const find = collectionFind(collection, source, reader, options.collections)
+
+  return {
+    collection,
+    /** One page of items; pass `nextCursor` as `after` for the next. Relevance-ordered searches return one page. */
+    find,
+    ...collectionReads(find),
+    /** Matching items, counted up to `cap` + 1. */
+    async count(args: CollectionCountArgs<C> = {}) {
+      const data = await contentRequest(
+        source,
+        ContentCollectionItemsCountQuery,
+        {
+          collection: collection.name,
+          published: reader.published,
+          ...filterVariables(args),
+          cap: args.cap ?? null,
+        },
+      )
+      return data.collectionItemsCount ?? 0
+    },
+    ...itemWrites(collection, source, reader),
     /** Queues taking a live item offline with the next publish; false when nothing was live. */
     async unpublish(id: string) {
       const data = await contentRequest(

@@ -32,13 +32,13 @@ export interface DataGridProps<TData extends RowData> {
   columns: Array<DataGridColumn<TData>>
   /** Rows to render. For infinite scroll, append fetched pages to this array; the grid windows them. */
   data: Array<TData>
-  /** Returns a stable string id for a row. Strongly recommended — without it rows are keyed by array index and selection smears as pages append. */
+  /** Returns a stable string id for a row. Strongly recommended; without it rows are keyed by array index and selection smears as pages append. */
   getRowId?: TableOptions<TData>['getRowId']
   /** Enables row selection and auto-prepends a checkbox column with a select-all header. Pass a predicate to disable selection per row. Off by default. */
   enableRowSelection?: TableOptions<TData>['enableRowSelection']
   /** Whether the selection column shows a select-all header checkbox. On by default; pass false when the selectable count is capped and select-all would mislead. */
   enableSelectAll?: boolean
-  /** Controlled selection map keyed by `getRowId`. When provided, selection is controlled. Include only selected rows (value `true`) and omit deselected ones — passing `{ id: false }` entries breaks the select-all header's indeterminate state. */
+  /** Controlled selection map keyed by `getRowId`. When provided, selection is controlled. Include only selected rows (value `true`) and omit deselected ones; passing `{ id: false }` entries breaks the select-all header's indeterminate state. */
   rowSelection?: RowSelectionState
   /** Initial selection for uncontrolled usage. Ignored when `rowSelection` is set. */
   defaultRowSelection?: RowSelectionState
@@ -54,9 +54,9 @@ export interface DataGridProps<TData extends RowData> {
   defaultSorting?: SortingState
   /** Called with the next resolved sorting state whenever it changes. Never receives an updater function. */
   onSortingChange?: (sorting: SortingState) => void
-  /** Skip client-side sorting and only emit `onSortingChange`. Recommended with infinite scroll so sorting is not limited to already-loaded rows — the consumer refetches in the new order. */
+  /** Skip client-side sorting and only emit `onSortingChange`. Recommended with infinite scroll so sorting is not limited to already-loaded rows; the consumer refetches in the new order. */
   manualSorting?: boolean
-  /** Returns the child rows for a row, enabling hierarchical (tree) data. Registers the expanded row model, and `<ExpandToggle>` can be dropped into a cell. `getRowId` must return ids globally unique across the whole tree — expansion, selection, and virtual keys are all keyed by row id. */
+  /** Returns the child rows for a row, enabling hierarchical (tree) data. Registers the expanded row model, and `<ExpandToggle>` can be dropped into a cell. `getRowId` must return ids globally unique across the whole tree: expansion, selection, and virtual keys are all keyed by row id. */
   getSubRows?: TableOptions<TData>['getSubRows']
   /** Enables expand/collapse. Defaults to true when `getSubRows` is set; pass false to render the hierarchy collapsed and non-interactive. */
   enableExpanding?: TableOptions<TData>['enableExpanding']
@@ -133,115 +133,103 @@ export type DataGridRefresh = Pick<
   'isRefreshing' | 'onRefresh'
 >
 
+const BLOCK_END_FADE = cx(
+  scrollFade({ edge: 'blockEnd' }),
+  styles['blockFadeEnd'],
+)
+
 function DataGridOverlay({ children }: { children: ReactNode }) {
   if (!children) return null
   return <div className={styles['overlay']}>{children}</div>
 }
 
+function DataGridTable<TData extends RowData>({
+  grid,
+  stickyHeader = true,
+  ...props
+}: DataGridProps<TData> & {
+  grid: Omit<ReturnType<typeof useDataGrid<TData>>, 'handleScrollRef'>
+}) {
+  return (
+    <>
+      {stickyHeader ? null : (
+        <div aria-hidden className={scrollFade({ edge: 'blockStart' })} />
+      )}
+      <table
+        className={styles['table']}
+        style={grid.columnSizeVars}
+        aria-label={props['aria-label']}
+        aria-rowcount={grid.rows.length}
+        aria-busy={props.isLoading || props.isLoadingMore || undefined}
+      >
+        <DataGridHeader
+          headerGroups={grid.table.getHeaderGroups()}
+          gridTemplate={grid.gridTemplate}
+          sticky={stickyHeader}
+          enableColumnResizing={grid.enableColumnResizing}
+        />
+        {grid.rows.length > 0 && (
+          <DataGridBody
+            rows={grid.rows}
+            virtualItems={grid.rowVirtualizer.getVirtualItems()}
+            totalSize={grid.rowVirtualizer.getTotalSize()}
+            gridTemplate={grid.gridTemplate}
+            rowHeight={grid.estimateRowSize}
+            isResizing={grid.isResizing}
+            getRowProps={props.getRowProps}
+            onRowReorder={props.onRowReorder}
+            rowReorderDisabled={grid.rowReorderDisabled}
+          />
+        )}
+      </table>
+    </>
+  )
+}
+
 function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
   const {
-    stickyHeader = true,
-    isLoading = false,
     isLoadingMore = false,
-    emptyState,
-    loadingState,
-    skeletonRows,
-    loadingMoreState,
     loadingMoreSkeletonRows = LOADING_MORE_SKELETON_ROWS,
-    getRowProps,
-    count,
-    footerActions,
-    onRefresh,
-    isRefreshing,
-    fill = false,
-    'aria-label': ariaLabel,
-    className,
-    onRowReorder,
-    overlay,
   } = props
-
-  const {
-    table,
-    rows,
-    rowVirtualizer,
-    columnSizeVars,
-    gridTemplate,
-    leafColumnIds,
-    handleScrollRef,
-    estimateRowSize,
-    enableColumnResizing,
-    isResizing,
-    rowReorderDisabled,
-  } = useDataGrid(props)
-
-  const phase = rows.length > 0 ? 'rows' : isLoading ? 'loading' : 'empty'
-  const showRows = phase === 'rows'
+  const { handleScrollRef, ...grid } = useDataGrid(props)
+  const phase =
+    grid.rows.length > 0 ? 'rows' : props.isLoading ? 'loading' : 'empty'
 
   return (
     <SharedTooltip>
-      <div className={cx(styles['frame'], fill && styles['fill'], className)}>
+      <div
+        className={cx(
+          styles['frame'],
+          props.fill && styles['fill'],
+          props.className,
+        )}
+      >
         <div ref={handleScrollRef} className={styles['scroller']}>
-          {stickyHeader ? null : (
-            <div aria-hidden className={scrollFade({ edge: 'blockStart' })} />
-          )}
-          <table
-            className={styles['table']}
-            style={columnSizeVars}
-            aria-label={ariaLabel}
-            aria-rowcount={rows.length}
-            aria-busy={isLoading || isLoadingMore || undefined}
-          >
-            <DataGridHeader
-              headerGroups={table.getHeaderGroups()}
-              gridTemplate={gridTemplate}
-              sticky={stickyHeader}
-              enableColumnResizing={enableColumnResizing}
-            />
-            {showRows && (
-              <DataGridBody
-                rows={rows}
-                virtualItems={rowVirtualizer.getVirtualItems()}
-                totalSize={rowVirtualizer.getTotalSize()}
-                gridTemplate={gridTemplate}
-                rowHeight={estimateRowSize}
-                isResizing={isResizing}
-                getRowProps={getRowProps}
-                onRowReorder={onRowReorder}
-                rowReorderDisabled={rowReorderDisabled}
-              />
-            )}
-          </table>
-
+          <DataGridTable {...props} grid={grid} />
           <DataGridStates
             phase={phase}
             isLoadingMore={isLoadingMore}
-            rowHeight={estimateRowSize}
-            width={table.getTotalSize()}
-            columnIds={leafColumnIds}
-            gridTemplate={gridTemplate}
-            columnSizeVars={columnSizeVars}
-            loadingState={loadingState}
-            skeletonRows={skeletonRows}
-            emptyState={emptyState}
-            loadingMoreState={loadingMoreState}
+            rowHeight={grid.estimateRowSize}
+            width={grid.table.getTotalSize()}
+            columnIds={grid.leafColumnIds}
+            gridTemplate={grid.gridTemplate}
+            columnSizeVars={grid.columnSizeVars}
+            loadingState={props.loadingState}
+            skeletonRows={props.skeletonRows}
+            emptyState={props.emptyState}
+            loadingMoreState={props.loadingMoreState}
             loadingMoreSkeletonRows={loadingMoreSkeletonRows}
           />
-          <div
-            aria-hidden
-            className={cx(
-              scrollFade({ edge: 'blockEnd' }),
-              styles['blockFadeEnd'],
-            )}
-          />
+          <div aria-hidden className={BLOCK_END_FADE} />
         </div>
         <DataGridFooter
-          count={count}
-          rowCount={rows.length}
-          actions={footerActions}
-          onRefresh={onRefresh}
-          isRefreshing={isRefreshing}
+          count={props.count}
+          rowCount={grid.rows.length}
+          actions={props.footerActions}
+          onRefresh={props.onRefresh}
+          isRefreshing={props.isRefreshing}
         />
-        <DataGridOverlay>{overlay}</DataGridOverlay>
+        <DataGridOverlay>{props.overlay}</DataGridOverlay>
       </div>
     </SharedTooltip>
   )
