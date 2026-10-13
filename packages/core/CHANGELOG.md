@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.14.0] - 2026-10-13
+
+### 🚀 Features
+
+- Area switch highlights the target on click (optimistic area tied to the navigation transition, slide starts within a frame), modifier clicks keep native link behaviour via a shared isPlainClick util
+- Editor remembers each document's view (camera, selection and outline expansion restored when a document opens again, kept per document id for the session), canvas getTransform, outline shows the tree skeleton while its document loads
+- Shell keeps its state across the CMS and preview (side panels and the topbar menubar/area switch hidden with Activity instead of unmounted), left panel follows only real changes of the workspace kind
+- #119, localized collections (createCollections factory with extracted and compiled en/de catalogs, formatjs SWC ids with literal descriptions, intl:verify in qa), core field labels translated at render time (collectionQuery/collectionPick controls, collection labels resolved late, color preset names), two-line field labels and top labels for list controls, cached form schema conversion and lazy props form, Fields/Collections Storybook overview with query and pick stories, markdown tables in Storybook MDX, localization docs for collections
+- #119, #123, tree picker for references into trees with status lines, lazy tree reads and maxItems, referencedBy reads with within, per-read fields and named collections, $notWithin filter, search vectors in a side table, order keys before insert, grid refresh buttons and optimistic tree reorder, segmented nav indicator, combobox maxItems and live labels, preview nested default slots, settings and admin tabs fill
+- #119, stored tree paths with slugField, subtree deletes and restore re-homing, live paths at publish, $tree sort, $within/within/$slugPath filters, $ancestors expand, tree grid paging, trash nesting and restore location picker, collection query subtree switch, category route example, collection save events, collectionPick max enforced
+- #119, #123, collectionQuery and collectionPick fields with the built-in collection resolver, component refetch with paging, one-statement collection batches, dot-path expand and resolve, tree collections with parentField, onDelete remove for references
+- #123, self references by name, null filter on indexed fields, referencedItemsList nesting guard, empty value statistics
+- #121, #123, referenced items in one query for GraphQL and find expand, shared item reference schema, 500-value in filters
+- #121, #123, resolver deadlines, cache lifetime propagation, field projection and expand in the content API, backend item validation, grid references from the reference index
+- #122, #123, collection trash with restore conflicts and permanent delete, blog section on pages, component list category gap
+- #123, collection resolve and blog example, reference columns, page link warnings, narrower CMS refresh
+- #123, collection item references, publish reference warnings, item usage checks, collection counts resolver
+- #122, CMS view for collections, data grid row reorder, editor subscriber recovery
+- #121, typed content API for collections, streaming CSV import and export
+- #120, collection publishing and audit timeline, audit index and count performance
+- #119, #120, field search and index markers, schema-derived index spec, collection storage
+
+### 🐛 Bug Fixes
+
+- Segment indicator slides with a compositor transform animation (no stutter while the canvas mounts), only when the active segment changes, area switch moves its highlight in the route's commit
+- Shell no longer remounts when a document opens or closes (document providers stay mounted with a nullable document, own Hocuspocus room lifecycle, shared deferred destroy), area switch animates and returns to the last view, sync status shows no document after leaving, symbol fallback skipped without a symbol stack
+- #119, code review fixes for collections (write schema definer, order key validation, restore conflicts per item, slug path suggestions, live path depth cut, pending unpublish kept, sortable append lock, changed events without operations, trash path cycles, uncapped $slugPath), editor route lazy-loads richtext rendering and the collection resolver, next collections spec, production-mode health tracking with backend entry points, trimmed comments and docs
+- Small layout fix, missing schema
+
+### 🚜 Refactor
+
+- #119, health refactor of long and complex functions into hooks, subcomponents and module helpers (production health 88.8 to 91.9, functions over 60 lines 252 to 150, no complexity findings outside tests), shared admin grid row actions, field clear button, restore grid dialog, frame queue and pointer capture utils, story fixture dedup, static richtext loaded through a # specifier for the dev server
+
+### ⚙️ Miscellaneous Tasks
+
+- Fixed flaky tests
+- Move `labelPosition` back to top by default
 ## [0.13.0] - 2026-10-11
 
 ### 🚀 Features

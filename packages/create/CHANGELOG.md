@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0] - 2026-10-13
+
+### 🚀 Features
+
+- #119, localized collections (createCollections factory with extracted and compiled en/de catalogs, formatjs SWC ids with literal descriptions, intl:verify in qa), core field labels translated at render time (collectionQuery/collectionPick controls, collection labels resolved late, color preset names), two-line field labels and top labels for list controls, cached form schema conversion and lazy props form, Fields/Collections Storybook overview with query and pick stories, markdown tables in Storybook MDX, localization docs for collections
+- #121, #123, referenced items in one query for GraphQL and find expand, shared item reference schema, 500-value in filters
+- #121, #123, resolver deadlines, cache lifetime propagation, field projection and expand in the content API, backend item validation, grid references from the reference index
+- #119, #120, field search and index markers, schema-derived index spec, collection storage
 ## [0.11.2] - 2026-10-11
 
 Released because its dependency `@rblocks/core` was updated.
