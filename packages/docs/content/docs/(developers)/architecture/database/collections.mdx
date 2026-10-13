@@ -136,7 +136,7 @@ The [content API](/content-api) reads `liveData`: the published data, or the sav
 - Its Grafast plan runs `collection_items` once per entry (`json_array_elements` with a lateral join), inlining `liveData`/`draftData` and `referencedItemsList` as for a single page, and returns the pages in query order.
 - The collection field resolver sends all queries of one render or editor flush through it; Next caches the batch under the tags of every collection it reads.
 - Twenty queries of up to 31 posts with three paths take 13 ms, against 46 ms as sequential statements.
-- JIT is off for the API's pool: batch estimates cross `jit_above_cost`, and compiling took 400 ms.
+- JIT is off for the API's pool. Postgres estimates 100 rows for the JSON list of batched reads, so a batch with expansion is costed at 1.9M and crosses every JIT threshold. Measured on 100,000 posts, such a read takes 155 ms with JIT against 51 ms without, and up to 670 ms on a fresh connection.
 - An error in any entry, such as a stale cursor, fails the statement; the content API then reads each query alone, so only the failing ones fail.
 
 `referencedBy(reads, published)` reads the items whose indexed reference field points at an item: up to four reads of at most 50 items each.

@@ -17,7 +17,7 @@ function tracked(instance: Pool) {
   return instance
 }
 
-/** The API's pool; JIT off (batched collection read: 400 ms compile, 13 ms run). */
+/** The API's pool; JIT off (batched collection read with expansion: 155 ms with JIT, 51 ms without). */
 export const pool = tracked(
   new Pool({
     connectionString: config.DATABASE_URL,
