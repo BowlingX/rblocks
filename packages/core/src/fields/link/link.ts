@@ -54,6 +54,7 @@ export function link(
 
   if (multiple) {
     return linkCustomField(linkValueSchema.array().default([]), {
+      labelPosition: 'top',
       ...meta,
       control: { name: LINK_LIST_CONTROL_NAME, ...control },
     })
