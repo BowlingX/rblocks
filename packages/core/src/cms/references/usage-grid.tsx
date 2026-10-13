@@ -23,6 +23,7 @@ import {
 } from '#ui/data-grid'
 import { truncate } from '#ui/shared/truncate.js'
 import { Text } from '#ui/text'
+import { isPlainClick } from '#utils/is-plain-click.js'
 
 import type { UsageRow } from './group-usages.js'
 import type { NodeUsages } from './use-node-usages.js'
@@ -42,16 +43,6 @@ type Cell = CellContext<UsageRow, unknown>
 const getRowId = (row: UsageRow) => row.sourceId
 
 const NavigateContext = createContext<(() => void) | undefined>(undefined)
-
-function isPlainClick(event: MouseEvent) {
-  return (
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  )
-}
 
 function DocumentCell({ row }: Cell) {
   const intl = useIntl()
