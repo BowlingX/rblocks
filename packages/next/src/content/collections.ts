@@ -13,6 +13,9 @@ import {
   type CollectionFindArgs,
   type CollectionQuery,
   collectionCacheTag,
+  collectionItemCacheTag,
+  collectionItemsCacheTag,
+  type CollectionItem,
   type ExpandedItem,
   type ExpandInput,
   type ExpandEntry,
@@ -25,6 +28,8 @@ import {
   collectionReads,
   createCollectionBatchReader,
   createCollectionClient,
+  identifiesItem,
+  itemTagIds,
   readCollections,
   referrerNames,
   withinKeys,
@@ -72,16 +77,43 @@ function readTags(
   ).map((tagged) => collectionCacheTag(tagged.name))
 }
 
+type FindRead = Parameters<typeof readTags>[2] & { search?: string }
+
+/** Item tags when `read` names one item and found it, so changes to other items keep it; the collection tags otherwise. */
+function findTags(
+  app: App,
+  collection: CollectionSchema,
+  read: FindRead,
+  page: Page<CollectionItem<CollectionSchema>>,
+) {
+  if (page.items.length === 0 || !identifiesItem(collection, read)) {
+    return readTags(app, collection, read)
+  }
+  const expand = expandPaths(collection, read.expand ?? [])
+  return [
+    ...itemTagIds(collection, page.items, expand).map((id) =>
+      collectionItemCacheTag(id),
+    ),
+    ...readCollections(collection, { expand }).map((tagged) =>
+      collectionItemsCacheTag(tagged.name),
+    ),
+    ...Object.values(read.referencedBy ?? {}).map(({ collection: referrer }) =>
+      collectionCacheTag(
+        typeof referrer === 'string' ? referrer : referrer.name,
+      ),
+    ),
+  ]
+}
+
 async function cachedRead(
   appId: string,
   name: string,
   method: Method,
-  args: object,
+  args: FindRead,
 ) {
   'use cache'
   const app = appById(appId)
   const collection = collectionOf(app, name)
-  cacheTag(...readTags(app, collection, args))
   const result = await readPublished<unknown>(`collection "${name}"`, () => {
     const client = createCollectionClient(collection, publishedContentSource, {
       collections: app.collections,
@@ -91,9 +123,20 @@ async function cachedRead(
       : client.count(args as CollectionCountArgs<CollectionSchema>)
   })
   if (result === CMS_UNREACHABLE) {
+    cacheTag(...readTags(app, collection, args))
     cacheLife('cms-unreachable')
     return UNREACHABLE[method]
   }
+  cacheTag(
+    ...(method === 'find'
+      ? findTags(
+          app,
+          collection,
+          args,
+          result as Page<CollectionItem<CollectionSchema>>,
+        )
+      : readTags(app, collection, args)),
+  )
   return result
 }
 

@@ -376,7 +376,11 @@ describe('pg_notify subscription triggers', () => {
       expect(events).toEqual([
         {
           channel: 'collection:changed',
-          payload: { event: 'changed', id: item.collection_id },
+          payload: {
+            event: 'changed',
+            id: item.collection_id,
+            items: [item.id],
+          },
         },
       ])
     } finally {
@@ -388,7 +392,7 @@ describe('pg_notify subscription triggers', () => {
     }
   })
 
-  test('collection:changed announces writes to collections without a publish flow', async () => {
+  test('collection:changed announces writes to collections without a publish flow with their items, up to 100, and reindexes', async () => {
     let collectionId = ''
     const events = await observeNotifications(
       ['collection:changed'],
@@ -398,21 +402,37 @@ describe('pg_notify subscription triggers', () => {
            values ('sub-notes', 'title', false, true, false, '{}') returning id`,
         )
         collectionId = rows[0]!.id
+        await client.query('select app_private.finish_collection_reindex($1)', [
+          collectionId,
+        ])
         await becomePublisher(client)
         await client.query(
           `select app_public.import_collection_items('sub-notes', '[{"title": "a"}, {"title": "b"}]')`,
         )
+        await client.query(
+          `select app_public.import_collection_items('sub-notes', (
+             select jsonb_agg(jsonb_build_object('title', n::text)) from generate_series(1, 101) n
+           ))`,
+        )
       },
-      1,
+      3,
     )
-    expect(events).toEqual([
+    await using cleanup = await openOwnerClient()
+    const { rows: imported } = await cleanup.client.query<{ id: string }>(
+      `select id from app_public.collection_item
+       where collection_id = $1 and data->>'title' in ('a', 'b') order by id`,
+      [collectionId],
+    )
+    expect(events.map(({ payload }) => payload)).toEqual([
+      { event: 'reindex', id: collectionId, items: null },
       {
-        channel: 'collection:changed',
-        payload: { event: 'changed', id: collectionId },
+        event: 'changed',
+        id: collectionId,
+        items: imported.map(({ id }) => id),
       },
+      { event: 'changed', id: collectionId, items: null },
     ])
 
-    await using cleanup = await openOwnerClient()
     await cleanup.client.query(
       `delete from app_public.collection_item where collection_id = $1`,
       [collectionId],

@@ -5,6 +5,7 @@ import { hydratePublishPayload, nullPublishPayload } from './mock-payloads.js'
 
 const VARIANT = '00000000-0000-7000-8000-00000000aaaa'
 const SYMBOL = '00000000-0000-7000-8000-0000000000cc'
+const ITEM = '00000000-0000-7000-8000-0000000000dd'
 
 async function hydrate(respond: () => Response, accessToken = 't') {
   const fetchFn = vi.fn(async () => respond())
@@ -33,7 +34,9 @@ describe('hydratePublish', () => {
           variantIds: [VARIANT],
           symbolIds: [SYMBOL],
           symbolSlugPaths: ['layout/header'],
-          collectionNames: ['redirects'],
+          collectionNames: ['redirects', 'products'],
+          collectionItemIds: [ITEM],
+          bulkCollectionNames: ['products'],
         }),
       ),
     )
@@ -44,7 +47,9 @@ describe('hydratePublish', () => {
       affectedVariantIds: [VARIANT],
       affectedSymbolIds: [SYMBOL],
       affectedSymbolSlugs: ['layout/header'],
-      affectedCollections: ['redirects'],
+      affectedCollections: ['redirects', 'products'],
+      affectedCollectionItemIds: [ITEM],
+      affectedBulkCollections: ['products'],
     })
   })
 
@@ -58,6 +63,8 @@ describe('hydratePublish', () => {
       affectedSymbolIds: [],
       affectedSymbolSlugs: [],
       affectedCollections: [],
+      affectedCollectionItemIds: [],
+      affectedBulkCollections: [],
     })
   })
 

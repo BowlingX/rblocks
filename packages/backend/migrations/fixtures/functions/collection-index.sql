@@ -415,12 +415,21 @@ $$;
 comment on function app_private.reindex_collection_batch(uuid, uuid, int) is 'Recomputes search vectors, value rows and `draft_is_live` of the next `p_limit` items after `p_after`, and appends unordered items of a sortable collection. Returns the batch''s last id, or null when done.';
 
 
-create or replace function app_private.notify_collection_changed(p_collection_id uuid) returns void
+-- NOTIFY payloads must stay below 8,000 bytes; 100 ids take about 4 KB.
+create or replace function app_private.notify_collection_changed(
+  p_collection_id uuid,
+  p_item_ids uuid[],
+  p_event text default 'changed'
+) returns void
 language sql volatile as $$
-  select pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
+  select pg_notify('collection:changed', json_build_object(
+    'event', p_event,
+    'id', p_collection_id,
+    'items', case when cardinality(p_item_ids) <= 100 then p_item_ids end
+  )::text);
 $$;
 
-comment on function app_private.notify_collection_changed(uuid) is 'Announces on `collection:changed` that reads of the collection changed.';
+comment on function app_private.notify_collection_changed(uuid, uuid[], text) is 'Announces on `collection:changed` that reads of the collection changed; `items` names the changed items, null after a reindex or when more than 100 changed.';
 
 
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void
@@ -431,8 +440,8 @@ begin
   perform app_private.null_dangling_parents(p_collection_id);
   perform app_private.refresh_collection_paths(p_collection_id, null, false);
   perform app_private.refresh_collection_paths(p_collection_id, null, true);
-  perform app_private.notify_collection_changed(p_collection_id);
+  perform app_private.notify_collection_changed(p_collection_id, null, 'reindex');
 end;
 $$;
 
-comment on function app_private.finish_collection_reindex(uuid) is 'Finishes a reindex: deletes retired fields with their values, makes orphaned tree items roots, rebuilds draft and live tree paths, and announces `collection:changed`.';
+comment on function app_private.finish_collection_reindex(uuid) is 'Finishes a reindex: deletes retired fields with their values, makes orphaned tree items roots, rebuilds draft and live tree paths, and announces a `reindex` on `collection:changed`.';

@@ -1873,7 +1873,7 @@ type Publish implements Node {
   submittedByUser: UserProfile
 
   """
-  Pages, subtrees, variants, symbols and collections the applied operations of this publish touched, for cache invalidation.
+  Pages, subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, for cache invalidation.
   """
   affectedTargets: PublishAffectedTarget
   rowId: UUID!
@@ -1973,6 +1973,16 @@ type PublishAffectedTarget {
 
   """Collections whose items were published, unpublished or deleted."""
   collectionNames: [String]
+
+  """
+  Collection items whose live state the publish changed, of collections with at most 1,000 such items.
+  """
+  collectionItemIds: [UUID]
+
+  """
+  Collections with more changed items than that; any of their items may have changed.
+  """
+  bulkCollectionNames: [String]
 }
 
 enum PublishStatus {
@@ -6438,9 +6448,15 @@ type AssetTreeChangedPayload {
 }
 
 type CollectionChangedPayload {
+  """`changed` after writes, `reindex` after the collection was reindexed."""
   event: String!
   id: UUID
   collection: Collection
+
+  """
+  The changed items; null after a reindex, when more than 100 items changed, or when `collection` is null.
+  """
+  itemIds: [UUID!]
 }
 
 input CreateAssetUploadInput {

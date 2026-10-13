@@ -52,9 +52,16 @@ export const subscriptionsTypeDefs = gql`
     row: AssetTree
   }
   type CollectionChangedPayload {
+    """
+    \`changed\` after writes, \`reindex\` after the collection was reindexed.
+    """
     event: String!
     id: UUID
     collection: Collection
+    """
+    The changed items; null after a reindex, when more than 100 items changed, or when \`collection\` is null.
+    """
+    itemIds: [UUID!]
   }
 
   extend type Subscription {

@@ -100,7 +100,7 @@ grant execute on function app_public.publish_operation_deleted_node(app_public.p
 
 -- One set-based pass instead of per-op computed columns (each copied the whole
 -- op row). 10k-page seed: 501-op region delete 0.9 ms, 2000-variant content
--- publish 3.6 ms, index scans only.
+-- publish 3.6 ms, index scans only. 250k collection ops in two collections: 37 ms.
 create or replace function app_public.publish_affected_targets(
   p app_public.publish
 ) returns app_public.publish_affected_targets
@@ -141,6 +141,12 @@ language sql stable security definer as $$
     union all
     select t.previous_path, true from tree_ops t where t.previous_path is not null
   ),
+  collection_counts as (
+    select po.payload->>'collection' as name, count(*) as changed
+    from app_public.publish_operation po
+    where po.publish_id = p.id and po.status = 'applied' and po.tree = 'collection'
+    group by 1
+  ),
   symbols as (
     select c.document_id from content c where c.tree = 'symbol'
     union
@@ -160,16 +166,16 @@ language sql stable security definer as $$
       join symbols s on s.document_id = st.document_id
       where st.slug_path is not null
     ),
+    (select array_agg(c.name order by c.name) from collection_counts c),
     (
-      select array_agg(c.name order by c.name)
-      from (
-        select distinct po.payload->>'collection' as name
-        from app_public.publish_operation po
-        where po.publish_id = p.id and po.status = 'applied' and po.tree = 'collection'
-      ) c
-    )
+      select array_agg(distinct po.target_id order by po.target_id)
+      from app_public.publish_operation po
+      join collection_counts c on c.name = po.payload->>'collection' and c.changed <= 1000
+      where po.publish_id = p.id and po.status = 'applied' and po.tree = 'collection'
+    ),
+    (select array_agg(c.name order by c.name) from collection_counts c where c.changed > 1000)
 $$;
 
-comment on function app_public.publish_affected_targets(app_public.publish) is 'Pages, subtrees, variants, symbols and collections the applied operations of this publish touched, for cache invalidation.';
+comment on function app_public.publish_affected_targets(app_public.publish) is 'Pages, subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, for cache invalidation.';
 
 grant execute on function app_public.publish_affected_targets(app_public.publish) to ":DB_ROLE_USER";

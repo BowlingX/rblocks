@@ -1,5 +1,9 @@
-import { collectionCacheTag } from '@rblocks/core/content'
-import { reference } from '@rblocks/core/fields'
+import {
+  collectionCacheTag,
+  collectionItemCacheTag,
+  collectionItemsCacheTag,
+} from '@rblocks/core/content'
+import { itemReference, reference } from '@rblocks/core/fields'
 import { defineCollection, field } from '@rblocks/core/schema'
 import { cacheLife, cacheTag } from 'next/cache'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
@@ -43,7 +47,8 @@ const posts = defineCollection({
   titleField: 'title',
   publicRead: true,
   fields: field.object({
-    title: field.string(),
+    title: field.string({ index: true }),
+    slug: field.string({ index: 'unique' }),
     category: reference(categories, { index: true }),
     hero: field.object({ category: reference(categories) }),
   }),
@@ -89,6 +94,42 @@ describe('cachedCollection', () => {
         },
       }),
     )
+  })
+
+  it('tags a read naming one item by the items it found and expanded, and keeps collection tags for misses and listings', async () => {
+    const tags = () => vi.mocked(cacheTag).mock.calls.flat().toSorted()
+    const post = {
+      id: 'p',
+      data: {
+        slug: 'a',
+        category: {
+          ...itemReference('categories', 'c'),
+          item: { id: 'c', data: { name: 'C' }, tree: { ids: ['r', 'c'] } },
+        },
+      },
+      tree: null,
+    }
+    const cached = cachedCollection('collections', posts)
+    find.mockResolvedValue({ items: [post], nextCursor: null })
+    await cached.findOne({ where: { slug: { eq: 'a' } }, expand: ['category'] })
+    expect(tags()).toEqual(
+      [
+        collectionItemCacheTag('p'),
+        collectionItemCacheTag('c'),
+        collectionItemCacheTag('r'),
+        collectionItemsCacheTag('posts'),
+        collectionItemsCacheTag('categories'),
+      ].toSorted(),
+    )
+
+    vi.mocked(cacheTag).mockClear()
+    await cached.findOne({ where: { title: 'a' } })
+    find.mockResolvedValue(page)
+    await cached.get('missing')
+    expect(tags()).toEqual([
+      collectionCacheTag('posts'),
+      collectionCacheTag('posts'),
+    ])
   })
 
   it('tags the collections of within conditions inside $or and $not', async () => {

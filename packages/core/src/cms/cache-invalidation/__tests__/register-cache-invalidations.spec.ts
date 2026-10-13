@@ -2,6 +2,8 @@ import { describe, expect, test, vi } from 'vitest'
 
 import {
   collectionCacheTag,
+  collectionItemCacheTag,
+  collectionItemsCacheTag,
   pageCacheTag,
   subtreeCacheTag,
   symbolCacheTag,
@@ -14,6 +16,7 @@ import type { HandleContext } from '../register-cache-invalidations.js'
 import {
   createAssetChangeQueue,
   handleAssetsChanged,
+  handleCollectionChanged,
   handlePublishApplied,
   handleVariantChanged,
   makePostInvalidator,
@@ -23,6 +26,7 @@ import { MAX_REVALIDATE_TAGS } from '../revalidate-route.js'
 const SLUG = 'products/about'
 const VARIANT = '00000000-0000-7000-8000-00000000aaaa'
 const SYMBOL = '00000000-0000-7000-8000-0000000000bb'
+const ITEM = '00000000-0000-7000-8000-0000000000cc'
 
 function ctx(overrides: Partial<HandleContext>) {
   return {
@@ -44,6 +48,8 @@ describe('handlePublishApplied', () => {
       affectedSymbolIds: [],
       affectedSymbolSlugs: [],
       affectedCollections: [],
+      affectedCollectionItemIds: [],
+      affectedBulkCollections: [],
     }))
     await handlePublishApplied('pub-1', ctx({ invalidateTags, hydrate }))
 
@@ -58,7 +64,7 @@ describe('handlePublishApplied', () => {
     ])
   })
 
-  test('includes symbol, symbol slug and collection tags', async () => {
+  test('includes symbol, symbol slug, collection and collection item tags', async () => {
     const invalidateTags = vi.fn(async () => {})
     const hydrate = vi.fn(async () => ({
       publishId: 'pub-2',
@@ -67,13 +73,18 @@ describe('handlePublishApplied', () => {
       affectedVariantIds: [],
       affectedSymbolIds: [SYMBOL],
       affectedSymbolSlugs: ['layout/header'],
-      affectedCollections: ['redirects'],
+      affectedCollections: ['redirects', 'products'],
+      affectedCollectionItemIds: [ITEM],
+      affectedBulkCollections: ['products'],
     }))
     await handlePublishApplied('pub-2', ctx({ invalidateTags, hydrate }))
     expect(invalidateTags).toHaveBeenCalledWith([
       symbolCacheTag(SYMBOL),
       symbolSlugCacheTag('layout/header'),
       collectionCacheTag('redirects'),
+      collectionCacheTag('products'),
+      collectionItemCacheTag(ITEM),
+      collectionItemsCacheTag('products'),
     ])
   })
 
@@ -87,6 +98,8 @@ describe('handlePublishApplied', () => {
       affectedSymbolIds: [],
       affectedSymbolSlugs: [],
       affectedCollections: [],
+      affectedCollectionItemIds: [],
+      affectedBulkCollections: [],
     }))
     await handlePublishApplied('pub-6', ctx({ invalidateTags, hydrate }))
     expect(invalidateTags).toHaveBeenCalledWith([
@@ -114,6 +127,29 @@ describe('handlePublishApplied', () => {
     ).resolves.toBeUndefined()
     expect(invalidateTags).not.toHaveBeenCalled()
     spy.mockRestore()
+  })
+})
+
+describe('handleCollectionChanged', () => {
+  test('posts the listings with the changed items, or every item-tagged read when they are unknown', async () => {
+    const invalidateTags = vi.fn(async () => {})
+    const collection = { rowId: 'c', name: 'notes' }
+    await handleCollectionChanged(
+      { collection, itemIds: [ITEM] },
+      { invalidateTags },
+    )
+    await handleCollectionChanged(
+      { collection, itemIds: null },
+      { invalidateTags },
+    )
+    await handleCollectionChanged(
+      { collection: null, itemIds: null },
+      { invalidateTags },
+    )
+    expect(invalidateTags.mock.calls).toEqual([
+      [[collectionCacheTag('notes'), collectionItemCacheTag(ITEM)]],
+      [[collectionCacheTag('notes'), collectionItemsCacheTag('notes')]],
+    ])
   })
 })
 
@@ -216,6 +252,7 @@ describe('asset changes', () => {
       pageCacheTag(SLUG),
       symbolCacheTag(SYMBOL),
       collectionCacheTag('posts'),
+      collectionItemsCacheTag('posts'),
     ])
   })
 

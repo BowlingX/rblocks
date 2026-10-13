@@ -28,7 +28,7 @@ begin
     perform app_private.sync_item_refs(p_ids, not v_collection.publishable);
   end if;
   if not v_collection.publishable then
-    perform app_private.notify_collection_changed(p_collection_id);
+    perform app_private.notify_collection_changed(p_collection_id, p_ids);
     return null;
   end if;
   v_publish_id := app_private.get_or_create_current_publish();
@@ -72,7 +72,7 @@ begin
   )
   select exists (select from superseded) or exists (select from inserted) into v_queued;
   if not v_queued then
-    perform app_private.notify_collection_changed(p_collection_id);
+    perform app_private.notify_collection_changed(p_collection_id, p_ids);
   end if;
 
   perform app_private.add_publish_contributor(v_publish_id);

@@ -145,6 +145,8 @@ async function handlePublishChanged(
       affectedSymbolIds: [],
       affectedSymbolSlugs: [],
       affectedCollections: [],
+      affectedCollectionItemIds: [],
+      affectedBulkCollections: [],
     })
     return
   }
