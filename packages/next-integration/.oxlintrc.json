@@ -2,10 +2,13 @@
   "extends": [
     "../../.oxlintrc.json",
     "../../.oxlintrc.react.json",
-    "../../.oxlintrc.tailwind.json"
+    "../../.oxlintrc.tailwind.json",
+    "../../.oxlintrc.intl.json"
   ],
   "settings": {
-    "react-doctor": { "portedRuleMode": "curated" },
+    "react-doctor": {
+      "portedRuleMode": "curated"
+    },
     "tailwindcss": {
       "timeout": 120000,
       "entryPoint": "./src/globals.css"
@@ -57,5 +60,8 @@
         ]
       }
     }
-  ]
+  ],
+  "rules": {
+    "formatjs/enforce-description": ["error", "literal"]
+  }
 }

@@ -15,6 +15,7 @@ import { fieldIcon } from '#ui/form/field-trigger.js'
 import { Input } from '#ui/form/input'
 import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
+import { messageFor } from '#utils/message-for.js'
 
 import { ColorPickerEditor } from './color-picker-editor.js'
 import { ColorPickerHexInput } from './color-picker-hex-input.js'
@@ -26,10 +27,37 @@ import {
   TRANSPARENT_HEX,
   defaultPresets,
 } from './preset-colors.js'
+import { messages as presetMessages } from './preset-colors.lang.js'
 import styles from './styles.module.css'
 import { type UseColorValueOptions, useColorValue } from './use-color-value.js'
 
 type Format = 'hex' | 'rgb' | 'hsl'
+
+const DEFAULT_LABELS = new Map(
+  defaultPresets.map(({ value, label }) => [value, label]),
+)
+
+const defaultPresetMessage = ({ value, label }: ColorPreset) =>
+  DEFAULT_LABELS.get(value) === label
+    ? messageFor(presetMessages, value)
+    : undefined
+
+/** Default presets, passed or not, show their names in the editor's language. */
+function useLocalizedPresets<TPreset extends ColorPreset>(
+  presets: readonly TPreset[],
+) {
+  const intl = useIntl()
+  return useMemo(
+    () =>
+      presets.map((preset) => {
+        const message = defaultPresetMessage(preset)
+        return message
+          ? Object.assign({}, preset, { label: intl.formatMessage(message) })
+          : preset
+      }),
+    [presets, intl],
+  )
+}
 
 const getPresetValue = (preset: ColorPreset) => preset.value
 const getPresetLabel = (preset: ColorPreset) => preset.label
@@ -288,11 +316,12 @@ export function ColorPicker<
   disabled = false,
   readOnly = false,
   clearable = false,
-  presets = defaultPresets as readonly TPreset[],
+  presets: presetsProp = defaultPresets as readonly TPreset[],
   format = 'hex',
   presetsOnly = false,
   ...triggerProps
 }: ColorPickerProps<TPreset, Value>) {
+  const presets = useLocalizedPresets(presetsProp)
   const { containerRef, ...color } = useColorPickerState(
     { value, defaultValue, onChange, format } as UseColorValueOptions,
     presets,

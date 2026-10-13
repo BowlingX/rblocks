@@ -1,0 +1,78 @@
+{
+  "3AmRk5": {
+    "defaultMessage": "Weiterleitungen",
+    "description": "Example collection name"
+  },
+  "3yg210": {
+    "defaultMessage": "Slug",
+    "description": "Example collection field label"
+  },
+  "5tnNbV": {
+    "defaultMessage": "Name",
+    "description": "Example collection field label"
+  },
+  "AC+hR5": {
+    "defaultMessage": "Dauerhaft",
+    "description": "Example collection field label"
+  },
+  "I+K1mQ": {
+    "defaultMessage": "Inhalt",
+    "description": "Example collection field label"
+  },
+  "IaLnUw": {
+    "defaultMessage": "Kategorie",
+    "description": "Example collection field label"
+  },
+  "IrYtQw": {
+    "defaultMessage": "Nach",
+    "description": "Example collection field label"
+  },
+  "MERUxC": {
+    "defaultMessage": "Blogbeiträge",
+    "description": "Example collection name"
+  },
+  "PqaiXS": {
+    "defaultMessage": "Datum",
+    "description": "Example collection field label"
+  },
+  "TNNjD2": {
+    "defaultMessage": "Avatar",
+    "description": "Example collection field label"
+  },
+  "Wa0LZ4": {
+    "defaultMessage": "Autoren",
+    "description": "Example collection name"
+  },
+  "XIVySk": {
+    "defaultMessage": "Von",
+    "description": "Example collection field label"
+  },
+  "c3lT1M": {
+    "defaultMessage": "Übergeordnete Kategorie",
+    "description": "Example collection field label"
+  },
+  "enB2WV": {
+    "defaultMessage": "Beschreibung",
+    "description": "Example collection field label"
+  },
+  "flfwWN": {
+    "defaultMessage": "Hervorgehoben",
+    "description": "Example collection field label"
+  },
+  "liA7E8": {
+    "defaultMessage": "Titelbild",
+    "description": "Example collection field label"
+  },
+  "oAkK/O": {
+    "defaultMessage": "Kategorien",
+    "description": "Example collection name"
+  },
+  "p0xiAQ": {
+    "defaultMessage": "Autor",
+    "description": "Example collection field label"
+  },
+  "pCMWAt": {
+    "defaultMessage": "Titel",
+    "description": "Example collection field label"
+  }
+}

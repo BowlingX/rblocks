@@ -38,6 +38,18 @@ export const Default = meta.story({
   },
 })
 
+/** The default presets follow the editor's language. */
+export const GermanPresetNames = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  globals: { locale: 'de' },
+  args: { defaultValue: '#3b82f6' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('Blau'),
+    ).toBeInTheDocument()
+  },
+})
+
 export const WithCssVariable = meta.story({
   parameters: { a11y: { test: 'todo' } },
   args: {

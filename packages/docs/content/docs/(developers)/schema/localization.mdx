@@ -13,7 +13,7 @@ declare function Hero(props: { title: string }): ReactNode
 // ---cut---
 import type { RegistryFactoryContext } from '@rblocks/core/app'
 import { defineComponent, field } from '@rblocks/core/schema'
-import { defineMessages } from 'react-intl'
+import { defineMessages } from 'react-intl/server'
 
 const messages = defineMessages({
   hero: { defaultMessage: 'Hero' },
@@ -34,8 +34,13 @@ export function createComponentRegistry({ intl }: RegistryFactoryContext) {
 }
 ```
 
-Pass the same factory to the client and to the app. `documentTypeRegistry`, `assetMetadataSchema` and an
-explicit `schemaRegistry` accept a factory too.
+Pass the same factory to the client and to the app. `documentTypeRegistry`, `assetMetadataSchema`, an
+explicit `schemaRegistry` and [`collections`](#collections) accept a factory too.
+
+<Callout>
+  Import `defineMessages` from `react-intl/server`: the app runs factories in
+  server components, where the `react-intl` entry fails to load.
+</Callout>
 
 The client loads one per locale with `loadMessages`:
 
@@ -62,13 +67,73 @@ export const app = defineApp({
 
 ## Factory usage
 
-| Where                                          | Locale                                          |
-| ---------------------------------------------- | ----------------------------------------------- |
-| Editor                                         | The editor language; runs again when it changes |
-| MCP preview app                                | The language the MCP host reports               |
-| Server (published pages, `describe_component`) | The default locale (`en`) with `messages`       |
+| Where                                                                    | Locale                                          |
+| ------------------------------------------------------------------------ | ----------------------------------------------- |
+| Editor                                                                   | The editor language; runs again when it changes |
+| MCP preview app                                                          | The language the MCP host reports               |
+| Server (published pages, `describe_component`, synced collection schema) | The default locale (`en`) with `messages`       |
 
 <Callout>
   Messages need an `id`, either written out or injected by a formatjs build
-  plugin.
+  plugin. Give generated ids a `description`: an id hashed from the same text as
+  one of rblocks' own messages takes rblocks' translation in the editor.
 </Callout>
+
+## Collections
+
+Collections take the same factory. The CMS view, item forms and reference pickers then follow the
+editor's language:
+
+```ts twoslash
+import type { RegistryFactoryContext } from '@rblocks/core/app'
+import { reference } from '@rblocks/core/fields'
+import { defineCollection, field } from '@rblocks/core/schema'
+import { defineMessages } from 'react-intl/server'
+
+const messages = defineMessages({
+  categories: { defaultMessage: 'Categories', description: 'Collection' },
+  posts: { defaultMessage: 'Posts', description: 'Collection' },
+  title: { defaultMessage: 'Title', description: 'Collection field' },
+  category: { defaultMessage: 'Category', description: 'Collection field' },
+})
+
+export function createCollections({ intl }: RegistryFactoryContext) {
+  const title = () =>
+    field.string({ label: intl.formatMessage(messages.title) })
+  const categories = defineCollection({
+    name: 'categories',
+    label: intl.formatMessage(messages.categories),
+    titleField: 'title',
+    fields: field.object({ title: title() }),
+  })
+  const posts = defineCollection({
+    name: 'posts',
+    label: intl.formatMessage(messages.posts),
+    titleField: 'title',
+    fields: field.object({
+      title: title(),
+      category: reference(categories, {
+        label: intl.formatMessage(messages.category),
+        index: true,
+      }),
+    }),
+  })
+  return { categories, posts }
+}
+```
+
+- Pass `createCollections` as `collections` to `createClient` and `defineApp`. References work by
+  schema or by name (`reference('categories', …)`).
+- The app resolves the factory in the default locale; the synced collection schema keeps those
+  labels as titles and descriptions. A changed label only updates that schema; nothing is
+  reindexed.
+- Read with `createContentApi(app)`, and pass `app.collections.posts` where a read names a
+  collection, for example in `referencedBy`.
+- Component schemas that build a [collection query](/schema/fields/collection-query) at module
+  level need a collection outside the factory, for its fields and types:
+  `createCollections(defaultLocaleContext(messages))`, with `defaultLocaleContext` from
+  `@rblocks/core/app/intl/server`. The query's filter and order controls still show the field
+  labels of the collections the editor resolved in its language.
+- rblocks translates its own controls, such as the filters, order and count of a collection query
+  and the names of the color picker's default presets; exports such as `describe_component` keep
+  English.

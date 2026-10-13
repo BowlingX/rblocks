@@ -1,4 +1,5 @@
 import { defineMain } from '@storybook/react-vite/node'
+import remarkGfm from 'remark-gfm'
 
 export default defineMain({
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
@@ -7,7 +8,12 @@ export default defineMain({
     '@github-ui/storybook-addon-performance-panel',
     '@chromatic-com/storybook',
     '@storybook/addon-vitest',
-    '@storybook/addon-docs',
+    {
+      name: '@storybook/addon-docs',
+      options: {
+        mdxPluginOptions: { mdxCompileOptions: { remarkPlugins: [remarkGfm] } },
+      },
+    },
     '@storybook/addon-a11y',
     'storybook-addon-rtl',
     'msw-storybook-addon',

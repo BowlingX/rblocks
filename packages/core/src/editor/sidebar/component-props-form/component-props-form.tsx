@@ -24,10 +24,7 @@ import {
   JsonForm,
   YjsFormProvider,
 } from '#ui/form/json-form'
-import {
-  type ConvertedSchema,
-  componentSchemaToFormSchemaProps,
-} from '#ui/form/json-form/json-schema'
+import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
@@ -147,15 +144,10 @@ function useFormSchema<TRegistry extends SchemaRegistry>(
   registry: ComponentRegistry<TRegistry>,
   type: string | undefined,
 ) {
-  const allSchemas = useMemo(() => {
-    const schemasByType = new Map<string, ConvertedSchema>()
-    for (const [key, value] of Object.entries(registry)) {
-      schemasByType.set(key, componentSchemaToFormSchemaProps(value.schema))
-    }
-    return schemasByType
-  }, [registry])
-
-  return useMemo(() => (type ? allSchemas.get(type) : null), [allSchemas, type])
+  return useMemo(() => {
+    const entry = type && Object.hasOwn(registry, type) ? registry[type] : null
+    return entry ? componentSchemaToFormSchemaProps(entry.schema) : null
+  }, [registry, type])
 }
 
 function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(

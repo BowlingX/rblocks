@@ -119,7 +119,7 @@ function Harness({
 
 /** `reference(collection)` picks a collection's items by title, drafts included. */
 const meta = preview.meta({
-  title: 'Fields/Reference',
+  title: 'Fields/Collections/Reference',
   parameters: { layout: 'padded' },
   beforeEach({ msw }) {
     msw.use(...collectionStoryHandlers([...seedItems(0, 3), ...seedTopics()]))

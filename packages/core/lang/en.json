@@ -107,6 +107,9 @@
   "/bRQvf": {
     "defaultMessage": "Its subfolders are removed and assets no longer referenced elsewhere are deleted."
   },
+  "/bZ2pi": {
+    "defaultMessage": "Amber"
+  },
   "/bfzrI": {
     "defaultMessage": "Tablet"
   },
@@ -199,6 +202,9 @@
   },
   "1Sy3OT": {
     "defaultMessage": "They can sign in again right away."
+  },
+  "1W4okO": {
+    "defaultMessage": "Green"
   },
   "1WRNbs": {
     "defaultMessage": "Write, type '/' for commands…"
@@ -323,6 +329,9 @@
   "3cc4Ct": {
     "defaultMessage": "Light"
   },
+  "3cxMQp": {
+    "defaultMessage": "Violet"
+  },
   "3jML4Z": {
     "defaultMessage": "Type and press Enter…"
   },
@@ -398,6 +407,9 @@
   "4gXpPi": {
     "defaultMessage": "Invitation sent to {email}"
   },
+  "4iXD8e": {
+    "defaultMessage": "Number of items"
+  },
   "4kN+pz": {
     "defaultMessage": "Image details"
   },
@@ -445,6 +457,9 @@
   },
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
+  },
+  "5Tw3Ta": {
+    "defaultMessage": "Yellow"
   },
   "5U2wOH": {
     "defaultMessage": "Add variant"
@@ -821,6 +836,9 @@
   "CxfKLC": {
     "defaultMessage": "Pages"
   },
+  "D+ZFS/": {
+    "defaultMessage": "Red"
+  },
   "D/IcaV": {
     "defaultMessage": "You can connect it again later."
   },
@@ -835,6 +853,9 @@
   },
   "DTTy/6": {
     "defaultMessage": "Could not restore the item"
+  },
+  "DZ2Koj": {
+    "defaultMessage": "Direction"
   },
   "Db6T6A": {
     "defaultMessage": "Backup code"
@@ -970,6 +991,9 @@
   },
   "G1AsaX": {
     "defaultMessage": "No account matches this identity. Ask an administrator for an invitation."
+  },
+  "G61uJQ": {
+    "defaultMessage": "Rose"
   },
   "GMu0Br": {
     "defaultMessage": "Unlink Symbol"
@@ -1181,6 +1205,9 @@
   "KI+Ef4": {
     "defaultMessage": "Load with high priority"
   },
+  "KIm2E5": {
+    "defaultMessage": "Pink"
+  },
   "KOwsLp": {
     "defaultMessage": "This item no longer exists."
   },
@@ -1355,6 +1382,9 @@
   "NO8wur": {
     "defaultMessage": "{name} deleted"
   },
+  "NkNBgB": {
+    "defaultMessage": "Creation order"
+  },
   "NrN4XZ": {
     "defaultMessage": "Registered by"
   },
@@ -1384,6 +1414,9 @@
   },
   "O9GTIc": {
     "defaultMessage": "Profile picture"
+  },
+  "OAG+sQ": {
+    "defaultMessage": "White"
   },
   "OFTpvs": {
     "defaultMessage": "Collapse row"
@@ -1603,6 +1636,9 @@
   },
   "S8t8vu": {
     "defaultMessage": "Set up your account"
+  },
+  "SA440u": {
+    "defaultMessage": "Manual order"
   },
   "SBtjqA": {
     "defaultMessage": "{count, plural, one {Delete # item?} other {Delete # items?}}"
@@ -1898,6 +1934,9 @@
   "XiY0qr": {
     "defaultMessage": "Too many ids for one lookup — request them in smaller batches."
   },
+  "XjGbuY": {
+    "defaultMessage": "Black"
+  },
   "XmmG72": {
     "defaultMessage": "Could not load options"
   },
@@ -1915,6 +1954,9 @@
   },
   "YBgSW9": {
     "defaultMessage": "This publish carried no content changes."
+  },
+  "YCtAVD": {
+    "defaultMessage": "Cyan"
   },
   "YD4qZU": {
     "defaultMessage": "The original location no longer exists — choose where to restore this item."
@@ -1955,8 +1997,14 @@
   "Ym81M4": {
     "defaultMessage": "Leave empty to make this page the homepage (/)."
   },
+  "Yp7v0H": {
+    "defaultMessage": "Gray"
+  },
   "YtxGgO": {
     "defaultMessage": "Connecting…"
+  },
+  "YwQHut": {
+    "defaultMessage": "Include items below"
   },
   "Yyp8xw": {
     "defaultMessage": "Reconnecting…"
@@ -2090,6 +2138,9 @@
   "akuiOs": {
     "defaultMessage": "No users match"
   },
+  "aleGqT": {
+    "defaultMessage": "Descending"
+  },
   "ap1iCP": {
     "defaultMessage": "Untitled folder"
   },
@@ -2156,6 +2207,9 @@
   "c+sm1o": {
     "defaultMessage": "Password sign-in is switched off. Continue with an identity provider or a passkey."
   },
+  "c/BsMm": {
+    "defaultMessage": "Teal"
+  },
   "c2NzTB": {
     "defaultMessage": "The draft is replaced with the version from {date}."
   },
@@ -2206,6 +2260,9 @@
   },
   "cbcf2z": {
     "defaultMessage": "Resize viewport height"
+  },
+  "ccNTqo": {
+    "defaultMessage": "Tree order"
   },
   "cgsTn1": {
     "defaultMessage": "Select next sibling"
@@ -2260,6 +2317,9 @@
   },
   "dDbUJ8": {
     "defaultMessage": "{field} is used by “{holder}”."
+  },
+  "dF3WgL": {
+    "defaultMessage": "Transparent"
   },
   "dFu8go": {
     "defaultMessage": "Mauve"
@@ -2353,6 +2413,9 @@
   },
   "eqFqRj": {
     "defaultMessage": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+  },
+  "etLhMS": {
+    "defaultMessage": "Indigo"
   },
   "eyKBaC": {
     "defaultMessage": "{count, plural, one {Used in one place} other {Used in # places}}"
@@ -2555,6 +2618,9 @@
   "io5BNm": {
     "defaultMessage": "Already used by “{holder}”."
   },
+  "ip+6Wi": {
+    "defaultMessage": "Lime"
+  },
   "ip0XCG": {
     "defaultMessage": "Enter the six-digit code from your authenticator app to confirm the setup."
   },
@@ -2644,6 +2710,9 @@
   },
   "k0I9qa": {
     "defaultMessage": "Empty outline — drop a component to add it"
+  },
+  "k2tJ9k": {
+    "defaultMessage": "Blue"
   },
   "kAAlGL": {
     "defaultMessage": "Rules"
@@ -2782,6 +2851,9 @@
   },
   "n/Jdjy": {
     "defaultMessage": "Go to Security"
+  },
+  "n3m1xt": {
+    "defaultMessage": "Orange"
   },
   "nAC6CH": {
     "defaultMessage": "{path} (missing)"
@@ -3026,6 +3098,9 @@
   "rQUSqe": {
     "defaultMessage": "Creating…"
   },
+  "rUaQTL": {
+    "defaultMessage": "Emerald"
+  },
   "rbrahO": {
     "defaultMessage": "Close"
   },
@@ -3134,6 +3209,9 @@
   "tf1lIh": {
     "defaultMessage": "Free"
   },
+  "tihmF3": {
+    "defaultMessage": "Purple"
+  },
   "tokV53": {
     "defaultMessage": "{px} px ({percent}%)"
   },
@@ -3160,6 +3238,9 @@
   },
   "u2dnDo": {
     "defaultMessage": "Slot: \"{name}\""
+  },
+  "u7djqV": {
+    "defaultMessage": "Ascending"
   },
   "uAOtqE": {
     "defaultMessage": "Filter by type"
@@ -3422,6 +3503,9 @@
   "yLUQDb": {
     "defaultMessage": "Moved to {folder}"
   },
+  "yNmV/R": {
+    "defaultMessage": "Items"
+  },
   "yRdZwO": {
     "defaultMessage": "Go to login"
   },
@@ -3454,6 +3538,9 @@
   },
   "zOgpJ1": {
     "defaultMessage": "Item fields"
+  },
+  "zSOvI0": {
+    "defaultMessage": "Filters"
   },
   "zWK+mf": {
     "defaultMessage": "Unpublish variant"

@@ -3,6 +3,7 @@ import { HttpResponse, delay } from 'msw'
 
 import type {
   CollectionGridItemsQueryVariables,
+  CollectionItemsRead,
   ContentRestoreCollectionItemMutationVariables,
 } from '#gql/graphql.js'
 import type { CollectionRegistry } from '#schema/collection.js'
@@ -13,6 +14,7 @@ import {
   mockCollectionTreeNodesQueryBlocks,
   mockCollectionCountsQueryBlocks,
   mockCollectionItemQueryBlocks,
+  mockContentCollectionItemsBatchQueryBlocks,
   mockContentCollectionItemsQueryBlocks,
   mockContentCollectionItemsCountQueryBlocks,
   mockContentCreateCollectionItemMutationBlocks,
@@ -88,16 +90,17 @@ interface StoryItem {
 
 const STATUSES: Status[] = ['published', 'changed', 'draft']
 
-function storyItem(
+export function storyItem(
   collection: string,
   index: number,
   draftData: Record<string, unknown>,
   orderIndex: string | null = null,
+  rowId = `${collection}-${String(index).padStart(3, '0')}`,
 ): StoryItem {
   const at = new Date(Date.UTC(2026, 8, 1, 10, index)).toISOString()
   return {
     __typename: 'CollectionItem',
-    rowId: `${collection}-${String(index).padStart(3, '0')}`,
+    rowId,
     collection,
     revision: 1,
     status: STATUSES[index % STATUSES.length]!,
@@ -147,22 +150,20 @@ export function seedItems(posts: number, categories: number) {
 
 export const TOPIC_KEYS = generateNKeysBetween(null, null, 6)
 
-export function seedTopics() {
+const topicRowId = (index: number) => `topics-${String(index).padStart(3, '0')}`
+
+/** The topic tree A > A1, A2 > A2x, A3; B, with `idOf` naming each item's row id. */
+export function seedTopics(idOf = topicRowId) {
   const topic = (index: number, name: string, parent: number | null) =>
     storyItem(
       'topics',
       index,
       {
         name: `Topic ${name}`,
-        parent:
-          parent === null
-            ? null
-            : itemReference(
-                'topics',
-                `topics-${String(parent).padStart(3, '0')}`,
-              ),
+        parent: parent === null ? null : itemReference('topics', idOf(parent)),
       },
       TOPIC_KEYS[index],
+      idOf(index),
     )
   return [
     topic(0, 'A', null),
@@ -269,13 +270,10 @@ type ListVariables = Pick<
 interface CollectionStoryOptions {
   /** Holds every page after the first, e.g. to drop past the loaded rows. */
   holdNextPages?: boolean
+  /** The collections the items belong to; defaults to `storyCollections`. */
+  collections?: CollectionRegistry
   onWrite?: (operation: string, variables: unknown) => void
 }
-
-const registry = storyCollections as CollectionRegistry
-
-const titleOf = (item: StoryItem) =>
-  String(item.draftData[registry[item.collection]!.titleField] ?? '')
 
 const matches = (term: string | null | undefined) => (item: StoryItem) =>
   !term ||
@@ -331,7 +329,51 @@ const EMPTY_USAGES = {
   totalCount: 0,
 }
 
-function createStoryStore(items: StoryItem[]) {
+type Find = (rowId: string) => StoryItem | undefined
+type TreePath = (item: StoryItem) => string[]
+
+const referenceId = (value: unknown) =>
+  isItemReference(value) ? value.id : value
+
+function objectConditionMatches(
+  actual: unknown,
+  condition: object,
+  within: (id: unknown, anchor: unknown) => boolean,
+) {
+  if ('in' in condition) return (condition.in as unknown[]).includes(actual)
+  return 'within' in condition && within(actual, condition.within)
+}
+
+function conditionMatches(
+  value: unknown,
+  condition: unknown,
+  within: (id: unknown, anchor: unknown) => boolean,
+) {
+  const actual = referenceId(value) ?? null
+  if (condition === null || typeof condition !== 'object') {
+    return actual === condition
+  }
+  return objectConditionMatches(actual, condition, within)
+}
+
+/** Matches a `CollectionWhere` on field values: equality, `in`, `null` and tree `within`. */
+function whereMatches(find: Find, treePath: TreePath, where: unknown) {
+  const within = (id: unknown, anchor: unknown) => {
+    const target = typeof id === 'string' ? find(id) : undefined
+    return target !== undefined && treePath(target).includes(String(anchor))
+  }
+  const conditions = Object.entries((where ?? {}) as Record<string, unknown>)
+  return (item: StoryItem) =>
+    conditions.every(
+      ([key, condition]) =>
+        key.startsWith('$') ||
+        conditionMatches(item.draftData[key], condition, within),
+    )
+}
+
+function createStoryStore(items: StoryItem[], registry: CollectionRegistry) {
+  const titleOf = (item: StoryItem) =>
+    String(item.draftData[registry[item.collection]!.titleField] ?? '')
   const find = (rowId: string) => items.find((item) => item.rowId === rowId)
   const listed = (collection: string, term: string | null | undefined) =>
     items
@@ -385,15 +427,25 @@ function createStoryStore(items: StoryItem[]) {
     name,
     itemCount: listed(name, null).length,
   })
-  const page = (variables: ListVariables) =>
+  const sortedPage = (variables: ListVariables, rows: StoryItem[]) =>
     pageAfter(
-      listed(variables.collection, variables.search).toSorted(
+      rows.toSorted(
         variables.sort === '$tree'
           ? (a, b) => compareText(treeKey(a), treeKey(b))
           : compareBy(variables.sort ?? '$id', Boolean(variables.desc)),
       ),
       variables.after,
       variables.first,
+    )
+  const page = (variables: ListVariables) =>
+    sortedPage(variables, listed(variables.collection, variables.search))
+  const read = (query: CollectionItemsRead) =>
+    sortedPage(
+      query,
+      listed(query.collection, query.search)
+        .filter(byIds(query.filter))
+        .filter(outside(treePath, query.filter))
+        .filter(whereMatches(find, treePath, query.filter)),
     )
   const takenValues = (item: StoryItem, data: Record<string, unknown>) =>
     (UNIQUE_FIELDS[item.collection] ?? []).flatMap((field) => {
@@ -446,6 +498,9 @@ function createStoryStore(items: StoryItem[]) {
     references,
     collectionCount,
     page,
+    read,
+    titleOf,
+    registry,
   }
 }
 
@@ -456,6 +511,21 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
     mockContentCollectionItemsQueryBlocks(({ variables }) =>
       HttpResponse.json({
         data: { collectionItemsList: store.page(variables).map(row) },
+      }),
+    ),
+    mockContentCollectionItemsBatchQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: {
+          collectionItemsBatch: [variables.queries].flat().map((query) => ({
+            __typename: 'CollectionItemsBatchEntry' as const,
+            items: store.read(query).map((item) =>
+              Object.assign(row(item), {
+                treePath: store.treePath(item),
+                slugPath: null,
+              }),
+            ),
+          })),
+        },
       }),
     ),
     mockCollectionGridItemsQueryBlocks(async ({ variables }) => {
@@ -479,7 +549,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
             .map((item) => ({
               __typename: 'CollectionItem' as const,
               rowId: item.rowId,
-              draftTitle: titleOf(item),
+              draftTitle: store.titleOf(item),
               status: item.status,
               treePath: store.treePath(item),
             })),
@@ -498,7 +568,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
               __typename: 'CollectionItem' as const,
               rowId: item.rowId,
               status: item.status,
-              draftTitle: titleOf(item),
+              draftTitle: store.titleOf(item),
               ancestorsList: variables.tree
                 ? store
                     .treePath(item)
@@ -506,7 +576,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
                     .map((id) => ({
                       __typename: 'CollectionItem' as const,
                       rowId: id,
-                      draftTitle: titleOf(store.find(id)!),
+                      draftTitle: store.titleOf(store.find(id)!),
                     }))
                 : undefined,
             })),
@@ -520,7 +590,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
       HttpResponse.json({
         data: {
           collections: {
-            nodes: Object.keys(storyCollections).map((name) =>
+            nodes: Object.keys(store.registry).map((name) =>
               store.collectionCount(name),
             ),
           },
@@ -594,7 +664,9 @@ function writeHandlers(
         variables.collection,
         store.items.length,
         variables.data as Record<string, unknown>,
-        registry[variables.collection]?.sortable ? nextOrderIndex(keys) : null,
+        store.registry[variables.collection]?.sortable
+          ? nextOrderIndex(keys)
+          : null,
       )
       item.status = 'draft'
       store.items.push(item)
@@ -649,9 +721,13 @@ function writeHandlers(
 /** An in-memory collection backend for stories over the msw-mocked GraphQL endpoint. */
 export function collectionStoryHandlers(
   items: StoryItem[],
-  { holdNextPages = false, onWrite }: CollectionStoryOptions = {},
+  {
+    holdNextPages = false,
+    onWrite,
+    collections = storyCollections,
+  }: CollectionStoryOptions = {},
 ) {
-  const store = createStoryStore(items)
+  const store = createStoryStore(items, collections)
   return [
     ...readHandlers(store, holdNextPages),
     ...writeHandlers(store, onWrite),

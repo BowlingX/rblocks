@@ -54,7 +54,7 @@ export interface JsonSchemaAnnotations {
 export interface BaseFieldMeta extends JsonSchemaAnnotations {
   /** Placeholder text that is shown when the field is empty, for `booleans`, this will add another label next to the switch */
   placeholder?: string
-  /** Where the label is placed relative to the control. Defaults to `'side'`. */
+  /** Where the label is placed relative to the control. Defaults to `'side'`, and to `'top'` for list controls such as multiple references and links. */
   labelPosition?: 'side' | 'top'
   readonly?: boolean
   /** @internal Y.js-backed field; the editor's Y.js layer builds the structure. */

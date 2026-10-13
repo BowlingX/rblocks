@@ -8,97 +8,18 @@ import * as Patterns from './dialog-patterns.stories'
 
 ## Patterns
 
-<table>
-  <thead>
-    <tr>
-      <th>Need</th>
-      <th>Pattern</th>
-      <th>Build with</th>
-      <th>Used by</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Confirm one action</td>
-      <td>Confirm</td>
-      <td>
-        <code>Dialog.Confirm</code>, <code>useConfirmAction</code>
-      </td>
-      <td>Deletes, restores</td>
-    </tr>
-    <tr>
-      <td>Confirm an action that affects other content</td>
-      <td>Confirm with impact</td>
-      <td>
-        <code>UsageConfirm</code>, <code>useConfirmAction</code>
-      </td>
-      <td>Asset, folder and page deletes</td>
-    </tr>
-    <tr>
-      <td>Create or edit</td>
-      <td>Form</td>
-      <td>
-        <code>FormDialog</code>, <code>JsonForm</code>, <code>FormActions</code>
-      </td>
-      <td>Users, clients, providers</td>
-    </tr>
-    <tr>
-      <td>Explain why a form dialog is shown</td>
-      <td>Form with context</td>
-      <td>
-        <code>FormDialog</code>, <code>Dialog.Above</code>
-      </td>
-      <td>Restore conflicts</td>
-    </tr>
-    <tr>
-      <td>Edit settings inside a larger dialog</td>
-      <td>Form in tabs</td>
-      <td>
-        <code>Tabs</code>, <code>FormPane</code>, titled <code>JsonForm</code>,{' '}
-        <code>FormActions</code> with <code>form</code>
-      </td>
-      <td>Asset settings, image details</td>
-    </tr>
-    <tr>
-      <td>Show a value once</td>
-      <td>Reveal once</td>
-      <td>
-        <code>Dialog.Banner</code>
-      </td>
-      <td>Client secrets, backup codes</td>
-    </tr>
-    <tr>
-      <td>Block until the user acts</td>
-      <td>Blocking</td>
-      <td>
-        <code>Dialog.Root</code> without <code>onOpenChange</code>
-      </td>
-      <td>Session expired</td>
-    </tr>
-    <tr>
-      <td>Several steps</td>
-      <td>Wizard</td>
-      <td>
-        One <code>Dialog.Root</code>, one step per state
-      </td>
-      <td>Two-factor, passkeys, re-authentication</td>
-    </tr>
-    <tr>
-      <td>Browse a list</td>
-      <td>Browse</td>
-      <td>Ghost "Close" in the footer</td>
-      <td>History, trash</td>
-    </tr>
-    <tr>
-      <td>Host a feature</td>
-      <td>Large window</td>
-      <td>
-        <code>Dialog.LazyWindow</code>
-      </td>
-      <td>Settings, admin, asset gallery, keyboard shortcuts, editors</td>
-    </tr>
-  </tbody>
-</table>
+| Need                                         | Pattern             | Build with                                                       | Used by                                                     |
+| -------------------------------------------- | ------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| Confirm one action                           | Confirm             | `Dialog.Confirm`, `useConfirmAction`                             | Deletes, restores                                           |
+| Confirm an action that affects other content | Confirm with impact | `UsageConfirm`, `useConfirmAction`                               | Asset, folder and page deletes                              |
+| Create or edit                               | Form                | `FormDialog`, `JsonForm`, `FormActions`                          | Users, clients, providers                                   |
+| Explain why a form dialog is shown           | Form with context   | `FormDialog`, `Dialog.Above`                                     | Restore conflicts                                           |
+| Edit settings inside a larger dialog         | Form in tabs        | `Tabs`, `FormPane`, titled `JsonForm`, `FormActions` with `form` | Asset settings, image details                               |
+| Show a value once                            | Reveal once         | `Dialog.Banner`                                                  | Client secrets, backup codes                                |
+| Block until the user acts                    | Blocking            | `Dialog.Root` without `onOpenChange`                             | Session expired                                             |
+| Several steps                                | Wizard              | One `Dialog.Root`, one step per state                            | Two-factor, passkeys, re-authentication                     |
+| Browse a list                                | Browse              | Ghost "Close" in the footer                                      | History, trash                                              |
+| Host a feature                               | Large window        | `Dialog.LazyWindow`                                              | Settings, admin, asset gallery, keyboard shortcuts, editors |
 
 ## Anatomy
 
@@ -110,75 +31,14 @@ import * as Patterns from './dialog-patterns.stories'
 
 ## Alerts
 
-<table>
-  <thead>
-    <tr>
-      <th>Message</th>
-      <th>Use</th>
-      <th>Where</th>
-      <th>Announced</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>About the whole dialog</td>
-      <td>
-        <code>Dialog.Banner</code>
-      </td>
-      <td>Below the header</td>
-      <td>As description</td>
-    </tr>
-    <tr>
-      <td>Why the dialog is shown</td>
-      <td>
-        <code>Alert</code> <code>info</code>
-      </td>
-      <td>
-        Above the dialog (<code>Dialog.Above</code>)
-      </td>
-      <td>
-        <code>role="status"</code>
-      </td>
-    </tr>
-    <tr>
-      <td>Form error</td>
-      <td>
-        <code>extraErrors.__errors</code>
-      </td>
-      <td>Above the form</td>
-      <td>
-        <code>role="alert"</code>
-      </td>
-    </tr>
-    <tr>
-      <td>Field error</td>
-      <td>
-        <code>extraErrors</code>
-      </td>
-      <td>On the field</td>
-      <td>By the form</td>
-    </tr>
-    <tr>
-      <td>Failure to retry</td>
-      <td>
-        <code>Alert</code> <code>destructive</code>
-      </td>
-      <td>
-        Above the dialog while the step stays usable; the body when it replaces
-        the step
-      </td>
-      <td>
-        <code>role="alert"</code>
-      </td>
-    </tr>
-    <tr>
-      <td>Outcome</td>
-      <td>Toast</td>
-      <td>After closing</td>
-      <td>Toast</td>
-    </tr>
-  </tbody>
-</table>
+| Message                 | Use                    | Where                                                                            | Announced       |
+| ----------------------- | ---------------------- | -------------------------------------------------------------------------------- | --------------- |
+| About the whole dialog  | `Dialog.Banner`        | Below the header                                                                 | As description  |
+| Why the dialog is shown | `Alert` `info`         | Above the dialog (`Dialog.Above`)                                                | `role="status"` |
+| Form error              | `extraErrors.__errors` | Above the form                                                                   | `role="alert"`  |
+| Field error             | `extraErrors`          | On the field                                                                     | By the form     |
+| Failure to retry        | `Alert` `destructive`  | Above the dialog while the step stays usable; the body when it replaces the step | `role="alert"`  |
+| Outcome                 | Toast                  | After closing                                                                    | Toast           |
 
 ## Loading
 

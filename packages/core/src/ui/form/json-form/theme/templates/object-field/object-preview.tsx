@@ -8,11 +8,10 @@ import type {
 
 import { Field as BaseField } from '@base-ui/react/field'
 
-import { fieldLabel } from '#ui/form/field-label.js'
+import { FieldLabel } from '#ui/form/field'
 import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ConditionalFormPopover } from '#ui/popover'
-import { truncate } from '#ui/shared/truncate.js'
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
@@ -63,14 +62,8 @@ export function ObjectPreview({
 
   return (
     <BaseField.Root className={fieldGrid()}>
-      <BaseField.Label className={fieldLabel()}>
-        <span
-          className={truncate()}
-          title={typeof title === 'string' ? title : undefined}
-        >
-          {title}
-        </span>
-        {suffix}
+      <BaseField.Label render={<FieldLabel suffix={suffix} />}>
+        {title}
       </BaseField.Label>
       <div
         className={fieldControlWrapper({

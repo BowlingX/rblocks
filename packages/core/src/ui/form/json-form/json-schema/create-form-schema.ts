@@ -18,7 +18,9 @@ export function componentSchemaToFormSchemaProps(schema: ComponentSchemaInput) {
   return createFormSchemaProps(schema.props)
 }
 
-export function createFormSchemaProps(props: z.ZodType) {
+const converted = new WeakMap<z.ZodType, ConvertedSchema>()
+
+function convertFormSchema(props: z.ZodType): ConvertedSchema {
   const jsonSchema = z.toJSONSchema(props, {
     reused: 'ref',
     io: 'input',
@@ -32,4 +34,14 @@ export function createFormSchemaProps(props: z.ZodType) {
   const validator = createZodRjsfValidator(props)
 
   return { jsonSchema, uiSchema, validator }
+}
+
+/** Converts a zod schema for the JSON form once; later calls for the same schema share the result, so treat it as read-only. */
+export function createFormSchemaProps(props: z.ZodType) {
+  let result = converted.get(props)
+  if (!result) {
+    result = convertFormSchema(props)
+    converted.set(props, result)
+  }
+  return result
 }

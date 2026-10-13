@@ -269,6 +269,12 @@
       "value": "Unterordner werden entfernt und Assets, die nirgendwo sonst referenziert sind, werden gelöscht."
     }
   ],
+  "/bZ2pi": [
+    {
+      "type": 0,
+      "value": "Bernstein"
+    }
+  ],
   "/bfzrI": [
     {
       "type": 0,
@@ -465,6 +471,12 @@
     {
       "type": 0,
       "value": "Die Person kann sich sofort wieder anmelden."
+    }
+  ],
+  "1W4okO": [
+    {
+      "type": 0,
+      "value": "Grün"
     }
   ],
   "1WRNbs": [
@@ -773,6 +785,12 @@
       "value": "Hell"
     }
   ],
+  "3cxMQp": [
+    {
+      "type": 0,
+      "value": "Violett"
+    }
+  ],
   "3jML4Z": [
     {
       "type": 0,
@@ -965,6 +983,12 @@
       "value": " gesendet"
     }
   ],
+  "4iXD8e": [
+    {
+      "type": 0,
+      "value": "Anzahl der Einträge"
+    }
+  ],
   "4kN+pz": [
     {
       "type": 0,
@@ -1067,6 +1091,12 @@
     {
       "type": 0,
       "value": "Das Symbol konnte nicht neu angeordnet werden. Bitte versuche es erneut."
+    }
+  ],
+  "5Tw3Ta": [
+    {
+      "type": 0,
+      "value": "Gelb"
     }
   ],
   "5U2wOH": [
@@ -1941,6 +1971,12 @@
       "value": "Seiten"
     }
   ],
+  "D+ZFS/": [
+    {
+      "type": 0,
+      "value": "Rot"
+    }
+  ],
   "D/IcaV": [
     {
       "type": 0,
@@ -1973,6 +2009,12 @@
     {
       "type": 0,
       "value": "Der Eintrag konnte nicht wiederhergestellt werden"
+    }
+  ],
+  "DZ2Koj": [
+    {
+      "type": 0,
+      "value": "Richtung"
     }
   ],
   "Db6T6A": [
@@ -2298,6 +2340,12 @@
     {
       "type": 0,
       "value": "Zu dieser Identität passt kein Konto. Bitte eine Administratorin oder einen Administrator um eine Einladung."
+    }
+  ],
+  "G61uJQ": [
+    {
+      "type": 0,
+      "value": "Rosé"
     }
   ],
   "GMu0Br": [
@@ -2812,6 +2860,12 @@
       "value": "Mit hoher Priorität laden"
     }
   ],
+  "KIm2E5": [
+    {
+      "type": 0,
+      "value": "Pink"
+    }
+  ],
   "KOwsLp": [
     {
       "type": 0,
@@ -3237,6 +3291,12 @@
       "value": " gelöscht"
     }
   ],
+  "NkNBgB": [
+    {
+      "type": 0,
+      "value": "Erstellungsreihenfolge"
+    }
+  ],
   "NrN4XZ": [
     {
       "type": 0,
@@ -3304,6 +3364,12 @@
     {
       "type": 0,
       "value": "Profilbild"
+    }
+  ],
+  "OAG+sQ": [
+    {
+      "type": 0,
+      "value": "Weiß"
     }
   ],
   "OFTpvs": [
@@ -3839,6 +3905,12 @@
     {
       "type": 0,
       "value": "Konto einrichten"
+    }
+  ],
+  "SA440u": [
+    {
+      "type": 0,
+      "value": "Manuelle Reihenfolge"
     }
   ],
   "SBtjqA": [
@@ -4535,6 +4607,12 @@
       "value": "Zu viele IDs für eine Abfrage — bitte in kleineren Gruppen anfragen."
     }
   ],
+  "XjGbuY": [
+    {
+      "type": 0,
+      "value": "Schwarz"
+    }
+  ],
   "XmmG72": [
     {
       "type": 0,
@@ -4569,6 +4647,12 @@
     {
       "type": 0,
       "value": "Diese Veröffentlichung enthielt keine Inhaltsänderungen."
+    }
+  ],
+  "YCtAVD": [
+    {
+      "type": 0,
+      "value": "Cyan"
     }
   ],
   "YD4qZU": [
@@ -4661,10 +4745,22 @@
       "value": "Leer lassen, um diese Seite zur Startseite (/) zu machen."
     }
   ],
+  "Yp7v0H": [
+    {
+      "type": 0,
+      "value": "Grau"
+    }
+  ],
   "YtxGgO": [
     {
       "type": 0,
       "value": "Verbindung wird hergestellt…"
+    }
+  ],
+  "YwQHut": [
+    {
+      "type": 0,
+      "value": "Unterelemente einbeziehen"
     }
   ],
   "Yyp8xw": [
@@ -4981,6 +5077,12 @@
       "value": "Keine passenden Benutzer"
     }
   ],
+  "aleGqT": [
+    {
+      "type": 0,
+      "value": "Absteigend"
+    }
+  ],
   "ap1iCP": [
     {
       "type": 0,
@@ -5121,6 +5223,12 @@
       "value": "Die Anmeldung mit Passwort ist ausgeschaltet. Fahre mit einem Identitätsanbieter oder einem Passkey fort."
     }
   ],
+  "c/BsMm": [
+    {
+      "type": 0,
+      "value": "Petrol"
+    }
+  ],
   "c2NzTB": [
     {
       "type": 0,
@@ -5229,6 +5337,12 @@
     {
       "type": 0,
       "value": "Viewport-Höhe anpassen"
+    }
+  ],
+  "ccNTqo": [
+    {
+      "type": 0,
+      "value": "Baumreihenfolge"
     }
   ],
   "cgsTn1": [
@@ -5381,6 +5495,12 @@
     {
       "type": 0,
       "value": "“ verwendet."
+    }
+  ],
+  "dF3WgL": [
+    {
+      "type": 0,
+      "value": "Transparent"
     }
   ],
   "dFu8go": [
@@ -5597,6 +5717,12 @@
     {
       "type": 0,
       "value": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut."
+    }
+  ],
+  "etLhMS": [
+    {
+      "type": 0,
+      "value": "Indigo"
     }
   ],
   "eyKBaC": [
@@ -6108,6 +6234,12 @@
       "value": "“ verwendet."
     }
   ],
+  "ip+6Wi": [
+    {
+      "type": 0,
+      "value": "Limette"
+    }
+  ],
   "ip0XCG": [
     {
       "type": 0,
@@ -6411,6 +6543,12 @@
     {
       "type": 0,
       "value": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
+    }
+  ],
+  "k2tJ9k": [
+    {
+      "type": 0,
+      "value": "Blau"
     }
   ],
   "kAAlGL": [
@@ -6741,6 +6879,12 @@
     {
       "type": 0,
       "value": "Zur Sicherheit"
+    }
+  ],
+  "n3m1xt": [
+    {
+      "type": 0,
+      "value": "Orange"
     }
   ],
   "nAC6CH": [
@@ -7282,6 +7426,12 @@
       "value": "Wird erstellt…"
     }
   ],
+  "rUaQTL": [
+    {
+      "type": 0,
+      "value": "Smaragd"
+    }
+  ],
   "rbrahO": [
     {
       "type": 0,
@@ -7544,6 +7694,12 @@
       "value": "Frei"
     }
   ],
+  "tihmF3": [
+    {
+      "type": 0,
+      "value": "Lila"
+    }
+  ],
   "tokV53": [
     {
       "type": 1,
@@ -7616,6 +7772,12 @@
     {
       "type": 0,
       "value": "“"
+    }
+  ],
+  "u7djqV": [
+    {
+      "type": 0,
+      "value": "Aufsteigend"
     }
   ],
   "uAOtqE": [
@@ -8262,6 +8424,12 @@
       "value": " verschoben"
     }
   ],
+  "yNmV/R": [
+    {
+      "type": 0,
+      "value": "Einträge"
+    }
+  ],
   "yRdZwO": [
     {
       "type": 0,
@@ -8338,6 +8506,12 @@
     {
       "type": 0,
       "value": "Felder des Eintrags"
+    }
+  ],
+  "zSOvI0": [
+    {
+      "type": 0,
+      "value": "Filter"
     }
   ],
   "zWK+mf": [

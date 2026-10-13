@@ -1,0 +1,78 @@
+{
+  "3AmRk5": {
+    "defaultMessage": "Redirects",
+    "description": "Example collection name"
+  },
+  "3yg210": {
+    "defaultMessage": "Slug",
+    "description": "Example collection field label"
+  },
+  "5tnNbV": {
+    "defaultMessage": "Name",
+    "description": "Example collection field label"
+  },
+  "AC+hR5": {
+    "defaultMessage": "Permanent",
+    "description": "Example collection field label"
+  },
+  "I+K1mQ": {
+    "defaultMessage": "Content",
+    "description": "Example collection field label"
+  },
+  "IaLnUw": {
+    "defaultMessage": "Category",
+    "description": "Example collection field label"
+  },
+  "IrYtQw": {
+    "defaultMessage": "To",
+    "description": "Example collection field label"
+  },
+  "MERUxC": {
+    "defaultMessage": "Blog posts",
+    "description": "Example collection name"
+  },
+  "PqaiXS": {
+    "defaultMessage": "Date",
+    "description": "Example collection field label"
+  },
+  "TNNjD2": {
+    "defaultMessage": "Avatar",
+    "description": "Example collection field label"
+  },
+  "Wa0LZ4": {
+    "defaultMessage": "Authors",
+    "description": "Example collection name"
+  },
+  "XIVySk": {
+    "defaultMessage": "From",
+    "description": "Example collection field label"
+  },
+  "c3lT1M": {
+    "defaultMessage": "Parent category",
+    "description": "Example collection field label"
+  },
+  "enB2WV": {
+    "defaultMessage": "Description",
+    "description": "Example collection field label"
+  },
+  "flfwWN": {
+    "defaultMessage": "Featured",
+    "description": "Example collection field label"
+  },
+  "liA7E8": {
+    "defaultMessage": "Cover image",
+    "description": "Example collection field label"
+  },
+  "oAkK/O": {
+    "defaultMessage": "Categories",
+    "description": "Example collection name"
+  },
+  "p0xiAQ": {
+    "defaultMessage": "Author",
+    "description": "Example collection field label"
+  },
+  "pCMWAt": {
+    "defaultMessage": "Title",
+    "description": "Example collection field label"
+  }
+}

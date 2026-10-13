@@ -277,6 +277,12 @@
       "value": "Its subfolders are removed and assets no longer referenced elsewhere are deleted."
     }
   ],
+  "/bZ2pi": [
+    {
+      "type": 0,
+      "value": "Amber"
+    }
+  ],
   "/bfzrI": [
     {
       "type": 0,
@@ -473,6 +479,12 @@
     {
       "type": 0,
       "value": "They can sign in again right away."
+    }
+  ],
+  "1W4okO": [
+    {
+      "type": 0,
+      "value": "Green"
     }
   ],
   "1WRNbs": [
@@ -777,6 +789,12 @@
       "value": "Light"
     }
   ],
+  "3cxMQp": [
+    {
+      "type": 0,
+      "value": "Violet"
+    }
+  ],
   "3jML4Z": [
     {
       "type": 0,
@@ -965,6 +983,12 @@
       "value": "email"
     }
   ],
+  "4iXD8e": [
+    {
+      "type": 0,
+      "value": "Number of items"
+    }
+  ],
   "4kN+pz": [
     {
       "type": 0,
@@ -1067,6 +1091,12 @@
     {
       "type": 0,
       "value": "Could not reorder the symbol. Please try again."
+    }
+  ],
+  "5Tw3Ta": [
+    {
+      "type": 0,
+      "value": "Yellow"
     }
   ],
   "5U2wOH": [
@@ -1937,6 +1967,12 @@
       "value": "Pages"
     }
   ],
+  "D+ZFS/": [
+    {
+      "type": 0,
+      "value": "Red"
+    }
+  ],
   "D/IcaV": [
     {
       "type": 0,
@@ -1969,6 +2005,12 @@
     {
       "type": 0,
       "value": "Could not restore the item"
+    }
+  ],
+  "DZ2Koj": [
+    {
+      "type": 0,
+      "value": "Direction"
     }
   ],
   "Db6T6A": [
@@ -2290,6 +2332,12 @@
     {
       "type": 0,
       "value": "No account matches this identity. Ask an administrator for an invitation."
+    }
+  ],
+  "G61uJQ": [
+    {
+      "type": 0,
+      "value": "Rose"
     }
   ],
   "GMu0Br": [
@@ -2804,6 +2852,12 @@
       "value": "Load with high priority"
     }
   ],
+  "KIm2E5": [
+    {
+      "type": 0,
+      "value": "Pink"
+    }
+  ],
   "KOwsLp": [
     {
       "type": 0,
@@ -3229,6 +3283,12 @@
       "value": " deleted"
     }
   ],
+  "NkNBgB": [
+    {
+      "type": 0,
+      "value": "Creation order"
+    }
+  ],
   "NrN4XZ": [
     {
       "type": 0,
@@ -3296,6 +3356,12 @@
     {
       "type": 0,
       "value": "Profile picture"
+    }
+  ],
+  "OAG+sQ": [
+    {
+      "type": 0,
+      "value": "White"
     }
   ],
   "OFTpvs": [
@@ -3827,6 +3893,12 @@
     {
       "type": 0,
       "value": "Set up your account"
+    }
+  ],
+  "SA440u": [
+    {
+      "type": 0,
+      "value": "Manual order"
     }
   ],
   "SBtjqA": [
@@ -4535,6 +4607,12 @@
       "value": "Too many ids for one lookup — request them in smaller batches."
     }
   ],
+  "XjGbuY": [
+    {
+      "type": 0,
+      "value": "Black"
+    }
+  ],
   "XmmG72": [
     {
       "type": 0,
@@ -4569,6 +4647,12 @@
     {
       "type": 0,
       "value": "This publish carried no content changes."
+    }
+  ],
+  "YCtAVD": [
+    {
+      "type": 0,
+      "value": "Cyan"
     }
   ],
   "YD4qZU": [
@@ -4661,10 +4745,22 @@
       "value": "Leave empty to make this page the homepage (/)."
     }
   ],
+  "Yp7v0H": [
+    {
+      "type": 0,
+      "value": "Gray"
+    }
+  ],
   "YtxGgO": [
     {
       "type": 0,
       "value": "Connecting…"
+    }
+  ],
+  "YwQHut": [
+    {
+      "type": 0,
+      "value": "Include items below"
     }
   ],
   "Yyp8xw": [
@@ -4981,6 +5077,12 @@
       "value": "No users match"
     }
   ],
+  "aleGqT": [
+    {
+      "type": 0,
+      "value": "Descending"
+    }
+  ],
   "ap1iCP": [
     {
       "type": 0,
@@ -5125,6 +5227,12 @@
       "value": "Password sign-in is switched off. Continue with an identity provider or a passkey."
     }
   ],
+  "c/BsMm": [
+    {
+      "type": 0,
+      "value": "Teal"
+    }
+  ],
   "c2NzTB": [
     {
       "type": 0,
@@ -5233,6 +5341,12 @@
     {
       "type": 0,
       "value": "Resize viewport height"
+    }
+  ],
+  "ccNTqo": [
+    {
+      "type": 0,
+      "value": "Tree order"
     }
   ],
   "cgsTn1": [
@@ -5385,6 +5499,12 @@
     {
       "type": 0,
       "value": "”."
+    }
+  ],
+  "dF3WgL": [
+    {
+      "type": 0,
+      "value": "Transparent"
     }
   ],
   "dFu8go": [
@@ -5609,6 +5729,12 @@
     {
       "type": 0,
       "value": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+    }
+  ],
+  "etLhMS": [
+    {
+      "type": 0,
+      "value": "Indigo"
     }
   ],
   "eyKBaC": [
@@ -6124,6 +6250,12 @@
       "value": "”."
     }
   ],
+  "ip+6Wi": [
+    {
+      "type": 0,
+      "value": "Lime"
+    }
+  ],
   "ip0XCG": [
     {
       "type": 0,
@@ -6427,6 +6559,12 @@
     {
       "type": 0,
       "value": "Empty outline — drop a component to add it"
+    }
+  ],
+  "k2tJ9k": [
+    {
+      "type": 0,
+      "value": "Blue"
     }
   ],
   "kAAlGL": [
@@ -6761,6 +6899,12 @@
     {
       "type": 0,
       "value": "Go to Security"
+    }
+  ],
+  "n3m1xt": [
+    {
+      "type": 0,
+      "value": "Orange"
     }
   ],
   "nAC6CH": [
@@ -7302,6 +7446,12 @@
       "value": "Creating…"
     }
   ],
+  "rUaQTL": [
+    {
+      "type": 0,
+      "value": "Emerald"
+    }
+  ],
   "rbrahO": [
     {
       "type": 0,
@@ -7564,6 +7714,12 @@
       "value": "Free"
     }
   ],
+  "tihmF3": [
+    {
+      "type": 0,
+      "value": "Purple"
+    }
+  ],
   "tokV53": [
     {
       "type": 1,
@@ -7636,6 +7792,12 @@
     {
       "type": 0,
       "value": "\""
+    }
+  ],
+  "u7djqV": [
+    {
+      "type": 0,
+      "value": "Ascending"
     }
   ],
   "uAOtqE": [
@@ -8286,6 +8448,12 @@
       "value": "folder"
     }
   ],
+  "yNmV/R": [
+    {
+      "type": 0,
+      "value": "Items"
+    }
+  ],
   "yRdZwO": [
     {
       "type": 0,
@@ -8362,6 +8530,12 @@
     {
       "type": 0,
       "value": "Item fields"
+    }
+  ],
+  "zSOvI0": [
+    {
+      "type": 0,
+      "value": "Filters"
     }
   ],
   "zWK+mf": [
