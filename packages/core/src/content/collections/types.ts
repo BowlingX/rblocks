@@ -1,10 +1,6 @@
 import type * as z from 'zod'
 
-import type {
-  ItemReferenceValue,
-  ReferenceTo,
-  referencedCollection,
-} from '#fields/reference/types.js'
+import type { ItemReferenceValue } from '#fields/reference/types.js'
 import type { DocumentStatus } from '#gql/graphql.js'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { MetaPropsOf } from '#schema/type-utils.js'
@@ -14,10 +10,10 @@ import type {
   FieldConditions,
   FieldSortKeys,
   IdCondition,
-  IndexEntries,
   TimeCondition,
   WhereGroups,
 } from '../conditions.js'
+import type { IndexEntries, Join, ReferenceEntries } from '../field-entries.js'
 
 export type { FieldCondition as CollectionCondition } from '../conditions.js'
 
@@ -45,7 +41,7 @@ type Subtrees = string | readonly string[]
 
 type SubtreeConditions<C extends CollectionSchema> = {
   [
-    K in Entries<C>['key'] as TargetOf<C, K> extends infer T extends
+    K in Entries<C>['key'] as TargetAt<C, K> extends infer T extends
       CollectionSchema
       ? IsTree<T> extends true
         ? K
@@ -131,28 +127,39 @@ export interface CollectionItemTree {
   slugPath: string | null
 }
 
-type FieldSchema<
-  C extends CollectionSchema,
-  K extends string,
-> = C['fields']['shape'][K]
+type TargetAt<C extends CollectionSchema, K extends string> = Extract<
+  ReferenceEntries<C['fields']>,
+  { key: K }
+>['target'] extends infer T
+  ? T extends CollectionSchema
+    ? T
+    : T extends C['name']
+      ? C
+      : never
+  : never
 
-type TargetOf<
+type IsSingle<T, U = T> = [T] extends [never]
+  ? false
+  : T extends unknown
+    ? [U] extends [T]
+      ? true
+      : false
+    : never
+
+type WithTarget<
   C extends CollectionSchema,
   K extends string,
-> = typeof referencedCollection extends keyof FieldSchema<C, K>
-  ? FieldSchema<C, K> extends ReferenceTo<infer T>
-    ? T extends CollectionSchema
-      ? T
-      : T extends C['name']
-        ? C
-        : never
+> = K extends unknown
+  ? IsSingle<TargetAt<C, K>> extends true
+    ? K
     : never
   : never
 
-/** Top-level fields of a collection built with `reference`. */
-export type ReferenceFieldKey<C extends CollectionSchema> = {
-  [K in CollectionFieldKey<C>]: [TargetOf<C, K>] extends [never] ? never : K
-}[CollectionFieldKey<C>]
+/** Fields of a collection built with `reference`, dot-separated through objects, lists and union branches that agree on the referenced collection. */
+export type ReferenceFieldKey<C extends CollectionSchema> = WithTarget<
+  C,
+  ReferenceEntries<C['fields']>['key']
+>
 
 type Head<P extends string> = P extends `${infer H}.${string}` ? H : P
 
@@ -162,85 +169,163 @@ type Below<P extends string, H extends string> = P extends `${H}.${infer R}`
 
 type Leaf<P extends string> = P extends `${string}.${string}` ? never : P
 
-type TargetPaths<
-  C extends CollectionSchema,
-  K extends string,
-  D extends unknown[],
-> =
-  TargetOf<C, K> extends infer T extends CollectionSchema
-    ? `${K}.${PathsOf<T, ReferenceFieldKey<T>, D>}`
-    : never
+interface ExpandHop<P extends string, T extends CollectionSchema> {
+  path: P
+  target: T
+}
 
-type AncestorsPath<C extends CollectionSchema, P extends string> =
-  IsTree<C> extends true
-    ? P extends ''
-      ? '$ancestors'
-      : `${P}.$ancestors`
-    : never
-
-type PathsBelow<
+type HopsOf<
   C extends CollectionSchema,
   F extends string,
+  P extends string,
   D extends unknown[],
-> =
-  | F
-  | (TargetOf<C, F> extends infer T extends CollectionSchema
-      ? AncestorsPath<T, F>
+> = F extends unknown
+  ? TargetAt<C, F> extends infer T extends CollectionSchema
+    ?
+        | ExpandHop<Join<P, F>, T>
+        | (D['length'] extends 2
+            ? never
+            : HopsOf<T, ReferenceFieldKey<T>, Join<P, F>, [...D, 0]>)
+    : never
+  : never
+
+type Hops<C extends CollectionSchema, K extends CollectionFieldKey<C>> = HopsOf<
+  C,
+  Extract<ReferenceFieldKey<C>, K | `${K}.${string}`>,
+  '',
+  []
+>
+
+type AncestorsPaths<C extends CollectionSchema, H> =
+  | (IsTree<C> extends true ? '$ancestors' : never)
+  | (H extends ExpandHop<infer P, infer T>
+      ? IsTree<T> extends true
+        ? `${P}.$ancestors`
+        : never
       : never)
-  | (D['length'] extends 2 ? never : TargetPaths<C, F, [...D, 0]>)
 
-type PathsOf<
-  C extends CollectionSchema,
-  K extends string,
-  D extends unknown[],
-> = { [F in K]: PathsBelow<C, F, D> }[K]
-
-/** References among `K` to expand, up to three hops (`category.parent`), and `$ancestors` for a tree's items above. */
+/** References among `K` to expand, up to three hops (`category.parent`, `sections.author`), and `$ancestors` for a tree's items above. */
 export type ExpandPath<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-> = PathsOf<C, K & ReferenceFieldKey<C>, []> | AncestorsPath<C, ''>
+> = Hops<C, K>['path'] | AncestorsPaths<C, Hops<C, K>>
 
-type Expanded<
-  T extends CollectionSchema,
-  V,
-  E extends string,
-> = V extends readonly (infer I)[]
-  ? Expanded<T, I, E>[]
+type FieldsEntry<H> =
+  H extends ExpandHop<infer P, infer T>
+    ? { path: P; fields?: readonly CollectionFieldKey<T>[] }
+    : never
+
+/** An expand path, or one with the top-level `fields` to read from the items it reaches. */
+export type ExpandEntry<
+  C extends CollectionSchema,
+  K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
+> = ExpandPath<C, K> | FieldsEntry<Hops<C, K>>
+
+type EntryPath<E> = E extends string
+  ? E
+  : E extends { path: infer P extends string }
+    ? P
+    : never
+
+type Relative<E, P extends string> = P extends ''
+  ? EntryPath<E>
+  : Below<EntryPath<E>, P>
+
+/** The fields an entry names; `true` for all. */
+type EntryFields<E> = E extends { fields: readonly (infer F)[] } ? F : true
+
+type FieldsAt<T extends CollectionSchema, P extends string, E> =
+  Extract<E, P | { path: P }> extends infer N
+    ? [N] extends [never]
+      ? CollectionFieldKey<T>
+      : true extends EntryFields<N>
+        ? CollectionFieldKey<T>
+        : (EntryFields<N> | Head<Exclude<Relative<E, P>, '$ancestors'>>) &
+            CollectionFieldKey<T>
+    : never
+
+type HopsIn<C extends CollectionSchema, R extends string> = {
+  [F in ReferenceFieldKey<C>]: [Extract<R, F | `${F}.${string}`>] extends [
+    never,
+  ]
+    ? never
+    : F
+}[ReferenceFieldKey<C>]
+
+type HasBelow<M, K extends string> = [
+  Extract<keyof M, K | `${K}.${string}`>,
+] extends [never]
+  ? false
+  : true
+
+type WithResolvedProps<V, T, R extends string> = V extends { item: infer N }
+  ? Omit<V, 'item'> & {
+      item:
+        | (NonNullable<N> extends infer I extends { data: object }
+            ? T extends CollectionSchema
+              ? ItemWithProps<T, I, R>
+              : never
+            : never)
+        | Extract<N, null>
+    }
+  : V
+
+type AtReference<V, X, Mode extends 'expand' | 'props'> = Mode extends 'props'
+  ? X extends [infer T, infer R extends string]
+    ? WithResolvedProps<V, T, R>
+    : V
   : V extends ItemReferenceValue
-    ? V & { item: ExpandedItemOf<T, CollectionFieldKey<T>, E> | null }
+    ? V & { item: X | null }
     : V
 
-type ExpandedItemOf<
+/** `V` with the references at each key of `M`, relative to `Pos`, mapped by `Mode`. */
+type MapReferences<
+  V,
+  Pos extends string,
+  M,
+  Mode extends 'expand' | 'props',
+> = V extends readonly (infer I)[]
+  ? MapReferences<I, Pos, M, Mode>[]
+  : Pos extends keyof M
+    ? AtReference<V, M[Pos], Mode>
+    : V extends object
+      ? {
+          [Q in keyof V]: Q extends string
+            ? HasBelow<M, Join<Pos, Q>> extends true
+              ? MapReferences<V[Q], Join<Pos, Q>, M, Mode>
+              : V[Q]
+            : V[Q]
+        }
+      : V
+
+type ExpandedAt<C extends CollectionSchema, P extends string, E> = {
+  [F in HopsIn<C, Relative<E, P>>]: TargetAt<C, F> extends infer T extends
+    CollectionSchema
+    ? ExpandedItem<T, FieldsAt<T, Join<P, F>, E>, E, Join<P, F>>
+    : never
+}
+
+/** An item whose references along the entries `E` carry the referenced item, with the entry's `fields`, under `item`; null when not readable. `P` is the path an expanded item was reached by. */
+export type ExpandedItem<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C>,
-  E extends string,
-> = [E] extends [never]
+  E,
+  P extends string = '',
+> = [Relative<E, P>] extends [never]
   ? CollectionItem<C, K>
   : Omit<CollectionItem<C, K>, 'data'> & {
-      data: Omit<CollectionItem<C, K>['data'], Head<E>> & {
-        [P in Head<E> & K]: TargetOf<C, P> extends infer T extends
-          CollectionSchema
-          ? Expanded<
-              T,
-              CollectionData<C>[P & keyof CollectionData<C>],
-              Below<E, P>
-            >
-          : never
-      }
-    } & ('$ancestors' extends E
+      data: MapReferences<
+        CollectionItem<C, K>['data'],
+        '',
+        ExpandedAt<C, P, E>,
+        'expand'
+      >
+    } & ('$ancestors' extends Relative<E, P>
         ? {
             /** The items above in the tree, root first; unreadable ones are left out. */
             ancestors: CollectionItem<C>[]
           }
         : unknown)
-
-/** An item whose references along `E` carry the referenced item under `item`; null when not readable. */
-export type ExpandedItem<
-  C extends CollectionSchema,
-  K extends CollectionFieldKey<C>,
-  E extends ExpandPath<C, K>,
-> = ExpandedItemOf<C, K, E>
 
 /** Fields `F` shaped like component props, with richtext, asset and external fields resolved. */
 export type ResolvedProps<
@@ -248,11 +333,29 @@ export type ResolvedProps<
   F extends CollectionFieldKey<C>,
 > = MetaPropsOf<z.ZodObject<Pick<C['fields']['shape'], F>>>
 
+type ValueAt<V, S extends string> = V extends readonly (infer I)[]
+  ? ValueAt<I, S>
+  : V extends object
+    ? S extends `${infer H}.${infer R}`
+      ? H extends keyof V
+        ? ValueAt<V[H], R>
+        : never
+      : S extends keyof V
+        ? V[S]
+        : never
+    : never
+
 type ReferencedItemOf<V> = V extends readonly (infer I)[]
   ? ReferencedItemOf<I>
   : V extends { item: infer N }
     ? NonNullable<N>
     : never
+
+type PathsThrough<T, N, F extends string> = N extends { data: object }
+  ? T extends CollectionSchema
+    ? `${F}.${ItemResolvePath<T, N>}`
+    : never
+  : never
 
 /** Read fields to shape like component props, and dot paths into expanded items such as `author.avatar`. */
 export type ItemResolvePath<
@@ -261,30 +364,16 @@ export type ItemResolvePath<
 > =
   | (keyof I['data'] & string)
   | {
-      [P in keyof I['data'] & string]: ReferencedItemOf<
-        I['data'][P]
-      > extends infer N extends { data: object }
-        ? TargetOf<C, P> extends infer T extends CollectionSchema
-          ? `${P}.${ItemResolvePath<T, N>}`
-          : never
-        : never
-    }[keyof I['data'] & string]
+      [F in ReferenceFieldKey<C>]: PathsThrough<
+        TargetAt<C, F>,
+        ReferencedItemOf<ValueAt<I['data'], F>>,
+        F
+      >
+    }[ReferenceFieldKey<C>]
 
-type WithReferencedProps<
-  T extends CollectionSchema,
-  V,
-  R extends string,
-> = V extends readonly (infer I)[]
-  ? WithReferencedProps<T, I, R>[]
-  : V extends { item: infer N }
-    ? Omit<V, 'item'> & {
-        item:
-          | (NonNullable<N> extends infer M extends { data: object }
-              ? ItemWithProps<T, M, R>
-              : never)
-          | Extract<N, null>
-      }
-    : V
+type PropsAt<C extends CollectionSchema, R extends string> = {
+  [F in HopsIn<C, Exclude<R, Leaf<R>>>]: [TargetAt<C, F>, Below<R, F>]
+}
 
 /** An item whose fields along `R` are shaped like component props under `props` of their item. */
 export type ItemWithProps<
@@ -294,30 +383,21 @@ export type ItemWithProps<
 > = [R] extends [never]
   ? I
   : Omit<I, 'data'> & {
-      data: Omit<I['data'], Head<Exclude<R, Leaf<R>>>> & {
-        [P in Head<Exclude<R, Leaf<R>>> & keyof I['data']]: TargetOf<
-          C,
-          P
-        > extends infer T extends CollectionSchema
-          ? WithReferencedProps<T, I['data'][P], Below<R, P>>
-          : never
-      }
+      data: MapReferences<I['data'], '', PropsAt<C, R>, 'props'>
     } & ([Leaf<R>] extends [never]
         ? unknown
         : { props: ResolvedProps<C, Leaf<R> & CollectionFieldKey<C>> })
 
-/** Indexed top-level reference fields of `S` pointing at items of `C`. */
+/** Indexed reference fields of `S` pointing at items of `C`, dot-separated for nested ones. */
 export type ReferrerFieldKey<
   S extends CollectionSchema,
   C extends CollectionSchema,
 > = {
-  [K in CollectionIndexedKey<S> & ReferenceFieldKey<S>]: TargetOf<
+  [K in CollectionIndexedKey<S> & ReferenceFieldKey<S>]: TargetAt<
     S,
     K
-  > extends infer T extends CollectionSchema
-    ? T['name'] extends C['name']
-      ? K
-      : never
+  >['name'] extends C['name']
+    ? K
     : never
 }[CollectionIndexedKey<S> & ReferenceFieldKey<S>]
 
@@ -382,13 +462,13 @@ export type WithReferrers<I, R> = [R] extends [never]
 export interface CollectionFindArgs<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-  E extends ExpandPath<C, K> = ExpandPath<C, K>,
+  E extends ExpandEntry<C, K> = ExpandEntry<C, K>,
   R extends Record<string, ReferrersEntry> = never,
 > {
   where?: CollectionWhere<C>
   /** Reads only these top-level fields. */
   fields?: readonly K[]
-  /** References to read along under each reference's `item`, up to three hops (`category.parent`); `$ancestors` reads a tree's items above. */
+  /** References to read along under each reference's `item`, up to three hops (`category.parent`), optionally with the `fields` to read from their items; `$ancestors` reads a tree's items above. */
   expand?: readonly E[]
   /** Defaults to `$tree` in trees, `$order` in sortable collections, else `$id`; a `search` without it orders by relevance. */
   orderBy?: CollectionSortKey<C>

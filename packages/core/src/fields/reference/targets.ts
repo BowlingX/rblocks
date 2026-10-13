@@ -3,6 +3,7 @@ import type * as z from 'zod'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { CMSFieldMetaWithControl } from '#schema/types.js'
 
+import { collectFieldPaths } from '#schema/field-paths.js'
 import {
   getFieldMeta,
   schemaSideStore,
@@ -22,13 +23,47 @@ export function referenceOnDelete(field: z.ZodType) {
   }).result
 }
 
-/** Resolves a self-reference by name; undefined for other fields. */
+export interface ReferenceKey {
+  /** Field names from the item down to the reference, through objects, lists and union branches. */
+  segments: string[]
+  target: CollectionSchema | string
+}
+
+const referenceKeyCache = new WeakMap<
+  z.ZodType,
+  ReadonlyMap<string, ReferenceKey | null>
+>()
+
+/** The reference fields of `schema` by dot-separated key; null for a key whose union branches reference different collections. */
+export function referenceKeys(schema: z.ZodType) {
+  const cached = referenceKeyCache.get(schema)
+  if (cached) return cached
+  const keys = new Map<string, ReferenceKey | null>()
+  const found = collectFieldPaths(schema, (visit) => {
+    const target = referenceTarget(visit.schema)
+    return target === undefined ? null : { path: visit.path, target }
+  })
+  for (const { path, target } of found) {
+    const segments = path.filter((segment) => segment !== '*')
+    const key = segments.join('.')
+    const known = keys.get(key)
+    keys.set(
+      key,
+      known === undefined || known?.target === target
+        ? { segments, target }
+        : null,
+    )
+  }
+  referenceKeyCache.set(schema, keys)
+  return keys
+}
+
+/** The collection a reference key points at, resolving a self-reference by name; undefined for other keys. */
 export function referenceFieldTarget(
   collection: CollectionSchema,
   field: string,
 ) {
-  const schema = collection.fields.shape[field] as z.ZodType | undefined
-  const target = schema && referenceTarget(schema)
+  const target = referenceKeys(collection.fields).get(field)?.target
   if (typeof target !== 'string') return target
   return target === collection.name ? collection : undefined
 }

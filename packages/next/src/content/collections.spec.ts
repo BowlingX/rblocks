@@ -45,6 +45,7 @@ const posts = defineCollection({
   fields: field.object({
     title: field.string(),
     category: reference(categories, { index: true }),
+    hero: field.object({ category: reference(categories) }),
   }),
 })
 
@@ -139,6 +140,22 @@ describe('cachedCollectionQueries', () => {
       { status: 'rejected', reason: 'fetch failed' },
     ])
     expect(cacheLife).toHaveBeenCalledWith('cms-unreachable')
+  })
+
+  it('tags batch reads with the collections their nested expand entries reach', async () => {
+    readBatch.mockResolvedValue([{ status: 'fulfilled', value: page }])
+    await cachedCollectionQueries('collections', [
+      {
+        collection: 'posts',
+        expand: [{ path: 'hero.category', fields: ['name'] }],
+      },
+    ])
+    expect(vi.mocked(cacheTag).mock.calls.flat().toSorted()).toEqual(
+      [
+        collectionCacheTag('categories'),
+        collectionCacheTag('posts'),
+      ].toSorted(),
+    )
   })
 
   it('rejects collections the app does not define', async () => {

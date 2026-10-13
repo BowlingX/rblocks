@@ -10,7 +10,7 @@ import type { CollectionClientOptions } from './page-reader.js'
 import type { CollectionItem, ReferrerFieldKey } from './types.js'
 
 import { createCollectionClient } from './client.js'
-import { readCollections, referencedCollections, withinKeys } from './expand.js'
+import { expandPaths, readCollections, withinKeys } from './expand.js'
 
 const posts = defineCollection({
   name: 'posts',
@@ -347,15 +347,112 @@ describe('collection client', () => {
         >['data']['parent']
       >['item']
     >().toEqualTypeOf<CollectionItem<typeof categories> | null>()
-    expect(referencedCollections(articles, ['category.parent'])).toEqual([
-      categories,
-    ])
+    expect(
+      readCollections(articles, {
+        expand: expandPaths(articles, ['category.parent']),
+      }),
+    ).toEqual([articles, categories])
     await expect(
       client.find({ expand: ['category.parent.parent.parent' as never] }),
     ).rejects.toThrow('more than 3 references deep')
     await expect(
       client.find({ expand: ['category.name' as never] }),
     ).rejects.toThrow('does not follow reference fields')
+  })
+
+  it('expands references nested in objects and union list entries, reading each item with the fields of every entry reaching it', async () => {
+    const authors = defineCollection({
+      name: 'authors',
+      titleField: 'name',
+      fields: z.object({
+        name: field.string(),
+        bio: field.string(),
+        mentor: reference('authors'),
+      }),
+    })
+    const pages = defineCollection({
+      name: 'pages',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        hero: field.object({ author: reference(authors) }),
+        sections: field.array(
+          field.discriminatedUnion('kind', [
+            z.object({ kind: z.literal('quote'), by: reference(authors) }),
+            z.object({ kind: z.literal('text'), body: field.string() }),
+          ]),
+        ),
+      }),
+    })
+    const [ada, bob] = [
+      '01a12fcb-f7c1-7212-aa25-f4c047f8b9ee',
+      '01a12fcb-f7e1-7582-8622-efa9d3fd6282',
+    ]
+    const { client, variables, onInvalidItem } = clientOf(pages, {
+      data: {
+        collectionItemsList: [
+          {
+            ...row('p', {
+              title: 'Home',
+              hero: { author: itemReference('authors', ada) },
+              sections: [
+                { kind: 'text', body: 'Hi' },
+                { kind: 'quote', by: itemReference('authors', bob) },
+              ],
+            }),
+            referencedItemsList: [
+              row(ada, {
+                name: 'Ada',
+                mentor: itemReference('authors', bob),
+              }),
+              row(bob, { name: 'Bob', bio: 'Writes', mentor: null }),
+            ],
+          },
+        ],
+      },
+    })
+
+    const {
+      items: [page],
+    } = await client.find({
+      expand: [
+        { path: 'hero.author', fields: ['name'] },
+        'hero.author.mentor',
+        { path: 'sections.by', fields: ['bio'] },
+      ],
+    })
+
+    expect(variables().expand).toEqual([
+      {
+        path: ['hero', 'author'],
+        fields: ['mentor', 'name'],
+        expand: [{ path: ['mentor'], fields: null, expand: [] }],
+      },
+      { path: ['sections', 'by'], fields: ['bio'], expand: [] },
+    ])
+    const author = page?.data.hero.author?.item
+    expect(author?.data).toEqual({
+      name: 'Ada',
+      mentor: {
+        ...itemReference('authors', bob),
+        item: expect.objectContaining({
+          data: { name: 'Bob', bio: 'Writes', mentor: null },
+        }),
+      },
+    })
+    expect(page?.data.sections[1]).toEqual({
+      kind: 'quote',
+      by: {
+        ...itemReference('authors', bob),
+        item: expect.objectContaining({
+          data: { name: 'Bob', bio: 'Writes', mentor: null },
+        }),
+      },
+    })
+    expect(onInvalidItem).not.toHaveBeenCalled()
+    expectTypeOf<keyof NonNullable<typeof author>['data']>().toEqualTypeOf<
+      'name' | 'mentor'
+    >()
   })
 
   it('reads where items sit in a tree and, with $ancestors, the items above them', async () => {

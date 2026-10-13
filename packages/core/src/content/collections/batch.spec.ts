@@ -54,7 +54,7 @@ function readerOf(respond: (variables: Record<string, unknown>) => unknown) {
 }
 
 describe('createCollectionBatchReader', () => {
-  it('reads queries with the same fields and paths in one request, each set in its own, in query order', async () => {
+  it('reads queries with the same fields and normalized paths in one request, each set in its own, in query order', async () => {
     const category = itemReference('categories', news)
     const { read, fetchFn } = readerOf((variables) => ({
       data: {
@@ -78,7 +78,12 @@ describe('createCollectionBatchReader', () => {
     const settled = await read([
       { collection: 'posts', ...teaser },
       { collection: 'posts', fields: ['title'] },
-      { collection: 'posts', ...teaser, first: 1 },
+      {
+        collection: 'posts',
+        fields: teaser.fields,
+        expand: [{ path: 'category' }],
+        first: 1,
+      },
     ])
 
     expect(fetchFn).toHaveBeenCalledTimes(2)

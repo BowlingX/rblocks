@@ -3,7 +3,7 @@ import type {
   CollectionFieldKey,
   CollectionIndexedKey,
   ExpandedItem,
-  ExpandPath,
+  ExpandEntry,
   ItemWithProps,
 } from '#content/collections/types.js'
 import type { Page } from '#content/page.js'
@@ -51,13 +51,13 @@ export interface CollectionQueryValue<
 export type CollectionQueryItem<
   C extends CollectionSchema,
   F extends CollectionFieldKey<C>,
-  E extends ExpandPath<C, F>,
+  E extends ExpandEntry<C, F>,
   R extends string,
 > = ItemWithProps<C, ExpandedItem<C, F, E>, R>
 
 export type CollectionQueryData<
   C extends CollectionSchema,
   F extends CollectionFieldKey<C>,
-  E extends ExpandPath<C, F>,
+  E extends ExpandEntry<C, F>,
   R extends string,
 > = Page<CollectionQueryItem<C, F, E, R>>

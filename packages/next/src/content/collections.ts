@@ -14,7 +14,8 @@ import {
   type CollectionQuery,
   collectionCacheTag,
   type ExpandedItem,
-  type ExpandPath,
+  type ExpandInput,
+  type ExpandEntry,
   expandPaths,
   type ItemResolvePath,
   type ItemWithProps,
@@ -55,7 +56,7 @@ function readTags(
   app: App,
   collection: CollectionSchema,
   read: {
-    expand?: readonly string[]
+    expand?: readonly ExpandInput[]
     where?: object | null
     referencedBy?: Readonly<Record<string, ReferrersEntry>>
   },
@@ -63,7 +64,7 @@ function readTags(
   return readCollections(
     collection,
     {
-      expand: read.expand,
+      expand: expandPaths(collection, read.expand ?? []),
       subtrees: withinKeys(read.where),
       referencedBy: read.referencedBy,
     },
@@ -168,7 +169,7 @@ export function cachedCollection<C extends CollectionSchema>(
 ) {
   const find: CollectionFind<C> = <
     K extends CollectionFieldKey<C>,
-    E extends ExpandPath<C, K>,
+    const E extends ExpandEntry<C, K>,
     const R extends Record<string, ReferrersEntry>,
   >(
     args: CollectionFindArgs<C, K, E, R> = {},

@@ -11,7 +11,12 @@ import type { CollectionItem } from './types.js'
 
 import { type ContentSource, contentRequest } from '../source.js'
 import { createCollectionClient } from './client.js'
-import { expandPaths, expandVariables } from './expand.js'
+import {
+  type ExpandInput,
+  type ExpandRead,
+  expandPaths,
+  expandVariables,
+} from './expand.js'
 import { ContentCollectionItemsBatchQuery } from './operations.js'
 import {
   type CollectionClientOptions,
@@ -21,16 +26,17 @@ import {
 } from './page-reader.js'
 
 /** One read of a batch: a collection name and its `find` arguments. */
-export interface CollectionQuery extends PageArgs {
+export interface CollectionQuery extends Omit<PageArgs, 'expand'> {
   collection: string
   where?: Record<string, unknown>
+  expand?: readonly ExpandInput[]
 }
 
 type ItemsPage = Page<CollectionItem<CollectionSchema>>
 
 interface Reads {
   fields: string[] | null
-  expand: string[]
+  expand: ExpandRead[]
 }
 
 interface ReadGroup {

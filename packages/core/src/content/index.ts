@@ -13,6 +13,7 @@ export {
 } from './collections/client.js'
 export type { CollectionClientOptions } from './collections/page-reader.js'
 export {
+  type ExpandInput,
   expandPaths,
   readCollections,
   referrerNames,
@@ -50,6 +51,7 @@ export type {
   CollectionSortKey,
   CollectionWhere,
   ExpandedItem,
+  ExpandEntry,
   ExpandPath,
   ItemResolvePath,
   ItemWithProps,

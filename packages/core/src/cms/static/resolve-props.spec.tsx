@@ -116,6 +116,7 @@ describe('resolveCollectionItems', () => {
       cover: field.external(coverInput),
       author: reference(authors),
       coauthors: reference(authors, { multiple: true }),
+      hero: field.object({ by: reference(authors) }),
     }),
   })
   const author = (url: string) => ({
@@ -127,7 +128,7 @@ describe('resolveCollectionItems', () => {
     item,
   })
 
-  it('shapes fields of expanded items under their own props, in one request', async () => {
+  it('shapes fields of expanded items, also nested ones, under their own props, in one request', async () => {
     load.mockClear()
     const [post] = await resolveCollectionItems(
       posts,
@@ -139,10 +140,11 @@ describe('resolveCollectionItems', () => {
             cover: { url: 'p' },
             author: marker('a', author('a')),
             coauthors: [marker('b', author('b')), marker('c', null)],
+            hero: { by: marker('d', author('d')) },
           },
         },
       ],
-      ['cover', 'author.cover', 'coauthors.cover'],
+      ['cover', 'author.cover', 'coauthors.cover', 'hero.by.cover'],
       { resolve: createResolveAction([defineResolver(coverInput, { load })]) },
     )
     expect(load).toHaveBeenCalledOnce()
@@ -154,6 +156,9 @@ describe('resolveCollectionItems', () => {
           { item: { props: { cover: { data: { alt: 'alt:b' } } } } },
           { item: null },
         ],
+        hero: {
+          by: { item: { props: { cover: { data: { alt: 'alt:d' } } } } },
+        },
       },
     })
     expect(post).not.toHaveProperty('props.title')

@@ -9,10 +9,18 @@ import { field } from '#schema/fields/index.js'
 import { defineLookup } from '#schema/lookups.js'
 
 import type {
+  CollectionFieldKey,
   CollectionIndexedKey,
+  CollectionItem,
   CollectionSortKey,
   CollectionWhere,
+  ExpandedItem,
+  ExpandEntry,
   ExpandPath,
+  ItemResolvePath,
+  ItemWithProps,
+  ReferenceFieldKey,
+  ReferrerFieldKey,
 } from './types.js'
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
@@ -181,5 +189,141 @@ describe('collection query types', () => {
     expectTypeOf<'$ancestors' | 'faq.$ancestors'>().not.toExtend<
       ExpandPath<typeof posts>
     >()
+  })
+})
+
+const authors = defineCollection({
+  name: 'authors',
+  titleField: 'name',
+  fields: z.object({
+    name: field.string(),
+    bio: field.string(),
+    mentor: reference('authors'),
+  }),
+})
+
+const pages = defineCollection({
+  name: 'pages',
+  titleField: 'title',
+  fields: z.object({
+    title: field.string(),
+    hero: field.object({ author: reference(authors, { index: true }) }),
+    sections: field.array(
+      field.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('quote'), by: reference(authors) }),
+        z.object({ kind: z.literal('text'), body: field.string() }),
+      ]),
+    ),
+    sidebar: field.object({ topic: reference(topics) }).optional(),
+    links: field.array(
+      z.union([
+        z.object({ to: reference(authors) }),
+        z.object({ to: reference(topics) }),
+      ]),
+    ),
+  }),
+})
+
+type PageItem<E extends ExpandEntry<typeof pages>> = ExpandedItem<
+  typeof pages,
+  CollectionFieldKey<typeof pages>,
+  E
+>
+
+type HeroAuthor<E extends ExpandEntry<typeof pages>> =
+  PageItem<E>['data']['hero']['author'] extends infer V
+    ? V extends { item: infer N }
+      ? N
+      : never
+    : never
+
+describe('nested expand types', () => {
+  it('keys reference fields through objects, lists, union branches and wrappers, except where branches disagree', () => {
+    expectTypeOf<ReferenceFieldKey<typeof pages>>().toEqualTypeOf<
+      'hero.author' | 'sections.by' | 'sidebar.topic'
+    >()
+    expectTypeOf<
+      ReferrerFieldKey<typeof pages, typeof authors>
+    >().toEqualTypeOf<'hero.author'>()
+    expectTypeOf<{ 'hero.author': { in: string[] } }>().toExtend<
+      CollectionWhere<typeof pages>
+    >()
+  })
+
+  it('expands nested keys up to three hops, starting at read fields', () => {
+    expectTypeOf<
+      'hero.author.mentor.mentor' | 'sidebar.topic.$ancestors' | 'sections.by'
+    >().toExtend<ExpandPath<typeof pages>>()
+    expectTypeOf<'hero.author.mentor.mentor.mentor'>().not.toExtend<
+      ExpandPath<typeof pages>
+    >()
+    expectTypeOf<'sections.by'>().not.toExtend<
+      ExpandPath<typeof pages, 'title' | 'hero'>
+    >()
+    expectTypeOf<{
+      path: 'hero.author'
+      fields: readonly ['name']
+    }>().toExtend<ExpandEntry<typeof pages>>()
+    expectTypeOf<{
+      path: 'hero.author'
+      fields: readonly ['bio']
+    }>().toExtend<ExpandEntry<typeof pages>>()
+    expectTypeOf<{
+      path: 'sidebar.topic'
+      fields: readonly ['bio']
+    }>().not.toExtend<ExpandEntry<typeof pages>>()
+  })
+
+  it('narrows expanded items to the entry fields plus the fields deeper hops continue through', () => {
+    expectTypeOf<
+      HeroAuthor<{ path: 'hero.author'; fields: readonly ['name'] }>
+    >().toEqualTypeOf<CollectionItem<typeof authors, 'name'> | null>()
+    type Continued = NonNullable<
+      HeroAuthor<
+        | { path: 'hero.author'; fields: readonly ['name'] }
+        | 'hero.author.mentor'
+      >
+    >
+    expectTypeOf<keyof Continued['data']>().toEqualTypeOf<'name' | 'mentor'>()
+    expectTypeOf<
+      NonNullable<Continued['data']['mentor']>['item']
+    >().toEqualTypeOf<CollectionItem<typeof authors> | null>()
+    expectTypeOf<
+      HeroAuthor<
+        'hero.author' | { path: 'hero.author'; fields: readonly ['name'] }
+      >
+    >().toEqualTypeOf<CollectionItem<typeof authors> | null>()
+  })
+
+  it('expands references inside list entries of one union branch', () => {
+    type Section = PageItem<'sections.by'>['data']['sections'][number]
+    expectTypeOf<
+      NonNullable<Extract<Section, { kind: 'quote' }>['by']>['item']
+    >().toEqualTypeOf<CollectionItem<typeof authors> | null>()
+    expectTypeOf<Extract<Section, { kind: 'text' }>>().toEqualTypeOf<{
+      kind: 'text'
+      body: string
+    }>()
+  })
+
+  it('resolves dot paths into nested expanded items only', () => {
+    type Item = PageItem<'hero.author'>
+    expectTypeOf<'title' | 'hero.author.bio'>().toExtend<
+      ItemResolvePath<typeof pages, Item>
+    >()
+    expectTypeOf<'sections.by.name'>().not.toExtend<
+      ItemResolvePath<typeof pages, Item>
+    >()
+    expectTypeOf<
+      NonNullable<
+        NonNullable<
+          ItemWithProps<
+            typeof pages,
+            Item,
+            'hero.author.bio'
+          >['data']['hero']['author']
+        >['item']
+      >['props']['bio']
+    >().toEqualTypeOf<string>()
   })
 })

@@ -70,6 +70,14 @@ describe('collectionQuery', () => {
     ).toThrow(
       /expand "category" does not start at a read field[\s\S]*filter "title" needs a reference, option or boolean field/u,
     )
+    expect(() =>
+      collectionQuery(posts, {
+        expand: [{ path: 'category', fields: [] }],
+        resolve: ['category.name' as never],
+      }),
+    ).toThrow(
+      /resolve "category.name" is no read field of an item or an expanded item/u,
+    )
   })
 
   it('lets editors filter by several references with the item picker', () => {
