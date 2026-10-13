@@ -24,8 +24,8 @@ describe('useVariantYdoc', () => {
     expect(second).not.toBe(first)
 
     await nextFrame()
-    expect(first.isDestroyed).toBe(true)
-    expect(second.isDestroyed).toBe(false)
+    expect(first?.isDestroyed).toBe(true)
+    expect(second?.isDestroyed).toBe(false)
   })
 
   it('keeps the doc alive through a strict-mode effect replay', async () => {
@@ -37,7 +37,7 @@ describe('useVariantYdoc', () => {
     )
 
     await nextFrame()
-    expect(result.current.isDestroyed).toBe(false)
+    expect(result.current?.isDestroyed).toBe(false)
   })
 
   it('destroys the doc after unmount', async () => {
@@ -49,6 +49,6 @@ describe('useVariantYdoc', () => {
 
     unmount()
     await nextFrame()
-    expect(doc.isDestroyed).toBe(true)
+    expect(doc?.isDestroyed).toBe(true)
   })
 })

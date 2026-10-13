@@ -67,7 +67,12 @@ export const useDocumentSyncStore = create<
   DocumentSyncState & DocumentSyncActions
 >((set) => ({
   ...initialState,
-  setActiveDocumentId: (id) => set({ activeDocumentId: id }),
+  setActiveDocumentId: (id) =>
+    set(
+      id
+        ? { activeDocumentId: id }
+        : { activeDocumentId: null, lifecycle: 'idle' },
+    ),
   setActiveVariantId: (id) => set({ activeVariantId: id }),
   setPendingDocumentId: (id) => set({ pendingDocumentId: id }),
   setLifecycle: (lifecycle) => set({ lifecycle }),

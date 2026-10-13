@@ -6,7 +6,13 @@ import * as Y from 'yjs'
 
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
 
-import { createExternalDataStore, createPageDocument } from '#cms'
+import {
+  type ExternalDataStore,
+  type PageDocument,
+  type SchemaRegistry,
+  createExternalDataStore,
+  createPageDocument,
+} from '#cms'
 import { useReferencesReady } from '#cms/assets/use-references-ready.js'
 import { DocumentNavigation, DocumentTransitionEffects } from '#editor'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
@@ -16,14 +22,11 @@ import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 import { useAssetRecordRefresh } from './use-asset-record-refresh.js'
 import { useCollectionFieldRefresh } from './use-collection-field-refresh.js'
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
-import { type WorkspaceKind } from './workspace-path.js'
+import { type DocumentTarget } from './workspace-path.js'
 
 interface Props {
-  ydoc: Y.Doc
-  treeRowId: string
-  kind: WorkspaceKind
-  documentId: string
-  variantId: string
+  ydoc: Y.Doc | null
+  target: DocumentTarget | null
   config: WorkspaceConfigValue
   children: ReactNode
 }
@@ -62,48 +65,73 @@ function useDocumentLifecycle(
   ])
 }
 
-export function SyncedDocumentProviders({
-  ydoc,
-  treeRowId,
-  kind,
-  documentId,
-  variantId,
-  config,
-  children,
-}: Props) {
-  const currentRoomSynced = useCurrentRoomSynced(ydoc)
-
+function usePageDocument(
+  ydoc: Y.Doc | null,
+  documentId: string | null,
+  config: WorkspaceConfigValue,
+) {
   const doc = useMemo(
     () =>
-      createPageDocument({
-        ydoc,
-        registry: config.schemaRegistry,
-        documentId,
-        documentTypeRegistry: config.documentTypeRegistry,
-      }),
+      ydoc && documentId
+        ? createPageDocument({
+            ydoc,
+            registry: config.schemaRegistry,
+            documentId,
+            documentTypeRegistry: config.documentTypeRegistry,
+          })
+        : null,
     [ydoc, config.schemaRegistry, documentId, config.documentTypeRegistry],
   )
 
-  const ready = useReferencesReady(currentRoomSynced ? doc : null)
-
-  useDocumentLifecycle(ready, documentId, variantId)
-
-  const { symbolStack, setSymbolStack, fallbackToBase } = useSymbolStackSync(
-    treeRowId,
-    kind,
+  const externalDataStore = useMemo(
+    () =>
+      doc && config.resolve
+        ? createExternalDataStore({
+            doc,
+            resolve: config.resolve,
+            previews: config.previews,
+          })
+        : undefined,
+    [doc, config.resolve, config.previews],
   )
 
-  const externalDataStore = useMemo(() => {
-    if (!config.resolve) return
-    return createExternalDataStore({
-      doc,
-      resolve: config.resolve,
-      previews: config.previews,
-    })
-  }, [doc, config.resolve, config.previews])
+  return { doc, externalDataStore }
+}
 
+interface DocumentSessionProps {
+  doc: PageDocument<SchemaRegistry>
+  target: DocumentTarget
+  externalDataStore?: ExternalDataStore<SchemaRegistry>
+  collections: WorkspaceConfigValue['collections']
+}
+
+function DocumentSession({
+  doc,
+  target,
+  externalDataStore,
+  collections,
+}: DocumentSessionProps) {
+  const currentRoomSynced = useCurrentRoomSynced(doc.ydoc)
+  const ready = useReferencesReady(currentRoomSynced ? doc : null)
+  useDocumentLifecycle(ready, target.documentId, target.variantId)
   useAssetRecordRefresh(doc, externalDataStore)
-  useCollectionFieldRefresh(externalDataStore, config.collections)
+  useCollectionFieldRefresh(externalDataStore, collections)
+  return <DocumentTransitionEffects />
+}
+
+export function SyncedDocumentProviders({
+  ydoc,
+  target,
+  config,
+  children,
+}: Props) {
+  const { doc, externalDataStore } = usePageDocument(
+    ydoc,
+    target?.documentId ?? null,
+    config,
+  )
+  const { symbolStack, setSymbolStack, fallbackToBase } =
+    useSymbolStackSync(target)
 
   return (
     <DocumentNavigation
@@ -114,9 +142,16 @@ export function SyncedDocumentProviders({
       onSymbolStackChange={setSymbolStack}
       onActivePathSymbolRemoved={fallbackToBase}
     >
-      <DocumentTransitionEffects />
+      {doc && target && (
+        <DocumentSession
+          doc={doc}
+          target={target}
+          externalDataStore={externalDataStore}
+          collections={config.collections}
+        />
+      )}
       {children}
-      <CreateSymbolDialog />
+      {doc && <CreateSymbolDialog />}
     </DocumentNavigation>
   )
 }

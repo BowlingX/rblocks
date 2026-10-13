@@ -44,7 +44,8 @@ export function useDocumentNavigation() {
 }
 
 export interface DocumentNavigationProps {
-  doc: PageDocument<SchemaRegistry>
+  /** The open document; without one the navigation context is null. */
+  doc: PageDocument<SchemaRegistry> | null
   registry: ComponentRegistry<SchemaRegistry>
   externalDataStore?: ExternalDataStore<SchemaRegistry>
   /** Controlled symbol stack (after the root). When provided, stack is computed from these symbol ids. */
@@ -114,11 +115,11 @@ function useSymbolDocStack(
   const [symbolReadyVersion, setSymbolReadyVersion] = useState(0)
   const stack = useMemo(() => {
     void symbolReadyVersion
-    return resolveStack(rootDoc, symbolStack)
+    return rootDoc ? resolveStack(rootDoc, symbolStack) : []
   }, [rootDoc, symbolStack, symbolReadyVersion])
 
   useEffect(() => {
-    if (symbolStack.length === 0) return
+    if (!rootDoc || symbolStack.length === 0) return
     const stackSet = new Set(symbolStack)
     const readyListener = (symbolId: string) => {
       if (stackSet.has(symbolId)) setSymbolReadyVersion((v) => v + 1)
@@ -149,20 +150,23 @@ export function DocumentNavigation(props: DocumentNavigationProps) {
   const { symbolStack, setSymbolStack, pushSymbol, pop, popTo } =
     useSymbolStack(props)
   const stack = useSymbolDocStack(props, symbolStack, setSymbolStack)
-  const currentDoc = stack.at(-1)!.doc
+  const currentDoc = stack.at(-1)?.doc
   const loadingSymbol = stack.length - 1 < symbolStack.length
 
   const value = useMemo(
-    () => ({
-      stack,
-      currentDoc,
-      loadingSymbol,
-      registry,
-      externalDataStore,
-      pushSymbol,
-      pop,
-      popTo,
-    }),
+    () =>
+      currentDoc
+        ? {
+            stack,
+            currentDoc,
+            loadingSymbol,
+            registry,
+            externalDataStore,
+            pushSymbol,
+            pop,
+            popTo,
+          }
+        : null,
     [
       stack,
       currentDoc,
@@ -177,7 +181,7 @@ export function DocumentNavigation(props: DocumentNavigationProps) {
 
   return (
     <DocumentNavigationContext value={value}>
-      <UndoManagerProvider undoManager={currentDoc.undoManager}>
+      <UndoManagerProvider undoManager={currentDoc?.undoManager ?? null}>
         {children}
       </UndoManagerProvider>
     </DocumentNavigationContext>

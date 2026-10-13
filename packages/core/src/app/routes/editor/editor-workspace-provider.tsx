@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { DocumentVariants } from '#cms/document-variants'
@@ -13,7 +13,7 @@ import {
   useWorkspaceNotFoundGuard,
 } from './guards/index.js'
 import { useTreeNodeMeta } from './use-tree-node-meta.js'
-import { type WorkspaceKind } from './workspace-path.js'
+import { type DocumentTarget, type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
   treeRowId: string | null
@@ -45,44 +45,22 @@ export function EditorWorkspaceProvider({
     variantId: effectiveVariantId,
   })
 
-  const [roomTarget, setRoomTarget] = useState<{
-    treeRowId: string
-    kind: WorkspaceKind
-    documentId: string
-    variantId: string
-  } | null>(null)
-
-  useEffect(() => {
-    setRoomTarget((prev) => {
-      if (treeRowId && kind && documentId && effectiveVariantId) {
-        return { treeRowId, kind, documentId, variantId: effectiveVariantId }
-      }
-      return loading ? prev : null
-    })
-  }, [treeRowId, kind, documentId, effectiveVariantId, loading])
-
-  const target =
-    treeRowId && kind && documentId && effectiveVariantId
-      ? { treeRowId, kind, documentId, variantId: effectiveVariantId }
-      : loading
-        ? roomTarget
-        : null
+  const current = useMemo(
+    () =>
+      treeRowId && kind && documentId && effectiveVariantId
+        ? { treeRowId, kind, documentId, variantId: effectiveVariantId }
+        : null,
+    [treeRowId, kind, documentId, effectiveVariantId],
+  )
+  const [heldTarget, setHeldTarget] = useState<DocumentTarget | null>(null)
+  const target = current ?? (loading ? heldTarget : null)
+  if (target !== heldTarget) setHeldTarget(target)
 
   return (
     <DocumentVariants documentId={documentId}>
-      {target ? (
-        <DocumentRoomBoundary
-          variantId={target.variantId}
-          documentId={target.documentId}
-          treeRowId={target.treeRowId}
-          kind={target.kind}
-          config={config}
-        >
-          {children}
-        </DocumentRoomBoundary>
-      ) : (
-        children
-      )}
+      <DocumentRoomBoundary target={target} config={config}>
+        {children}
+      </DocumentRoomBoundary>
     </DocumentVariants>
   )
 }

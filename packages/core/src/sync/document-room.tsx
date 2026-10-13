@@ -5,6 +5,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
 } from 'react'
 
@@ -17,10 +18,12 @@ import {
 } from '@hocuspocus/provider'
 import {
   HocuspocusContext,
-  HocuspocusRoom,
+  HocuspocusRoomContext,
   useHocuspocusEvent,
   useHocuspocusProvider,
 } from '@hocuspocus/provider-react'
+
+import { useDeferredDestroy } from '#utils/use-deferred-destroy.js'
 
 import {
   ANONYMOUS_AWARENESS_USER,
@@ -30,10 +33,10 @@ import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
 import { SessionExpiryBridge } from './session-expiry-bridge.js'
 
 type Props = PropsWithChildren<{
-  /** Document ID — used as the Hocuspocus room name. */
-  id: string
+  /** Document ID, used as the Hocuspocus room name. Without it no room is open. */
+  id: string | null
   /** Root Y.Doc opened in the room. */
-  document: Y.Doc
+  document: Y.Doc | null
   /** Awareness identity published for collaboration carets. */
   user?: AwarenessUser
 }>
@@ -99,13 +102,15 @@ function releaseSubdocProvider(
   perWebsocket?.delete(guid)
 }
 
-const SubdocSync = ({ document, roomName }: SubdocProps) => {
+function useWebsocketProvider() {
   const context = use(HocuspocusContext)
-
   if (!context)
-    throw new Error('SubdocSync must be used within a Hocuspocus component')
+    throw new Error('DocumentRoom must be used within a Hocuspocus component')
+  return context.websocketProvider
+}
 
-  const websocket = context.websocketProvider
+const SubdocSync = ({ document, roomName }: SubdocProps) => {
+  const websocket = useWebsocketProvider()
   const acquired = useRef(new Map<string, Y.Doc>())
 
   const syncSubdoc = useCallback(
@@ -185,19 +190,44 @@ function AwarenessUserBridge({ user }: { user: AwarenessUser }) {
   return null
 }
 
+function useRoom(name: string | null, document: Y.Doc | null) {
+  const websocketProvider = useWebsocketProvider()
+  const provider = useMemo(
+    () =>
+      name && document
+        ? new HocuspocusProvider({ name, document, websocketProvider })
+        : null,
+    [name, document, websocketProvider],
+  )
+  useEffect(() => {
+    provider?.attach()
+  }, [provider])
+  useDeferredDestroy(provider)
+  return useMemo(() => provider && { provider }, [provider])
+}
+
 /**
  * Opens a Hocuspocus collaboration room for a specific Y.Doc. Must be rendered
  * inside a `<Hocuspocus>` (websocket provider). Handles subdoc syncing for
- * nested symbol documents.
+ * nested symbol documents. Without `id` and `document` it renders children
+ * outside any room.
  */
 export function DocumentRoom({ id, document, user, children }: Props) {
+  const room = useRoom(id, document)
   return (
-    <HocuspocusRoom name={id} document={document}>
-      <SubdocSync document={document} roomName={id} />
-      <DocumentSyncStatusBridge />
-      <SessionExpiryBridge />
-      <AwarenessUserBridge user={user ?? ANONYMOUS_AWARENESS_USER} />
+    <HocuspocusRoomContext value={room}>
+      {room && (
+        <>
+          <SubdocSync
+            document={room.provider.document}
+            roomName={room.provider.configuration.name}
+          />
+          <DocumentSyncStatusBridge />
+          <SessionExpiryBridge />
+          <AwarenessUserBridge user={user ?? ANONYMOUS_AWARENESS_USER} />
+        </>
+      )}
       {children}
-    </HocuspocusRoom>
+    </HocuspocusRoomContext>
   )
 }

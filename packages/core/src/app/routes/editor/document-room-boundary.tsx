@@ -15,29 +15,18 @@ import { isUuid } from '#utils/uuid'
 
 import { SyncedDocumentProviders } from './synced-document-providers.js'
 import { useVariantYdoc } from './use-variant-ydoc.js'
-import { type WorkspaceKind } from './workspace-path.js'
+import { type DocumentTarget } from './workspace-path.js'
 
 interface Props {
-  variantId: string
-  documentId: string
-  treeRowId: string
-  kind: WorkspaceKind
+  target: DocumentTarget | null
   config: WorkspaceConfigValue
   children: ReactNode
 }
 
-export function DocumentRoomBoundary({
-  variantId,
-  documentId,
-  treeRowId,
-  kind,
-  config,
-  children,
-}: Props) {
-  const ydoc = useVariantYdoc(variantId)
+function useAwarenessUser() {
   const { data } = useSession()
   const avatar = data?.user.image?.split('/').at(-1)
-  const user = useMemo(
+  return useMemo(
     () => ({
       name: data?.user.name ?? ANONYMOUS_AWARENESS_USER.name,
       color: data?.user.id ? colorForUser(data.user.id) : SESSION_COLOR,
@@ -45,17 +34,16 @@ export function DocumentRoomBoundary({
     }),
     [data?.user.name, data?.user.id, avatar],
   )
+}
+
+export function DocumentRoomBoundary({ target, config, children }: Props) {
+  const variantId = target?.variantId ?? null
+  const ydoc = useVariantYdoc(variantId)
+  const user = useAwarenessUser()
 
   return (
     <DocumentRoom id={variantId} document={ydoc} user={user}>
-      <SyncedDocumentProviders
-        ydoc={ydoc}
-        treeRowId={treeRowId}
-        kind={kind}
-        documentId={documentId}
-        variantId={variantId}
-        config={config}
-      >
+      <SyncedDocumentProviders ydoc={ydoc} target={target} config={config}>
         {children}
       </SyncedDocumentProviders>
     </DocumentRoom>

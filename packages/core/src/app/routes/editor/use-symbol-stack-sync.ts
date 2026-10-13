@@ -9,28 +9,29 @@ import { useSymbolStackFallback } from '#cms/symbol-tree'
 import { useToast } from '#ui/toast'
 
 import { messages } from './use-symbol-stack-sync.lang.js'
-import { type WorkspaceKind, workspaceBasePath } from './workspace-path.js'
+import { type WorkspaceTarget, workspaceBasePath } from './workspace-path.js'
 import { parseWorkspaceSplat } from './workspace-splat.js'
 
 /**
  * Reads the symbol stack from the URL splat (`/<kind>/:treeRowId/*`) and
  * returns a setter that navigates to the new URL when the stack changes.
  */
-export function useSymbolStackSync(treeRowId: string, kind: WorkspaceKind) {
+export function useSymbolStackSync(target: WorkspaceTarget | null) {
   const params = useParams()
   const navigate = useNavigate()
   const intl = useIntl()
   const toast = useToast()
-  const splat = params['*']
+  const splat = target ? params['*'] : undefined
+  const base = target ? workspaceBasePath(target.kind, target.treeRowId) : null
 
   const symbolStack = useMemo(() => parseWorkspaceSplat(splat).stack, [splat])
 
   const setSymbolStack = useCallback(
     (next: string[]) => {
-      const base = workspaceBasePath(kind, treeRowId)
+      if (!base) return
       navigate(next.length === 0 ? base : `${base}/${next.join('/')}`)
     },
-    [treeRowId, kind, navigate],
+    [base, navigate],
   )
 
   const fallbackToBase = useCallback(() => {
