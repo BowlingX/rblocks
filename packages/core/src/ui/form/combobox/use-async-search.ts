@@ -15,16 +15,9 @@ export type AsyncSearchFn<Value> = (
 
 const NO_OPTIONS: readonly Options<never, string>[] = []
 
-/**
- * Debounced, abortable async option search for {@link AsyncCombobox}, wired
- * to the Base UI combobox callbacks. Only typed input searches; an input below
- * `minChars` or a completed close drops the results, and `minChars` of 0 also
- * loads the unfiltered list when the popup opens.
- */
-export function useAsyncSearch<Value>(
+function useSearchRequest<Value>(
   search: AsyncSearchFn<Value>,
-  debounce: number,
-  minChars: number,
+  cancelDebounce: () => void,
 ) {
   const [options, setOptions] =
     useState<readonly Options<Value, string>[]>(NO_OPTIONS)
@@ -33,7 +26,6 @@ export function useAsyncSearch<Value>(
   const [hasSearched, setHasSearched] = useState(false)
   const [failed, setFailed] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
-  const { schedule, cancel: cancelDebounce } = useTimeout()
 
   const cancel = useCallback(() => {
     cancelDebounce()
@@ -59,44 +51,59 @@ export function useAsyncSearch<Value>(
       startTransition(async () => {
         try {
           const results = await search(query, controller.signal)
-          if (!controller.signal.aborted) {
-            startTransition(() => {
-              setOptions(results)
-              setHasSearched(true)
-            })
-          }
+          if (controller.signal.aborted) return
+          startTransition(() => {
+            setOptions(results)
+            setHasSearched(true)
+          })
         } catch {
           if (!controller.signal.aborted) setFailed(true)
         } finally {
-          if (!controller.signal.aborted) {
-            setIsSearching(false)
-          }
+          if (!controller.signal.aborted) setIsSearching(false)
         }
       })
     },
     [cancel, search],
   )
 
+  useEffect(() => cancel, [cancel])
+
+  return {
+    state: { options, isPending, isSearching, hasSearched, failed },
+    cancel,
+    reset,
+    run,
+  }
+}
+
+/**
+ * Debounced, abortable async option search for {@link AsyncCombobox}, wired
+ * to the Base UI combobox callbacks. Only typed input searches; an input below
+ * `minChars` or a completed close drops the results, and `minChars` of 0 also
+ * loads the unfiltered list when the popup opens.
+ */
+export function useAsyncSearch<Value>(
+  search: AsyncSearchFn<Value>,
+  debounce: number,
+  minChars: number,
+) {
+  const { schedule, cancel: cancelDebounce } = useTimeout()
+  const { state, cancel, reset, run } = useSearchRequest(search, cancelDebounce)
+
   const handleInputChange = useCallback(
     (query: string, { reason }: ComboboxRootChangeEventDetails) => {
       if (reason === 'input-clear') return
       cancelDebounce()
-      if (query.trim().length < minChars) {
-        reset()
-      } else if (reason === 'input-change') {
-        schedule(() => run(query), debounce)
-      }
+      if (query.trim().length < minChars) reset()
+      else if (reason === 'input-change') schedule(() => run(query), debounce)
     },
     [cancelDebounce, debounce, minChars, reset, run, schedule],
   )
 
   const handleOpenChange = useCallback(
     (open: boolean, { reason }: ComboboxRootChangeEventDetails) => {
-      if (!open) {
-        cancel()
-      } else if (minChars === 0 && reason !== 'input-change') {
-        run('')
-      }
+      if (!open) cancel()
+      else if (minChars === 0 && reason !== 'input-change') run('')
     },
     [cancel, minChars, run],
   )
@@ -108,14 +115,8 @@ export function useAsyncSearch<Value>(
     [reset],
   )
 
-  useEffect(() => cancel, [cancel])
-
   return {
-    options,
-    isPending,
-    isSearching,
-    hasSearched,
-    failed,
+    ...state,
     handleInputChange,
     handleOpenChange,
     handleOpenChangeComplete,

@@ -62,20 +62,69 @@ export interface UseAssetGalleryTreeOptions {
   ) => void
 }
 
+function useGalleryTreeActions(
+  tree: ReturnType<typeof useAssetTree>,
+  dataSource: TreeDataSource<GalleryTreeNode> | null,
+  onDropAsset: UseAssetGalleryTreeOptions['onDropAsset'],
+) {
+  const latest = useRef({ tree, dataSource, onDropAsset })
+  useEffect(() => {
+    latest.current = { tree, dataSource, onDropAsset }
+  }, [tree, dataSource, onDropAsset])
+
+  const canDrag = useCallback(
+    (node: GalleryTreeNode) =>
+      node.nodeType === 'folder' && !latest.current.tree.isPending(node.id),
+    [],
+  )
+
+  const canDrop = useCallback(
+    (
+      target: GalleryTreeNode,
+      position: DropPosition,
+      draggedId: string | null,
+    ) => {
+      const source = latest.current.dataSource
+      return !!source && galleryCanDrop(target, position, draggedId, source)
+    },
+    [],
+  )
+
+  const handleDrop = useCallback((event: TreeDropEvent) => {
+    const { tree: current, dataSource: source } = latest.current
+    if (!source) return
+    const action = resolveGalleryDrop(event, source)
+    if (action.kind === 'moveFolderToRoot') {
+      current.moveNode(action.folderId, null)
+    } else if (action.kind === 'moveFolder') {
+      current.handleDrop(action.event)
+    } else if (action.kind === 'dropAsset') {
+      const parent = action.parentId ? source.getNode(action.parentId) : null
+      latest.current.onDropAsset(
+        action.nodeRowId,
+        action.parentId,
+        parent?.name ?? null,
+      )
+    }
+  }, [])
+
+  const renameNode = useCallback((nodeId: string, name: string) => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    void latest.current.tree.setNodeName(nodeId, trimmed)
+  }, [])
+
+  const deleteNode = useCallback((nodeId: string) => {
+    latest.current.tree.deleteNode(nodeId)
+  }, [])
+
+  return { canDrag, canDrop, handleDrop, renameNode, deleteNode }
+}
+
 export function useAssetGalleryTree({
   onDropAsset,
 }: UseAssetGalleryTreeOptions) {
   const tree = useAssetTree()
-  const treeRef = useRef(tree)
-  useEffect(() => {
-    treeRef.current = tree
-  }, [tree])
-
-  const onDropAssetRef = useRef(onDropAsset)
-  useEffect(() => {
-    onDropAssetRef.current = onDropAsset
-  }, [onDropAsset])
-
   const dataSource = useMemo(
     () =>
       tree.dataSource
@@ -83,10 +132,7 @@ export function useAssetGalleryTree({
         : null,
     [tree.dataSource],
   )
-  const dataSourceRef = useRef(dataSource)
-  useEffect(() => {
-    dataSourceRef.current = dataSource
-  }, [dataSource])
+  const actions = useGalleryTreeActions(tree, dataSource, onDropAsset)
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
     () => new Set([GALLERY_ROOT_ID]),
@@ -97,70 +143,12 @@ export function useAssetGalleryTree({
     )
   }, [])
 
-  const canDrag = useCallback(
-    (node: GalleryTreeNode) =>
-      node.nodeType === 'folder' && !treeRef.current.isPending(node.id),
-    [],
-  )
-
-  const canDrop = useCallback(
-    (
-      target: GalleryTreeNode,
-      position: DropPosition,
-      draggedId: string | null,
-    ) => {
-      const source = dataSourceRef.current
-      if (!source) return false
-      return galleryCanDrop(target, position, draggedId, source)
-    },
-    [],
-  )
-
-  const handleDrop = useCallback((event: TreeDropEvent) => {
-    const source = dataSourceRef.current
-    if (!source) return
-    const action = resolveGalleryDrop(event, source)
-    switch (action.kind) {
-      case 'moveFolderToRoot':
-        treeRef.current.moveNode(action.folderId, null)
-        break
-      case 'moveFolder':
-        treeRef.current.handleDrop(action.event)
-        break
-      case 'dropAsset': {
-        const parent = action.parentId ? source.getNode(action.parentId) : null
-        onDropAssetRef.current(
-          action.nodeRowId,
-          action.parentId,
-          parent?.name ?? null,
-        )
-        break
-      }
-      default:
-        break
-    }
-  }, [])
-
-  const renameNode = useCallback((nodeId: string, name: string) => {
-    const trimmed = name.trim()
-    if (!trimmed) return
-    void treeRef.current.setNodeName(nodeId, trimmed)
-  }, [])
-
-  const deleteNode = useCallback((nodeId: string) => {
-    treeRef.current.deleteNode(nodeId)
-  }, [])
-
   return {
     dataSource,
     loading: tree.loading,
     expandedIds,
     onExpandedChange: setExpandedIds,
     expandNode,
-    canDrag,
-    canDrop,
-    handleDrop,
-    renameNode,
-    deleteNode,
+    ...actions,
   } as const
 }

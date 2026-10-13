@@ -2,12 +2,13 @@
 
 import { type ReactNode, useMemo } from 'react'
 
-import { Pencil, Power, RefreshCw, ScrollText, Trash2 } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
 import type { CellContext, DataGridRefresh } from '#ui/data-grid'
 
+import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { Badge, BadgeList } from '#ui/badge'
 import {
   DataGrid,
@@ -19,6 +20,14 @@ import {
 } from '#ui/data-grid'
 import { EmptyState } from '#ui/empty-state'
 
+import {
+  activityAction,
+  defineRowAction,
+  deleteAction,
+  editAction,
+  formatRowActions,
+  toggleAction,
+} from '../admin-grid.js'
 import { EnabledCell, IdCell } from '../cells.js'
 import { messages } from './clients.lang.js'
 
@@ -48,59 +57,25 @@ type ClientHandlers = Pick<
   'onEdit' | 'onRotate' | 'onToggle' | 'onDelete' | 'onShowActivity'
 >
 
+const rotateAction = defineRowAction('rotate', <RefreshCw />)
+
 function clientActions(
   client: OauthClientRowFragment,
   intl: IntlShape,
-  handlers: ClientHandlers,
+  { onEdit, onRotate, onToggle, onDelete, onShowActivity }: ClientHandlers,
 ) {
-  const { onEdit, onRotate, onToggle, onDelete, onShowActivity } = handlers
-  return [
-    ...(client.kind === 'self_registered'
-      ? []
-      : [
-          {
-            id: 'edit',
-            label: intl.formatMessage(messages.actionEdit),
-            icon: <Pencil />,
-            onSelect: () => onEdit(client),
-          },
-        ]),
-    ...(onShowActivity && client.kind === 'machine'
-      ? [
-          {
-            id: 'activity',
-            label: intl.formatMessage(messages.actionActivity),
-            icon: <ScrollText />,
-            onSelect: () => onShowActivity(client),
-          },
-        ]
-      : []),
-    ...(client.hasSecret
-      ? [
-          {
-            id: 'rotate',
-            label: intl.formatMessage(messages.actionRotate),
-            icon: <RefreshCw />,
-            onSelect: () => onRotate(client),
-          },
-        ]
-      : []),
-    {
-      id: 'toggle',
-      label: intl.formatMessage(
-        client.disabled ? messages.actionEnable : messages.actionDisable,
-      ),
-      icon: <Power />,
-      onSelect: () => onToggle(client),
-    },
-    {
-      id: 'delete',
-      label: intl.formatMessage(messages.actionDelete),
-      icon: <Trash2 />,
-      tone: 'destructive' as const,
-      onSelect: () => onDelete(client),
-    },
-  ]
+  return formatRowActions(client, intl, [
+    client.kind !== 'self_registered' &&
+      editAction(messages.actionEdit, onEdit),
+    client.kind === 'machine' &&
+      activityAction(messages.actionActivity, onShowActivity),
+    client.hasSecret && rotateAction(messages.actionRotate, onRotate),
+    toggleAction(
+      client.disabled ? messages.actionEnable : messages.actionDisable,
+      onToggle,
+    ),
+    deleteAction(messages.actionDelete, onDelete),
+  ])
 }
 
 type Cell = CellContext<OauthClientRowFragment, unknown>
@@ -117,21 +92,70 @@ function KindCell({ row }: Cell) {
 }
 
 function RedirectsCell({ row }: Cell) {
-  const { redirectUris } = row.original
-  const values = useMemo(
-    () => (redirectUris ?? []).filter((uri): uri is string => uri !== null),
-    [redirectUris],
-  )
+  const values = useCompactNodes(row.original.redirectUris)
   return values.length > 0 ? <BadgeList values={values} /> : null
 }
 
 function ScopesCell({ row }: Cell) {
-  const { scopes } = row.original
-  const values = useMemo(
-    () => (scopes ?? []).filter((scope): scope is string => scope !== null),
-    [scopes],
-  )
+  const values = useCompactNodes(row.original.scopes)
   return <BadgeList values={values} />
+}
+
+function clientColumns(intl: IntlShape, handlers: ClientHandlers) {
+  return createDataGridColumns<OauthClientRowFragment>([
+    {
+      accessorKey: 'name',
+      header: intl.formatMessage(messages.colName),
+      size: 160,
+    },
+    {
+      accessorKey: 'clientId',
+      header: intl.formatMessage(messages.colClientId),
+      size: 180,
+      cell: IdCell,
+    },
+    {
+      accessorKey: 'kind',
+      header: intl.formatMessage(messages.colKind),
+      size: 130,
+      cell: KindCell,
+    },
+    {
+      id: 'scopes',
+      enableSorting: false,
+      header: intl.formatMessage(messages.colScopes),
+      size: 180,
+      cell: ScopesCell,
+    },
+    {
+      id: 'disabled',
+      accessorFn: (client) => !client.disabled,
+      header: intl.formatMessage(messages.colStatus),
+      size: 110,
+      cell: EnabledCell,
+    },
+    createUserColumn<OauthClientRowFragment>({
+      id: 'owner',
+      header: intl.formatMessage(messages.colOwner),
+      size: 160,
+      user: (client) => client.owner,
+    }),
+    {
+      accessorKey: 'redirectUris',
+      header: intl.formatMessage(messages.colRedirects),
+      minSize: 160,
+      enableSorting: false,
+      cell: RedirectsCell,
+    },
+    createDateColumn<OauthClientRowFragment>({
+      id: 'createdAt',
+      accessorFn: (client) => client.createdAt,
+      header: intl.formatMessage(messages.colCreated),
+    }),
+    createActionsColumn<OauthClientRowFragment>((client) =>
+      clientActions(client, intl, handlers),
+    ),
+  ])
 }
 
 const rowId = (client: OauthClientRowFragment) => client.clientId
@@ -150,72 +174,15 @@ export function ClientsGrid({
   const intl = useIntl()
   const columns = useMemo(
     () =>
-      createDataGridColumns<OauthClientRowFragment>([
-        {
-          accessorKey: 'name',
-          header: intl.formatMessage(messages.colName),
-          size: 160,
-        },
-        {
-          id: 'clientId',
-          accessorFn: (client) => client.clientId,
-          header: intl.formatMessage(messages.colClientId),
-          size: 180,
-          cell: IdCell,
-        },
-        {
-          id: 'kind',
-          accessorFn: (client) => client.kind,
-          header: intl.formatMessage(messages.colKind),
-          size: 130,
-          cell: KindCell,
-        },
-        {
-          id: 'scopes',
-          enableSorting: false,
-          header: intl.formatMessage(messages.colScopes),
-          size: 180,
-          cell: ScopesCell,
-        },
-        {
-          id: 'disabled',
-          accessorFn: (client) => !client.disabled,
-          header: intl.formatMessage(messages.colStatus),
-          size: 110,
-          cell: EnabledCell,
-        },
-        createUserColumn<OauthClientRowFragment>({
-          id: 'owner',
-          header: intl.formatMessage(messages.colOwner),
-          size: 160,
-          user: (client) => client.owner,
-        }),
-        {
-          id: 'redirectUris',
-          accessorFn: (client) => client.redirectUris,
-          header: intl.formatMessage(messages.colRedirects),
-          minSize: 160,
-          enableSorting: false,
-          cell: RedirectsCell,
-        },
-        createDateColumn<OauthClientRowFragment>({
-          id: 'createdAt',
-          accessorFn: (client) => client.createdAt,
-          header: intl.formatMessage(messages.colCreated),
-        }),
-        createActionsColumn<OauthClientRowFragment>((client) =>
-          clientActions(client, intl, {
-            onEdit,
-            onRotate,
-            onToggle,
-            onDelete,
-            onShowActivity,
-          }),
-        ),
-      ]),
+      clientColumns(intl, {
+        onEdit,
+        onRotate,
+        onToggle,
+        onDelete,
+        onShowActivity,
+      }),
     [intl, onEdit, onRotate, onToggle, onDelete, onShowActivity],
   )
-
   const count = useDataGridCount(messages.clientCount)
 
   return (

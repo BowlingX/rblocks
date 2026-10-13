@@ -28,25 +28,21 @@ import { AppShellSyncStatus } from './app-shell-sync-status.js'
 import { messages } from './app-shell-topbar.lang.js'
 import { AppShellUserMenu } from './app-shell-user-menu.js'
 
-const noop = () => {}
+function useOpenFlag() {
+  const [open, setOpen] = useState(false)
+  const show = useCallback(() => setOpen(true), [])
+  return [{ open, onOpenChange: setOpen }, show] as const
+}
 
-export const AppShellTopbar = () => {
+function useMainMenu(isPreview: boolean) {
   const intl = useIntl()
   const { can } = useCurrentUserPermissions()
-  const [galleryOpen, setGalleryOpen] = useState(false)
-  const openGallery = useCallback(() => setGalleryOpen(true), [])
-  const [adminOpen, setAdminOpen] = useState(false)
-  const openAdmin = useCallback(() => setAdminOpen(true), [])
-  const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const openShortcuts = useCallback(() => setShortcutsOpen(true), [])
-  const isPreview = useIsPreviewRoute()
+  const [gallery, openGallery] = useOpenFlag()
+  const [admin, openAdmin] = useOpenFlag()
+  const [shortcutsDialog, openShortcuts] = useOpenFlag()
   useShortcut(shortcuts.showShortcuts, openShortcuts, { enabled: !isPreview })
-  const openPreview = useOpenPreview()
-  const handlePlay = useCallback(() => {
-    openPreview?.()
-  }, [openPreview])
 
-  const logoMenus = useMemo<MenubarMenu[]>(
+  const menus = useMemo<MenubarMenu[]>(
     () => [
       {
         label: intl.formatMessage(messages.mainMenu),
@@ -67,16 +63,23 @@ export const AppShellTopbar = () => {
             shortcut: shortcuts.showShortcuts.keys,
             onClick: openShortcuts,
           },
-          {
-            label: intl.formatMessage(messages.about),
-            onClick: noop,
-            disabled: true,
-          },
+          { label: intl.formatMessage(messages.about), disabled: true },
         ],
       },
     ],
     [intl, can, openGallery, openAdmin, openShortcuts],
   )
+
+  return { can, menus, gallery, admin, shortcutsDialog }
+}
+
+export const AppShellTopbar = () => {
+  const isPreview = useIsPreviewRoute()
+  const { can, menus, gallery, admin, shortcutsDialog } = useMainMenu(isPreview)
+  const openPreview = useOpenPreview()
+  const handlePlay = useCallback(() => {
+    openPreview?.()
+  }, [openPreview])
 
   return (
     <>
@@ -86,7 +89,7 @@ export const AppShellTopbar = () => {
             active={isPreview}
             fallback={
               <>
-                <Menubar menus={logoMenus} />
+                <Menubar menus={menus} />
                 <AppShellAreaNav />
               </>
             }
@@ -119,13 +122,9 @@ export const AppShellTopbar = () => {
           </>
         }
       />
-      <AssetGalleryDialog
-        open={galleryOpen}
-        onOpenChange={setGalleryOpen}
-        readOnly={!can('asset_write')}
-      />
-      <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} />
-      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <AssetGalleryDialog {...gallery} readOnly={!can('asset_write')} />
+      <AdminDialog {...admin} />
+      <ShortcutsDialog {...shortcutsDialog} />
     </>
   )
 }

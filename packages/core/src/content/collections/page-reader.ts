@@ -129,119 +129,123 @@ const withReferrers = (
   referencedBy: ReadItem['referencedBy'] | null,
 ): ReadItem => (referencedBy ? { ...item, referencedBy } : item)
 
-export function createPageReader(options: CollectionClientOptions) {
-  const published = !options.drafts
-  const report = (of: CollectionSchema) =>
-    options.onInvalidItem ?? warnInvalid(of.name)
-  const dataOf = (row: StoredRow) => (published ? row.liveData : row.draftData)
+const dataOf = ({ drafts }: CollectionClientOptions, row: StoredRow) =>
+  drafts ? row.draftData : row.liveData
 
-  function toItem(
-    row: StoredRow,
-    data: unknown,
-    of: CollectionSchema,
-    schema: z.ZodType = of.fields,
-  ): ReadItem | null {
-    const fields = unmask(ContentCollectionItemFragment, row)
-    const parsed = schema.safeParse(data)
-    if (!parsed.success) {
-      report(of)(fields.rowId, parsed.error)
-      return null
-    }
-    const item: CollectionItem<CollectionSchema> = {
-      id: fields.rowId,
-      data: parsed.data as CollectionItem<CollectionSchema>['data'],
-      revision: fields.revision,
-      status: fields.status ?? 'draft',
-      orderIndex: fields.orderIndex ?? null,
-      createdAt: fields.createdAt,
-      updatedAt: fields.updatedAt,
-      publishedAt: fields.publishedAt ?? null,
-      tree: treeOf(row),
-    }
-    return row.ancestorsList
-      ? { ...item, ancestors: ancestorItems(row.ancestorsList, of) }
-      : item
+function toItem(
+  opts: CollectionClientOptions,
+  row: StoredRow,
+  data: unknown,
+  of: CollectionSchema,
+  schema: z.ZodType = of.fields,
+): ReadItem | null {
+  const fields = unmask(ContentCollectionItemFragment, row)
+  const parsed = schema.safeParse(data)
+  if (!parsed.success) {
+    const report = opts.onInvalidItem ?? warnInvalid(of.name)
+    report(fields.rowId, parsed.error)
+    return null
   }
-
-  function ancestorItems(
-    rows: NonNullable<AncestorRows>,
-    of: CollectionSchema,
-  ) {
-    return rows.flatMap((ancestor) => {
-      const read = ancestor && readRow(ancestor)
-      return (read && toItem(read, dataOf(read), of)) ?? []
-    })
+  const item: CollectionItem<CollectionSchema> = {
+    id: fields.rowId,
+    data: parsed.data as CollectionItem<CollectionSchema>['data'],
+    revision: fields.revision,
+    status: fields.status ?? 'draft',
+    orderIndex: fields.orderIndex ?? null,
+    createdAt: fields.createdAt,
+    updatedAt: fields.updatedAt,
+    publishedAt: fields.publishedAt ?? null,
+    tree: treeOf(row),
   }
+  return row.ancestorsList
+    ? { ...item, ancestors: ancestorItems(opts, row.ancestorsList, of) }
+    : item
+}
 
-  function referencedItem(
-    collection: CollectionSchema,
-    paths: readonly string[],
-    rows: readonly StoredRow[],
-  ) {
-    const targets = new Map(
-      referencedCollections(collection, paths).map((target) => [
-        target.name,
-        target,
+function ancestorItems(
+  opts: CollectionClientOptions,
+  rows: NonNullable<AncestorRows>,
+  of: CollectionSchema,
+) {
+  return rows.flatMap((ancestor) => {
+    const read = ancestor && readRow(ancestor)
+    return (read && toItem(opts, read, dataOf(opts, read), of)) ?? []
+  })
+}
+
+function referencedItem(
+  opts: CollectionClientOptions,
+  collection: CollectionSchema,
+  paths: readonly string[],
+  rows: readonly StoredRow[],
+) {
+  const targets = new Map(
+    referencedCollections(collection, paths).map((target) => [
+      target.name,
+      target,
+    ]),
+  )
+  const byId = new Map(
+    rows
+      .flatMap((row) => row.referencedItemsList ?? [])
+      .flatMap((row) => {
+        if (!row) return []
+        const read = { ...readRow(row), ancestorsList: row.ancestorsList }
+        return [[unmask(ContentCollectionItemFragment, read).rowId, read]]
+      }),
+  )
+  return memoize(
+    ({ id, collection: name }: ItemReferenceValue) => {
+      const row = byId.get(id)
+      const target = targets.get(name)
+      return row && target ? toItem(opts, row, dataOf(opts, row), target) : null
+    },
+    { getCacheKey: ({ id }) => id },
+  )
+}
+
+function referrersOf(
+  opts: CollectionClientOptions,
+  referrers: readonly (readonly [string, ReferrerRead])[],
+) {
+  const reads = referrers.map(([alias, entry]) => ({
+    alias,
+    collection: entry.collection,
+    schema: pickFieldsSchema(entry.collection, entry.fields),
+  }))
+  return ({ referencedBy }: StoredRow) =>
+    referencedBy &&
+    Object.fromEntries(
+      reads.map(({ alias, collection, schema }, index) => [
+        alias,
+        (referencedBy[index]?.referrers ?? []).flatMap((referrer) => {
+          const { item, data } = unmask(
+            ContentCollectionReferrerFragment,
+            referrer,
+          )
+          return toItem(opts, item, data, collection, schema) ?? []
+        }),
       ]),
     )
-    const byId = new Map(
-      rows
-        .flatMap((row) => row.referencedItemsList ?? [])
-        .flatMap((row) => {
-          if (!row) return []
-          const read = { ...readRow(row), ancestorsList: row.ancestorsList }
-          return [[unmask(ContentCollectionItemFragment, read).rowId, read]]
-        }),
-    )
-    return memoize(
-      ({ id, collection: name }: ItemReferenceValue) => {
-        const row = byId.get(id)
-        const target = targets.get(name)
-        return row && target ? toItem(row, dataOf(row), target) : null
-      },
-      { getCacheKey: ({ id }) => id },
-    )
-  }
+}
 
-  function referrersOf(
-    referrers: readonly (readonly [string, ReferrerRead])[],
-  ) {
-    const reads = referrers.map(([alias, entry]) => ({
-      alias,
-      collection: entry.collection,
-      schema: pickFieldsSchema(entry.collection, entry.fields),
-    }))
-    return ({ referencedBy }: StoredRow) =>
-      referencedBy &&
-      Object.fromEntries(
-        reads.map(({ alias, collection, schema }, index) => [
-          alias,
-          (referencedBy[index]?.referrers ?? []).flatMap((referrer) => {
-            const { item, data } = unmask(
-              ContentCollectionReferrerFragment,
-              referrer,
-            )
-            return toItem(item, data, collection, schema) ?? []
-          }),
-        ]),
-      )
-  }
-
-  function parsePage(
+const pageParser =
+  (opts: CollectionClientOptions) =>
+  (
     collection: CollectionSchema,
     listed: readonly (PageRow | null)[] | null | undefined,
     args: PageArgs,
-  ) {
+  ) => {
     const rows = (listed ?? []).flatMap((row): StoredRow[] =>
       row ? [unmask(ContentCollectionPageItemFragment, row)] : [],
     )
     const { first, paged } = pageWindow(args)
     const expand = args.expand ?? []
     const schema = pickFieldsSchema(collection, args.fields ?? undefined)
-    const itemOf = referencedItem(collection, expand, rows)
-    const referencedBy = referrersOf(args.referrers ?? [])
+    const itemOf = referencedItem(opts, collection, expand, rows)
+    const referencedBy = referrersOf(opts, args.referrers ?? [])
     const items = rows.slice(0, first).flatMap((row) => {
-      const item = toItem(row, dataOf(row), collection, schema)
+      const item = toItem(opts, row, dataOf(opts, row), collection, schema)
       return item
         ? [
             withReferrers(
@@ -254,10 +258,13 @@ export function createPageReader(options: CollectionClientOptions) {
     return { items, nextCursor: paged ? cursorAfter(rows, first) : null }
   }
 
-  function writtenItem(row: DraftRow, of: CollectionSchema) {
-    const read = unmask(ContentCollectionItemDraftFragment, row)
-    return toItem(read, read.draftData, of)
+export function createPageReader(options: CollectionClientOptions) {
+  return {
+    published: !options.drafts,
+    writtenItem: (row: DraftRow, of: CollectionSchema) => {
+      const read = unmask(ContentCollectionItemDraftFragment, row)
+      return toItem(options, read, read.draftData, of)
+    },
+    parsePage: pageParser(options),
   }
-
-  return { published, writtenItem, parsePage }
 }

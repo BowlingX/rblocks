@@ -116,29 +116,17 @@ function ResizableSidebar({
   defaultWidth = 280,
   minWidth = 200,
   maxWidth = 400,
-  width: controlledWidth,
-  onWidthChange,
-  collapsed: controlledCollapsed,
-  onCollapsedChange,
   header,
   headerSuffix,
   children,
   className,
   ref,
   title,
+  ...sizing
 }: ResizableSidebarProps) {
   const intl = useIntl()
   const { width, isResizing, isCollapsed, handleProps, ...bounds } =
-    useFittedResize({
-      position,
-      defaultWidth,
-      minWidth,
-      maxWidth,
-      width: controlledWidth,
-      onWidthChange,
-      collapsed: controlledCollapsed,
-      onCollapsedChange,
-    })
+    useFittedResize({ ...sizing, position, defaultWidth, minWidth, maxWidth })
 
   const wrapperStyle = useMemo(
     () => ({ '--sidebar-width': `${width}` }) as CSSProperties,
@@ -171,9 +159,8 @@ function ResizableSidebar({
         position={position}
         label={intl.formatMessage(messages.resize, { position })}
         handleProps={handleProps}
-        minWidth={bounds.minWidth}
-        maxWidth={bounds.maxWidth}
         width={width}
+        {...bounds}
       />
     </div>
   )

@@ -65,6 +65,64 @@ export interface ComponentListProps
   >
 }
 
+function ComponentListAutocomplete({
+  searchInputRef,
+  autocompleteProps,
+  ...source
+}: Pick<
+  ComponentListProps,
+  'registry' | 'types' | 'searchInputRef' | 'autocompleteProps'
+>) {
+  const intl = useIntl()
+  const virtualizerRef = useRef<Virtualizer | null>(null)
+  const list = useComponentListRows(source.registry, source.types)
+  const onHighlight = useRevealHighlight(virtualizerRef, list.rowIndexOfItem)
+
+  return (
+    <Autocomplete.Root
+      open
+      inline
+      virtualized
+      items={list.entries}
+      filteredItems={list.items}
+      autoHighlight="always"
+      keepHighlight
+      value={list.filterText}
+      onValueChange={list.setQuery}
+      itemToStringValue={getEntryLabel}
+      onItemHighlighted={onHighlight}
+      {...autocompleteProps}
+    >
+      <div className={styles['searchContainer']}>
+        <Input
+          ref={searchInputRef}
+          render={<Autocomplete.Input />}
+          value={list.filterText}
+          placeholder={intl.formatMessage(messages.searchComponentsPlaceholder)}
+          aria-label={intl.formatMessage(messages.searchComponents)}
+          startAdornment={<Search />}
+          clearable
+          onClear={list.clearQuery}
+          onKeyDown={list.onSearchKeyDown}
+        />
+      </div>
+      <Autocomplete.Empty className={styles['empty']}>
+        {list.rows.length === 0 &&
+          intl.formatMessage(messages.noMatchingComponents)}
+      </Autocomplete.Empty>
+      <div className={styles['listOuter']}>
+        <VirtualizedItems
+          virtualizerRef={virtualizerRef}
+          rows={list.rows}
+          sections={list.sections}
+          itemCount={list.items.length}
+          onToggleCategory={list.toggleCategory}
+        />
+      </div>
+    </Autocomplete.Root>
+  )
+}
+
 export const ComponentList = memo(function ComponentList({
   registry,
   types,
@@ -75,17 +133,10 @@ export const ComponentList = memo(function ComponentList({
   searchInputRef,
   autocompleteProps,
   className,
-  style,
   ...rest
 }: ComponentListProps) {
   const intl = useIntl()
-  const virtualizerRef = useRef<Virtualizer | null>(null)
-  const list = useComponentListRows(registry, types)
   const appearance = usePreviewAppearance()
-  const handleItemHighlighted = useRevealHighlight(
-    virtualizerRef,
-    list.rowIndexOfItem,
-  )
 
   const itemSettings = useMemo(
     () => ({
@@ -107,11 +158,7 @@ export const ComponentList = memo(function ComponentList({
   )
 
   return (
-    <Panel.Root
-      className={cx(styles['panel'], className)}
-      style={style}
-      {...rest}
-    >
+    <Panel.Root className={cx(styles['panel'], className)} {...rest}>
       <Panel.Header
         title={intl.formatMessage(messages.components)}
         suffix={
@@ -124,51 +171,14 @@ export const ComponentList = memo(function ComponentList({
         }
       />
       <Panel.Body className={styles['body']}>
-        <Autocomplete.Root
-          open
-          inline
-          virtualized
-          items={list.entries}
-          filteredItems={list.items}
-          autoHighlight="always"
-          keepHighlight
-          value={list.filterText}
-          onValueChange={list.setQuery}
-          itemToStringValue={getEntryLabel}
-          onItemHighlighted={handleItemHighlighted}
-          {...autocompleteProps}
-        >
-          <div className={styles['searchContainer']}>
-            <Input
-              ref={searchInputRef}
-              render={<Autocomplete.Input />}
-              value={list.filterText}
-              placeholder={intl.formatMessage(
-                messages.searchComponentsPlaceholder,
-              )}
-              aria-label={intl.formatMessage(messages.searchComponents)}
-              startAdornment={<Search />}
-              clearable
-              onClear={list.clearQuery}
-              onKeyDown={list.onSearchKeyDown}
-            />
-          </div>
-          <Autocomplete.Empty className={styles['empty']}>
-            {list.rows.length === 0 &&
-              intl.formatMessage(messages.noMatchingComponents)}
-          </Autocomplete.Empty>
-          <div className={styles['listOuter']}>
-            <ComponentListItemContext value={itemSettings}>
-              <VirtualizedItems
-                virtualizerRef={virtualizerRef}
-                rows={list.rows}
-                sections={list.sections}
-                itemCount={list.items.length}
-                onToggleCategory={list.toggleCategory}
-              />
-            </ComponentListItemContext>
-          </div>
-        </Autocomplete.Root>
+        <ComponentListItemContext value={itemSettings}>
+          <ComponentListAutocomplete
+            registry={registry}
+            types={types}
+            searchInputRef={searchInputRef}
+            autocompleteProps={autocompleteProps}
+          />
+        </ComponentListItemContext>
       </Panel.Body>
     </Panel.Root>
   )

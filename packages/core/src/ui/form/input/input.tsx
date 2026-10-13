@@ -1,18 +1,21 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo, useRef } from 'react'
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react'
 
 import { Input as BaseInput } from '@base-ui/react/input'
 import { cx } from 'cva'
-import { X } from 'lucide-react'
-import { useIntl } from 'react-intl'
 
+import { FieldClearButton } from '#ui/form/field-clear-button.jsx'
 import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
-import { IconButton } from '#ui/icon-button'
 import { mergeRefs } from '#utils/merge-refs.js'
 
-import { messages } from './input.lang.js'
 import styles from './styles.module.css'
 
 export interface InputProps extends BaseInput.Props {
@@ -42,6 +45,52 @@ function AdornmentSlot({
   return children ? <div className={className}>{children}</div> : null
 }
 
+interface ClearButtonProps {
+  inputRef: RefObject<HTMLInputElement | null>
+  controlled: boolean
+  onClear: (() => void) | undefined
+}
+
+function ClearButton({ inputRef, controlled, onClear }: ClearButtonProps) {
+  const handleClear = useCallback(() => {
+    const input = inputRef.current
+    if (input && !controlled) setNativeInputValue(input, '')
+    input?.focus()
+    onClear?.()
+  }, [inputRef, controlled, onClear])
+  return (
+    <FieldClearButton className={styles['clearButton']} onClear={handleClear} />
+  )
+}
+
+type InputClassOptions = Pick<
+  InputProps,
+  'mono' | 'startAdornment' | 'className'
+>
+
+function inputClassName(
+  { mono, startAdornment, className }: InputClassOptions,
+  hasEndAdornment: boolean,
+) {
+  return cx(
+    fieldSurface(),
+    fieldText(),
+    styles['input'],
+    mono && styles['mono'],
+    startAdornment && styles['inputWithStartAdornment'],
+    hasEndAdornment && styles['inputWithEndAdornment'],
+    className,
+  )
+}
+
+function showsClear(
+  clearable: boolean | undefined,
+  value: unknown,
+  defaultValue: unknown,
+) {
+  return Boolean(clearable && (value === undefined ? defaultValue : value))
+}
+
 export function Input({
   className,
   wrapperClassName,
@@ -56,34 +105,16 @@ export function Input({
   ref,
   ...rest
 }: InputProps) {
-  const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
   const mergedRef = useMemo(() => mergeRefs(inputRef, ref), [ref])
-
-  const handleClear = useCallback(() => {
-    if (inputRef.current) {
-      if (value === undefined) {
-        setNativeInputValue(inputRef.current, '')
-      }
-      inputRef.current.focus()
-    }
-    onClear?.()
-  }, [onClear, value])
-
-  const hasValue = value === undefined ? Boolean(defaultValue) : Boolean(value)
-  const showClear = clearable && hasValue
+  const showClear = showsClear(clearable, value, defaultValue)
   const hasEndAdornment = Boolean(endAdornment || endAction || showClear)
   const input = (
     <BaseInput
       ref={mergedRef}
-      className={cx(
-        fieldSurface(),
-        fieldText(),
-        styles['input'],
-        mono && styles['mono'],
-        startAdornment && styles['inputWithStartAdornment'],
-        hasEndAdornment && styles['inputWithEndAdornment'],
-        className,
+      className={inputClassName(
+        { mono, startAdornment, className },
+        hasEndAdornment,
       )}
       value={value}
       defaultValue={defaultValue}
@@ -104,16 +135,11 @@ export function Input({
       </AdornmentSlot>
       {input}
       {showClear && (
-        <IconButton
-          className={styles['clearButton']}
-          onClick={handleClear}
-          aria-label={intl.formatMessage(messages.clear)}
-          tabIndex={-1}
-          variant="muted"
-          size="sm"
-        >
-          <X />
-        </IconButton>
+        <ClearButton
+          inputRef={inputRef}
+          controlled={value !== undefined}
+          onClear={onClear}
+        />
       )}
       <AdornmentSlot className={styles['endAdornment']}>
         {endAdornment}

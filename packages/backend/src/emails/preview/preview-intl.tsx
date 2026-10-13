@@ -15,16 +15,17 @@ const idByDefaultMessage = new Map<string, string>(
   ]),
 )
 
+function previewMessageId(defaultMessage: string) {
+  return idByDefaultMessage.get(defaultMessage) ?? (defaultMessage || 'preview')
+}
+
 function resolveDescriptor(descriptor: MessageDescriptor) {
   if (descriptor.id) return descriptor
   const defaultMessage =
     typeof descriptor.defaultMessage === 'string'
       ? descriptor.defaultMessage
       : ''
-  return {
-    ...descriptor,
-    id: idByDefaultMessage.get(defaultMessage) ?? (defaultMessage || 'preview'),
-  }
+  return { ...descriptor, id: previewMessageId(defaultMessage) }
 }
 
 function toPreviewIntl(intl: IntlShape) {

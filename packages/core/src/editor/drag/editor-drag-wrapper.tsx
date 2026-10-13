@@ -2,6 +2,7 @@
 
 import React, { type ReactNode, memo, useCallback } from 'react'
 
+import { pick } from 'es-toolkit'
 import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -19,7 +20,7 @@ import {
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
-import { type EditorStoreApi } from '../store.js'
+import { type EditorStore, type EditorStoreApi } from '../store.js'
 import { applyDrop } from './apply-drop.js'
 import { messages } from './editor-drag-wrapper.lang.js'
 import cssStyles from './editor-drag-wrapper.module.css'
@@ -149,49 +150,35 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
   )
 }
 
-function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
+const DROP_STATE_KEYS = [
+  'transformedElementRef',
+  'iframes',
+  'draggedNodeId',
+  'draggedIframeId',
+  'draggedComponentType',
+  'draggedSymbol',
+] as const
+
+function useDragOverHandler(
+  doc: PageDocument<SchemaRegistry>,
+  isDragging: boolean,
+  setDropTarget: EditorStore['setDropTarget'],
+) {
   const store = useEditorStoreApi()
-  const {
-    transformedElementRef,
-    iframes,
-    isDragging,
-    draggedNodeId,
-    draggedIframeId,
-    draggedComponentType,
-    draggedSymbol,
-  } = useEditorStore(
-    useShallow((s) => ({
-      transformedElementRef: s.transformedElementRef,
-      iframes: s.iframes,
-      isDragging: s.isDragging,
-      draggedNodeId: s.draggedNodeId,
-      draggedIframeId: s.draggedIframeId,
-      draggedComponentType: s.draggedComponentType,
-      draggedSymbol: s.draggedSymbol,
-    })),
-  )
+  const dropState = useEditorStore(useShallow((s) => pick(s, DROP_STATE_KEYS)))
 
-  const setDropTarget = useEditorStore((s) => s.setDropTarget)
-
-  const handleDragStart = useDragStartHandler(doc)
-
-  const handleDragOver = useCallback(
+  return useCallback(
     (e: React.DragEvent) => {
       const source = classifyDrag(e.dataTransfer.types, isDragging)
       if (source === 'none') return
 
       e.preventDefault()
       const target = resolveDropTarget({
+        ...dropState,
         source,
-        transformedElementRef,
-        iframes,
         clientX: e.clientX,
         clientY: e.clientY,
         doc,
-        draggedNodeId,
-        draggedIframeId,
-        draggedComponentType,
-        draggedSymbol,
         getDraggedElement: (iframeId, nodeId) =>
           resolveDraggedElement(store, iframeId, nodeId),
       })
@@ -199,21 +186,25 @@ function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
       e.dataTransfer.dropEffect = isCreate ? (target ? 'copy' : 'none') : 'move'
       setDropTarget(target)
     },
-    [
-      isDragging,
-      transformedElementRef,
-      iframes,
-      draggedIframeId,
-      draggedNodeId,
-      draggedComponentType,
-      draggedSymbol,
-      setDropTarget,
-      doc,
-      store,
-    ],
+    [isDragging, dropState, setDropTarget, doc, store],
   )
+}
 
-  const handleDragLeave = useCallback(
+function endDrag(store: EditorStoreApi) {
+  const state = store.getState()
+  state.setDragState(false, null, null)
+  state.setDropTarget(null)
+  state.setSelected(null)
+}
+
+function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
+  const store = useEditorStoreApi()
+  const isDragging = useEditorStore((s) => s.isDragging)
+  const setDropTarget = useEditorStore((s) => s.setDropTarget)
+  const onDragStart = useDragStartHandler(doc)
+  const onDragOver = useDragOverHandler(doc, isDragging, setDropTarget)
+
+  const onDragLeave = useCallback(
     (e: React.DragEvent) => {
       const relatedTarget = e.relatedTarget as Node | null
       const wrapper = e.currentTarget as HTMLElement
@@ -224,39 +215,26 @@ function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
     [setDropTarget],
   )
 
-  const endDrag = useCallback(() => {
-    const state = store.getState()
-    state.setDragState(false, null, null)
-    state.setDropTarget(null)
-    state.setSelected(null)
-  }, [store])
-
-  const handleDragEnd = useCallback(
+  const onDragEnd = useCallback(
     (e: React.DragEvent) => {
       if (!isDragging) return
       e.preventDefault()
-      endDrag()
+      endDrag(store)
     },
-    [isDragging, endDrag],
+    [isDragging, store],
   )
 
-  const handleDrop = useCallback(
+  const onDrop = useCallback(
     (e: React.DragEvent) => {
       if (classifyDrag(e.dataTransfer.types, isDragging) === 'none') return
       e.preventDefault()
       applyDropFromEvent(store, doc, e)
-      endDrag()
+      endDrag(store)
     },
-    [doc, store, endDrag, isDragging],
+    [doc, store, isDragging],
   )
 
-  return {
-    handleDragStart,
-    handleDragOver,
-    handleDragLeave,
-    handleDragEnd,
-    handleDrop,
-  }
+  return { onDragStart, onDragOver, onDragLeave, onDragEnd, onDrop }
 }
 
 /**
@@ -267,24 +245,10 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   children,
   doc,
 }: EditorDragWrapperProps) {
-  const {
-    handleDragStart,
-    handleDragOver,
-    handleDragLeave,
-    handleDragEnd,
-    handleDrop,
-  } = useDragHandlers(doc)
+  const dragHandlers = useDragHandlers(doc)
 
   return (
-    <div
-      role="application"
-      className={cssStyles['root']}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDragEnd={handleDragEnd}
-      onDrop={handleDrop}
-    >
+    <div role="application" className={cssStyles['root']} {...dragHandlers}>
       {children}
     </div>
   )

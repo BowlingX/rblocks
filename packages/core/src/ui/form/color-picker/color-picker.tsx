@@ -1,25 +1,19 @@
 'use client'
 
-import {
-  type ComponentProps,
-  type MouseEvent,
-  type Ref,
-  useCallback,
-  useMemo,
-} from 'react'
+import { type ComponentProps, type Ref, useCallback, useMemo } from 'react'
 
 import { Combobox } from '@base-ui/react/combobox'
 import { cx } from 'cva'
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { type Color, parseColor } from 'react-aria-components/ColorPicker'
 import { useIntl } from 'react-intl'
 
 import { OptionItem } from '#ui/form/combobox'
+import { FieldClearButton } from '#ui/form/field-clear-button.jsx'
 import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { fieldIcon } from '#ui/form/field-trigger.js'
 import { Input } from '#ui/form/input'
 import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
-import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
 import { ColorPickerEditor } from './color-picker-editor.js'
@@ -39,10 +33,6 @@ type Format = 'hex' | 'rgb' | 'hsl'
 
 const getPresetValue = (preset: ColorPreset) => preset.value
 const getPresetLabel = (preset: ColorPreset) => preset.label
-
-const stopPointerDown: NonNullable<
-  ComponentProps<typeof IconButton>['onPointerDown']
-> = (e) => e.stopPropagation()
 
 const normalizeColor = (value: string) =>
   value.toLowerCase() === 'transparent' ? TRANSPARENT_HEX : value.toLowerCase()
@@ -130,39 +120,13 @@ function ColorPickerPresets<TPreset extends ColorPreset>({
   )
 }
 
-function ClearColorButton({ onClear }: { onClear: () => void }) {
-  const intl = useIntl()
-  const handleClick = useCallback(
-    (e: MouseEvent) => {
-      e.stopPropagation()
-      e.preventDefault()
-      onClear()
-    },
-    [onClear],
-  )
-  return (
-    <IconButton
-      className={styles['clearButton']}
-      aria-label={intl.formatMessage(messages.clearColor)}
-      tabIndex={-1}
-      variant="muted"
-      size="sm"
-      onClick={handleClick}
-      onPointerDown={stopPointerDown}
-    >
-      <X />
-    </IconButton>
-  )
-}
-
 interface ColorEditingState {
   pickerColor: Color
   displayHex: string
   displayColor: string | null
   swatch: string | undefined
   handleColorChange: (color: Color) => void
-  previewHexInput: (hex: string) => void
-  commitHexInput: (hex: string) => void
+  applyHexInput: (hex: string) => void
 }
 
 interface ColorPickerPopupProps {
@@ -202,8 +166,8 @@ function ColorPickerPopup<TPreset extends ColorPreset>({
                   displayHex={color.displayHex}
                   displayColor={color.displayColor}
                   matchedSwatch={color.swatch}
-                  onPreview={color.previewHexInput}
-                  onCommit={color.commitHexInput}
+                  onPreview={color.applyHexInput}
+                  onCommit={color.applyHexInput}
                 />
               </div>
             </>
@@ -298,7 +262,13 @@ function ColorPickerTrigger({
           </span>
         </Combobox.Value>
       </Combobox.Trigger>
-      {onClear ? <ClearColorButton onClear={onClear} /> : null}
+      {onClear ? (
+        <FieldClearButton
+          className={styles['clearButton']}
+          label={intl.formatMessage(messages.clearColor)}
+          onClear={onClear}
+        />
+      ) : null}
       <Combobox.Icon className={styles['triggerIcon']}>
         <ChevronDown className={fieldIcon()} />
       </Combobox.Icon>

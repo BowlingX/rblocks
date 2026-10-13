@@ -2,22 +2,14 @@ import * as Y from 'yjs'
 
 import { isProseMirrorJson } from '#tiptap/json.js'
 
-import type {
-  ConversionContext,
-  MaterializeContext,
-  YMapProxy,
-} from './types.js'
+import type { MaterializeContext, YMapProxy } from './types.js'
 
-import { cloneFragmentIfAttached } from './clone.js'
-import {
-  populateFragment,
-  processPendingFragments,
-  toYjs,
-} from './conversion.js'
+import { populateFragment, toYjs } from './conversion.js'
 import { yMapToJSON } from './json.js'
 import { isListContainer } from './list.js'
 import { mergeIntoList, mergeIntoYMap } from './merge.js'
-import { isRichText, isRichTextPlaceholder } from './richtext.js'
+import { isRichTextPlaceholder } from './richtext.js'
+import { transactConverting } from './transact.js'
 import { ITEM_ID_KEY } from './types.js'
 import { registerProxyTarget } from './unwrap.js'
 import { isPlainObject } from './utils.js'
@@ -32,84 +24,36 @@ export function createYMap<T extends Record<string, unknown>>(
   const cached = proxyCache.get(ymap)
   if (cached) return cached as YMapProxy<T>
 
+  const members: Record<string | symbol, unknown> = {
+    [Symbol.toStringTag]: 'YMapProxy',
+    [Symbol.toPrimitive]: () =>
+      `[YMapProxy ${JSON.stringify(yMapToJSON(ymap))}]`,
+    toJSON: () => yMapToJSON(ymap),
+    [ITEM_ID_KEY]: itemId,
+  }
+
   const proxy = new Proxy({} as YMapProxy<T>, {
     get(_, prop) {
-      if (prop === Symbol.toStringTag) {
-        return 'YMapProxy'
-      }
-      if (prop === Symbol.toPrimitive) {
-        return () => `[YMapProxy ${JSON.stringify(yMapToJSON(ymap))}]`
-      }
-      if (prop === 'toJSON') {
-        return () => yMapToJSON(ymap)
-      }
-      if (prop === ITEM_ID_KEY) {
-        return itemId
-      }
-
-      if (typeof prop !== 'string') {
-        return
-      }
-
-      const value = ymap.get(prop)
-      return config.materialize(value)
+      if (Object.hasOwn(members, prop)) return members[prop]
+      if (typeof prop === 'string') return config.materialize(ymap.get(prop))
     },
 
     set(_, prop: string, value: unknown) {
-      if (prop === ITEM_ID_KEY) return true
-
-      const existingValue = ymap.get(prop)
-
-      if (existingValue instanceof Y.XmlFragment) {
-        setOnXmlFragment(ymap, prop, existingValue, value, config)
-        return true
-      }
-
-      if (isListContainer(existingValue) && Array.isArray(value)) {
-        config.doc.transact(() => {
-          const ctx: ConversionContext = { pendingFragments: [] }
-          mergeIntoList(existingValue, value, ctx)
-          processPendingFragments(ctx)
-        })
-        return true
-      }
-
-      if (existingValue instanceof Y.Map && isPlainObject(value)) {
-        config.doc.transact(() => {
-          const ctx: ConversionContext = { pendingFragments: [] }
-          mergeIntoYMap(existingValue, value as Record<string, unknown>, ctx)
-          processPendingFragments(ctx)
-        })
-        return true
-      }
-
-      setReplace(ymap, prop, value, config)
+      if (prop !== ITEM_ID_KEY) setProp(ymap, prop, value, config)
       return true
     },
 
     deleteProperty(_, prop: string) {
-      config.doc.transact(() => {
-        ymap.delete(prop)
-      })
+      config.doc.transact(() => ymap.delete(prop))
       return true
     },
 
     has(_, prop) {
-      if (prop === 'toJSON') {
-        return true
-      }
-      if (prop === ITEM_ID_KEY) {
-        return itemId !== undefined
-      }
-      if (typeof prop === 'symbol') {
-        return prop === Symbol.toStringTag || prop === Symbol.toPrimitive
-      }
-      return typeof prop === 'string' ? ymap.has(prop) : false
+      if (Object.hasOwn(members, prop)) return members[prop] !== undefined
+      return typeof prop === 'string' && ymap.has(prop)
     },
 
-    ownKeys() {
-      return Array.from(ymap.keys())
-    },
+    ownKeys: () => Array.from(ymap.keys()),
 
     getOwnPropertyDescriptor(_, prop: string) {
       if (ymap.has(prop)) {
@@ -123,42 +67,25 @@ export function createYMap<T extends Record<string, unknown>>(
   return proxy
 }
 
-function setOnXmlFragment(
+function setProp(
   ymap: Y.Map<unknown>,
   prop: string,
-  existing: Y.XmlFragment,
   value: unknown,
   config: MaterializeContext,
 ) {
-  if (isRichTextPlaceholder(value)) {
-    return
-  }
-  if (isRichText(value)) {
-    config.doc.transact(() => {
-      ymap.set(prop, cloneFragmentIfAttached(value.fragment))
-    })
-    return
-  }
-  if (isProseMirrorJson(value)) {
+  const existing = ymap.get(prop)
+  if (existing instanceof Y.XmlFragment && isRichTextPlaceholder(value)) return
+  if (existing instanceof Y.XmlFragment && isProseMirrorJson(value)) {
     populateFragment(existing, value)
     return
   }
-  setReplace(ymap, prop, value, config)
-}
-
-function setReplace(
-  ymap: Y.Map<unknown>,
-  prop: string,
-  value: unknown,
-  config: MaterializeContext,
-) {
-  config.doc.transact(() => {
-    if (value === undefined) {
-      ymap.set(prop, undefined)
-      return
+  transactConverting(config, (ctx) => {
+    if (isListContainer(existing) && Array.isArray(value)) {
+      mergeIntoList(existing, value, ctx)
+    } else if (existing instanceof Y.Map && isPlainObject(value)) {
+      mergeIntoYMap(existing, value, ctx)
+    } else {
+      ymap.set(prop, toYjs(value, ctx))
     }
-    const ctx: ConversionContext = { pendingFragments: [] }
-    ymap.set(prop, toYjs(value, ctx))
-    processPendingFragments(ctx)
   })
 }

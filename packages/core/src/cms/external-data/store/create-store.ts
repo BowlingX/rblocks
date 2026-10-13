@@ -8,13 +8,15 @@ import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 import { responseDataAt, wrapResolverInput } from '../entry.js'
 import { getInputAtPath, isDescriptorInScope } from '../scope.js'
 import {
+  type Batches,
   DEFAULT_OBSERVE_DEBOUNCE_MS,
   type ExternalDataStoreConfig,
   type ExternalFieldEntry,
-  type FieldUpdate,
+  type ExternalPreview,
   type Listener,
   type NodeDataMap,
   type NodeExternalData,
+  type ResolveAction,
 } from '../types.js'
 import { createBatchCollector } from './batches.js'
 import { createLoadingEntryBuilder } from './entry-builders.js'
@@ -61,101 +63,75 @@ function partitionByRefetchMode(nodeIds: Set<string>, index: NodeFieldIndex) {
   return { initialNodes, alwaysNodes }
 }
 
-export function createExternalDataStore<TRegistry extends SchemaRegistry>(
-  config: ExternalDataStoreConfig<TRegistry>,
+function createStoreContext(
+  doc: PageDocument<SchemaRegistry>,
+  resolve: ResolveAction,
+  previews: Record<string, ExternalPreview> | undefined,
 ) {
-  const { resolve, previews } = config
-  const doc = config.doc as unknown as PageDocument<SchemaRegistry>
-
   const data: NodeDataMap = new Map()
-  const listeners = new Map<string | null, Set<Listener>>()
-  let disposed = false
-
   const index = createNodeFieldIndex(doc)
   const loadingEntry = createLoadingEntryBuilder(previews)
-  const staleTracker = createStaleTracker({ data, index })
-  const collector = createBatchCollector({ data, index, loadingEntry })
-  const pipeline = createResolvePipeline({ data, resolve, loadingEntry })
-
-  function notify(nodeId: string) {
-    const nodeListeners = listeners.get(nodeId)
-    if (nodeListeners) {
-      for (const fn of nodeListeners) fn()
-    }
-    const globalListeners = listeners.get(null)
-    if (globalListeners) {
-      for (const fn of globalListeners) fn()
-    }
-  }
-
-  function applyUpdate({ nodeId, fieldPath, entry }: FieldUpdate) {
-    const existing = data.get(nodeId)
-    data.set(nodeId, { ...existing, [fieldPath]: entry })
-    staleTracker.update(nodeId)
-    notify(nodeId)
-  }
-
-  async function processUpdates(updates: AsyncGenerator<FieldUpdate>) {
-    for await (const update of updates) {
-      if (disposed) return
-      applyUpdate(update)
-    }
-  }
-
-  function fetchNodesByMode(nodes: string[], mode: ExternalRefetchMode) {
-    if (nodes.length === 0) return
-    const batches = collector.collectItemsByMode(nodes, mode)
-    if (batches.size > 0) processUpdates(pipeline.resolveItems(batches))
-  }
-
-  function flushNodes(nodeIds: Set<string>) {
-    if (disposed || nodeIds.size === 0) return
-    const { initialNodes, alwaysNodes } = partitionByRefetchMode(nodeIds, index)
-    fetchNodesByMode(initialNodes, 'initial')
-    fetchNodesByMode(alwaysNodes, 'always')
-  }
-
-  const scheduler = createFetchScheduler(flushNodes)
-
-  function allNodeIds() {
-    const ids: string[] = []
-    for (const d of allDocsOf(doc)) {
-      for (const id of d.getAllNodeIds()) ids.push(id)
-    }
-    return ids
-  }
-
-  function onNodeValueEvent(nodeId: string) {
-    const ext = index.getNodeExternalFields(nodeId)
-    if (!ext) return
-
-    const droppedOrphans = staleTracker.dropOutOfScopeEntries(nodeId)
-    if (staleTracker.update(nodeId) || droppedOrphans) {
-      notify(nodeId)
-    }
-
-    if (needsFetch(ext.fields, ext.props, data.get(nodeId))) {
-      scheduler.schedule(nodeId)
-    }
-  }
-
-  const observation = createValuesObservation({
-    rootDoc: doc,
-    index,
-    isDisposed: () => disposed,
-    onNodeEvent: onNodeValueEvent,
-    scheduleFetch: scheduler.schedule,
-  })
-
-  function stopObserving() {
-    observation.stop()
-    scheduler.reset()
-    staleTracker.clear()
-  }
-
   return {
-    previews,
+    doc,
+    data,
+    index,
+    staleTracker: createStaleTracker({ data, index }),
+    collector: createBatchCollector({ data, index, loadingEntry }),
+    pipeline: createResolvePipeline({ data, resolve, loadingEntry }),
+    listeners: new Map<string | null, Set<Listener>>(),
+    disposed: false,
+  }
+}
 
+type StoreContext = ReturnType<typeof createStoreContext>
+
+function notify({ listeners }: StoreContext, nodeId: string) {
+  const nodeListeners = listeners.get(nodeId)
+  if (nodeListeners) for (const fn of nodeListeners) fn()
+  const globalListeners = listeners.get(null)
+  if (globalListeners) for (const fn of globalListeners) fn()
+}
+
+async function resolveBatches(
+  ctx: StoreContext,
+  batches: Batches,
+  refresh?: boolean,
+) {
+  const updates = ctx.pipeline.resolveItems(batches, refresh)
+  for await (const { nodeId, fieldPath, entry } of updates) {
+    if (ctx.disposed) return
+    ctx.data.set(nodeId, { ...ctx.data.get(nodeId), [fieldPath]: entry })
+    ctx.staleTracker.update(nodeId)
+    notify(ctx, nodeId)
+  }
+}
+
+function allNodeIds(doc: PageDocument<SchemaRegistry>) {
+  return allDocsOf(doc).flatMap((d) => Array.from(d.getAllNodeIds()))
+}
+
+function fetchNodesByMode(
+  ctx: StoreContext,
+  nodes: string[],
+  mode: ExternalRefetchMode,
+) {
+  if (nodes.length === 0) return
+  const batches = ctx.collector.collectItemsByMode(nodes, mode)
+  if (batches.size > 0) resolveBatches(ctx, batches)
+}
+
+function flushNodes(ctx: StoreContext, nodeIds: Set<string>) {
+  if (ctx.disposed || nodeIds.size === 0) return
+  const { initialNodes, alwaysNodes } = partitionByRefetchMode(
+    nodeIds,
+    ctx.index,
+  )
+  fetchNodesByMode(ctx, initialNodes, 'initial')
+  fetchNodesByMode(ctx, alwaysNodes, 'always')
+}
+
+function storeReads({ data, staleTracker, listeners }: StoreContext) {
+  return {
     getNodeExternalData(nodeId: string): NodeExternalData | undefined {
       return data.get(nodeId)
     },
@@ -179,20 +155,24 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       addToSetMap(listeners, nodeId, listener)
       return () => removeFromSetMap(listeners, nodeId, listener)
     },
+  }
+}
 
+function nodeRefreshes(ctx: StoreContext) {
+  const { doc, collector } = ctx
+  return {
     fetchAll(nodeIds?: Iterable<string>) {
-      if (disposed) return
-      const batches = collector.collectItems(nodeIds ?? allNodeIds(), false)
+      if (ctx.disposed) return
+      const batches = collector.collectItems(nodeIds ?? allNodeIds(doc), false)
       if (batches.size > 0) {
         collector.markBatchesLoading(batches)
-        processUpdates(pipeline.resolveItems(batches))
+        resolveBatches(ctx, batches)
       }
     },
 
     refreshNode(nodeId: string) {
-      if (disposed) return
-      const batches = collector.collectItems([nodeId], true)
-      processUpdates(pipeline.resolveItems(batches, true))
+      if (ctx.disposed) return
+      resolveBatches(ctx, collector.collectItems([nodeId], true), true)
     },
 
     /**
@@ -205,17 +185,22 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       key?: string,
       matches?: (descriptor: ExternalFieldDescriptor) => boolean,
     ) {
-      if (disposed) return
+      if (ctx.disposed) return
       const owners =
         key === undefined
-          ? allNodeIds()
+          ? allNodeIds(doc)
           : allDocsOf(doc).flatMap((d) =>
               Array.from(d.references.owners(key) ?? []),
             )
       const batches = collector.collectItems(owners, true, resolver, matches)
-      if (batches.size > 0) processUpdates(pipeline.resolveItems(batches))
+      if (batches.size > 0) resolveBatches(ctx, batches)
     },
+  }
+}
 
+function fieldRefreshes(ctx: StoreContext, resolve: ResolveAction) {
+  const { data, index } = ctx
+  return {
     /** Resolves the field at `fieldPath` with another input and returns its data, leaving the field's state as it is. */
     async resolveField(nodeId: string, fieldPath: string, input: unknown) {
       const found = index.findFieldDescriptor(nodeId, fieldPath)
@@ -236,7 +221,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       fieldPath: string,
       inputOverride?: unknown,
     ): Promise<unknown> {
-      if (disposed) return undefined
+      if (ctx.disposed) return undefined
 
       const found = index.findFieldDescriptor(nodeId, fieldPath)
       if (!found) return undefined
@@ -249,16 +234,51 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const batches = new Map([
         [descriptor.resolver, [{ descriptor, nodeId, path, input }]],
       ])
-      await processUpdates(pipeline.resolveItems(batches, true))
+      await resolveBatches(ctx, batches, true)
       return data.get(nodeId)?.[fieldPath]?.data
     },
+  }
+}
 
+function onNodeValueEvent(
+  ctx: StoreContext,
+  nodeId: string,
+  scheduleFetch: (nodeId: string) => void,
+) {
+  const ext = ctx.index.getNodeExternalFields(nodeId)
+  if (!ext) return
+
+  const droppedOrphans = ctx.staleTracker.dropOutOfScopeEntries(nodeId)
+  if (ctx.staleTracker.update(nodeId) || droppedOrphans) notify(ctx, nodeId)
+
+  if (needsFetch(ext.fields, ext.props, ctx.data.get(nodeId))) {
+    scheduleFetch(nodeId)
+  }
+}
+
+function storeLifecycle(ctx: StoreContext, debounceMs: number | undefined) {
+  const scheduler = createFetchScheduler((nodeIds) => flushNodes(ctx, nodeIds))
+  const observation = createValuesObservation({
+    rootDoc: ctx.doc,
+    index: ctx.index,
+    isDisposed: () => ctx.disposed,
+    onNodeEvent: (nodeId) => onNodeValueEvent(ctx, nodeId, scheduler.schedule),
+    scheduleFetch: scheduler.schedule,
+  })
+
+  function stopObserving() {
+    observation.stop()
+    scheduler.reset()
+    ctx.staleTracker.clear()
+  }
+
+  return {
     observe(options?: { debounceMs?: number }) {
-      if (disposed) return () => {}
+      if (ctx.disposed) return () => {}
 
       stopObserving()
       scheduler.setDebounce(
-        options?.debounceMs ?? config.debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS,
+        options?.debounceMs ?? debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS,
       )
       observation.start()
 
@@ -266,13 +286,31 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     },
 
     dispose() {
-      disposed = true
+      ctx.disposed = true
       stopObserving()
-      data.clear()
-      listeners.clear()
-      index.invalidateDocCache()
+      ctx.data.clear()
+      ctx.listeners.clear()
+      ctx.index.invalidateDocCache()
       observation.clearKnownMaps()
     },
+  }
+}
+
+export function createExternalDataStore<TRegistry extends SchemaRegistry>(
+  config: ExternalDataStoreConfig<TRegistry>,
+) {
+  const { resolve, previews } = config
+  const ctx = createStoreContext(
+    config.doc as unknown as PageDocument<SchemaRegistry>,
+    resolve,
+    previews,
+  )
+  return {
+    previews,
+    ...storeReads(ctx),
+    ...nodeRefreshes(ctx),
+    ...fieldRefreshes(ctx, resolve),
+    ...storeLifecycle(ctx, config.debounceMs),
   }
 }
 

@@ -3,15 +3,15 @@
 import { type FocusEvent, type Ref, useCallback, useRef } from 'react'
 
 import { Popover } from '@base-ui/react/popover'
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 
+import { FieldClearButton } from '#ui/form/field-clear-button.jsx'
 import {
   fieldClear,
   fieldIcon,
   fieldRoot,
   fieldTrigger,
 } from '#ui/form/field-trigger.js'
-import { IconButton } from '#ui/icon-button'
 
 import type { TreeSelectState } from './use-tree-select-state.js'
 
@@ -55,31 +55,19 @@ interface TreeSelectFieldProps {
   triggerRef: Ref<HTMLDivElement>
 }
 
-export function TreeSelectField({
+function useValueTrigger({
   triggerProps,
   labels,
-  selection,
-  clearable,
+  selection: { selectedIds, toggle, clear },
   readOnly,
-  onFocus,
-  onBlur,
-  className,
-  triggerRef,
-}: TreeSelectFieldProps) {
-  const { disabled } = triggerProps
-  const { multiple, selectedIds, singleLabel, resolveLabel, toggle, clear } =
-    selection
-
-  const hasValue = multiple ? selectedIds.length > 0 : singleLabel !== null
-  const showClear = clearable && hasValue && !readOnly
-
+}: Omit<TreeSelectFieldProps, 'triggerRef'>) {
   const valueTriggerRef = useRef<HTMLButtonElement>(null)
   const chipsRef = useRef<HTMLDivElement>(null)
   const { handleTriggerKeyDown, handleChipsKeyDown, removeChip } =
     useChipKeyboard({
       chipIds: selectedIds,
       onRemove: toggle,
-      removable: !disabled && !readOnly,
+      removable: !triggerProps.disabled && !readOnly,
       chipsRef,
       triggerRef: valueTriggerRef,
     })
@@ -87,55 +75,64 @@ export function TreeSelectField({
     valueTriggerRef.current?.focus()
     clear()
   }, [clear])
+  return {
+    valueProps: {
+      ...triggerProps,
+      ref: valueTriggerRef,
+      placeholderText: labels.placeholder,
+      onKeyDown: handleTriggerKeyDown,
+    },
+    chipProps: {
+      chipsRef,
+      onRemove: removeChip,
+      onChipsKeyDown: handleChipsKeyDown,
+    },
+    handleTriggerKeyDown,
+    handleClear,
+  }
+}
+
+export function TreeSelectField({
+  triggerRef,
+  ...props
+}: TreeSelectFieldProps) {
+  const { triggerProps, labels, selection, readOnly } = props
+  const { disabled } = triggerProps
+  const { multiple, selectedIds, singleLabel } = selection
+  const hasValue = multiple ? selectedIds.length > 0 : singleLabel !== null
+  const { valueProps, chipProps, handleTriggerKeyDown, handleClear } =
+    useValueTrigger(props)
 
   return (
     <div
       ref={triggerRef}
       data-readonly={readOnly || undefined}
-      className={fieldRoot({ class: className })}
-      onFocus={onFocus}
-      onBlur={onBlur}
+      className={fieldRoot({ class: props.className })}
+      onFocus={props.onFocus}
+      onBlur={props.onBlur}
     >
       {multiple ? (
         <MultiValueTrigger
-          {...triggerProps}
-          ref={valueTriggerRef}
-          chipsRef={chipsRef}
-          placeholderText={labels.placeholder}
+          {...valueProps}
+          {...chipProps}
           selectedIds={selectedIds}
           removeLabel={labels.remove}
-          resolveLabel={resolveLabel}
-          onRemove={removeChip}
-          onChipsKeyDown={handleChipsKeyDown}
-          onKeyDown={handleTriggerKeyDown}
+          resolveLabel={selection.resolveLabel}
         />
       ) : (
-        <SingleValueTrigger
-          {...triggerProps}
-          ref={valueTriggerRef}
-          placeholderText={labels.placeholder}
-          singleLabel={singleLabel}
-          onKeyDown={handleTriggerKeyDown}
-        />
+        <SingleValueTrigger {...valueProps} singleLabel={singleLabel} />
       )}
-
-      {showClear && (
-        <IconButton
+      {props.clearable && hasValue && !readOnly && (
+        <FieldClearButton
           className={fieldClear({
             errorOffset: true,
             class: styles['trailing'],
           })}
-          aria-label={labels.clear}
-          tabIndex={-1}
-          onClick={handleClear}
+          label={labels.clear}
+          onClear={handleClear}
           disabled={disabled}
-          variant="muted"
-          size="sm"
-        >
-          <X />
-        </IconButton>
+        />
       )}
-
       <Popover.Trigger
         disabled={disabled}
         aria-label={labels.toggle}

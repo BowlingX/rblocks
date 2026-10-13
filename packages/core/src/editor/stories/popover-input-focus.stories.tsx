@@ -9,6 +9,7 @@ import preview from '#.storybook/preview'
 import {
   createPageDocument,
   type ComponentRegistry,
+  type PageDocument,
   type SchemaRegistry,
 } from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
@@ -74,24 +75,20 @@ const componentRegistry: ComponentRegistry<typeof storyRegistry> = {
   items: { schema: itemsSchema, component: Items },
 }
 
-function createDocument() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: storyRegistry })
-  const nodeId = doc.addNode('root', 'items', {
-    items: [
-      {
-        title: {
-          type: 'doc',
-          content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'Title' }] },
-          ],
-        },
-        description: 'hello',
-      },
-    ],
-  })
+function renderSelectedNode<TRegistry extends SchemaRegistry>(
+  registry: TRegistry,
+  components: ComponentRegistry<TRegistry>,
+  addNode: (doc: PageDocument<TRegistry>) => string,
+) {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
+  const nodeId = addNode(doc)
   doc.setName('Page')
-  return { ydoc, doc, nodeId }
+  return (
+    <EditorStoreProvider>
+      <SelectNodeOnMount nodeId={nodeId} />
+      <Editor registry={components} doc={doc} />
+    </EditorStoreProvider>
+  )
 }
 
 const meta = preview.meta({
@@ -100,12 +97,20 @@ const meta = preview.meta({
 })
 
 function renderEditorStory() {
-  const { doc, nodeId } = createDocument()
-  return (
-    <EditorStoreProvider>
-      <SelectNodeOnMount nodeId={nodeId} />
-      <Editor registry={componentRegistry} doc={doc} />
-    </EditorStoreProvider>
+  return renderSelectedNode(storyRegistry, componentRegistry, (doc) =>
+    doc.addNode('root', 'items', {
+      items: [
+        {
+          title: {
+            type: 'doc',
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'Title' }] },
+            ],
+          },
+          description: 'hello',
+        },
+      ],
+    }),
   )
 }
 
@@ -228,15 +233,10 @@ const emptyRichTextComponentRegistry: ComponentRegistry<
 }
 
 function renderEmptyRichTextStory() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: emptyRichTextRegistry })
-  const nodeId = doc.addNode('root', 'emptyRichText', {})
-  doc.setName('Page')
-  return (
-    <EditorStoreProvider>
-      <SelectNodeOnMount nodeId={nodeId} />
-      <Editor registry={emptyRichTextComponentRegistry} doc={doc} />
-    </EditorStoreProvider>
+  return renderSelectedNode(
+    emptyRichTextRegistry,
+    emptyRichTextComponentRegistry,
+    (doc) => doc.addNode('root', 'emptyRichText', {}),
   )
 }
 
@@ -324,17 +324,10 @@ const validityGatedComponentRegistry: ComponentRegistry<
 }
 
 function renderValidityGatedStory() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: validityGatedRegistry })
-  const nodeId = doc.addNode('root', 'validityGated', {
-    items: [],
-  })
-  doc.setName('Page')
-  return (
-    <EditorStoreProvider>
-      <SelectNodeOnMount nodeId={nodeId} />
-      <Editor registry={validityGatedComponentRegistry} doc={doc} />
-    </EditorStoreProvider>
+  return renderSelectedNode(
+    validityGatedRegistry,
+    validityGatedComponentRegistry,
+    (doc) => doc.addNode('root', 'validityGated', { items: [] }),
   )
 }
 

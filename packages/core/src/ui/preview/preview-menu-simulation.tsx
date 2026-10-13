@@ -37,6 +37,12 @@ function labelOf(items: PreviewVariantItem[], id: string | null) {
   return items.find((item) => item.id === id)?.label ?? null
 }
 
+function shownVariant(props: PreviewMenuSimulationProps) {
+  const locked = props.source === 'live' || props.date != null
+  const id = locked ? props.resolvedVariantId : props.variantId
+  return { locked, id, label: labelOf(props.items, id) }
+}
+
 export interface PreviewMenuSimulationProps {
   source: PreviewSource
   onSourceChange: (source: PreviewSource) => void
@@ -53,25 +59,12 @@ export interface PreviewMenuSimulationProps {
   className?: string
 }
 
-/**
- * Preview simulation popover: Draft/Live source, simulated date and variant
- * selection; a set date or the live source locks the select to the rendered variant.
- */
-export function MenuSimulation({
-  source,
-  onSourceChange,
-  items,
-  variantId,
-  resolvedVariantId,
-  servingVariantId,
-  onSelectVariant,
-  date,
-  onDateChange,
-  className,
-}: PreviewMenuSimulationProps) {
+function SimulationPanel({
+  variant,
+  ...props
+}: PreviewMenuSimulationProps & { variant: ReturnType<typeof shownVariant> }) {
+  const { items, source } = props
   const intl = useIntl()
-  const locked = source === 'live' || date != null
-
   const sourceOptions = useMemo(
     () => [
       { value: 'draft' as const, label: sourceLabel(intl, 'draft') },
@@ -79,12 +72,58 @@ export function MenuSimulation({
     ],
     [intl],
   )
-
   const variantOptions = useMemo(
     () => items.map((item) => variantOption(intl, item)),
     [items, intl],
   )
 
+  return (
+    <Panel.Root>
+      <Panel.Header title={intl.formatMessage(messages.previewSettings)} />
+      <Panel.Body gap="md">
+        <Field
+          label={intl.formatMessage(messages.source)}
+          labelProps={NO_HTML_FOR}
+        >
+          <RadioSegmentButtons
+            renderLabelElement={FIELD_ITEM_LABEL_ELEMENT}
+            options={sourceOptions}
+            value={source}
+            onValueChange={props.onSourceChange}
+          />
+        </Field>
+        <Field
+          label={intl.formatMessage(messages.simulatedDate)}
+          helperText={intl.formatMessage(messages.simulatedDateHelp)}
+        >
+          <MenuDateSimulation
+            value={props.date}
+            onChange={props.onDateChange}
+          />
+        </Field>
+        {items.length >= 2 && (
+          <VariantField
+            options={variantOptions}
+            value={variant.id}
+            locked={variant.locked}
+            source={source}
+            onSelect={props.onSelectVariant}
+            renderedName={variant.label}
+            servingName={labelOf(items, props.servingVariantId)}
+          />
+        )}
+      </Panel.Body>
+    </Panel.Root>
+  )
+}
+
+/**
+ * Preview simulation popover: Draft/Live source, simulated date and variant
+ * selection; a set date or the live source locks the select to the rendered variant.
+ */
+export function MenuSimulation(props: PreviewMenuSimulationProps) {
+  const intl = useIntl()
+  const variant = shownVariant(props)
   const popupProps = useMemo(
     () => ({
       className: cx(styles['simulationPopup'], framelessPanels),
@@ -93,58 +132,18 @@ export function MenuSimulation({
     [intl],
   )
 
-  const effectiveVariantId = locked ? resolvedVariantId : variantId
-  const variantLabel = labelOf(items, effectiveVariantId)
-  const servingLabel = labelOf(items, servingVariantId)
-
   return (
     <Popover
       renderTrigger={
-        <TriggerButton className={menuTriggerClassName(className)} />
+        <TriggerButton className={menuTriggerClassName(props.className)} />
       }
       triggerContent={
-        <TriggerSummary
-          source={source}
-          variantLabel={variantLabel}
-          date={date}
-        />
+        <TriggerSummary {...props} variantLabel={variant.label} />
       }
       positionerProps={POSITIONER_PROPS}
       popupProps={popupProps}
     >
-      <Panel.Root>
-        <Panel.Header title={intl.formatMessage(messages.previewSettings)} />
-        <Panel.Body gap="md">
-          <Field
-            label={intl.formatMessage(messages.source)}
-            labelProps={NO_HTML_FOR}
-          >
-            <RadioSegmentButtons
-              renderLabelElement={FIELD_ITEM_LABEL_ELEMENT}
-              options={sourceOptions}
-              value={source}
-              onValueChange={onSourceChange}
-            />
-          </Field>
-          <Field
-            label={intl.formatMessage(messages.simulatedDate)}
-            helperText={intl.formatMessage(messages.simulatedDateHelp)}
-          >
-            <MenuDateSimulation value={date} onChange={onDateChange} />
-          </Field>
-          {items.length >= 2 && (
-            <VariantField
-              options={variantOptions}
-              value={effectiveVariantId}
-              locked={locked}
-              source={source}
-              onSelect={onSelectVariant}
-              renderedName={variantLabel}
-              servingName={servingLabel}
-            />
-          )}
-        </Panel.Body>
-      </Panel.Root>
+      <SimulationPanel {...props} variant={variant} />
     </Popover>
   )
 }

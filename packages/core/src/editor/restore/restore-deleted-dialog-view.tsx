@@ -1,23 +1,19 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { Folder } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
-import type { DataGridRefresh } from '#ui/data-grid'
 
 import { Badge } from '#ui/badge'
 import {
   type CellContext,
-  DataGrid,
   ExpandToggle,
   createDataGridColumns,
   createUserColumn,
-  useDataGridCount,
 } from '#ui/data-grid'
-import { Dialog } from '#ui/dialog'
 import { truncate } from '#ui/shared/truncate.js'
 import {
   DATETIME_COMPACT_FORMAT,
@@ -28,6 +24,10 @@ import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import styles from './restore-deleted-dialog.module.css'
 import { isFolder, orphanLabel } from './restore-deleted-format.js'
+import {
+  type RestoreGridDialogProps,
+  RestoreGridDialog,
+} from './restore-grid-dialog.js'
 import { restoreActionsColumn } from './restore-row-action.js'
 
 const getRowId = (row: OrphanedTreeRow) => row.nodeId ?? row.documentId ?? ''
@@ -74,9 +74,11 @@ function PublishedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const intl = useIntl()
   return (
     <span>
-      {row.original.wasPublished
-        ? intl.formatMessage(messages.publishedYes)
-        : intl.formatMessage(messages.publishedNo)}
+      {intl.formatMessage(
+        row.original.wasPublished
+          ? messages.publishedYes
+          : messages.publishedNo,
+      )}
     </span>
   )
 }
@@ -92,39 +94,16 @@ function DeletedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   )
 }
 
-export interface RestoreDeletedDialogViewProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+export interface RestoreDeletedDialogViewProps extends RestoreGridDialogProps {
   rows: OrphanedDocumentRow[]
-  loading: boolean
-  loadingMore: boolean
-  hasNextPage: boolean
-  onLoadMore: () => void
-  /** Deleted items on the server, counted in the footer. */
-  totalCount: number
   onRestore: (row: OrphanedDocumentRow) => void
-  children?: ReactNode
-  refresh?: DataGridRefresh
 }
 
-export function RestoreDeletedDialogView({
-  open,
-  onOpenChange,
-  rows,
-  loading,
-  loadingMore,
-  hasNextPage,
-  onLoadMore,
-  totalCount,
-  onRestore,
-  children,
-  refresh,
-}: RestoreDeletedDialogViewProps) {
+function useOrphanColumns(
+  onRestore: RestoreDeletedDialogViewProps['onRestore'],
+) {
   const intl = useIntl()
-
-  const treeRows = useMemo(() => buildOrphanTree(rows), [rows])
-
-  const columns = useMemo(
+  return useMemo(
     () =>
       createDataGridColumns<OrphanedTreeRow>([
         {
@@ -168,34 +147,27 @@ export function RestoreDeletedDialogView({
       ]),
     [intl, onRestore],
   )
+}
 
-  const count = useDataGridCount(messages.deletedCount, totalCount, rows.length)
+export function RestoreDeletedDialogView({
+  rows,
+  onRestore,
+  ...props
+}: RestoreDeletedDialogViewProps) {
+  const treeRows = useMemo(() => buildOrphanTree(rows), [rows])
+  const columns = useOrphanColumns(onRestore)
 
   return (
-    <Dialog.GridWindow
-      open={open}
-      onOpenChange={onOpenChange}
-      title={intl.formatMessage(messages.title)}
-    >
-      <DataGrid.Root<OrphanedTreeRow>
-        aria-label={intl.formatMessage(messages.gridLabel)}
-        fill
-        count={count}
-        columns={columns}
-        data={treeRows}
-        getRowId={getRowId}
-        getSubRows={getSubRows}
-        fluidColumnId="name"
-        defaultExpanded={true}
-        isLoading={loading}
-        {...refresh}
-        onLoadMore={onLoadMore}
-        hasNextPage={hasNextPage}
-        isLoadingMore={loadingMore}
-        emptyState={intl.formatMessage(messages.empty)}
-        estimateRowSize={44}
-      />
-      {children}
-    </Dialog.GridWindow>
+    <RestoreGridDialog<OrphanedTreeRow>
+      {...props}
+      messages={messages}
+      countMessage={messages.deletedCount}
+      loadedCount={rows.length}
+      columns={columns}
+      data={treeRows}
+      getRowId={getRowId}
+      getSubRows={getSubRows}
+      fluidColumnId="name"
+    />
   )
 }

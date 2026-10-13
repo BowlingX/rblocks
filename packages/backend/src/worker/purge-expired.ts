@@ -14,3 +14,20 @@ export function purgeExpiredRows<T extends keyof GraphileWorker.Tasks>(
     }
   }
 }
+
+export function purgeRetainedRows<T extends keyof GraphileWorker.Tasks>(
+  name: T,
+  sql: string,
+  retentionDays: number,
+  noun: string,
+): Task<T> {
+  return async (_payload, helpers) => {
+    const { rows } = await helpers.query<{ purged: number }>(sql, [
+      retentionDays,
+    ])
+    const purged = rows[0]?.purged ?? 0
+    if (purged > 0) {
+      helpers.logger.info(`${name}: purged ${purged} ${noun}(s)`)
+    }
+  }
+}

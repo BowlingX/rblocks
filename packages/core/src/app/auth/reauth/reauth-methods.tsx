@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { type ComponentProps, useCallback, useState } from 'react'
 
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
@@ -26,41 +26,17 @@ interface ReauthMethodsProps {
 interface SignInAgainStepProps {
   title: MessageDescriptor
   description: MessageDescriptor
-  onRun: () => void
-  onCancel: () => void
+  /** Signs out as well when omitted */
+  onCancel?: () => void
 }
 
 function SignInAgainStep({
   title,
   description,
-  onRun,
   onCancel,
 }: SignInAgainStepProps) {
   const intl = useIntl()
-  return (
-    <ReauthActionStep
-      title={intl.formatMessage(title)}
-      description={intl.formatMessage(description)}
-      actionLabel={intl.formatMessage(messages.signInAgain)}
-      onRun={onRun}
-      onCancel={onCancel}
-    />
-  )
-}
-
-/** Confirms the signed-in user's identity with whichever proof their account actually has. */
-export function ReauthMethods({
-  onBusyChange,
-  onConfirmed,
-  onCancel,
-}: ReauthMethodsProps) {
-  const intl = useIntl()
   const authClient = useAuthClient()
-  const { state, reload: retryLoad } = useReauthMethods()
-  const proof = useReauthProof(onConfirmed, onBusyChange)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [choosing, setChoosing] = useState(false)
-  const { clearError } = proof
 
   // Reload rather than settle: settling would let the blocked action report its own
   // failure to someone who has just deliberately signed out.
@@ -72,6 +48,30 @@ export function ReauthMethods({
     void run()
   }, [authClient])
 
+  return (
+    <ReauthActionStep
+      title={intl.formatMessage(title)}
+      description={intl.formatMessage(description)}
+      actionLabel={intl.formatMessage(messages.signInAgain)}
+      onRun={signOutAndRestart}
+      onCancel={onCancel ?? signOutAndRestart}
+    />
+  )
+}
+
+function ReauthStep(
+  props: Pick<
+    ComponentProps<typeof ReauthActiveMethod>,
+    'proof' | 'onConfirmed' | 'onCancel'
+  >,
+) {
+  const { proof, onCancel } = props
+  const intl = useIntl()
+  const { state, reload: retryLoad } = useReauthMethods()
+  const [selected, setSelected] = useState<string | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const { clearError } = proof
+
   const chooseAnother = useCallback(() => {
     clearError()
     setChoosing(true)
@@ -82,50 +82,45 @@ export function ReauthMethods({
     setChoosing(false)
   }, [])
 
-  function renderStep() {
-    if (state.status === 'loading') return <ReauthLoadingStep />
-    if (state.status === 'failed') {
-      return (
-        <>
-          <Dialog.Header title={intl.formatMessage(messages.loadFailedTitle)} />
-          <Dialog.StepFailure onRetry={retryLoad} onCancel={onCancel}>
-            {intl.formatMessage(messages.loadFailedDescription)}
-          </Dialog.StepFailure>
-        </>
-      )
-    }
-
-    const { methods } = state
-    if (methods.length === 0) {
-      return (
-        <SignInAgainStep
-          title={messages.unavailableTitle}
-          description={messages.unavailableDescription}
-          onRun={signOutAndRestart}
-          onCancel={onCancel}
-        />
-      )
-    }
-    if (choosing) {
-      return (
-        <ReauthMethodPicker
-          methods={methods}
-          onPick={pick}
-          onCancel={onCancel}
-        />
-      )
-    }
+  if (state.status === 'loading') return <ReauthLoadingStep />
+  if (state.status === 'failed') {
     return (
-      <ReauthActiveMethod
-        methods={methods}
-        selected={selected}
-        proof={proof}
-        onSecondary={chooseAnother}
-        onConfirmed={onConfirmed}
+      <>
+        <Dialog.Header title={intl.formatMessage(messages.loadFailedTitle)} />
+        <Dialog.StepFailure onRetry={retryLoad} onCancel={onCancel}>
+          {intl.formatMessage(messages.loadFailedDescription)}
+        </Dialog.StepFailure>
+      </>
+    )
+  }
+  const { methods } = state
+  if (methods.length === 0) {
+    return (
+      <SignInAgainStep
+        title={messages.unavailableTitle}
+        description={messages.unavailableDescription}
         onCancel={onCancel}
       />
     )
   }
+  if (choosing) {
+    return (
+      <ReauthMethodPicker methods={methods} onPick={pick} onCancel={onCancel} />
+    )
+  }
+  return (
+    <ReauthActiveMethod
+      {...props}
+      methods={methods}
+      selected={selected}
+      onSecondary={chooseAnother}
+    />
+  )
+}
+
+/** Confirms the signed-in user's identity with whichever proof their account actually has. */
+export function ReauthMethods({ onBusyChange, ...props }: ReauthMethodsProps) {
+  const proof = useReauthProof(props.onConfirmed, onBusyChange)
 
   // The ceremony already replaced the session cookie, so there is no exit that
   // leaves the original account signed in; both actions have to start over.
@@ -134,15 +129,13 @@ export function ReauthMethods({
       <SignInAgainStep
         title={messages.wrongAccountTitle}
         description={messages.wrongAccountDescription}
-        onRun={signOutAndRestart}
-        onCancel={signOutAndRestart}
       />
     )
   }
   return (
     <>
       <ReauthNotice />
-      {renderStep()}
+      <ReauthStep {...props} proof={proof} />
     </>
   )
 }

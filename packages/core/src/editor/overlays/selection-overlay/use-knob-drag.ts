@@ -3,6 +3,7 @@
 import {
   type KeyboardEvent,
   type PointerEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -16,6 +17,12 @@ import { commitCanvasWrite } from '#editor/canvas-controls/commit-canvas-write.j
 import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
 import { type EditorStoreApi } from '#editor/store.js'
 import { getScale } from '#editor/utils.js'
+import {
+  ARROW_DIRECTION,
+  SHIFT_MULTIPLIER,
+} from '#ui/image-editor/pixel-range-step.js'
+import { capturePointer } from '#utils/capture-pointer.js'
+import { useFrameQueue } from '#utils/use-frame-queue.js'
 
 import {
   knobValueFromPointer,
@@ -36,70 +43,84 @@ function readCanvasScale(store: EditorStoreApi) {
   return ref?.current ? getScale(ref) : 1
 }
 
-export function useKnobDrag(args: {
-  knob: SpacingKnobBinding
-  liveValue: number
-  iframeId: string
-  onActiveChange: (key: string | null) => void
-}) {
-  const { knob, liveValue, iframeId, onActiveChange } = args
-  const store = useEditorStoreApi()
-  const [drag, setDrag] = useState<KnobDragState | null>(null)
+function clientPoint(event: PointerEvent) {
+  return { x: event.clientX, y: event.clientY }
+}
+
+function useKnobDragWrites(
+  knobRef: RefObject<SpacingKnobBinding>,
+  iframeId: string,
+) {
   const [pendingValue, setPendingValue] = useState<number | null>(null)
-  const knobRef = useRef(knob)
-  const rafRef = useRef<number | null>(null)
-  const pendingRef = useRef<number | null>(null)
   const lastWrittenRef = useRef<number | null>(null)
 
-  useEffect(() => {
-    knobRef.current = knob
-  }, [knob])
-
-  const takePendingValue = useCallback(() => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-    const value = pendingRef.current
-    pendingRef.current = null
-    return value
-  }, [])
-
-  const flushPendingWrite = useCallback(() => {
-    const value = takePendingValue()
-    if (value === null || value === lastWrittenRef.current) return
-    lastWrittenRef.current = value
-    commitCanvasWrite(iframeId, () => {
-      setPendingValue(value)
-      knobRef.current.write(value)
-    })
-  }, [takePendingValue, iframeId])
-
-  const scheduleWrite = useCallback(
-    (value: number) => {
-      pendingRef.current = value
-      rafRef.current ??= requestAnimationFrame(() => {
-        rafRef.current = null
-        flushPendingWrite()
+  const commit = useCallback(
+    (value: number | null) => {
+      if (value === null || value === lastWrittenRef.current) return
+      lastWrittenRef.current = value
+      commitCanvasWrite(iframeId, () => {
+        setPendingValue(value)
+        knobRef.current.write(value)
       })
     },
-    [flushPendingWrite],
+    [iframeId, knobRef],
+  )
+  const { take, schedule } = useFrameQueue(commit)
+
+  const start = useCallback((startValue: number) => {
+    lastWrittenRef.current = startValue
+    setPendingValue(startValue)
+  }, [])
+
+  const finish = useCallback(
+    (session: DragUndoSession, cancel: boolean) => {
+      if (cancel) {
+        take()
+        commitCanvasWrite(iframeId, () => session.cancel())
+      } else {
+        commit(take())
+        session.end()
+      }
+      setPendingValue(null)
+    },
+    [take, commit, iframeId],
+  )
+
+  const teardown = useCallback(
+    (session: DragUndoSession) => {
+      // Teardown may run mid-commit, so the pending value is written without
+      // the flushSync pipeline; the ResizeObserver re-measures next frame.
+      const value = take()
+      if (value !== null && value !== lastWrittenRef.current) {
+        knobRef.current.write(value)
+      }
+      session.end()
+    },
+    [take, knobRef],
+  )
+
+  return { pendingValue, start, schedule, finish, teardown }
+}
+
+function useKnobDragSession(
+  knobRef: RefObject<SpacingKnobBinding>,
+  iframeId: string,
+  onActiveChange: (key: string | null) => void,
+) {
+  const store = useEditorStoreApi()
+  const [drag, setDrag] = useState<KnobDragState | null>(null)
+  const { pendingValue, start, schedule, finish, teardown } = useKnobDragWrites(
+    knobRef,
+    iframeId,
   )
 
   const finishDrag = useCallback(
     (session: DragUndoSession, cancel = false) => {
-      if (cancel) {
-        takePendingValue()
-        commitCanvasWrite(iframeId, () => session.cancel())
-      } else {
-        flushPendingWrite()
-        session.end()
-      }
+      finish(session, cancel)
       setDrag(null)
-      setPendingValue(null)
       onActiveChange(null)
     },
-    [takePendingValue, flushPendingWrite, iframeId, onActiveChange],
+    [finish, onActiveChange],
   )
 
   useEffect(() => {
@@ -114,56 +135,83 @@ export function useKnobDrag(args: {
     )
     return () => {
       controller.abort()
-      // Teardown may run mid-commit, so the pending value is written without
-      // the flushSync pipeline; the ResizeObserver re-measures next frame.
-      const value = takePendingValue()
-      if (value !== null && value !== lastWrittenRef.current) {
-        knobRef.current.write(value)
-      }
-      drag.session.end()
+      teardown(drag.session)
     }
-  }, [drag, finishDrag, takePendingValue])
+  }, [drag, finishDrag, teardown])
+
+  const begin = useCallback(
+    (event: PointerEvent) => {
+      const knob = knobRef.current
+      const next = {
+        pointerId: event.pointerId,
+        startClient: clientPoint(event),
+        startValue: knob.read(),
+        scale: readCanvasScale(store),
+        session: knob.beginDragSession(),
+      }
+      setDrag(next)
+      start(next.startValue)
+      onActiveChange(knob.key)
+    },
+    [knobRef, store, start, onActiveChange],
+  )
+
+  return { drag, pendingValue, begin, schedule, finishDrag }
+}
+
+function useKnobArrowKeys(
+  knob: SpacingKnobBinding,
+  iframeId: string,
+  disabled: boolean,
+) {
+  return useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      const direction = ARROW_DIRECTION[event.key]
+      if (disabled || direction === undefined) return
+      event.preventDefault()
+      const next = stepKnobValue(knob.read(), direction, {
+        ...knob,
+        multiplier: event.shiftKey ? SHIFT_MULTIPLIER : 1,
+      })
+      commitCanvasWrite(iframeId, () => knob.write(next))
+    },
+    [disabled, knob, iframeId],
+  )
+}
+
+export function useKnobDrag(args: {
+  knob: SpacingKnobBinding
+  liveValue: number
+  iframeId: string
+  onActiveChange: (key: string | null) => void
+}) {
+  const { knob, liveValue, iframeId, onActiveChange } = args
+  const knobRef = useRef(knob)
+
+  useEffect(() => {
+    knobRef.current = knob
+  }, [knob])
+
+  const { drag, pendingValue, begin, schedule, finishDrag } =
+    useKnobDragSession(knobRef, iframeId, onActiveChange)
 
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (event.button !== 0 || drag) return
-      event.preventDefault()
-      event.stopPropagation()
-      try {
-        event.currentTarget.setPointerCapture(event.pointerId)
-      } catch {}
-      const startValue = knobRef.current.read()
-      lastWrittenRef.current = startValue
-      setDrag({
-        pointerId: event.pointerId,
-        startClient: { x: event.clientX, y: event.clientY },
-        startValue,
-        scale: readCanvasScale(store),
-        session: knobRef.current.beginDragSession(),
-      })
-      setPendingValue(startValue)
-      onActiveChange(knobRef.current.key)
+      capturePointer(event)
+      begin(event)
     },
-    [drag, onActiveChange, store],
+    [drag, begin],
   )
 
   const onPointerMove = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (!drag || event.pointerId !== drag.pointerId) return
-      const value = knobValueFromPointer({
-        side: knob.side,
-        placement: knob.placement,
-        startValue: drag.startValue,
-        startClient: drag.startClient,
-        client: { x: event.clientX, y: event.clientY },
-        scale: drag.scale,
-        min: knob.min,
-        max: knob.max,
-        step: knob.step,
-      })
-      scheduleWrite(value)
+      schedule(
+        knobValueFromPointer({ ...knob, ...drag, client: clientPoint(event) }),
+      )
     },
-    [drag, knob, scheduleWrite],
+    [drag, knob, schedule],
   )
 
   const onPointerEnd = useCallback(
@@ -174,31 +222,12 @@ export function useKnobDrag(args: {
     [drag, finishDrag],
   )
 
-  const onKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
-      if (drag) return
-      const direction =
-        event.key === 'ArrowUp' || event.key === 'ArrowRight'
-          ? 1
-          : event.key === 'ArrowDown' || event.key === 'ArrowLeft'
-            ? -1
-            : null
-      if (direction === null) return
-      event.preventDefault()
-      const next = stepKnobValue(knobRef.current.read(), direction, {
-        min: knob.min,
-        max: knob.max,
-        step: knob.step,
-        multiplier: event.shiftKey ? 10 : 1,
-      })
-      commitCanvasWrite(iframeId, () => knobRef.current.write(next))
-    },
-    [drag, knob, iframeId],
-  )
+  const isDragging = drag !== null
+  const onKeyDown = useKnobArrowKeys(knob, iframeId, isDragging)
 
   return {
     value: pendingValue ?? liveValue,
-    isDragging: drag !== null,
+    isDragging,
     dragScale: drag?.scale ?? 1,
     handlers: {
       onPointerDown,

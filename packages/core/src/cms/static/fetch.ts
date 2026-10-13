@@ -1,13 +1,9 @@
+import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
+
 import type {
-  FetchDraftPageBySlugQuery,
   FetchDraftPageBySlugQueryVariables,
-  FetchDraftSymbolBySlugQuery,
-  FetchDraftSymbolBySlugQueryVariables,
   FetchedVariantFragment as FetchedVariantData,
-  FetchPublishedPageBySlugQuery,
   FetchPublishedPageBySlugQueryVariables,
-  FetchPublishedSymbolBySlugQuery,
-  FetchPublishedSymbolBySlugQueryVariables,
 } from '#gql/graphql.js'
 
 import { useFragment, type FragmentType } from '#gql/fragment-masking.js'
@@ -71,32 +67,41 @@ function buildResult(
   }
 }
 
-export async function fetchDocumentBySlug(
-  slugPath: string,
-  options?: FetchOptions,
-) {
-  if (options?.variantId) {
-    const data = await executeGraphQL<
-      FetchDraftPageBySlugQuery,
-      FetchDraftPageBySlugQueryVariables
-    >(DraftPageDoc, { slugPath, variantId: options.variantId }, options)
-    const node = data.resolvePage
-    if (node?.__typename !== 'PageNode') return null
-    return buildResult(
-      node.resolvedDocument,
-      node.activeVariant,
-      node.inlinedSymbolIds,
-    )
-  }
-  const data = await executeGraphQL<
-    FetchPublishedPageBySlugQuery,
+interface ResolvedNode {
+  resolvedDocument?: unknown
+  activeVariant?: VariantRef
+  inlinedSymbolIds: readonly string[]
+}
+
+interface SlugQueries<TDraft, TPublished> {
+  draft: TypedDocumentNode<TDraft, FetchDraftPageBySlugQueryVariables>
+  readDraft: (data: TDraft) => ResolvedNode | null | undefined
+  published: TypedDocumentNode<
+    TPublished,
     FetchPublishedPageBySlugQueryVariables
-  >(
-    PublishedPageDoc,
-    { slugPath, at: options?.at?.toISOString() ?? null },
-    options,
-  )
-  const node = data.resolvePublishedPage
+  >
+  readPublished: (data: TPublished) => ResolvedNode | null | undefined
+}
+
+const isoStringOrNull = (date: Date | undefined) => date?.toISOString() ?? null
+
+async function fetchBySlug<TDraft, TPublished>(
+  slugPath: string,
+  options: FetchOptions | undefined,
+  queries: SlugQueries<TDraft, TPublished>,
+) {
+  const { variantId, at } = options ?? {}
+  const node = variantId
+    ? queries.readDraft(
+        await executeGraphQL(queries.draft, { slugPath, variantId }, options),
+      )
+    : queries.readPublished(
+        await executeGraphQL(
+          queries.published,
+          { slugPath, at: isoStringOrNull(at) },
+          options,
+        ),
+      )
   if (!node) return null
   return buildResult(
     node.resolvedDocument,
@@ -105,36 +110,23 @@ export async function fetchDocumentBySlug(
   )
 }
 
-export async function fetchSymbolBySlug(
-  slugPath: string,
-  options?: FetchOptions,
-) {
-  if (options?.variantId) {
-    const data = await executeGraphQL<
-      FetchDraftSymbolBySlugQuery,
-      FetchDraftSymbolBySlugQueryVariables
-    >(DraftSymbolDoc, { slugPath, variantId: options.variantId }, options)
-    const node = data.resolveSymbol
-    if (node?.__typename !== 'Symbol') return null
-    return buildResult(
-      node.resolvedDocument,
-      node.activeVariant,
-      node.inlinedSymbolIds,
-    )
-  }
-  const data = await executeGraphQL<
-    FetchPublishedSymbolBySlugQuery,
-    FetchPublishedSymbolBySlugQueryVariables
-  >(
-    PublishedSymbolDoc,
-    { slugPath, at: options?.at?.toISOString() ?? null },
-    options,
-  )
-  const node = data.resolvePublishedSymbol
-  if (node?.__typename !== 'Symbol') return null
-  return buildResult(
-    node.resolvedDocument,
-    node.activeVariant,
-    node.inlinedSymbolIds,
-  )
+export function fetchDocumentBySlug(slugPath: string, options?: FetchOptions) {
+  return fetchBySlug(slugPath, options, {
+    draft: DraftPageDoc,
+    readDraft: ({ resolvePage: node }) =>
+      node?.__typename === 'PageNode' ? node : null,
+    published: PublishedPageDoc,
+    readPublished: (data) => data.resolvePublishedPage,
+  })
+}
+
+export function fetchSymbolBySlug(slugPath: string, options?: FetchOptions) {
+  return fetchBySlug(slugPath, options, {
+    draft: DraftSymbolDoc,
+    readDraft: ({ resolveSymbol: node }) =>
+      node?.__typename === 'Symbol' ? node : null,
+    published: PublishedSymbolDoc,
+    readPublished: ({ resolvePublishedSymbol: node }) =>
+      node?.__typename === 'Symbol' ? node : null,
+  })
 }

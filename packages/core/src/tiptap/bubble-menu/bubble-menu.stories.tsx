@@ -117,6 +117,22 @@ async function menuElement() {
   return (await inMenu().findByRole('toolbar')).parentElement
 }
 
+async function selectLine(canvasElement: HTMLElement, line: RegExp) {
+  const user = userEvent.setup()
+  const editor = await selectEditorLine(canvasElement, line)
+  const apply = async (
+    name: RegExp,
+    selector: string,
+    role: 'button' | 'option' = 'button',
+  ) => {
+    await user.click(await inMenu().findByRole(role, { name }))
+    const applied = editor.querySelector<HTMLElement>(selector)
+    await expect(applied).not.toBeNull()
+    return applied
+  }
+  return { user, editor, apply }
+}
+
 /**
  * The menu appears only once there's a non-empty text selection; toggling
  * Bold from the menu applies the mark.
@@ -124,16 +140,9 @@ async function menuElement() {
 export const SelectionOpensMenuAndTogglesBold = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
-
-    const bold = await inMenu().findByRole('button', { name: /^bold$/iu })
-    await user.click(bold)
-    await expect(editor.querySelector('strong')).not.toBeNull()
-
-    const italic = await inMenu().findByRole('button', { name: /italic/iu })
-    await user.click(italic)
-    await expect(editor.querySelector('em')).not.toBeNull()
+    const { apply } = await selectLine(canvasElement, /lorem ipsum/iu)
+    await apply(/^bold$/iu, 'strong')
+    await apply(/italic/iu, 'em')
   },
 })
 
@@ -218,8 +227,7 @@ export const HeadingSingleBlock = meta.story({
     initialHtml: '<h1>Heading text</h1>',
   },
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /heading text/iu)
+    const { user, apply } = await selectLine(canvasElement, /heading text/iu)
 
     const blockTypeTrigger = await inMenu().findByRole('combobox', {
       name: /block type/iu,
@@ -228,11 +236,7 @@ export const HeadingSingleBlock = meta.story({
     expectNoMenuButton(/bullet list/iu)
 
     await user.click(blockTypeTrigger)
-    const h2Option = await inMenu().findByRole('option', {
-      name: /heading 2/iu,
-    })
-    await user.click(h2Option)
-    await expect(editor.querySelector('h2')).not.toBeNull()
+    await apply(/heading 2/iu, 'h2', 'option')
   },
 })
 
@@ -323,14 +327,8 @@ export const GroupedToolbar = meta.story({
 export const TogglesBulletList = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
-
-    const bullet = await inMenu().findByRole('button', {
-      name: /bullet list/iu,
-    })
-    await user.click(bullet)
-    await expect(editor.querySelector('ul li')).not.toBeNull()
+    const { apply } = await selectLine(canvasElement, /lorem ipsum/iu)
+    await apply(/bullet list/iu, 'ul li')
   },
 })
 
@@ -363,8 +361,7 @@ export const LinkPopoverSurvivesFormFocus = meta.story({
   parameters: { a11y: { test: 'todo' } },
   args: {},
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    const { user, editor } = await selectLine(canvasElement, /lorem ipsum/iu)
 
     await clickMenuButtonUntil(user, /^link$/iu, () =>
       Boolean(inMenu().queryByRole('radiogroup')),
@@ -395,8 +392,7 @@ export const RemovesLinkFromPopover = meta.story({
       '<p><a data-link="external" href="https://example.com">Lorem ipsum dolor sit amet</a></p>',
   },
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    const { user, editor } = await selectLine(canvasElement, /lorem ipsum/iu)
     expect(editor.querySelector('a[data-link]')).not.toBeNull()
 
     await clickMenuButtonUntil(user, /^edit link$/iu, () =>
@@ -616,16 +612,8 @@ export const NoInsertAssetInBubbleMenu = meta.story({
 export const TogglesAlignment = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
-
-    const center = await inMenu().findByRole('button', {
-      name: /align center/iu,
-    })
-    await user.click(center)
-
-    const aligned = editor.querySelector('[style*="text-align"]')
-    await expect(aligned).not.toBeNull()
-    await expect((aligned as HTMLElement).style.textAlign).toBe('center')
+    const { apply } = await selectLine(canvasElement, /lorem ipsum/iu)
+    const aligned = await apply(/align center/iu, '[style*="text-align"]')
+    await expect(aligned!.style.textAlign).toBe('center')
   },
 })

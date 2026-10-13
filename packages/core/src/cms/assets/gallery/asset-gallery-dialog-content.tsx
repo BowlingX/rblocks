@@ -17,9 +17,16 @@ import {
 import { Text } from '#ui/text'
 
 import type { AssetGalleryPickerConfig } from './gallery-selection.js'
+import type {
+  ActiveGalleryQuery,
+  AssetGalleryViewState,
+} from './gallery-state.js'
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
-import { AssetGalleryBrowser } from './asset-gallery-browser.js'
+import {
+  AssetGalleryBrowser,
+  type AssetGalleryBrowserProps,
+} from './asset-gallery-browser.js'
 import styles from './asset-gallery-dialog-content.module.css'
 import { messages } from './asset-gallery-dialog.lang.js'
 import { AssetGalleryUploadScope } from './asset-gallery-upload-scope.js'
@@ -98,27 +105,11 @@ function PickerFooter({ count, max, onCancel, onConfirm }: PickerFooterProps) {
   )
 }
 
-export function AssetGalleryDialogContent({
-  subscribeToChanges = true,
-  readOnly = false,
-  picker,
-}: AssetGalleryDialogContentProps) {
-  const effectiveReadOnly = readOnly || Boolean(picker)
-
-  const { state, isSearching, selectFolder, setSearch, setSort } =
-    useAssetGalleryState(picker?.accept ?? null)
-  const {
-    items,
-    totalCount,
-    loading,
-    loadingMore,
-    hasNextPage,
-    loadMore,
-    refetch,
-    refresh,
-    activeQuery,
-  } = useAssetGalleryItems(state)
-
+function useLiveGalleryItems(
+  state: AssetGalleryViewState,
+  subscribeToChanges: boolean,
+) {
+  const { refetch, ...gallery } = useAssetGalleryItems(state)
   const handleInvalidate = useCallback(() => {
     void refetch()
   }, [refetch])
@@ -126,16 +117,11 @@ export function AssetGalleryDialogContent({
     skip: !subscribeToChanges,
     onInvalidate: handleInvalidate,
   })
+  return gallery
+}
 
-  const moveAsset = useMoveAssetToFolder(activeQuery)
+function useAssetRowDialogs(activeQuery: ActiveGalleryQuery) {
   const deleteAsset = useDeleteAssetNode(activeQuery)
-  const uploadConfig = useUploadConfig(effectiveReadOnly)
-  const { getParentId, getSeedOrderIndex } = useUploadSeed(
-    state.folderId,
-    items,
-  )
-  const resetSort = useCallback(() => setSort(DEFAULT_GALLERY_SORT), [setSort])
-
   const edit = useDialogSubject<AssetGalleryItemFragment>()
   const deleteConfirmed = useCallback(
     (item: AssetGalleryItemFragment) => deleteAsset(item.rowId),
@@ -147,67 +133,26 @@ export function AssetGalleryDialogContent({
     deleteValues,
   )
   const usage = useDialogSubject<AssetGalleryItemFragment>()
-  const { selection, selectedCount, pickSingle, confirmMulti } =
-    useAssetPickerSelection(picker, items)
+  return { edit, deleteConfirm, usage }
+}
 
-  const renderBrowser = (upload?: AssetGalleryUpload) => (
-    <AssetGalleryBrowser
-      state={state}
-      isSearching={isSearching}
-      onSelectFolder={selectFolder}
-      onSearchChange={setSearch}
-      onSortChange={setSort}
-      items={items}
-      totalCount={totalCount}
-      loading={loading}
-      loadingMore={loadingMore}
-      hasNextPage={hasNextPage}
-      onLoadMore={loadMore}
-      refresh={refresh}
-      onDropAsset={moveAsset}
-      onEditAsset={picker ? undefined : edit.show}
-      onDeleteAsset={effectiveReadOnly ? undefined : deleteConfirm.request}
-      onShowAssetUsage={effectiveReadOnly ? undefined : usage.show}
-      onActivateAsset={picker ? pickSingle : edit.show}
-      selection={selection}
-      readOnly={effectiveReadOnly}
-      upload={upload}
-      toolbarActions={
-        effectiveReadOnly ? null : <UploadButton upload={upload} />
-      }
-    />
-  )
+interface AssetRowDialogsProps extends ReturnType<typeof useAssetRowDialogs> {
+  readOnly: boolean
+}
 
+function AssetRowDialogs({
+  edit,
+  deleteConfirm,
+  usage,
+  readOnly,
+}: AssetRowDialogsProps) {
   return (
     <>
-      {uploadConfig && !effectiveReadOnly ? (
-        <AssetGalleryUploadScope
-          config={uploadConfig}
-          getParentId={getParentId}
-          getSeedOrderIndex={getSeedOrderIndex}
-          items={items}
-          subscribeToProcessing={subscribeToChanges}
-          disabled={isSearching}
-          onFilesAdded={resetSort}
-        >
-          {renderBrowser}
-        </AssetGalleryUploadScope>
-      ) : (
-        renderBrowser()
-      )}
-      {picker?.mode === 'multi' ? (
-        <PickerFooter
-          count={selectedCount}
-          max={picker.maxSelectable}
-          onCancel={picker.onCancel}
-          onConfirm={confirmMulti}
-        />
-      ) : null}
       <AssetEditDialog
         item={edit.subject}
         open={edit.open}
         onOpenChange={edit.onOpenChange}
-        readOnly={effectiveReadOnly}
+        readOnly={readOnly}
       />
       <UsageConfirm
         {...deleteConfirm.dialog}
@@ -222,6 +167,107 @@ export function AssetGalleryDialogContent({
         onOpenChange={usage.onOpenChange}
         onOpenChangeComplete={usage.onOpenChangeComplete}
       />
+    </>
+  )
+}
+
+interface GalleryBrowserPaneProps extends Omit<
+  AssetGalleryBrowserProps,
+  'upload' | 'toolbarActions' | 'readOnly'
+> {
+  readOnly: boolean
+  subscribeToProcessing: boolean
+  onFilesAdded: () => void
+}
+
+function GalleryBrowserPane({
+  readOnly,
+  subscribeToProcessing,
+  onFilesAdded,
+  ...browserProps
+}: GalleryBrowserPaneProps) {
+  const { state, items, isSearching } = browserProps
+  const uploadConfig = useUploadConfig(readOnly)
+  const { getParentId, getSeedOrderIndex } = useUploadSeed(
+    state.folderId,
+    items,
+  )
+
+  const renderBrowser = (upload?: AssetGalleryUpload) => (
+    <AssetGalleryBrowser
+      {...browserProps}
+      readOnly={readOnly}
+      upload={upload}
+      toolbarActions={readOnly ? null : <UploadButton upload={upload} />}
+    />
+  )
+
+  if (!uploadConfig || readOnly) return renderBrowser()
+  return (
+    <AssetGalleryUploadScope
+      config={uploadConfig}
+      getParentId={getParentId}
+      getSeedOrderIndex={getSeedOrderIndex}
+      items={items}
+      subscribeToProcessing={subscribeToProcessing}
+      disabled={isSearching}
+      onFilesAdded={onFilesAdded}
+    >
+      {renderBrowser}
+    </AssetGalleryUploadScope>
+  )
+}
+
+export function AssetGalleryDialogContent({
+  subscribeToChanges = true,
+  readOnly = false,
+  picker,
+}: AssetGalleryDialogContentProps) {
+  const effectiveReadOnly = readOnly || Boolean(picker)
+
+  const { state, isSearching, selectFolder, setSearch, setSort } =
+    useAssetGalleryState(picker?.accept ?? null)
+  const { activeQuery, loadMore, ...listing } = useLiveGalleryItems(
+    state,
+    subscribeToChanges,
+  )
+  const moveAsset = useMoveAssetToFolder(activeQuery)
+  const dialogs = useAssetRowDialogs(activeQuery)
+  const { selection, selectedCount, pickSingle, confirmMulti } =
+    useAssetPickerSelection(picker, listing.items)
+  const resetSort = useCallback(() => setSort(DEFAULT_GALLERY_SORT), [setSort])
+
+  return (
+    <>
+      <GalleryBrowserPane
+        {...listing}
+        state={state}
+        isSearching={isSearching}
+        onSelectFolder={selectFolder}
+        onSearchChange={setSearch}
+        onSortChange={setSort}
+        onLoadMore={loadMore}
+        onDropAsset={moveAsset}
+        onEditAsset={picker ? undefined : dialogs.edit.show}
+        onDeleteAsset={
+          effectiveReadOnly ? undefined : dialogs.deleteConfirm.request
+        }
+        onShowAssetUsage={effectiveReadOnly ? undefined : dialogs.usage.show}
+        onActivateAsset={picker ? pickSingle : dialogs.edit.show}
+        selection={selection}
+        readOnly={effectiveReadOnly}
+        subscribeToProcessing={subscribeToChanges}
+        onFilesAdded={resetSort}
+      />
+      {picker?.mode === 'multi' ? (
+        <PickerFooter
+          count={selectedCount}
+          max={picker.maxSelectable}
+          onCancel={picker.onCancel}
+          onConfirm={confirmMulti}
+        />
+      ) : null}
+      <AssetRowDialogs {...dialogs} readOnly={effectiveReadOnly} />
     </>
   )
 }

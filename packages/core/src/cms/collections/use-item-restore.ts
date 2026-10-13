@@ -54,9 +54,7 @@ function withValues(data: unknown, values: ConflictValues) {
   return next
 }
 
-/** Restores deleted items, asking for new unique values or a location when a restore needs them. */
-export function useItemRestore(
-  collection: CollectionSchema,
+function useRestoreFlow(
   mutations: CollectionMutations,
   onRestored?: () => void,
 ) {
@@ -90,30 +88,39 @@ export function useItemRestore(
     },
     [errorMessage, failed],
   )
+  return {
+    conflict,
+    setConflict,
+    placing,
+    setPlacing,
+    attempt,
+    settle,
+    errorMessage,
+  }
+}
 
-  const restore = useCallback(
-    async (item: StoredItem) => settle(item, await attempt(item)),
-    [attempt, settle],
-  )
-
+function useConflictDialog(flow: ReturnType<typeof useRestoreFlow>) {
+  const { conflict, setConflict, attempt, settle } = flow
   const onResolve = useCallback(
     async (values: ConflictValues) => {
       if (!conflict) return null
       const { item, place } = conflict
-      const outcome = await attempt(
-        item,
-        withValues(item.draftData, values),
-        place,
-      )
+      const data = withValues(item.draftData, values)
+      const outcome = await attempt(item, data, place)
       if (outcome.kind === 'conflicts') return outcome.conflicts
       setConflict(null)
       settle(item, outcome, place)
       return null
     },
-    [conflict, attempt, settle],
+    [conflict, attempt, settle, setConflict],
   )
+  const onCancel = useCallback(() => setConflict(null), [setConflict])
+  return { conflict, onResolve, onCancel }
+}
 
-  const onPlace = useCallback<ResolveFn>(
+function useLocationDialog(flow: ReturnType<typeof useRestoreFlow>) {
+  const { placing, setPlacing, attempt, settle, errorMessage } = flow
+  const onResolve = useCallback<ResolveFn>(
     async ({ targetParentId, restoreToRoot }) => {
       if (!placing) return { status: 'resolved' }
       const place: RestorePlace =
@@ -128,25 +135,27 @@ export function useItemRestore(
       settle(placing.item, outcome, place)
       return { status: 'resolved' }
     },
-    [placing, attempt, errorMessage, settle],
+    [placing, attempt, errorMessage, settle, setPlacing],
   )
+  const onCancel = useCallback(() => setPlacing(null), [setPlacing])
+  return { placing, onResolve, onCancel }
+}
 
-  const onCancelConflict = useCallback(() => setConflict(null), [])
-  const onCancelPlacing = useCallback(() => setPlacing(null), [])
-
+/** Restores deleted items, asking for new unique values or a location when a restore needs them. */
+export function useItemRestore(
+  collection: CollectionSchema,
+  mutations: CollectionMutations,
+  onRestored?: () => void,
+) {
+  const flow = useRestoreFlow(mutations, onRestored)
+  const { attempt, settle } = flow
+  const restore = useCallback(
+    async (item: StoredItem) => settle(item, await attempt(item)),
+    [attempt, settle],
+  )
   return {
     restore,
-    conflictDialog: {
-      collection,
-      conflict,
-      onResolve,
-      onCancel: onCancelConflict,
-    },
-    locationDialog: {
-      collection,
-      placing,
-      onResolve: onPlace,
-      onCancel: onCancelPlacing,
-    },
+    conflictDialog: { collection, ...useConflictDialog(flow) },
+    locationDialog: { collection, ...useLocationDialog(flow) },
   }
 }

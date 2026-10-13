@@ -11,7 +11,7 @@ export function rangeStep(total: number) {
   return Math.max(1, Math.round(total / STEP_FRACTION))
 }
 
-const ARROW_DIRECTION: Record<string, number> = {
+export const ARROW_DIRECTION: Record<string, 1 | -1> = {
   ArrowRight: 1,
   ArrowUp: 1,
   ArrowLeft: -1,

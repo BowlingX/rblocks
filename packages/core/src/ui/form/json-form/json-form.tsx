@@ -1,4 +1,11 @@
-import { type ReactNode, useCallback, useId, useMemo, useRef } from 'react'
+import {
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+} from 'react'
 
 import type { FormProps } from '@rjsf/core'
 
@@ -12,6 +19,8 @@ import {
 } from '@rjsf/utils'
 import ajvValidator from '@rjsf/validator-ajv8'
 import { useIntl } from 'react-intl'
+
+import { messageFor } from '#utils/message-for.js'
 
 import type { FormContextType } from './theme/templates/form-context.js'
 
@@ -97,57 +106,45 @@ export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
   )
 }
 
-function JsonFormInner<T>({
-  schema,
-  uiSchema,
-  formData,
-  validator,
-  title,
-  titlePrefix,
-  titleSuffix,
-  plain,
-  collapsed,
-  children,
-  formContext,
-  extraErrors,
-  onSubmit,
-  onError,
-  translateString,
-  liveValidate = true,
-  idPrefix,
-  ...rest
-}: JsonFormProps<T>) {
+const RJSF_STRING_MESSAGES = {
+  [TranslatableString.ErrorsLabel]: messages.errors,
+  [TranslatableString.AddItemButton]: messages.addItem,
+  [TranslatableString.ClearButton]: messages.clearInput,
+  [TranslatableString.CopyButton]: messages.copy,
+  [TranslatableString.RemoveButton]: messages.remove,
+}
+
+function useUiTranslateString() {
   const intl = useIntl()
-  const uiTranslateString = useCallback<
-    NonNullable<JsonFormProps<T>['translateString']>
-  >(
+  return useCallback<NonNullable<JsonFormProps['translateString']>>(
     (stringToTranslate, params) => {
-      switch (stringToTranslate) {
-        case TranslatableString.ErrorsLabel:
-          return intl.formatMessage(messages.errors)
-        case TranslatableString.AddItemButton:
-          return intl.formatMessage(messages.addItem)
-        case TranslatableString.ClearButton:
-          return intl.formatMessage(messages.clearInput)
-        case TranslatableString.CopyButton:
-          return intl.formatMessage(messages.copy)
-        case TranslatableString.RemoveButton:
-          return intl.formatMessage(messages.remove)
-        default:
-          return englishStringTranslator(stringToTranslate, params)
-      }
+      const message = messageFor(RJSF_STRING_MESSAGES, stringToTranslate)
+      return message
+        ? intl.formatMessage(message)
+        : englishStringTranslator(stringToTranslate, params)
     },
     [intl],
   )
-  const { markSubmitted } = useErrors()
-  const generatedId = useId()
-  const formIdPrefix =
-    idPrefix ?? `form${generatedId.replaceAll(/[^a-z0-9]/giu, '')}`
-  useExtraErrorsFocus(extraErrors, formIdPrefix)
-  const mergedUiSchema = useMemo(
-    () => applyTitle(uiSchema, title),
-    [uiSchema, title],
-  )
+}
+
+type RootChromeProps = Pick<
+  JsonFormProps,
+  | 'formContext'
+  | 'plain'
+  | 'titlePrefix'
+  | 'titleSuffix'
+  | 'collapsed'
+  | 'children'
+>
+
+function useRootFormContext<T>({
+  formContext,
+  plain,
+  titlePrefix,
+  titleSuffix,
+  collapsed,
+  children,
+}: RootChromeProps) {
   const formRef = useRef<FormInstance<T>>(null)
   const setFieldValue = useCallback((path: FieldPathList, value: unknown) => {
     formRef.current?.setFieldValue(path, value as T)
@@ -173,7 +170,14 @@ function JsonFormInner<T>({
     children,
     setFieldValue,
   ])
+  return { formRef, mergedFormContext }
+}
 
+function useSubmitMarking<T>(
+  onSubmit: JsonFormProps<T>['onSubmit'],
+  onError: JsonFormProps<T>['onError'],
+) {
+  const { markSubmitted } = useErrors()
   const handleSubmit = useCallback<NonNullable<typeof onSubmit>>(
     (data, event) => {
       markSubmitted()
@@ -190,14 +194,71 @@ function JsonFormInner<T>({
     },
     [markSubmitted, onError],
   )
+  return { handleSubmit, handleError }
+}
+
+function JsonFormInner<T>({
+  uiSchema,
+  title,
+  titlePrefix,
+  titleSuffix,
+  plain,
+  collapsed,
+  children,
+  formContext,
+  ...rest
+}: JsonFormProps<T>) {
+  const mergedUiSchema = useMemo(
+    () => applyTitle(uiSchema, title),
+    [uiSchema, title],
+  )
+  const { formRef, mergedFormContext } = useRootFormContext<T>({
+    formContext,
+    plain,
+    titlePrefix,
+    titleSuffix,
+    collapsed,
+    children,
+  })
+
+  return (
+    <ConfiguredForm<T>
+      ref={formRef}
+      uiSchema={mergedUiSchema}
+      formContext={mergedFormContext}
+      {...rest}
+    >
+      {collapsed ? undefined : children}
+    </ConfiguredForm>
+  )
+}
+
+type ConfiguredFormProps<T> = Omit<
+  JsonFormProps<T>,
+  'title' | 'titlePrefix' | 'titleSuffix' | 'plain' | 'collapsed'
+> & { ref: Ref<FormInstance<T>> }
+
+function ConfiguredForm<T>({
+  ref,
+  validator,
+  extraErrors,
+  onSubmit,
+  onError,
+  translateString,
+  liveValidate = true,
+  idPrefix,
+  ...rest
+}: ConfiguredFormProps<T>) {
+  const uiTranslateString = useUiTranslateString()
+  const generatedId = useId()
+  const formIdPrefix =
+    idPrefix ?? `form${generatedId.replaceAll(/[^a-z0-9]/giu, '')}`
+  useExtraErrorsFocus(extraErrors, formIdPrefix)
+  const { handleSubmit, handleError } = useSubmitMarking(onSubmit, onError)
 
   return (
     <Form<T>
-      ref={formRef}
-      schema={schema}
-      uiSchema={mergedUiSchema}
-      formData={formData}
-      formContext={mergedFormContext}
+      ref={ref}
       extraErrors={extraErrors}
       noHtml5Validate
       idPrefix={formIdPrefix}
@@ -211,8 +272,6 @@ function JsonFormInner<T>({
       onSubmit={handleSubmit}
       onError={handleError}
       {...rest}
-    >
-      {collapsed ? undefined : children}
-    </Form>
+    />
   )
 }

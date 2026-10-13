@@ -22,80 +22,73 @@ export function referencedInRoom(store: SymbolStore, key: string) {
   )
 }
 
-export function createSymbolRuntime(deps: {
+interface SymbolRuntimeDeps {
   ydoc: Y.Doc
   selfDocumentId: string
   store: SymbolStore
   ownsStore: boolean
   createPage: (symbolYdoc: Y.Doc) => AnyPageDocument
-}) {
-  const { ydoc, selfDocumentId, store, ownsStore } = deps
+}
+
+function ensureSymbols(
+  { ydoc, selfDocumentId, store: { symbols } }: SymbolRuntimeDeps,
+  ids: Iterable<string>,
+) {
+  const missing = [...ids].filter(
+    (id) => id !== selfDocumentId && !symbols.has(id),
+  )
+  if (missing.length === 0) return
+  const owner = symbols.doc ?? ydoc
+  owner.transact(() => {
+    for (const id of missing) symbols.set(id, new Y.Doc({ guid: id }))
+  })
+}
+
+function watchReferences(deps: SymbolRuntimeDeps, page: AnyPageDocument) {
+  const ensureReferenced = () =>
+    ensureSymbols(deps, page.references.ids('symbol'))
+  ensureReferenced()
+  page.references.subscribe(ensureReferenced)
+}
+
+function whenStructured(symbolYdoc: Y.Doc, run: () => void) {
+  if (symbolYdoc.getMap('structure').size > 0) {
+    run()
+    return
+  }
+  symbolYdoc.on('update', function onUpdate() {
+    if (symbolYdoc.getMap('structure').size === 0) return
+    symbolYdoc.off('update', onUpdate)
+    run()
+  })
+}
+
+export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
+  const { store } = deps
   const { symbols, pageDocs, readyListeners, removedListeners } = store
-
-  function notifySymbolDocReady(symbolId: string) {
-    for (const listener of readyListeners) {
-      listener(symbolId)
-    }
-  }
-
-  function notifySymbolRemoved(symbolId: string) {
-    for (const listener of removedListeners) {
-      listener(symbolId)
-    }
-  }
-
-  function ensureSymbols(ids: Iterable<string>) {
-    const missing = [...ids].filter(
-      (id) => id !== selfDocumentId && !symbols.has(id),
-    )
-    if (missing.length === 0) return
-    const owner = symbols.doc ?? ydoc
-    owner.transact(() => {
-      for (const id of missing) symbols.set(id, new Y.Doc({ guid: id }))
-    })
-  }
-
-  function ensureReferenced(page: AnyPageDocument) {
-    ensureSymbols(page.references.ids('symbol'))
-  }
-
-  function watchReferences(page: AnyPageDocument) {
-    ensureReferenced(page)
-    page.references.subscribe(() => ensureReferenced(page))
-  }
 
   function tryCreateSymbolPageDoc(symbolId: string) {
     if (pageDocs.has(symbolId)) return
     const symbolYdoc = symbols.get(symbolId)
     if (!symbolYdoc) return
-    const create = () => {
+    whenStructured(symbolYdoc, () => {
       if (pageDocs.has(symbolId)) return
       const page = deps.createPage(symbolYdoc)
       pageDocs.set(symbolId, page)
-      watchReferences(page)
-      notifySymbolDocReady(symbolId)
-    }
-    if (symbolYdoc.getMap('structure').size === 0) {
-      symbolYdoc.on('update', function onUpdate() {
-        if (symbolYdoc.getMap('structure').size > 0) {
-          symbolYdoc.off('update', onUpdate)
-          create()
-        }
-      })
-      return
-    }
-    create()
+      watchReferences(deps, page)
+      for (const listener of readyListeners) listener(symbolId)
+    })
   }
 
   function dropSymbolPageDoc(symbolId: string) {
     pageDocs.delete(symbolId)
-    notifySymbolRemoved(symbolId)
+    for (const listener of removedListeners) listener(symbolId)
   }
 
   function attachRootDoc(doc: AnyPageDocument) {
-    if (!ownsStore) return
+    if (!deps.ownsStore) return
     store.rootDoc = doc
-    watchReferences(doc)
+    watchReferences(deps, doc)
     for (const symbolId of symbols.keys()) {
       tryCreateSymbolPageDoc(symbolId)
     }
@@ -105,7 +98,7 @@ export function createSymbolRuntime(deps: {
         if (change.action !== 'delete') {
           tryCreateSymbolPageDoc(key)
         } else if (referencedInRoom(store, referenceKey('symbol', key))) {
-          ensureSymbols([key])
+          ensureSymbols(deps, [key])
         }
       }
     })

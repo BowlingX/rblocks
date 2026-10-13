@@ -36,77 +36,73 @@ interface ComponentListItemProps {
   ref?: Ref<HTMLDivElement>
 }
 
-export const ComponentListItem = memo(function ComponentListItem({
-  entry,
-  index,
-  rowIndex,
-  sectionEnd,
-  totalCount,
-  virtualStart,
-  ref,
-}: ComponentListItemProps) {
-  const {
-    viewportWidth,
-    colorScheme,
-    onDragStart,
-    onDragEnd,
-    onSelectType,
-    isTypeSelectable,
-  } = use(ComponentListItemContext)
-  const label = entry.displayLabel || entry.type
-  const selectable = isTypeSelectable?.(entry.type) ?? true
-  const unavailable = onSelectType != null && !selectable
+const preventBaseUI = (e: WithPreventBaseUI) => e.preventBaseUIHandler?.()
 
-  const handlePreventBaseUI = useCallback((e: WithPreventBaseUI) => {
-    e.preventBaseUIHandler?.()
-  }, [])
+function useItemHandlers(type: string, label: string) {
+  const { onDragStart, onDragEnd, onSelectType, isTypeSelectable } = use(
+    ComponentListItemContext,
+  )
+  const selectable = isTypeSelectable?.(type) ?? true
+  const setLabelDragImage = useLabelDragImage()
 
   const handleClick = useCallback(
     (e: MouseEvent & WithPreventBaseUI) => {
-      e.preventBaseUIHandler?.()
-      if (selectable) onSelectType?.(entry.type)
+      preventBaseUI(e)
+      if (selectable) onSelectType?.(type)
     },
-    [entry.type, onSelectType, selectable],
+    [type, onSelectType, selectable],
   )
-
-  const setLabelDragImage = useLabelDragImage()
 
   const handleDragStart = useCallback(
     (e: DragEvent) => {
-      e.dataTransfer.setData(DRAG_TYPE_CREATE, entry.type)
-      e.dataTransfer.setData('text/plain', entry.type)
+      e.dataTransfer.setData(DRAG_TYPE_CREATE, type)
+      e.dataTransfer.setData('text/plain', type)
       e.dataTransfer.effectAllowed = 'copyMove'
       setLabelDragImage(e.dataTransfer, label)
-      onDragStart?.(entry.type)
+      onDragStart?.(type)
     },
-    [entry.type, label, onDragStart, setLabelDragImage],
+    [type, label, onDragStart, setLabelDragImage],
   )
 
+  const unavailable = onSelectType != null && !selectable
+  return { unavailable, handleClick, handleDragStart, onDragEnd }
+}
+
+export const ComponentListItem = memo(function ComponentListItem({
+  entry,
+  ref,
+  ...item
+}: ComponentListItemProps) {
+  const { viewportWidth, colorScheme } = use(ComponentListItemContext)
+  const label = entry.displayLabel || entry.type
+  const { unavailable, handleClick, handleDragStart, onDragEnd } =
+    useItemHandlers(entry.type, label)
+
   const itemStyle = useMemo(
-    () => ({ '--virtual-start': `${virtualStart}px` }) as CSSProperties,
-    [virtualStart],
+    () => ({ '--virtual-start': `${item.virtualStart}px` }) as CSSProperties,
+    [item.virtualStart],
   )
 
   return (
     <Autocomplete.Item
       ref={ref}
       value={entry}
-      index={index}
-      data-index={rowIndex}
-      data-section-end={sectionEnd || undefined}
+      index={item.index}
+      data-index={item.rowIndex}
+      data-section-end={item.sectionEnd || undefined}
       data-unavailable={unavailable || undefined}
       aria-disabled={unavailable || undefined}
       className={styles['itemOuter']}
       style={itemStyle}
-      onPointerDownCapture={handlePreventBaseUI}
-      onMouseDown={handlePreventBaseUI}
-      onMouseUp={handlePreventBaseUI}
+      onPointerDownCapture={preventBaseUI}
+      onMouseDown={preventBaseUI}
+      onMouseUp={preventBaseUI}
       onClick={handleClick}
       draggable
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
-      aria-setsize={totalCount}
-      aria-posinset={index + 1}
+      aria-setsize={item.totalCount}
+      aria-posinset={item.index + 1}
     >
       <div className={styles['item']}>
         <ComponentPreview

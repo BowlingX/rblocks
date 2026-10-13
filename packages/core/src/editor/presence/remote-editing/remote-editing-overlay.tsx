@@ -9,7 +9,7 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { useEditorStore } from '#editor/editor-store-context.jsx'
 import { useIframeLayoutMeasure } from '#editor/use-iframe-layout-measure.js'
-import { scheduleAfterDomUpdate } from '#editor/utils.js'
+import { useStructureChangeMeasure } from '#editor/use-structure-change-measure.js'
 import { useOptionalHocuspocusProvider } from '#sync'
 import { useExitTransition } from '#ui/transition'
 
@@ -51,14 +51,10 @@ interface DocScopedOverlayProps extends RemoteEditingOverlayProps {
   docKey: string
 }
 
-function DocScopedOverlay({ doc, docKey }: DocScopedOverlayProps) {
-  const intl = useIntl()
-  const provider = useOptionalHocuspocusProvider()
-  const awareness = (provider?.awareness ?? null) as PresenceAwareness | null
-
-  const targets = useRemoteEditing(awareness, docKey)
-  const held = useHeldEditingTargets(targets)
-
+function useMeasuredEditingTargets(
+  doc: PageDocument<SchemaRegistry> | null | undefined,
+  held: HeldEditingTarget[],
+) {
   const { transformedElementRef, iframes, isCanvasTransforming } =
     useEditorStore(
       useShallow((s) => ({
@@ -94,22 +90,23 @@ function DocScopedOverlay({ doc, docKey }: DocScopedOverlayProps) {
     }
   }, [held, doc, isCanvasTransforming, measure])
 
-  const hasHeld = held.length > 0
-  useIframeLayoutMeasure([...iframes.keys()], measure, hasHeld)
+  useIframeLayoutMeasure([...iframes.keys()], measure, held.length > 0)
+  useStructureChangeMeasure(doc, measure)
 
-  useEffect(() => {
-    if (!doc) return
-    let cancelScheduled: (() => void) | null = null
-    const handleStructureChange = () => {
-      cancelScheduled?.()
-      cancelScheduled = scheduleAfterDomUpdate(measure)
-    }
-    doc.tree.observe(handleStructureChange)
-    return () => {
-      doc.tree.unobserve(handleStructureChange)
-      cancelScheduled?.()
-    }
-  }, [doc, measure])
+  return { measured, isCanvasTransforming }
+}
+
+function DocScopedOverlay({ doc, docKey }: DocScopedOverlayProps) {
+  const intl = useIntl()
+  const provider = useOptionalHocuspocusProvider()
+  const awareness = (provider?.awareness ?? null) as PresenceAwareness | null
+
+  const targets = useRemoteEditing(awareness, docKey)
+  const held = useHeldEditingTargets(targets)
+  const { measured, isCanvasTransforming } = useMeasuredEditingTargets(
+    doc,
+    held,
+  )
 
   const { entries, settleExit } = useExitTransition(measured, {
     keyOf: measuredKey,

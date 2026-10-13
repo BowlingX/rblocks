@@ -25,10 +25,6 @@ export const parentSlugPath = ({
     ? slugPath.slice(0, slugPath.length - slug.length)
     : ''
 
-/** A row the server has not answered for yet stands in with its own slug. */
-export const rowSlugPath = (fields: OptimisticRowFields) =>
-  fields.slugPath ?? fields.slug
-
 export const moveVariables = (
   nodeId: string,
   newParentId: string | null,
@@ -46,3 +42,17 @@ export const renameVariables = (nodeId: string, name: string) => ({
   rowId: nodeId,
   name,
 })
+
+/** The folder or leaf row a tree shows until the server answers; `leaf` carries the leaf typename and its own fields. */
+export function optimisticTreeRow<
+  const TFolder extends string,
+  const TLeaf extends object,
+>(fields: OptimisticRowFields, folderTypename: TFolder, leaf: TLeaf) {
+  const row = {
+    ...treeRowBase(fields),
+    slugPath: fields.slugPath ?? fields.slug,
+  }
+  return fields.nodeType === 'folder'
+    ? { __typename: folderTypename, ...row, nodeType: 'folder' as const }
+    : { ...row, ...leaf }
+}

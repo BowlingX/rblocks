@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 
-import {
+import type {
+  EnumOptionsType,
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
@@ -15,31 +16,21 @@ import {
   RadioSegmentButtons,
 } from '#ui/form/radio-segment-buttons'
 
-/**
- * RadioWidget using RadioSegmentButtons for a segmented control appearance.
- * Used for enum fields with a small number of options.
- */
-export function RadioWidget<
+function selectedOptionValue<S extends StrictRJSFSchema>(
+  enumOptions: EnumOptionsType<S>[] | undefined,
+  value: unknown,
+) {
+  if (value == null) return null
+  return enumOptions?.some((opt) => opt.value === value) ? String(value) : null
+}
+
+function useRadioSelection<
   T,
-  S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = FormContextType,
->({
-  id,
-  options,
-  disabled,
-  readonly,
-  value,
-  onChange,
-  label,
-  rawErrors,
-  schema,
-  onBlur,
-  onFocus,
-  name,
-}: WidgetProps<T, S, F>) {
-  const enumOptions = options['enumOptions']
-  const emptyValueDescriptor = options['emptyValue']
-  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>({ options, value, onChange }: WidgetProps<T, S, F>) {
+  const { enumOptions } = options
+  const emptyValue = resolveEmptyValue(options['emptyValue'])
 
   const items = useMemo(
     () =>
@@ -61,35 +52,49 @@ export function RadioWidget<
     [enumOptions, emptyValue, onChange],
   )
 
+  const currentValue = useMemo(
+    () => selectedOptionValue(enumOptions, value),
+    [enumOptions, value],
+  )
+
+  return { items, handleChange, currentValue }
+}
+
+/**
+ * RadioWidget using RadioSegmentButtons for a segmented control appearance.
+ * Used for enum fields with a small number of options.
+ */
+export function RadioWidget<
+  T,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>(props: WidgetProps<T, S, F>) {
+  const {
+    id,
+    value,
+    onFocus,
+    onBlur,
+    disabled,
+    readonly,
+    label,
+    rawErrors,
+    schema,
+    name,
+  } = props
+  const { items, handleChange, currentValue } = useRadioSelection(props)
   const { handleFocus, handleBlur } = useWidgetFocusHandlers(
     id,
     value,
     onFocus,
     onBlur,
   )
-
-  // Find the current value's index
-  const currentValue = useMemo(() => {
-    if (
-      value === undefined ||
-      value === null ||
-      ((emptyValue === null || emptyValue === undefined) &&
-        value === emptyValue)
-    )
-      return null
-    const index = enumOptions?.findIndex((opt) => opt.value === value)
-    return index !== undefined && index >= 0
-      ? String(enumOptions![index]!.value)
-      : null
-  }, [value, enumOptions, emptyValue])
-
   const labelProps = useMemo(() => ({ id, htmlFor: undefined }), [id])
 
   return (
     <Field
       helperText={schema.description}
       labelProps={labelProps}
-      error={(rawErrors?.length || 0) > 0 ? rawErrors?.[0] : null}
+      error={rawErrors?.[0] ?? null}
       label={label}
       name={name}
     >

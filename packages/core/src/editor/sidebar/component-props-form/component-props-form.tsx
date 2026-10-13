@@ -8,7 +8,9 @@ import {
 } from 'react'
 
 import {
+  type ComponentRegistry,
   type ExternalDataStore,
+  type NodeData,
   type NodeExternalData,
   type PageRendererProps,
   type SchemaRegistry,
@@ -93,38 +95,30 @@ function useStaleFields<TRegistry extends SchemaRegistry>(
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
-function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
-  doc,
-  registry,
-  externalDataStore,
-}: PageRendererProps<TRegistry>) {
-  const allSchemas = useMemo(() => {
-    const schemasByType = new Map<string, ConvertedSchema>()
-    for (const [key, value] of Object.entries(registry)) {
-      schemasByType.set(key, componentSchemaToFormSchemaProps(value.schema))
-    }
-    return schemasByType
-  }, [registry])
+function useExternalDataBinding<TRegistry extends SchemaRegistry>(
+  store: ExternalDataStore<TRegistry> | undefined,
+  nodeId: string | null,
+) {
+  const externalData = useStoreExternalData(store, nodeId)
+  const staleFields = useStaleFields(store, nodeId)
 
-  const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
+  const onRefreshNode = useCallback(() => {
+    if (!store || !nodeId) return
+    store.refreshNode(nodeId)
+  }, [store, nodeId])
 
-  const node = useNode(doc, selectedNodeId)
-  const externalData = useStoreExternalData(externalDataStore, selectedNodeId)
-  const staleFields = useStaleFields(externalDataStore, selectedNodeId)
-
-  const handleRefreshNode = useCallback(() => {
-    if (!externalDataStore || !selectedNodeId) return
-    externalDataStore.refreshNode(selectedNodeId)
-  }, [externalDataStore, selectedNodeId])
-
-  const handleRefreshField = useCallback(
+  const onRefreshField = useCallback(
     (fieldPath: string) => {
-      if (!externalDataStore || !selectedNodeId) return
-      externalDataStore.refreshField(selectedNodeId, fieldPath)
+      if (!store || !nodeId) return
+      store.refreshField(nodeId, fieldPath)
     },
-    [externalDataStore, selectedNodeId],
+    [store, nodeId],
   )
 
+  return { externalData, staleFields, onRefreshNode, onRefreshField }
+}
+
+function useNodeFormData(node: NodeData | null, nodeId: string | null) {
   const getProxy = useCallback(
     () => (node?.props as Record<string, unknown> | undefined) ?? null,
     [node?.props],
@@ -134,59 +128,91 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
 
   useEffect(() => {
     setPendingFormData(null)
-  }, [selectedNodeId, setPendingFormData])
+  }, [nodeId, setPendingFormData])
 
   const currentPropsJson = useMemo(
     () => (node?.props ? getFormSnapshot(node.props) : undefined),
     [node],
   )
 
-  const hasExternalFields = useMemo(() => {
-    if (!node?.type || !currentPropsJson) return false
-    const schema = registry[node.type]?.schema
+  return {
+    currentPropsJson,
+    formData: pendingFormData ?? currentPropsJson,
+    deferStructural: pendingFormData !== null,
+    handleChange,
+  }
+}
 
-    if (!schema) return false
+function useFormSchema<TRegistry extends SchemaRegistry>(
+  registry: ComponentRegistry<TRegistry>,
+  type: string | undefined,
+) {
+  const allSchemas = useMemo(() => {
+    const schemasByType = new Map<string, ConvertedSchema>()
+    for (const [key, value] of Object.entries(registry)) {
+      schemasByType.set(key, componentSchemaToFormSchemaProps(value.schema))
+    }
+    return schemasByType
+  }, [registry])
 
-    return schema.externalFields.some((descriptor) =>
-      isDescriptorInScope(currentPropsJson, descriptor),
-    )
-  }, [registry, node?.type, currentPropsJson])
+  return useMemo(() => (type ? allSchemas.get(type) : null), [allSchemas, type])
+}
 
-  const currentSelectedTypeProps = useMemo(
-    () => (node?.type ? allSchemas.get(node?.type) : null),
-    [allSchemas, node?.type],
+function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(
+  registry: ComponentRegistry<TRegistry>,
+  type: string | undefined,
+  propsJson: Record<string, unknown> | undefined,
+) {
+  const schema = type ? registry[type]?.schema : undefined
+  if (!schema || !propsJson) return false
+  return schema.externalFields.some((descriptor) =>
+    isDescriptorInScope(propsJson, descriptor),
+  )
+}
+
+function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
+  doc,
+  registry,
+  externalDataStore,
+}: PageRendererProps<TRegistry>) {
+  const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
+  const node = useNode(doc, selectedNodeId)
+  const formSchema = useFormSchema(registry, node?.type)
+  const externalDataBinding = useExternalDataBinding(
+    externalDataStore,
+    selectedNodeId,
+  )
+  const { currentPropsJson, formData, deferStructural, handleChange } =
+    useNodeFormData(node, selectedNodeId)
+
+  const hasExternalFields = useMemo(
+    () => hasExternalFieldsInScope(registry, node?.type, currentPropsJson),
+    [registry, node?.type, currentPropsJson],
   )
 
-  const formData = pendingFormData ?? currentPropsJson
+  if (!formSchema) return null
 
   return (
-    <>
-      {currentSelectedTypeProps && (
-        <FormCustomControls>
-          <ExternalDataProvider
-            externalData={externalData}
-            onRefreshField={handleRefreshField}
-            staleFields={staleFields}
-            hasExternalFields={hasExternalFields}
-            onRefreshNode={handleRefreshNode}
-          >
-            <YjsFormProvider
-              proxy={node?.props ?? null}
-              deferStructural={pendingFormData !== null}
-            >
-              <JsonForm
-                idPrefix="root"
-                formData={formData}
-                schema={currentSelectedTypeProps.jsonSchema}
-                uiSchema={currentSelectedTypeProps.uiSchema}
-                validator={currentSelectedTypeProps.validator}
-                onChange={handleChange}
-              />
-            </YjsFormProvider>
-          </ExternalDataProvider>
-        </FormCustomControls>
-      )}
-    </>
+    <FormCustomControls>
+      <ExternalDataProvider
+        {...externalDataBinding}
+        hasExternalFields={hasExternalFields}
+      >
+        <YjsFormProvider
+          proxy={node?.props ?? null}
+          deferStructural={deferStructural}
+        >
+          <JsonForm
+            idPrefix="root"
+            formData={formData}
+            schema={formSchema.jsonSchema}
+            uiSchema={formSchema.uiSchema}
+            validator={formSchema.validator}
+            onChange={handleChange}
+          />
+        </YjsFormProvider>
+      </ExternalDataProvider>
+    </FormCustomControls>
   )
 }
 

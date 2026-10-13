@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import { type Anchor, ANCHORS } from '#cms/assets/anchor.js'
+import { capturePointer } from '#utils/capture-pointer.js'
 
 import type { ImageTransform, NormPoint, NormRect } from './image-transform.js'
 
@@ -147,12 +148,6 @@ function dragFrame(
   return isUsableFrame(frame) ? frame : null
 }
 
-function capturePointer(event: PointerEvent<HTMLElement>) {
-  try {
-    event.currentTarget.setPointerCapture(event.pointerId)
-  } catch {}
-}
-
 function dragStateFrom(args: {
   event: PointerEvent<HTMLElement>
   frame: DOMRect
@@ -176,19 +171,43 @@ function dragStateFrom(args: {
   }
 }
 
-export function useCropDrag({
-  value,
-  onValueChange,
-  onValueCommit,
-  frameRef,
-  ratio,
-  min,
-  snapPx,
-  disabled,
-}: UseCropDragArgs) {
-  const { drag, setDrag, pending, schedule, commit } =
-    useDragSession<DragState>({ value, onValueChange, onValueCommit })
+function activeDrag(drag: DragState | null, event: PointerEvent<HTMLElement>) {
+  if (!drag || event.pointerId !== drag.pointerId) return null
+  event.stopPropagation()
+  return drag
+}
 
+function createHandlerLookup(
+  start: (
+    kind: CropDragKind,
+    anchor: Anchor | null,
+    event: PointerEvent<HTMLElement>,
+  ) => void,
+  onPointerMove: PointerHandlers['onPointerMove'],
+  onPointerEnd: PointerHandlers['onPointerUp'],
+) {
+  const entryFor = (kind: CropDragKind, anchor: Anchor | null) => ({
+    onPointerDown: (event: PointerEvent<HTMLElement>) =>
+      start(kind, anchor, event),
+    onPointerMove,
+    onPointerUp: onPointerEnd,
+    onPointerCancel: onPointerEnd,
+  })
+  const cache = new Map(
+    CROP_DRAG_KINDS.flatMap((kind) =>
+      [null, ...ANCHORS].map(
+        (anchor) => [handlerKey(kind, anchor), entryFor(kind, anchor)] as const,
+      ),
+    ),
+  )
+  return (kind: CropDragKind, anchor: Anchor | null = null) =>
+    cache.get(handlerKey(kind, anchor)) ?? entryFor(kind, anchor)
+}
+
+function useLatestSnapshot(
+  { value, ratio, min, snapPx, disabled }: UseCropDragArgs,
+  drag: DragState | null,
+) {
   // A drag rewrites `value` every frame, so nothing derived from it may sit in
   // a dep array: the handlers land on ten overlay elements that would all
   // re-render, and the toolbar's memo would never hold.
@@ -203,6 +222,14 @@ export function useCropDrag({
       drag,
     }
   })
+  return latest
+}
+
+export function useCropDrag(args: UseCropDragArgs) {
+  const { frameRef } = args
+  const { drag, setDrag, pending, schedule, commit } =
+    useDragSession<DragState>(args)
+  const latest = useLatestSnapshot(args, drag)
 
   const start = useCallback(
     (
@@ -210,76 +237,41 @@ export function useCropDrag({
       anchor: Anchor | null,
       event: PointerEvent<HTMLElement>,
     ) => {
-      const { blocked, value: current, snapPx: snap } = latest.current
-      const frame = dragFrame(frameRef, event, blocked)
+      const frame = dragFrame(frameRef, event, latest.current.blocked)
       if (!frame) return
-      event.preventDefault()
-      event.stopPropagation()
       capturePointer(event)
-      setDrag(
-        dragStateFrom({
-          event,
-          frame,
-          kind,
-          anchor,
-          value: current,
-          snapPx: snap,
-        }),
-      )
+      setDrag(dragStateFrom({ event, frame, kind, anchor, ...latest.current }))
     },
-    [frameRef, setDrag],
+    [frameRef, setDrag, latest],
   )
 
   const onPointerMove = useCallback(
     (event: PointerEvent<HTMLElement>) => {
-      const { drag: active, ratio: lockedRatio, min: minSize } = latest.current
-      if (!active || event.pointerId !== active.pointerId) return
-      event.stopPropagation()
+      const { drag: tracked, ratio, min } = latest.current
+      const active = activeDrag(tracked, event)
+      if (!active) return
       const live = event.altKey ? { ...active, snap: null } : active
       schedule(
-        nextValue(
-          live,
-          pointerFraction(event, active.frame),
-          lockedRatio,
-          minSize,
-        ),
+        nextValue(live, pointerFraction(event, active.frame), ratio, min),
       )
     },
-    [schedule],
+    [schedule, latest],
   )
 
   const onPointerEnd = useCallback(
     (event: PointerEvent<HTMLElement>) => {
-      const { drag: active } = latest.current
-      if (!active || event.pointerId !== active.pointerId) return
-      event.stopPropagation()
-      commit()
+      if (activeDrag(latest.current.drag, event)) commit()
     },
-    [commit],
+    [commit, latest],
   )
 
-  const handlers = useMemo(() => {
-    const entryFor = (kind: CropDragKind, anchor: Anchor | null) => ({
-      onPointerDown: (event: PointerEvent<HTMLElement>) =>
-        start(kind, anchor, event),
-      onPointerMove,
-      onPointerUp: onPointerEnd,
-      onPointerCancel: onPointerEnd,
-    })
-    const cache = new Map(
-      CROP_DRAG_KINDS.flatMap((kind) =>
-        [null, ...ANCHORS].map(
-          (anchor) =>
-            [handlerKey(kind, anchor), entryFor(kind, anchor)] as const,
-        ),
-      ),
-    )
-    return (kind: CropDragKind, anchor: Anchor | null = null) =>
-      cache.get(handlerKey(kind, anchor)) ?? entryFor(kind, anchor)
-  }, [onPointerEnd, onPointerMove, start])
+  const handlers = useMemo(
+    () => createHandlerLookup(start, onPointerMove, onPointerEnd),
+    [onPointerEnd, onPointerMove, start],
+  )
 
   return {
-    value: pending ?? value,
+    value: pending ?? args.value,
     dragKind: drag?.kind ?? null,
     handlers,
   }

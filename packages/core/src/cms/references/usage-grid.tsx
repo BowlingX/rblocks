@@ -113,6 +113,12 @@ function TargetCell({ row }: Cell) {
   return <BadgeList values={row.original.targets} />
 }
 
+const BADGE_COLUMNS = [
+  { id: 'kind', header: messages.colKind, size: 140, cell: KindCell },
+  { id: 'state', header: messages.colState, size: 170, cell: StateCell },
+  { id: 'target', header: messages.colTarget, size: 180, cell: TargetCell },
+]
+
 interface UsageGridProps {
   /** The `useNodeUsages` result; static callers pass only `rows`. */
   usages: Pick<NodeUsages, 'rows'> & Partial<NodeUsages>
@@ -120,51 +126,13 @@ interface UsageGridProps {
   onNavigate?: () => void
 }
 
-/** Documents that reference something, one row per variant, with links into the editor. */
-export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
+function useUsageColumns(rows: UsageRow[]) {
   const intl = useIntl()
-  const {
-    rows,
-    totalCount,
-    loadedCount,
-    loading,
-    loadMore,
-    hasNextPage,
-    loadingMore,
-  } = usages
   const showTargets = useMemo(
     () => new Set(rows.flatMap((row) => row.targets)).size > 1,
     [rows],
   )
-  const documentIds = useMemo(
-    () => [...new Set(rows.flatMap((row) => row.documentId ?? []))],
-    [rows],
-  )
-
-  const copyValue = useCallback(() => documentIds.join('\n'), [documentIds])
-  const copyIds = useMemo(
-    () => (
-      <CopyTextButton
-        size="sm"
-        variant="ghost"
-        disabled={documentIds.length === 0}
-        value={copyValue}
-      >
-        {intl.formatMessage(
-          hasNextPage ? messages.copyLoadedIds : messages.copyIds,
-        )}
-      </CopyTextButton>
-    ),
-    [documentIds, copyValue, intl, hasNextPage],
-  )
-
-  const count = useDataGridCount(
-    messages.referenceCount,
-    totalCount,
-    loadedCount,
-  )
-
-  const columns = useMemo(
+  return useMemo(
     () =>
       createDataGridColumns<UsageRow>([
         {
@@ -180,33 +148,57 @@ export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
           header: intl.formatMessage(messages.colVariant),
           size: 140,
         },
-        {
-          id: 'kind',
-          enableSorting: false,
-          header: intl.formatMessage(messages.colKind),
-          size: 140,
-          cell: KindCell,
-        },
-        {
-          id: 'state',
-          enableSorting: false,
-          header: intl.formatMessage(messages.colState),
-          size: 170,
-          cell: StateCell,
-        },
-        ...(showTargets
-          ? [
-              {
-                id: 'target',
-                enableSorting: false,
-                header: intl.formatMessage(messages.colTarget),
-                size: 180,
-                cell: TargetCell,
-              },
-            ]
-          : []),
+        ...BADGE_COLUMNS.filter(({ id }) => showTargets || id !== 'target').map(
+          ({ id, header, size, cell }) => ({
+            id,
+            enableSorting: false,
+            header: intl.formatMessage(header),
+            size,
+            cell,
+          }),
+        ),
       ]),
     [intl, showTargets],
+  )
+}
+
+function CopyIdsButton({
+  rows,
+  hasNextPage,
+}: Pick<UsageGridProps['usages'], 'rows' | 'hasNextPage'>) {
+  const intl = useIntl()
+  const documentIds = useMemo(
+    () => [...new Set(rows.flatMap((row) => row.documentId ?? []))],
+    [rows],
+  )
+  const copyValue = useCallback(() => documentIds.join('\n'), [documentIds])
+  return (
+    <CopyTextButton
+      size="sm"
+      variant="ghost"
+      disabled={documentIds.length === 0}
+      value={copyValue}
+    >
+      {intl.formatMessage(
+        hasNextPage ? messages.copyLoadedIds : messages.copyIds,
+      )}
+    </CopyTextButton>
+  )
+}
+
+/** Documents that reference something, one row per variant, with links into the editor. */
+export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
+  const intl = useIntl()
+  const { rows, hasNextPage } = usages
+  const columns = useUsageColumns(rows)
+  const count = useDataGridCount(
+    messages.referenceCount,
+    usages.totalCount,
+    usages.loadedCount,
+  )
+  const copyIds = useMemo(
+    () => <CopyIdsButton rows={rows} hasNextPage={hasNextPage} />,
+    [rows, hasNextPage],
   )
 
   return (
@@ -219,11 +211,11 @@ export function UsageGrid({ usages, onNavigate }: UsageGridProps) {
         getRowId={getRowId}
         fluidColumnId="document"
         estimateRowSize={48}
-        isLoading={loading}
+        isLoading={usages.loading}
         {...usages.refresh}
-        onLoadMore={loadMore}
+        onLoadMore={usages.loadMore}
         hasNextPage={hasNextPage}
-        isLoadingMore={loadingMore}
+        isLoadingMore={usages.loadingMore}
         emptyState={intl.formatMessage(messages.empty)}
         count={count}
         footerActions={copyIds}

@@ -18,16 +18,13 @@ import type {
 import { useReferencesReady } from '#cms/assets/use-references-ready.js'
 import { getYTarget } from '#yjs'
 
-import type {
-  ExternalPreview,
-  NodeExternalData,
-} from '../external-data/index.js'
 import type { ComponentRegistryEntry } from './types.js'
 
 import {
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
   type NodeData,
+  type PageDocument,
   type SchemaRegistry,
 } from '../document.js'
 import styles from '../renderer.module.css'
@@ -70,14 +67,10 @@ function buildSlots(
 
 const rendererCache = createStructuredCache()
 
-function useProcessedProps(
+function useStructuredProps(
   nodeId: string,
-  node: NodeData | null,
-  entry: ComponentRegistryEntry | null | undefined,
-  externalData: NodeExternalData | undefined,
-  schemaWithExternal: SchemaWithExternal | undefined,
-  previews: Record<string, ExternalPreview> | undefined,
-  overrides: Record<string, unknown> | undefined,
+  node: NodeData,
+  entry: ComponentRegistryEntry,
 ) {
   const renderRichText = useCallback(
     (
@@ -87,73 +80,58 @@ function useProcessedProps(
     ) => renderYjsRichText(value, fieldPath, fieldSchema, nodeId),
     [nodeId],
   )
-  const structured = useMemo(() => {
-    if (!node?.props) return null
+  return useMemo(() => {
+    if (!node.props) return null
     const rootTarget = getYTarget(node.props)
     if (!rootTarget) return null
     ensureRootObserved(rootTarget)
     return getStructured(
       node.props,
-      entry?.schema.props,
+      entry.schema.props,
       '',
       renderRichText,
       rendererCache,
     ) as Record<string, unknown>
   }, [node, entry, renderRichText])
-  const props = useMemo(() => {
+}
+
+function useProcessedProps(
+  nodeId: string,
+  node: NodeData,
+  entry: ComponentRegistryEntry,
+) {
+  const { externalDataStore, editorMode } = useRendererContext()
+  const externalData = useNodeExternalData(nodeId)
+  const structured = useStructuredProps(nodeId, node, entry)
+  const schema = entry.schema as SchemaWithExternal
+  const previews = externalDataStore?.previews
+  const overrides = editorMode ? schema.editor?.overrideProps : undefined
+  return useMemo(() => {
     if (!structured) return null
     const merged = mergeExternalData(
       structured,
       externalData,
-      schemaWithExternal?.externalFields,
+      schema.externalFields,
       previews,
     )
     return applyEditorOverrides(merged, overrides)
-  }, [structured, externalData, schemaWithExternal, previews, overrides])
-  return props
+  }, [structured, externalData, schema, previews, overrides])
 }
 
-function useRefetchField(
-  externalDataStore: RendererContextValue<SchemaRegistry>['externalDataStore'],
-  nodeId: string,
-) {
-  return useCallback(
+function useRefetchProp(nodeId: string, schema: SchemaWithExternal) {
+  const { externalDataStore } = useRendererContext()
+  const refetch = useCallback(
     (fieldPath: string, input: Record<string, unknown>) =>
       externalDataStore
         ? externalDataStore.resolveField(nodeId, fieldPath, input)
         : Promise.reject(new Error('No external data in this view')),
     [externalDataStore, nodeId],
   )
+  return schema.externalFields?.length ? { refetch } : null
 }
 
-export const NodeRenderer = memo(function NodeRenderer({
-  nodeId,
-}: {
-  nodeId: string
-}) {
-  const {
-    doc,
-    registry,
-    externalDataStore,
-    editorMode,
-    registerEditorApi,
-    registerRenderError,
-  } = useRendererContext()
-  const node = useNode(doc, nodeId)
-  const externalData = useNodeExternalData(nodeId)
-  const entry =
-    node?.type && node.type !== NODE_TYPE_SLOT ? registry[node.type] : null
-  const schemaWithExternal = entry?.schema as SchemaWithExternal | undefined
-  const refetch = useRefetchField(externalDataStore, nodeId)
-  const processedProps = useProcessedProps(
-    nodeId,
-    node,
-    entry,
-    externalData,
-    schemaWithExternal,
-    externalDataStore?.previews,
-    editorMode ? schemaWithExternal?.editor?.overrideProps : undefined,
-  )
+function useEditorApiRefProp(nodeId: string, schema: SchemaWithExternal) {
+  const { registerEditorApi } = useRendererContext()
   const editorApiRef = useCallback(
     (handle: EditorApiMethods | null) => {
       if (!handle || !registerEditorApi) return
@@ -161,24 +139,28 @@ export const NodeRenderer = memo(function NodeRenderer({
     },
     [nodeId, registerEditorApi],
   )
+  return registerEditorApi && schema.editor?.api ? { editorApiRef } : null
+}
 
-  if (!node) return null
-  if (node.type === NODE_TYPE_SLOT) return null
-  if (node.type === NODE_TYPE_SYMBOL_REF) {
-    return <SymbolRefRenderer nodeId={nodeId} />
-  }
-  if (!entry) return null
-
+function ComponentNodeRenderer({
+  nodeId,
+  node,
+  entry,
+}: {
+  nodeId: string
+  node: NodeData
+  entry: ComponentRegistryEntry
+}) {
+  const { editorMode, registerRenderError } = useRendererContext()
+  const processedProps = useProcessedProps(nodeId, node, entry)
   const { component: Component, schema } = entry
+  const editorApiRefProp = useEditorApiRefProp(nodeId, schema)
+  const refetchProp = useRefetchProp(nodeId, schema)
   const slots = buildSlots(nodeId, schema.slots)
-  const hasExternalFields = !!schemaWithExternal?.externalFields?.length
-  const hasEditorApi = Boolean(
-    registerEditorApi && schemaWithExternal?.editor?.api,
-  )
   const props = {
     ...processedProps,
-    ...(hasEditorApi && { editorApiRef }),
-    ...(hasExternalFields && { refetch }),
+    ...editorApiRefProp,
+    ...refetchProp,
     ...(slots && { slots }),
   }
   const rendered = <Component {...(props as PropsOf<typeof schema>)} />
@@ -199,44 +181,58 @@ export const NodeRenderer = memo(function NodeRenderer({
       )}
     </div>
   )
-})
+}
 
-const symbolRefStyle = { display: 'contents' } as const
-const SYMBOL_READY_TIMEOUT_MS = 2000
-
-const SymbolRefRenderer = memo(function SymbolRefRenderer({
+export const NodeRenderer = memo(function NodeRenderer({
   nodeId,
 }: {
   nodeId: string
 }) {
-  const parentContext = useRendererContext()
-  const { doc } = parentContext
-  const ancestors = parentContext.symbolPath ?? EMPTY_SYMBOL_PATH
-  const symbolId = doc.getSymbolRefId(nodeId)
+  const { doc, registry } = useRendererContext()
+  const node = useNode(doc, nodeId)
+  if (!node || node.type === NODE_TYPE_SLOT) return null
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    return <SymbolRefRenderer nodeId={nodeId} />
+  }
+  const entry = registry[node.type]
+  return entry ? (
+    <ComponentNodeRenderer nodeId={nodeId} node={node} entry={entry} />
+  ) : null
+})
 
-  const symbolPageDoc = useSyncExternalStore(
-    useCallback(
-      (callback: () => void) => {
-        if (!symbolId) return () => {}
-        doc.onSymbolDocReady(callback)
-        return () => doc.offSymbolDocReady(callback)
-      },
-      [symbolId, doc],
-    ),
-    useCallback(
-      () => (symbolId ? doc.getSymbolPageDoc(symbolId) : null),
-      [symbolId, doc],
-    ),
-    useCallback(() => null, []),
+const symbolRefStyle = { display: 'contents' } as const
+const SYMBOL_READY_TIMEOUT_MS = 2000
+const noSymbolDoc = () => null
+
+function useSymbolPageDoc(
+  doc: PageDocument<SchemaRegistry>,
+  symbolId: string | null,
+) {
+  const subscribe = useCallback(
+    (callback: () => void) => {
+      if (!symbolId) return () => {}
+      doc.onSymbolDocReady(callback)
+      return () => doc.offSymbolDocReady(callback)
+    },
+    [symbolId, doc],
   )
+  const getSnapshot = useCallback(
+    () => (symbolId ? doc.getSymbolPageDoc(symbolId) : null),
+    [symbolId, doc],
+  )
+  return useSyncExternalStore(subscribe, getSnapshot, noSymbolDoc)
+}
 
-  const ready = useReferencesReady(symbolPageDoc, SYMBOL_READY_TIMEOUT_MS)
-
+function useSymbolContext(
+  parentContext: RendererContextValue<SchemaRegistry>,
+  symbolId: string | null,
+  symbolPageDoc: PageDocument<SchemaRegistry> | null,
+) {
+  const ancestors = parentContext.symbolPath ?? EMPTY_SYMBOL_PATH
   const nextPath = useMemo(
     () => (symbolId ? [...ancestors, symbolId] : ancestors),
     [ancestors, symbolId],
   )
-
   const contextValue = useMemo(
     () =>
       symbolPageDoc
@@ -248,13 +244,23 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
         : null,
     [parentContext, symbolPageDoc, nextPath],
   )
+  const cyclic = !!symbolId && symbolCycleExceeded(ancestors, symbolId)
+  return cyclic ? null : contextValue
+}
 
-  if (
-    !contextValue ||
-    !ready ||
-    (symbolId && symbolCycleExceeded(ancestors, symbolId))
-  )
-    return null
+const SymbolRefRenderer = memo(function SymbolRefRenderer({
+  nodeId,
+}: {
+  nodeId: string
+}) {
+  const parentContext = useRendererContext()
+  const { doc } = parentContext
+  const symbolId = doc.getSymbolRefId(nodeId)
+  const symbolPageDoc = useSymbolPageDoc(doc, symbolId)
+  const ready = useReferencesReady(symbolPageDoc, SYMBOL_READY_TIMEOUT_MS)
+  const contextValue = useSymbolContext(parentContext, symbolId, symbolPageDoc)
+
+  if (!contextValue || !ready) return null
 
   return (
     <div

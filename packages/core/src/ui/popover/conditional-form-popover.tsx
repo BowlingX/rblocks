@@ -4,6 +4,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactElement,
+  type RefObject,
   cloneElement,
   isValidElement,
   useCallback,
@@ -36,21 +37,53 @@ export function ConditionalFormPopover({
   return <NavigablePopover {...rest} renderTrigger={renderTrigger} />
 }
 
-function NavigablePopover({
-  fieldId,
-  children,
-  nativeButton,
-  popupProps,
-  ...rest
-}: ConditionalFormPopoverProps &
-  Required<Pick<ConditionalFormPopoverProps, 'renderTrigger'>>) {
-  const navigation = useFormNavigationOptional()
+type LazyTriggerElement = ReactElement<{
+  id?: string
+  ref?: React.Ref<HTMLElement>
+  onClick?: (event: MouseEvent<HTMLElement>) => void
+  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void
+  'aria-haspopup'?: 'dialog' | 'true' | 'false'
+  'aria-expanded'?: boolean
+}>
 
+function isActivationKey(event: KeyboardEvent<HTMLElement>) {
+  return event.key === 'Enter' || event.key === ' '
+}
+
+function cloneLazyTrigger(
+  triggerElement: LazyTriggerElement,
+  id: string,
+  triggerRef: RefObject<HTMLButtonElement | null>,
+  requestLazyOpen: () => void,
+) {
+  const originalOnClick = triggerElement.props.onClick
+  const originalOnKeyDown = triggerElement.props.onKeyDown
+  return cloneElement(triggerElement, {
+    id,
+    ref: triggerRef as unknown as React.Ref<HTMLElement>,
+    'aria-haspopup': 'dialog',
+    'aria-expanded': false,
+    onClick: (event: MouseEvent<HTMLElement>) => {
+      originalOnClick?.(event)
+      if (!event.defaultPrevented) requestLazyOpen()
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      originalOnKeyDown?.(event)
+      if (!event.defaultPrevented && isActivationKey(event)) {
+        event.preventDefault()
+        requestLazyOpen()
+      }
+    },
+  })
+}
+
+function useNavigableOpen(fieldId: string) {
+  const navigation = useFormNavigationOptional()
   const [open, setOpen] = useState(false)
   const [hasOpened, setHasOpened] = useState(false)
   const pendingInitialOpenRef = useRef(false)
   // Set when the navigation walker opens the popover so Base UI's default
-  // `initialFocus` is suppressed — the walker focuses the navigation target
+  // `initialFocus` is suppressed; the walker focuses the navigation target
   // itself, and we don't want the popup container or its first tabbable
   // child stealing focus first.
   const navigationExpandRef = useRef(false)
@@ -92,6 +125,19 @@ function NavigablePopover({
     return navigation.registerContainer(fieldId, { expand, isExpanded })
   }, [navigation, fieldId, expand, isExpanded])
 
+  return { open, hasOpened, handleOpenChange, requestLazyOpen, initialFocus }
+}
+
+function NavigablePopover({
+  fieldId,
+  children,
+  nativeButton,
+  popupProps,
+  ...rest
+}: ConditionalFormPopoverProps &
+  Required<Pick<ConditionalFormPopoverProps, 'renderTrigger'>>) {
+  const { open, hasOpened, handleOpenChange, requestLazyOpen, initialFocus } =
+    useNavigableOpen(fieldId)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
 
   const triggerProps = useMemo(
@@ -107,37 +153,13 @@ function NavigablePopover({
   )
 
   if (!hasOpened && isValidElement(rest.renderTrigger)) {
-    const triggerElement = rest.renderTrigger as ReactElement<{
-      id?: string
-      ref?: React.Ref<HTMLElement>
-      onClick?: (event: MouseEvent<HTMLElement>) => void
-      onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void
-      'aria-haspopup'?: 'dialog' | 'true' | 'false'
-      'aria-expanded'?: boolean
-    }>
-    const originalOnClick = triggerElement.props.onClick
-    const originalOnKeyDown = triggerElement.props.onKeyDown
-    // oxlint-disable-next-line react/refs -- cloneElement only forwards the ref and ref-touching handlers as props
-    return cloneElement(triggerElement, {
-      id: fieldId,
-      ref: triggerRef as unknown as React.Ref<HTMLElement>,
-      'aria-haspopup': 'dialog',
-      'aria-expanded': false,
-      onClick: (event: MouseEvent<HTMLElement>) => {
-        originalOnClick?.(event)
-        if (!event.defaultPrevented) requestLazyOpen()
-      },
-      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-        originalOnKeyDown?.(event)
-        if (
-          !event.defaultPrevented &&
-          (event.key === 'Enter' || event.key === ' ')
-        ) {
-          event.preventDefault()
-          requestLazyOpen()
-        }
-      },
-    })
+    return cloneLazyTrigger(
+      rest.renderTrigger as LazyTriggerElement,
+      fieldId,
+      // oxlint-disable-next-line react/refs -- cloneElement only forwards the ref and ref-touching handlers as props
+      triggerRef,
+      requestLazyOpen,
+    )
   }
 
   return (

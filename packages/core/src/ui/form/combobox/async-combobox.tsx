@@ -6,6 +6,8 @@ import type { ComboboxPrimitiveValue } from '@base-ui/react/combobox'
 
 import { type IntlShape, useIntl } from 'react-intl'
 
+import type { ComboboxOptions } from './types.js'
+
 import { Combobox, type CommonComboboxProps } from './combobox.js'
 import { messages } from './combobox.lang.js'
 import { mergeComboboxOptions } from './option-utils.js'
@@ -52,49 +54,28 @@ function statusMessageFor(
     : state.searchPrompt
 }
 
-export function AsyncCombobox<
+function useResolvedOptions<
   Value extends ComboboxPrimitiveValue,
-  Multiple extends boolean | undefined = false,
->({
-  id,
-  search,
-  resolve,
-  resolveKey,
-  placeholder,
-  value,
-  defaultValue,
-  onValueChange,
-  multiple,
-  maxItems,
-  disabled,
-  readOnly,
-  clearable,
-  onClear,
-  debounce = 150,
-  className,
-  minChars = 1,
-  searchPrompt,
-  inputProps,
-}: AsyncComboboxProps<Value, Multiple>) {
-  const intl = useIntl()
-
-  const {
-    options,
-    isPending,
-    isSearching,
-    hasSearched,
-    failed: searchFailed,
-    handleInputChange,
-    handleOpenChange,
-    handleOpenChangeComplete,
-  } = useAsyncSearch(search, debounce, minChars)
-  const {
-    resolved,
-    pending: resolving,
-    failed: resolveFailed,
-    remember,
-  } = useAsyncResolve(resolve, value, multiple, resolveKey)
-
+  Multiple extends boolean | undefined,
+>(
+  options: readonly ComboboxOptions<Value>[],
+  {
+    resolve,
+    resolveKey,
+    value,
+    multiple,
+    onValueChange,
+  }: Pick<
+    AsyncComboboxProps<Value, Multiple>,
+    'resolve' | 'resolveKey' | 'value' | 'multiple' | 'onValueChange'
+  >,
+) {
+  const { resolved, pending, failed, remember } = useAsyncResolve(
+    resolve,
+    value,
+    multiple,
+    resolveKey,
+  )
   const mergedOptions = useMemo(
     () => mergeComboboxOptions(options, resolved),
     [options, resolved],
@@ -106,41 +87,61 @@ export function AsyncCombobox<
     },
     [remember, options, onValueChange],
   )
+  return { mergedOptions, resolving: pending, failed, handleValueChange }
+}
+
+export function AsyncCombobox<
+  Value extends ComboboxPrimitiveValue,
+  Multiple extends boolean | undefined = false,
+>({
+  search,
+  debounce = 150,
+  minChars = 1,
+  searchPrompt,
+  placeholder,
+  resolve,
+  resolveKey,
+  value,
+  multiple,
+  onValueChange,
+  ...comboboxProps
+}: AsyncComboboxProps<Value, Multiple>) {
+  const intl = useIntl()
+  const searchState = useAsyncSearch(search, debounce, minChars)
+  const { mergedOptions, resolving, failed, handleValueChange } =
+    useResolvedOptions(searchState.options, {
+      resolve,
+      resolveKey,
+      value,
+      multiple,
+      onValueChange,
+    })
   const resolvingLabel = intl.formatMessage(messages.resolving)
-  const loading = isPending || isSearching
-  const hasItems = mergedOptions.length > 0
+  const loading = searchState.isPending || searchState.isSearching
 
   const statusMessage = statusMessageFor(intl, {
-    hasItems,
+    hasItems: mergedOptions.length > 0,
     loading,
-    failed: searchFailed || resolveFailed,
-    hasSearched,
+    failed: searchState.failed || failed,
+    hasSearched: searchState.hasSearched,
     searchPrompt,
   })
 
   return (
     <Combobox<Value, Multiple>
-      id={id}
+      {...comboboxProps}
       options={mergedOptions}
       filter={null}
       placeholder={resolving ? resolvingLabel : placeholder}
       unknownValueLabel={resolvingLabel}
       value={value}
-      defaultValue={defaultValue}
       onValueChange={handleValueChange}
       multiple={multiple}
-      maxItems={maxItems}
-      disabled={disabled}
-      readOnly={readOnly}
-      clearable={clearable}
-      onClear={onClear}
       statusMessage={statusMessage}
       loading={loading}
-      inputProps={inputProps}
-      onInputValueChange={handleInputChange}
-      onOpenChange={handleOpenChange}
-      onOpenChangeComplete={handleOpenChangeComplete}
-      className={className}
+      onInputValueChange={searchState.handleInputChange}
+      onOpenChange={searchState.handleOpenChange}
+      onOpenChangeComplete={searchState.handleOpenChangeComplete}
     />
   )
 }

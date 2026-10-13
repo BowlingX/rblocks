@@ -50,7 +50,10 @@ export function toScreenRect(
   iframe: HTMLIFrameElement,
   scale: number,
 ) {
-  const iframeRect = iframe.getBoundingClientRect()
+  return projectIframeRect(rect, iframe.getBoundingClientRect(), scale)
+}
+
+function projectIframeRect(rect: DOMRect, iframeRect: DOMRect, scale: number) {
   return {
     top: iframeRect.top + rect.top * scale,
     left: iframeRect.left + rect.left * scale,
@@ -110,7 +113,11 @@ export function getCanvasPointTransform(
   }
 }
 
-function isPointOutsideRect(rect: DOMRect, x: number, y: number) {
+function isPointOutsideRect(
+  rect: Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>,
+  x: number,
+  y: number,
+) {
   return x < rect.left || x > rect.right || y < rect.top || y > rect.bottom
 }
 
@@ -237,6 +244,38 @@ export function* iterateNodeElements(start: Element, currentDocId?: string) {
   }
 }
 
+function resolveNodeAtHit(hit: IframeHit, symbolSelector: string) {
+  const { iframe, iframeRect, iframeX, iframeY, scale } = hit
+  const viewport = {
+    left: 0,
+    top: 0,
+    right: iframeRect.width / scale,
+    bottom: iframeRect.height / scale,
+  }
+  if (isPointOutsideRect(viewport, iframeX, iframeY)) return null
+
+  const target = iframe.contentWindow!.document.elementFromPoint(
+    iframeX,
+    iframeY,
+  )
+  if (!target) return null
+  const resolved = resolveNodeElement(target, symbolSelector)
+  const nodeId = resolved?.nodeElement.dataset['nodeId']
+  if (!resolved || !nodeId) return null
+
+  const { nodeElement, symbolBoundary } = resolved
+  return {
+    iframeId: hit.iframeId,
+    element: nodeElement,
+    nodeId,
+    docId: nodeElement.dataset['docId'],
+    symbolRefId: symbolBoundary?.dataset['symbolRef'] ?? null,
+    rect: projectIframeRect(getElementRect(nodeElement), iframeRect, scale),
+    isSymbol: !!symbolBoundary,
+    hit: { ...hit, target } satisfies ElementHit,
+  }
+}
+
 export function getElementAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
   iframes: IframeMap,
@@ -244,68 +283,15 @@ export function getElementAtPoint(
   clientY: number,
   currentDocId?: string,
 ) {
+  const symbolSelector = getSymbolSelector(currentDocId)
   for (const hit of iterateIframeHitsAtPoint(
     transformedElementRef,
     iframes,
     clientX,
     clientY,
   )) {
-    const { iframeId, iframe, iframeRect, iframeX, iframeY, scale } = hit
-    const iframeWidth = iframeRect.width / scale
-    const iframeHeight = iframeRect.height / scale
-
-    if (
-      iframeX < 0 ||
-      iframeY < 0 ||
-      iframeX > iframeWidth ||
-      iframeY > iframeHeight
-    ) {
-      continue
-    }
-
-    const element = iframe.contentWindow!.document.elementFromPoint(
-      iframeX,
-      iframeY,
-    )
-    if (!element) continue
-
-    const resolved = resolveNodeElement(
-      element,
-      getSymbolSelector(currentDocId),
-    )
-    if (!resolved) continue
-
-    const { nodeElement, symbolBoundary } = resolved
-    const nodeId = nodeElement.dataset['nodeId']
-    if (!nodeId) continue
-
-    const elementRectInIframe = getElementRect(nodeElement)
-
-    const screenRect: OverlayRect = {
-      top: iframeRect.top + elementRectInIframe.top * scale,
-      left: iframeRect.left + elementRectInIframe.left * scale,
-      width: elementRectInIframe.width * scale,
-      height: elementRectInIframe.height * scale,
-    }
-
-    return {
-      iframeId,
-      element: nodeElement,
-      nodeId,
-      docId: nodeElement.dataset['docId'],
-      symbolRefId: symbolBoundary?.dataset['symbolRef'] ?? null,
-      rect: screenRect,
-      isSymbol: !!symbolBoundary,
-      hit: {
-        iframeId,
-        iframe,
-        iframeRect,
-        iframeX,
-        iframeY,
-        scale,
-        target: element,
-      } satisfies ElementHit,
-    }
+    const result = resolveNodeAtHit(hit, symbolSelector)
+    if (result) return result
   }
 
   return null
@@ -346,65 +332,69 @@ function getContainerFlowDirection(element: Element): LayoutDirection | null {
   return style.flexDirection.startsWith('row') ? 'horizontal' : 'vertical'
 }
 
+function overlapLength(
+  startA: number,
+  endA: number,
+  startB: number,
+  endB: number,
+) {
+  return Math.max(0, Math.min(endA, endB) - Math.max(startA, startB))
+}
+
+function directionBetween(first: DOMRect, second: DOMRect) {
+  const verticalOverlap = overlapLength(
+    first.top,
+    first.bottom,
+    second.top,
+    second.bottom,
+  )
+  if (
+    verticalOverlap > Math.min(first.height, second.height) * 0.5 &&
+    first.right <= second.left + 5
+  ) {
+    return 'horizontal'
+  }
+  const horizontalOverlap = overlapLength(
+    first.left,
+    first.right,
+    second.left,
+    second.right,
+  )
+  if (
+    horizontalOverlap > Math.min(first.width, second.width) * 0.5 &&
+    first.bottom <= second.top + 5
+  ) {
+    return 'vertical'
+  }
+  return null
+}
+
 export function getSiblingDirection(element: Element): LayoutDirection {
   const rect = getElementRect(element)
 
   const prevSibling = findCMSNodeSibling(element, 'previous')
-  if (prevSibling) {
-    const prevRect = getElementRect(prevSibling)
-    const verticalOverlap = Math.max(
-      0,
-      Math.min(rect.bottom, prevRect.bottom) - Math.max(rect.top, prevRect.top),
-    )
-    const horizontalOverlap = Math.max(
-      0,
-      Math.min(rect.right, prevRect.right) - Math.max(rect.left, prevRect.left),
-    )
-
-    if (
-      verticalOverlap > Math.min(rect.height, prevRect.height) * 0.5 &&
-      prevRect.right <= rect.left + 5
-    ) {
-      return 'horizontal'
-    }
-    if (
-      horizontalOverlap > Math.min(rect.width, prevRect.width) * 0.5 &&
-      prevRect.bottom <= rect.top + 5
-    ) {
-      return 'vertical'
-    }
-  }
+  const fromPrevious =
+    prevSibling && directionBetween(getElementRect(prevSibling), rect)
+  if (fromPrevious) return fromPrevious
 
   const nextSibling = findCMSNodeSibling(element, 'next')
-  if (nextSibling) {
-    const nextRect = getElementRect(nextSibling)
-    const verticalOverlap = Math.max(
-      0,
-      Math.min(rect.bottom, nextRect.bottom) - Math.max(rect.top, nextRect.top),
-    )
-    const horizontalOverlap = Math.max(
-      0,
-      Math.min(rect.right, nextRect.right) - Math.max(rect.left, nextRect.left),
-    )
-
-    if (
-      verticalOverlap > Math.min(rect.height, nextRect.height) * 0.5 &&
-      rect.right <= nextRect.left + 5
-    ) {
-      return 'horizontal'
-    }
-    if (
-      horizontalOverlap > Math.min(rect.width, nextRect.width) * 0.5 &&
-      rect.bottom <= nextRect.top + 5
-    ) {
-      return 'vertical'
-    }
-  }
-
-  return getContainerFlowDirection(element) ?? 'vertical'
+  const fromNext =
+    nextSibling && directionBetween(rect, getElementRect(nextSibling))
+  return fromNext ?? getContainerFlowDirection(element) ?? 'vertical'
 }
 
 export const DROP_EDGE_RATIO = 0.3
+
+function dropPositionAlong(
+  offset: number,
+  size: number,
+  acceptsChildren: boolean,
+): DropPosition {
+  const edge = acceptsChildren ? size * DROP_EDGE_RATIO : size / 2
+  if (offset < edge) return 'before'
+  if (!acceptsChildren || offset > size - edge) return 'after'
+  return 'inside'
+}
 
 export function getDropInfo(
   clientX: number,
@@ -414,38 +404,11 @@ export function getDropInfo(
   acceptsChildren: boolean,
 ): { position: DropPosition; direction: LayoutDirection } {
   const direction = getSiblingDirection(element)
-
-  if (direction === 'horizontal') {
-    const relativeX = clientX - rect.left
-    const threshold = rect.width * DROP_EDGE_RATIO
-
-    if (acceptsChildren) {
-      if (relativeX < threshold) return { position: 'before', direction }
-      if (relativeX > rect.width - threshold)
-        return { position: 'after', direction }
-      return { position: 'inside', direction }
-    }
-
-    return {
-      position: relativeX < rect.width / 2 ? 'before' : 'after',
-      direction,
-    }
-  }
-
-  const relativeY = clientY - rect.top
-  const threshold = rect.height * DROP_EDGE_RATIO
-
-  if (acceptsChildren) {
-    if (relativeY < threshold) return { position: 'before', direction }
-    if (relativeY > rect.height - threshold)
-      return { position: 'after', direction }
-    return { position: 'inside', direction }
-  }
-
-  return {
-    position: relativeY < rect.height / 2 ? 'before' : 'after',
-    direction,
-  }
+  const position =
+    direction === 'horizontal'
+      ? dropPositionAlong(clientX - rect.left, rect.width, acceptsChildren)
+      : dropPositionAlong(clientY - rect.top, rect.height, acceptsChildren)
+  return { position, direction }
 }
 
 /**

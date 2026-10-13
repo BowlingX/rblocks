@@ -1,13 +1,19 @@
 'use client'
 
-import { type ComponentProps, type Ref, useCallback, useMemo } from 'react'
+import {
+  type ComponentProps,
+  type ReactElement,
+  type Ref,
+  useCallback,
+  useMemo,
+} from 'react'
 
 import { cx } from 'cva'
 import { Hand, Moon, MousePointer2, Redo2, Sun, Undo2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
-import { shortcuts } from '#ui/shortcuts'
+import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
@@ -49,25 +55,36 @@ interface FloatingBottomBarProps extends Pick<
   ref?: Ref<HTMLDivElement>
 }
 
-function FloatingBottomBar({
-  zoom = '100%',
-  onZoomIn,
-  onZoomOut,
-  onZoomTo100,
-  onZoomToFit,
-  onResetView,
-  tool = 'select',
-  onToolChange,
-  canUndo = false,
-  canRedo = false,
-  onUndo,
-  onRedo,
-  darkMode = false,
-  onDarkModeChange,
-  className,
-  ref,
-}: FloatingBottomBarProps) {
+interface ShortcutButtonProps extends Omit<
+  ComponentProps<typeof Toolbar.Button>,
+  'children' | 'render'
+> {
+  shortcut: ShortcutDefinition
+  children: (label: string) => ReactElement
+}
+
+function ShortcutButton({
+  shortcut,
+  children,
+  ...toolbarButtonProps
+}: ShortcutButtonProps) {
   const intl = useIntl()
+  const label = intl.formatMessage(shortcut.label)
+  return (
+    <WithTooltip
+      label={label}
+      shortcut={shortcut.keys}
+      render={
+        <Toolbar.Button {...toolbarButtonProps} render={children(label)} />
+      }
+    />
+  )
+}
+
+function ToolToggle({
+  tool,
+  onToolChange,
+}: Pick<FloatingBottomBarProps, 'onToolChange'> & { tool: Tool }) {
   const handleToolChange = useCallback(
     (value: string[]) => {
       if (value.length > 0) {
@@ -80,114 +97,101 @@ function FloatingBottomBar({
   const toolValue = useMemo(() => [tool], [tool])
 
   return (
+    <ToggleGroup.Root value={toolValue} onValueChange={handleToolChange}>
+      <ShortcutButton shortcut={shortcuts.selectTool}>
+        {(label) => (
+          <ToggleGroup.Item
+            value="select"
+            icon={<MousePointer2 />}
+            aria-label={label}
+          />
+        )}
+      </ShortcutButton>
+      <ShortcutButton shortcut={shortcuts.handTool}>
+        {(label) => (
+          <ToggleGroup.Item value="hand" icon={<Hand />} aria-label={label} />
+        )}
+      </ShortcutButton>
+    </ToggleGroup.Root>
+  )
+}
+
+function DarkModeToggle({
+  darkMode,
+  onDarkModeChange,
+}: Pick<FloatingBottomBarProps, 'darkMode' | 'onDarkModeChange'>) {
+  const intl = useIntl()
+  const label = intl.formatMessage(messages.toggleDarkMode)
+  return (
+    <WithTooltip
+      label={label}
+      render={
+        <Toolbar.Button
+          render={
+            <ToggleButton
+              icon={<Sun />}
+              activeIcon={<Moon />}
+              pressed={darkMode}
+              onPressedChange={onDarkModeChange}
+              aria-label={label}
+            />
+          }
+        />
+      }
+    />
+  )
+}
+
+function FloatingBottomBar({
+  zoom = '100%',
+  tool = 'select',
+  onToolChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  darkMode = false,
+  onDarkModeChange,
+  className,
+  ref,
+  ...zoomActions
+}: FloatingBottomBarProps) {
+  const intl = useIntl()
+  return (
     <Toolbar.Root
       ref={ref}
       className={cx(styles['root'], className)}
       aria-label={intl.formatMessage(messages.editorToolbar)}
       data-blocks-bottom-bar
     >
-      <ToggleGroup.Root value={toolValue} onValueChange={handleToolChange}>
-        <WithTooltip
-          label={intl.formatMessage(shortcuts.selectTool.label)}
-          shortcut={shortcuts.selectTool.keys}
-          render={
-            <Toolbar.Button
-              render={
-                <ToggleGroup.Item
-                  value="select"
-                  icon={<MousePointer2 />}
-                  aria-label={intl.formatMessage(shortcuts.selectTool.label)}
-                />
-              }
-            />
-          }
-        />
-        <WithTooltip
-          label={intl.formatMessage(shortcuts.handTool.label)}
-          shortcut={shortcuts.handTool.keys}
-          render={
-            <Toolbar.Button
-              render={
-                <ToggleGroup.Item
-                  value="hand"
-                  icon={<Hand />}
-                  aria-label={intl.formatMessage(shortcuts.handTool.label)}
-                />
-              }
-            />
-          }
-        />
-      </ToggleGroup.Root>
-
+      <ToolToggle tool={tool} onToolChange={onToolChange} />
       <Toolbar.Separator />
-
-      <WithTooltip
-        label={intl.formatMessage(shortcuts.undo.label)}
-        shortcut={shortcuts.undo.keys}
-        render={
-          <Toolbar.Button
-            disabled={!canUndo}
-            onClick={onUndo}
-            render={
-              <IconButton
-                size="md"
-                aria-label={intl.formatMessage(shortcuts.undo.label)}
-              >
-                <Undo2 />
-              </IconButton>
-            }
-          />
-        }
-      />
-      <WithTooltip
-        label={intl.formatMessage(shortcuts.redo.label)}
-        shortcut={shortcuts.redo.keys}
-        render={
-          <Toolbar.Button
-            disabled={!canRedo}
-            onClick={onRedo}
-            render={
-              <IconButton
-                size="md"
-                aria-label={intl.formatMessage(shortcuts.redo.label)}
-              >
-                <Redo2 />
-              </IconButton>
-            }
-          />
-        }
-      />
-
+      <ShortcutButton
+        shortcut={shortcuts.undo}
+        disabled={!canUndo}
+        onClick={onUndo}
+      >
+        {(label) => (
+          <IconButton size="md" aria-label={label}>
+            <Undo2 />
+          </IconButton>
+        )}
+      </ShortcutButton>
+      <ShortcutButton
+        shortcut={shortcuts.redo}
+        disabled={!canRedo}
+        onClick={onRedo}
+      >
+        {(label) => (
+          <IconButton size="md" aria-label={label}>
+            <Redo2 />
+          </IconButton>
+        )}
+      </ShortcutButton>
       <Toolbar.Separator />
-
-      <ZoomIndicator
-        render={<Toolbar.Button />}
-        zoom={zoom}
-        onZoomIn={onZoomIn}
-        onZoomOut={onZoomOut}
-        onZoomTo100={onZoomTo100}
-        onZoomToFit={onZoomToFit}
-        onResetView={onResetView}
-      />
-
+      <ZoomIndicator render={<Toolbar.Button />} zoom={zoom} {...zoomActions} />
       <Toolbar.Separator />
-
-      <WithTooltip
-        label={intl.formatMessage(messages.toggleDarkMode)}
-        render={
-          <Toolbar.Button
-            render={
-              <ToggleButton
-                icon={<Sun />}
-                activeIcon={<Moon />}
-                pressed={darkMode}
-                onPressedChange={onDarkModeChange}
-                aria-label={intl.formatMessage(messages.toggleDarkMode)}
-              />
-            }
-          />
-        }
-      />
+      <DarkModeToggle darkMode={darkMode} onDarkModeChange={onDarkModeChange} />
     </Toolbar.Root>
   )
 }

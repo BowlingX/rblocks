@@ -39,38 +39,12 @@ interface ItemSaveOptions {
   onSaved: () => void
 }
 
-/** Saves an item's form at the revision it was opened at, or creates it. */
-export function useItemSave({
-  collection,
-  item,
-  mutations,
-  onSaved,
-}: ItemSaveOptions) {
+function useSaveFailure(
+  setExtraErrors: ReturnType<typeof useFormSubmitState>['setExtraErrors'],
+) {
   const intl = useIntl()
   const describeError = useErrorMessage()
-  const [base] = useState(() => ({
-    revision: item?.revision ?? null,
-    data: item ? item.draftData : (collection.defaultValues?.() ?? {}),
-  }))
-  const [dirty, setDirty] = useState(false)
-  const {
-    submitting,
-    setSubmitting,
-    extraErrors,
-    setExtraErrors,
-    clearExtraErrors,
-  } = useFormSubmitState()
   const [error, setError] = useState<SaveError | null>(null)
-
-  const markDirty = useCallback(() => {
-    setDirty(true)
-    clearExtraErrors()
-  }, [clearExtraErrors])
-  const clear = useCallback(() => {
-    setDirty(false)
-    setError(null)
-    clearExtraErrors()
-  }, [clearExtraErrors])
   const fail = useCallback(
     (cause: unknown) => {
       const conflicts = valueConflicts(cause)
@@ -94,6 +68,39 @@ export function useItemSave({
     },
     [intl, describeError, setExtraErrors],
   )
+  return { error, setError, fail }
+}
+
+/** Saves an item's form at the revision it was opened at, or creates it. */
+export function useItemSave({
+  collection,
+  item,
+  mutations,
+  onSaved,
+}: ItemSaveOptions) {
+  const [base] = useState(() => ({
+    revision: item?.revision ?? null,
+    data: item ? item.draftData : (collection.defaultValues?.() ?? {}),
+  }))
+  const [dirty, setDirty] = useState(false)
+  const {
+    submitting,
+    setSubmitting,
+    extraErrors,
+    setExtraErrors,
+    clearExtraErrors,
+  } = useFormSubmitState()
+  const { error, setError, fail } = useSaveFailure(setExtraErrors)
+
+  const markDirty = useCallback(() => {
+    setDirty(true)
+    clearExtraErrors()
+  }, [clearExtraErrors])
+  const clear = useCallback(() => {
+    setDirty(false)
+    setError(null)
+    clearExtraErrors()
+  }, [clearExtraErrors, setError])
 
   const write = useCallback(
     (values: unknown) =>
@@ -119,17 +126,8 @@ export function useItemSave({
         startTransition(() => setSubmitting(false))
       }
     },
-    [write, onSaved, fail, setSubmitting],
+    [write, onSaved, fail, setSubmitting, setError],
   )
 
-  return {
-    base,
-    dirty,
-    markDirty,
-    clear,
-    submitting,
-    error,
-    extraErrors,
-    save,
-  }
+  return { base, dirty, markDirty, clear, submitting, error, extraErrors, save }
 }

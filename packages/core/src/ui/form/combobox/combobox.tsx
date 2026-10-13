@@ -7,6 +7,7 @@ import {
   useState,
   type ComponentProps,
   type ReactNode,
+  type Ref,
 } from 'react'
 
 import {
@@ -109,35 +110,31 @@ interface ComboboxProps<
   unknownValueLabel?: string
 }
 
-export function Combobox<
+type FieldPropKeys =
+  | 'placeholder'
+  | 'inputProps'
+  | 'className'
+  | 'clearable'
+  | 'onClear'
+  | 'unknownValueLabel'
+  | 'statusMessage'
+  | 'emptyMessage'
+  | 'loading'
+
+function useComboboxRoot<
   Value extends ComboboxPrimitiveValue,
-  Multiple extends boolean | undefined = false,
+  Multiple extends boolean | undefined,
 >({
-  id,
   options,
-  placeholder,
   value,
-  defaultValue,
   onValueChange,
   multiple,
   maxItems,
-  disabled,
-  readOnly,
-  clearable,
-  onClear,
-  statusMessage,
-  loading = false,
-  emptyMessage,
-  inputProps,
-  className,
   creatable,
-  unknownValueLabel,
   onInputValueChange,
   onOpenChange,
   ...rootProps
-}: ComboboxProps<Value, Multiple>) {
-  const intl = useIntl()
-  const chipsRef = useRef<HTMLDivElement>(null)
+}: Omit<ComboboxProps<Value, Multiple>, FieldPropKeys>) {
   const [query, setQuery] = useState('')
   const { listQuery, instant, handleOpenChange } = useCloseSnapshot(
     query,
@@ -163,55 +160,117 @@ export function Combobox<
     [onValueChange],
   )
 
+  return {
+    flatItems,
+    grouped,
+    instant,
+    rootProps: {
+      ...rootProps,
+      items,
+      value: value as RootProps<Value, Multiple>['value'],
+      onValueChange: handleRootValueChange,
+      onInputValueChange: handleInputValueChange,
+      onOpenChange: handleOpenChange,
+      multiple: multiple as Multiple,
+      itemToStringLabel: noLabel,
+    },
+  }
+}
+
+interface ComboboxFieldProps<Value> extends Pick<
+  CommonComboboxProps<Value>,
+  'placeholder' | 'inputProps' | 'className' | 'clearable' | 'onClear'
+> {
+  fieldRef: Ref<HTMLDivElement>
+  multiple: boolean | undefined
+  items: readonly ComboboxOption<Value>[]
+  unknownValueLabel: string | undefined
+  loading: boolean
+}
+
+function ComboboxField<Value>({
+  fieldRef,
+  className,
+  multiple,
+  items,
+  unknownValueLabel,
+  placeholder,
+  inputProps,
+  clearable,
+  onClear,
+  loading,
+}: ComboboxFieldProps<Value>) {
+  const intl = useIntl()
   const handleClearClick = useCallback(() => {
     onClear?.()
   }, [onClear])
 
   return (
-    <BaseCombobox.Root<Value, Multiple, ComboboxOption<Value>>
-      {...rootProps}
-      id={id}
-      items={items}
-      value={value as RootProps<Value, Multiple>['value']}
-      defaultValue={defaultValue}
-      onValueChange={handleRootValueChange}
-      onInputValueChange={handleInputValueChange}
-      onOpenChange={handleOpenChange}
-      multiple={multiple as Multiple}
-      disabled={disabled}
-      readOnly={readOnly}
-      itemToStringLabel={noLabel}
-    >
-      <Field className={className} ref={chipsRef}>
-        {multiple ? (
-          <BaseCombobox.Value>
-            {(selected: Value[]) => (
-              <Chips withChips={selected.length > 0}>
-                <SelectedChips
-                  selected={selected}
-                  items={flatItems}
-                  unknownValueLabel={unknownValueLabel}
-                  placeholder={placeholder}
-                  inputProps={inputProps}
-                />
-              </Chips>
-            )}
-          </BaseCombobox.Value>
-        ) : (
-          <Input single placeholder={placeholder} {...inputProps} />
-        )}
-        {clearable && (
-          <Clear
-            label={intl.formatMessage(messages.clear)}
-            onClick={handleClearClick}
-          />
-        )}
-        <Trigger label={intl.formatMessage(messages.togglePopup)}>
-          <LoadingChevron loading={loading} className={fieldIcon()} />
-        </Trigger>
-      </Field>
+    <Field className={className} ref={fieldRef}>
+      {multiple ? (
+        <BaseCombobox.Value>
+          {(selected: Value[]) => (
+            <Chips withChips={selected.length > 0}>
+              <SelectedChips
+                selected={selected}
+                items={items}
+                unknownValueLabel={unknownValueLabel}
+                placeholder={placeholder}
+                inputProps={inputProps}
+              />
+            </Chips>
+          )}
+        </BaseCombobox.Value>
+      ) : (
+        <Input single placeholder={placeholder} {...inputProps} />
+      )}
+      {clearable && (
+        <Clear
+          label={intl.formatMessage(messages.clear)}
+          onClick={handleClearClick}
+        />
+      )}
+      <Trigger label={intl.formatMessage(messages.togglePopup)}>
+        <LoadingChevron loading={loading} className={fieldIcon()} />
+      </Trigger>
+    </Field>
+  )
+}
+
+export function Combobox<
+  Value extends ComboboxPrimitiveValue,
+  Multiple extends boolean | undefined = false,
+>({
+  placeholder,
+  inputProps,
+  className,
+  clearable,
+  onClear,
+  unknownValueLabel,
+  statusMessage,
+  emptyMessage,
+  loading = false,
+  ...props
+}: ComboboxProps<Value, Multiple>) {
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const { rootProps, flatItems, grouped, instant } = useComboboxRoot(props)
+
+  return (
+    <BaseCombobox.Root<Value, Multiple, ComboboxOption<Value>> {...rootProps}>
+      <ComboboxField
+        fieldRef={fieldRef}
+        className={className}
+        multiple={props.multiple}
+        items={flatItems}
+        unknownValueLabel={unknownValueLabel}
+        placeholder={placeholder}
+        inputProps={inputProps}
+        clearable={clearable}
+        onClear={onClear}
+        loading={loading}
+      />
       <ComboboxPopup
-        anchor={chipsRef}
+        anchor={fieldRef}
         statusMessage={statusMessage}
         emptyMessage={emptyMessage}
         loading={loading}

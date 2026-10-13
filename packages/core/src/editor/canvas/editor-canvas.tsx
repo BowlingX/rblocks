@@ -9,7 +9,6 @@ import {
 } from 'react'
 
 import { useStore } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
 
 import { InfiniteCanvas } from '#ui/canvas'
 import { useCanvasSpaceHold } from '#ui/canvas/hooks'
@@ -28,28 +27,15 @@ type EditorCanvasProps = Omit<
   suspendKeyBindings?: boolean
 }
 
-/**
- * Wires InfiniteCanvas to the editor store for transform state, ref tracking
- * and canvas controls. Must render inside an `<EditorCanvasProvider>`.
- */
-export const EditorCanvas = memo(function EditorCanvas({
-  children,
-  suspendKeyBindings = false,
-  ...canvasProps
-}: EditorCanvasProps) {
+function useEditorCanvasProps() {
   const { store, canvasRef } = useEditorCanvasContext()
-
-  const {
-    setIsCanvasTransforming,
-    setTransformedElementRef,
-    setCanvasElement,
-  } = useEditorStore(
-    useShallow((s) => ({
-      setIsCanvasTransforming: s.setIsCanvasTransforming,
-      setTransformedElementRef: s.setTransformedElementRef,
-      setCanvasElement: s.setCanvasElement,
-    })),
+  const setIsCanvasTransforming = useEditorStore(
+    (s) => s.setIsCanvasTransforming,
   )
+  const setTransformedElementRef = useEditorStore(
+    (s) => s.setTransformedElementRef,
+  )
+  const setCanvasElement = useEditorStore((s) => s.setCanvasElement)
 
   useEffect(() => {
     setTransformedElementRef({
@@ -64,9 +50,7 @@ export const EditorCanvas = memo(function EditorCanvas({
     }
   }, [setTransformedElementRef, setCanvasElement, canvasRef])
 
-  const isKeyBindingTarget = useKeyBindingGate(suspendKeyBindings)
-
-  const handleScaleChange = useCallback(
+  const onScaleChange = useCallback(
     (scale: number) => {
       canvasRef.current?.contentElement?.style.setProperty(
         '--blocks-canvas-inverse-scale',
@@ -79,13 +63,20 @@ export const EditorCanvas = memo(function EditorCanvas({
     [store, canvasRef],
   )
 
-  const handleTransformStart = useCallback(() => {
+  const onTransformStart = useCallback(() => {
     setIsCanvasTransforming(true)
   }, [setIsCanvasTransforming])
 
-  const handleTransformEnd = useCallback(() => {
+  const onTransformEnd = useCallback(() => {
     setIsCanvasTransforming(false)
   }, [setIsCanvasTransforming])
+
+  return { ref: canvasRef, onTransformStart, onTransformEnd, onScaleChange }
+}
+
+function useCanvasKeyBindings(suspendKeyBindings: boolean) {
+  const { store, canvasRef } = useEditorCanvasContext()
+  const isKeyBindingTarget = useKeyBindingGate(suspendKeyBindings)
 
   const canvasElementRef = useMemo(
     () => ({
@@ -96,25 +87,11 @@ export const EditorCanvas = memo(function EditorCanvas({
     [canvasRef],
   )
 
-  const controlsRef = useMemo(
-    () => ({
-      get current() {
-        return canvasRef.current
-      },
-    }),
-    [canvasRef],
-  )
-
-  const { tool, setSpaceDragActive } = useStore(
-    store,
-    useShallow((s) => ({
-      tool: s.tool,
-      setSpaceDragActive: s.setSpaceDragActive,
-    })),
-  )
+  const tool = useStore(store, (s) => s.tool)
+  const setSpaceDragActive = useStore(store, (s) => s.setSpaceDragActive)
 
   useCanvasSpaceHold({
-    controlsRef,
+    controlsRef: canvasRef,
     tool,
     canvasRef: canvasElementRef,
     isActive: isKeyBindingTarget,
@@ -122,15 +99,22 @@ export const EditorCanvas = memo(function EditorCanvas({
     onSpaceHoldChange: setSpaceDragActive,
   })
   useCanvasShortcuts(suspendKeyBindings)
+}
+
+/**
+ * Wires InfiniteCanvas to the editor store for transform state, ref tracking
+ * and canvas controls. Must render inside an `<EditorCanvasProvider>`.
+ */
+export const EditorCanvas = memo(function EditorCanvas({
+  children,
+  suspendKeyBindings = false,
+  ...canvasProps
+}: EditorCanvasProps) {
+  const editorCanvasProps = useEditorCanvasProps()
+  useCanvasKeyBindings(suspendKeyBindings)
 
   return (
-    <InfiniteCanvas
-      ref={canvasRef}
-      onTransformStart={handleTransformStart}
-      onTransformEnd={handleTransformEnd}
-      onScaleChange={handleScaleChange}
-      {...canvasProps}
-    >
+    <InfiniteCanvas {...editorCanvasProps} {...canvasProps}>
       {children}
     </InfiniteCanvas>
   )

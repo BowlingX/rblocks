@@ -117,25 +117,10 @@ function setUniforms(
 ) {
   gl.uniform2f(locations.resolution, canvas.width, canvas.height)
   gl.uniform1f(locations.time, timeS)
-  gl.uniform3f(
-    locations.accent,
-    frame.accent[0],
-    frame.accent[1],
-    frame.accent[2],
-  )
+  gl.uniform3f(locations.accent, ...frame.accent)
   gl.uniform1f(locations.dark, frame.dark ? 1 : 0)
   gl.uniform1f(locations.density, frame.density)
   gl.uniform1f(locations.intensity, frame.intensity)
-}
-
-interface Painter {
-  ready: () => boolean
-  rebuild: () => boolean
-  invalidate: () => void
-  resize: () => void
-  draw: (timeS: number) => void
-  drawStatic: () => void
-  dispose: () => void
 }
 
 function createPainter(
@@ -143,7 +128,7 @@ function createPainter(
   canvas: HTMLCanvasElement,
   win: Window,
   getFrame: () => BackdropFrame,
-): Painter | null {
+) {
   let state = buildGlState(gl)
   if (!state) return null
 
@@ -189,6 +174,8 @@ function createPainter(
   }
 }
 
+type Painter = NonNullable<ReturnType<typeof createPainter>>
+
 function sameOriginFrameElement(win: Window): Element | null {
   try {
     return win.frameElement
@@ -212,113 +199,121 @@ function observeIntersection(
   signal.addEventListener('abort', () => observer.disconnect(), { once: true })
 }
 
-function createPlayer(
+function listen(
+  signal: AbortSignal,
+  target: EventTarget,
+  type: string,
+  listener: (event: Event) => void,
+) {
+  target.addEventListener(type, listener, { signal })
+}
+
+function watchAnimationGate(
   win: Window & typeof globalThis,
-  canvas: HTMLCanvasElement,
-  painter: Painter,
-): BackdropRuntime {
-  const ownerDocument = canvas.ownerDocument
+  signal: AbortSignal,
+  onChange: () => void,
+) {
+  const ownerDocument = win.document
   const reducedMotion = win.matchMedia('(prefers-reduced-motion: reduce)')
-  const controller = new AbortController()
-  const { signal } = controller
-  let running = false
-  let frame = 0
-  let lastDraw = 0
   let intersecting = true
   let documentVisible = !ownerDocument.hidden
 
-  const isStatic = () =>
-    reducedMotion.matches || win.innerWidth < STATIC_MAX_WIDTH_PX
-  const shouldAnimate = () => intersecting && documentVisible && !isStatic()
+  listen(signal, ownerDocument, 'visibilitychange', () => {
+    documentVisible = !ownerDocument.hidden
+    onChange()
+  })
+  listen(signal, reducedMotion, 'change', onChange)
+  observeIntersection(win, signal, (value) => {
+    intersecting = value
+    onChange()
+  })
+
+  return () =>
+    intersecting &&
+    documentVisible &&
+    !reducedMotion.matches &&
+    win.innerWidth >= STATIC_MAX_WIDTH_PX
+}
+
+function createFrameLoop(win: Window, draw: (timeS: number) => void) {
+  let running = false
+  let frame = 0
+  let lastDraw = 0
 
   const loop = (timestamp: number) => {
     frame = win.requestAnimationFrame(loop)
     if (timestamp - lastDraw < FRAME_MS) return
     lastDraw = timestamp
-    painter.draw(timestamp / 1000)
+    draw(timestamp / 1000)
   }
 
-  const stop = () => {
-    if (!running) return
-    running = false
-    win.cancelAnimationFrame(frame)
+  return {
+    running: () => running,
+    start: () => {
+      if (running) return
+      running = true
+      lastDraw = 0
+      frame = win.requestAnimationFrame(loop)
+    },
+    stop: () => {
+      if (!running) return
+      running = false
+      win.cancelAnimationFrame(frame)
+    },
   }
+}
 
-  const start = () => {
-    if (running) return
-    running = true
-    lastDraw = 0
-    frame = win.requestAnimationFrame(loop)
-  }
+function createPlayer(
+  win: Window & typeof globalThis,
+  canvas: HTMLCanvasElement,
+  painter: Painter,
+): BackdropRuntime {
+  const controller = new AbortController()
+  const { signal } = controller
+  const frames = createFrameLoop(win, painter.draw)
 
   const update = () => {
     if (signal.aborted || !painter.ready()) return
     if (shouldAnimate()) {
-      start()
+      frames.start()
       return
     }
-    stop()
+    frames.stop()
     painter.drawStatic()
   }
 
   const resizeObserver = new win.ResizeObserver(() => {
     painter.resize()
-    if (!running) painter.drawStatic()
+    if (!frames.running()) painter.drawStatic()
   })
   resizeObserver.observe(canvas)
-  signal.addEventListener(
-    'abort',
-    () => {
-      resizeObserver.disconnect()
-      stop()
-    },
-    { once: true },
-  )
-
-  ownerDocument.addEventListener(
-    'visibilitychange',
-    () => {
-      documentVisible = !ownerDocument.hidden
-      update()
-    },
-    { signal },
-  )
-
-  reducedMotion.addEventListener('change', update, { signal })
-
-  observeIntersection(win, signal, (value) => {
-    intersecting = value
-    update()
+  signal.addEventListener('abort', () => resizeObserver.disconnect(), {
+    once: true,
   })
 
-  canvas.addEventListener(
-    'webglcontextlost',
-    (event) => {
-      event.preventDefault()
-      stop()
-      painter.invalidate()
-    },
-    { signal },
-  )
-  canvas.addEventListener(
-    'webglcontextrestored',
-    () => {
-      if (!painter.rebuild()) return
-      painter.resize()
-      update()
-    },
-    { signal },
-  )
+  const shouldAnimate = watchAnimationGate(win, signal, update)
+
+  listen(signal, canvas, 'webglcontextlost', (event) => {
+    event.preventDefault()
+    frames.stop()
+    painter.invalidate()
+  })
+  listen(signal, canvas, 'webglcontextrestored', () => {
+    if (!painter.rebuild()) return
+    painter.resize()
+    update()
+  })
 
   painter.resize()
   update()
 
   return {
     redraw: () => {
-      if (!running && !signal.aborted) painter.drawStatic()
+      if (!frames.running() && !signal.aborted) painter.drawStatic()
     },
     dispose: () => {
       controller.abort()
+      frames.stop()
       painter.dispose()
     },
   }

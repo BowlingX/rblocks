@@ -75,6 +75,23 @@ const meta = preview.meta({
 
 const nodeDoc = createBannerDoc()
 
+function claimAsAgent(
+  ...targets: { node: string | undefined; path?: string }[]
+) {
+  getActiveAwareness().setRemoteState(99, {
+    user: AGENT_USER,
+    editing: { doc: 'root', targets },
+  })
+}
+
+function createQuoteDoc(text: string) {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry: quoteRegistry })
+  doc.addNode('root', 'quote', { content: pm.doc(pm.p(text)) })
+  return doc
+}
+
+const fieldQuote = 'The agent is rewriting this quote right now.'
+
 /**
  * Publishing an `editing` awareness state with a node target renders one
  * animated marker per canvas viewport over that node, labeled with the
@@ -91,10 +108,7 @@ export const NodeMarkerAppearsAndLingers = meta.story({
     )
     const canvas = within(canvasElement)
 
-    getActiveAwareness().setRemoteState(99, {
-      user: AGENT_USER,
-      editing: { doc: 'root', targets: [{ node: bannerId }] },
-    })
+    claimAsAgent({ node: bannerId })
 
     await waitFor(
       () => {
@@ -136,16 +150,7 @@ export const NodeMarkerAppearsAndLingers = meta.story({
   },
 })
 
-function createFieldDoc() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: quoteRegistry })
-  doc.addNode('root', 'quote', {
-    content: pm.doc(pm.p('The agent is rewriting this quote right now.')),
-  })
-  return doc
-}
-
-const fieldDoc = createFieldDoc()
+const fieldDoc = createQuoteDoc(fieldQuote)
 
 /**
  * A target carrying a richtext field path renders a field-sized marker over
@@ -163,13 +168,7 @@ export const FieldMarkerOutlinesRichtextField = meta.story({
     )
     const canvas = within(canvasElement)
 
-    getActiveAwareness().setRemoteState(99, {
-      user: AGENT_USER,
-      editing: {
-        doc: 'root',
-        targets: [{ node: quoteId, path: 'content' }],
-      },
-    })
+    claimAsAgent({ node: quoteId, path: 'content' })
 
     const fieldElement = iframe.contentDocument!.querySelector(
       '[data-richtext-field="content"]',
@@ -202,14 +201,7 @@ export const FieldMarkerOutlinesRichtextField = meta.story({
   },
 })
 
-function createCenteredDoc() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: quoteRegistry })
-  doc.addNode('root', 'quote', { content: pm.doc(pm.p('Short.')) })
-  return doc
-}
-
-const reflowDoc = createCenteredDoc()
+const reflowDoc = createQuoteDoc('Short.')
 
 /**
  * A field marker follows content that reflows without resizing the iframe
@@ -228,13 +220,7 @@ export const MarkerTracksContentReflow = meta.story({
     await awaitCanvasReady(canvasElement, quoteId!)
     const canvas = within(canvasElement)
 
-    getActiveAwareness().setRemoteState(99, {
-      user: AGENT_USER,
-      editing: {
-        doc: 'root',
-        targets: [{ node: quoteId, path: 'content' }],
-      },
-    })
+    claimAsAgent({ node: quoteId, path: 'content' })
 
     const indicator = await waitFor(() => {
       const found = canvas.getAllByTestId('remote-editing-indicator')[0]
@@ -261,7 +247,7 @@ export const MarkerTracksContentReflow = meta.story({
   },
 })
 
-const nestedDoc = createFieldDoc()
+const nestedDoc = createQuoteDoc(fieldQuote)
 
 /**
  * When a participant narrows a whole-node claim (e.g. from adding the node)
@@ -285,21 +271,12 @@ export const NestedTargetsCollapseForSameUser = meta.story({
       `[data-node-id="${quoteId}"]`,
     )!
 
-    getActiveAwareness().setRemoteState(99, {
-      user: AGENT_USER,
-      editing: { doc: 'root', targets: [{ node: quoteId }] },
-    })
+    claimAsAgent({ node: quoteId })
     await waitFor(() => {
       expect(canvas.getAllByTestId('remote-editing-indicator')).toHaveLength(2)
     })
 
-    getActiveAwareness().setRemoteState(99, {
-      user: AGENT_USER,
-      editing: {
-        doc: 'root',
-        targets: [{ node: quoteId, path: 'content' }],
-      },
-    })
+    claimAsAgent({ node: quoteId, path: 'content' })
 
     await waitFor(() => {
       expect(canvas.getAllByTestId('remote-editing-indicator')).toHaveLength(4)
