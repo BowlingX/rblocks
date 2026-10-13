@@ -74,7 +74,7 @@ describe('tree paths', () => {
       await create(client, topic('A'), 'a0')
       const b = await create(client, topic('B'), 'a1')
       await create(client, topic('B1', b.id))
-      await client.query(`select app_public.move_collection_item($1, '0')`, [
+      await client.query(`select app_public.move_collection_item($1, 'Zz')`, [
         b.id,
       ])
       expect(nameOrder(await paths(client))).toEqual(['B', 'B1', 'A'])
@@ -271,6 +271,28 @@ describe('live tree paths', () => {
       await expectCanonical(client, true)
     }))
 
+  test('publishes items deeper than 64 live levels while an unpublished move keeps the draft shallower', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      let parent: string | null = null
+      for (let level = 1; level <= 30; level++) {
+        // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
+        parent = (await create(client, topic(`L${level}`, parent))).id
+      }
+      const moved = await create(client, topic('Moved', parent))
+      await publish(client)
+      await updateItem(client, moved.id, topic('Moved'))
+      const chain: string[] = []
+      parent = moved.id
+      for (let level = 1; level <= 40; level++) {
+        // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
+        parent = (await create(client, topic(`C${level}`, parent))).id
+        chain.push(parent)
+      }
+      const ops = await publish(client, chain)
+      expect(new Set(ops.map((op) => op.status))).toEqual(new Set(['applied']))
+    }))
+
   test('publishes two items that swap their slugs in one pass', () =>
     withPublisher(async (client) => {
       await begin(client)
@@ -319,7 +341,7 @@ describe('live tree paths', () => {
       const b = await create(client, topic('B'), 'a1')
       await create(client, topic('B1', b.id))
       await publish(client)
-      await client.query(`select app_public.move_collection_item($1, '0')`, [
+      await client.query(`select app_public.move_collection_item($1, 'Zz')`, [
         b.id,
       ])
       expect(nameOrder(await paths(client, true))).toEqual(['A', 'B', 'B1'])

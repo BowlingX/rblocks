@@ -10,7 +10,6 @@ import { isItemReference } from '#fields/reference/helpers.js'
 
 import type { CollectionRow } from './collection-row.js'
 
-/** A grid row of a tree collection with the rows below it. */
 export type CollectionTreeRow<TRow extends CollectionRow = CollectionRow> =
   TRow & {
     parentId: string | null
@@ -39,7 +38,6 @@ function flatten<TRow extends CollectionRow>(
   return rows.flatMap((row) => [row, ...flatten(row.subRows)])
 }
 
-/** The rows below a tree row, for the data grid. */
 export const subRowsOf = <TRow extends CollectionRow>(row: TRow) =>
   (row as CollectionTreeRow<TRow>).subRows
 
@@ -56,7 +54,7 @@ export function collectionTree<TRow extends CollectionRow>(
 
 export type CollectionTree = ReturnType<typeof collectionTree<CollectionRow>>
 
-/** Deleted rows with tree paths through the rows deleted together with them, so `collectionTree` nests them below the row they were deleted with. */
+/** Deleted rows with tree paths through the rows deleted with them, so `collectionTree` nests them below that row. */
 export function trashPaths<TRow extends CollectionRow & { deletedAt: string }>(
   rows: readonly TRow[],
   parentField: string,
@@ -71,14 +69,23 @@ export function trashPaths<TRow extends CollectionRow & { deletedAt: string }>(
       : undefined
     return parent?.deletedAt === row.deletedAt ? parent : undefined
   }
-  const path = (row: TRow): string[] => {
+  const paths = new Map<string, string[]>()
+  const path = (row: TRow, below = new Set<string>()): string[] => {
+    const known = paths.get(row.rowId)
+    if (known) return known
+    below.add(row.rowId)
     const parent = deletedWith(row)
-    return [...(parent ? path(parent) : []), row.rowId]
+    const found = [
+      ...(parent && !below.has(parent.rowId) ? path(parent, below) : []),
+      row.rowId,
+    ]
+    paths.set(row.rowId, found)
+    return found
   }
   return rows.map((row) => ({ ...row, treePath: path(row) }))
 }
 
-/** The rows with none of the others above them, since deleting or restoring an item of a tree takes the items below it along. */
+/** The rows with none of the others above them. */
 export function topmost<TRow extends CollectionRow>(rows: readonly TRow[]) {
   const ids = new Set(rows.map((row) => row.rowId))
   return rows.filter(
@@ -87,11 +94,7 @@ export function topmost<TRow extends CollectionRow>(rows: readonly TRow[]) {
   )
 }
 
-/**
- * The move among its own siblings that a drop in the tree grid makes; null
- * when the drop leaves the row's sibling group, since parents change in the
- * item form.
- */
+/** The move among its siblings that a tree grid drop makes; null when the drop leaves the sibling group. */
 export function siblingMove(
   { row, previous, next }: RowReorder<CollectionTreeRow>,
   { roots, byId }: CollectionTree,

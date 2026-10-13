@@ -1,4 +1,3 @@
-/** The order variables of a read. */
 export const orderVariables = (args: {
   orderBy?: string | null
   direction?: 'asc' | 'desc'

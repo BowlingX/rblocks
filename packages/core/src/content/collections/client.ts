@@ -36,8 +36,8 @@ import {
   ContentUnpublishCollectionItemMutation,
   ContentUpdateCollectionItemMutation,
 } from './operations.js'
+import { COLLECTION_PAGE_MAX } from './page-max.js'
 import {
-  COLLECTION_PAGE_MAX,
   type CollectionClientOptions,
   createPageReader,
   filterVariables,
@@ -49,7 +49,7 @@ const IMPORT_CHUNK = 10_000
 
 type WriteResult = { item?: { result?: DraftRow | null } | null }
 
-/** A collection's `find`: one page of items, holding only the read `fields` when it names them, with the items of the `expand` references and the items `referencedBy` reads. */
+/** A collection's `find`: one page of items with their `expand` and `referencedBy` reads. */
 export type CollectionFind<C extends CollectionSchema> = <
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
   E extends ExpandPath<C, K> = never,
@@ -58,7 +58,7 @@ export type CollectionFind<C extends CollectionSchema> = <
   args?: CollectionFindArgs<C, K, E, R>,
 ) => Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
 
-/** `findOne`, `get`, `iterate` and `for await` over every item, built on a collection's `find`. */
+/** `findOne`, `get`, `iterate` and `for await` built on a collection's `find`. */
 export function collectionReads<C extends CollectionSchema>(
   find: CollectionFind<C>,
 ) {
@@ -84,21 +84,18 @@ export function collectionReads<C extends CollectionSchema>(
       }),
     )
   return {
-    /** The first matching item, or null. */
     findOne,
-    /** The item with this id, or null when it does not exist (or is not live for live reads). */
+    /** Null when missing or, for live reads, not live. */
     get: (id: string) => findOne({ where: { $id: id } as CollectionWhere<C> }),
-    /** Every matching item, page by page, e.g. for sitemaps and static params. */
+    /** Every matching item, page by page. */
     iterate,
-    /** Every item, page by page: `for await (const item of collection)`. */
     [Symbol.asyncIterator]: () => iterate(),
   }
 }
 
-/** Where a restored item of a tree goes when its parent is gone: below another item, or at the top level. */
+/** Where a restored tree item goes when its parent is gone. */
 export type RestorePlace = { parentId: string } | { toRoot: true }
 
-/** The location variables of a restore. */
 export function restoreVariables(place: RestorePlace | undefined) {
   return {
     parentId: place && 'parentId' in place ? place.parentId : null,
@@ -106,10 +103,7 @@ export function restoreVariables(place: RestorePlace | undefined) {
   }
 }
 
-/**
- * Typed reads and writes for one collection. Reads return items whose data is
- * parsed with the collection's schema, so defaults and transforms apply.
- */
+/** Typed reads and writes for one collection; read data is parsed with its schema. */
 export function createCollectionClient<C extends CollectionSchema>(
   collection: C,
   source: ContentSource,
@@ -171,10 +165,10 @@ export function createCollectionClient<C extends CollectionSchema>(
 
   return {
     collection,
-    /** One page of items; pass `nextCursor` as `after` for the next. A search without `orderBy` returns a single page by relevance. */
+    /** One page of items; pass `nextCursor` as `after` for the next. Relevance-ordered searches return one page. */
     find,
     ...collectionReads(find),
-    /** How many items match, counting up to `cap` + 1 so a larger result reads as "more than". */
+    /** Matching items, counted up to `cap` + 1. */
     async count(args: CollectionCountArgs<C> = {}) {
       const data = await contentRequest(
         source,
@@ -200,10 +194,10 @@ export function createCollectionClient<C extends CollectionSchema>(
         data: collection.fields.parse(input),
         revision,
       }),
-    /** Deletes an item's draft, provided it is still at `revision`, with the items below it in a tree; a publishable collection keeps them live until the deletion is published. */
+    /** Deletes an item's draft at `revision` with its tree subtree; live items stay until the deletion is published. */
     delete: (id: string, revision: number) =>
       write(ContentDeleteCollectionItemMutation, { id, revision }),
-    /** Brings a deleted item's draft back, provided it is still at `revision`, with the items of a tree deleted with it; `input` replaces its data, e.g. to change a unique value another item took meanwhile, and `place` puts it elsewhere when its parent is gone. */
+    /** Restores a deleted item's draft at `revision` with its deleted subtree; `input` replaces its data, `place` re-homes it when its parent is gone. */
     restore: (
       id: string,
       revision: number,
@@ -216,10 +210,10 @@ export function createCollectionClient<C extends CollectionSchema>(
         data: input === undefined ? null : collection.fields.parse(input),
         ...restoreVariables(place),
       }),
-    /** Moves an item of a sortable collection to a fractional order key, e.g. from `orderIndexBetween`. */
+    /** Moves an item of a sortable collection to a fractional order key. */
     move: (id: string, orderIndex: string) =>
       write(ContentMoveCollectionItemMutation, { id, orderIndex }),
-    /** Queues taking a live item offline with the draft publish. Returns whether there was anything live to take offline. */
+    /** Queues taking a live item offline with the next publish; false when nothing was live. */
     async unpublish(id: string) {
       const data = await contentRequest(
         source,
@@ -228,7 +222,7 @@ export function createCollectionClient<C extends CollectionSchema>(
       )
       return Boolean(data.queueCollectionItemUnpublish?.result)
     },
-    /** Adds items in order, in requests of up to 10,000. Every item is validated before the first request. Returns how many were added. */
+    /** Adds items in order, 10,000 per request, validating all before the first; returns the added count. */
     async import(inputs: readonly CollectionInput<C>[]) {
       const items = inputs.map((input) => collection.fields.parse(input))
       let added = 0

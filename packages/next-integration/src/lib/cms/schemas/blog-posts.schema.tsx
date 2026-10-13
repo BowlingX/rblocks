@@ -7,7 +7,6 @@ import { collections } from '../collections'
 import { heading, inline } from './richtext-defaults'
 import { paddingProps, paddingSpacing } from './spacing'
 
-/** How many posts the section lists unless editors change it. */
 export const BLOG_POSTS_DEFAULT_COUNT = 3
 
 export const blogPostsSchema = defineComponent({

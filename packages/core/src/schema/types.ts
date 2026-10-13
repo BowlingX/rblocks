@@ -62,9 +62,9 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
 }
 
 export interface IndexableFieldMeta {
-  /** Includes the value in fulltext search. Defaults to `true` for plain text and richtext fields, `false` for every other field. */
+  /** Includes the value in fulltext search; defaults to `true` for plain text and richtext. */
   search?: boolean
-  /** Collection fields only: makes the field filterable and sortable; `'unique'` also allows each value on one item only. */
+  /** Collection fields only: makes the field filterable and sortable; `'unique'` also enforces unique values. */
   index?: boolean | 'unique'
 }
 
@@ -370,7 +370,7 @@ export interface ExternalField<
   TData = unknown,
   TInput = Record<string, unknown>,
 > {
-  /** @internal Type-only marker that keeps `data` as the resolver returns it, raw richtext included. */
+  /** @internal Keeps `data` as the resolver returns it. */
   readonly [externalFieldBrand]?: true
   input: TInput
   status: ExternalFieldStatus

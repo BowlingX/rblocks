@@ -32,9 +32,7 @@ function DrawerDemo(props: Pick<SideDrawerProps, 'variant'>) {
   )
 }
 
-/**
- * A panel sliding in from the end edge. The permanent variant sits over the content without a backdrop, so the page stays usable; the modal variant adds a backdrop and traps focus.
- */
+/** A panel sliding in from the end edge, either permanent or modal. */
 const meta = preview.meta({
   title: 'UI/SideDrawer',
   parameters: { layout: 'fullscreen' },

@@ -35,7 +35,7 @@ function Demo() {
   )
 }
 
-/** Links between the sections of an app; the active one carries `aria-current="page"`. Pass a router link as `render`. */
+/** Links between an app's sections; pass a router link as `render`. */
 const meta = preview.meta({
   title: 'UI/Layout/SegmentedNav',
   render: () => <Demo />,

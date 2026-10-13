@@ -19,11 +19,7 @@ const KEYBOARD_SENSOR_OPTIONS = {
   coordinateGetter: sortableKeyboardCoordinates,
 }
 
-/**
- * A sortable list keyed by `ids`: the dragged id, and the `DndContext` props
- * that call `onMove` with list indices once a drag ends on another item. A drag
- * starts after 8px; the keyboard moves between items.
- */
+/** `DndContext` props for a sortable list keyed by `ids`, calling `onMove` with list indices on drop. */
 export function useSortableDrag(
   ids: readonly string[],
   onMove: (from: number, to: number) => void,

@@ -22,7 +22,7 @@ interface AsyncComboboxProps<
   search: AsyncSearchFn<Value>
   /** Async function to resolve initial values into display options. */
   resolve?: AsyncResolveFn<Value>
-  /** A new key resolves the selected values again, e.g. after the items they name changed. */
+  /** A new key resolves the selected values again. */
   resolveKey?: unknown
   /** Quiet time in ms after the last keystroke before a request is sent. */
   debounce?: number

@@ -19,7 +19,7 @@ export function withMeta<T extends z.ZodType, M extends JsonSchemaAnnotations>(
   return meta ? registerField(schema, meta) : schema
 }
 
-/** `withMeta`, typed as indexed when `meta` sets `index`; `V` is the value type filters take. */
+/** `withMeta`, typed as indexed when `meta` sets `index`. */
 export function indexedField<
   T extends z.ZodType,
   TIndex extends IndexFlag,

@@ -6,12 +6,7 @@ import { type CachedCollection, cachedCollection } from './collections.js'
 
 export type { CachedCollection } from './collections.js'
 
-/**
- * The app's content, read with its machine client and cached until a publish
- * changes it: `content.collections.<name>.find(…)`. Pass the app, or only its
- * `collections` (and `id` when it has one) where a module the app imports reads
- * content, e.g. a resolver.
- */
+/** The app's content, cached until a publish changes it; pass only `collections` (and `id`) in modules the app imports. */
 export function createContentApi<TCollections extends CollectionRegistry>(app: {
   id?: string
   collections: TCollections

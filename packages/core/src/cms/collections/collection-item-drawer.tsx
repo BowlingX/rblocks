@@ -54,7 +54,6 @@ interface ItemPanelProps extends Omit<
 
 const CLOSE = <SideDrawerClose />
 
-/** Heads the states without a form, which have no panel header of their own. */
 function StatePanel({
   title,
   children,
@@ -181,7 +180,7 @@ function ItemPanel({ itemId, ...panel }: ItemPanelProps) {
   )
 }
 
-/** The detail panel of the CMS view: overlaps the item grid from its end edge, keeping the grid usable. The open item's form heads it with its title, validation list and close button. */
+/** The CMS view's detail panel, overlapping the item grid from its end edge. */
 export function CollectionItemDrawer({
   itemId,
   container,

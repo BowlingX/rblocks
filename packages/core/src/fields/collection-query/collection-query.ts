@@ -17,7 +17,7 @@ import {
   collectionFields,
 } from '#cms/collections/collection-fields.js'
 import { treeReferenceKeys } from '#content/collections/expand.js'
-import { COLLECTION_PAGE_MAX } from '#content/collections/page-reader.js'
+import { COLLECTION_PAGE_MAX } from '#content/collections/page-max.js'
 import { field } from '#schema/fields/index.js'
 import { getFieldMeta, literalValues } from '#schema/schema-utils.js'
 
@@ -57,9 +57,9 @@ export interface CollectionQueryOptions<
   where?: CollectionWhere<C>
   orderBy?: CollectionSortKey<C>
   direction?: 'asc' | 'desc'
-  /** How many items to list, at most 500. Defaults to 10. */
+  /** At most 500. Defaults to 10. */
   first?: number
-  /** What editors may change: filters on indexed reference, option and boolean fields (a filter on a reference into a tree keeps the items below the chosen one too, unless editors switch that off), the order, the direction and the number of items up to `max`. */
+  /** What editors may change: filters on indexed reference, option and boolean fields, order, direction and count up to `max`. */
   editable?: {
     where?: readonly W[]
     orderBy?: readonly S[]
@@ -123,7 +123,6 @@ function whereControl(
     .default({})
 }
 
-/** A switch per filter on a tree that keeps the items below the chosen one too, on unless editors switch it off. */
 function withinControl(
   columns: readonly CollectionField[],
   keys: readonly string[],
@@ -212,12 +211,7 @@ function storedSchema(
   return z.object(shape).default({})
 }
 
-/**
- * A list of a collection's live items as a component prop, for example the
- * newest posts of a category. The query is fixed by the developer except for
- * what `editable` hands to editors; the component receives one page of items,
- * read and expanded in one request, with `resolve` fields shaped like props.
- */
+/** One page of a collection's live items as a component prop, e.g. a category's newest posts; editors change only what `editable` allows. */
 export function collectionQuery<
   C extends CollectionSchema,
   const F extends CollectionFieldKey<C> = CollectionFieldKey<C>,

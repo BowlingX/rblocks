@@ -14,12 +14,10 @@ export function registerReferenceTarget(
   targets.set(field, target)
 }
 
-/** What a field built with `reference` points at: the collection, or its name when the field names it; undefined for other fields. */
 export function referenceTarget(field: z.ZodType) {
   return walkZodWrappers(field, (current) => targets.get(current)).result
 }
 
-/** What deleting a referenced item does to a field built with `reference`: `remove`, or undefined to keep the reference. */
 export function referenceOnDelete(field: z.ZodType) {
   return walkZodWrappers(field, (current) => {
     const meta = getFieldMeta(current) as CMSFieldMetaWithControl | undefined
@@ -28,7 +26,7 @@ export function referenceOnDelete(field: z.ZodType) {
   }).result
 }
 
-/** The collection a top-level reference field of `collection` points at, the collection itself when the field names it; undefined for other fields. */
+/** Resolves a self-reference by name; undefined for other fields. */
 export function referenceFieldTarget(
   collection: CollectionSchema,
   field: string,
@@ -39,7 +37,7 @@ export function referenceFieldTarget(
   return target === collection.name ? collection : undefined
 }
 
-/** The top-level reference fields of a collection whose references go when their item is deleted, with the collection each points at. */
+/** The `onDelete: 'remove'` reference fields of a collection with their targets. */
 export function collectionDeleteRules(collection: CollectionSchema) {
   return Object.entries(collection.fields.shape).flatMap(([field, schema]) => {
     const target = referenceFieldTarget(collection, field)

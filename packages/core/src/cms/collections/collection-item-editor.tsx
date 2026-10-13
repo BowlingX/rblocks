@@ -26,15 +26,13 @@ import {
 
 export interface CollectionItemEditorProps {
   collection: CollectionSchema
-  /** Heads the form's panel. */
   title: string
-  /** Rendered at the end of the header, after the validation list, e.g. a close button. */
+  /** Rendered at the end of the header, e.g. a close button. */
   headerActions?: ReactNode
   /** The stored item; null drafts a new one. */
   item: StoredItem | null
   mutations: CollectionMutations
   readOnly?: boolean
-  /** Called after a successful save or create. */
   onSaved: () => void
   /** Loads the latest stored item after a conflicting change. */
   onReload: () => void

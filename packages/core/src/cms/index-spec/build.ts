@@ -44,9 +44,7 @@ export interface ContentIndexSources {
 interface Owner {
   label: string
   weight: SearchWeight
-  /** Set for collections, the only owners whose fields can be indexed. */
   titleField?: string
-  /** The collection's name, the only one its references may name instead of passing the collection. */
   collection?: string
 }
 
@@ -269,11 +267,7 @@ function collectionSpec(collection: CollectionSchema, problems: string[]) {
   }
 }
 
-/**
- * Derives the content index spec from an app's schemas: per component type and
- * document type the searchable paths, per collection also the indexed values.
- * Collects every invalid marker and throws them together.
- */
+/** Derives the content index spec from an app's schemas; throws a `ContentIndexSpecError` with every problem found. */
 export function buildContentIndexSpec({
   components = {},
   documents = {},

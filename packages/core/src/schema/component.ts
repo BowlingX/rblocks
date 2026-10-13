@@ -96,10 +96,9 @@ export interface ExternalFieldDescriptor {
   select?: ExternalFieldSelect
 }
 
-/** The default children per slot, by slot name. */
 export type SeededSlots = Record<string, readonly DefaultSlotChild[]>
 
-/** The default children a node's slots start with: those `given` by its parent's default children, else the schema's own `defaultSlots`. */
+/** A node's starting slot children: `given` by its parent's defaults, else its own `defaultSlots`. */
 export const seededSlots = (
   schema: Pick<ComponentSchemaInput, 'defaultSlots'>,
   given?: unknown,

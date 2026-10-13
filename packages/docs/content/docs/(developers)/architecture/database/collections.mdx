@@ -3,30 +3,35 @@ title: Collections & search index
 description: How the index spec from the app's schemas drives search and the collection tables, and how collection items are stored, indexed and queried at scale.
 ---
 
-Collections ([schema guide](/schema/collections)) store items that are not pages: redirects, form submissions, blog posts, categories. Their fields come from the same field builders as component props. This page records the design decisions (issue #120) and the tables behind them (migrations `current/05` and `current/32`).
+Collections ([schema guide](/schema/collections)) store items that are not pages, such as redirects, blog posts or categories. This page records the design decisions (issue #120) and the tables behind them (migrations `current/05` and `current/32`).
 
 ## The index spec
 
-Fields carry two markers: `search` (fulltext) and, in collections, `index` (filter, sort, unique). The app derives an **index spec** from its schemas with `buildContentIndexSpec`, and the Next server pushes it through the `syncContentIndexSpec` mutation when it starts and whenever the spec changes. The push needs the `schema:sync` scope, which only machine clients can hold.
+Fields carry two markers: `search` (fulltext) and, in collections, `index` (filter, sort, unique). The app derives an **index spec** from its schemas with `buildContentIndexSpec`; the Next server pushes it through `syncContentIndexSpec` at startup and whenever it changes, which needs the machine-only `schema:sync` scope.
 
 - **Search paths per type.** For every component type, document type and collection: lax JSONPath expressions relative to the props, meta fields or item data, each with a weight. Union branches become JSONPath filters on the discriminator.
 - **Values per collection.** Indexed fields with their kind (`text`, `number`, `boolean`, `time`, `uuid`), whether they are unique, and whether they hold several values.
 
-The spec lives in the database, not in the stored JSON: markers in the data would cost bytes on every object, go stale when the schema changes, and documents would need them inside their Y.Doc, since the collaboration server that writes documents has no schema. A sync compares each type's entries with the stored ones and queues a `reindexSearch` job for whatever changed.
+The spec lives in the database: markers in the stored JSON would cost bytes on every object, go stale with schema changes, and would have to sit inside each Y.Doc, since the collaboration server has no schema. A sync queues a `reindexSearch` job for the types whose entries changed.
 
 | Table                          | Holds                                                                                                                                                                                  |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app_private.search_spec`      | `(owner_kind, owner_name)` → `search_entry[]` (path, weight, richtext) for every type.                                                                                                 |
-| `app_public.collection`        | One row per collection: title field, `publishable`, `public_read`, `sortable`; retired, never deleted.                                                                                 |
+| `app_public.collection`        | One row per collection: title field, `publishable`, `public_read`, `sortable`; rows are only ever retired.                                                                             |
 | `app_private.collection_field` | One row per indexed field: key, kind, JSONPaths, `multiple`, `is_unique`. A changed definition retires the row and adds a new one; the reindex deletes retired rows with their values. |
 
 Richtext entries take two steps: the lax path finds the ProseMirror roots, then a strict `.**` collects their text nodes (a lax `.**` returns every text twice).
 
-Each collection's spec also carries the JSON Schema of its item data (`z.toJSONSchema` of the fields, output side), stored in `collection.data_schema` apart from the index spec, so a schema change alone queues no reindex. Before an item write runs, the API validates its data with it (Ajv, compiled once per schema version) and answers a mismatch with `INVALID_INPUT` and one field error per path; an import names the item's index first (`3.title`). Constraints JSON Schema cannot express, such as the document type of a link, stay with the app's zod schemas.
+`collection.data_schema` holds the JSON Schema of each collection's item data (`z.toJSONSchema` of the fields, output side), outside the index spec, so a schema change alone queues no reindex.
+
+- Item writes validate against it first (Ajv, compiled once per schema version) and fail with `INVALID_INPUT` and one field error per path; an import prefixes the item's index (`3.title`).
+- Constraints JSON Schema cannot express, such as the document type of a link, stay with the app's zod schemas.
 
 ## Document search
 
-`document_variant.search_text` is maintained by a trigger from the spec: the searchable props of every node by its component type (weight D) and the searchable meta fields by document type (weight C). Ids, type names, urls, enum keys and slug snapshots no longer end up in the index. Measured on 2,000 pages of 40 nodes: vectors shrink from 30 KB to 15 KB and the GIN index from 11 MB to 4.4 MB; a 500-node page takes 8.6 ms against 15 ms for the old whole-JSON column. The search functions run with `jit = off`: the JSONPath set functions inflate the cost estimate past the JIT threshold, and compiling would cost about 180 ms per call.
+A trigger maintains `document_variant.search_text` from the spec: the searchable props of every node by component type (weight D) and the searchable meta fields by document type (weight C). Ids, type names, urls, enum keys and slug snapshots stay out of the index.
+
+On 2,000 pages of 40 nodes, compared with the earlier whole-JSON column, vectors shrink from 30 KB to 15 KB and the GIN index from 11 MB to 4.4 MB; a 500-node page takes 8.6 ms against 15 ms. The search functions run with `jit = off`: JSONPath set functions push the cost estimate past the JIT threshold, and compiling would cost about 180 ms per call.
 
 ## Items
 
@@ -39,33 +44,36 @@ Each collection's spec also carries the JSON Schema of its item data (`z.toJSONS
 | `order_index` / `published_order_index` | Fractional order keys in sortable collections (`collate "C"`, the same keys the trees use).                                                                                                     |
 | `status`                                | Generated: `draft` until first live, `published` while draft and live agree, `changed` otherwise.                                                                                               |
 | `deleted_at`                            | Draft-side delete; the live row stays until the deletion is published.                                                                                                                          |
-| `path` / `published_path`               | In [trees](#trees): the ids from the root down to the item (`ltree`), null outside trees and for deleted or offline items.                                                                      |
-| `sort_path` / `published_sort_path`     | In trees: the depth-first order key (`collate "C"`), per level the order key and a fixed-length id.                                                                                             |
-| `slug_path` / `published_slug_path`     | In trees with a `slugField`: the slugs from the root down, unique per collection; null when an item on the way has no valid slug.                                                               |
+| `path` / `sort_path` / `slug_path`      | The item's place in a [tree](#trees), each with a `published_` twin.                                                                                                                            |
 
-The search vectors live apart from the row, in `app_private.collection_item_search` (`search_text`, and `published_search_text` copied on publish), kept in line with the data by trigger. Every rewrite of a row re-inserts all of its lexemes into a GIN index, so with the vectors on the row, renaming a tree item with 10k items of 5 KB below took 5 s, and takes 0.6 s with them apart: tree paths, order keys, publish and delete flags rewrite rows without touching the full-text indexes.
+The search vectors live in `app_private.collection_item_search` (`search_text`, and `published_search_text` copied on publish), kept in line by trigger. Every row rewrite re-inserts all its lexemes into a GIN index, so keeping them apart lets paths, order keys and flags change without touching full-text indexes: renaming a tree item with 10k items of 5 KB below takes 0.6 s, against 5 s with the vectors on the row.
 
-Items are written only through functions (`create_`, `update_`, `delete_`, `restore_`, `move_` and `import_collection_items`). In a collection without a publish flow the draft is the live data, so a write is indexed once and readers of live items read the draft; publishable collections go live through the [publish flow](#publishing). A sortable collection appends new items with `order_key_after`, a port of `generateKeyBetween(max, null)` from the fractional-indexing package, and clients move items with keys computed by `orderIndexBetween`.
+Items are written only through functions (`create_`, `update_`, `delete_`, `restore_`, `move_` and `import_collection_items`).
+
+- Without a publish flow the draft is the live data: a write is indexed once, and live readers read the draft. Publishable collections go live through the [publish flow](#publishing).
+- Sortable collections append with `order_key_after`, a port of `generateKeyBetween(max, null)` from fractional-indexing; clients move items with keys from `orderIndexBetween`.
 
 ## The value index
 
-`app_private.collection_item_value` holds one row per item, indexed field and value, with `in_draft` and `in_published` flags. Values sit in typed columns (`text_value`, `num_value` as `float8`, `time_value`, `bool_value`, `ref_value`), each with its own partial index. These comparison operators are leakproof, unlike `numeric`, enums or `jsonb @>`.
+`app_private.collection_item_value` holds one row per item, indexed field and value, with `in_draft` and `in_published` flags. Values sit in typed columns (`text_value`, `num_value` as `float8`, `time_value`, `bool_value`, `ref_value`), each with its own partial index and leakproof comparison operators (those of `numeric`, enums and `jsonb @>` are not).
 
-- **One row serves both states.** Publishing flips flags instead of rewriting rows, and the flags sit in no index, so the flips stay HOT.
-- **Unique means one item per value across draft and live data.** A partial unique index over `(field_id, text_value)` or `(field_id, ref_value)` covers every row, so a value an item still holds live stays taken until that item publishes its change. When a field becomes unique over data that already holds a value twice, the reindex lets the oldest item claim it instead of failing.
+- **One row serves both states.** Publishing flips flags, and the flags sit in no index, so the flips stay HOT.
+- **Unique spans draft and live data.** A partial unique index over `(field_id, text_value)` or `(field_id, ref_value)` covers every row, so a value an item still holds live stays taken until that item publishes its change. When a field becomes unique over duplicate values, the reindex lets the oldest item claim each.
 - **Empty rows.** A single-valued field without a value keeps one row with every value column null, so sorts reach the item.
 - Text values are cut to 512 characters.
 
 ## Queries
 
-`collectionItemsList(collection, published, filter, sort, desc, search, after, first)` returns one page as a plain list (the function pages itself, so there is no connection):
+`collectionItemsList(collection, published, filter, sort, desc, search, after, first)` returns one page as a plain list; the function pages itself.
 
-- **Filters** map indexed fields (and `$id`, the item id) to a value or to `eq`, `in` (up to 500 values, a full page of ids), `gt`, `gte`, `lt`, `lte`. `null` matches the empty row a single-valued field writes when it has no value, through the partial index on empty rows. Expression statistics on that predicate give the planner each field's empty share: at 100k items a page takes 0.1 to 0.4 ms with 20% or 0.05% empty, where a field-sorted page took 34 ms at 0.05% without them. Single-valued fields join their value row, so the planner can drive the page from the value index; multi-valued fields test with `exists` and match when any value does.
-- **Sorts** take an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`. Field sorts walk the value index in two keyset branches: values first, then items without one (reversed when descending). `after` names the last item of the previous page.
-- **Search without a sort** ranks the first 5,000 matches; the GIN index leads with `collection_id` (`btree_gin`) so a search stays inside its collection.
-- **Counts** stop at a cap (`collectionItemsCount`), so a large collection shows "10,000+" instead of counting a million rows.
+- **Filters** map indexed fields and `$id` to a value or to `eq`, `in` (up to 500 values, a full page of ids), `gt`, `gte`, `lt`, `lte`. Single-valued fields join their value row, so the value index can drive the page; multi-valued fields test with `exists` and match when any value does.
+- **`null`** matches the empty row of a single-valued field through a partial index. Expression statistics on that predicate give the planner each field's empty share: at 100k items a field-sorted page takes 0.1 to 0.4 ms with 20 % or 0.05 % empty (34 ms at 0.05 % without them).
+- **Sorts** take an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`. Field sorts walk the value index in two keyset branches: values first, then items without one (reversed when descending).
+- **`after`** names the last item of the previous page; when that item left the listing, the read fails with `BL014` and the client starts over.
+- **Search without a sort** ranks the first 5,000 matches; the GIN index leads with `collection_id` (`btree_gin`) to stay inside the collection.
+- **Counts** stop at a cap (`collectionItemsCount`), so a large collection shows "10,000+".
 
-Only indexed fields filter or sort, so every query is index-backed. A page whose only condition is on its sort field runs with `enable_sort = off`: one value column holds every field, so such a range is estimated at a single row and the planner would sort every match, while walking the ordered index visits only matching rows. With other conditions the planner keeps its choice. `after` naming an item that left the listing fails with `BL014`, so a client starts again from the first page.
+Only indexed fields filter or sort, so every query is index-backed. A page whose only condition is on its sort field runs with `enable_sort = off`: the shared value column makes the planner estimate such a range at one row and sort every match, where walking the ordered index visits only matching rows.
 
 Measured on 1M redirects, 1M submissions and 50k posts with 5 KB of richtext each:
 
@@ -96,43 +104,101 @@ In a publishable collection every write queues what the item needs in the draft 
 | Live, after `queueCollectionItemUnpublish`                  | `unpublish`       |
 | Back in line with the live state, or deleted and never live | none              |
 
-A write skips the item's other pending operations, so restoring a deletion or reverting an edit leaves nothing to publish. The operation payload keeps the collection name and the item title for the publish dialog (`collectionName`, `itemTitle`) and the audit timeline.
+A write skips the item's other pending operations, so restoring a deletion or reverting an edit leaves nothing to publish. The payload keeps `collectionName` and `itemTitle` for the publish dialog and the audit timeline.
 
-The worker applies collection operations before the tree operations, which never see them, in set-based chunks of 10,000 that commit separately (`apply_collection_ops`), so a large publish locks items one chunk at a time. On the measuring machine a chunk takes about 0.5 s; 200k operations apply in 12 s. `set_collection_items_live` copies data, order key and search vector into the live columns and flags the item's value rows as live; deletions and unpublishes clear them. An operation whose item is gone or no longer matches it, such as a deletion restored after submitting, is skipped. A pass applies offline operations first, so freed live slug paths can be claimed in the same pass; an item whose live slug path another live item holds fails alone ("Its live path … belongs to another live item") and the pass is retried once without it, while any other error fails all operations of the pass. Publishing keeps no earlier versions of an item.
+The worker applies collection operations (`apply_collection_ops`) before the tree operations, which never see them:
 
-Applied operations show up in the audit timeline as `collection_item` events (published, unpublished, deleted) and count in the publish's audit row. They add the collection to `affectedTargets.collectionNames`, which `registerCacheInvalidations` maps to the `collection:<name>` cache tag.
+- **Chunks.** Set-based chunks of 10,000 operations commit separately, so a large publish locks items one chunk at a time (about 0.5 s per chunk; 200k operations in 12 s).
+- **Going live.** `set_collection_items_live` copies data, order key and search vector into the live columns and flags the value rows as live; deletions and unpublishes clear them.
+- **Stale operations** are skipped: their item is gone or no longer matches, such as a deletion restored after submitting.
+- **Slug paths.** Offline operations apply first, so freed live slug paths can be claimed in the same pass. An item whose live slug path another live item holds fails alone ("Its live path … belongs to another live item") and the pass retries once without it; any other error fails the whole pass.
+- Publishing keeps no earlier versions of an item.
+
+Applied operations appear in the audit timeline as `collection_item` events (published, unpublished, deleted), count in the publish's audit row, and add the collection to `affectedTargets.collectionNames`, which `registerCacheInvalidations` maps to the `collection:<name>` tag.
 
 The daily `purgeDeletedCollectionItems` task removes items deleted more than `COLLECTION_ITEM_RETENTION_DAYS` (default 30) ago once they are no longer live; until then a deletion can be restored.
 
 ## Reading through the content API
 
-The [content API](/content-api) reads `liveData`, a computed field holding the published data or, without a publish flow, the saved draft, so the app's `content:read_published` token can read public collections of either kind; `publishedData` itself is not exposed. A per-item flag, `draft_is_live`, says which applies: writes set it from the collection and the reindex after a sync follows a changed `publishable`. The field reads the row only, so the planner inlines it; looking up the collection per item cost 11 ms per 500-item page against 0.8 ms.
+The [content API](/content-api) reads `liveData`: the published data, or the saved draft without a publish flow, so the app's `content:read_published` token reads public collections of either kind. `publishedData` itself is not exposed. A per-item flag, `draft_is_live`, picks the source; writes set it from the collection, and the reindex after a sync follows a changed `publishable`. The field reads only the row, so the planner inlines it (0.8 ms per 500-item page, 11 ms with a collection lookup per item).
 
-`referencedItemsList(fields, published)` on an item returns the items its top-level reference fields point at, in field and list order, then those of dot paths below them (up to three hops and 16 paths): from the live data to live items, or from the draft to items that are not deleted. It reads the markers in the item's data, so it needs no reference index, and it runs as the caller, so row level security leaves out items of collections the token may not read, together with the items below them. Its levels are unrolled CTEs rather than `with recursive`, so PostgreSQL still inlines the function into the page query and `find({ expand })` stays one statement. With 1M items in the table, as the site's role, 500 posts take 4.7 ms with one path, 7.4 ms with a category and two related items, 6.3 ms with `category.parent` and 11.7 ms with five paths three deep, against 1.5 ms without expanding; draft reads take 14 to 26 ms. The marker id is compared as a plain value, since a cast inside the join condition is not leakproof and would keep row level security from using the primary key. A validation rule rejects operations that select `referencedItemsList` anywhere below another one, for example through `references`, since nesting would expand references as deep as a query nests them, and through self references without end.
+`referencedItemsList(fields, published)` returns the items an item's top-level reference fields point at, in field and list order, then those of dot paths below them (up to three hops and 16 paths): live items from live data, or undeleted items from the draft.
 
-`collectionItemsBatch(queries, published)` reads up to 100 `collectionItemsList` queries, of any collections, in one request. Its Grafast plan runs `collection_items` once per entry inside one statement (`json_array_elements` with a lateral join), with `liveData` or `draftData` and `referencedItemsList` inlined as for a single page, and returns the pages in query order. The collection field resolver sends all queries of one render or one editor flush through it, and Next caches the batch as a whole under the tags of every collection it reads. Twenty queries of up to 31 posts with three paths take 13 ms as one statement against 46 ms as sequential statements. JIT compilation is off for the API's pool: the planner's estimates for a batch cross `jit_above_cost`, and compiling took 400 ms. An error in any entry, such as a stale cursor, fails the statement; the content API then reads each query on its own, so only the failing ones fail.
+- It reads the markers in the item's data and needs no reference index.
+- It runs as the caller, so row level security leaves out unreadable items with the items below them.
+- Its levels are unrolled CTEs, so PostgreSQL still inlines it into the page query and `find({ expand })` stays one statement.
+- The marker id compares as a plain value; a cast in the join condition is not leakproof and would keep row level security from using the primary key.
+- A validation rule rejects it below another one (also through `references`), since nesting would expand as deep as the query, and endlessly through self references.
+- With 1M items, as the site's role, 500 posts take 1.5 ms unexpanded, 4.7 ms with one path, 6.3 ms with `category.parent`, 7.4 ms with a category and two related items, 11.7 ms with five paths three deep; draft reads 14 to 26 ms.
 
-`referencedBy(reads, published)` on an item reads the items whose indexed reference field points at it, up to four reads of at most 50 items each. Running `collection_items` once per item and read took 143 ms for 50 categories with four reads, so the plan instead groups the listed items of a page by read and calls `collection_referrer_ids` once per read with all their ids: it checks the field and the permissions once, builds the query once and pages each target in a lateral join, ordered like `collection_items`. With `within` it counts each target's subtree first: subtrees of up to 200 items probe the value index with their ids, larger ones join the sort path range, since neither plan suits both sizes. The ids come back to a plain `collection_item` selection, so row level security applies as for any other read. With 100k posts and a 101k-item category tree, 50 categories take 1.2 ms with one direct read, 38 ms with four `within` reads of 100-item subtrees, 83 ms with 1k-item subtrees, and ten 10k-item subtrees with four reads 8 ms; 500 categories with one `within` read take about 250 ms. A validation rule keeps `referencedBy` off expanded items, ancestors and batches, and nothing expands below it.
+`collectionItemsBatch(queries, published)` reads up to 100 `collectionItemsList` queries, of any collections, in one statement.
 
-Collections without a publish flow announce every write on `collection:changed` (one notification per statement), as does the end of every collection reindex, since a synced change of `publishable` or `publicRead` changes what live reads return. The `collectionChanged` subscription lets `registerCacheInvalidations` revalidate `collection:<name>`; publishable collections reach the same tag through their publish.
+- Its Grafast plan runs `collection_items` once per entry (`json_array_elements` with a lateral join), inlining `liveData`/`draftData` and `referencedItemsList` as for a single page, and returns the pages in query order.
+- The collection field resolver sends all queries of one render or editor flush through it; Next caches the batch under the tags of every collection it reads.
+- Twenty queries of up to 31 posts with three paths take 13 ms, against 46 ms as sequential statements.
+- JIT is off for the API's pool: batch estimates cross `jit_above_cost`, and compiling took 400 ms.
+- An error in any entry, such as a stale cursor, fails the statement; the content API then reads each query alone, so only the failing ones fail.
+
+`referencedBy(reads, published)` reads the items whose indexed reference field points at an item: up to four reads of at most 50 items each.
+
+- The plan groups a page's items by read and calls `collection_referrer_ids` once per read with all their ids: one field and permission check, one built query, each target paged in a lateral join, ordered like `collection_items`. One `collection_items` call per item and read took 143 ms for 50 categories with four reads.
+- With `within` it counts each target's subtree first: up to 200 items probe the value index with their ids, larger subtrees join the sort path range.
+- The ids return to a plain `collection_item` selection, so row level security applies as for any read.
+- A validation rule keeps `referencedBy` off expanded items, ancestors and batches; nothing expands below it.
+- With 100k posts and a 101k-item category tree, 50 categories take 1.2 ms with one direct read, 38 ms with four `within` reads of 100-item subtrees, 83 ms with 1k-item subtrees; ten 10k-item subtrees with four reads 8 ms; 500 categories with one `within` read about 250 ms.
+
+Collections without a publish flow announce every write on `collection:changed` (one notification per statement), as does the end of every collection reindex, since a synced `publishable` or `publicRead` changes what live reads return. `registerCacheInvalidations` revalidates `collection:<name>` through the `collectionChanged` subscription; publishable collections reach the tag through their publish.
 
 ## Trees
 
-A collection's `parent_field`, synced from `parentField`, names the reference that holds each item's parent, and `slug_field` the text field of each item's slug path segment. Every item of a tree stores its place: `path` (ids from the root, as `ltree` labels), `sort_path` (per level the order key and a fixed-length, order-preserving base64 of the id, joined by `/`, so under `collate "C"` an item sorts right before the items below it, and keys that prefix each other, such as `a0` and `a0V`, still keep subtrees apart) and `slug_path`, with live twins computed from live parents. A btree on `(collection_id, sort_path, id)` serves tree order and subtrees, and `unique (collection_id, slug_path)` constraints, deferrable so one statement can swap two paths, keep slug paths unique among drafts and among live items.
+`parent_field` (from `parentField`) names the reference holding each item's parent, and `slug_field` the text field of its slug path segment. Every tree item stores its place, with live twins computed from live parents:
 
-`refresh_collection_paths` recomputes the paths of the given items and every item below them (found through the value index of the parent field) in two statements, a recursive walk and the slug claims, and writes only rows that change, without new revisions, so editors of items below a moved one get no conflicts. Creates, imports, saves that change the parent or the slug, moves, deletes and restores refresh the draft paths in the same transaction; a strict refresh rejects items deeper than 64 levels (`BL017`) and taken slug paths (`BL015`, with the holder for the editor). Every write that changes paths takes a transaction-level advisory lock on the collection before the item lock, so crossing moves see each other's result. The end of a reindex makes items whose parent is gone roots and rebuilds draft and live paths; it runs without a session, so those repairs queue no publish operations.
+- **`path`**: the ids from the root down, as `ltree` labels; null outside trees and for deleted or offline items.
+- **`sort_path`**: the depth-first order key; per level the order key and a fixed-length, order-preserving base64 of the id, joined by `/`. Under `collate "C"` an item sorts right before the items below it, and prefixing keys (`a0`, `a0V`) still keep subtrees apart. A btree on `(collection_id, sort_path, id)` serves tree order and subtrees.
+- **`slug_path`** (with a `slugField`): the slugs from the root down, null when an item on the way has no valid slug. Deferrable `unique (collection_id, slug_path)` constraints keep it unique among drafts and among live items, and let one statement swap two paths.
 
-Deleting an item soft-deletes it with every item below it in one statement, sharing one `deleted_at`, unless the parent field has `onDelete: 'remove'`; more than 10,000 items raise `BL019`. A restore brings back the items deleted with the item, parents first; when the item's parent is gone, it needs a target parent or the top level (`BL020`). `collection_delete_ids` decides what a delete takes along, for the delete itself and for `collection_item_usages`, which lists the references into all of it for the delete dialog.
+`refresh_collection_paths` recomputes the paths of the given items and everything below them (found through the parent field's value index) in two statements, a recursive walk and the slug claims. It writes only changed rows and bumps no revisions, so editors of items below a moved one get no conflicts.
 
-Publishing refreshes the live paths of the items it flips, and of their live children, so the order of publishes does not matter. An item whose live parent is offline, or that a partial publish leaves in a live cycle, is a live root without a live slug path, and so are the items below it.
+- Creates, imports, saves that change parent or slug, moves, deletes and restores refresh draft paths in the same transaction.
+- A strict refresh rejects taken slug paths (`BL015`, with the holder for the editor) and draft items deeper than 64 levels (`BL017`). Live paths cut off there, since only unpublished moves make the live tree deeper than the draft.
+- Writes that change paths, and appends to sortable collections, take a transaction-level advisory lock on the collection before the item lock, so crossing moves see each other's result and concurrent appends get distinct keys.
+- The end of a reindex makes orphaned items roots and rebuilds draft and live paths; it runs without a session, so those repairs queue no publish operations.
 
-Reads compile tree conditions into the page query: `$tree` orders by the sort path, `$within` becomes the range `[sort_path, sort_path || '0')` of the anchor (looked up once, `false` when it is missing or offline), a reference's `within` an `in` over that range, and `$slugPath` a lookup on the unique constraint. `ancestorsList` reads the ids of the stored path through an `offset 0` subquery, like `referencedItemsList`, so row level security still uses the primary key.
+Deleting an item soft-deletes its subtree in one statement with a shared `deleted_at`, unless the parent field has `onDelete: 'remove'`; more than 10,000 items raise `BL019`. A restore brings back the items deleted with it, parents first, and needs a target parent or the top level when its parent is gone (`BL020`). `collection_delete_ids` decides what a delete takes along, for the delete and for `collection_item_usages`, which lists the references into all of it for the delete dialog.
 
-At 100k items in one tree (a 10×10×10×100 tree and a 64-deep chain): a leaf create takes 3.6 ms against 1.7 ms in a flat collection; renaming, moving or reordering an item with 10k items below 0.3 s; a full rebuild 2 s. A publish pass of 10k items takes 0.95 s against 0.8 s for a flat collection, publishing a rename or an unpublish with 10k live items below 0.3 s. Tree-ordered pages take 0.3 to 0.5 ms, also deep into the tree and for subtrees of 100 or 10k items, a capped count of a 10k subtree 2.8 ms and a slug path lookup 0.3 ms; with 100k posts, a date-sorted page of posts within a 100-item subtree takes 1.5 ms and within a 10k subtree 17 ms. The ancestors of 500 items four levels deep take 3.3 ms, against 6.8 ms for `parent.parent.parent`.
+Publishing refreshes the live paths of the items it flips and of their live children, so publish order does not matter. An item whose live parent is offline, or that a partial publish leaves in a live cycle, is a live root without a live slug path, as are the items below it.
+
+Reads compile tree conditions into the page query:
+
+- `$tree` orders by the sort path.
+- `$within` becomes the anchor's range `[sort_path, sort_path || '0')`, looked up once (`false` when missing or offline); a reference's `within` becomes an `in` over that range.
+- `$slugPath` looks up the unique constraint.
+- `ancestorsList` reads the stored path's ids through an `offset 0` subquery, like `referencedItemsList`, so row level security still uses the primary key.
+
+Measured at 100k items in one tree (10×10×10×100 plus a 64-deep chain):
+
+| Case                                                    | Time                                    |
+| ------------------------------------------------------- | --------------------------------------- |
+| Leaf create                                             | 3.6 ms (flat: 1.7 ms)                   |
+| Rename, move or reorder with 10k items below            | 0.3 s                                   |
+| Full rebuild                                            | 2 s                                     |
+| Publish pass of 10k items                               | 0.95 s (flat: 0.8 s)                    |
+| Publish a rename or unpublish with 10k live items below | 0.3 s                                   |
+| Tree-ordered page, also deep or in a 100 / 10k subtree  | 0.3 to 0.5 ms                           |
+| Capped count of a 10k subtree                           | 2.8 ms                                  |
+| Slug path lookup                                        | 0.3 ms                                  |
+| Date-sorted posts within a 100 / 10k subtree (100k)     | 1.5 ms / 17 ms                          |
+| Ancestors of 500 items four levels deep                 | 3.3 ms (`parent.parent.parent`: 6.8 ms) |
 
 ## Delete rules
 
-`collection.delete_rules`, synced from `onDelete: 'remove'` on top-level reference fields without a reindex, lists `{field, target}` pairs. Deleting an item calls `apply_delete_rules` after the item lock: when a rule targets its collection, it finds the referring drafts through `content_ref` (`in_draft`), locks them in id order, rewrites the rule fields in one statement (ids compare as uuids, whatever their case), writes only rows that changed with a new revision, reindexes them and queues their publish operations per collection, keeping a pending unpublish. More than 10,000 referring items raise `BL019`, so a delete stays one bounded transaction: 1k publishable referring items take 94 ms and 10k take 0.9 s, mostly reindexing them and queueing their publish operations. Collections without rules pay one lookup on the `collection` table (a delete takes 1.4 ms). A restored item drops references in its own rule fields to items that are gone, since the delete that removed them elsewhere did not touch the trashed item.
+`collection.delete_rules` lists `{field, target}` pairs, synced from `onDelete: 'remove'` on top-level reference fields without a reindex. Deleting an item calls `apply_delete_rules` after the item lock; for each rule targeting its collection it:
+
+- finds the referring drafts through `content_ref` (`in_draft`) and locks them in id order;
+- rewrites the rule fields in one statement (ids compare as uuids, whatever their case);
+- writes only changed rows with a new revision, reindexes them and queues their publish operations per collection, keeping a pending unpublish.
+
+More than 10,000 referring items raise `BL019`, keeping a delete one bounded transaction: 1k publishable referring items take 94 ms, 10k take 0.9 s, mostly reindexing and queueing. Collections without rules pay one `collection` lookup (a delete takes 1.4 ms). A restored item drops references in its own rule fields to items that are gone, since the delete that removed them elsewhere skipped the trashed item.
 
 ## Not yet covered
 

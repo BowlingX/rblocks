@@ -75,7 +75,6 @@ function formatField(intl: IntlShape, field: CollectionField, value: unknown) {
   return String(value)
 }
 
-/** The draft title of a referenced item, `undefined` when it is deleted or gone. */
 function referencedTitle(row: CollectionRow, id: string) {
   const item = row.references?.nodes
     .map((node) => (node && 'item' in node ? node.item : null))
@@ -83,7 +82,6 @@ function referencedTitle(row: CollectionRow, id: string) {
   return item ? (item.draftTitle ?? null) : undefined
 }
 
-/** The current path of a linked page, or the one stored with the link. */
 function linkedPath(row: CollectionRow, link: LinkFieldValue) {
   const location = row.references?.nodes
     .map((node) =>
@@ -93,7 +91,6 @@ function linkedPath(row: CollectionRow, link: LinkFieldValue) {
   return location?.slugPath ?? link.slugPath
 }
 
-/** Item titles, missing items marked as such, or link paths, comma-separated; null without references. */
 function referenceLabel(
   intl: IntlShape,
   field: CollectionField,
@@ -247,7 +244,6 @@ type CollectionList = Pick<
 export interface CollectionGridProps {
   collection: CollectionSchema
   fields: readonly CollectionField[]
-  /** The loaded items and their paging state. */
   list: CollectionList
   searching: boolean
   sorting: SortingState
@@ -260,7 +256,6 @@ export interface CollectionGridProps {
   onRowSelectionChange?: (selection: RowSelectionState) => void
   /** Enables dragging rows to a new place in the manual order. */
   onReorder?: (move: RowReorder<CollectionRow>) => void
-  /** Disables dragging while the grid shows a subset, e.g. search results. */
   reorderDisabled?: boolean
   /** Rendered over the grid inside its frame, e.g. a host for the item drawer. */
   overlay?: ReactNode
@@ -271,7 +266,6 @@ export interface CollectionGridProps {
 
 const rowId = (row: CollectionRow) => row.rowId
 
-/** The grid's data: tree rows start expanded, and the ones an editor collapses stay collapsed while the tree reloads. */
 function useTreeData(tree: CollectionTree | undefined, items: CollectionRow[]) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NO_IDS)
   const parents = useMemo(

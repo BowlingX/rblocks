@@ -346,6 +346,48 @@ describe('pg_notify subscription triggers', () => {
     )
   })
 
+  test('collection:changed announces a write of a publishable collection that queues no operation', async () => {
+    const notes = defineCollection({
+      name: 'sub-quiet',
+      titleField: 'title',
+      publishable: true,
+      fields: z.object({ title: field.string() }),
+    })
+    const item = await committed(async (client) => {
+      await syncIndexSpec(client, { collections: [notes] })
+      return createItem(client, 'sub-quiet', { title: 'Draft' })
+    })
+    try {
+      const events = await observeNotifications(
+        ['collection:changed'],
+        async (client) => {
+          await client.query(
+            'delete from app_public.publish_operation where target_id = $1',
+            [item.id],
+          )
+          await becomePublisher(client)
+          await client.query(
+            'select app_public.delete_collection_item($1, $2)',
+            [item.id, item.revision],
+          )
+        },
+        1,
+      )
+      expect(events).toEqual([
+        {
+          channel: 'collection:changed',
+          payload: { event: 'changed', id: item.collection_id },
+        },
+      ])
+    } finally {
+      await dropItems([item.id])
+      await using cleanup = await openOwnerClient()
+      await cleanup.client.query(
+        `delete from app_public.collection where name = 'sub-quiet'`,
+      )
+    }
+  })
+
   test('collection:changed announces writes to collections without a publish flow', async () => {
     let collectionId = ''
     const events = await observeNotifications(

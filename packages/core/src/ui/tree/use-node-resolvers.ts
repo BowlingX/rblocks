@@ -13,7 +13,6 @@ interface UseNodeResolversOptions<TNode extends TreeNode> {
 
 const NEVER_RENAME = () => false
 
-/** A node renderer as one taking node ids; undefined without a renderer. */
 function byId<TNode extends TreeNode>(
   dataSource: TreeDataSource<TNode>,
   render: ((node: TNode) => ReactNode) | undefined,

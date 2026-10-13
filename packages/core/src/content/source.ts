@@ -13,11 +13,10 @@ export interface ContentSource extends Pick<
   ExecuteGraphQLOptions,
   'endpoint' | 'fetchFn' | 'fetchInit'
 > {
-  /** Supplies the bearer token; a refused token is dropped and replaced once. Omit for anonymous requests. */
+  /** Bearer tokens, replaced once when refused; omit for anonymous requests. */
   tokens?: Pick<TokenClient, 'getAccessToken' | 'invalidate'>
 }
 
-/** Runs a typed GraphQL document against a content source. */
 export async function contentRequest<TData, TVars>(
   source: ContentSource,
   document: TypedDocumentNode<TData, TVars>,

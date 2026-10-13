@@ -65,7 +65,6 @@ export interface UsersGridProps {
   onLoadMore: () => void
   sorting: SortingState
   onSortingChange: (sorting: SortingState) => void
-  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
   refresh?: DataGridRefresh
 }
 

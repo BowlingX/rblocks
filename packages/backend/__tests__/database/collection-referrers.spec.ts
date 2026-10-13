@@ -38,7 +38,6 @@ interface Read {
   first?: number | null
 }
 
-/** The titles of the posts referencing each target, keyed by the target's id. */
 async function referrers(
   client: PoolClient,
   targets: readonly string[],

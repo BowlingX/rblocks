@@ -1,0 +1,1 @@
+export const COLLECTION_PAGE_MAX = 500

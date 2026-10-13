@@ -3,7 +3,6 @@ import type { PoolClient } from 'pg'
 import { openOwnerClient, openTestClient } from './pg-session.js'
 import { becomePublisher } from './publish.js'
 
-/** Runs `setup` as a publisher in its own committed transaction, for races between connections. */
 export async function committed<T>(setup: (client: PoolClient) => Promise<T>) {
   await using handle = await openTestClient()
   await handle.client.query('begin')
@@ -13,7 +12,6 @@ export async function committed<T>(setup: (client: PoolClient) => Promise<T>) {
   return result
 }
 
-/** Deletes committed collection items for good, as the owner, with their publish operations and the submitted publishes left empty. */
 export async function dropItems(ids: readonly string[]) {
   await using owner = await openOwnerClient()
   const { rows } = await owner.client.query<{ publish_id: string }>(
@@ -33,7 +31,6 @@ export async function dropItems(ids: readonly string[]) {
   )
 }
 
-/** Runs `first` in an open transaction, starts `second` on another connection, then commits `first`; returns how `second` ended. */
 export async function race(
   first: (client: PoolClient) => Promise<unknown>,
   second: (client: PoolClient) => Promise<unknown>,

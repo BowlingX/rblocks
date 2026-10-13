@@ -51,7 +51,6 @@ function collectionOf(app: App, name: string) {
   return collection
 }
 
-/** The cache tags of a read of `collection`, with the collections it names resolved through `app`. */
 function readTags(
   app: App,
   collection: CollectionSchema,
@@ -97,7 +96,7 @@ async function cachedRead(
   return result
 }
 
-/** Cached pages of several queries of the app's collections, read in one request per set of read fields; a batch the CMS could not answer is cached briefly, and failures carry only their message. */
+/** Cached pages of several queries in one request; unanswered batches are cached briefly. */
 export async function cachedCollectionQueries(
   appId: string,
   queries: readonly CollectionQuery[],
@@ -130,7 +129,6 @@ export async function cachedCollectionQueries(
   )
 }
 
-/** How the app shapes item data like component props, reporting failures as degraded `scope`; read on use, since resolvers are made before the app registers. */
 export function propsConfigOf(
   appId: string,
   scope: string,
@@ -163,7 +161,7 @@ async function resolveItems<
   return resolved as unknown as ItemWithProps<C, I, R>[]
 }
 
-/** Cached reads of one collection's live items; a publish (or, without a publish flow, any save) of the collection refreshes them. */
+/** Cached live reads of one collection, refreshed by its publishes or, without a publish flow, its saves. */
 export function cachedCollection<C extends CollectionSchema>(
   appId: string,
   collection: C,
@@ -186,7 +184,7 @@ export function cachedCollection<C extends CollectionSchema>(
     count: (args: CollectionCountArgs<C> = {}) =>
       cachedRead(appId, collection.name, 'count', args) as Promise<number>,
     ...collectionReads(find),
-    /** The items with their data, or only the fields along `paths`, shaped like component props under `props` of the item holding them (`author.avatar` on the expanded author), in one request per resolver; call it in the cached function that reads them. */
+    /** The items with their fields, or those along `paths`, shaped like component props under `props`; call it in the cached function that reads them. */
     resolve: <
       I extends { id: string; data: object },
       const R extends ItemResolvePath<C, I> = ItemResolvePath<C, I> &

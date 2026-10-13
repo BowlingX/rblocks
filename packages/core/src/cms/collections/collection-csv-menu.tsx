@@ -12,7 +12,6 @@ import { Menu } from '#ui/menu'
 import { messages } from './collections-view.lang.js'
 import { useCollectionCsv } from './use-collection-csv.js'
 
-/** The toolbar menu importing a CSV file into a collection and exporting its items. */
 export function CollectionCsvMenu({
   collection,
   readOnly,

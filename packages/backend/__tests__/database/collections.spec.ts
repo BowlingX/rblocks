@@ -18,7 +18,13 @@ import {
   type Item,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
-import { becomeUser, withOwner, withRootDb } from '../helpers/pg-session.js'
+import {
+  becomeUser,
+  openOwnerClient,
+  withOwner,
+  withRootDb,
+} from '../helpers/pg-session.js'
+import { committed, dropItems, race } from '../helpers/races.js'
 
 const links = defineCollection({
   name: 'links',
@@ -438,6 +444,16 @@ describe('collection items', () => {
     })
   })
 
+  test('rejects order keys without a valid head', async () => {
+    await withRootDb(async (client) => {
+      const { rows } = await client.query<{ valid: boolean | null }>(
+        'select app_private.is_order_key(key) as valid from unnest($1::text[]) as key',
+        [['5x', '0', '-a0']],
+      )
+      expect(rows.map((row) => row.valid)).toEqual([false, false, false])
+    })
+  })
+
   test('appends order keys exactly like the client library', async () => {
     await withRootDb(async (client) => {
       const keys = [
@@ -516,5 +532,41 @@ describe('collection items', () => {
         }),
       ).rejects.toMatchObject({ code: 'BL012' })
     })
+  })
+})
+
+describe('collection races', () => {
+  const queue = defineCollection({
+    name: 'race-queue',
+    titleField: 'name',
+    sortable: true,
+    fields: z.object({ name: field.string() }),
+  })
+
+  test('gives items appended at once to a sortable collection different order keys', async () => {
+    await committed((client) => syncIndexSpec(client, { collections: [queue] }))
+    const ids: string[] = []
+    const append = async (client: PoolClient, name: string) => {
+      ids.push((await createItem(client, 'race-queue', { name })).id)
+    }
+    try {
+      const error = await race(
+        (client) => append(client, 'First'),
+        (client) => append(client, 'Second'),
+      )
+      expect(error).toBeNull()
+      await using owner = await openOwnerClient()
+      const { rows } = await owner.client.query<{ order_index: string }>(
+        'select order_index from app_public.collection_item where id = any ($1::uuid[])',
+        [ids],
+      )
+      expect(new Set(rows.map((row) => row.order_index)).size).toBe(2)
+    } finally {
+      await dropItems(ids)
+      await using owner = await openOwnerClient()
+      await owner.client.query(
+        `delete from app_public.collection where name = 'race-queue'`,
+      )
+    }
   })
 })

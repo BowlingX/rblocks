@@ -8,7 +8,7 @@ import { collectionQueryResolver } from './content/collection-query.js'
 import { parseEnv } from './env.js'
 import { serviceTokenClient } from './server.js'
 
-/** The app's resolvers with the built-in ones fields like `asset` and `collectionQuery` depend on; pass the app's `id` when it has one. */
+/** The app's resolvers with the built-in ones fields like `asset` and `collectionQuery` depend on. */
 export function createResolvers(
   custom: readonly NamedResolver[] = [],
   { appId = DEFAULT_APP_ID }: { appId?: string } = {},

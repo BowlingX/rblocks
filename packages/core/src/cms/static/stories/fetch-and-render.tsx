@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
+import { failureMessage } from '#utils/failure-message.js'
+
 import {
   type FetchedDocument,
   type FetchOptions,
@@ -42,7 +44,7 @@ export function FetchAndInspect({ slug, options }: FetchAndInspectProps) {
       (err: unknown) =>
         settle({
           kind: 'error',
-          message: err instanceof Error ? err.message : String(err),
+          message: failureMessage(err),
         }),
     )
     return () => {

@@ -3,10 +3,13 @@ title: collectionQuery
 description: List or pick collection items as a component prop.
 ---
 
-Two fields put [collection](/schema/collections) items into a component: `collectionQuery`
-lists what a query finds, for example the newest posts of a category, and `collectionPick`
-lists the items editors pick, in their order. A built-in resolver reads each list, with its
-expanded references, in one request, and pages refresh when the collection is published.
+Two fields put [collection](/schema/collections) items into a component:
+
+- `collectionQuery` lists what a query finds, for example the newest posts of a category.
+- `collectionPick` lists the items editors pick, in their order.
+
+A built-in resolver reads each list with its expanded references in one request, and pages refresh
+when the collection is published.
 
 ```ts twoslash
 import {
@@ -56,16 +59,16 @@ export const latestPostsSchema = defineComponent({
 
 The developer fixes the query; `editable` hands parts of it to editors:
 
-- `fields`, `expand` and `resolve` choose what each item carries: the read top-level fields, the
-  reference fields whose items come along under `item`, and the fields shaped like component
-  props under `props`, such as a cover asset or richtext. `expand` and `resolve` take dot paths
-  into expanded items, such as `category.parent` or `author.avatar`.
+- `fields`, `expand` and `resolve` choose what each item carries, as in the
+  [content API](/content-api#rendering-items): the read top-level fields, referenced items under
+  `item`, and fields shaped like component props under `props`. `expand` and `resolve` take dot
+  paths such as `category.parent` or `author.avatar`.
 - `where`, `orderBy`, `direction` and `first` (at most 500) work like a
   [content API](/content-api) `find`. `where` stays fixed and invisible to editors.
-- `editable.where` lists indexed reference, option and boolean fields editors may filter by.
-  A reference filter uses the item picker; a boolean filter keeps the items where the field is
-  true. `editable.orderBy`, `editable.direction` and `editable.first` let them change the order
-  and the number of items up to `max`.
+- `editable.where` lists indexed reference, option and boolean fields editors may filter by. A
+  reference filter uses the item picker; a boolean filter keeps the items where the field is true.
+- `editable.orderBy`, `editable.direction` and `editable.first` let editors change the order and
+  the number of items, up to `max`.
 
 The component receives one page:
 
@@ -90,15 +93,15 @@ const next = await refetch('posts', {
 
 ## Pick
 
-`collectionPick` stores the items editors pick, up to `max` (at most 50), and lists the live
-ones in pick order. It takes `fields`, `expand` and `resolve` like a query. Picked items count as
-references of the page, so deleting one warns about it and publishing the page warns while one
-is not live.
+`collectionPick` stores the items editors pick, up to `max` (at most 50), and lists the live ones
+in pick order. It takes `fields`, `expand` and `resolve` like a query. Picked items count as
+references of the page: deleting one warns that the page uses it, and publishing the page warns
+while one is not live.
 
 ## Where the items come from
 
-The site lists live items, and the editor canvas lists drafts as editors change them. The
-collection needs `publicRead`, since the site reads it with published access. The app's resolve
-action resolves only the collection fields its components and document types declare, and
-collection items cannot hold these fields; they reference other items through
-[`reference`](/schema/fields/reference).
+- The site lists live items; the editor canvas lists drafts as editors change them.
+- The collection needs `publicRead`, since the site reads it with published access.
+- The resolve action resolves only collection fields that components and document types declare.
+  Collection items cannot hold these fields; they point at other items with
+  [`reference`](/schema/fields/reference).

@@ -6,7 +6,7 @@ declare global {
   }
 }
 
-/** Lets a set-returning function that pages itself opt out of the generic list `first` and `offset` with `@behavior -listPageArgs`. */
+/** `@behavior -listPageArgs` drops the generic list `first` and `offset` from self-paging functions. */
 export const ListPageArgsPlugin: GraphileConfig.Plugin = {
   name: 'ListPageArgsPlugin',
   version: '0.0.1',

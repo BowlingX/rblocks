@@ -3,10 +3,10 @@ import * as z from 'zod'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { BaseFieldMeta } from '#schema/types.js'
 
-import { failureMessage } from '#cms/static/resolve-external-fields.js'
 import { expandPaths, pathTarget } from '#content/collections/expand.js'
 import { COLLECTION_RESOLVER_NAME } from '#schema/collection.js'
 import { registerCmsMeta } from '#schema/registry.js'
+import { failureMessage } from '#utils/failure-message.js'
 
 interface ReadConfig {
   collection: string
@@ -15,7 +15,6 @@ interface ReadConfig {
   resolve: string[]
 }
 
-/** The static part of a collection list, sent with every resolver input: what it reads, its fixed query and what editors may change. */
 export interface CollectionListConfig extends ReadConfig {
   kind: 'query'
   where: Record<string, unknown> | null
@@ -30,7 +29,6 @@ export interface CollectionListConfig extends ReadConfig {
   }
 }
 
-/** The static part of a list of picked items: what it reads and how many items editors may pick. */
 export interface CollectionPickConfig extends ReadConfig {
   kind: 'pick'
   max: number
@@ -45,13 +43,12 @@ export interface CollectionReadOptions<
 > extends Pick<BaseFieldMeta, 'label' | 'description' | 'labelPosition'> {
   /** The top-level fields to read; all when omitted. */
   fields?: readonly F[]
-  /** Reference fields, among the read ones, whose items come along under `item`, and dot paths below them such as `category.parent`. */
+  /** Read reference fields whose items come along under `item`, with dot paths such as `category.parent`. */
   expand?: readonly E[]
-  /** Read fields shaped like component props under each item's `props`, such as a cover asset or richtext, also of expanded items (`author.avatar`). */
+  /** Read fields shaped like component props under each item's `props`, also of expanded items (`author.avatar`). */
   resolve?: readonly R[]
 }
 
-/** Collects a problem when `value` is not a whole number from 1 to `max`. */
 export function countProblem(
   problems: string[],
   name: string,
@@ -85,7 +82,6 @@ function resolvable(
   return !!target && field in target.fields.shape
 }
 
-/** The checked, sorted read options of a collection field, collecting what does not fit the collection. */
 export function readConfig(
   collection: CollectionSchema,
   options: CollectionReadOptions<string, string, string>,
@@ -123,7 +119,6 @@ export function readConfig(
   }
 }
 
-/** Registers a collection field whose stored value is `stored`, resolved by the built-in collection resolver with `config`, once its definition has no problems. */
 export function collectionField(
   collection: CollectionSchema,
   stored: z.ZodType,

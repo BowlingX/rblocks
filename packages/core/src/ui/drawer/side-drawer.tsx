@@ -19,16 +19,16 @@ import styles from './side-drawer.module.css'
 export interface SideDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** `permanent` stays beside the page without a backdrop and keeps it usable; `modal` covers the page with a backdrop and traps focus. */
+  /** `permanent` keeps the page usable; `modal` adds a backdrop and traps focus. */
   variant?: 'permanent' | 'modal'
-  /** Positioned element a permanent drawer renders into, at its end edge; defaults to the document body. */
+  /** Positioned element a permanent drawer renders into; defaults to the document body. */
   container?: HTMLElement | null
   /** Heads the drawer and names it for assistive technology. */
   title: string
-  /** Renders the title and a close button; turn it off when the content brings its own header with a `SideDrawerClose`, e.g. a form's panel header. */
+  /** Renders the title and a close button; turn it off when the content brings its own `SideDrawerClose`. */
   header?: boolean
   footer?: ReactNode
-  /** Fills the region between header and footer, e.g. a `FormPane` or a `surfaceBody` block; it scrolls when taller. */
+  /** Fills the region between header and footer, scrolling when taller. */
   children: ReactNode
   defaultWidth?: number
   minWidth?: number

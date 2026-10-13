@@ -17,7 +17,7 @@ export function syncParentSelection<TData extends RowData>(
   }
 }
 
-/** A row is shown selected when it is selected itself or, while selecting a parent selects its children, all its children are. */
+/** A row is shown selected when it is selected itself or, with sub-row selection, all its children are. */
 export function isRowEffectivelySelected<TData extends RowData>(
   row: Row<TData>,
 ) {

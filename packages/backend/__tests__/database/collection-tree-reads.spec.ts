@@ -200,6 +200,24 @@ describe('tree reads', () => {
       ).toEqual(['Coasts', 'News'])
     }))
 
+  test('finds items by slug paths longer than an indexed text value', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const parent = await create(client, {
+        ...topic('Long'),
+        slug: 'l'.repeat(300),
+      })
+      await create(client, {
+        ...topic('Longer', parent.id),
+        slug: 'm'.repeat(300),
+      })
+      expect(
+        await list(client, {
+          filter: { $slugPath: `${'l'.repeat(300)}/${'m'.repeat(300)}` },
+        }),
+      ).toEqual(['Longer'])
+    }))
+
   test.each([
     ['tree order', { sort: '$tree' }],
     [

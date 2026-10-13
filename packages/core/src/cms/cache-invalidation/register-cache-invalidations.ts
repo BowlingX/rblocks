@@ -198,7 +198,6 @@ export function createAssetChangeQueue(
   }
 }
 
-/** The variants and collections whose live content places any of the assets. */
 async function fetchPublishingContent(
   assetIds: string[],
   options: { endpoint: string; accessToken: string },

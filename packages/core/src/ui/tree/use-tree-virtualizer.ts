@@ -8,7 +8,6 @@ import {
 
 export const TREE_ITEM_HEIGHT = 32
 
-/** Row height of a tree whose nodes show a description line. */
 export const TREE_DESCRIBED_ITEM_HEIGHT = 44
 
 /** Virtualizes the flat rows, keeping the dragged row mounted even when it scrolls out of view. */

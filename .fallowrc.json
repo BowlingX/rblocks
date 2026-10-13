@@ -11,7 +11,15 @@
     "packages/create/.variants/**",
     "packages/create/templates/features/*/files/**"
   ],
+  "entry": [
+    "packages/backend/src/server-entry.ts",
+    "packages/backend/src/cli-entry.ts",
+    "packages/backend/src/scripts/load-sso-fixtures.ts",
+    "packages/backend/src/emails/preview/*.tsx"
+  ],
   "dynamicallyLoaded": [
+    "packages/backend/src/cli/*.ts",
+    "packages/backend/src/cli/{user,oauth-client,identity-provider}/*.ts",
     "packages/docs/content/**/*.mdx",
     "packages/core/src/**/*.mdx",
     "packages/docs/src/components/examples/**",

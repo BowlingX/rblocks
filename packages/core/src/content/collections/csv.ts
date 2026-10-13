@@ -26,7 +26,6 @@ const SYSTEM_COLUMNS = ['$id', '$createdAt', '$updatedAt'] as const
 
 export type CsvDelimiter = (typeof DELIMITERS)[number]
 
-/** CSV input: a Node.js stream, a web `ReadableStream` or any async iterable of text or bytes. */
 export type CsvSource =
   | AsyncIterable<string | Uint8Array>
   | ReadableStream<string | Uint8Array>
@@ -65,7 +64,6 @@ function detectDelimiter(text: string): CsvDelimiter {
   return DELIMITERS[counts.indexOf(Math.max(...counts))] ?? ','
 }
 
-/** Finds the last line break outside quotes in a growing buffer, scanning each character once. */
 function recordBoundaries() {
   let quoted = false
   let scanned = 0
@@ -105,11 +103,7 @@ function* recordsOf(text: string, delimiter: CsvDelimiter) {
   }
 }
 
-/**
- * Splits streamed CSV into rows of cells (RFC 4180: quoted cells may hold
- * delimiters, `""` quotes and line breaks), keeping only the unfinished
- * record in memory: `pipeline(createReadStream(file), csvRows(), …)`.
- */
+/** Splits streamed RFC 4180 CSV into rows of cells, buffering only the unfinished record. */
 export function csvRows(options: { delimiter?: CsvDelimiter } = {}) {
   return async function* rows(source: CsvSource) {
     const decoder = new TextDecoder()
@@ -202,13 +196,7 @@ function recordOf(
   return record
 }
 
-/**
- * Turns CSV rows, the first being a header of field keys (`seo.slug` for
- * nested fields), into validated items. Cells follow their field: numbers,
- * booleans (`true`/`false`, `1`/`0`, `yes`/`no`), lists split on `|` or as
- * JSON, richtext as plain text or JSON; empty cells take the field's default.
- * `$`-prefixed system columns, as `exportCsv` writes them, are ignored.
- */
+/** Turns CSV rows under a header of field keys (`seo.slug` for nested) into validated items; empty cells take defaults, lists split on `|`, `$` columns are ignored. */
 export function csvItems<C extends CollectionSchema>(
   collection: C,
   options: { onUnknownColumns?: (keys: string[]) => void } = {},
@@ -255,11 +243,11 @@ export interface CsvImportResult {
   imported: number
   failedRows: number
   errors: CsvRowError[]
-  /** Header columns that name no field of the collection; their cells are ignored. */
+  /** Header columns naming no field; their cells are ignored. */
   unknownColumns: string[]
 }
 
-/** Streams CSV into a collection, importing valid rows in batches and reporting the others; memory stays bounded by the batch size. */
+/** Streams CSV into a collection in batches, reporting invalid rows. */
 export async function importCsv<C extends CollectionSchema>(
   client: CollectionClient<C>,
   source: CsvSource,
@@ -350,15 +338,11 @@ function quoteCell(cell: string, delimiter: CsvDelimiter) {
 
 export interface CsvExportOptions {
   delimiter?: CsvDelimiter
-  /** Richtext as ProseMirror JSON, which imports back unchanged (the default), or as plain text. */
+  /** Defaults to `json`, which imports back unchanged. */
   richtext?: 'json' | 'text'
 }
 
-/**
- * Streams items as CSV text, a header line first, in a shape `importCsv`
- * reads back: `pipeline(Readable.from(exportCsv(posts, client.iterate())), file)`
- * or `new Response(ReadableStream.from(exportCsv(…)))`.
- */
+/** Streams items as CSV text, header first, in the shape `importCsv` reads back. */
 export function exportCsv<C extends CollectionSchema>(
   collection: C,
   items: AsyncIterable<CollectionItem<C>>,

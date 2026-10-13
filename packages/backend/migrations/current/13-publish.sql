@@ -94,9 +94,8 @@ create index publish_operation_publish_idx
   on app_public.publish_operation (publish_id, status);
 create index publish_operation_target_idx
   on app_public.publish_operation (tree, target_id, status);
--- Audit timeline: tree ops in draft order, content ops in apply order. Each
--- index holds only its own arm's ops: a 250k-item collection publish made the
--- draft-order page skip every content op (22 ms, now 2 ms).
+-- Audit timeline: tree ops in draft order, content ops in apply order. Each index holds
+-- only its own arm's ops (250k-item collection publish: draft-order page 22 ms -> 2 ms).
 create index publish_operation_applied_idx
   on app_public.publish_operation (applied_at desc, id desc)
   where status = 'applied' and operation in ('publish_content', 'unpublish');
@@ -115,9 +114,8 @@ create index publish_operation_applied_via_idx
   on app_public.publish_operation (applied_via) where applied_via is not null;
 create index publish_submitted_via_idx
   on app_public.publish (submitted_via) where submitted_via is not null;
--- RLS keeps enum comparisons (not leakproof) out of index conditions, so a status
--- narrows a scan only through an index predicate. A `status <> 'failed'` predicate
--- on the target index made the planner scan it whole for pending counts (70 ms).
+-- Enum comparisons are not leakproof, so under RLS a status narrows scans only through an
+-- index predicate (pending counts on the target index: 70 ms).
 create index publish_operation_pending_idx
   on app_public.publish_operation (publish_id, id)
   where status = 'pending';

@@ -20,7 +20,7 @@ import {
   pageVariables,
 } from './page-reader.js'
 
-/** One read of a batch: a collection, its filter and the rest of its `find` arguments. */
+/** One read of a batch: a collection name and its `find` arguments. */
 export interface CollectionQuery extends PageArgs {
   collection: string
   where?: Record<string, unknown>
@@ -28,7 +28,6 @@ export interface CollectionQuery extends PageArgs {
 
 type ItemsPage = Page<CollectionItem<CollectionSchema>>
 
-/** What a query reads of each item: its fields, all when null, and its normalized expand paths. */
 interface Reads {
   fields: string[] | null
   expand: string[]
@@ -39,12 +38,7 @@ interface ReadGroup {
   indexes: number[]
 }
 
-/**
- * Reads the pages of several queries, of any collections, in one request and
- * one SQL statement per set of read fields and paths. When a request fails
- * with an answer, each of its queries is read on its own, so only the failing
- * ones fail; a transient failure fails them all.
- */
+/** Reads the pages of several queries in one request; after an answered failure each query is read alone, so only failing ones fail. */
 export function createCollectionBatchReader(
   source: ContentSource,
   collections: CollectionRegistry,

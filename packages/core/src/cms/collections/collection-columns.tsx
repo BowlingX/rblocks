@@ -40,7 +40,7 @@ function TreeTitleCell<TRow extends CollectionRow>(
   )
 }
 
-/** The column of an item's title field, `Untitled` in secondary text without one; in a tree indented with an expand toggle. */
+/** The title column, `Untitled` without a title; indented with an expand toggle in a tree. */
 export function titleColumn<TRow extends CollectionRow>(
   collection: CollectionSchema,
   fields: readonly CollectionField[],

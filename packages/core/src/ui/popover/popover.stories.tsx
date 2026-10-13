@@ -118,7 +118,7 @@ export const PanelInside = meta.story({
   },
 })
 
-/** A popover mounted open, e.g. once the panel holding it shows on request, still animates in. */
+/** A popover mounted open still animates in. */
 export const MountedOpen = meta.story({
   render: function Render() {
     const [shown, setShown] = useState(false)

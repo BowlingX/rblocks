@@ -11,6 +11,7 @@ import {
 } from '#cms/document/types.js'
 import { externalFieldsOf } from '#cms/external-data/scope.js'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
+import { failureMessage } from '#utils/failure-message.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
@@ -19,11 +20,9 @@ import {
   type ResolverFailure,
   createCachedResolve,
   externalFieldRequests,
-  failureMessage,
 } from './resolve-external-fields.js'
 import { richTextAssetRequests } from './static-richtext.js'
 
-/** Enqueues every external-field and richtext-asset resolver call of `props` at once, so they share one batch instead of waiting on each other. */
 function enqueuePropsRequests(
   props: Record<string, unknown>,
   schema: z.ZodType,

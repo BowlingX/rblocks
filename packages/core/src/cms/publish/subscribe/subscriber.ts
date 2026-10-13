@@ -36,7 +36,7 @@ export function deriveWsEndpoint(graphqlUrl: string) {
 }
 
 export interface Subscriber extends AsyncDisposable {
-  /** Subscribes until the returned function is called, subscribing again after an error. */
+  /** Subscribes until the returned function is called, resubscribing after an error. */
   subscribe<TData, TVars>(
     document: TypedDocumentNode<TData, TVars>,
     variables: TVars,
@@ -52,7 +52,6 @@ export interface Subscriber extends AsyncDisposable {
 const backoffMs = (retries: number) =>
   Math.min(30_000, 1000 * 2 ** Math.min(retries, 5))
 
-/** An operation refused for its token: the backend checks the bearer per operation, so a stale token never closes the socket. */
 function isUnauthenticated(error: unknown) {
   return (
     Array.isArray(error) &&
@@ -148,7 +147,6 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
     await client.dispose()
   }
 
-  /** Reconnects once with a fresh token, however many operations it refused. */
   const renewToken = () => {
     if (renewingToken) return
     renewingToken = true

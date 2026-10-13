@@ -13,10 +13,8 @@ export {
   createResolveAction,
   type ResolveActionOptions,
 } from './create-resolve-action.js'
-export {
-  failureMessage,
-  type ResolverFailure,
-} from './resolve-external-fields.js'
+export type { ResolverFailure } from './resolve-external-fields.js'
+export { failureMessage } from '#utils/failure-message.js'
 export {
   createPropsResolver,
   type PropsResolverConfig,

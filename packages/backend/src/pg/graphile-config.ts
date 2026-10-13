@@ -57,7 +57,6 @@ interface PgLikeError {
   detail?: string
 }
 
-/** A known error's JSON detail, e.g. the unique value conflicts, as the `detail` extension. */
 function jsonDetail(detail: string | undefined) {
   if (!detail?.startsWith('[') && !detail?.startsWith('{')) return {}
   try {

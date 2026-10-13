@@ -131,7 +131,6 @@ export function itemUsage(
   }
 }
 
-/** The reference held by a post instead of a page. */
 export function fromPost(usage: UsageReference, title: string): UsageReference {
   return {
     ...usage,
@@ -176,7 +175,6 @@ export const SAMPLE_USAGES = { rows: groupUsages(ASSET_USAGES) }
 
 const PAGE_SIZE = 50
 
-/** One page of refs as a `ContentRefConnection`. */
 function usageConnection(
   refs: readonly UsageReference[],
   { after, first }: { after?: string | null; first?: number | null },

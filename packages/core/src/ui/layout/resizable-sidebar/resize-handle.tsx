@@ -7,7 +7,7 @@ import type { useResize } from './use-resize.js'
 import styles from './styles.module.css'
 
 export interface ResizeHandleProps {
-  /** Side of the layout the resized element sits on; the handle is on its inner edge. */
+  /** Side of the layout the resized element sits on. */
   position: 'left' | 'right'
   /** Accessible name of the handle. */
   label: string

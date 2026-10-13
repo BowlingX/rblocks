@@ -14,7 +14,6 @@ import {
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 import { placementEditChain } from '#fields/asset/helpers.js'
 
-/** Thumbnail sources of an asset field's value at `size` CSS pixels, with its edits applied; images only, once the record loaded. */
 export function useAssetThumb(marker: AssetFieldValue, size: number) {
   const base = useAssetProxyBase()
   const gone = useAssetGone(marker.id)

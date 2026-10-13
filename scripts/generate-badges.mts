@@ -87,6 +87,7 @@ const healthBadge = (workspace?: string) => {
   const svg = fallow([
     'health',
     '--score',
+    '--production',
     '--report-only',
     '-q',
     '--format',

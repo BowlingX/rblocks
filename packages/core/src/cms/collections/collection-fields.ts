@@ -44,7 +44,7 @@ function columnKind(
   return value
 }
 
-/** The top-level fields of a collection a list can show as columns, in schema order: single values, assets and references. */
+/** The top-level fields a list can show as columns: single values, assets and references. */
 export function collectionFields(collection: CollectionSchema) {
   return collectFieldPaths(collection.fields, classifyField).flatMap(
     ({ visit, value, segments, markers }): CollectionField[] => {

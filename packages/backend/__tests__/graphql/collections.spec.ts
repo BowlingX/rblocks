@@ -116,6 +116,17 @@ test('rejects item data that does not fit the synced schema', async () => {
   })
 })
 
+test('validates item data for tokens that may write but not read the collection', async () => {
+  await withSyncedCollections([notes], async () => {
+    const created = await runAuthenticatedGraphQLQuery(
+      CreateItemMutation,
+      await serviceBearerHeaders(['content:write']),
+      { collection: 'graphql-notes', data: { title: 3, topic: 'news' } },
+    )
+    expect(errorCode(created.errors)).toBe('INVALID_INPUT')
+  })
+})
+
 const ReferencedItemsQuery = graphql(`
   query ReferencedCollectionItems($collection: String!) {
     collectionItemsList(pCollection: $collection, pPublished: true) {

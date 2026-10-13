@@ -65,7 +65,6 @@ export async function paths(client: PoolClient, live = false) {
   return rows
 }
 
-/** The stored paths equal a full recomputation. */
 export async function expectCanonical(client: PoolClient, live = false) {
   const prefix = columns(live)
   const stale = await withOwner(client, async () => {
@@ -84,7 +83,6 @@ export async function expectCanonical(client: PoolClient, live = false) {
   expect(stale).toEqual([])
 }
 
-/** Submits the pending operations of the given items (all when null) as a publish of their own. */
 export async function submit(
   client: PoolClient,
   ids: readonly string[] | null,
@@ -99,7 +97,6 @@ export async function submit(
   return rows[0]!.id
 }
 
-/** Applies a submitted publish `limit` collection operations per pass and returns its operations. */
 export async function apply(
   client: PoolClient,
   publishId: string,

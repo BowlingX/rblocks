@@ -11,7 +11,7 @@ import {
   ITEM_LIST_CONTROL_NAME,
 } from './reference/control-names.js'
 
-/** Reference fields by the control their builder binds: what they point at and whether they hold a list. Each value stores the target under `id`. */
+/** Reference field kinds by control name; each value stores its target under `id`. */
 export const REFERENCE_CONTROLS: ReadonlyMap<
   string,
   { kind: 'asset' | 'link' | 'item'; multiple: boolean }

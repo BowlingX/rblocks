@@ -24,7 +24,6 @@ export interface DataGridRowProps<TData extends RowData> {
   rowHeight: number
   offsetY: number
   rowProps?: HTMLAttributes<HTMLTableRowElement>
-  /** Set for sortable rows, which sit at `top` so dnd-kit's transform-agnostic measuring removes only this drag offset. */
   dragY?: number
   transition?: string
   dragging?: boolean
@@ -34,7 +33,6 @@ export interface DataGridRowProps<TData extends RowData> {
 const CONTROLS =
   'a, button, input, label, select, textarea, [role="checkbox"], [role="menuitem"]'
 
-/** Clicks on a row's own controls, or bubbling from content portaled out of it, do not activate the row. */
 function activatesRow(event: MouseEvent<HTMLTableRowElement>) {
   const row = event.currentTarget
   const target = event.target as Element

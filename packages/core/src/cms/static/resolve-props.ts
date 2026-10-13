@@ -24,20 +24,20 @@ import {
   type ResolverFailure,
   resolveExternalFields,
 } from './resolve-external-fields.js'
-import { resolveRichTextAssets } from './static-richtext.js'
 
 export interface PrepareContext {
   cachedResolve: CachedResolve | null
   resolveDocumentHref?: DocumentHrefResolver
 }
 
-/** Stored field values shaped the way a component receives them: richtext rendered with its assets and links, external fields resolved. Every resolver call starts before the first await, so they share one batch. */
+/** Stored field values shaped the way a component receives them: richtext rendered with its assets and links, external fields resolved. */
 export async function prepareProps(
   props: Record<string, unknown>,
   propsSchema: z.ZodType,
   externalFields: readonly ExternalFieldDescriptor[],
   { cachedResolve, resolveDocumentHref }: PrepareContext,
 ) {
+  const { resolveRichTextAssets } = await import('./static-richtext.js')
   const requests = cachedResolve
     ? externalFieldRequests(props, [...externalFields])
     : []
@@ -63,7 +63,7 @@ export async function prepareProps(
 
 export interface PropsResolverConfig {
   resolve: ResolveAction
-  /** Shares one batcher across several resolvers, so all their values make one `ResolveAction` per resolver. */
+  /** Shares one batcher across several resolvers, for one `ResolveAction` call per resolver. */
   cachedResolve?: CachedResolve
   resolveDocumentHref?: DocumentHrefResolver
   /** Called once per call that left fields degraded, with every failure. */
@@ -109,7 +109,6 @@ interface PathNode {
 
 type PropsItem = { id: string; data: object }
 
-/** The distinct items each path node shapes, with their collection. */
 interface NodeItems {
   collection: CollectionSchema
   node: PathNode
@@ -203,10 +202,9 @@ function withProps<T extends PropsItem>(
 }
 
 /**
- * The items with the fields along `paths` shaped like component props, under
- * `props` of the item that holds them: `cover` on each item, `author.avatar`
- * on the author item its expanded reference carries; every field without
- * `paths`. One request per resolver for all of them.
+ * The items with the fields along `paths`, or every field without, shaped like
+ * component props under `props` of the holding item, e.g. `author.avatar` on
+ * the expanded author. One request per resolver for all of them.
  */
 export async function resolveCollectionItems<T extends PropsItem>(
   collection: CollectionSchema,

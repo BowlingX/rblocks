@@ -39,7 +39,7 @@ export interface ComponentListProps
     Pick<ComponentProps<typeof Panel.Root>, 'style' | 'className'> {
   /** Component registry mapping type names to schema + component */
   registry: ComponentRegistry<SchemaRegistry>
-  /** The types to list, e.g. those that fit where a pick inserts; every registered type when omitted. Previews still show slotted children of any registered type. */
+  /** The types to list; every registered type when omitted. */
   types?: ReadonlySet<string> | null
   /** Callback when a drag starts from the list, with the dragged component type */
   onDragStart?: (type: string) => void

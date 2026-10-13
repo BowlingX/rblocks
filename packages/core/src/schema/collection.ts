@@ -9,7 +9,7 @@ import { getFieldMeta, isPlainStringSchema } from './schema-utils.js'
 
 export const COLLECTION_NAME = /^[a-z][a-z0-9_-]{0,62}$/u
 
-/** The built-in resolver of `collectionQuery` and `collectionPick` fields. */
+/** Resolver name of `collectionQuery` and `collectionPick` fields. */
 export const COLLECTION_RESOLVER_NAME = 'blocks:collection'
 
 export interface CollectionSchema<
@@ -19,27 +19,27 @@ export interface CollectionSchema<
   TParent extends string = string,
   TSlug extends string = string,
 > {
-  /** Unique identifier, e.g. `redirects` or `blog-posts`: lowercase letters, digits, `-` and `_`. Also the database key, so renaming it starts a new collection. */
+  /** Lowercase letters, digits, `-` and `_`; also the database key, so renaming starts a new collection. */
   name: TName
   /** Shown in the editor's collection list. */
   label?: string
   description?: string
   icon?: ReactNode
-  /** The item fields, built with the same field builders as component props. */
+  /** Built with the same field builders as component props. */
   fields: TFields
-  /** Top-level text field naming an item in lists, pickers and search, where it ranks highest. */
+  /** Top-level text field naming an item in lists, pickers and search. */
   titleField: StringKeyOf<z.output<TFields>>
-  /** Optional partial defaults for a new item. */
+  /** Partial defaults for a new item. */
   defaultValues?: () => Partial<z.input<TFields>>
-  /** Items go live through the publish flow. Without it every save is live at once, as for form submissions. */
+  /** Items go live through the publish flow; without it every save is live at once. */
   publishable?: boolean
-  /** Published items are readable with published-content access, e.g. by the site. Without it only editors read them. */
+  /** Published items are readable with published-content access; without it only editors read them. */
   publicRead?: boolean
-  /** Items keep a manual order editors arrange by dragging, queryable as `$order`. */
+  /** Items keep a manual order editors arrange, sortable by `$order`. */
   sortable?: TSortable
-  /** Makes the collection a tree: the indexed reference to its own collection, e.g. `reference('categories', { index: true })`, that names each item's parent. Roots have none. */
+  /** Makes the collection a tree: the indexed self-reference naming each item's parent. */
   parentField?: TParent
-  /** In a tree, the top-level text field holding each item's segment of its slug path, e.g. `islands` in `travel/islands`. Slug paths are unique per collection and follow moves and renames. */
+  /** In a tree, the text field holding each item's slug path segment; paths are unique and follow moves. */
   slugField?: TSlug
 }
 

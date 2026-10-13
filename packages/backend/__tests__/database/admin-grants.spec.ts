@@ -40,6 +40,7 @@ const API_REACHABLE = [
   'can_read_content',
   'collection_path_ids',
   'collection_referrer_ids',
+  'collection_write_schema',
   'compose_document_slug_path',
   'compose_document_slug_prefix',
   'compose_published_slug_path',

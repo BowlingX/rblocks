@@ -16,7 +16,7 @@ begin
 end;
 $$;
 
-comment on function app_private.readable_collection(text, boolean) is 'The collection named `p_name`, once the session may read its drafts (`content_read`) or, for live items of a public collection, its live data (`content_read_published`).';
+comment on function app_private.readable_collection(text, boolean) is 'The collection `p_name` after checking `content_read`, or `content_read_published` for live reads of a public collection.';
 
 grant execute on function app_private.readable_collection(text, boolean) to ":DB_ROLE_USER";
 
@@ -36,7 +36,7 @@ begin
 end;
 $$;
 
-comment on function app_private.indexed_field(uuid, text) is 'The active indexed field `p_key` of a collection; raises for a field the collection does not index.';
+comment on function app_private.indexed_field(uuid, text) is 'The active indexed field `p_key`; raises `BL013` when the collection does not index it.';
 
 
 create or replace function app_private.collection_value_column(p_kind text) returns text
@@ -50,7 +50,7 @@ language sql immutable parallel safe as $$
   end
 $$;
 
-comment on function app_private.collection_value_column(text) is 'The value-index column holding values of a field kind.';
+comment on function app_private.collection_value_column(text) is 'Value-index column for a field kind.';
 
 
 create or replace function app_private.collection_empty_value_sql(p_alias text) returns text
@@ -58,7 +58,7 @@ language sql immutable parallel safe as $$
   select format('num_nulls(%1$I.text_value, %1$I.num_value, %1$I.time_value, %1$I.bool_value, %1$I.ref_value) = 5', p_alias)
 $$;
 
-comment on function app_private.collection_empty_value_sql(text) is 'SQL testing that the value row `p_alias` is the empty row a single-valued field writes without a value, worded like the predicate of `collection_item_value_empty_idx` so queries can use that index.';
+comment on function app_private.collection_empty_value_sql(text) is 'SQL testing that value row `p_alias` is an empty row, worded like the `collection_item_value_empty_idx` predicate.';
 
 
 create or replace function app_private.collection_value_literal(p_key text, p_kind text, p_value jsonb) returns text
@@ -66,9 +66,13 @@ language plpgsql stable as $$
 declare
   v_value text;
 begin
-  select coalesce(typed.text_value, typed.num_value::text, typed.time_value::text, typed.bool_value::text, typed.ref_value::text)
-  into v_value
-  from app_private.collection_typed_value(p_kind, p_value) as typed;
+  if p_kind = 'path' then
+    v_value := case when jsonb_typeof(p_value) = 'string' then p_value #>> '{}' end;
+  else
+    select coalesce(typed.text_value, typed.num_value::text, typed.time_value::text, typed.bool_value::text, typed.ref_value::text)
+    into v_value
+    from app_private.collection_typed_value(p_kind, p_value) as typed;
+  end if;
   if v_value is null then
     raise exception 'Value % does not fit field %', p_value, p_key using errcode = 'BL013';
   end if;
@@ -76,7 +80,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_value_literal(text, text, jsonb) is 'A JSON filter value as a SQL literal for its field''s value column, typed like indexed values; raises when the value does not fit the field''s kind.';
+comment on function app_private.collection_value_literal(text, text, jsonb) is 'A JSON filter value as a SQL literal for its field kind''s value column, or a whole slug path for kind `path`; raises `BL013` when it does not fit.';
 
 
 create or replace function app_private.collection_condition_sql(
@@ -115,7 +119,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_condition_sql(text, text, jsonb, text) is 'SQL for one filter condition of the field `p_key` of kind `p_kind` on the column expression `p_column`: a plain value means equality, an object combines `eq`, `in`, `gt`, `gte`, `lt` and `lte` (booleans take `eq` only).';
+comment on function app_private.collection_condition_sql(text, text, jsonb, text) is 'SQL for one filter condition on `p_column`: a plain value means equality; an object combines `eq`, `in`, `gt`, `gte`, `lt` and `lte` (booleans take `eq` only).';
 
 
 create or replace function app_private.readable_tree(p_collection_id uuid, p_published boolean) returns app_public.collection
@@ -132,7 +136,7 @@ begin
 end;
 $$;
 
-comment on function app_private.readable_tree(uuid, boolean) is 'The collection `p_collection_id`, once the session may read it, draft or with `p_published` live. Raises when its items form no tree.';
+comment on function app_private.readable_tree(uuid, boolean) is 'The collection `p_collection_id` after the read check; raises `BL013` when it is no tree.';
 
 
 create or replace function app_private.collection_sort_path_column(p_live boolean) returns text
@@ -140,7 +144,7 @@ language sql immutable as $$
   select case when p_live then 'published_sort_path' else 'sort_path' end
 $$;
 
-comment on function app_private.collection_sort_path_column(boolean) is 'The column holding the depth-first sort path of the live tree, or with `p_live` off the draft tree.';
+comment on function app_private.collection_sort_path_column(boolean) is 'The draft or, with `p_live`, live sort path column.';
 
 
 create or replace function app_private.collection_range_sql(p_alias text, p_live boolean, p_collection text, p_sort_path text) returns text
@@ -149,11 +153,10 @@ language sql immutable as $$
     p_alias, p_collection, app_private.collection_sort_path_column(p_live), p_sort_path)
 $$;
 
-comment on function app_private.collection_range_sql(text, boolean, text, text) is 'SQL selecting, over items `p_alias`, the items of the collection `p_collection` from the sort path `p_sort_path` down, an item and every item below it in the draft or with `p_live` the live tree; both are SQL expressions.';
+comment on function app_private.collection_range_sql(text, boolean, text, text) is 'SQL selecting items `p_alias` of `p_collection` at or below sort path `p_sort_path`, in the draft or with `p_live` the live tree; both are SQL expressions.';
 
 
--- The range reads the tree index: at 100k items a page of a 10k-item subtree takes
--- 0.4 ms, and a page of posts referencing it, sorted by date, 17 ms.
+-- Range over the tree index (100k items): 10k-item subtree page 0.4 ms, posts referencing it by date 17 ms.
 create or replace function app_private.collection_subtree_sql(p_alias text, p_anchor jsonb, p_published boolean) returns text
 language plpgsql stable as $$
 declare
@@ -179,7 +182,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_subtree_sql(text, jsonb, boolean) is 'SQL selecting, over items `p_alias`, the item `p_anchor` and every item below it as a range of the depth-first order, in the draft tree or with `p_published` the live one; `false` when the anchor is missing, deleted or not live. Raises when the session may not read the anchor''s collection or it is no tree.';
+comment on function app_private.collection_subtree_sql(text, jsonb, boolean) is 'SQL selecting items `p_alias` at or below item `p_anchor`, in the draft or with `p_published` the live tree; `false` when the anchor is missing, deleted or not live. Raises when the collection is unreadable or no tree.';
 
 
 -- Single-valued fields join their value row, so the planner may drive the scan
@@ -204,7 +207,7 @@ language sql immutable as $$
   ) v
 $$;
 
-comment on function app_private.collection_value_sql(app_private.collection_field, boolean, text) is 'SQL testing, over items `i`, the draft or with `p_live` the live values of the indexed field `p_field` with `p_test` on its value row `f<field id>`: a join for single-valued fields, otherwise an `exists` condition, the other one null.';
+comment on function app_private.collection_value_sql(app_private.collection_field, boolean, text) is 'Join or `exists` condition testing the draft or live values of `p_field` with `p_test` on value row `f<field id>`; the other output is null.';
 
 
 create or replace function app_private.collection_items_from(
@@ -252,7 +255,7 @@ begin
     end if;
     if v_key = '$slugPath' and p_collection.slug_field is not null then
       v_conditions := v_conditions || app_private.collection_condition_sql(
-        v_key, 'text', v_condition, case when v_live then 'i.published_slug_path' else 'i.slug_path' end);
+        v_key, 'path', v_condition, case when v_live then 'i.published_slug_path' else 'i.slug_path' end);
       continue;
     end if;
     v_field := app_private.indexed_field(p_collection.id, v_key);
@@ -273,11 +276,11 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'The joins and WHERE clause, over items `i`, selecting one collection''s draft or live items that match a filter and search text. The filter key `$id` matches item ids, `$within` an item of a tree collection and the items below it, `$notWithin` every other item, `$slugPath` slug paths, `null` items without a value in a single-valued field, and `{"within": id}` on a reference field the items referencing that item or one below it; the condition on the indexed sort field `p_sort` is left to the sort query.';
+comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text, text) is 'Joins and WHERE clause over items `i` for a filter and search text, as `collection_items` documents them. The condition on `p_sort` is left to the sort query.';
 
 
--- Field sorts walk the value index: values first, then the empty rows of items
--- without one (reversed when descending), each arm limited on its own index.
+-- Field sorts walk the value index: values first, then empty rows (reversed when
+-- descending), each arm limited on its own index.
 create or replace function app_private.collection_sort_sql(
   p_collection app_public.collection,
   p_live boolean,
@@ -373,12 +376,11 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_sort_sql(app_public.collection, boolean, text, text, boolean, uuid, integer, jsonb) is 'The page query, over the joins and WHERE clause `p_from`, for draft or with `p_live` live items sorted by `p_sort` (an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order`, `$tree`), continuing after the item `p_after`; `p_sort_condition` filters the sort field itself, `null` to items without a value. Ascending pages end with items that have no value; descending pages start with them.';
+comment on function app_private.collection_sort_sql(app_public.collection, boolean, text, text, boolean, uuid, integer, jsonb) is 'Page query over `p_from` sorted by `p_sort`, continuing after item `p_after`; `p_sort_condition` filters the sort field. Items without a value come last ascending, first descending.';
 
 
--- One value column holds every field, so a condition on the sort field alone is
--- estimated at a single row and the planner sorts every match; walking the ordered
--- index visits only matching rows (measured at 200k items: 168 ms against 0.3 ms).
+-- A shared value column makes a sort-field condition estimate one row, so the planner sorts
+-- every match; the ordered index walk visits matches only (200k items: 168 ms vs 0.3 ms).
 create or replace function app_private.collection_page_in_index_order(p_sql text) returns setof app_public.collection_item
 language plpgsql stable set enable_sort = off as $$
 begin
@@ -386,7 +388,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_page_in_index_order(text) is 'Runs a page query whose only condition is on its sort field, steering the planner to the ordered index walk.';
+comment on function app_private.collection_page_in_index_order(text) is 'Runs a page query with sorting disabled, forcing the ordered index walk.';
 
 
 create or replace function app_private.collection_default_sort(p_collection app_public.collection) returns text
@@ -398,7 +400,7 @@ language sql immutable as $$
   end
 $$;
 
-comment on function app_private.collection_default_sort(app_public.collection) is 'The order a read of the collection takes without a sort: tree order in trees, the manual order in sortable collections, creation order otherwise.';
+comment on function app_private.collection_default_sort(app_public.collection) is 'Default sort: `$tree` in trees, `$order` in sortable collections, `$id` otherwise.';
 
 
 create or replace function app_public.collection_items(
@@ -443,7 +445,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, `$notWithin` every other item, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished`. `pFilter` maps indexed fields or `$id` to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte`; reference fields also take `within` (an item and those below it), single-valued fields `null` (no value). Trees add `$within`, `$notWithin` and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(
@@ -467,7 +469,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items_count(text, boolean, jsonb, text, integer) is 'How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than".';
+comment on function app_public.collection_items_count(text, boolean, jsonb, text, integer) is 'How many items `collectionItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than".';
 
 
 create or replace function app_public.collection_item_count(p_collection app_public.collection) returns integer
@@ -475,7 +477,7 @@ language sql stable as $$
   select app_public.collection_items_count(p_collection.name, false, null, null, null)
 $$;
 
-comment on function app_public.collection_item_count(app_public.collection) is 'How many draft items the collection holds, counting up to 10,000 + 1 so a larger result reads as "more than". Needs `content_read`.';
+comment on function app_public.collection_item_count(app_public.collection) is 'Draft item count up to 10,001; a result above 10,000 means "more than". Needs `content_read`.';
 
 grant execute on function app_public.collection_item_count(app_public.collection) to ":DB_ROLE_USER";
 
@@ -496,7 +498,7 @@ language sql stable as $$
   where app_private.require_permission('content_read')
 $$;
 
-comment on function app_public.collection_item_draft_data(app_public.collection_item, text[]) is 'The item''s draft data, with `pFields` only those top-level fields. Needs `content_read`.';
+comment on function app_public.collection_item_draft_data(app_public.collection_item, text[]) is 'The draft data, with `pFields` only those top-level fields. Needs `content_read`.';
 
 grant execute on function app_public.collection_item_draft_data(app_public.collection_item, text[]) to ":DB_ROLE_USER";
 
@@ -511,7 +513,7 @@ language sql stable as $$
   order by i.deleted_at desc, i.id desc
 $$;
 
-comment on function app_public.deleted_collection_items(text) is 'The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`.';
+comment on function app_public.deleted_collection_items(text) is 'Deleted items of a collection, most recently deleted first, until purged. Needs `content_read`.';
 
 grant execute on function app_public.deleted_collection_items(text) to ":DB_ROLE_USER";
 
@@ -522,7 +524,7 @@ language sql stable as $$
   select up.* from app_public.user_profile up where up.id = p_item.deleted_by
 $$;
 
-comment on function app_public.collection_item_deleted_by_user(app_public.collection_item) is 'Who deleted the draft. Null while it is not deleted, or when the user is gone.';
+comment on function app_public.collection_item_deleted_by_user(app_public.collection_item) is 'Who deleted the draft. Null while not deleted or once the user is gone.';
 
 grant execute on function app_public.collection_item_deleted_by_user(app_public.collection_item) to ":DB_ROLE_USER";
 
@@ -539,8 +541,7 @@ comment on function app_public.collection_item_draft_title(app_public.collection
 grant execute on function app_public.collection_item_draft_title(app_public.collection_item) to ":DB_ROLE_USER";
 
 
--- Reads the row only, so the planner inlines it: a lookup of the collection
--- per item cost 11 ms per 500-item page against 0.8 ms.
+-- Row-only, so the planner inlines it (a per-item collection lookup: 11 ms vs 0.8 ms per 500-item page).
 create or replace function app_public.collection_item_live_data(p_item app_public.collection_item, p_fields text[] default null) returns jsonb
 language sql stable as $$
   select case
@@ -552,7 +553,7 @@ language sql stable as $$
   end
 $$;
 
-comment on function app_public.collection_item_live_data(app_public.collection_item, text[]) is 'The item''s live data: what was published, or the draft in a collection without a publish flow, with `pFields` only those top-level fields. Null while nothing is live.';
+comment on function app_public.collection_item_live_data(app_public.collection_item, text[]) is 'The live data: the published data, or the draft without a publish flow; with `pFields` only those top-level fields. Null while nothing is live.';
 
 grant execute on function app_public.collection_item_live_data(app_public.collection_item, text[]) to ":DB_ROLE_USER";
 
@@ -584,7 +585,7 @@ language sql stable as $$
   end
 $$;
 
-comment on function app_public.collection_item_tree_path(app_public.collection_item, boolean) is 'The ids from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, the item last; an item whose live parent is offline is a live root. Null outside trees, for deleted items and while nothing is live.';
+comment on function app_public.collection_item_tree_path(app_public.collection_item, boolean) is 'Ids from the root down to the item, in the draft tree (needs `content_read`) or with `pPublished` the live one, where an item with an offline live parent is a root. Null outside trees, for deleted items and while not live.';
 
 grant execute on function app_public.collection_item_tree_path(app_public.collection_item, boolean) to ":DB_ROLE_USER";
 
@@ -599,6 +600,6 @@ language sql stable as $$
   end
 $$;
 
-comment on function app_public.collection_item_slug_path(app_public.collection_item, boolean) is 'The slugs from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, joined by `/` and unique among draft or live items. Null without a slug field, like `treePath`, when the item or one above it has no valid slug or another item holds the path, and below an item whose live parent is offline.';
+comment on function app_public.collection_item_slug_path(app_public.collection_item, boolean) is 'Slugs from the root down to the item joined by `/`, unique per tree; in the draft tree (needs `content_read`) or with `pPublished` the live one. Null without a slug field, like `treePath`, when the item or an ancestor has no valid slug or another item holds the path, and below an item with an offline live parent.';
 
 grant execute on function app_public.collection_item_slug_path(app_public.collection_item, boolean) to ":DB_ROLE_USER";

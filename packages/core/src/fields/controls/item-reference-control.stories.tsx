@@ -43,9 +43,7 @@ const workspaceConfig: WorkspaceConfigValue = {
 interface HarnessProps {
   collection: string
   initial?: ItemReferenceValue | null
-  /** Renders the list control with this cap and these items. */
   list?: { maxItems: number; initial: ItemReferenceValue[] }
-  /** The item the surrounding item form edits. */
   editing?: string
   children?: ReactNode
 }
@@ -119,7 +117,7 @@ function Harness({
   )
 }
 
-/** `reference(collection)` picks items of a collection by their title, drafts included, with each item's publish status. */
+/** `reference(collection)` picks a collection's items by title, drafts included. */
 const meta = preview.meta({
   title: 'Fields/Reference',
   parameters: { layout: 'padded' },
@@ -164,7 +162,7 @@ export const ResolvesStoredItem = meta.story({
   },
 })
 
-/** A reference to an item that no longer exists stays until it is cleared. */
+/** A reference to a deleted item stays until cleared. */
 export const MissingItem = meta.story({
   render: () => (
     <Harness collection="categories" initial={category('categories-999')} />
@@ -177,7 +175,7 @@ export const MissingItem = meta.story({
   },
 })
 
-/** With `maxItems`, a list that fills up disables the other items at once, offering only its own until one is removed. */
+/** With `maxItems`, a full list disables the other items. */
 export const FullList = meta.story({
   render: () => (
     <Harness
@@ -220,7 +218,7 @@ function RenameCategory() {
   )
 }
 
-/** Picked items follow renames of their items, e.g. by another editor, without reopening the list. */
+/** Picked items follow renames without reopening the list. */
 export const FollowsRenames = meta.story({
   beforeEach({ msw }) {
     renameItems = seedItems(0, 3)
@@ -258,7 +256,7 @@ async function expand(body: ReturnType<typeof within>, name: string) {
   await userEvent.click(within(row).getByRole('button', { name: 'Expand' }))
 }
 
-/** A reference into a tree collection picks from the tree, loaded on first open, with each item's status under its title and the picked item shown as its path. */
+/** A reference into a tree collection picks from the tree. */
 export const PicksFromTree = meta.story({
   render: () => <Harness collection="topics" />,
   play: async ({ canvasElement }) => {
@@ -285,7 +283,7 @@ export const StoredTreeItem = meta.story({
   },
 })
 
-/** A parent field shows the edited item and the items below it disabled. */
+/** A parent field disables the edited item's subtree. */
 export const HidesOwnSubtree = meta.story({
   render: () => <Harness collection="topics" editing="topics-002" />,
   play: async ({ canvasElement }) => {
@@ -311,7 +309,7 @@ export const MissingTreeItem = meta.story({
   },
 })
 
-/** A full list keeps the boxes of the other items but disables them. */
+/** A full list disables the other items' checkboxes. */
 export const FullTreeList = meta.story({
   render: () => (
     <Harness
@@ -336,7 +334,7 @@ export const FullTreeList = meta.story({
   },
 })
 
-/** Above the tree picker's cap the field searches instead, labelling each topic with its path and still leaving out the edited item's subtree. */
+/** Above the tree picker's cap the field picks through search. */
 export const LargeTreeSearch = meta.story({
   beforeEach({ msw }) {
     msw.use(

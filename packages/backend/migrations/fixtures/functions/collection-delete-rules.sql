@@ -9,7 +9,7 @@ language sql immutable as $$
   )
 $$;
 
-comment on function app_private.is_item_ref_to(jsonb, uuid[], text) is 'Whether a value is a reference marker to one of the items `p_ids` of the collection `p_collection`; ids compare as uuids, whatever their case.';
+comment on function app_private.is_item_ref_to(jsonb, uuid[], text) is 'Whether a value is a reference marker to one of the items `p_ids` of `p_collection`, ids compared as uuids.';
 
 
 create or replace function app_private.without_item_refs(p_data jsonb, p_fields text[], p_ids uuid[], p_collection text) returns jsonb
@@ -35,11 +35,10 @@ begin
 end;
 $$;
 
-comment on function app_private.without_item_refs(jsonb, text[], uuid[], text) is 'Item data with the references to the items `p_ids` of `p_collection` taken out of the top-level fields `p_fields`: a single reference becomes null, a list loses the entry.';
+comment on function app_private.without_item_refs(jsonb, text[], uuid[], text) is 'Item data without references to items `p_ids` of `p_collection` in fields `p_fields`: single references become null, list entries are dropped.';
 
 
--- The cap keeps a delete one bounded transaction: 1k publishable referring items take
--- 94 ms, 10k take 0.9 s, mostly reindexing and queueing their publish operations.
+-- The cap bounds the transaction: 1k publishable referrers 94 ms, 10k 0.9 s (mostly reindex and publish queueing).
 create or replace function app_private.apply_delete_rules(p_collection_id uuid, p_ids uuid[]) returns void
 language plpgsql volatile set jit = off as $$
 declare
@@ -123,7 +122,7 @@ begin
 end;
 $$;
 
-comment on function app_private.apply_delete_rules(uuid, uuid[]) is 'Takes the references to the deleted items `p_ids` out of the drafts of the items whose rule fields hold them, in the same transaction, and queues what their publish needs; a pending unpublish stays. Raises `BL019` for more than 10,000 referring items.';
+comment on function app_private.apply_delete_rules(uuid, uuid[]) is 'Removes references to the deleted items `p_ids` from the rule fields of referring drafts and queues their publish; a pending unpublish stays. Raises `BL019` for more than 10,000 referring items.';
 
 
 create or replace function app_private.without_gone_rule_refs(p_collection_id uuid, p_data jsonb) returns jsonb
@@ -153,4 +152,4 @@ begin
 end;
 $$;
 
-comment on function app_private.without_gone_rule_refs(uuid, jsonb) is 'Item data with the references in rule fields to items that are deleted or gone taken out, e.g. for an item restored after its referenced items were deleted.';
+comment on function app_private.without_gone_rule_refs(uuid, jsonb) is 'Item data without rule-field references to deleted or missing items, e.g. for a restored item.';

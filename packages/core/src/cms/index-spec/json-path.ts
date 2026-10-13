@@ -12,10 +12,7 @@ function filtersAt(branches: readonly FieldPathBranch[], depth: number) {
     .join('')
 }
 
-/**
- * Lax JSONPath for a field path: keys quoted, `*` as `[*]`, and a filter on
- * every discriminated union container selecting the branch the path lies in.
- */
+/** Lax JSONPath for a field path, filtering each discriminated union to the branch the path lies in. */
 export function compileJsonPath(
   path: readonly string[],
   branches: readonly FieldPathBranch[],

@@ -8,7 +8,7 @@ const INDEX_VALUE_KINDS = ['text', 'number', 'boolean', 'time', 'uuid'] as const
 export type SearchWeight = (typeof SEARCH_WEIGHTS)[number]
 export type IndexValueKind = (typeof INDEX_VALUE_KINDS)[number]
 
-/** One segment of a value key; keys join the segments of a field path with `.`. */
+/** One segment of a value key; keys join field path segments with `.`. */
 export const INDEX_KEY_SEGMENT = /^[\w-]+$/u
 
 const MAX_OWNERS = 1000
@@ -47,7 +47,7 @@ const collectionOwnerSchema = searchOwnerSchema.extend({
   publishable: z.boolean(),
   publicRead: z.boolean(),
   sortable: z.boolean(),
-  /** The indexed reference to the collection itself naming each item's parent; absent for flat collections. */
+  /** The indexed self-reference naming each item's parent; absent for flat collections. */
   parentField: fieldKey.optional(),
   /** The text field holding each item's slug path segment; absent without slug paths. */
   slugField: fieldKey.optional(),
@@ -62,7 +62,7 @@ const collectionOwnerSchema = searchOwnerSchema.extend({
     .max(MAX_ENTRIES)
     .optional(),
   values: z.array(valueEntrySchema).max(MAX_ENTRIES),
-  /** JSON Schema of the item data the collection's fields output; the backend validates every item write with it. */
+  /** JSON Schema of the collection's item data; the backend validates every item write with it. */
   dataSchema: z
     .record(z.string(), z.unknown())
     .refine(
@@ -82,9 +82,8 @@ function owners<T extends z.ZodType>(name: z.ZodType<string>, owner: T) {
 }
 
 /**
- * The searchable and indexed paths of every schema an app defines, as the
- * backend stores them. Paths are lax JSONPath relative to a component's props,
- * a document's meta fields or a collection item's data.
+ * The searchable and indexed paths of an app's schemas as the backend stores
+ * them, in lax JSONPath relative to component props, document meta or item data.
  */
 export const contentIndexSpecSchema = z.object({
   version: z.literal(1),

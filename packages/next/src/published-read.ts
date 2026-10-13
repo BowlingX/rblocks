@@ -2,7 +2,7 @@ import { isProductionBuild } from './env.js'
 
 export const CMS_UNREACHABLE = Symbol('cms-unreachable')
 
-/** Runs a read of published content; during `next build` a failure is logged and becomes `CMS_UNREACHABLE`, so prerendering degrades instead of failing. */
+/** During `next build`, a failed read is logged and returns `CMS_UNREACHABLE`. */
 export async function readPublished<T>(scope: string, read: () => Promise<T>) {
   try {
     return await read()

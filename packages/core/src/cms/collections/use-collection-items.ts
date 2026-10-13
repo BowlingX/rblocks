@@ -25,7 +25,6 @@ const byManualOrder = (a: CollectionRow, b: CollectionRow) =>
     { orderIndex: b.orderIndex ?? '' },
   )
 
-/** The backend order a grid sorting state asks for; no sorting means the tree order, the manual order, or newest first. */
 function collectionOrder(
   collection: CollectionSchema,
   sorting: SortingState,
@@ -39,20 +38,27 @@ function collectionOrder(
     : { sort: '$createdAt', desc: true }
 }
 
-/** How many of a collection's draft items match the search, for the grid footer. */
-function useCollectionCount(collection: string, search: string | null) {
+const COUNT_CAP = 10_000
+
+function useCollectionCount(
+  collection: string,
+  search: string | null,
+  loaded: number,
+) {
   const counts = useCollectionCounts()
-  const { data } = useQuery(ContentCollectionItemsCountQuery, {
-    variables: { collection, published: false, search },
-    skip: search === null,
+  const cap = Math.max(COUNT_CAP, loaded + PAGE_SIZE)
+  const recount = search !== null || cap > COUNT_CAP
+  const { data, previousData } = useQuery(ContentCollectionItemsCountQuery, {
+    variables: { collection, published: false, search, cap },
+    skip: !recount,
     fetchPolicy: 'cache-and-network',
   })
-  return search === null
-    ? (counts.get(collection) ?? null)
-    : (data?.collectionItemsCount ?? null)
+  return recount
+    ? ((data ?? previousData)?.collectionItemsCount ?? null)
+    : (counts.get(collection) ?? null)
 }
 
-/** A collection's draft items in the requested order, page by page; with the parent field `tree`, in tree order and without the references the tree shows as nesting. Unsorted items of a sortable collection follow their cached order keys, so a move shows before the list reloads. */
+/** A collection's draft items in the requested order, page by page; in tree order with the parent field `tree`. */
 export function useCollectionItems(
   collection: CollectionSchema,
   sorting: SortingState,
@@ -79,7 +85,6 @@ export function useCollectionItems(
     fetchPolicy: 'cache-and-network',
   })
   const { data, previousData, loading, fetchMore } = query
-  const totalCount = useCollectionCount(collection.name, term)
   const rows = (data ?? previousData)?.collectionItemsList
   const listed = useMemo(
     () =>
@@ -88,6 +93,7 @@ export function useCollectionItems(
         .map((row) => toCollectionRow(row)),
     [rows],
   )
+  const totalCount = useCollectionCount(collection.name, term, listed.length)
   const manualOrder = collection.sortable === true && sorting.length === 0
   const items = useMemo(
     () => (manualOrder ? listed.toSorted(byManualOrder) : listed),

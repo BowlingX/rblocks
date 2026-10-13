@@ -16,7 +16,7 @@ import type { TreeDataSource } from '#ui/tree'
 
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useConnectionPagination } from '#cms/restore/use-connection-pagination.js'
-import { COLLECTION_PAGE_MAX } from '#content/collections/page-reader.js'
+import { COLLECTION_PAGE_MAX } from '#content/collections/page-max.js'
 import { toTree, treeOfPath } from '#content/collections/tree.js'
 
 import { useRefetchOnCollectionChange } from './collection-versions.js'
@@ -24,7 +24,7 @@ import { CollectionTreeNodesQuery } from './operations.js'
 
 const ROOT_ID = 'root'
 
-/** An item of a collection's draft tree, as the location and reference pickers show it. */
+/** A draft tree item as the location and reference pickers show it. */
 export interface ItemTreeNode extends TreeLocationNode {
   status: DocumentStatus
   /** The ids from the root down to the item, the item last. */
@@ -38,7 +38,6 @@ interface TreeRow {
   treePath?: readonly (string | null)[] | null
 }
 
-/** The rows as a tree data source, each item below the nearest listed item above it. */
 function treeSource(rows: readonly TreeRow[]): TreeDataSource<ItemTreeNode> {
   const nodes = new Map<string, ItemTreeNode>()
   const children = new Map<string, string[]>()
@@ -76,7 +75,6 @@ function treeSource(rows: readonly TreeRow[]): TreeDataSource<ItemTreeNode> {
   }
 }
 
-/** Reads every page of the collection's draft tree in tree order, one after another; `complete` once the last page is in. */
 function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
   const variables = useMemo(
     () => ({ collection, first: COLLECTION_PAGE_MAX }),
@@ -114,7 +112,6 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
   return { rows, complete: Boolean(data) && !hasNextPage, error }
 }
 
-/** `source` while there is one, else the last one shown for the same collection. */
 function useLastSource(
   collection: string,
   source: TreeDataSource<ItemTreeNode> | null,
@@ -129,7 +126,7 @@ function useLastSource(
   return source ?? (shown?.collection === collection ? shown.source : null)
 }
 
-/** The draft tree of a tree collection, read in tree order page after page and shared through the cache; null until every page is read, and while `skip`. It reads again when the collection changes, unless `paused` (then once it resumes), keeping the last complete tree until its pages are read again. */
+/** A tree collection's draft tree; null until every page is read and while `skip`. Rereads on changes unless `paused`. */
 export function useCollectionTreeSource(
   collection: string,
   skip: boolean,

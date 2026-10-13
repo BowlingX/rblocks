@@ -7,7 +7,6 @@ import type { BlogPostsProps } from '@/lib/cms/schemas/blog-posts.schema'
 
 import { PostCards } from './PostGrid'
 
-/** Reads the posts after the listed ones, a page at a time, keeping the editor's filter. */
 export function LoadMorePosts({
   refetch,
   input,

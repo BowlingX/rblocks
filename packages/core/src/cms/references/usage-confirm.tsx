@@ -81,7 +81,7 @@ type UsageTarget =
       removedFrom?: never
     }
   | {
-      /** Collection items the action removes, in place of `nodeId`; null while nothing is selected. */
+      /** Collection items the action removes; null while nothing is selected. */
       itemIds: readonly string[] | null
       /** Fields that lose their references to the items, e.g. `Blog posts › Category`. */
       removedFrom?: readonly string[]

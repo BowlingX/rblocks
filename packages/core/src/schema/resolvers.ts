@@ -1,5 +1,7 @@
 import type * as z from 'zod'
 
+import { failureMessage } from '#utils/failure-message.js'
+
 declare const resolverDataPhantom: unique symbol
 
 export interface ResolverInput<
@@ -29,7 +31,7 @@ export interface AdapterContext {
   ctx?: unknown
 }
 
-/** What `resolve` and `load` get besides their inputs: a signal that aborts once the request times out, and whether it is an explicit refresh. */
+/** A `signal` that aborts on request timeout, and whether this is an explicit `refresh`. */
 export type ResolveOptions = Pick<AdapterContext, 'signal' | 'refresh'>
 
 export type ResolverAdapter = (
@@ -71,7 +73,7 @@ export async function mapWithConcurrency<T, R>(
 
 const RESOLVE_ERROR = '$resolveError'
 
-/** What a resolver adapter returns in place of one input's data when only that input failed, so the others still resolve. */
+/** Returned in place of one input's data to fail only that input. */
 export function resolveError(message: string) {
   return { [RESOLVE_ERROR]: message }
 }
@@ -147,11 +149,7 @@ export function defineResolver<
             resolveFn(item as z.infer<TInput>, ctx as TContext, {
               signal,
               refresh,
-            }).catch((error: unknown) =>
-              resolveError(
-                error instanceof Error ? error.message : String(error),
-              ),
-            ),
+            }).catch((error: unknown) => resolveError(failureMessage(error))),
           limit,
         )
       }

@@ -22,7 +22,7 @@ export interface ReferenceFieldConstraint {
   /** `asset` takes an asset id from find_assets; `link` a page tree row id from find_documents. */
   kind: 'asset' | 'link'
   multiple: boolean
-  /** Set on a link field that takes only pages of these document types. */
+  /** Set on a link field limited to these document types. */
   documentTypes?: readonly string[]
   /** Set when the field sits in one branch of a union. */
   scope?: FieldPathScope

@@ -46,7 +46,7 @@ export function walkZodWrappers<T>(
   return { result: undefined, innermost: current }
 }
 
-/** The field's `label`, which zod keeps as the `title` of its meta, on the field or one of its wrappers. */
+/** The field's `label`, kept as zod meta `title` on the field or a wrapper. */
 export function getFieldTitle(schema: z.ZodType) {
   return walkZodWrappers(schema, (current) => {
     const title = current.meta()?.['title']
@@ -54,7 +54,6 @@ export function getFieldTitle(schema: z.ZodType) {
   }).result
 }
 
-/** The zod definition of a schema's innermost type, past optional, default and similar wrappers. */
 export function unwrappedDef(schema: z.ZodType) {
   return unwrapZodSchema(schema)._zod.def as {
     type: string
@@ -205,7 +204,7 @@ export function getNumericConstraints(schema: z.ZodType | null | undefined) {
   return { min: json.minimum, max: json.maximum, step: json.multipleOf }
 }
 
-/** A string schema without a format such as email, url or date, however it is wrapped. */
+/** A string schema without a format, however wrapped. */
 export function isPlainStringSchema(schema: z.ZodType) {
   const def = unwrapZodSchema(schema)._zod.def as {
     type: string
@@ -214,7 +213,7 @@ export function isPlainStringSchema(schema: z.ZodType) {
   return def.type === 'string' && def.format === undefined
 }
 
-/** Every value a literal or enum schema matches, however it is wrapped; empty for anything else. */
+/** The values a literal or enum schema matches; empty for anything else. */
 export function literalValues(schema: z.ZodType | undefined): unknown[] {
   if (!schema) return []
   const def = unwrapZodSchema(schema)._zod.def as {

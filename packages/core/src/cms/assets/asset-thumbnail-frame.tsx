@@ -17,7 +17,7 @@ export interface AssetThumbnailFrameProps {
   category?: AssetCategory | null
 }
 
-/** A small 4:3 asset thumbnail for list rows: a lazily loaded image, or the category icon. */
+/** A small 4:3 lazily loaded asset thumbnail for list rows. */
 export function AssetThumbnailFrame({
   src,
   srcSet,

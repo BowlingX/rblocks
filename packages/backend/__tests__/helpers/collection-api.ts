@@ -26,7 +26,6 @@ export const CreateItemMutation = graphql(`
   }
 `)
 
-/** Runs `fn` while `collections` are the synced index spec, emptying it again afterwards. */
 export async function withSyncedCollections<T>(
   collections: CollectionSchema[],
   fn: () => Promise<T>,
@@ -44,7 +43,6 @@ export async function withSyncedCollections<T>(
   }
 }
 
-/** Creates items through the API as the user of `headers`, returning each new item's id. */
 export const itemCreator =
   (headers: Headers | Record<string, string>) =>
   async (collection: string, data: object) => {

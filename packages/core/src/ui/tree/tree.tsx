@@ -77,7 +77,7 @@ export interface TreeProps<
   getNodeLabel: (node: TNode) => string
   /** Function to get icon for a node */
   getNodeIcon?: (node: TNode) => ReactNode
-  /** A second, muted line under a node's label, e.g. its publish status; rows grow to fit it */
+  /** A second, muted line under a node's label; rows grow to fit it */
   getNodeDescription?: (node: TNode) => ReactNode
   /** Controlled selected node ID */
   selectedId?: string | null
@@ -130,7 +130,6 @@ export interface TreeProps<
   emptyState?: ReactNode
 }
 
-/** `canSelect` and `onNodeActivate` with disabled nodes left out. */
 function useEnabledNodes({
   canSelect,
   onNodeActivate,

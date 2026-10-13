@@ -20,7 +20,7 @@ import { registerReferenceTarget } from './targets.js'
 
 export type ReferenceFieldOptions = Omit<BaseFieldMeta, 'yjs'> &
   Pick<IndexableFieldMeta, 'index'> & {
-    /** `'remove'` takes the reference out when the referenced item is deleted: a single reference becomes null, a list loses the entry, and restoring the item does not bring it back. Top-level fields of collections only; without it the reference stays and publishes warn about it. */
+    /** `'remove'` nulls the reference, or drops it from a list, once its item is deleted, even after a restore; top-level collection fields only. */
     onDelete?: 'remove'
   }
 
@@ -48,13 +48,7 @@ type NameOf<T extends CollectionSchema | string> = T extends CollectionSchema
   ? T['name']
   : T & string
 
-/**
- * A reference to an item of `collection`, picked from its drafts in the
- * editor. Stores `{ $item: true, collection, id }` (or an array of those with
- * `multiple`); the reference index tracks it, so deleting the item shows where
- * it is used, and pickers show items that no longer exist as missing. A
- * collection references its own items by its name, e.g. a category's `parent`.
- */
+/** A reference to an item of `collection`, stored as `{ $item: true, collection, id }`; a collection references its own items by name. */
 export function reference<
   const T extends CollectionSchema | string,
   const TIndex extends IndexFlag = undefined,
@@ -74,7 +68,7 @@ export function reference<
   collection: T,
   options: WithIndex<ReferenceFieldOptions, TIndex> & {
     multiple: true
-    /** How many items editors may pick; the picker stops there and longer lists fail validation. */
+    /** The most items editors may pick; longer lists fail validation. */
     maxItems?: number
   },
 ): Indexed<

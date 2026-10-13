@@ -11,6 +11,7 @@ import {
   scopedFieldPaths,
 } from '#cms/external-data/scope.js'
 import { type ExternalField, type ExternalFieldDescriptor } from '#schema'
+import { failureMessage } from '#utils/failure-message.js'
 
 import { createResolveBatcher } from './resolve-batch.js'
 
@@ -35,10 +36,6 @@ export interface ResolverFailure {
   resolver: string
   fieldPath: string
   message: string
-}
-
-export function failureMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 /** The resolver calls that left fields of `resolved` in an error state. */

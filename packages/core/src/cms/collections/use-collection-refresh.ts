@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import type { ApolloClient, NetworkStatus } from '@apollo/client'
+import type {
+  ApolloClient,
+  NetworkStatus,
+  ObservableQuery,
+} from '@apollo/client'
 
 import { useApolloClient, useSubscription } from '@apollo/client/react'
 import { noop } from 'es-toolkit'
@@ -29,7 +33,6 @@ import {
 
 type Changed = Set<string> | 'all'
 
-/** How collection refreshes gather a burst of changes. */
 export const COLLECTION_REFRESH_BURST = { quietMs: 300, maxWaitMs: 2000 }
 
 const LIST_QUERIES = [
@@ -38,19 +41,37 @@ const LIST_QUERIES = [
   DeletedCollectionItemsQuery,
 ]
 
-/** Refetches the active item lists of the changed collections, or of every collection, and the counts of changed ones; a publish never changes draft counts. */
+const MAX_PAGE_SIZE = 500
+
+interface ListedRows {
+  collectionItemsList?: readonly unknown[] | null
+  deletedCollectionItems?: { nodes: readonly unknown[] } | null
+}
+
+function refetchShown(query: ObservableQuery) {
+  const first: unknown = query.variables?.['first']
+  if (typeof first !== 'number') return query.refetch()
+  const data = query.getCurrentResult().data as ListedRows | undefined
+  const shown =
+    data?.collectionItemsList?.length ??
+    data?.deletedCollectionItems?.nodes.length ??
+    0
+  return query.refetch({
+    first: Math.min(MAX_PAGE_SIZE, Math.max(first, shown)),
+  })
+}
+
 function refetchCollections(client: ApolloClient, changed: Changed) {
-  if (changed === 'all') {
-    client.refetchQueries({ include: LIST_QUERIES }).catch(noop)
-    return
-  }
   client
     .refetchQueries({
       include: LIST_QUERIES,
       onQueryUpdated: (query) =>
-        changed.has(String(query.variables?.['collection'])),
+        (changed === 'all' ||
+          changed.has(String(query.variables?.['collection']))) &&
+        refetchShown(query),
     })
     .catch(noop)
+  if (changed === 'all') return
   for (const name of changed) {
     client
       .query({
@@ -62,7 +83,6 @@ function refetchCollections(client: ApolloClient, changed: Changed) {
   }
 }
 
-/** Gathers which collections changed in a burst, then bumps their versions and hands them to the handler; publish events touch every collection. */
 function createBursts(client: ApolloClient) {
   let changed: Changed = new Set()
   let handle: (touched: Changed) => void = noop
@@ -88,7 +108,6 @@ function createBursts(client: ApolloClient) {
   }
 }
 
-/** Calls `onChange` with the collection a draft, publish operation or collection write changed, or without one once a publish applies. */
 function useCollectionChanges(onChange: (name?: string) => void) {
   useSubscription(PublishOperationChangedSubscription, {
     ignoreResults: true,
@@ -114,7 +133,7 @@ function useCollectionChanges(onChange: (name?: string) => void) {
   })
 }
 
-/** Calls `onBurst` once per burst of draft, publish and collection changes, e.g. by other editors, with the collections they touched or `'all'` after a publish, after bumping their versions. Returns the scheduler for a collection's own changes. */
+/** Calls `onBurst` once per burst of draft, publish and collection changes with the touched collections, `'all'` after a publish. Returns the scheduler for a collection's own changes. */
 export function useCollectionBursts(onBurst: (changed: Changed) => void) {
   const client = useApolloClient()
   const [bursts] = useState(() => createBursts(client))
@@ -127,13 +146,13 @@ export function useCollectionBursts(onBurst: (changed: Changed) => void) {
   return bursts.collection
 }
 
-/** Refetches the listed items and counts once per burst of collection changes. Returns the scheduler for a collection's own list changes. */
+/** Refetches listed items and counts once per burst of collection changes; returns the scheduler for a collection's own changes. */
 export function useCollectionRefresh() {
   const client = useApolloClient()
   return useCollectionBursts((changed) => refetchCollections(client, changed))
 }
 
-/** A list query's background reload, and a refresh of the collection's lists, counts and readers, e.g. for a grid's refresh button. */
+/** A grid's refresh state for a list query; a refresh reloads the collection's lists, counts and readers. */
 export function useListRefresh(
   collection: string,
   query: { loading: boolean; networkStatus: NetworkStatus },

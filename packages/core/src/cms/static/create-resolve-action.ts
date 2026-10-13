@@ -1,5 +1,6 @@
 import type { NamedResolver, ResolveAction } from '#cms/external-data/types.js'
 
+import { failureMessage } from '#utils/failure-message.js'
 import { indexByName } from '#utils/index-by-name.js'
 
 export interface ResolveActionOptions {
@@ -7,7 +8,6 @@ export interface ResolveActionOptions {
   timeoutMs?: number
 }
 
-/** Runs `run` with a signal that aborts after `timeoutMs`, failing then even when `run` ignores it. */
 async function withDeadline<T>(
   name: string,
   timeoutMs: number,
@@ -32,7 +32,7 @@ async function withDeadline<T>(
   }
 }
 
-/** A resolve action over the given resolvers. Each request gets a signal that aborts after `timeoutMs`; a resolver that ignores it still fails its request then. */
+/** A resolve action over the given resolvers; a request fails after `timeoutMs` even when its resolver ignores the abort signal. */
 export function createResolveAction(
   resolvers: readonly NamedResolver[],
   { timeoutMs = 30_000 }: ResolveActionOptions = {},
@@ -55,10 +55,7 @@ export function createResolveAction(
     return settled.map((r) =>
       r.status === 'fulfilled'
         ? { data: r.value }
-        : {
-            error:
-              r.reason instanceof Error ? r.reason.message : String(r.reason),
-          },
+        : { error: failureMessage(r.reason) },
     )
   }
 }

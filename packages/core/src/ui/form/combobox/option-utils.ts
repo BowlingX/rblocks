@@ -83,7 +83,6 @@ const groupUnlessPicked = <V>(
   options: group.options.map((option) => unlessPicked(option, picked)),
 })
 
-/** `options` with every option outside `picked` disabled, e.g. while a list holds as many values as it may. */
 export const disableUnpicked = <V>(
   options: readonly Options<V, string>[],
   picked: ReadonlySet<V>,

@@ -48,13 +48,12 @@ createClient({
 
 Once a client registers collections, the editor's topbar switches between **Canvas** and **CMS**.
 The CMS area lists the collections with their item counts beside the items of the selected one:
-a grid with search, sorting by indexed fields, CSV import and export, and a drawer that edits the
-open item with the collection's fields. Every item has its own URL, so links to an item open it
-directly.
 
-Items of [publishable](#search-and-indexes) collections show whether they are live, changed or a
-draft, and go live with the next publish. Sortable collections reorder by dragging the handle of a
-row while the grid shows the manual order.
+- a grid with search, sorting by indexed fields, and CSV import and export;
+- a drawer that edits the open item with the collection's fields; every item has its own URL;
+- in publishable collections, each item's status (live, changed or draft); items go live with the
+  next publish;
+- in sortable collections, drag handles to reorder rows while the grid shows the manual order.
 
 ## Trees
 
@@ -81,24 +80,21 @@ export const categories = defineCollection({
 })
 ```
 
-- Saves keep the tree intact: an item cannot be its own parent or sit below itself, its parent
-  must be an item of the collection that is not deleted, and it sits at most 64 levels deep
+- **Saves keep the tree intact.** An item cannot be its own parent or sit below itself, its parent
+  must be an undeleted item of the collection, and it sits at most 64 levels deep
   (`COLLECTION_PARENT_INVALID`). Slug paths are unique per collection (`COLLECTION_VALUE_TAKEN` at
   the slug field) and follow renames and moves of the items above.
-- Deleting an item moves the items below it to the trash with it, at most 10,000 at once
-  (`COLLECTION_CASCADE_TOO_LARGE`); a parent field with `onDelete: 'remove'` makes them roots
-  instead. Restoring brings back the items deleted with it. When its parent is gone, a restore
+- **Deletes take the subtree along** to the trash, at most 10,000 items at once
+  (`COLLECTION_CASCADE_TOO_LARGE`); with `onDelete: 'remove'` on the parent field, the children
+  become roots. A restore brings back the items deleted with the item and, when its parent is gone,
   needs a new location (`RESTORE_PARENT_MISSING`), which the CMS asks for.
-- The CMS shows trees of any size while the grid is neither searched nor sorted by a column,
-  loading them page by page in tree order. Sortable trees reorder siblings by dragging; the item
-  form changes the parent, picking from the tree. In the trash, items deleted together nest below
-  the one they were deleted with.
-- Reads list trees in tree order, filter subtrees, find items by slug path and read breadcrumbs
-  with `expand: ['$ancestors']`, and read the items referencing every item below one with
-  `referencedBy` and `within`; see [trees in the content API](/content-api#trees). `toTree(items)`
-  and `ancestorsOf(items, item)` from `@rblocks/core/content` build trees and breadcrumbs from
-  loaded items by their `tree.ids`.
-- Live trees follow publishes item by item. An item whose live parent is offline, or that a
+- **In the CMS**, the grid shows trees of any size page by page in tree order while it is neither
+  searched nor sorted by a column. Sortable trees reorder siblings by dragging, and the item form
+  picks the parent from the tree. In the trash, items nest below the item they were deleted with.
+- **Reads** cover tree order, subtrees, slug paths, breadcrumbs and referring items; see
+  [trees in the content API](/content-api#trees). `toTree(items)` and `ancestorsOf(items, item)`
+  from `@rblocks/core/content` build trees and breadcrumbs from loaded items.
+- **Live trees** follow publishes item by item. An item whose live parent is offline, or that a
   partial publish leaves in a live cycle, is a live root, and it and the items below it lose their
   live slug paths until the parent is live again.
 
@@ -121,15 +117,14 @@ indexed field as long as its kind agrees.
 `defineApp` checks the markers at startup and reports every invalid one at once, for example an
 `index` on a component prop or a `unique` array.
 
-The [content API](/content-api) queries collections by their indexed fields, typed from the
-schema, and [`reference`](/schema/fields/reference) fields let other content pick items of a
-collection.
+The [content API](/content-api) queries collections by their indexed fields, and
+[`reference`](/schema/fields/reference) fields let other content pick items.
 
 ## Syncing the schema
 
-The Next server derives the index spec from all schemas and pushes it to the backend when it
-starts, and again whenever a reload changes it. The backend reindexes what changed in the
-background. The push needs the `schema:sync` scope on the app's OAuth client:
+The Next server pushes the index spec of all schemas to the backend at startup and whenever a
+reload changes it; the backend reindexes what changed in the background. The push needs the
+`schema:sync` scope on the app's [OAuth client](/self-hosting/cli#rblocks-create-oauth-client):
 
 ```sh
 docker compose run --rm -T backend \

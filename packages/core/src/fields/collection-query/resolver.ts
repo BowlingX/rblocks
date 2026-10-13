@@ -11,10 +11,7 @@ import type {
 import type { AdapterContext } from '#schema/resolvers.js'
 
 import { externalFieldsOf } from '#cms/external-data/scope.js'
-import {
-  createCachedResolve,
-  failureMessage,
-} from '#cms/static/resolve-external-fields.js'
+import { createCachedResolve } from '#cms/static/resolve-external-fields.js'
 import {
   type PropsResolverConfig,
   resolveCollectionItems,
@@ -27,6 +24,7 @@ import { treeReferenceKeys } from '#content/collections/expand.js'
 import { COLLECTION_RESOLVER_NAME } from '#schema/collection.js'
 import { resolveError } from '#schema/resolvers.js'
 import { canonicalJson } from '#utils/canonical-json'
+import { failureMessage } from '#utils/failure-message.js'
 import { isUuid } from '#utils/uuid'
 
 import type {
@@ -42,16 +40,14 @@ const UNIQUE_QUERIES_MAX = 50
 type ItemsPage = Page<CollectionItem<CollectionSchema>>
 
 export interface CollectionResolverOptions {
-  /** The app's collection with this name. */
   collection: (name: string) => CollectionSchema | undefined
-  /** Reads the page of each query, settled one by one so a failing query fails only its own fields. */
+  /** Settles each query on its own, so a failure fails only its fields. */
   read: (
     queries: readonly CollectionQuery[],
     context: AdapterContext,
   ) => Promise<PromiseSettledResult<ItemsPage>[]>
-  /** How `resolve` fields are shaped like component props. */
   props: Omit<PropsResolverConfig, 'cachedResolve'>
-  /** Whether a config belongs to a field the app declares; the app's resolve action can be called by anyone. */
+  /** Admits only configs of declared fields, since anyone can call the resolve action. */
   declared: (config: CollectionQueryConfig) => boolean
 }
 
@@ -205,7 +201,6 @@ async function readPages(
   return new Map(queries.map(([key], index) => [key, settled[index]!]))
 }
 
-/** The page a request read, or why it has none. */
 function pageOf(
   request: Request,
   pages: ReadonlyMap<string, PromiseSettledResult<ItemsPage>>,
@@ -226,7 +221,7 @@ function inPickOrder(
   return ids.flatMap((id) => byId.get(id) ?? [])
 }
 
-/** The resolver of `collectionQuery` and `collectionPick` fields: one batch of inputs reads each distinct query once through `read` and shapes each page's items once, through one shared batcher. */
+/** Resolves `collectionQuery` and `collectionPick` fields, reading each distinct query once per batch. */
 export function createCollectionResolver(
   options: CollectionResolverOptions,
 ): NamedResolver {
@@ -268,7 +263,7 @@ export function createCollectionResolver(
   }
 }
 
-/** A `declared` check admitting the configs of the collection fields these component and document-type schemas declare. */
+/** A `declared` check for the collection fields of these schemas. */
 export function declaredIn(schemas: Iterable<object>) {
   const configs = new Set(
     [...schemas].flatMap((schema) =>
@@ -280,7 +275,7 @@ export function declaredIn(schemas: Iterable<object>) {
   return (config: CollectionQueryConfig) => configs.has(canonicalJson(config))
 }
 
-/** The collection resolver for the editor canvas: it reads drafts with the editor's session, so unpublished items show up as editors work. */
+/** The editor canvas collection resolver, reading drafts with the editor's session. */
 export function createEditorCollectionResolver({
   collections,
   source,

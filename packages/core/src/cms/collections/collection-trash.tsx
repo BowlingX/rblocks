@@ -65,7 +65,6 @@ const NO_SELECTION: RowSelectionState = {}
 
 const rowId = (row: DeletedRow) => row.rowId
 
-/** Live items go once their deletion is published; only the others can be deleted permanently. */
 const isLive = (row: DeletedRow) => row.publishedAt != null
 
 function LiveCell({ row }: { row: { original: DeletedRow } }) {
@@ -77,7 +76,6 @@ function LiveCell({ row }: { row: { original: DeletedRow } }) {
   ) : null
 }
 
-/** Restores rows one after another, so each claims its unique values in order; rows whose values another item took, or whose parent is gone, stay in the trash. */
 async function restoreEach(
   mutations: CollectionMutations,
   rows: readonly DeletedRow[],
@@ -259,7 +257,6 @@ function useTrashSelection(
   return { selection, setSelection, selected, restoreSelected, purgeSelected }
 }
 
-/** The rows and grid data of the trash: in a tree, rows nest below the row they were deleted with. */
 function useTrashTree(
   collection: CollectionSchema,
   rows: readonly DeletedRow[],
@@ -282,7 +279,7 @@ function useTrashTree(
   }, [parentField, rows])
 }
 
-/** A collection's deleted items: restore them, single or in bulk, or delete those that are not live permanently. In a tree, items deleted together nest below the item they were deleted with and come back with it. */
+/** A collection's deleted items to restore or delete permanently; in a tree, items deleted together nest and restore together. */
 export function CollectionTrash({
   collection,
   mutations,

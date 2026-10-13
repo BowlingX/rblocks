@@ -1,5 +1,7 @@
 import type { IntlShape } from 'react-intl'
 
+import type { CollectionSchema } from '#schema/collection.js'
+
 import { ErrorCode } from '#errors'
 import { extractErrorDetail } from '#errors/extract-error-code.js'
 import { fieldErrorsSchema } from '#ui/form/json-form'
@@ -10,15 +12,17 @@ import { referencedItemLabel } from './item-title.js'
 
 /** A unique value of an item that another item holds. */
 export interface ValueConflict {
+  /** The item whose value is taken. */
+  itemId: string
   /** The indexed field key, dot-separated for nested fields. */
   field: string
   value: string
-  /** A taken reference (an id) rather than text. */
+  /** Whether the taken value is a reference id. */
   ref: boolean
   holderTitle: string | null
 }
 
-const CONFLICT_KEYS = ['field', 'value'] as const
+const CONFLICT_KEYS = ['itemId', 'field', 'value'] as const
 
 /** The unique values another item holds, from a failed write; null when it failed otherwise. */
 export function valueConflicts(error: unknown) {
@@ -28,6 +32,16 @@ export function valueConflicts(error: unknown) {
     hasStringFields(entry, CONFLICT_KEYS),
   )
   return conflicts.length > 0 ? conflicts : null
+}
+
+/** The value a conflicting field held; for the slug field, the last segment of the taken slug path. */
+export function wantedValue(
+  collection: CollectionSchema,
+  { field, value }: ValueConflict,
+) {
+  return field === collection.slugField
+    ? value.slice(value.lastIndexOf('/') + 1)
+    : value
 }
 
 /** The parent field a failed write named an unfitting parent in; null when it failed otherwise. */

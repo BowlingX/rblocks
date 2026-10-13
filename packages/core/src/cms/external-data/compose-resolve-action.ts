@@ -1,4 +1,5 @@
 import { createResolveAction } from '#cms/static/create-resolve-action.js'
+import { failureMessage } from '#utils/failure-message.js'
 
 import type {
   NamedResolver,
@@ -15,7 +16,7 @@ async function forward(
   try {
     return await base(requests)
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = failureMessage(error)
     return requests.map(() => ({ error: message }))
   }
 }

@@ -27,7 +27,6 @@ import { TreeSelect } from '#ui/form/tree-select'
 
 import { type ItemPickerProps, selectedIds } from './item-selection.js'
 
-/** Most items a tree collection's picker loads to show them as a tree; larger ones pick through search. */
 export const TREE_PICKER_MAX = 5000
 
 const NO_ITEMS: TreeDataSource<ItemTreeNode> = {
@@ -36,7 +35,6 @@ const NO_ITEMS: TreeDataSource<ItemTreeNode> = {
   getNode: () => null,
 }
 
-/** How a reference field into `collection` picks: as a tree while the collection is a tree of at most `TREE_PICKER_MAX` items, with publish statuses unless the collection has no publish flow. */
 export function useItemPickerMode(collection: string) {
   const target = useOptionalWorkspaceConfig()?.collections?.[collection]
   const tree = target?.parentField !== undefined
@@ -55,7 +53,6 @@ export function useItemPickerMode(collection: string) {
 
 export type ItemPickerMode = ReturnType<typeof useItemPickerMode>
 
-/** Path labels of the picked items, read on their own so they follow changes while the tree is not read. */
 function usePickedLabels(collection: string, ids: string[]) {
   const intl = useIntl()
   const unread = ids.length === 0
@@ -82,7 +79,6 @@ function usePickedLabels(collection: string, ids: string[]) {
   return { labels, loading }
 }
 
-/** The labels of a collection tree's nodes: titles, the picked items' paths and, with `statuses`, publish statuses. */
 function useItemTreeLabels(
   collection: string,
   dataSource: TreeDataSource<ItemTreeNode> | null,
@@ -124,7 +120,7 @@ function useItemTreeLabels(
   }
 }
 
-/** Picks items of a tree collection from its draft tree, read on first open and again on later opens after changes, with their status under each title; the edited item and the items below it show disabled. */
+/** Picks items of a tree collection from its draft tree; the edited item's subtree shows disabled. */
 export function ItemTreeSelect({
   collection,
   mode,

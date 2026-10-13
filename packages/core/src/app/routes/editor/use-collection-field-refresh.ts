@@ -14,7 +14,6 @@ import { COLLECTION_RESOLVER_NAME } from '#schema/collection.js'
 
 const NO_COLLECTIONS: CollectionRegistry = {}
 
-/** Whether a collection field reads or expands one of the `changed` collections. */
 function readsAny(
   { resolverConfig }: ExternalFieldDescriptor,
   changed: ReadonlySet<string>,
@@ -38,7 +37,7 @@ function readsAny(
   )
 }
 
-/** Re-resolves the page's collection fields that read a changed collection once per burst of item writes, so the canvas follows edits to the drafts it shows; pickers follow through the bumped collection versions. */
+/** Re-resolves the page's collection fields that read a changed collection, once per burst of item writes. */
 export function useCollectionFieldRefresh(
   externalDataStore: ExternalDataStore | undefined,
   collections: CollectionRegistry = NO_COLLECTIONS,

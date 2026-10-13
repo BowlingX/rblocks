@@ -108,17 +108,17 @@ export interface DataGridProps<TData extends RowData> {
   getRowProps?: (row: TData) => HTMLAttributes<HTMLTableRowElement> | undefined
   /** Adds a drag handle column; a dropped row reports its new neighbors. */
   onRowReorder?: (move: RowReorder<TData>) => void
-  /** Keeps the drag handle column in place but disables it, e.g. while a search shows a subset; sorting by a column disables it as well. */
+  /** Disables the drag handle column; sorting by a column does as well. */
   rowReorderDisabled?: boolean
   /** Shows a footer that counts the rows, e.g. "50 of 120 users" while more pages remain. */
   count?: DataGridCount
-  /** Rendered inside the grid's frame, over rows and footer, e.g. a panel that overlaps the grid; it is clipped to the frame. */
+  /** Rendered over rows and footer, clipped to the grid's frame. */
   overlay?: ReactNode
   /** Right-aligned footer content, e.g. a copy or export action. */
   footerActions?: ReactNode
-  /** Adds a refresh button at the end of the footer, e.g. to reload rows other editors changed. */
+  /** Adds a refresh button at the end of the footer. */
   onRefresh?: () => void
-  /** Whether shown rows reload in the background; spins the refresh button, while skeletons stay for the initial load and further pages. */
+  /** Spins the refresh button while shown rows reload in the background. */
   isRefreshing?: boolean
   /** Grows to fill the remaining height of a flex column. */
   fill?: boolean
@@ -128,7 +128,6 @@ export interface DataGridProps<TData extends RowData> {
   className?: string
 }
 
-/** A grid's background reload and refresh button, e.g. from a refreshable query. */
 export type DataGridRefresh = Pick<
   DataGridProps<RowData>,
   'isRefreshing' | 'onRefresh'

@@ -25,27 +25,24 @@ type WriteInput = Partial<
 const schemas = new Map<string, { hash: string; schema: z.ZodType }>()
 
 async function schemaFor(client: PgClient, input: WriteInput) {
-  const { rows } = await client.query<{ name: string; hash: string }>({
-    text: `select c.name, c.data_schema_hash as hash from app_public.collection c
-      where c.name = $1 or c.id = (select i.collection_id from app_public.collection_item i where i.id = $2)`,
+  const { rows } = await client.query<{
+    name: string
+    hash: string
+    data_schema: z.core.JSONSchema.JSONSchema
+  }>({
+    text: 'select name, hash, data_schema from app_private.collection_write_schema($1, $2)',
     values: [input.pCollection ?? null, input.pId ?? null],
   })
   const found = rows[0]
   if (!found) return null
   const cached = schemas.get(found.name)
   if (cached?.hash === found.hash) return cached.schema
-  const { rows: stored } = await client.query<{
-    data_schema: z.core.JSONSchema.JSONSchema
-  }>({
-    text: 'select data_schema from app_public.collection where name = $1',
-    values: [found.name],
-  })
-  const schema = z.fromJSONSchema(stored[0]?.data_schema ?? {})
+  const schema = z.fromJSONSchema(found.data_schema)
   schemas.set(found.name, { hash: found.hash, schema })
   return schema
 }
 
-/** Validates the item data of collection writes with the JSON Schema the app synced for the collection, before the write runs; imports name the item's index first. */
+/** Validates collection item writes against the synced JSON Schema; import errors name the item's index. */
 export const CollectionValidationPlugin = wrapPlans(
   (build) => {
     const collection = build.input?.pgRegistry.pgResources['collection']

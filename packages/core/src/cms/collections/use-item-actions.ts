@@ -21,7 +21,6 @@ interface BulkCopy {
   one: ConfirmCopy
   many: ConfirmCopy
   failed: MessageDescriptor
-  /** The toast after success, with the row `count`. */
   done: MessageDescriptor
 }
 
@@ -75,7 +74,6 @@ async function writeAll<TRow>(
   if (failed) throw failed.reason
 }
 
-/** A confirmed write to one row or many, naming the row or counting them, that toasts the outcome. */
 function useBulkConfirm<TRow extends CollectionRow>(
   collection: CollectionSchema,
   copy: BulkCopy,
@@ -101,7 +99,7 @@ function useBulkConfirm<TRow extends CollectionRow>(
   )
 }
 
-/** Confirmed deletes, single or bulk, and unpublishes of a collection's items, toasting the outcome. */
+/** Confirmed deletes, single or bulk, and unpublishes of a collection's items. */
 export function useItemActions(
   collection: CollectionSchema,
   mutations: CollectionMutations,

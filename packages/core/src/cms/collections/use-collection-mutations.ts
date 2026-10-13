@@ -51,7 +51,6 @@ const savedItem = (data: WriteResult | null | undefined) => {
     : null
 }
 
-/** The order key of the item after `rowId`, for drops past the loaded rows. */
 async function followingOrderIndex(
   client: ApolloClient,
   collection: string,
@@ -81,7 +80,6 @@ async function followingOrderIndex(
 const itemCacheId = (cache: ApolloCache, rowId: string) =>
   cache.identify({ __typename: 'CollectionItem', rowId })
 
-/** A write that takes an item off every cached list once it succeeds. */
 const evicting = (row: Pick<CollectionRow, 'rowId' | 'revision'>) => ({
   variables: { id: row.rowId, revision: row.revision },
   update(cache: ApolloCache) {
@@ -89,7 +87,7 @@ const evicting = (row: Pick<CollectionRow, 'rowId' | 'revision'>) => ({
   },
 })
 
-/** Writes to one collection's items, keeping the cached lists in step; `onListChanged` refreshes lists and counts after a create, delete or restore. */
+/** Writes to one collection's items, keeping the cached lists in step; `onListChanged` runs after a create, delete or restore. */
 export function useCollectionMutations(
   collection: CollectionSchema,
   onListChanged: (collection: string) => void,
@@ -131,7 +129,7 @@ export function useCollectionMutations(
       },
       remove: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
         remove(evicting(row)).then(listChanged),
-      /** Restores a deleted item with the items deleted with it, with `data` as its draft and `place` as its new location when given. */
+      /** Restores a deleted item with the items deleted with it. */
       restore: (
         row: Pick<CollectionRow, 'rowId' | 'revision'>,
         data?: unknown,
@@ -145,12 +143,11 @@ export function useCollectionMutations(
             ...restoreVariables(place),
           },
         }).then(listChanged),
-      /** Deletes a deleted item that is not live for good. */
+      /** Permanently deletes a deleted item that is not live. */
       purge: (row: Pick<CollectionRow, 'rowId' | 'revision'>) =>
         purge(evicting(row)).then(listChanged),
       unpublish: (row: Pick<CollectionRow, 'rowId'>) =>
         unpublish({ variables: { id: row.rowId } }),
-      /** Moves a row between its new neighbors; past the loaded rows it reads the next key first. */
       async move(
         { row, previous, next }: RowReorder<CollectionRow>,
         hasNextPage: boolean,

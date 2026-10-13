@@ -17,7 +17,7 @@ export type FieldPathScope =
   | { discriminatorPath: string[]; discriminatorValue: string }
   | { unionPath: string[] }
 
-/** A discriminated union branch on the way to a path: the container path, its discriminator key and the literal values selecting the branch. */
+/** A discriminated union branch on the way to a path. */
 export interface FieldPathBranch {
   path: string[]
   key: string
@@ -94,7 +94,6 @@ function* walkUnion<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
 
 interface Walk<T> extends FieldPathVisit {
   claim: (visit: FieldPathVisit) => T | null
-  /** The schemas on the way to this one; a repeat means recursion. */
   visited: ReadonlySet<z.ZodType>
 }
 
@@ -152,9 +151,8 @@ function* walkFieldPaths<T>(visit: Walk<T>): Generator<T> {
 
 /**
  * Every path `claim` recognises, descending no further wherever it does. An
- * array contributes a `*` segment, standing for any index. A schema shared by
- * sibling paths is visited under each; only a schema repeating among its own
- * ancestors (recursion) stops the walk.
+ * array contributes a `*` segment, standing for any index; only recursion
+ * stops the walk.
  */
 export function collectFieldPaths<T>(
   schema: z.ZodType,

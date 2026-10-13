@@ -8,7 +8,7 @@ language sql immutable as $$
   end::app_public.publish_op_kind
 $$;
 
-comment on function app_private.collection_item_publish_op(app_public.collection_item, boolean) is 'The publish operation that brings an item''s live state in line with its draft, or with no live state at all when `p_unpublish` is set. Null when nothing is left to do.';
+comment on function app_private.collection_item_publish_op(app_public.collection_item, boolean) is 'The publish operation syncing an item''s live state with its draft, or taking it offline with `p_unpublish`. Null when nothing is left to do.';
 
 
 create or replace function app_private.collection_items_written(
@@ -21,6 +21,7 @@ language plpgsql volatile security definer set search_path = pg_catalog, public 
 declare
   v_collection app_public.collection;
   v_publish_id uuid;
+  v_queued boolean;
 begin
   select * into v_collection from app_public.collection where id = p_collection_id;
   if p_data_changed then
@@ -36,7 +37,11 @@ begin
   end if;
 
   with queued as (
-    select i.id, app_private.collection_item_publish_op(i, p_unpublish) as operation,
+    select i.id, app_private.collection_item_publish_op(i, p_unpublish or (not p_data_changed and exists (
+             select 1 from app_public.publish_operation po
+             where po.publish_id = v_publish_id and po.tree = 'collection' and po.target_id = i.id
+               and po.status = 'pending' and po.operation = 'unpublish'
+           ))) as operation,
            jsonb_build_object('collection', v_collection.name, 'title', i.data->>v_collection.title_field) as payload
     from app_public.collection_item i
     where i.id = any (p_ids)
@@ -49,25 +54,33 @@ begin
     from queued q
     where po.publish_id = v_publish_id and po.tree = 'collection' and po.target_id = q.id
       and po.status = 'pending' and po.operation is distinct from q.operation
+    returning po.id
+  ),
+  inserted as (
+    insert into app_public.publish_operation (publish_id, tree, operation, target_id, payload, created_by)
+    select v_publish_id, 'collection', q.operation, q.id, q.payload, app_public.current_user_id()
+    from queued q
+    where q.operation is not null
+    on conflict (publish_id, tree, target_id, operation) do update
+    set payload = excluded.payload,
+        status = 'pending',
+        error_reason = null,
+        created_by = excluded.created_by,
+        created_via = excluded.created_via,
+        updated_at = now()
+    returning id
   )
-  insert into app_public.publish_operation (publish_id, tree, operation, target_id, payload, created_by)
-  select v_publish_id, 'collection', q.operation, q.id, q.payload, app_public.current_user_id()
-  from queued q
-  where q.operation is not null
-  on conflict (publish_id, tree, target_id, operation) do update
-  set payload = excluded.payload,
-      status = 'pending',
-      error_reason = null,
-      created_by = excluded.created_by,
-      created_via = excluded.created_via,
-      updated_at = now();
+  select exists (select from superseded) or exists (select from inserted) into v_queued;
+  if not v_queued then
+    perform app_private.notify_collection_changed(p_collection_id);
+  end if;
 
   perform app_private.add_publish_contributor(v_publish_id);
   return v_publish_id;
 end;
 $$;
 
-comment on function app_private.collection_items_written(uuid, uuid[], boolean, boolean) is 'Follows up a write to the given items, syncing their draft references when `p_data_changed`. A publishable collection brings the draft publish in line with them, queueing the operation each item needs and skipping its other pending ones, and returns the draft publish. Any other collection makes the references live, announces the change on `collection:changed` and returns null, as does a write outside a user session.';
+comment on function app_private.collection_items_written(uuid, uuid[], boolean, boolean) is 'Follows up item writes: syncs draft references when `p_data_changed` and, in a publishable collection, queues each item''s operation in the draft publish and returns that publish (null otherwise); a write leaving the data keeps a pending unpublish. Writes that queue nothing announce `collection:changed`.';
 
 
 create or replace function app_public.queue_collection_item_unpublish(p_id uuid)
@@ -116,13 +129,12 @@ begin
 end;
 $$;
 
-comment on function app_private.set_collection_items_live(uuid[], boolean) is 'Makes the draft of the given items live, copying data, order, search vector, values and references, or with `p_live` off takes them offline. Leaves the live tree paths to the caller. Never pass deleted items to make live.';
+comment on function app_private.set_collection_items_live(uuid[], boolean) is 'Makes the drafts of the given items live, or with `p_live` off takes them offline; live tree paths are left to the caller. Never pass deleted items to make live.';
 
 
--- Chunks commit separately, so a large publish holds item locks one chunk at a time.
--- Offline operations go first, freeing live slug paths before items claim them.
--- At 100k items a 10k-item publish pass into a tree takes 0.95 s against 0.8 s for a flat
--- collection; publishing a rename or unpublishing an item with 10k live items below, 0.3 s.
+-- Chunks commit separately, holding item locks one chunk at a time. Offline operations go
+-- first, freeing live slug paths before items claim them.
+-- 100k items: 10k-item pass 0.95 s in a tree, 0.8 s flat; rename or unpublish over 10k live descendants 0.3 s.
 create or replace function app_private.apply_collection_ops(p_publish_id uuid, p_limit integer)
 returns integer
 language plpgsql volatile security definer set search_path = pg_catalog, public set jit = off as $$
@@ -208,7 +220,7 @@ begin
 end;
 $$;
 
-comment on function app_private.apply_collection_ops(uuid, integer) is 'Applies up to `p_limit` pending collection item operations of a publish in one pass, offline ones first, and returns how many it took; call it until it returns less than `p_limit`. Skips operations whose item is gone or no longer matches them, such as a deletion restored since. An item whose live slug path another live item holds fails alone and the pass is retried once without it; any other failure fails the operations of the pass together with the error.';
+comment on function app_private.apply_collection_ops(uuid, integer) is 'Applies up to `p_limit` pending collection operations of a publish and returns how many it took; call until it returns less than `p_limit`. Skips operations whose item is gone or changed. A taken live slug path fails only its item; other errors fail the whole pass.';
 
 grant execute on function app_private.apply_collection_ops(uuid, integer) to ":DB_ROLE_USER";
 
@@ -224,4 +236,4 @@ language sql volatile as $$
   select count(*)::integer from purged
 $$;
 
-comment on function app_private.purge_deleted_collection_items(integer) is 'Removes items deleted more than `p_retention_days` ago that are no longer live, with their values. Returns how many were removed.';
+comment on function app_private.purge_deleted_collection_items(integer) is 'Removes items deleted more than `p_retention_days` ago that are not live. Returns how many.';

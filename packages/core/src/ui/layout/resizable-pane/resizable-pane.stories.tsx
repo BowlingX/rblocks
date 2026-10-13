@@ -5,9 +5,7 @@ import { Text } from '#ui/text'
 
 import { ResizablePane } from './resizable-pane.js'
 
-/**
- * A column of a flex layout the user resizes by dragging its inner edge or with the arrow keys.
- */
+/** A flex layout column resized by dragging its inner edge or with the arrow keys. */
 const meta = preview.meta({
   title: 'UI/Layout/ResizablePane',
   parameters: { layout: 'fullscreen' },

@@ -15,7 +15,7 @@ interface BatchArgs {
   published?: boolean | null
 }
 
-/** `collectionItemsBatch`: several `collectionItemsList` reads in one request and one SQL statement, each answered in query order. */
+/** `collectionItemsBatch`: several `collectionItemsList` reads in one SQL statement, answered in query order. */
 export const CollectionItemsBatchPlugin = extendSchema((build) => {
   const items = build.input.pgRegistry.pgResources['collection_items']
   if (!items) throw new Error('pgResource missing for collection_items')

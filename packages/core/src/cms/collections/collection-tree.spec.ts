@@ -70,13 +70,14 @@ describe('topmost', () => {
 })
 
 describe('trashPaths', () => {
+  const deleted = (id: string, parent: string | null, deletedAt: string) =>
+    ({
+      rowId: id,
+      deletedAt,
+      draftData: { parent: parent && itemReference('topics', parent) },
+    }) as CollectionRow & { deletedAt: string }
+
   it('places deleted rows below the parent they were deleted with', () => {
-    const deleted = (id: string, parent: string | null, deletedAt: string) =>
-      ({
-        rowId: id,
-        deletedAt,
-        draftData: { parent: parent && itemReference('topics', parent) },
-      }) as CollectionRow & { deletedAt: string }
     expect(
       trashPaths(
         [
@@ -93,5 +94,14 @@ describe('trashPaths', () => {
       ['parent'],
       ['earlier'],
     ])
+  })
+
+  it('cuts a parent cycle deleted together', () => {
+    expect(
+      trashPaths(
+        [deleted('a', 'b', 't1'), deleted('b', 'a', 't1')],
+        'parent',
+      ).map((row) => row.treePath),
+    ).toEqual([['b', 'a'], ['b']])
   })
 })
