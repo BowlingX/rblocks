@@ -19,12 +19,14 @@ import styles from './styles.module.css'
 export interface RootProps {
   /** Accessible name of the navigation landmark. */
   label: string
+  /** Changes with the current section, moving the highlight in the same commit. */
+  activeKey?: string
   className?: string
   children: ReactNode
 }
 
 /** Links between an app's sections as a segmented control with a sliding highlight. */
-export function Root({ label, className, children }: RootProps) {
+export function Root({ label, activeKey, className, children }: RootProps) {
   const navRef = useRef<HTMLElement>(null)
   return (
     <nav
@@ -32,7 +34,11 @@ export function Root({ label, className, children }: RootProps) {
       aria-label={label}
       className={segmentedTrack({ class: cx(styles['root'], className) })}
     >
-      <SegmentIndicator containerRef={navRef} activeSelector="[aria-current]" />
+      <SegmentIndicator
+        containerRef={navRef}
+        activeSelector="[aria-current]"
+        activeKey={activeKey}
+      />
       {children}
     </nav>
   )

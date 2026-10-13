@@ -5,9 +5,8 @@
     height: calc(100% - 4px);
     background-color: var(--segment-indicator-bg, var(--blocks-input));
     border-radius: calc(var(--blocks-radius-sm) - 1px);
-    transition:
-      left var(--blocks-transition-fast),
-      width var(--blocks-transition-fast);
+    transform-origin: left center;
+    transition: transform var(--blocks-transition-fast);
     pointer-events: none;
     z-index: 0;
   }

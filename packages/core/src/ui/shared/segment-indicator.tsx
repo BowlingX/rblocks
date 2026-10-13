@@ -6,30 +6,92 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 
+import { prefersReducedMotion } from '#utils/reduced-motion.js'
+
 import styles from './segment-indicator.module.css'
 
-interface Position {
+interface Placement {
+  segment: HTMLElement
   left: number
   width: number
 }
 
-const samePosition = (a: Position | null, b: Position | null) =>
-  a?.left === b?.left && a?.width === b?.width
+interface Indicator extends Placement {
+  slide: number
+  fromX: number
+  fromScale: number
+}
+
+function resized(prev: Indicator, next: Placement) {
+  return prev.left === next.left && prev.width === next.width
+    ? prev
+    : { ...prev, left: next.left, width: next.width }
+}
+
+function slideFrom(prev: Indicator | null, next: Placement) {
+  if (!prev) return { ...next, slide: 1, fromX: 0, fromScale: 1 }
+  return {
+    ...next,
+    slide: prev.slide + 1,
+    fromX: prev.left - next.left,
+    fromScale: prev.width / next.width,
+  }
+}
+
+function advance(prev: Indicator | null, next: Placement | null) {
+  if (!next) return null
+  return prev?.segment === next.segment
+    ? resized(prev, next)
+    : slideFrom(prev, next)
+}
+
+function slideTiming(element: HTMLElement) {
+  const { transitionDuration, transitionTimingFunction } =
+    getComputedStyle(element)
+  return {
+    duration: Number(transitionDuration.slice(0, -1)) * 1000,
+    easing: transitionTimingFunction,
+  }
+}
+
+function useSlide(indicator: Indicator | null) {
+  const ref = useRef<HTMLDivElement>(null)
+  const slide = indicator?.slide
+  const fromX = indicator?.fromX ?? 0
+  const fromScale = indicator?.fromScale ?? 1
+
+  useLayoutEffect(() => {
+    void slide
+    const element = ref.current
+    if (!element || (fromX === 0 && fromScale === 1)) return
+    if (prefersReducedMotion()) return
+    element.animate(
+      [
+        { transform: `translateX(${fromX}px) scaleX(${fromScale})` },
+        { transform: 'none' },
+      ],
+      slideTiming(element),
+    )
+  }, [slide, fromX, fromScale])
+
+  return ref
+}
 
 function measure(
   container: HTMLElement,
   activeSelector: string,
   segmentSelector: string | undefined,
-): Position | null {
+): Placement | null {
   const active = container.querySelector<HTMLElement>(activeSelector)
   const segment = segmentSelector
     ? active?.closest<HTMLElement>(segmentSelector)
     : active
   return segment && segment.offsetWidth > 0
-    ? { left: segment.offsetLeft, width: segment.offsetWidth }
+    ? { segment, left: segment.offsetLeft, width: segment.offsetWidth }
     : null
 }
 
@@ -51,26 +113,20 @@ export function SegmentIndicator({
   segmentSelector,
   activeKey,
 }: SegmentIndicatorProps) {
-  const [position, setPosition] = useState<Position | null>(null)
-  const [animated, setAnimated] = useState(false)
+  const [indicator, setIndicator] = useState<Indicator | null>(null)
+  const slideRef = useSlide(indicator)
 
   const update = useCallback(() => {
     const container = containerRef.current
     if (!container) return
     const next = measure(container, activeSelector, segmentSelector)
-    setPosition((prev) => (samePosition(prev, next) ? prev : next))
+    setIndicator((prev) => advance(prev, next))
   }, [containerRef, activeSelector, segmentSelector])
 
   useLayoutEffect(() => {
     void activeKey
     update()
   }, [update, activeKey])
-
-  useEffect(() => {
-    if (!position || animated) return
-    const frame = requestAnimationFrame(() => setAnimated(true))
-    return () => cancelAnimationFrame(frame)
-  }, [position, animated])
 
   useEffect(() => {
     const container = containerRef.current
@@ -90,17 +146,17 @@ export function SegmentIndicator({
   }, [containerRef, update])
 
   const style = useMemo(
-    () =>
-      position && {
-        left: position.left,
-        width: position.width,
-        transition: animated ? undefined : 'none',
-      },
-    [position, animated],
+    () => indicator && { left: indicator.left, width: indicator.width },
+    [indicator],
   )
 
   if (!style) return null
   return (
-    <div className={styles['indicator']} aria-hidden="true" style={style} />
+    <div
+      ref={slideRef}
+      className={styles['indicator']}
+      aria-hidden="true"
+      style={style}
+    />
   )
 }
