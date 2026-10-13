@@ -62,7 +62,9 @@ The developer fixes the query; `editable` hands parts of it to editors:
 - `fields`, `expand` and `resolve` choose what each item carries, as in the
   [content API](/content-api#rendering-items): the read top-level fields, referenced items under
   `item`, and fields shaped like component props under `props`. `expand` and `resolve` take dot
-  paths such as `category.parent` or `author.avatar`.
+  paths such as `category.parent`, `sections.author` or `author.avatar`; an `expand` entry
+  `{ path, fields }` reads only those fields of the referenced items, and `resolve` names read
+  fields only.
 - `where`, `orderBy`, `direction` and `first` (at most 500) work like a
   [content API](/content-api) `find`. `where` stays fixed and invisible to editors.
 - `editable.where` lists indexed reference, option and boolean fields editors may filter by. A

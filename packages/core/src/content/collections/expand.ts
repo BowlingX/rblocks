@@ -1,46 +1,34 @@
 import { isPlainObject } from 'es-toolkit'
 
-import type { ItemReferenceValue } from '#fields/reference/types.js'
 import type {
   CollectionRegistry,
   CollectionSchema,
 } from '#schema/collection.js'
 
-import { isItemReference } from '#fields/reference/helpers.js'
 import { referenceFieldTarget } from '#fields/reference/targets.js'
 
 import type { ReferrersEntry } from './types.js'
 
+import { type ReferenceHop, splitReferencePath } from './field-keys.js'
 import { orderVariables } from './order-variables.js'
 
 const EXPAND_HOPS_MAX = 3
 const EXPAND_PATHS_MAX = 16
 const ANCESTORS = '$ancestors'
 
-type PathTree = Map<string, PathTree>
+/** An expand entry as written: a dot path, or one with the top-level fields to read from the items it reaches. */
+export type ExpandInput =
+  | string
+  | { path: string; fields?: readonly string[] | null }
 
-function pathTargets(collection: CollectionSchema, path: string) {
-  const targets: CollectionSchema[] = []
-  let current = collection
-  for (const segment of path.split('.')) {
-    const target = referenceFieldTarget(current, segment)
-    if (!target) break
-    targets.push(target)
-    current = target
-  }
-  return targets
-}
-
-export function pathTarget(collection: CollectionSchema, path: string) {
-  const targets = pathTargets(collection, path)
-  return targets.length === path.split('.').length ? targets.at(-1) : undefined
-}
-
-export function referencedCollections(
-  collection: CollectionSchema,
-  paths: readonly string[],
-) {
-  return [...new Set(paths.flatMap((path) => pathTargets(collection, path)))]
+/** A normalized expand entry. */
+export interface ExpandRead {
+  /** Dot path such as `sections.author.team` or `category.$ancestors`. */
+  path: string
+  /** The reference keys it passes, one per hop. */
+  hops: string[]
+  /** Top-level fields read from the items it reaches; null for all. */
+  fields: string[] | null
 }
 
 export const treeReferenceKeys = (
@@ -108,7 +96,7 @@ export function referrerNames(referencedBy: Referrers | undefined) {
 export function readCollections(
   collection: CollectionSchema,
   read: {
-    expand?: readonly string[]
+    expand?: readonly ExpandRead[]
     subtrees?: readonly string[]
     referencedBy?: Referrers
   },
@@ -117,7 +105,10 @@ export function readCollections(
   return [
     ...new Set([
       collection,
-      ...referencedCollections(collection, read.expand ?? []),
+      ...(read.expand ?? []).flatMap(
+        ({ hops }) =>
+          hopsFrom(collection, hops)?.map(({ target }) => target) ?? [],
+      ),
       ...(read.subtrees ?? []).flatMap(
         (key) => referenceFieldTarget(collection, key) ?? [],
       ),
@@ -175,137 +166,187 @@ export function referencedByVariables(
   }
 }
 
-function referenceSegments(collection: CollectionSchema, path: string) {
-  const segments = path.split('.')
-  const ancestors = segments.at(-1) === ANCESTORS
-  const references = ancestors ? segments.slice(0, -1) : segments
-  if (references.length > EXPAND_HOPS_MAX) {
+function hopsFrom(collection: CollectionSchema, keys: readonly string[]) {
+  const hops: ReferenceHop[] = []
+  let current = collection
+  for (const key of keys) {
+    const target = referenceFieldTarget(current, key)
+    if (!target) return null
+    hops.push({ key, segments: key.split('.'), target })
+    current = target
+  }
+  return hops
+}
+
+function expandHops(collection: CollectionSchema, path: string) {
+  const hops: ReferenceHop[] = []
+  let target = collection
+  let rest = path
+  while (rest !== '' && rest !== ANCESTORS) {
+    const split = splitReferencePath(target, rest)
+    if (!split) {
+      throw new Error(
+        `expand "${path}" does not follow reference fields of collection "${collection.name}".`,
+      )
+    }
+    hops.push(split.hop)
+    target = split.hop.target
+    rest = split.rest
+  }
+  if (hops.length > EXPAND_HOPS_MAX) {
     throw new Error(`expand "${path}" goes more than 3 references deep.`)
   }
-  const target = references.reduce<CollectionSchema | undefined>(
-    (current, segment) => current && referenceFieldTarget(current, segment),
-    collection,
-  )
-  if (!target) {
-    throw new Error(
-      `expand "${path}" does not follow reference fields of collection "${collection.name}".`,
-    )
-  }
-  if (ancestors && !target.parentField) {
+  if (rest === ANCESTORS && !target.parentField) {
     throw new Error(
       `expand "${path}": collection "${target.name}" is no tree, so its items have no ancestors.`,
     )
   }
-  return references
-}
-
-/** Expand `paths` with the paths they pass through, deduplicated and sorted; throws for a path the collection cannot expand. */
-export function expandPaths(
-  collection: CollectionSchema,
-  paths: readonly string[],
-) {
-  const expanded = new Set<string>()
-  for (const path of paths) {
-    const references = referenceSegments(collection, path)
-    for (const [index] of references.entries()) {
-      expanded.add(references.slice(0, index + 1).join('.'))
-    }
-    expanded.add(path)
+  return {
+    hops: hops.map(({ key }) => key),
+    target,
+    ancestors: rest === ANCESTORS,
   }
-  if (expanded.size > EXPAND_PATHS_MAX) {
-    throw new Error(`expand takes at most ${EXPAND_PATHS_MAX} paths.`)
-  }
-  return [...expanded].toSorted()
 }
 
 const isAncestorsPath = (path: string) =>
   path === ANCESTORS || path.endsWith(`.${ANCESTORS}`)
 
-interface ExpandEntry {
-  path: string[]
-  fields: null
-  expand: ExpandEntry[]
+interface PendingRead {
+  hops: string[]
+  /** Null for all fields; undefined until an entry names the path itself. */
+  fields: Set<string> | null | undefined
 }
 
-const expandEntries = (tree: PathTree): ExpandEntry[] =>
-  [...tree].map(([segment, below]) => ({
-    path: [segment],
-    fields: null,
-    expand: expandEntries(below),
-  }))
+/** `known` fields with `fields` added; null, for all fields, when either is. */
+export const mergeFields = (
+  known: ReadonlySet<string> | null | undefined,
+  fields: Iterable<string> | null,
+) =>
+  known === null || fields === null
+    ? null
+    : new Set([...(known ?? []), ...fields])
 
-export function expandVariables(paths: readonly string[]) {
-  const expand = expandEntries(pathTree(paths))
+function addRead(
+  reads: Map<string, PendingRead>,
+  hops: string[],
+  path = hops.join('.'),
+) {
+  const read = reads.get(path) ?? { hops, fields: undefined }
+  reads.set(path, read)
+  return read
+}
+
+function fieldsOf(input: ExpandInput, target: CollectionSchema) {
+  const fields = typeof input === 'string' ? null : input.fields
+  if (!fields) return null
+  const missing = fields.filter((field) => !(field in target.fields.shape))
+  if (missing.length > 0) {
+    throw new Error(
+      `expand "${typeof input === 'string' ? input : input.path}": collection "${target.name}" has no field ${missing.map((field) => `"${field}"`).join(', ')}.`,
+    )
+  }
+  return fields
+}
+
+/** Adds to each read with named fields the field its deeper hops continue through. */
+function addContinuations(reads: ReadonlyMap<string, PendingRead>) {
+  for (const [path, { hops }] of reads) {
+    if (hops.length > 0 && !isAncestorsPath(path)) {
+      reads
+        .get(hops.slice(0, -1).join('.'))
+        ?.fields?.add(hops.at(-1)!.split('.')[0]!)
+    }
+  }
+}
+
+/** The normalized reads of `entries`: each path once with the hops it passes through, sorted; fields of one path merge, all of them when one entry names none, and include the fields a deeper hop continues through. Throws for a path the collection cannot expand. */
+export function expandPaths(
+  collection: CollectionSchema,
+  entries: readonly ExpandInput[],
+): ExpandRead[] {
+  const reads = new Map<string, PendingRead>()
+  for (const entry of entries) {
+    const path = typeof entry === 'string' ? entry : entry.path
+    const { hops, target, ancestors } = expandHops(collection, path)
+    for (const end of hops.keys()) addRead(reads, hops.slice(0, end + 1))
+    const read = addRead(reads, hops, path)
+    read.fields = mergeFields(
+      read.fields,
+      ancestors ? null : fieldsOf(entry, target),
+    )
+  }
+  addContinuations(reads)
+  if (reads.size > EXPAND_PATHS_MAX) {
+    throw new Error(`expand takes at most ${EXPAND_PATHS_MAX} paths.`)
+  }
+  return [...reads]
+    .map(([path, { hops, fields }]) => ({
+      path,
+      hops,
+      fields: fields ? [...fields].toSorted() : null,
+    }))
+    .toSorted((left, right) => left.path.localeCompare(right.path))
+}
+
+function childReads(reads: readonly ExpandRead[], hops: readonly string[]) {
+  return reads.filter(
+    (read) =>
+      !isAncestorsPath(read.path) &&
+      read.hops.length === hops.length + 1 &&
+      hops.every((hop, index) => read.hops[index] === hop),
+  )
+}
+
+interface WireEntry {
+  path: string[]
+  fields: string[] | null
+  expand: WireEntry[]
+}
+
+export function expandVariables(reads: readonly ExpandRead[]) {
+  const below = (hops: readonly string[]): WireEntry[] =>
+    childReads(reads, hops).map((read) => ({
+      path: read.hops.at(-1)!.split('.'),
+      fields: read.fields,
+      expand: below(read.hops),
+    }))
+  const expand = below([])
   return {
     expand,
     withExpand: expand.length > 0,
-    withAncestors: paths.includes(ANCESTORS),
-    withReferencedAncestors: paths.some(
-      (path) => path !== ANCESTORS && isAncestorsPath(path),
+    withAncestors: reads.some((read) => read.path === ANCESTORS),
+    withReferencedAncestors: reads.some(
+      (read) => read.path !== ANCESTORS && isAncestorsPath(read.path),
     ),
   }
 }
 
-function pathTree(paths: readonly string[]) {
-  const tree: PathTree = new Map()
-  for (const path of paths.filter((entry) => !isAncestorsPath(entry))) {
-    let node = tree
-    for (const segment of path.split('.')) {
-      const next = node.get(segment) ?? new Map()
-      node.set(segment, next)
-      node = next
-    }
-  }
-  return tree
+/** One hop of an expansion: where its references sit in the holding item, their collection, the fields read and the hops below. */
+export interface ExpandNode {
+  segments: string[]
+  target: CollectionSchema
+  fields: string[] | null
+  children: ExpandNode[]
 }
 
-type ExpandedReference = ItemReferenceValue & {
-  item?: { id: string; data: object } | null
-}
-
-export function referencesIn(value: unknown): ExpandedReference[] {
-  return (Array.isArray(value) ? value : [value]).filter((entry) =>
-    isItemReference(entry),
-  )
-}
-
-export function mapReferences<T extends { data: object }, S>(
-  item: T,
-  below: Iterable<readonly [string, S]>,
-  mapReference: (reference: ExpandedReference, subtree: S) => unknown,
-): T {
-  const data = item.data as Record<string, unknown>
-  const mapValue = (value: unknown, subtree: S) =>
-    isItemReference(value) ? mapReference(value, subtree) : value
-  const fields = [...below].map(([field, subtree]) => {
-    const value = data[field]
-    return [
-      field,
-      Array.isArray(value)
-        ? value.map((entry) => mapValue(entry, subtree))
-        : mapValue(value, subtree),
-    ]
-  })
-  return fields.length === 0
-    ? item
-    : { ...item, data: { ...data, ...Object.fromEntries(fields) } }
-}
-
-function expandTree<T extends { data: object }>(
-  item: T,
-  tree: PathTree,
-  itemOf: (reference: ItemReferenceValue) => { data: object } | null,
-): T {
-  return mapReferences(item, tree, (reference, below) => {
-    const found = itemOf(reference)
-    return { ...reference, item: found && expandTree(found, below, itemOf) }
-  })
-}
-
-export function withReferencedItems<T extends { data: object }>(
-  item: T,
-  paths: readonly string[],
-  itemOf: (reference: ItemReferenceValue) => { data: object } | null,
-) {
-  return expandTree(item, pathTree(paths), itemOf)
+export function expandPlan(
+  collection: CollectionSchema,
+  reads: readonly ExpandRead[],
+): ExpandNode[] {
+  const below = (owner: CollectionSchema, hops: readonly string[]) =>
+    childReads(reads, hops).flatMap((read): ExpandNode[] => {
+      const key = read.hops.at(-1)!
+      const target = referenceFieldTarget(owner, key)
+      return target
+        ? [
+            {
+              segments: key.split('.'),
+              target,
+              fields: read.fields,
+              children: below(target, read.hops),
+            },
+          ]
+        : []
+    })
+  return below(collection, [])
 }

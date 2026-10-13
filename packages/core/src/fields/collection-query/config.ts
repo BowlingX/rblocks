@@ -3,7 +3,12 @@ import * as z from 'zod'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { BaseFieldMeta } from '#schema/types.js'
 
-import { expandPaths, pathTarget } from '#content/collections/expand.js'
+import {
+  type ExpandInput,
+  type ExpandRead,
+  expandPaths,
+} from '#content/collections/expand.js'
+import { splitReferencePath } from '#content/collections/field-keys.js'
 import { COLLECTION_RESOLVER_NAME } from '#schema/collection.js'
 import {
   type FieldLabelSource,
@@ -17,7 +22,7 @@ import { DEFAULT_LABELS, messages } from './collection-query.lang.js'
 interface ReadConfig {
   collection: string
   fields: string[] | null
-  expand: string[]
+  expand: ExpandRead[]
   resolve: string[]
 }
 
@@ -44,12 +49,12 @@ export type CollectionQueryConfig = CollectionListConfig | CollectionPickConfig
 
 export interface CollectionReadOptions<
   F extends string,
-  E extends string,
+  E extends ExpandInput,
   R extends string,
 > extends Pick<BaseFieldMeta, 'label' | 'description' | 'labelPosition'> {
   /** The top-level fields to read; all when omitted. */
   fields?: readonly F[]
-  /** Read reference fields whose items come along under `item`, with dot paths such as `category.parent`. */
+  /** References whose items come along under `item`, with dot paths such as `category.parent` or `sections.author`, optionally with the `fields` to read from them. */
   expand?: readonly E[]
   /** Read fields shaped like component props under each item's `props`, also of expanded items (`author.avatar`). */
   resolve?: readonly R[]
@@ -66,31 +71,55 @@ export function countProblem(
   }
 }
 
-function expandOf(collection: CollectionSchema, expand: readonly string[]) {
+function expandOf(
+  collection: CollectionSchema,
+  expand: readonly ExpandInput[],
+) {
   try {
-    return { paths: expandPaths(collection, expand), problems: [] }
+    return { reads: expandPaths(collection, expand), problems: [] }
   } catch (error) {
-    return { paths: [...expand].toSorted(), problems: [failureMessage(error)] }
+    return { reads: [], problems: [failureMessage(error)] }
   }
 }
 
-function resolvable(
+/** The read a resolve path's last field belongs to, and that field; the root read has no path. */
+function resolveOwner(collection: CollectionSchema, path: string) {
+  const hops: string[] = []
+  let target = collection
+  let rest = path
+  for (
+    let split = splitReferencePath(target, rest);
+    split?.rest;
+    split = splitReferencePath(target, rest)
+  ) {
+    hops.push(split.hop.key)
+    target = split.hop.target
+    rest = split.rest
+  }
+  return { owner: hops.join('.'), target, field: rest }
+}
+
+function resolveProblem(
   collection: CollectionSchema,
   read: ReadonlySet<string>,
-  expand: readonly string[],
+  reads: readonly ExpandRead[],
   path: string,
 ) {
-  const segments = path.split('.')
-  const field = segments.pop()!
-  if (segments.length === 0) return read.has(field)
-  const owner = segments.join('.')
-  const target = expand.includes(owner) && pathTarget(collection, owner)
-  return !!target && field in target.fields.shape
+  const { owner, target, field } = resolveOwner(collection, path)
+  const entry = reads.find((candidate) => candidate.path === owner)
+  const fits =
+    owner === ''
+      ? read.has(field)
+      : entry !== undefined &&
+        (entry.fields?.includes(field) ?? field in target.fields.shape)
+  return fits
+    ? []
+    : [`resolve "${path}" is no read field of an item or an expanded item.`]
 }
 
 export function readConfig(
   collection: CollectionSchema,
-  options: CollectionReadOptions<string, string, string>,
+  options: CollectionReadOptions<string, ExpandInput, string>,
   problems: string[],
 ): ReadConfig {
   const fields = options.fields ? [...options.fields].toSorted() : null
@@ -102,15 +131,13 @@ export function readConfig(
       .filter((key) => !(key in collection.fields.shape))
       .map((key) => `field "${key}" does not exist.`),
     ...(options.expand ?? [])
+      .map((entry) => (typeof entry === 'string' ? entry : entry.path))
       .filter((path) => path !== '$ancestors' && !read.has(path.split('.')[0]!))
       .map((path) => `expand "${path}" does not start at a read field.`),
     ...expand.problems,
-    ...resolve
-      .filter((path) => !resolvable(collection, read, expand.paths, path))
-      .map(
-        (path) =>
-          `resolve "${path}" is no read field or field of an expanded item.`,
-      ),
+    ...resolve.flatMap((path) =>
+      resolveProblem(collection, read, expand.reads, path),
+    ),
     ...(collection.publicRead
       ? []
       : [
@@ -120,7 +147,7 @@ export function readConfig(
   return {
     collection: collection.name,
     fields,
-    expand: expand.paths,
+    expand: expand.reads,
     resolve,
   }
 }
@@ -133,7 +160,7 @@ export function collectionField(
     label,
     description,
     labelPosition,
-  }: CollectionReadOptions<string, string, string>,
+  }: CollectionReadOptions<string, ExpandInput, string>,
   problems: readonly string[],
 ) {
   if (problems.length > 0) {

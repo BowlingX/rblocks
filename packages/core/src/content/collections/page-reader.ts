@@ -2,7 +2,6 @@ import type * as z from 'zod'
 
 import { memoize } from 'es-toolkit'
 
-import type { ItemReferenceValue } from '#fields/reference/types.js'
 import type {
   CollectionRegistry,
   CollectionSchema,
@@ -13,10 +12,11 @@ import {
   useFragment as unmask,
 } from '#gql/fragment-masking.js'
 
-import type { ReferrerRead } from './expand.js'
+import type { ExpandNode, ExpandRead, ReferrerRead } from './expand.js'
 import type { CollectionItem, CollectionItemTree } from './types.js'
 
-import { referencedCollections, withReferencedItems } from './expand.js'
+import { expandPlan, mergeFields } from './expand.js'
+import { mapReferencesAt, referencesAt } from './field-keys.js'
 import {
   ContentCollectionItemDraftFragment,
   ContentCollectionItemFragment,
@@ -75,7 +75,7 @@ const readRow = (row: ReadRow): StoredRow =>
 
 export interface PageArgs {
   fields?: readonly string[] | null
-  expand?: readonly string[]
+  expand?: readonly ExpandRead[]
   orderBy?: string | null
   direction?: 'asc' | 'desc'
   search?: string
@@ -110,7 +110,9 @@ export function filterVariables(args: { where?: object; search?: string }) {
   }
 }
 
-export function pageVariables(args: PageArgs & { where?: object }) {
+export function pageVariables(
+  args: Omit<PageArgs, 'expand'> & { where?: object },
+) {
   return {
     ...filterVariables(args),
     ...orderVariables(args),
@@ -175,35 +177,94 @@ function ancestorItems(
   })
 }
 
-function referencedItem(
+interface Reached {
+  target: CollectionSchema
+  fields: Set<string> | null
+}
+
+function* reachedBy(
   opts: CollectionClientOptions,
-  collection: CollectionSchema,
-  paths: readonly string[],
-  rows: readonly StoredRow[],
+  nodes: readonly ExpandNode[],
+  holder: unknown,
+  rows: ReadonlyMap<string, StoredRow>,
+): Generator<[string, ExpandNode]> {
+  for (const node of nodes) {
+    for (const { id, collection } of referencesAt(holder, node.segments)) {
+      const row = rows.get(id)
+      if (row && collection === node.target.name) {
+        yield [id, node]
+        yield* reachedBy(opts, node.children, dataOf(opts, row), rows)
+      }
+    }
+  }
+}
+
+function reachedItems(
+  opts: CollectionClientOptions,
+  plan: readonly ExpandNode[],
+  data: unknown,
+  rows: ReadonlyMap<string, StoredRow>,
 ) {
-  const targets = new Map(
-    referencedCollections(collection, paths).map((target) => [
-      target.name,
-      target,
-    ]),
-  )
-  const byId = new Map(
-    rows
-      .flatMap((row) => row.referencedItemsList ?? [])
-      .flatMap((row) => {
-        if (!row) return []
-        const read = { ...readRow(row), ancestorsList: row.ancestorsList }
+  const reached = new Map<string, Reached>()
+  for (const [id, node] of reachedBy(opts, plan, data, rows)) {
+    reached.set(id, {
+      target: node.target,
+      fields: mergeFields(reached.get(id)?.fields, node.fields),
+    })
+  }
+  return reached
+}
+
+/** Attaches the items a row's references point at along `plan`, each read with the fields of every hop that reached it. */
+function referencedItems(
+  opts: CollectionClientOptions,
+  plan: readonly ExpandNode[],
+  row: StoredRow,
+) {
+  const rows = new Map(
+    (row.referencedItemsList ?? []).flatMap(
+      (referenced): [string, StoredRow][] => {
+        if (!referenced) return []
+        const read = {
+          ...readRow(referenced),
+          ancestorsList: referenced.ancestorsList,
+        }
         return [[unmask(ContentCollectionItemFragment, read).rowId, read]]
-      }),
+      },
+    ),
   )
-  return memoize(
-    ({ id, collection: name }: ItemReferenceValue) => {
-      const row = byId.get(id)
-      const target = targets.get(name)
-      return row && target ? toItem(opts, row, dataOf(opts, row), target) : null
-    },
-    { getCacheKey: ({ id }) => id },
-  )
+  const reached = reachedItems(opts, plan, dataOf(opts, row), rows)
+  const itemOf = memoize((id: string) => {
+    const read = rows.get(id)
+    const at = reached.get(id)
+    return read && at
+      ? toItem(
+          opts,
+          read,
+          dataOf(opts, read),
+          at.target,
+          pickFieldsSchema(at.target, at.fields ? [...at.fields] : undefined),
+        )
+      : null
+  })
+  const attach = <T extends { data: object }>(
+    item: T,
+    nodes: readonly ExpandNode[],
+  ): T => ({
+    ...item,
+    data: nodes.reduce<unknown>(
+      (data, node) =>
+        mapReferencesAt(data, node.segments, (reference) => {
+          const found =
+            reference.collection === node.target.name
+              ? itemOf(reference.id)
+              : null
+          return { ...reference, item: found && attach(found, node.children) }
+        }),
+      item.data,
+    ) as object,
+  })
+  return attach
 }
 
 function referrersOf(
@@ -242,16 +303,15 @@ const pageParser =
       row ? [unmask(ContentCollectionPageItemFragment, row)] : [],
     )
     const { first, paged } = pageWindow(args)
-    const expand = args.expand ?? []
+    const plan = expandPlan(collection, args.expand ?? [])
     const schema = pickFieldsSchema(collection, args.fields ?? undefined)
-    const itemOf = referencedItem(opts, collection, expand, rows)
     const referencedBy = referrersOf(opts, args.referrers ?? [])
     const items = rows.slice(0, first).flatMap((row) => {
       const item = toItem(opts, row, dataOf(opts, row), collection, schema)
       return item
         ? [
             withReferrers(
-              withReferencedItems(item, expand, itemOf),
+              referencedItems(opts, plan, row)(item, plan),
               referencedBy(row),
             ),
           ]

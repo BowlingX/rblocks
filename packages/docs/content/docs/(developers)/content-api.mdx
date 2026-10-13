@@ -269,11 +269,25 @@ const { items } = await content.collections.posts.find({
 const label = items[0]?.data.category?.item?.data.name
 ```
 
-Dot paths follow references of the expanded items, still in one request, up to three hops and 16
-paths: `expand: ['category.parent', 'author']` also reads each category's parent, under
+Dot paths reach references inside objects, lists and union branches, such as `sections.author`,
+and follow references of the expanded items, still in one request, up to three hops and 16 paths:
+`expand: ['category.parent', 'author']` also reads each category's parent, under
 `category.item.data.parent.item`. A path expands the references it passes through as well, and each
-level reads at most 500 items. `resolve` takes the same paths, so `['cover', 'author.avatar']`
-shapes the avatar under `props` of the expanded author item.
+level reads at most 500 items.
+
+An entry `{ path, fields }` reads only those top-level fields of the items it reaches, typed
+accordingly; a deeper path adds the field it continues through. An item reached by several entries
+carries the fields of all of them:
+
+```ts
+const { items } = await content.collections.posts.find({
+  fields: ['title', 'author'],
+  expand: [{ path: 'author', fields: ['name', 'avatar'] }],
+})
+```
+
+`resolve` takes the same paths to read fields, so `['cover', 'author.avatar']` shapes the avatar
+under `props` of the expanded author item.
 
 GraphQL clients select `referencedItemsList` on a collection item, in the same query as the page.
 `pExpand` lists entries: a `path` of field names leading to item references through objects, lists
@@ -311,7 +325,8 @@ drafts. `ancestorsList` may sit below `referencedItemsList`, but not below anoth
 ### Referring items
 
 `referencedBy` reads the other direction in the same request: per alias, the items whose indexed
-reference field points at each listed item, such as the newest posts of every category.
+reference field (nested ones by dot path, such as `hero.author`) points at each listed item, such as
+the newest posts of every category.
 
 - Each entry names the referencing `collection` and its `field`, and takes `fields`, `orderBy`,
   `direction` and `first` (at most 50, 10 by default).

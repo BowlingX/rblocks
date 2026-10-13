@@ -15,7 +15,7 @@ import type {
   CollectionItem,
   CollectionWhere,
   ExpandedItem,
-  ExpandPath,
+  ExpandEntry,
   ReferrersEntry,
   WithReferrers,
 } from './types.js'
@@ -55,7 +55,7 @@ type WriteResult = { item?: { result?: DraftRow | null } | null }
 /** A collection's `find`: one page of items with their `expand` and `referencedBy` reads. */
 export type CollectionFind<C extends CollectionSchema> = <
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-  E extends ExpandPath<C, K> = never,
+  const E extends ExpandEntry<C, K> = never,
   const R extends Record<string, ReferrersEntry> = never,
 >(
   args?: CollectionFindArgs<C, K, E, R>,
@@ -67,14 +67,14 @@ export function collectionReads<C extends CollectionSchema>(
 ) {
   const findOne = async <
     K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-    E extends ExpandPath<C, K> = never,
+    const E extends ExpandEntry<C, K> = never,
     const R extends Record<string, ReferrersEntry> = never,
   >(
     args: Omit<CollectionFindArgs<C, K, E, R>, 'first' | 'after'> = {},
   ) => (await find<K, E, R>({ ...args, first: 1 })).items[0] ?? null
   const iterate = <
     K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-    E extends ExpandPath<C, K> = never,
+    const E extends ExpandEntry<C, K> = never,
     const R extends Record<string, ReferrersEntry> = never,
   >(
     args: Omit<CollectionFindArgs<C, K, E, R>, 'after' | 'offset'> = {},
@@ -116,7 +116,7 @@ function collectionFind<C extends CollectionSchema>(
 ) {
   const find: CollectionFind<C> = async <
     K extends CollectionFieldKey<C>,
-    E extends ExpandPath<C, K>,
+    const E extends ExpandEntry<C, K>,
     const R extends Record<string, ReferrersEntry>,
   >(
     args: CollectionFindArgs<C, K, E, R> = {},

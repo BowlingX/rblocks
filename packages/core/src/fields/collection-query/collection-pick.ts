@@ -1,9 +1,10 @@
 import * as z from 'zod'
 
+import type { ExpandInput } from '#content/collections/expand.js'
 import type {
   CollectionFieldKey,
   ExpandedItem,
-  ExpandPath,
+  ExpandEntry,
   ItemResolvePath,
 } from '#content/collections/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
@@ -26,7 +27,7 @@ const PICK_MAX = 50
 
 export interface CollectionPickOptions<
   F extends string,
-  E extends string,
+  E extends ExpandInput,
   R extends string,
 > extends CollectionReadOptions<F, E, R> {
   /** At most 50. Defaults to 12. */
@@ -37,7 +38,7 @@ export interface CollectionPickOptions<
 export function collectionPick<
   C extends CollectionSchema,
   const F extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-  const E extends ExpandPath<C, F> = never,
+  const E extends ExpandEntry<C, F> = never,
   const R extends ItemResolvePath<C, ExpandedItem<C, F, E>> = never,
 >(collection: C, options: CollectionPickOptions<F, E, R> = {}) {
   const problems: string[] = []

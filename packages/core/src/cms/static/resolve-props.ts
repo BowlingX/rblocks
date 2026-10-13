@@ -7,9 +7,13 @@ import type { CollectionSchema } from '#schema/collection.js'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import { processPropsForRender } from '#cms/richtext/process-props.js'
-import { mapReferences, referencesIn } from '#content/collections/expand.js'
+import {
+  mapReferencesAt,
+  type ReferenceHop,
+  referencesAt,
+  splitReferencePath,
+} from '#content/collections/field-keys.js'
 import { pickFieldsSchema } from '#content/collections/pick-fields.js'
-import { referenceFieldTarget } from '#fields/reference/targets.js'
 import {
   collectExternalFields,
   type ExternalFieldDescriptor,
@@ -105,7 +109,7 @@ export function createPropsResolver<TSchema extends z.ZodObject>(
 
 interface PathNode {
   fields: string[] | undefined
-  below: Map<string, PathNode>
+  below: Map<string, { hop: ReferenceHop; node: PathNode }>
 }
 
 type PropsItem = { id: string; data: object }
@@ -116,17 +120,32 @@ interface NodeItems {
   items: Map<string, PropsItem>
 }
 
-function pathNode(paths: readonly string[] | undefined): PathNode {
+function pathNode(
+  collection: CollectionSchema,
+  paths: readonly string[] | undefined,
+): PathNode {
   const fields: string[] = []
-  const below = new Map<string, string[]>()
+  const below = new Map<string, { hop: ReferenceHop; rest: string[] }>()
   for (const path of paths ?? []) {
-    const [head = '', ...rest] = path.split('.')
-    if (rest.length === 0) fields.push(head)
-    else below.set(head, [...(below.get(head) ?? []), rest.join('.')])
+    const split = splitReferencePath(collection, path)
+    if (!split?.rest) {
+      fields.push(path)
+      continue
+    }
+    const known = below.get(split.hop.key)
+    below.set(split.hop.key, {
+      hop: split.hop,
+      rest: [...(known?.rest ?? []), split.rest],
+    })
   }
   return {
     fields: paths === undefined ? undefined : fields,
-    below: new Map([...below].map(([head, rest]) => [head, pathNode(rest)])),
+    below: new Map(
+      [...below].map(([key, { hop, rest }]) => [
+        key,
+        { hop, node: pathNode(hop.target, rest) },
+      ]),
+    ),
   }
 }
 
@@ -142,12 +161,11 @@ function collectItems(
       entry.items.set(item.id, item)
       byNode.set(node, entry)
     }
-    for (const [head, child] of node.below) {
-      const target = referenceFieldTarget(collection, head)
-      const referenced = referencesIn(
-        (item.data as Record<string, unknown>)[head],
-      ).flatMap((reference) => reference.item ?? [])
-      if (target) collectItems(target, referenced, child, byNode)
+    for (const { hop, node: child } of node.below.values()) {
+      const referenced = referencesAt(item.data, hop.segments).flatMap(
+        (reference) => reference.item ?? [],
+      )
+      collectItems(hop.target, referenced, child, byNode)
     }
   }
 }
@@ -192,12 +210,18 @@ function withProps<T extends PropsItem>(
   props: ReadonlyMap<PathNode, ReadonlyMap<string, unknown>>,
 ): T {
   const own = props.get(node)
+  const data = [...node.below.values()].reduce<unknown>(
+    (current, { hop, node: child }) =>
+      mapReferencesAt(current, hop.segments, (reference) =>
+        reference.item
+          ? { ...reference, item: withProps(reference.item, child, props) }
+          : reference,
+      ),
+    item.data,
+  )
   return {
-    ...mapReferences(item, node.below, (reference, child) =>
-      reference.item
-        ? { ...reference, item: withProps(reference.item, child, props) }
-        : reference,
-    ),
+    ...item,
+    data,
     ...(own?.has(item.id) ? { props: own.get(item.id) } : {}),
   }
 }
@@ -213,7 +237,7 @@ export async function resolveCollectionItems<T extends PropsItem>(
   paths: readonly string[] | undefined,
   config: PropsResolverConfig,
 ) {
-  const node = pathNode(paths)
+  const node = pathNode(collection, paths)
   const byNode = new Map<PathNode, NodeItems>()
   collectItems(collection, items, node, byNode)
   const props = await shapeItems(byNode, config)

@@ -6,7 +6,7 @@ import type {
   CollectionSortKey,
   CollectionWhere,
   ExpandedItem,
-  ExpandPath,
+  ExpandEntry,
   ItemResolvePath,
 } from '#content/collections/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
@@ -17,7 +17,10 @@ import {
   type CollectionField,
   collectionFields,
 } from '#cms/collections/collection-fields.js'
-import { treeReferenceKeys } from '#content/collections/expand.js'
+import {
+  type ExpandInput,
+  treeReferenceKeys,
+} from '#content/collections/expand.js'
 import { COLLECTION_PAGE_MAX } from '#content/collections/page-max.js'
 import { field } from '#schema/fields/index.js'
 import { getFieldMeta, literalValues } from '#schema/schema-utils.js'
@@ -68,7 +71,7 @@ const fieldLabel = (
 export interface CollectionQueryOptions<
   C extends CollectionSchema,
   F extends string,
-  E extends string,
+  E extends ExpandInput,
   R extends string,
   W extends string,
   S extends string,
@@ -279,7 +282,7 @@ function storedSchema(
 export function collectionQuery<
   C extends CollectionSchema,
   const F extends CollectionFieldKey<C> = CollectionFieldKey<C>,
-  const E extends ExpandPath<C, F> = never,
+  const E extends ExpandEntry<C, F> = never,
   const R extends ItemResolvePath<C, ExpandedItem<C, F, E>> = never,
   const W extends EditableFilterKey<C> = never,
   const S extends CollectionSortKey<C> = never,

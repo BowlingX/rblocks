@@ -26,7 +26,11 @@ export const postHref = (slug: string) => `/blog/${slug}`
 
 export const TEASER_READ = {
   fields: ['title', 'slug', 'date', 'category', 'author', 'cover'],
-  expand: ['category', 'category.$ancestors', 'author'],
+  expand: [
+    { path: 'category', fields: ['name'] },
+    'category.$ancestors',
+    { path: 'author', fields: ['name', 'avatar'] },
+  ],
   resolve: ['cover', 'author.avatar'],
 } as const
 
