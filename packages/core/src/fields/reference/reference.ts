@@ -92,6 +92,7 @@ export function reference(
     maxItems === undefined ? value.array() : value.array().max(maxItems)
   const field: z.ZodType = multiple
     ? referenceCustomField(list.default([]), {
+        labelPosition: 'top',
         ...meta,
         control: {
           name: ITEM_LIST_CONTROL_NAME,

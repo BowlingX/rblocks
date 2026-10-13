@@ -35,19 +35,6 @@ function rendersOwnLabel<
   return structural && !isCustomWidget(uiSchema)
 }
 
-function labelPositionOf<
-  T,
-  S extends StrictRJSFSchema,
-  F extends FormContextType,
->(
-  schema: S,
-  uiSchema: UiSchema<T, S, F> | undefined,
-  position?: 'side' | 'top',
-) {
-  if (position) return position
-  return schema.type === 'array' && isCustomWidget(uiSchema) ? 'top' : 'side'
-}
-
 function useFieldErrorVisibility() {
   const [touched, setTouched] = useState(false)
   const onBlur = useCallback(() => setTouched(true), [])
@@ -88,7 +75,7 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
       helperText={rawDescription}
       // NOTE: Potentially revisit this
       controlId={uiOptions.widget === 'CustomControlWidget' ? id : undefined}
-      labelPosition={labelPositionOf(schema, uiSchema, uiOptions.labelPosition)}
+      labelPosition={uiOptions.labelPosition}
       multiline={uiOptions.widget === 'TextareaWidget'}
       onBlur={onBlur}
       suffix={
