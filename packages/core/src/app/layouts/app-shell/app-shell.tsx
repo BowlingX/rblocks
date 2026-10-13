@@ -1,6 +1,6 @@
 'use client'
 
-import type { PropsWithChildren } from 'react'
+import { Activity, type PropsWithChildren } from 'react'
 
 import { useIsCmsRoute } from '#app/routes/cms/cms-path.js'
 import { PreviewShellProvider } from '#app/routes/preview/preview-shell-provider.jsx'
@@ -18,20 +18,20 @@ const coveredStyle = { display: 'contents' } as const
 export const AppShell = ({ children }: PropsWithChildren) => {
   const instanceId = useEditorInstanceId()
   const isPreview = useIsPreviewRoute()
-  const isCms = useIsCmsRoute()
+  const panels = useIsCmsRoute() ? 'hidden' : 'visible'
   return (
     <PreviewShellProvider>
       <EditorLayout.Root instanceId={instanceId ?? undefined}>
         <AppShellTopbar />
         <div style={coveredStyle} inert={isPreview || undefined}>
-          {isCms ? null : <AppShellLeftPanel />}
+          <Activity mode={panels}>
+            <AppShellLeftPanel />
+          </Activity>
           <EditorLayout.Main>{children}</EditorLayout.Main>
-          {isCms ? null : (
-            <>
-              <AppShellRightPanel />
-              <AppShellBottomBar />
-            </>
-          )}
+          <Activity mode={panels}>
+            <AppShellRightPanel />
+            <AppShellBottomBar />
+          </Activity>
         </div>
       </EditorLayout.Root>
     </PreviewShellProvider>

@@ -84,12 +84,11 @@ function useLeftPanelTabState(
 ) {
   const activeTab = useLeftPanelTabStore((s) => s.activeTab)
   const setActiveTab = useLeftPanelTabStore((s) => s.setActiveTab)
+  const followRoute = useLeftPanelTabStore((s) => s.followRoute)
 
-  // Keyed on the workspace kind (not the row id): follows cross-kind navigation
-  // without yanking the user off Outline between two same-kind nodes.
   useEffect(() => {
-    if (routeTab) setActiveTab(routeTab)
-  }, [routeTab, setActiveTab])
+    if (routeTab) followRoute(routeTab)
+  }, [routeTab, followRoute])
 
   // Fall back to Pages when no document is open and they're stranded on the
   // (now disabled) Outline tab.

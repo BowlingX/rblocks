@@ -8,12 +8,19 @@ export type LeftPanelTab = 'tree' | 'pages' | 'symbols' | 'templates'
 
 interface LeftPanelTabStore {
   activeTab: LeftPanelTab
+  routeTab: LeftPanelTab | null
   setActiveTab: (tab: LeftPanelTab) => void
+  followRoute: (routeTab: LeftPanelTab) => void
 }
 
 export const useLeftPanelTabStore = create<LeftPanelTabStore>((set) => ({
   activeTab: 'pages',
+  routeTab: null,
   setActiveTab: (activeTab) => set({ activeTab }),
+  followRoute: (routeTab) =>
+    set((state) =>
+      state.routeTab === routeTab ? state : { routeTab, activeTab: routeTab },
+    ),
 }))
 
 export interface LeftPanelContextValue {
