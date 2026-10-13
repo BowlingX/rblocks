@@ -5,6 +5,11 @@ export interface WorkspaceTarget {
   kind: WorkspaceKind
 }
 
+export interface DocumentTarget extends WorkspaceTarget {
+  documentId: string
+  variantId: string
+}
+
 export const WORKSPACE_BASE_SEGMENT: Record<WorkspaceKind, string> = {
   document: 'documents',
   symbol: 'symbols',

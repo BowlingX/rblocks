@@ -30,6 +30,7 @@ export function useSymbolStackFallback(
     symbolTreeDescriptor,
     undefined,
     'cache-only',
+    symbolStack.length === 0,
   )
 
   const existing = useMemo(() => rows && collectSymbolIds(rows), [rows])

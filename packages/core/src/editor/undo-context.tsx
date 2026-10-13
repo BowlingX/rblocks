@@ -28,15 +28,19 @@ export function useUndoManager() {
   return ctx
 }
 
+const unsubscribeNothing = () => {}
+
 export function UndoManagerProvider({
   undoManager,
   children,
 }: {
-  undoManager: UndoManager
+  /** Without one the undo context is null. */
+  undoManager: UndoManager | null
   children: ReactNode
 }) {
   const subscribe = useCallback(
     (onChange: () => void) => {
+      if (!undoManager) return unsubscribeNothing
       undoManager.on('stack-item-added', onChange)
       undoManager.on('stack-item-popped', onChange)
       undoManager.on('stack-cleared', onChange)
@@ -50,26 +54,26 @@ export function UndoManagerProvider({
   )
   const canUndo = useSyncExternalStore(
     subscribe,
-    () => undoManager.undoStack.length > 0,
+    () => Boolean(undoManager?.undoStack.length),
     () => false,
   )
   const canRedo = useSyncExternalStore(
     subscribe,
-    () => undoManager.redoStack.length > 0,
+    () => Boolean(undoManager?.redoStack.length),
     () => false,
   )
 
   const undo = useCallback(() => {
-    undoManager.undo()
+    undoManager?.undo()
   }, [undoManager])
 
   const redo = useCallback(() => {
-    undoManager.redo()
+    undoManager?.redo()
   }, [undoManager])
 
   const value = useMemo(
-    () => ({ undo, redo, canUndo, canRedo }),
-    [undo, redo, canUndo, canRedo],
+    () => (undoManager ? { undo, redo, canUndo, canRedo } : null),
+    [undoManager, undo, redo, canUndo, canRedo],
   )
 
   return <UndoContext value={value}>{children}</UndoContext>
