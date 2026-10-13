@@ -4,7 +4,6 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import { messages } from './collection-grid.lang.js'
 
-/** The item's title field, or an empty string. */
 export function itemTitle(
   collection: CollectionSchema,
   item: { draftData?: unknown },
@@ -24,19 +23,19 @@ export function itemLabel(
   return referencedItemLabel(intl, itemTitle(collection, item))
 }
 
-/** How a referenced item reads: its title, `Untitled` without one, `Missing item` when it no longer exists (`undefined`). */
+/** A referenced item's title; `Untitled` without one, `Missing item` for `undefined`. */
 export function referencedItemLabel(intl: IntlShape, title?: string | null) {
   if (title === undefined) return intl.formatMessage(messages.missingItem)
   return title || intl.formatMessage(messages.untitled)
 }
 
-/** An item's place in a tree: the titles from the root down to it, such as `Travel / Islands`. */
+/** The titles from the tree root down to an item, such as `Travel / Islands`. */
 export const itemPathLabel = (
   intl: IntlShape,
   titles: readonly (string | null | undefined)[],
 ) => titles.map((title) => referencedItemLabel(intl, title)).join(' / ')
 
-/** The path label of an item read with the items above it, leaving out those that are not readable. */
+/** `itemPathLabel` of a row read with its ancestors, leaving out unreadable ones. */
 export const rowPathLabel = (
   intl: IntlShape,
   row: {

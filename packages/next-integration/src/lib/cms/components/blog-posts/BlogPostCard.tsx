@@ -11,7 +11,6 @@ import { AssetImage } from '../AssetImage'
 export const blogKickerClassName =
   'text-[12.5px] font-bold tracking-[0.14em] text-gold uppercase'
 
-/** The author of a post, with their avatar, and its date. */
 export function PostByline({
   author,
   date,
@@ -34,7 +33,6 @@ export function PostByline({
   )
 }
 
-/** A post teaser linking to its page. */
 export function BlogPostCard({
   title,
   slug,
@@ -70,7 +68,6 @@ export function BlogPostCard({
   )
 }
 
-/** Stands in for a card while the posts load. */
 export function BlogPostCardSkeleton() {
   return (
     <div aria-hidden className="flex animate-pulse flex-col gap-4">

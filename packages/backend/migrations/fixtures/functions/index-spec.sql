@@ -19,7 +19,7 @@ language sql immutable parallel safe as $$
   where jsonb_typeof(leaf) in ('string', 'number')
 $$;
 
-comment on function app_private.search_leaves(jsonb, app_private.search_entry[]) is 'The text and number values search entries select from one JSON value, with the weight of the entry that selected them. Richtext entries yield the text of their text nodes.';
+comment on function app_private.search_leaves(jsonb, app_private.search_entry[]) is 'Text and number values the search entries select from a JSON value, with their entry''s weight; richtext entries yield their text nodes.';
 
 
 create or replace aggregate app_private.tsvector_agg(tsvector) (
@@ -45,7 +45,7 @@ language sql immutable parallel safe as $$
   ) as text_by_weight
 $$;
 
-comment on function app_private.leaves_search_vector(app_private.search_leaf[]) is 'One search vector from the selected text values, weighted by the entries that selected them; each weight''s text is capped at 100,000 characters.';
+comment on function app_private.leaves_search_vector(app_private.search_leaf[]) is 'One weighted search vector from selected values; each weight''s text is capped at 100,000 characters.';
 
 
 create or replace function app_private.sync_index_spec(p_spec jsonb) returns integer
@@ -108,6 +108,6 @@ begin
 end;
 $$;
 
-comment on function app_private.sync_index_spec(jsonb) is 'Stores the content index spec an app derives from its schemas: the search spec of every component type, document type and collection, and the collections with their indexed fields. Queues a reindex for document search and for every collection that changed. Returns how many types and collections changed. Needs `schema_sync`.';
+comment on function app_private.sync_index_spec(jsonb) is 'Stores the content index spec an app derives from its schemas: search specs of component types, document types and collections, and the collections with their indexed fields. Queues reindexes for what changed and returns how many types and collections changed. Needs `schema_sync`.';
 
 grant execute on function app_private.sync_index_spec(jsonb) to ":DB_ROLE_USER";

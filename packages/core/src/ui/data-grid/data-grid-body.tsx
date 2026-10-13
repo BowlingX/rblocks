@@ -31,7 +31,6 @@ interface Slot {
   start: number
 }
 
-/** Keeps the dragged row rendered once it scrolls out of the virtual window, so the drag can continue. */
 function withActiveRow(
   slots: readonly Slot[],
   activeIndex: number,

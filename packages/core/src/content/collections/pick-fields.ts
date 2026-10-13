@@ -4,7 +4,7 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 const picked = new WeakMap<z.ZodObject, Map<string, z.ZodObject>>()
 
-/** The collection's schema with only `fields`, or all of it without; one instance per field list. */
+/** The collection's schema narrowed to `fields`, memoized per field list. */
 export function pickFieldsSchema(
   collection: CollectionSchema,
   fields?: readonly string[],

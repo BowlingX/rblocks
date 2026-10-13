@@ -20,9 +20,9 @@ import { app } from './rblocks'
 export const content = createContentApi(app)
 ```
 
-A module the app imports, such as an [external resolver](/external-data) that lists posts, cannot
-import `app` without a cycle. Create its API from the collections alone; it finds the app when it
-reads: `createContentApi({ collections })` (pass `id` too for an app with one).
+Modules the app imports, such as an [external resolver](/external-data) that lists posts, would
+import `app` in a cycle. They create the API from the collections alone, and it finds the app when
+it reads: `createContentApi({ collections })`, plus `id` for an app with one.
 
 Every registered [collection](/schema/collections) appears under `content.collections`, typed by
 its schema:
@@ -48,16 +48,16 @@ const { items, nextCursor } = await content.collections.posts.find({
 
 Reads return live items: the published state of a [publishable](/schema/collections) collection,
 the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex`, its
-timestamps and, in [trees](#trees), `tree`. `data` is parsed with the collection's schema, so defaults apply and the type is
-exactly the schema's output; an item whose stored data no longer fits is left out with a warning.
+timestamps and, in [trees](#trees), `tree`. `data` is parsed with the collection's schema, so
+defaults apply and its type is the schema's output; items whose stored data no longer fits are
+left out with a warning.
 
 ### Filters and order
 
 `where` takes the fields marked `index` and the item id `$id`. A value means equality; an object
 combines `eq`, `in`, `gt`, `gte`, `lt` and `lte`, and all conditions must hold. Nested fields use
 their dot path (`seo.slug`), and a list field matches when any of its values does. `null` selects
-items without a value in a single-valued field, for example posts without a category or the root
-categories with `{ parent: null }`.
+items without a value in a single-valued field, such as root categories with `{ parent: null }`.
 
 ```ts twoslash
 import { defineCollection, field } from '@rblocks/core/schema'
@@ -81,22 +81,24 @@ const where: CollectionWhere<typeof posts> = {
 }
 ```
 
-Fields without `index` are not part of the type, and booleans compare with `eq` and `in` only.
-`orderBy` names an indexed field that holds one value and is not a boolean, or a system order:
-`$id` (creation order, the default), `$createdAt`, `$updatedAt` and, in
-[sortable](/schema/collections) collections, `$order`, the order editors arrange. Items without a
-value come last when ascending.
+Only indexed fields are part of the type, and booleans compare with `eq` and `in` only.
 
-`search` runs a fulltext search over the searchable fields. Without `orderBy` the results come
-by relevance as a single page; with it, they page like any other listing.
+`orderBy` takes an indexed single-valued field that is not a boolean, or a system order: `$id`
+(creation order, the default), `$createdAt`, `$updatedAt` and, in [sortable](/schema/collections)
+collections, `$order`, the order editors arrange. Items without a value come last when ascending.
+
+`search` runs a fulltext search over the searchable fields. Without `orderBy` the results come by
+relevance as a single page; with it, they page like any other listing.
 
 ### Trees
 
-In a [tree collection](/schema/collections#trees), `orderBy: '$tree'`, the default, lists every
-item right before the items below it, siblings in their order. `$within` keeps an item and every
-item below it, `$notWithin` every other item, a reference into a tree takes `within` for the same,
-and with a `slugField`,
-`$slugPath` finds items by slug path:
+In a [tree collection](/schema/collections#trees):
+
+- `orderBy: '$tree'`, the default, lists every item right before the items below it, siblings in
+  their order.
+- `$within` keeps an item and every item below it; `$notWithin` keeps every other item. A reference
+  into a tree takes `within` for the same.
+- `$slugPath` finds items by slug path, with a `slugField`.
 
 ```ts
 const { categories, posts } = content.collections
@@ -110,10 +112,9 @@ const stories = await posts.find({
 })
 ```
 
-Each item of a tree carries `tree`: the ids from the root down to the item, so `tree.ids.length - 1`
-is its depth, and its slug path, `null` when the item or one above it has no valid slug. Live reads
-follow the live tree: an item whose parent is not live is a live root without a slug path, and so
-are the items below it.
+Each tree item carries `tree`: the ids from the root down to the item (`tree.ids.length - 1` is its
+depth) and its slug path, `null` when the item or one above it has no valid slug. Live reads follow
+the [live tree](/schema/collections#trees).
 
 `$ancestors` in `expand` reads the items above, root first, under `ancestors`: alone for the items
 of a tree, or after a reference path into one, such as `category.$ancestors` for the breadcrumbs of
@@ -134,30 +135,33 @@ const { items } = await content.collections.posts.find({
 
 ### Caching
 
-The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>`, plus the
-collections they `expand`, the collections their `referencedBy` entries read and the trees their
-`within` conditions read, since moving an item
-changes which items lie below another; a cached function that calls them takes those tags over. Their
-arguments are part of the cache key, so pass dates at the precision you need (a day above, never
-`new Date()` itself). Publishing
-an item of the collection, or saving one in a collection without a publish flow, revalidates the
-tag through the app's [cache invalidation](/architecture/publish-flow#cache-invalidation). If the
-backend is unreachable during `next build`, reads return empty results with a short cache life
-instead of failing the build.
+The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>` for the
+collection, the collections they `expand` and those of their `referencedBy` entries, plus the trees
+of their `within` conditions, since a move changes what lies below an item. A cached function that
+calls them takes those tags over.
+
+- Arguments are part of the cache key, so pass dates at the precision you need (a day above, never
+  `new Date()` itself).
+- Publishing an item, or saving one in a collection without a publish flow, revalidates the tag
+  through the app's [cache invalidation](/architecture/publish-flow#cache-invalidation).
+- When the backend is unreachable during `next build`, reads return empty results with a short
+  cache life, and the build goes on.
 
 `createNextConfig` sets the `default` cache profile to the lifetimes of `max`, since tags refresh
 published content. Leave `cacheLife` out of your own cached functions that wrap these reads: they
-then keep entries long, and a shorter nested lifetime, such as the empty result of an unreachable
-backend, shortens them too. An explicit `cacheLife` would keep its own lifetime instead.
+keep entries long, and a shorter nested lifetime, such as the empty result of an unreachable
+backend, shortens them too. An explicit `cacheLife` keeps its own lifetime.
 
 ## Rendering items
 
 Item data holds field values as stored: richtext as ProseMirror JSON, assets and references as
 markers. `resolve(items)` shapes them the way a component receives its props, under `props`:
-richtext rendered with its `nodeClasses`, assets and links, asset and external fields resolved. It
-takes every item in one request per resolver; name `fields` to resolve only those, for example the
-cover of a teaser list, or dot paths into expanded items such as `author.avatar`. Call it in a cached function together with the read, so the result is
-cached with the items:
+richtext rendered with its `nodeClasses`, assets and links; asset and external fields resolved.
+
+- It takes every item in one request per resolver.
+- Name `fields` to resolve only those, such as the cover of a teaser list, or dot paths into
+  expanded items, such as `author.avatar`.
+- Call it in a cached function together with the read, so the result is cached with the items:
 
 ```tsx title="app/blog/[slug]/page.tsx"
 const { posts } = content.collections
@@ -188,10 +192,10 @@ A resolver that fails leaves its field in the `error` state and reports the read
 a page. For richtext without assets, `renderStaticRichText(value, path, fieldSchema)` from
 `@rblocks/core/cms` renders the stored JSON directly.
 
-The example app in `packages/next-integration` shows both sides: a "Blog posts" section whose
-resolver lists the newest posts of a category, a `/blog/[slug]` route rendering one post, and a
-`/blog/category/[...path]` route that finds a category by its slug path, with breadcrumbs, the
-categories below it and the posts of its whole subtree.
+The example app in `packages/next-integration` shows a "Blog posts" section listing the newest
+posts of a category, a `/blog/[slug]` route for one post, and a `/blog/category/[...path]` route
+that finds a category by slug path and shows its breadcrumbs, subcategories and the posts of its
+subtree.
 
 ## Referencing items
 
@@ -204,10 +208,9 @@ const news = await content.collections.posts.find({
 })
 ```
 
-`expand` reads the items those reference fields point at in the same request, under each
-reference's `item`: the live item, or `null` when it is not live. The referenced item is typed by
-its collection's schema, and the read is tagged with the referenced collection too, so publishing
-a category refreshes the posts that show it:
+`expand` reads the referenced items in the same request, under each reference's `item`: the live
+item, or `null` when it is not live. The item is typed by its collection's schema, and the read is
+tagged with that collection too, so publishing a category refreshes the posts that show it:
 
 ```ts
 const { items } = await content.collections.posts.find({
@@ -217,17 +220,16 @@ const { items } = await content.collections.posts.find({
 const label = items[0]?.data.category?.item?.data.name
 ```
 
-Dot paths follow references of the expanded items, up to three hops and 16 paths, still in one
-request: `expand: ['category.parent', 'author']` also reads each category's parent, under
-`category.item.data.parent.item`. A path expands the references it passes through as well; each
+Dot paths follow references of the expanded items, still in one request, up to three hops and 16
+paths: `expand: ['category.parent', 'author']` also reads each category's parent, under
+`category.item.data.parent.item`. A path expands the references it passes through as well, and each
 level reads at most 500 items. `resolve` takes the same paths, so `['cover', 'author.avatar']`
 shapes the avatar under `props` of the expanded author item.
 
-GraphQL clients read references through `referencedItemsList` on a collection item. It returns
-the items of the named top-level fields in field and list order, then those of dot paths below
-them, each item once and leaving out those the token may not read (with the items below them),
-within the same query as the page. It cannot be selected below another `referencedItemsList`;
-dot paths take its place:
+GraphQL clients select `referencedItemsList` on a collection item, in the same query as the page.
+It returns the items of the named top-level fields in field and list order, then those of dot paths
+below them, each item once. Items the token may not read are left out, with the items below them.
+It cannot be selected below another `referencedItemsList`; dot paths reach deeper references:
 
 ```graphql
 query Posts {
@@ -242,17 +244,19 @@ query Posts {
 }
 ```
 
-Items of a tree have `ancestorsList(pPublished)`, root first, `treePath(pPublished)` and
+Tree items have `ancestorsList(pPublished)` (root first), `treePath(pPublished)` and
 `slugPath(pPublished)`; without `pPublished` they read the draft tree and need a token that reads
 drafts. `ancestorsList` may sit below `referencedItemsList`, but not below another `ancestorsList`.
 
 ### Referring items
 
-`referencedBy` reads the other direction: per alias, the items whose indexed reference field
-points at each listed item, such as the newest posts of every category, in the same request. Each
-entry names the referencing collection and its field, and takes `fields`, `orderBy`, `direction`
-and `first` (at most 50, 10 by default). In a tree, `within: true` also reads the items pointing at
-an item below the listed one:
+`referencedBy` reads the other direction in the same request: per alias, the items whose indexed
+reference field points at each listed item, such as the newest posts of every category.
+
+- Each entry names the referencing `collection` and its `field`, and takes `fields`, `orderBy`,
+  `direction` and `first` (at most 50, 10 by default).
+- In a tree, `within: true` also reads the items pointing at an item below the listed one.
+- A read takes up to four entries.
 
 ```ts
 const { categories, posts } = content.collections
@@ -273,12 +277,11 @@ const { items } = await categories.find({
 const titles = items[0]?.referencedBy.latest.map((post) => post.data.title)
 ```
 
-A read takes up to four entries. The referring items are typed by their collection and its read
-`fields`, are not paged and carry no expanded references; batched reads and collection fields do
-not take `referencedBy`.
+The referring items are typed by their collection and the entry's `fields`, are not paged and carry
+no expanded references. Batched reads and collection fields do not take `referencedBy`.
 
-GraphQL clients select `referencedBy(reads, published)` on the items of a listing, one entry per
-read in read order, each referring item with the `data` its read's `fields` project. It cannot be
+GraphQL clients select `referencedBy(reads, published)` on the items of a listing: one entry per
+read, in read order, each referring item with the `data` its read's `fields` project. It cannot be
 selected below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another
 `referencedBy`, and the items it returns do not expand further:
 
@@ -349,9 +352,9 @@ await client.update(
 Writes validate their input with the collection's schema before sending it. In publishable
 collections every write lands in the draft publish; the next publish makes it live.
 
-`createCollectionBatchReader` reads pages of several queries, of any collections, in one request
-and one SQL statement. Each query takes the arguments of `find` plus its `collection`, and each
-result is settled on its own, so a failing query does not fail the others:
+`createCollectionBatchReader` reads pages of several queries, of any collections, in one request.
+Each query takes the arguments of `find` plus its `collection`, and each result settles on its own,
+so a failing query does not fail the others:
 
 ```ts
 import { createCollectionBatchReader } from '@rblocks/core/content'
@@ -365,14 +368,16 @@ const [latest, topics] = await read([
 
 ### CSV
 
-CSV import and export stream: they read and write row by row, so a file of any size never sits in
-memory as a whole. Both take Node.js streams, web `ReadableStream`s and async iterables.
+CSV import and export stream row by row, so a file never sits in memory as a whole. Both take
+Node.js streams, web `ReadableStream`s and async iterables.
 
 `importCsv` reads a file whose header names the fields (`seo.slug` for nested ones) and imports
-valid rows in batches of 1,000. Numbers and booleans (`true`, `1`, `yes`) are converted, list cells
-split on `|` or hold JSON, richtext cells hold plain text or ProseMirror JSON, and empty cells take
-the field's default. Rows that do not fit the schema are skipped and reported with their row
-number; run with `dryRun: true` first to validate a file without importing anything.
+valid rows in batches of 1,000:
+
+- Numbers and booleans (`true`, `1`, `yes`) are converted, list cells split on `|` or hold JSON,
+  richtext cells hold plain text or ProseMirror JSON, and empty cells take the field's default.
+- Rows that do not fit the schema are skipped and reported with their row number.
+- `dryRun: true` validates a file without importing anything.
 
 ```ts
 import { createReadStream } from 'node:fs'
@@ -385,9 +390,9 @@ if (result.failedRows === 0)
   await importCsv(client, createReadStream('posts.csv'))
 ```
 
-`exportCsv` writes items in the same shape, after `$id`, `$createdAt` and `$updatedAt` columns that
-an import ignores, so an export imports back unchanged. Richtext is exported as JSON by default;
-`richtext: 'text'` writes plain text for spreadsheets.
+`exportCsv` writes items in the same shape after `$id`, `$createdAt` and `$updatedAt` columns,
+which an import ignores, so an export imports back unchanged. Richtext is exported as JSON by
+default; `richtext: 'text'` writes plain text for spreadsheets.
 
 ```ts
 import { createWriteStream } from 'node:fs'

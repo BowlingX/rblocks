@@ -15,7 +15,21 @@ begin
 end;
 $$;
 
-comment on function app_private.writable_collection(text) is 'The active collection named `p_name`, once the session may write content. Raises for an unknown or retired collection.';
+comment on function app_private.writable_collection(text) is 'The active collection `p_name` after the `content_write` check; raises for unknown or retired collections.';
+
+
+create or replace function app_private.collection_write_schema(p_collection text, p_item uuid)
+returns table (name text, hash text, data_schema jsonb)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select c.name, c.data_schema_hash, c.data_schema
+  from app_public.collection c
+  where app_public.has_permission('content_write')
+    and (c.name = p_collection or c.id = (select i.collection_id from app_public.collection_item i where i.id = p_item));
+$$;
+
+comment on function app_private.collection_write_schema(text, uuid) is 'The data schema validating a write to collection `p_collection` or item `p_item`. Empty without `content_write`.';
+
+grant execute on function app_private.collection_write_schema(text, uuid) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.lock_collection_item(p_id uuid, p_revision integer)
@@ -40,7 +54,7 @@ begin
 end;
 $$;
 
-comment on function app_private.lock_collection_item(uuid, integer) is 'Locks an item for a write, once the session may write content. Raises when it is missing, its collection is retired, or it moved past `p_revision` (the current revision is in the error detail); a null revision skips that check, so moves follow last-write-wins like tree moves.';
+comment on function app_private.lock_collection_item(uuid, integer) is 'Locks an item for a write after the `content_write` check. Raises when it is missing, retired or past `p_revision` (`BL011`, current revision in the detail); a null revision skips that check.';
 
 
 create or replace function app_public.create_collection_item(
@@ -53,7 +67,7 @@ declare
   v_collection app_public.collection := app_private.writable_collection(p_collection);
   v_id uuid;
 begin
-  if v_collection.parent_field is not null then
+  if v_collection.parent_field is not null or (v_collection.sortable and p_order_index is null) then
     perform app_private.lock_collection_tree(v_collection.id);
   end if;
   insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
@@ -124,7 +138,7 @@ begin
 end;
 $$;
 
-comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item, at most 64 levels deep (`BL017`), and a slug path must be free (`BL015`). Needs `content_write`.';
+comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item''s subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). Needs `content_write`.';
 
 
 create or replace function app_private.set_collection_item_deleted(
@@ -229,7 +243,7 @@ begin
 end;
 $$;
 
-comment on function app_private.set_collection_item_deleted(uuid, integer, boolean, jsonb, uuid, boolean) is 'Deletes or restores an item''s draft, provided it is still at `p_revision`. In a tree collection a delete takes every item below along (at most 10,000, `BL019`) unless the parent field removes references, which makes the children roots; a restore brings back the items deleted with it. The restored item takes `p_data` when given, and `p_target_parent_id` or `p_restore_to_root` as its new place; without either, a parent that is gone raises `BL020`. Deleting removes the items from the rule fields of the items referencing them; restoring takes references to deleted items out of their own rule fields.';
+comment on function app_private.set_collection_item_deleted(uuid, integer, boolean, jsonb, uuid, boolean) is 'Deletes or restores an item''s draft at `p_revision`, backing `deleteCollectionItem` and `restoreCollectionItem`. Tree deletes take up to 10,000 descendants along (`BL019`); restoring below a gone parent raises `BL020` without `p_target_parent_id` or `p_restore_to_root`.';
 
 
 create or replace function app_public.delete_collection_item(p_id uuid, p_revision integer)
@@ -238,7 +252,7 @@ language sql volatile security definer set search_path = pg_catalog, public as $
   select app_private.set_collection_item_deleted(p_id, p_revision, true)
 $$;
 
-comment on function app_public.delete_collection_item(uuid, integer) is 'Deletes an item''s draft, provided it is still at `pRevision`; in a tree collection the items below it go to the trash with it. In a publishable collection the items stay live until the deletion is published. Needs `content_write`.';
+comment on function app_public.delete_collection_item(uuid, integer) is 'Deletes an item''s draft if still at `pRevision`, in trees with its descendants. Publishable items stay live until the deletion is published. Needs `content_write`.';
 
 
 create or replace function app_public.restore_collection_item(
@@ -253,7 +267,7 @@ language sql volatile security definer set search_path = pg_catalog, public as $
   select app_private.set_collection_item_deleted(p_id, p_revision, false, p_data, p_target_parent_id, p_restore_to_root)
 $$;
 
-comment on function app_public.restore_collection_item(uuid, integer, jsonb, uuid, boolean) is 'Brings a deleted item''s draft back, provided it is still at `pRevision`, together with the items deleted with it below it. `pData` replaces its data, e.g. to give a unique field another value than the one a different item took meanwhile. In a tree collection whose parent of the item is gone, pass `pTargetParentId` or `pRestoreToRoot` to place it elsewhere. Needs `content_write`.';
+comment on function app_public.restore_collection_item(uuid, integer, jsonb, uuid, boolean) is 'Restores a deleted item''s draft if still at `pRevision`, with the descendants deleted along with it. `pData` replaces its data, e.g. when another item took a unique value meanwhile. When its tree parent is gone, pass `pTargetParentId` or `pRestoreToRoot`. Needs `content_write`.';
 
 
 create or replace function app_public.purge_collection_item(p_id uuid, p_revision integer)
@@ -272,7 +286,7 @@ begin
 end;
 $$;
 
-comment on function app_public.purge_collection_item(uuid, integer) is 'Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`.';
+comment on function app_public.purge_collection_item(uuid, integer) is 'Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`.';
 
 
 create or replace function app_public.move_collection_item(p_id uuid, p_order_index text)
@@ -308,7 +322,7 @@ begin
 end;
 $$;
 
-comment on function app_public.move_collection_item(uuid, text) is 'Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`.';
+comment on function app_public.move_collection_item(uuid, text) is 'Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. Last move wins. Needs `content_write`.';
 
 
 create or replace function app_public.import_collection_items(p_collection text, p_items jsonb) returns integer
@@ -321,7 +335,7 @@ begin
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 10000 then
     raise exception 'An import takes an array of at most 10000 items' using errcode = 'BL013';
   end if;
-  if v_collection.parent_field is not null then
+  if v_collection.parent_field is not null or v_collection.sortable then
     perform app_private.lock_collection_tree(v_collection.id);
   end if;
   if v_collection.sortable then

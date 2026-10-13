@@ -29,10 +29,7 @@ function syncState() {
   return holder[STATE_KEY]
 }
 
-/**
- * Every app of a server shares one backend and pushes one merged spec, so two
- * apps must agree on each type they both define.
- */
+/** Throws when another app on this server indexes a shared type differently. */
 export function assertIndexSpecFits(app: App) {
   const conflicts = registeredApps()
     .filter((other) => other.id !== app.id)
@@ -102,12 +99,7 @@ async function push(app: App, retryMs: number) {
   }
 }
 
-/**
- * Pushes the index spec of every app in this server to the backend once the
- * current module evaluation settles, and again whenever a redefined app (dev
- * reloads) changes it. Off during builds, outside Node.js and with
- * `BLOCKS_SCHEMA_SYNC=off`.
- */
+/** Pushes the merged index spec to the backend after module evaluation and on changes; off during builds, outside Node.js and with `BLOCKS_SCHEMA_SYNC=off`. */
 export function scheduleIndexSpecSync(app: App) {
   if (
     process.env['NEXT_RUNTIME'] !== 'nodejs' ||

@@ -62,7 +62,6 @@ type Entries<C extends CollectionSchema> =
     ? E
     : never
 
-/** Item data as the collection's schema outputs it. */
 export type CollectionData<C extends CollectionSchema> = z.output<C['fields']>
 
 /** Item data a write accepts; defaults fill the rest. */
@@ -75,7 +74,7 @@ type RangeConditions<V> = [V] extends [boolean]
   ? unknown
   : { gt?: V; gte?: V; lt?: V; lte?: V }
 
-/** A value to match, or comparisons that must all hold; booleans take `eq` and `in` only, `in` takes up to 500 values. */
+/** A value or comparisons that must all hold; booleans take only `eq` and `in`, `in` up to 500 values. */
 export type CollectionCondition<V> =
   | V
   | ({ eq?: V; in?: readonly V[] } & RangeConditions<V>)
@@ -94,7 +93,7 @@ type SubtreeCondition<C extends CollectionSchema, K extends string> =
       : never
     : never
 
-/** Conditions on indexed fields (and `$id`) that must all hold; a multi-valued field matches when any of its values does, and `null` matches single-valued fields without a value. A reference into a tree collection also takes `within`, an item together with the items below it. */
+/** Conditions on indexed fields and `$id` that must all hold; multi-valued fields match any value, `null` matches an empty single-valued field, tree references take `within`. */
 export type CollectionWhere<C extends CollectionSchema> = {
   readonly [E in Entries<C> as E['key']]?:
     | CollectionCondition<E['value']>
@@ -106,7 +105,7 @@ export type CollectionWhere<C extends CollectionSchema> = {
     ? {
         /** An item and every item below it. */
         readonly $within?: string
-        /** Every item except an item and the items below it, e.g. the places an item may move to. */
+        /** Every item except an item and the items below it. */
         readonly $notWithin?: string
       }
     : unknown) &
@@ -127,7 +126,7 @@ type FieldSortKey<C extends CollectionSchema> = {
   ]: E
 }
 
-/** Indexed single-valued fields that are not booleans, plus the system orders; `$order` only for sortable collections, `$tree` (every item right before the items below it) only for trees. */
+/** Indexed single-valued non-boolean fields and system orders; `$order` in sortable collections, `$tree` (parents first) in trees. */
 export type CollectionSortKey<C extends CollectionSchema> =
   | keyof FieldSortKey<C>
   | '$id'
@@ -136,7 +135,6 @@ export type CollectionSortKey<C extends CollectionSchema> =
   | (NonNullable<C['sortable']> extends true ? '$order' : never)
   | (IsTree<C> extends true ? '$tree' : never)
 
-/** Top-level field keys of a collection. */
 export type CollectionFieldKey<C extends CollectionSchema> =
   keyof C['fields']['shape'] & string
 
@@ -145,7 +143,7 @@ export interface CollectionItem<
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
 > {
   id: string
-  /** The item's data; only the read `fields` when a read names them. */
+  /** Only the read `fields` when a read names them. */
   data: Pick<CollectionData<C>, K & keyof CollectionData<C>>
   /** Increases with every saved change; writes pass it to detect concurrent edits. */
   revision: number
@@ -156,14 +154,14 @@ export interface CollectionItem<
   createdAt: string
   updatedAt: string
   publishedAt: string | null
-  /** Where the item sits in a tree collection, live or draft as read; null outside trees. */
+  /** Position in a tree collection, live or draft as read; null outside trees. */
   tree: CollectionItemTree | null
 }
 
 export interface CollectionItemTree {
-  /** The ids from the root down to the item, the item last. */
+  /** Ids from the root down to the item itself. */
   ids: string[]
-  /** The slugs from the root down, such as `travel/islands`; null without a slug field, and when an item on the way has no valid slug or is a live root whose parent is offline. */
+  /** Slugs from the root down, such as `travel/islands`; null without a slug field or when an item on the way lacks a valid slug or a live parent. */
   slugPath: string | null
 }
 
@@ -231,7 +229,7 @@ type PathsOf<
   D extends unknown[],
 > = { [F in K]: PathsBelow<C, F, D> }[K]
 
-/** References of the read fields `K` to expand, dot paths below them up to three hops, such as `category.parent`, and `$ancestors` after a path into a tree, or alone in a tree, for the items above. */
+/** References among `K` to expand, up to three hops (`category.parent`), and `$ancestors` for a tree's items above. */
 export type ExpandPath<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
@@ -266,19 +264,19 @@ type ExpandedItemOf<
       }
     } & ('$ancestors' extends E
         ? {
-            /** The items above in the tree, root first, with all their fields; items not readable are left out. */
+            /** The items above in the tree, root first; unreadable ones are left out. */
             ancestors: CollectionItem<C>[]
           }
         : unknown)
 
-/** An item whose references along the paths `E` carry the referenced item under `item`, null when it is not readable. */
+/** An item whose references along `E` carry the referenced item under `item`; null when not readable. */
 export type ExpandedItem<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C>,
   E extends ExpandPath<C, K>,
 > = ExpandedItemOf<C, K, E>
 
-/** The `fields` of a collection's data shaped like component props: richtext rendered with its assets and links, asset and external fields resolved. */
+/** Fields `F` shaped like component props, with richtext, asset and external fields resolved. */
 export type ResolvedProps<
   C extends CollectionSchema,
   F extends CollectionFieldKey<C>,
@@ -290,7 +288,7 @@ type ReferencedItemOf<V> = V extends readonly (infer I)[]
     ? NonNullable<N>
     : never
 
-/** Fields of an item to shape like component props: its read fields, and dot paths into the items its expanded references carry, such as `author.avatar`. */
+/** Read fields to shape like component props, and dot paths into expanded items such as `author.avatar`. */
 export type ItemResolvePath<
   C extends CollectionSchema,
   I extends { data: object },
@@ -322,7 +320,7 @@ type WithReferencedProps<
       }
     : V
 
-/** An item whose fields along the paths `R` are shaped like component props, under `props` of the item that holds them. */
+/** An item whose fields along `R` are shaped like component props under `props` of their item. */
 export type ItemWithProps<
   C extends CollectionSchema,
   I extends { data: object },
@@ -357,7 +355,7 @@ export type ReferrerFieldKey<
     : never
 }[CollectionIndexedKey<S> & ReferenceFieldKey<S>]
 
-/** One `referencedBy` read of `C`: the items of `collection` whose `field` points at a listed item. */
+/** One `referencedBy` read: the items of `collection` whose `field` points at a listed item. */
 export interface CollectionReferrersRead<
   C extends CollectionSchema,
   S extends CollectionSchema = CollectionSchema,
@@ -365,7 +363,7 @@ export interface CollectionReferrersRead<
 > {
   collection: S
   field: ReferrerFieldKey<S, C>
-  /** Reads only these top-level fields of the referencing items. */
+  /** Reads only these top-level fields. */
   fields?: readonly F[]
   orderBy?: CollectionSortKey<S>
   direction?: 'asc' | 'desc'
@@ -375,9 +373,9 @@ export interface CollectionReferrersRead<
   within?: IsTree<C> extends true ? boolean : never
 }
 
-/** The shape every `referencedBy` entry has, before it is checked against its collection. */
+/** A `referencedBy` entry before it is checked against its collection. */
 export interface ReferrersEntry {
-  /** The referencing collection, or its name when the client resolves names through its `collections`. */
+  /** The referencing collection, or its name in the client's `collections`. */
   collection: CollectionSchema | string
   field: string
   fields?: readonly string[]
@@ -400,7 +398,7 @@ export type ReferencedBy<C extends CollectionSchema, R> = {
     : never
 }
 
-/** `I` with the items each `referencedBy` entry of `R` read, under its alias; `I` itself without entries or with entries not known by alias. */
+/** `I` with the items of each `referencedBy` alias of `R`; `I` itself when no alias is known. */
 export type WithReferrers<I, R> = [R] extends [never]
   ? I
   : string extends keyof R
@@ -422,20 +420,20 @@ export interface CollectionFindArgs<
   R extends Record<string, ReferrersEntry> = never,
 > {
   where?: CollectionWhere<C>
-  /** Reads only these top-level fields, e.g. to leave the body out of a teaser list. */
+  /** Reads only these top-level fields. */
   fields?: readonly K[]
-  /** References whose items to read in the same request, under each reference's `item`, and dot paths below them up to three hops (`category.parent`): live items for live reads, drafts otherwise. `$ancestors` after a path into a tree (`category.$ancestors`), or alone in a tree, reads the items above under `ancestors`. */
+  /** References to read along under each reference's `item`, up to three hops (`category.parent`); `$ancestors` reads a tree's items above. */
   expand?: readonly E[]
-  /** Defaults to `$tree` in trees, `$order` in sortable collections and `$id` (creation order) otherwise; with `search` and no order, results come by relevance. */
+  /** Defaults to `$tree` in trees, `$order` in sortable collections, else `$id`; a `search` without it orders by relevance. */
   orderBy?: CollectionSortKey<C>
   direction?: 'asc' | 'desc'
-  /** Fulltext search over the searchable fields; prefix matching on the last word. */
+  /** Fulltext search; the last word matches as a prefix. */
   search?: string
   /** Page size, at most 500. Defaults to 50. */
   first?: number
   /** `nextCursor` of the previous page. */
   after?: string | null
-  /** Per alias, up to four reads of the items whose indexed reference field points at each listed item, e.g. a category's newest posts, in the same request; live items for live reads, drafts otherwise. With `within`, a tree's items also read those pointing at the items below them. Referring items carry no expanded references and are not paged. */
+  /** Up to four aliased reads of the items whose indexed reference points at each listed item; unpaged and unexpanded. */
   referencedBy?: R & ReferencedBy<C, R>
 }
 

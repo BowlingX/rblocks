@@ -114,11 +114,7 @@ function bySchema(
     : { value: 'opaque' }
 }
 
-/**
- * What a field stores as far as search and indexing go, or `null` for a
- * container to descend into. References index their `id`, externals,
- * passwords and unknown shapes are opaque, richtext and plain text search by default.
- */
+/** What a field stores for search and indexing, or `null` for a container to descend into. */
 export function classifyField(visit: FieldPathVisit): ClassifiedField | null {
   const meta = getFieldMeta(visit.schema) as FieldMetaView | undefined
   const classification =

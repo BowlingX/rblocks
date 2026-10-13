@@ -91,7 +91,7 @@ export const PageReferences = meta.story({
   beforeEach: serveUsages(DOCUMENT_USAGES),
 })
 
-/** A collection item lists the pages and items that reference it; they keep the reference and show it as missing. */
+/** A collection item lists the pages and items that reference it. */
 export const ItemReferences = meta.story({
   args: {
     nodeId: undefined,

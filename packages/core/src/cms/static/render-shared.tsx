@@ -16,7 +16,7 @@ import { type PrepareContext, prepareProps } from './resolve-props.js'
 export interface RefetchMaps {
   resolvers: Record<string, string>
   configs: Record<string, unknown>
-  /** Fields whose data is projected by a `select`, which a server closure cannot carry. */
+  /** Fields projected by a `select`, which a server closure cannot carry. */
   selected: string[]
 }
 

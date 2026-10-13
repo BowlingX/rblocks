@@ -19,11 +19,6 @@ interface Position {
 const samePosition = (a: Position | null, b: Position | null) =>
   a?.left === b?.left && a?.width === b?.width
 
-/**
- * Where the active segment sits: the element `activeSelector` names, or the one around it matching
- * `segmentSelector`. Layout metrics, not `getBoundingClientRect`, so a popup scaling open does not
- * offset the indicator twice.
- */
 function measure(
   container: HTMLElement,
   activeSelector: string,
@@ -39,17 +34,17 @@ function measure(
 }
 
 interface SegmentIndicatorProps {
-  /** The positioned segment container the indicator sits in. */
+  /** The positioned segment container. */
   containerRef: RefObject<HTMLElement | null>
   /** Selects the active segment, e.g. `[aria-current]`. */
   activeSelector: string
-  /** Selects the segment around the active element, when the active element is inside it. */
+  /** Selects the segment around the active element. */
   segmentSelector?: string
-  /** Changes with the active segment, to place the indicator before paint; attribute changes are followed regardless. */
+  /** Changes with the active segment, placing the indicator before paint. */
   activeKey?: unknown
 }
 
-/** The background that slides to a segmented control's active segment; it appears in place, then animates. */
+/** The background that slides to a segmented control's active segment. */
 export function SegmentIndicator({
   containerRef,
   activeSelector,

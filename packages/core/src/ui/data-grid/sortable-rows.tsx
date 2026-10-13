@@ -18,16 +18,14 @@ import type { Row, RowData } from './table-features.js'
 import { DataGridRow, type DataGridRowProps } from './data-grid-row.js'
 import { SortableRowContext } from './sortable-row-context.js'
 
-/** A row dropped at a new place, between its new neighbors. */
 export interface RowReorder<TData> {
   row: TData
-  /** The row it now follows, or null at the top. */
+  /** Null at the top. */
   previous: TData | null
-  /** The row it now precedes; null after the last loaded row, which while more pages load is not the end of the list. */
+  /** Null after the last loaded row. */
   next: TData | null
 }
 
-/** Rows take their place in the reordered data at once; the order a drop leads to, such as a tree keeping children below their parent, can differ from the one the drag showed. */
 const snapAfterDrop = () => false
 
 export function SortableDataGridRow<TData extends RowData>(
@@ -64,7 +62,6 @@ export function SortableDataGridRow<TData extends RowData>(
   )
 }
 
-/** Keeps the dragged row on the loaded rows, so autoscroll stops at their end instead of growing the body. dnd-kit adds the scroll since the drag started after modifiers, so the bounds subtract it. */
 function restrictToRows(
   activeIndex: number,
   rowCount: number,
@@ -94,7 +91,7 @@ interface SortableRowsProps<TData extends RowData> {
   children: (activeIndex: number) => ReactNode
 }
 
-/** Drag-and-drop context of a grid whose rows reorder by their handle; renders `children` with the dragged row's index. */
+/** Drag-and-drop context for reordering grid rows by their handle. */
 export function SortableRows<TData extends RowData>({
   rows,
   rowHeight,

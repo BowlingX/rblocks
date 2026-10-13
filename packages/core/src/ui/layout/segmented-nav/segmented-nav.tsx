@@ -23,7 +23,7 @@ export interface RootProps {
   children: ReactNode
 }
 
-/** Links between the sections of an app, shown as a segmented control whose highlight slides to the current one. */
+/** Links between an app's sections as a segmented control with a sliding highlight. */
 export function Root({ label, className, children }: RootProps) {
   const navRef = useRef<HTMLElement>(null)
   return (
@@ -39,7 +39,7 @@ export function Root({ label, className, children }: RootProps) {
 }
 
 export interface LinkProps {
-  /** Marks the link of the section on screen. */
+  /** Marks the current section's link. */
   active?: boolean
   /** The link element, e.g. a router link. */
   render: ReactElement<ComponentPropsWithRef<'a'>>

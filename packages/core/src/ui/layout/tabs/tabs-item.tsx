@@ -11,7 +11,7 @@ export interface TabsItemProps {
   icon?: ReactNode
   /** Pads the panel, for content without a surface of its own. */
   padded?: boolean
-  /** Lays the panel out as a column its content fills instead of scrolling it, e.g. for a data grid that scrolls its own rows. */
+  /** Lays the panel out as a column its content fills, e.g. for a self-scrolling data grid. */
   fill?: boolean
   /** Content rendered when tab is active */
   children: ReactNode

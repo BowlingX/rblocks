@@ -25,7 +25,7 @@ function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url))
 }
 
-/** CSV import and export of a collection's drafts as the signed-in editor. */
+/** CSV import and export of a collection's drafts. */
 export function useCollectionCsv(collection: CollectionSchema) {
   const intl = useIntl()
   const toast = useToast()

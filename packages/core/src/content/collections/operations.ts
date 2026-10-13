@@ -12,7 +12,6 @@ export const ContentCollectionItemFragment = graphql(`
   }
 `)
 
-/** A whole item as a read returns it, live or draft by the read's `$published`. */
 export const ContentCollectionItemReadFragment = graphql(`
   fragment ContentCollectionItemRead on CollectionItem {
     ...ContentCollectionItem
@@ -23,7 +22,6 @@ export const ContentCollectionItemReadFragment = graphql(`
   }
 `)
 
-/** A listed item with its read `$fields`, and the items above it and that its `$expand` references point at when the read asks for them. */
 export const ContentCollectionPageItemFragment = graphql(`
   fragment ContentCollectionPageItem on CollectionItem {
     ...ContentCollectionItem
@@ -45,7 +43,6 @@ export const ContentCollectionPageItemFragment = graphql(`
   }
 `)
 
-/** The draft a write returns. */
 export const ContentCollectionItemDraftFragment = graphql(`
   fragment ContentCollectionItemDraft on CollectionItem {
     ...ContentCollectionItem
@@ -55,7 +52,6 @@ export const ContentCollectionItemDraftFragment = graphql(`
   }
 `)
 
-/** An item a `referencedBy` read found, with the data its read projects. */
 export const ContentCollectionReferrerFragment = graphql(`
   fragment ContentCollectionReferrer on CollectionReferrer {
     item {

@@ -39,6 +39,7 @@ export const submissions = defineCollection({
 
 export interface Item {
   id: string
+  collection_id: string
   revision: number
   status: string
   order_index: string | null
@@ -59,7 +60,6 @@ export async function createItem(
   return rows[0]!
 }
 
-/** Replaces an item's draft at its current revision. */
 export function updateItem(client: PoolClient, id: string, data: object) {
   return client.query(
     `select app_public.update_collection_item($1, $2::jsonb, revision)
@@ -68,7 +68,6 @@ export function updateItem(client: PoolClient, id: string, data: object) {
   )
 }
 
-/** Deletes an item's draft at its current revision. */
 export function deleteItem(client: PoolClient, id: string) {
   return client.query(
     `select app_public.delete_collection_item($1, revision)
@@ -77,7 +76,6 @@ export function deleteItem(client: PoolClient, id: string) {
   )
 }
 
-/** Restores a deleted item at its current revision, below `parent` or at the top level when given. */
 export function restoreItem(
   client: PoolClient,
   id: string,
@@ -126,7 +124,6 @@ export async function listItems(
 export const sources = (rows: { data: Record<string, string> }[]) =>
   rows.map((row) => row.data['source'])
 
-/** The database error a write raised, with its SQLSTATE and detail. */
 export async function rejectionOf(write: Promise<unknown>) {
   try {
     await write
@@ -136,7 +133,6 @@ export async function rejectionOf(write: Promise<unknown>) {
   throw new Error('The write succeeded')
 }
 
-/** Leaves the session `content_read_published` only, as the site's token reads. */
 export async function readAsSite(client: PoolClient) {
   await client.query(
     `select set_config('jwt.claims.permissions', 'content_read_published', true)`,

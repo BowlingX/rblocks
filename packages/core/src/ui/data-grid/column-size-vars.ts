@@ -4,7 +4,6 @@ import type { ColumnSizingState, RowData, Table } from './table-features.js'
 
 const idents = new Map<string, string>()
 
-/** A column id as part of a custom property name; characters a name cannot hold, e.g. `$`, become their code point. */
 function columnIdent(id: string) {
   let ident = idents.get(id)
   if (ident === undefined) {
@@ -17,7 +16,6 @@ function columnIdent(id: string) {
   return ident
 }
 
-/** The custom property of a column's size, start or end offset. */
 export function columnVar(id: string, part: 'size' | 'start' | 'after') {
   return `--col-${columnIdent(id)}-${part}`
 }

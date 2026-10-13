@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg'
 import { describe, expect, test } from 'vitest'
 
 import { becomeAdmin } from '../helpers/admin.js'
+import { create, flat, publish, topic } from '../helpers/collection-trees.js'
 import {
   createItem,
   type Item,
@@ -95,6 +96,22 @@ describe('collection publishing', () => {
         [created.id],
       )
       expect(await pending(client, created.id)).toEqual(['unpublish'])
+    })
+  })
+
+  test('keeps a queued unpublish when the item moves', async () => {
+    await withPublisher(async (client) => {
+      await syncIndexSpec(client, { collections: [flat] })
+      const moved = await create(client, topic('Moved'), 'a0')
+      await publish(client)
+      await client.query(
+        'select app_public.queue_collection_item_unpublish($1)',
+        [moved.id],
+      )
+      await client.query(`select app_public.move_collection_item($1, 'a1')`, [
+        moved.id,
+      ])
+      expect(await pending(client, moved.id)).toEqual(['unpublish'])
     })
   })
 

@@ -1,4 +1,4 @@
-/** Cache profiles of rblocks. Published content refreshes by tag, so `default` gets the lifetimes of `max`: a scope without `cacheLife` keeps content long, unless a nested cache is shorter. */
+/** rblocks cache profiles; `default` lives as long as `max` since published content refreshes by tag. */
 export const CACHE_LIFE = {
   default: { stale: 300, revalidate: 2_592_000, expire: 31_536_000 },
   'cms-unreachable': { revalidate: 5 },

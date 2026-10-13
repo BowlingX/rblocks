@@ -21,7 +21,11 @@ import type { StoredItem } from './use-item-save.js'
 
 import { messages } from './collections-view.lang.js'
 import { itemLabel, referencedItemLabel } from './item-title.js'
-import { conflictErrorSchema, type ValueConflict } from './value-conflicts.js'
+import {
+  conflictErrorSchema,
+  type ValueConflict,
+  wantedValue,
+} from './value-conflicts.js'
 
 export interface ItemRestoreConflict {
   item: StoredItem
@@ -30,7 +34,7 @@ export interface ItemRestoreConflict {
   place?: RestorePlace
 }
 
-/** New values for the conflicting fields by field key; a taken reference is cleared. */
+/** New values for the conflicting fields by field key; null clears a taken reference. */
 export type ConflictValues = Record<string, string | null>
 
 interface ConflictDialogProps {
@@ -45,7 +49,6 @@ interface ConflictDialogProps {
 
 const formKey = (index: number) => `value${index}`
 
-/** A value next to `value` that likely is still free. */
 const suggestion = (value: string) => `${value}-2`
 
 function useConflictForm(
@@ -68,7 +71,7 @@ function useConflictForm(
       )
       if (conflict.ref) continue
       shape[formKey(index)] = field.string({ label }).min(1)
-      initial[formKey(index)] = suggestion(conflict.value)
+      initial[formKey(index)] = suggestion(wantedValue(collection, conflict))
     }
     return {
       schemaProps: createFormSchemaProps(z.object(shape)),
@@ -146,7 +149,7 @@ function ConflictForm({
   )
 }
 
-/** Asks for new values of the unique fields another item took while this one was deleted, then restores it with them. */
+/** Asks for new values of the unique fields another item took, then restores the item with them. */
 export function ItemRestoreConflictDialog(props: ConflictDialogProps) {
   const intl = useIntl()
   const { collection, conflict, onCancel } = props

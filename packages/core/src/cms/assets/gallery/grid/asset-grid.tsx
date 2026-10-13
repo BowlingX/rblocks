@@ -197,7 +197,6 @@ export interface AssetGridProps {
   emptyState?: ReactNode
   /** Accessible label for the grid. */
   'aria-label': string
-  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
   refresh?: DataGridRefresh
 }
 

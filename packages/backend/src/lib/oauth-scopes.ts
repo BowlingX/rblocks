@@ -21,7 +21,7 @@ export const PUBLISH_CLIENT_SCOPES: OAuthScope[] = scopesForPermissions([
   'publish_read',
 ])
 
-/** The host app's machine client: its publish subscription plus syncing the index spec of its schemas. */
+/** The host app's machine client: publish subscription plus index spec sync. */
 export const HOST_APP_CLIENT_SCOPES: OAuthScope[] = [
   ...PUBLISH_CLIENT_SCOPES,
   ...scopesForPermissions(['schema_sync']),

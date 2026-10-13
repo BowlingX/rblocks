@@ -15,13 +15,11 @@ type GridItem = NonNullable<
 
 interface RowData {
   draftData?: unknown
-  /** The ids from the root of the draft tree down to the item; only grid rows of trees carry them. */
+  /** Ids from the tree root down to the item; only tree grid rows carry them. */
   treePath?: GridItem['treePath']
-  /** The draft's references; only grid rows carry them. */
   references?: GridItem['references']
 }
 
-/** A listed item: its system fields and draft data. */
 export type CollectionRow = ItemFields & RowData
 
 export function toCollectionRow(
@@ -35,6 +33,5 @@ export function toCollectionRow(
   }
 }
 
-/** The ids of a confirm subject; null without one. */
 export const rowIds = (rows: readonly CollectionRow[] | null) =>
   rows === null ? null : rows.map((row) => row.rowId)

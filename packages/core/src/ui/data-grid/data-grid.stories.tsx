@@ -277,7 +277,7 @@ export const FooterActions = meta.story({
   ),
 })
 
-/** `onRefresh` adds a refresh button at the end of the footer; `isRefreshing` spins it while shown rows reload, so the rows stay in place. */
+/** `onRefresh` adds a footer refresh button that `isRefreshing` spins. */
 export const Refresh = meta.story({
   render: function Render() {
     const [refreshing, setRefreshing] = useState(false)
@@ -497,7 +497,7 @@ export const Hierarchical = meta.story({
   },
 })
 
-/** With `enableSubRowSelection={false}` every row is selected on its own, e.g. items of a tree collection that are deleted one by one. */
+/** With `enableSubRowSelection={false}` every row is selected on its own. */
 export const HierarchicalIndependentSelection = meta.story({
   render: function Render() {
     const [selection, setSelection] = useState<RowSelectionState>({})
@@ -868,9 +868,7 @@ function useReorderedRows(count: number) {
   return [rows, setRows, handleReorder] as const
 }
 
-/**
- * `onRowReorder` adds a drag handle column. Rows move with the pointer or the keyboard (Space, arrows, Space); the grid reports the moved row with its new neighbors, from which a consumer derives e.g. a fractional order key.
- */
+/** `onRowReorder` adds a drag handle column for pointer and keyboard reordering. */
 export const Reorder = meta.story({
   beforeEach: clearReorderSpy,
   render: function Render() {
@@ -907,9 +905,7 @@ export const Reorder = meta.story({
   },
 })
 
-/**
- * Reordering a lazily loaded list: dragging toward the end scrolls the grid, which loads the next page mid-drag so the row can land among rows that were not loaded when the drag started. A drop after the last loaded row reports `next: null` while `hasNextPage` is still true; the consumer looks up the following row before deriving an order key.
- */
+/** Dragging toward the end of a lazily loaded list loads the next page mid-drag. */
 export const ReorderAcrossPages = meta.story({
   beforeEach: clearReorderSpy,
   render: function Render() {

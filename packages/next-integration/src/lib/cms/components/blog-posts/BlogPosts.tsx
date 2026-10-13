@@ -13,7 +13,6 @@ function NoPosts({ status, data }: BlogPostsProps['posts']) {
   return <p className="mt-8 text-navy/60">No posts published yet.</p>
 }
 
-/** The newest posts of the journal, optionally of one category, as linked cards. */
 export function BlogPosts({
   eyebrow,
   title,

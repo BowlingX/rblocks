@@ -40,7 +40,6 @@ export interface ClientsGridProps {
   /** Opens the audit timeline of a machine client; hidden when absent. */
   onShowActivity?: (client: OauthClientRowFragment) => void
   emptyAction?: ReactNode
-  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
   refresh?: DataGridRefresh
 }
 

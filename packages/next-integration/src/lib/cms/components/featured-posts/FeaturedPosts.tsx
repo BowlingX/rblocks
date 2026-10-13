@@ -3,7 +3,6 @@ import type { FeaturedPostsProps } from '@/lib/cms/schemas/featured-posts.schema
 import { PostGrid } from '../blog-posts/PostGrid'
 import { usePaddingStyle } from '../use-padding-style'
 
-/** Posts editors picked, in their order, as linked cards. */
 export function FeaturedPosts({
   title,
   posts,

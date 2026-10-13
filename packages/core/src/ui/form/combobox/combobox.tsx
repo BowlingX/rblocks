@@ -31,7 +31,6 @@ import { useComboboxItems } from './use-combobox-items.js'
 
 const noLabel = () => ''
 
-/** `options` with the unpicked ones disabled once `value` holds `maxItems` values. */
 function useMaxItems<Value>(
   options: readonly ComboboxOptions<Value>[],
   value: Value | readonly Value[] | null | undefined,
@@ -58,7 +57,7 @@ export interface CommonComboboxProps<
     Multiple extends true ? (value: Value[]) => void : (value: Value) => void
   >
   multiple?: Multiple & boolean
-  /** With `multiple` and a controlled `value`, the most values it takes: once it holds that many, the other options are disabled. */
+  /** With `multiple` and a controlled `value`, disables the other options once it holds this many. */
   maxItems?: number
   disabled?: boolean
   readOnly?: boolean

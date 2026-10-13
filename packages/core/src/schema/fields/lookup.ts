@@ -33,7 +33,6 @@ export function buildLookupField(
   })
 }
 
-/** A lookup field's value schema, marked as indexed when `index` is set. */
 export type LookupFieldSchema<
   C extends LookupContract,
   TIndex extends IndexFlag,

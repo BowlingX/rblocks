@@ -68,7 +68,7 @@ interface JsonFormProps<T = unknown> extends Omit<
    * Rendered before the root object's title (e.g. a back button).
    */
   titlePrefix?: ReactNode
-  /** Rendered at the end of the root object's header, after its validation list (e.g. a close button). */
+  /** Rendered at the end of the root object's header, e.g. a close button. */
   titleSuffix?: ReactNode
   /** Folds the root panel on its header, starting closed; the form's children fold away with it. */
   collapsed?: boolean

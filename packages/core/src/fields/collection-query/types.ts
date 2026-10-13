@@ -9,7 +9,7 @@ import type {
 import type { Page } from '#content/page.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
-/** Indexed top-level fields of a collection that editors of a list may filter by. */
+/** Indexed top-level fields editors may filter by. */
 export type EditableFilterKey<C extends CollectionSchema> = Exclude<
   CollectionIndexedKey<C>,
   `${string}.${string}`
@@ -21,7 +21,7 @@ type FieldValue<C extends CollectionSchema, K> = ElementOf<
   NonNullable<CollectionData<C>[K & keyof CollectionData<C>]>
 >
 
-/** A filter as editors store it: an option or a referenced item, `null` for any; a boolean `true` keeps the items where the field is true. */
+/** `null` matches any value; a boolean filters only when `true`. */
 type FilterValue<C extends CollectionSchema, K> =
   FieldValue<C, K> extends infer V
     ? V extends boolean
@@ -29,21 +29,21 @@ type FilterValue<C extends CollectionSchema, K> =
       : V | null
     : never
 
-/** What a collection list stores: the parts of the query its editors may change. */
+/** What a collection list stores: the query parts editors may change. */
 export interface CollectionQueryValue<
   C extends CollectionSchema,
   W extends string,
   S extends string,
 > {
   where?: { [K in W]?: FilterValue<C, K> }
-  /** Whether a filter on a reference into a tree keeps the items below the chosen one too; on unless false. */
+  /** Whether a tree reference filter includes the chosen item's subtree; on unless false. */
   within?: { [K in W]?: boolean }
   orderBy?: S
   direction?: 'asc' | 'desc'
   first?: number
 }
 
-/** One listed item: its read fields, the items of its expanded references, and its `resolve` fields shaped like component props under `props` of the item holding them. */
+/** One listed item with its expanded references and its `resolve` fields under `props`. */
 export type CollectionQueryItem<
   C extends CollectionSchema,
   F extends CollectionFieldKey<C>,
@@ -51,7 +51,6 @@ export type CollectionQueryItem<
   R extends string,
 > = ItemWithProps<C, ExpandedItem<C, F, E>, R>
 
-/** What a collection list resolves to: one page of items. */
 export type CollectionQueryData<
   C extends CollectionSchema,
   F extends CollectionFieldKey<C>,

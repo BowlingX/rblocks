@@ -11,7 +11,6 @@ export interface PersistedResizeOptions {
   defaultWidth: number
   minWidth: number
   maxWidth: number
-  /** Remembers the width in local storage under this key. */
   storageKey?: string
 }
 
@@ -20,7 +19,7 @@ function storedWidth(key: string | undefined, min: number, max: number) {
   return value >= min && value <= max ? value : undefined
 }
 
-/** `useResize` without collapsing, remembering the width once a drag ends; `handle` spreads onto a `ResizeHandle`. */
+/** `useResize` without collapsing, persisting the width after each drag. */
 export function usePersistedResize({
   storageKey,
   ...options

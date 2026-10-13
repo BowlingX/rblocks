@@ -105,7 +105,6 @@ export interface HistoryDialogViewProps {
   onRestore: (row: HistoryEntryRow) => void
   onCompare: (row: HistoryEntryRow) => void
   children?: ReactNode
-  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
   refresh?: DataGridRefresh
 }
 

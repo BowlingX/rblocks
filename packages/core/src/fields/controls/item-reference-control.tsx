@@ -37,13 +37,11 @@ const NO_REFERENCES: ItemReferenceValue[] = []
 
 interface ItemControlOptions extends Record<string, unknown> {
   collection: string
-  /** How many items a list may hold; other options are disabled once it does. */
   maxItems?: number
 }
 
 type ItemControlProps<T> = CustomControlProps<T, ItemControlOptions>
 
-/** Searches and labels a collection's drafts as the signed-in editor; ids that resolve to nothing read as missing. Items of a tree read as their path; the edited item, and in a tree the items below it, are left out. */
 function useItemOptions(collection: string, mode: ItemPickerMode) {
   const client = useApolloClient()
   const intl = useIntl()
@@ -151,7 +149,6 @@ function ItemCombobox({
   )
 }
 
-/** Picks items of a collection: from its tree while it is a tree of at most `TREE_PICKER_MAX` items, otherwise through search. */
 function ItemPicker(props: ItemPickerProps) {
   const mode = useItemPickerMode(props.collection)
   return mode.asTree ? (

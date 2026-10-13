@@ -2106,26 +2106,26 @@ export type BanUserPayloadManagedUserEdgeArgs = {
   orderBy?: Array<ManagedUserOrderBy>;
 };
 
-/** A collection the app defines in code, as last synced through `syncContentIndexSpec`. Never deleted: a collection the app stops defining is retired and keeps its items. */
+/** A collection defined in app code, as last synced through `syncContentIndexSpec`. Retired once the app stops defining it; its items stay. */
 export type Collection = Node & {
   __typename?: 'Collection';
   createdAt: Scalars['Datetime']['output'];
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** How many draft items the collection holds, counting up to 10,000 + 1 so a larger result reads as "more than". Needs `content_read`. */
+  /** Draft item count up to 10,001; a result above 10,000 means "more than". Needs `content_read`. */
   itemCount?: Maybe<Scalars['Int']['output']>;
-  /** The `name` from `defineCollection`, unique across the backend. */
+  /** The `name` from `defineCollection`; unique. */
   name: Scalars['String']['output'];
-  /** The top-level reference field naming each item's parent within the collection, which makes the collection a tree. Null for flat collections. */
+  /** Top-level reference field naming an item's parent, which makes the collection a tree. Null for flat collections. */
   parentField?: Maybe<Scalars['String']['output']>;
-  /** Whether live items are readable with `content_read_published`, e.g. by the site. */
+  /** Whether live items are readable with `content_read_published`. */
   publicRead: Scalars['Boolean']['output'];
-  /** Whether items go live through the publish flow: every item write queues the operation it needs in the draft publish. Otherwise the draft is live. */
+  /** Whether items go live through the publish flow. Otherwise the draft is live. */
   publishable: Scalars['Boolean']['output'];
-  /** Set while the app no longer defines the collection; its items stay readable but not writable. Null for active collections. */
+  /** Set while the app no longer defines the collection; its items are read-only. Null for active collections. */
   retiredAt?: Maybe<Scalars['Datetime']['output']>;
   rowId: Scalars['UUID']['output'];
-  /** The top-level text field whose value is an item's segment in its slug path, e.g. `islands` in `travel/islands`. Null for collections without slug paths. */
+  /** Top-level text field holding an item's slug path segment, e.g. `islands` in `travel/islands`. Null for collections without slug paths. */
   slugField?: Maybe<Scalars['String']['output']>;
   /** Whether items keep a manual order in `orderIndex`. */
   sortable: Scalars['Boolean']['output'];
@@ -2173,10 +2173,10 @@ export type CollectionEdge = {
   node?: Maybe<Collection>;
 };
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItem = Node & {
   __typename?: 'CollectionItem';
-  /** The items above this one in its tree, root first: in the draft tree (needs `content_read`), or with `pPublished` in the live one. Empty for roots and outside trees; items the session may not read are left out. */
+  /** Ancestors in the draft tree (needs `content_read`) or with `pPublished` the live one, root first. Empty for roots and outside trees; unreadable items are left out. */
   ancestorsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads a single `Collection` that is related to this `CollectionItem`. */
   collection?: Maybe<Collection>;
@@ -2185,35 +2185,35 @@ export type CollectionItem = Node & {
   createdBy?: Maybe<Scalars['String']['output']>;
   /** Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published. */
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
-  /** Who deleted the draft. Null while it is not deleted, or when the user is gone. */
+  /** Who deleted the draft. Null while not deleted or once the user is gone. */
   deletedByUser?: Maybe<UserProfile>;
-  /** The item's draft data, with `pFields` only those top-level fields. Needs `content_read`. */
+  /** The draft data, with `pFields` only those top-level fields. Needs `content_read`. */
   draftData?: Maybe<Scalars['JSON']['output']>;
   /** The draft's title field. Null when the draft has none. Needs `content_read`. */
   draftTitle?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** The item's live data: what was published, or the draft in a collection without a publish flow, with `pFields` only those top-level fields. Null while nothing is live. */
+  /** The live data: the published data, or the draft without a publish flow; with `pFields` only those top-level fields. Null while nothing is live. */
   liveData?: Maybe<Scalars['JSON']['output']>;
-  /** Draft fractional order key in sortable collections, compared byte-wise. Null in other collections. */
+  /** Draft fractional order key in sortable collections, compared byte-wise. Null otherwise. */
   orderIndex?: Maybe<Scalars['String']['output']>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
-  /** The live order key of a publishable, sortable collection. Null otherwise. */
+  /** Live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
   /** The items referencing this one, per read (at most 4), returned in read order; live items with `published`. Not selectable below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another `referencedBy`. */
   referencedBy: Array<CollectionReferrersEntry>;
-  /** The items the references in `pFields` point at: top-level reference fields, or dot paths of up to three of them such as `category.parent`, which expand only below their listed parent path (at most 16 paths). Each item comes once, those of the first level in field and list order, deeper ones after them; each level and each field reads at most 500. Reads go from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out, with the items below them. */
+  /** Items referenced by `pFields`: top-level reference fields or dot paths up to three deep such as `category.parent`, each expanding only below its listed parent path (at most 16 paths). Each item comes once, first level in field and list order, deeper levels after; each level and field reads at most 500. With `pPublished` live data to live items, otherwise draft to non-deleted items (needs `content_read`). Unreadable items are left out with everything below them. */
   referencedItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   references: ContentRefConnection;
   /** Increases with every saved change; writes pass the revision they started from and fail when it moved on. */
   revision: Scalars['Int']['output'];
   rowId: Scalars['UUID']['output'];
-  /** The slugs from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, joined by `/` and unique among draft or live items. Null without a slug field, like `treePath`, when the item or one above it has no valid slug or another item holds the path, and below an item whose live parent is offline. */
+  /** Slugs from the root down to the item joined by `/`, unique per tree; in the draft tree (needs `content_read`) or with `pPublished` the live one. Null without a slug field, like `treePath`, when the item or an ancestor has no valid slug or another item holds the path, and below an item with an offline live parent. */
   slugPath?: Maybe<Scalars['String']['output']>;
-  /** Publish state in publishable collections: `draft` until first published, `published` while draft and live data agree, `changed` otherwise (including a pending deletion). Always `draft` in collections without a publish flow. */
+  /** Publish state in publishable collections: `draft` until first published, `published` while draft and live data agree, `changed` otherwise (including a pending deletion). Always `draft` without a publish flow. */
   status?: Maybe<DocumentStatus>;
-  /** The ids from the root of the draft tree (needs `content_read`), or with `pPublished` the live one, down to the item, the item last; an item whose live parent is offline is a live root. Null outside trees, for deleted items and while nothing is live. */
+  /** Ids from the root down to the item, in the draft tree (needs `content_read`) or with `pPublished` the live one, where an item with an offline live parent is a root. Null outside trees, for deleted items and while not live. */
   treePath?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
   updatedAt: Scalars['Datetime']['output'];
   updatedBy?: Maybe<Scalars['String']['output']>;
@@ -2222,39 +2222,39 @@ export type CollectionItem = Node & {
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemAncestorsListArgs = {
   pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemDraftDataArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemLiveDataArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemReferencedByArgs = {
   published?: InputMaybe<Scalars['Boolean']['input']>;
   reads: Array<CollectionReferrersRead>;
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemReferencedItemsListArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemReferencesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -2266,19 +2266,19 @@ export type CollectionItemReferencesArgs = {
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemSlugPathArgs = {
   pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemTreePathArgs = {
   pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
-/** One item of a collection, with its draft and live data on the same row. Read through `collectionItemsList`, written through the collection item mutations. */
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemUsagesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -4693,7 +4693,7 @@ export type Mutation = {
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
   deleteAssetNode?: Maybe<DeleteAssetNodePayload>;
-  /** Deletes an item's draft, provided it is still at `pRevision`; in a tree collection the items below it go to the trash with it. In a publishable collection the items stay live until the deletion is published. Needs `content_write`. */
+  /** Deletes an item's draft if still at `pRevision`, in trees with its descendants. Publishable items stay live until the deletion is published. Needs `content_write`. */
   deleteCollectionItem?: Maybe<DeleteCollectionItemPayload>;
   /** Deletes a single `Document` using a unique key. */
   deleteDocument?: Maybe<DeleteDocumentPayload>;
@@ -4735,7 +4735,7 @@ export type Mutation = {
   inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveAssetNode?: Maybe<MoveAssetNodePayload>;
-  /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. The last move wins. Needs `content_write`. */
+  /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. Last move wins. Needs `content_write`. */
   moveCollectionItem?: Maybe<MoveCollectionItemPayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
@@ -4745,7 +4745,7 @@ export type Mutation = {
   moveTreeNode?: Maybe<MoveTreeNodePayload>;
   /** Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant. */
   publishDocument?: Maybe<PublishDocumentPayload>;
-  /** Deletes a deleted item permanently, provided it is still at `pRevision` and not live; a live item goes once its deletion is published. References to it then read as missing. Needs `content_write`. */
+  /** Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`. */
   purgeCollectionItem?: Maybe<PurgeCollectionItemPayload>;
   /** Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`. */
   queueCollectionItemUnpublish?: Maybe<QueueCollectionItemUnpublishPayload>;
@@ -4783,7 +4783,7 @@ export type Mutation = {
   reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
   /** Replaces the pending invitation link and emails it again. Requires the `user_manage` permission. */
   resendInvite?: Maybe<InviteUserPayload>;
-  /** Brings a deleted item's draft back, provided it is still at `pRevision`, together with the items deleted with it below it. `pData` replaces its data, e.g. to give a unique field another value than the one a different item took meanwhile. In a tree collection whose parent of the item is gone, pass `pTargetParentId` or `pRestoreToRoot` to place it elsewhere. Needs `content_write`. */
+  /** Restores a deleted item's draft if still at `pRevision`, with the descendants deleted along with it. `pData` replaces its data, e.g. when another item took a unique value meanwhile. When its tree parent is gone, pass `pTargetParentId` or `pRestoreToRoot`. Needs `content_write`. */
   restoreCollectionItem?: Maybe<RestoreCollectionItemPayload>;
   /** Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets' soft-delete marker. Assets already purged by the retention worker are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`. */
   restoreDeletedAssetNode?: Maybe<RestoreDeletedAssetNodePayload>;
@@ -4828,7 +4828,7 @@ export type Mutation = {
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
-  /** Replaces an item's draft data, provided it is still at `pRevision`. Saving unchanged data changes nothing. In a tree collection a new parent must be another item of the collection that is not below the item, at most 64 levels deep (`BL017`), and a slug path must be free (`BL015`). Needs `content_write`. */
+  /** Replaces an item's draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item's subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). Needs `content_write`. */
   updateCollectionItem?: Maybe<UpdateCollectionItemPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
@@ -6502,17 +6502,17 @@ export type Query = Node & {
   collectionItem?: Maybe<CollectionItem>;
   /** Reads a single `CollectionItem` using its globally unique `ID`. */
   collectionItemById?: Maybe<CollectionItem>;
-  /** The references to the given collection items, and to the items deleting them moves to the trash with them in their trees, from documents and other items, ordered by referencing variant or item. References among these items, from documents in the trash and from deleted items are skipped. Requires `content_read`. */
+  /** References from documents and other items to the given items and to the items a delete would trash with them, ordered by referencing variant or item. Skips references among these items and from trashed documents or deleted items. Requires `content_read`. */
   collectionItemUsages?: Maybe<ContentRefConnection>;
   /** Pages of up to 100 collection queries, read like `collectionItemsList` in one statement and returned in query order; live items with `published`. */
   collectionItemsBatch: Array<CollectionItemsBatchEntry>;
-  /** How many items `collectionItemsList` would match, counting up to `pCap` + 1 so a result above `pCap` reads as "more than". */
+  /** How many items `collectionItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished` (the drafts, in a collection without a publish flow). `pFilter` maps indexed fields (and `$id`) to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte` conditions, reference fields also to `within`, an item of a tree collection together with the items below it, or single-valued fields to `null` for items without a value. In a tree collection `$within` keeps an item and the items below it, `$notWithin` every other item, and with a slug field `$slugPath` matches slug paths such as `travel/islands`. `pSort` names an indexed single-valued field or `$id`, `$createdAt`, `$updatedAt`, `$order` (the default for sortable collections) or `$tree`, every item right before the items below it (the default for tree collections); `pAfter` continues after that item of the collection. With `pSearch` and no sort, items come by relevance, ranked among the first 5,000 matches. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields or `$id` to a value or to `eq`, `in` (up to 500 values), `gt`, `gte`, `lt`, `lte`; reference fields also take `within` (an item and those below it), single-valued fields `null` (no value). Trees add `$within`, `$notWithin` and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
-  /** The collections whose live items place any of the given assets, for invalidating cached reads when an asset changes. */
+  /** Collections whose live items place any of the given assets, for cache invalidation. */
   collectionsPublishingAssets?: Maybe<CollectionConnection>;
   /** Whether the request acts as a person or as a machine client. Null when not authenticated. */
   currentActorKind?: Maybe<ActorKind>;
@@ -6534,7 +6534,7 @@ export type Query = Node & {
   currentUserPermissions?: Maybe<Array<Maybe<Permission>>>;
   /** Returns the role of the currently authenticated user (e.g. `user`, `admin`), or null if not authenticated. */
   currentUserRole?: Maybe<Scalars['String']['output']>;
-  /** The deleted items of a collection, most recently deleted first; they stay until the retention purge or a permanent delete removes them. Needs `content_read`. */
+  /** Deleted items of a collection, most recently deleted first, until purged. Needs `content_read`. */
   deletedCollectionItems?: Maybe<CollectionItemConnection>;
   /** Get a single `Document`. */
   document?: Maybe<Document>;
@@ -6648,7 +6648,7 @@ export type Query = Node & {
   publishOperationUpdateMetadataById?: Maybe<PublishOperationUpdateMetadata>;
   /** Reads and enables pagination through a set of `PublishOperation`. */
   publishOperations?: Maybe<PublishOperationConnection>;
-  /** References from content the publish would make live to content that will not be live after it: collection items without a live state it does not publish or that it takes offline, linked pages that are not published or not in the published tree, and embedded symbols without published content. Takes the selection `submitPublish` takes. Requires `publish_read`. */
+  /** References from content the publish makes live to content not live after it: collection items, unpublished or unreachable linked pages, and symbols without published content. Takes the selection of `submitPublish`. Requires `publish_read`. */
   publishReferenceWarnings?: Maybe<ContentRefConnection>;
   /** Get a single `PublishedTree`. */
   publishedTree?: Maybe<PublishedTree>;
@@ -8836,7 +8836,7 @@ export type Subscription = {
   assetChangedById?: Maybe<AssetChangedPayload>;
   /** Event stream for asset_tree rows (insert/update/delete). */
   assetTreeChanged?: Maybe<AssetTreeChangedPayload>;
-  /** Live changes of collections without a publish flow, one event per write statement; publishable collections change live through `publishChanged`. `collection` is null for collections the session may not read. */
+  /** Changes of a collection, one event per write statement: every write of a collection without a publish flow, and draft writes of a publishable collection that queue no publish operation (its live changes come through `publishChanged`). `collection` is null for collections the session may not read. */
   collectionChanged?: Maybe<CollectionChangedPayload>;
   /** Signal that a content restore landed for a document. */
   documentContentRestored?: Maybe<DocumentContentRestoredPayload>;

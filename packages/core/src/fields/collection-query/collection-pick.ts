@@ -27,16 +27,11 @@ export interface CollectionPickOptions<
   E extends string,
   R extends string,
 > extends CollectionReadOptions<F, E, R> {
-  /** How many items editors may pick, at most 50. Defaults to 12. */
+  /** At most 50. Defaults to 12. */
   max?: number
 }
 
-/**
- * Items of a collection that editors pick for a component, for example
- * featured posts, in the order they picked them. The component receives the
- * live ones, read and expanded in one request, with `resolve` fields shaped
- * like props.
- */
+/** Collection items editors pick in order, e.g. featured posts; the component receives the live ones. */
 export function collectionPick<
   C extends CollectionSchema,
   const F extends CollectionFieldKey<C> = CollectionFieldKey<C>,

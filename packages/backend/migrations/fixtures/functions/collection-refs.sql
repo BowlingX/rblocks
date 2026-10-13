@@ -18,7 +18,7 @@ language sql immutable as $$
   where pg_input_is_valid(t.id, 'uuid')
 $$;
 
-comment on function app_private.item_ref_targets(jsonb) is 'The assets, linked documents and collection items an item''s data references: `$asset`, `$link` and `$item` markers and richtext asset nodes.';
+comment on function app_private.item_ref_targets(jsonb) is 'Targets of the `$asset`, `$link` and `$item` markers and richtext asset nodes in item data.';
 
 
 -- The joins drop ids without a target row, so dangling content never fails a store.
@@ -36,7 +36,7 @@ language sql stable as $$
   where a.id is not null or d.id is not null or i.id is not null
 $$;
 
-comment on function app_private.resolve_ref_targets(uuid[], app_public.reference_kind[], uuid[]) is 'The existing targets among parallel source, kind and id arrays, as `content_ref` target columns, each once per source.';
+comment on function app_private.resolve_ref_targets(uuid[], app_public.reference_kind[], uuid[]) is 'Existing targets of parallel source, kind and id arrays as `content_ref` target columns, once per source.';
 
 
 create or replace function app_private.sync_item_refs(p_ids uuid[], p_live boolean default false) returns void
@@ -78,7 +78,7 @@ language sql volatile set jit = off as $$
     where not app_public.content_ref.in_draft or excluded.in_published > app_public.content_ref.in_published;
 $$;
 
-comment on function app_private.sync_item_refs(uuid[], boolean) is 'Replaces the draft references of the given items with those their draft data holds, writing only the difference; with `p_live` the references are live as well. A deleted draft holds none. Targets that do not exist are left out.';
+comment on function app_private.sync_item_refs(uuid[], boolean) is 'Syncs the draft references of the given items with their draft data, writing only the difference; with `p_live` they are live too. Deleted drafts hold none.';
 
 
 create or replace function app_private.set_item_refs_live(p_ids uuid[], p_live boolean) returns void
@@ -115,15 +115,14 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   order by ref.variant_id, ref.source_item_id, ref.id
 $$;
 
-comment on function app_public.collection_item_usages(uuid[]) is 'The references to the given collection items, and to the items deleting them moves to the trash with them in their trees, from documents and other items, ordered by referencing variant or item. References among these items, from documents in the trash and from deleted items are skipped. Requires `content_read`.';
+comment on function app_public.collection_item_usages(uuid[]) is 'References from documents and other items to the given items and to the items a delete would trash with them, ordered by referencing variant or item. Skips references among these items and from trashed documents or deleted items. Requires `content_read`.';
 
 grant execute on function app_public.collection_item_usages(uuid[]) to ":DB_ROLE_USER";
 
 
--- Marker ids come out of an offset 0 subquery: compared as plain values they are
--- leakproof, so lookups use the primary key under row level security (500 posts at
--- 100k items: 15 ms against 10 s). Levels are unrolled, not `with recursive`, so the
--- body stays inlinable; at 1M items one path takes 4.7 ms, five paths three deep 11.7 ms.
+-- Marker ids pass an offset 0 subquery so they compare as leakproof values and hit the primary
+-- key under RLS (500 posts at 100k items: 10 s -> 15 ms). Unrolled levels keep the body inlinable.
+-- 1M items: one path 4.7 ms, five paths three deep 11.7 ms.
 create or replace function app_public.collection_item_referenced_items(
   p_item app_public.collection_item,
   p_fields text[],
@@ -226,14 +225,13 @@ language sql stable rows 8 as $$
   order by cardinality(x.ord), x.ord
 $$;
 
-comment on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nThe items the references in `pFields` point at: top-level reference fields, or dot paths of up to three of them such as `category.parent`, which expand only below their listed parent path (at most 16 paths). Each item comes once, those of the first level in field and list order, deeper ones after them; each level and each field reads at most 500. Reads go from the live data to live items with `pPublished`, otherwise from the draft to items that are not deleted (needs `content_read`). Items the session may not read are left out, with the items below them.';
+comment on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nItems referenced by `pFields`: top-level reference fields or dot paths up to three deep such as `category.parent`, each expanding only below its listed parent path (at most 16 paths). Each item comes once, first level in field and list order, deeper levels after; each level and field reads at most 500. With `pPublished` live data to live items, otherwise draft to non-deleted items (needs `content_read`). Unreadable items are left out with everything below them.';
 
 grant execute on function app_public.collection_item_referenced_items(app_public.collection_item, text[], boolean) to ":DB_ROLE_USER";
 
 
--- Ids come from the stored path through an offset 0 subquery, like the markers above,
--- decoded inline since `collection_path_ids` is not inlinable (4.3 ms): the ancestors of
--- 500 items four levels deep take 3.3 ms, `parent.parent.parent` 6.8 ms.
+-- Path ids pass an offset 0 subquery like the markers above, decoded inline since
+-- `collection_path_ids` blocks inlining (4.3 ms). 500 items four deep: 3.3 ms; `parent.parent.parent` 6.8 ms.
 create or replace function app_public.collection_item_ancestors(
   p_item app_public.collection_item,
   p_published boolean default false
@@ -253,7 +251,7 @@ language sql stable rows 4 as $$
   order by a.position
 $$;
 
-comment on function app_public.collection_item_ancestors(app_public.collection_item, boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nThe items above this one in its tree, root first: in the draft tree (needs `content_read`), or with `pPublished` in the live one. Empty for roots and outside trees; items the session may not read are left out.';
+comment on function app_public.collection_item_ancestors(app_public.collection_item, boolean) is E'@behavior +typeField:resource:list -typeField:resource:connection -listPageArgs\nAncestors in the draft tree (needs `content_read`) or with `pPublished` the live one, root first. Empty for roots and outside trees; unreadable items are left out.';
 
 grant execute on function app_public.collection_item_ancestors(app_public.collection_item, boolean) to ":DB_ROLE_USER";
 
@@ -280,14 +278,12 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_referrers_page_sql(app_public.collection, boolean, app_private.collection_field, text, text, boolean, integer) is 'SQL for one page of the items of `p_collection` whose reference field `p_field` matches `p_reference`, a comparison of its value row such as `= t.target`, ordered by `p_sort` like `collection_items` and at most `p_first` (up to 50, 10 by default); live items with `p_live`.';
+comment on function app_private.collection_referrers_page_sql(app_public.collection, boolean, app_private.collection_field, text, text, boolean, integer) is 'SQL for one page of `p_collection` items whose reference field `p_field` matches the comparison `p_reference` (e.g. `= t.target`), sorted like `collection_items`; `p_first` up to 50, default 10.';
 
 
--- One statement per read for every target. Subtree reads take the cheaper of two
--- plans per target: up to 200 items in the subtree, its ids drive the value index;
--- larger ones walk the sort order and test membership. At 100k posts, 50 categories
--- with four reads (two of them subtrees) take 38 ms with 100-item subtrees and 83 ms
--- with 1k-item ones; one call per category and read took 143 and 537 ms.
+-- One statement per read for all targets. Subtrees up to 200 items drive the value index with
+-- their ids; larger ones walk the sort order and test membership.
+-- 100k posts, 50 categories, four reads (two subtrees): 38 ms (100-item subtrees), 83 ms (1k); per-call 143/537 ms.
 create or replace function app_private.collection_referrer_ids(
   p_collection text,
   p_field text,
@@ -349,7 +345,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_referrer_ids(text, text, boolean, uuid[], boolean, text, boolean, integer) is 'Per target, the ids of the items of `p_collection` whose indexed reference field `p_field` points at it, or with `p_within` at it or an item below it in its tree, ordered by `p_sort` like `collection_items` and at most `p_first` (up to 50), draft or live with `p_published`. Raises when the session may not read either collection, the field is not indexed or holds no references, or the targets form no tree for `p_within`.';
+comment on function app_private.collection_referrer_ids(text, text, boolean, uuid[], boolean, text, boolean, integer) is 'Per target, ids of `p_collection` items whose indexed reference field `p_field` points at it or, with `p_within`, into its subtree; sorted like `collection_items`, at most `p_first` (up to 50). Raises on unreadable collections, unindexed fields or `p_within` targets outside a tree.';
 
 grant execute on function app_private.collection_referrer_ids(text, text, boolean, uuid[], boolean, text, boolean, integer) to ":DB_ROLE_USER";
 
@@ -417,7 +413,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   order by r.variant_id, r.source_item_id, r.id
 $$;
 
-comment on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) is 'References from content the publish would make live to content that will not be live after it: collection items without a live state it does not publish or that it takes offline, linked pages that are not published or not in the published tree, and embedded symbols without published content. Takes the selection `submitPublish` takes. Requires `publish_read`.';
+comment on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) is 'References from content the publish makes live to content not live after it: collection items, unpublished or unreachable linked pages, and symbols without published content. Takes the selection of `submitPublish`. Requires `publish_read`.';
 
 grant execute on function app_public.publish_reference_warnings(uuid, uuid[], uuid[]) to ":DB_ROLE_USER";
 
@@ -435,4 +431,4 @@ language sql stable as $$
   )
 $$;
 
-comment on function app_public.collections_publishing_assets(uuid[]) is 'The collections whose live items place any of the given assets, for invalidating cached reads when an asset changes.';
+comment on function app_public.collections_publishing_assets(uuid[]) is 'Collections whose live items place any of the given assets, for cache invalidation.';

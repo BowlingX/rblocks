@@ -4,6 +4,7 @@ import type {
 } from '#cms/external-data/types.js'
 
 import { responseDataAt } from '#cms/external-data/entry.js'
+import { failureMessage } from '#utils/failure-message.js'
 
 interface PendingCall {
   input: unknown
@@ -50,7 +51,7 @@ export function createResolveBatcher(
           settleBatch(calls, responses[index])
         }),
       (error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = failureMessage(error)
         for (const [, calls] of batches) settleBatch(calls, { error: message })
       },
     )

@@ -1,5 +1,4 @@
--- `jit = off`: the JSONPath set functions inflate the cost estimate past the JIT
--- threshold, and compiling costs ~180 ms per call against ~12 ms to run a 500-node page.
+-- `jit = off`: JSONPath set functions push the estimate past the JIT threshold (500-node page: compile ~180 ms, run ~12 ms).
 create or replace function app_private.document_search_vector(
   p_content jsonb,
   p_metadata jsonb
@@ -26,7 +25,7 @@ language sql stable parallel safe set jit = off as $$
   select app_private.leaves_search_vector(array(select l from leaf))
 $$;
 
-comment on function app_private.document_search_vector(jsonb, jsonb) is 'The search vector of a document variant: the searchable props of every node (by component type) and the searchable meta fields (by document type), as the synced search spec selects them. Types without a spec contribute nothing.';
+comment on function app_private.document_search_vector(jsonb, jsonb) is 'Search vector of a document variant from its searchable node props and meta fields, per the synced search spec.';
 
 
 -- Every writer of draft content sets content_hash; restores clear it.
@@ -64,4 +63,4 @@ language sql volatile set jit = off as $$
   select id from batch order by id desc limit 1
 $$;
 
-comment on function app_private.reindex_documents_batch(uuid, int) is 'Recomputes the search vectors of the next `p_limit` variants after `p_after` in id order, writing only those that changed. Returns the last id of the batch, or null once every variant is done.';
+comment on function app_private.reindex_documents_batch(uuid, int) is 'Recomputes the search vectors of the next `p_limit` variants after `p_after`, writing only changes. Returns the batch''s last id, or null when done.';

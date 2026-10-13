@@ -21,7 +21,6 @@ export interface CollectionToolbarProps {
   selectedCount: number
   onDeleteSelected: () => void
   onNewItem: () => void
-  /** Opens the collection's deleted items. */
   onShowTrash: () => void
 }
 

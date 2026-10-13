@@ -16,7 +16,6 @@ type Area = 'canvas' | 'cms'
 
 const AREA_ROOT: Record<Area, string> = { canvas: '/', cms: COLLECTIONS_PATH }
 
-/** The open document's breadcrumb; the CMS has none. */
 export function AppShellBreadcrumb() {
   return useIsCmsRoute() ? null : <WorkspaceBreadcrumb />
 }

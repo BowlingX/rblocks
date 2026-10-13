@@ -113,7 +113,6 @@ function applyExternalFieldStubs(
   }
 }
 
-/** Preview props of a component, with its slots seeded like an inserted node: from `overrides.defaultSlots` when a parent's default children give them, else from its own `defaultSlots`. */
 function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
   entry: ComponentRegistryEntry,
   registry: ComponentRegistry<TRegistry>,
@@ -148,7 +147,6 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
   return processed
 }
 
-/** The list entries of `types`, or of every registered type, with preview props whose slotted children may be of any registered type. */
 export function buildComponentListEntries<TRegistry extends SchemaRegistry>(
   registry: ComponentRegistry<TRegistry>,
   types?: ReadonlySet<string> | null,

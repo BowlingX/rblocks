@@ -8,7 +8,7 @@ export interface BlogPostSummary {
   slug: string
   /** ISO date, `YYYY-MM-DD`. */
   date: string
-  /** The category below the categories above it, e.g. `Travel / Islands`. */
+  /** Category path, e.g. `Travel / Islands`. */
   category: string | null
   author: { name: string; avatar: AssetDelivery | null } | null
   cover: AssetDelivery | null
@@ -24,14 +24,12 @@ export const formatPostDate = (date: string) =>
 
 export const postHref = (slug: string) => `/blog/${slug}`
 
-/** What a post teaser reads: its fields, the category with the categories above it and the author, and the cover and avatar shaped like props. */
 export const TEASER_READ = {
   fields: ['title', 'slug', 'date', 'category', 'author', 'cover'],
   expand: ['category', 'category.$ancestors', 'author'],
   resolve: ['cover', 'author.avatar'],
 } as const
 
-/** A post as collection fields list it for a teaser. */
 export type PostTeaserItem = CollectionQueryItem<
   typeof collections.posts,
   (typeof TEASER_READ.fields)[number],
@@ -53,7 +51,6 @@ function authorOf(author: TeaserData['author']) {
   return { name: item.data.name, avatar: item.props.avatar?.data ?? null }
 }
 
-/** A post's teaser from its read fields, its expanded category and author, and its resolved cover. */
 export function postSummary(post: PostTeaserItem): BlogPostSummary {
   return {
     id: post.id,

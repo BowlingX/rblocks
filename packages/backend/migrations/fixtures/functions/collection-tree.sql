@@ -11,7 +11,7 @@ language sql immutable as $$
   select app_private.marker_id(p_data -> p_field)
 $$;
 
-comment on function app_private.collection_parent_id(jsonb, text) is 'The id the parent reference `p_field` of item data points at; null without one.';
+comment on function app_private.collection_parent_id(jsonb, text) is 'The id the parent reference `p_field` points at; null without one.';
 
 
 create or replace function app_private.lock_collection_tree(p_collection_id uuid) returns void
@@ -19,7 +19,7 @@ language sql volatile as $$
   select pg_advisory_xact_lock(hashtext('app_private.collection_tree'), hashtext(p_collection_id::text))
 $$;
 
-comment on function app_private.lock_collection_tree(uuid) is 'Serializes the writes that change the draft or live paths of a tree collection until the transaction ends. Taken before the item lock, never after it.';
+comment on function app_private.lock_collection_tree(uuid) is 'Transaction lock serializing tree path writes and sortable appends of a collection. Take it before the item lock.';
 
 
 create or replace function app_private.assert_collection_parents(p_collection_id uuid, p_ids uuid[]) returns void
@@ -59,7 +59,7 @@ begin
 end;
 $$;
 
-comment on function app_private.assert_collection_parents(uuid, uuid[]) is 'Raises `BL017` when an item of a tree collection names itself as parent, or a parent that is not an item of the collection or is deleted. The detail holds the field, the reason (`self` or `missing`) and the item ids.';
+comment on function app_private.assert_collection_parents(uuid, uuid[]) is 'Raises `BL017` when an item names itself or a missing, deleted or foreign item as parent; the detail holds the field, the reason (`self` or `missing`) and the ids.';
 
 
 -- At 120k items a 32-level walk takes 0.4 ms and a reparenting save 2 ms.
@@ -94,7 +94,7 @@ begin
 end;
 $$;
 
-comment on function app_private.assert_collection_acyclic(uuid, uuid) is 'Raises `BL017` when the parents of an item lead back to it, or more than 64 levels up.';
+comment on function app_private.assert_collection_acyclic(uuid, uuid) is 'Raises `BL017` when an item''s parents lead back to it or exceed 64 levels.';
 
 
 create or replace function app_private.collection_delete_ids(p_ids uuid[]) returns uuid[]
@@ -116,7 +116,7 @@ language sql stable as $$
   select array_agg(distinct id) from sub
 $$;
 
-comment on function app_private.collection_delete_ids(uuid[]) is 'The items deleting the given items moves to the trash: they and, in trees whose parent field keeps its references, every item below them that is not deleted.';
+comment on function app_private.collection_delete_ids(uuid[]) is 'The given items plus, unless the parent field removes its references on delete, their non-deleted descendants.';
 
 
 create or replace function app_private.null_dangling_parents(p_collection_id uuid) returns void
@@ -149,12 +149,11 @@ begin
 end;
 $$;
 
-comment on function app_private.null_dangling_parents(uuid) is 'Makes items of a tree collection whose parent is missing or deleted roots. Runs after a reindex, without a session, so no publish operations are queued for the repaired drafts.';
+comment on function app_private.null_dangling_parents(uuid) is 'Makes items whose parent is missing or deleted roots, without queueing publish operations.';
 
 
--- A fixed-length, order-preserving base64 of the id breaks ties between equal order
--- keys; every character sorts above `/` and `.` under collate "C", so a key that is a
--- prefix of its sibling's (`a0`, `a0V`) still lists its whole subtree first.
+-- Fixed-length, order-preserving base64 ids break order key ties. Every character sorts above
+-- `/` and `.` under collate "C", so a key prefixing its sibling's (`a0`, `a0V`) lists its subtree first.
 create or replace function app_private.collection_sort_segment(p_id uuid, p_order_key text, p_sortable boolean)
 returns text
 language sql immutable as $$
@@ -166,15 +165,13 @@ language sql immutable as $$
     )
 $$;
 
-comment on function app_private.collection_sort_segment(uuid, text, boolean) is 'An item''s level in a `sort_path`: its order key in sortable collections, then its id in 22 order-preserving characters.';
+comment on function app_private.collection_sort_segment(uuid, text, boolean) is 'An item''s `sort_path` level: its order key in sortable collections, then its id in 22 order-preserving characters.';
 
 
--- Levels below 64, or a sort path past 2400 bytes, restart as roots: the btree entries
--- of the tree and slug indexes stay under their size limit. The walk runs apart from
--- the slug claims, whose plans would otherwise follow its recursive row estimate, and
--- without merge joins, which sort every node on every level. A full rebuild filters by
--- collection alone: on tables not analyzed yet, the join to the affected ids planned a
--- nested loop over every item (250 s). 100k items: 2 s.
+-- Levels past 64 or sort paths past 2400 bytes restart as roots to stay under btree entry limits.
+-- The walk runs apart from the slug claims, whose plans would follow its recursive row estimate,
+-- and without merge joins, which sort every node per level. Full rebuilds filter by collection
+-- only: on unanalyzed tables the affected-id join planned a nested loop (250 s). 100k items: 2 s.
 create or replace function app_private.collection_paths(p_collection_id uuid, p_ids uuid[], p_live boolean)
 returns table (id uuid, path ltree, sort_path text, slug_path text, cut boolean, taken_slug text, holder_id uuid)
 language plpgsql stable set jit = off set enable_mergejoin = off as $$
@@ -359,11 +356,10 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_paths(uuid, uuid[], boolean) is 'The draft paths, or with `p_live` the live paths, of the given items and every item below them (of the whole collection when `p_ids` is null): placed under their parent''s stored path, as roots when the parent is missing or offline, or when a cycle of live parents leaves no root. `cut` marks items restarted at depth 64; `taken_slug` the slug path another item holds, with its `holder_id`.';
+comment on function app_private.collection_paths(uuid, uuid[], boolean) is 'Draft or, with `p_live`, live paths of the given items and their descendants (all items for null `p_ids`); missing or offline parents and parentless cycles make roots. `cut` marks restarts at depth 64; `taken_slug` a slug path `holder_id` holds.';
 
 
--- At 100k items a leaf save in a tree takes 2 ms more than in a flat collection, and
--- moving, reordering or renaming an item with 10k items below takes 0.3 s.
+-- 100k items: leaf save +2 ms over a flat collection; moving or renaming a 10k-item subtree 0.3 s.
 create or replace function app_private.refresh_collection_paths(
   p_collection_id uuid,
   p_ids uuid[],
@@ -403,7 +399,7 @@ begin
   if v_ids is null then
     return;
   end if;
-  if p_strict and v_cut is not null then
+  if p_strict and not p_live and v_cut is not null then
     raise exception 'Items of a tree can sit at most 64 levels deep'
       using errcode = 'BL017', detail = json_build_object(
         'field', v_collection.parent_field, 'reason', 'depth', 'ids', v_cut
@@ -430,4 +426,4 @@ begin
 end;
 $$;
 
-comment on function app_private.refresh_collection_paths(uuid, uuid[], boolean, boolean) is 'Stores the paths `collection_paths` computes, writing only rows that change and leaving revisions alone. With `p_strict` a write that would place an item deeper than 64 levels raises `BL017` and a slug path another item holds raises `BL015` with the conflicts in the detail. Clears the paths of collections that are no tree.';
+comment on function app_private.refresh_collection_paths(uuid, uuid[], boolean, boolean) is 'Stores the paths from `collection_paths`, writing only changed rows. With `p_strict` a taken slug path raises `BL015` and a draft deeper than 64 levels raises `BL017`; live paths cut there. Clears paths of collections that are no tree.';

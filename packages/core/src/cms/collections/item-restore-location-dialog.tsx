@@ -18,7 +18,7 @@ import { useCollectionTreeSource } from './use-collection-tree-source.js'
 
 const anywhere = () => true
 
-/** A deleted item to restore elsewhere, since its parent is gone, with why. */
+/** A deleted item whose parent is gone, with the reason. */
 export interface ItemRestorePlacing {
   item: StoredItem
   message: string
@@ -31,7 +31,7 @@ interface LocationDialogProps {
   onCancel: () => void
 }
 
-/** Asks where to restore an item of a tree whose parent is gone: below another item, or at the top level. */
+/** Asks where to restore a tree item whose parent is gone. */
 export function ItemRestoreLocationDialog({
   collection,
   placing,

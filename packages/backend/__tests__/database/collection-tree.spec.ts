@@ -39,7 +39,6 @@ async function begin(client: PoolClient) {
   await syncIndexSpec(client, { collections: [categories] })
 }
 
-/** The distinct deletion times of the items, null for those not deleted. */
 async function deletedAt(client: PoolClient, ids: readonly string[]) {
   const { rows } = await client.query<{ deleted_at: Date | null }>(
     `select distinct deleted_at from app_public.collection_item where id = any ($1::uuid[])`,

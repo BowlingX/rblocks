@@ -23,7 +23,7 @@ language sql stable parallel safe as $$
   ) as value
 $$;
 
-comment on function app_private.collection_typed_value(text, jsonb) is 'A JSON value in the value-index column of a field kind, all null when it does not fit: text cut to 512 characters, a plain date read as midnight UTC.';
+comment on function app_private.collection_typed_value(text, jsonb) is 'A JSON value typed for a field kind''s value-index column; all null when it does not fit. Text is cut to 512 characters, a plain date read as midnight UTC.';
 
 
 create or replace function app_private.collection_search_vector(p_collection_id uuid, p_data jsonb) returns tsvector
@@ -37,7 +37,7 @@ language sql stable parallel safe set jit = off as $$
   ))
 $$;
 
-comment on function app_private.collection_search_vector(uuid, jsonb) is 'The search vector of collection item data, by its collection''s synced search spec.';
+comment on function app_private.collection_search_vector(uuid, jsonb) is 'Search vector of item data by its collection''s search spec.';
 
 
 create or replace function app_private.tg__collection_item_search_insert() returns trigger
@@ -63,7 +63,7 @@ begin
 end;
 $$;
 
-comment on function app_private.tg__collection_item_search_update() is 'Keeps an item''s draft search vector in line with its changed data.';
+comment on function app_private.tg__collection_item_search_update() is 'Recomputes an item''s draft search vector after its data changed.';
 
 
 create or replace function app_private.collection_value_rows(p_collection_id uuid, p_data jsonb)
@@ -97,7 +97,7 @@ language sql stable parallel safe as $$
     and not exists (select 1 from valued v where v.field_id = f.id)
 $$;
 
-comment on function app_private.collection_value_rows(uuid, jsonb) is 'The value-index rows of item data: every typed value of every active indexed field, and one empty row for a single-valued field without a value. Values that do not fit the field''s kind are left out.';
+comment on function app_private.collection_value_rows(uuid, jsonb) is 'Value-index rows of item data: each fitting value of every active indexed field, plus an empty row for a single-valued field without one.';
 
 
 create or replace function app_private.value_conflict(
@@ -123,7 +123,7 @@ language sql stable as $$
   )
 $$;
 
-comment on function app_private.value_conflict(uuid, text, text, boolean, uuid) is 'One entry of the `BL015` detail: the item, the field key, the value it wanted, whether that is a reference, and the item holding it with its draft title.';
+comment on function app_private.value_conflict(uuid, text, text, boolean, uuid) is 'One `BL015` detail entry: item, field key, wanted value, whether it is a reference, and the holder with its draft title.';
 
 
 create or replace function app_private.unique_conflicts(p_ids uuid[], p_published boolean)
@@ -170,12 +170,11 @@ language sql stable as $$
   from reported t
 $$;
 
-comment on function app_private.unique_conflicts(uuid[], boolean) is 'The unique field values of the given items that another item holds, at most 50: per conflict the item, the field key, the value, whether it is a reference and the holder with its draft title.';
+comment on function app_private.unique_conflicts(uuid[], boolean) is 'Up to 50 unique values of the given items that another item holds, as `value_conflict` entries.';
 
 
 -- A row loses its last flag by deletion: the state check forbids a row with neither.
--- `p_claim_unique` off (reindex): when existing data already holds a value twice,
--- the oldest item claims it and the others stay unclaimed instead of failing the job.
+-- Without `p_claim_unique` (reindex) the oldest item claims a duplicated value, so the job never fails.
 create or replace function app_private.index_collection_items(
   p_ids uuid[],
   p_published boolean,
@@ -251,7 +250,7 @@ exception when unique_violation then
 end;
 $$;
 
-comment on function app_private.index_collection_items(uuid[], boolean, boolean) is 'Brings the value index of the given items in line with their draft data (or, with `p_published`, their live data), writing only the rows that changed. Raises BL015 with the conflicts as JSON detail when a unique field''s value belongs to another item, unless `p_claim_unique` is off.';
+comment on function app_private.index_collection_items(uuid[], boolean, boolean) is 'Syncs the value index of the given items with their draft or, with `p_published`, live data, writing only changed rows. Raises `BL015` with the conflicts as detail when another item holds a unique value, unless `p_claim_unique` is off.';
 
 
 create or replace function app_private.next_order_keys(p_collection_id uuid, p_count integer) returns text[]
@@ -266,7 +265,7 @@ language sql stable as $$
   select coalesce(array_agg(key order by n) filter (where n <= p_count), '{}') from keys
 $$;
 
-comment on function app_private.next_order_keys(uuid, integer) is 'The order keys of `p_count` items placed after the last item of a sortable collection, in order.';
+comment on function app_private.next_order_keys(uuid, integer) is '`p_count` order keys after the last item of a sortable collection.';
 
 
 create or replace function app_private.append_order_keys(p_collection_id uuid, p_ids uuid[]) returns void
@@ -287,7 +286,7 @@ language sql stable parallel safe as $$
   where public_read and publishable = p_publishable
 $$;
 
-comment on function app_private.public_collection_ids(boolean) is 'The collections whose live items `content_read_published` may read, for the item select policy: publishable ones (live data in `published_data`) or the others (the draft is live).';
+comment on function app_private.public_collection_ids(boolean) is 'Public collections that are publishable or, with `p_publishable` off, not; for the item select policy.';
 
 grant execute on function app_private.public_collection_ids(boolean) to ":DB_ROLE_USER";
 
@@ -381,7 +380,7 @@ begin
 end;
 $$;
 
-comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections with the JSON Schema of their item data, their parent and slug fields and delete rules, retires collections the app no longer defines, and replaces every indexed field whose definition changed with a new one. Queues a reindex for every collection whose index spec, parent field or slug field changed, which rebuilds its tree paths (a new data schema or delete rule alone needs none), and returns how many changed or retired.';
+comment on function app_private.sync_collections(jsonb) is 'Upserts the synced collections, retires those the app no longer defines and replaces indexed fields whose definition changed. Queues a reindex for every collection whose index spec, parent or slug field changed. Returns how many changed or retired.';
 
 
 create or replace function app_private.reindex_collection_batch(p_collection_id uuid, p_after uuid, p_limit int) returns uuid
@@ -441,7 +440,7 @@ begin
 end;
 $$;
 
-comment on function app_private.reindex_collection_batch(uuid, uuid, int) is 'Recomputes search vectors, value rows and `draft_is_live` of the next `p_limit` items of a collection after `p_after`, writing only what changed, and places items of a sortable collection without an order key last. Returns the last id of the batch, or null once every item is done.';
+comment on function app_private.reindex_collection_batch(uuid, uuid, int) is 'Recomputes search vectors, value rows and `draft_is_live` of the next `p_limit` items after `p_after`, and appends unordered items of a sortable collection. Returns the batch''s last id, or null when done.';
 
 
 create or replace function app_private.notify_collection_changed(p_collection_id uuid) returns void
@@ -449,7 +448,7 @@ language sql volatile as $$
   select pg_notify('collection:changed', json_build_object('event', 'changed', 'id', p_collection_id)::text);
 $$;
 
-comment on function app_private.notify_collection_changed(uuid) is 'Announces on `collection:changed` that what reads of the collection return changed.';
+comment on function app_private.notify_collection_changed(uuid) is 'Announces on `collection:changed` that reads of the collection changed.';
 
 
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void
@@ -464,4 +463,4 @@ begin
 end;
 $$;
 
-comment on function app_private.finish_collection_reindex(uuid) is 'Deletes the retired fields of a reindexed collection together with their values, makes items of a tree collection whose parent is gone roots, rebuilds its draft and live tree paths (clearing them when it is no tree), and announces the change on `collection:changed`, since a changed publish flow or visibility changes what live reads return.';
+comment on function app_private.finish_collection_reindex(uuid) is 'Finishes a reindex: deletes retired fields with their values, makes orphaned tree items roots, rebuilds draft and live tree paths, and announces `collection:changed`.';

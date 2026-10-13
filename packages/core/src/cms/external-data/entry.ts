@@ -19,7 +19,7 @@ export function toPlainInput(input: unknown): unknown {
   )
 }
 
-/** The data a resolver returned for input `index`, throwing the error of the whole response or of that input. */
+/** The data a resolver returned for input `index`; throws the response's or that input's error. */
 export function responseDataAt(
   response: { data?: unknown[]; error?: string } | undefined,
   index: number,

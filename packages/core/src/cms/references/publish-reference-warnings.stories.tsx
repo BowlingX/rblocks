@@ -12,7 +12,7 @@ import {
 
 const SELECTION = { opIds: null, excludeOpIds: null }
 
-/** Shown in the publish form: content in the publish that references items which will not be live after it. */
+/** Publish form warnings for content that references items which will not be live after the publish. */
 const meta = preview.meta({
   title: 'CMS/References/PublishReferenceWarnings',
   component: PublishReferenceWarnings,

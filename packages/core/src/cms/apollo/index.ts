@@ -63,7 +63,6 @@ function mergeNodesConnection(
 
 const LIST_CURSOR_ARGS = new Set(['pFirst', 'pAfter'])
 
-/** Pages of a keyset list (`pAfter` = the last row's id) merge per filter set. */
 const keysetList = {
   keyArgs: (args: Record<string, unknown> | null) =>
     canonicalJson(args ?? {}, LIST_CURSOR_ARGS),

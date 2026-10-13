@@ -88,7 +88,6 @@ function CustomTrigger({
 
 export type PopoverProps = WithTrigger | WithRenderTrigger
 
-/** `open` held back for the first render when a popover mounts open, e.g. once the panel holding it shows, so it still plays its enter transition. */
 function useEnteringOpen(open: boolean | undefined) {
   const mounted = useDeferredValue(true, open ? false : undefined)
   return open && mounted

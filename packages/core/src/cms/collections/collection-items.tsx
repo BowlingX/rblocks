@@ -24,6 +24,7 @@ import {
 } from './collection-tree.js'
 import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
+import { deletesSubtrees } from './delete-rules.js'
 import { useCollectionItems } from './use-collection-items.js'
 import { useItemActions } from './use-item-actions.js'
 
@@ -38,7 +39,7 @@ export interface CollectionItemsProps {
   onOpenItem: (itemId: string) => void
   onNewItem: () => void
   onShowTrash: () => void
-  /** Receives the element over the grid, inside its frame, that the item drawer renders into. */
+  /** Receives the element over the grid that the item drawer renders into. */
   drawerHostRef: (element: HTMLElement | null) => void
   /** Fields of other collections that lose their references to deleted items. */
   removedFrom: readonly string[]
@@ -65,7 +66,6 @@ function useRowActions(
   return { actions, confirms }
 }
 
-/** The grid's items, as a tree while a tree collection is neither sorted nor searched. */
 function useGridItems(
   collection: CollectionSchema,
   sorting: SortingState,
@@ -83,7 +83,6 @@ function useGridItems(
   return { list, tree }
 }
 
-/** Moves a dropped row, among its siblings in a tree. */
 function useReorder(
   mutations: CollectionMutations,
   tree: CollectionTree | null,
@@ -168,8 +167,11 @@ export function CollectionItems({
   )
   const { request: requestRemove } = confirms.remove
   const deleteSelected = useCallback(
-    () => requestRemove(topmost(selectedRows)),
-    [requestRemove, selectedRows],
+    () =>
+      requestRemove(
+        deletesSubtrees(collection) ? topmost(selectedRows) : selectedRows,
+      ),
+    [collection, requestRemove, selectedRows],
   )
   const removing = confirms.remove.subject
   const removeIds = useMemo(() => rowIds(removing), [removing])

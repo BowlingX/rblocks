@@ -21,7 +21,7 @@ export interface ClientOptions<
 > {
   componentRegistry: RegistryInput<ComponentRegistry<TSchemas>>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
-  /** Collections editors manage in the CMS view; pass the registry given to `defineApp`. */
+  /** The collection registry given to `defineApp`. */
   collections?: RegistryInput<CollectionRegistry>
   assetMetadataSchema?: MainProps['assetMetadataSchema']
   customControls?: MainProps['customControls']

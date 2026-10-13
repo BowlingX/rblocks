@@ -21,7 +21,7 @@ const renderCollectionLink = (collection: string) => (
 
 const TRASH = 'trash'
 
-/** `/cms/collections/:collection?/:itemId?`, `?trash` for deleted items: the collections view, opening the first collection by default. */
+/** `/cms/collections/:collection?/:itemId?`, `?trash` for deleted items; opens the first collection by default. */
 export function CollectionsRoute() {
   const params = useParams()
   const navigate = useNavigate()

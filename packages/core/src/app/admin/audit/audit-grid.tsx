@@ -51,7 +51,6 @@ export interface AuditGridProps {
   sorting: SortingState
   onSortingChange: (sorting: SortingState) => void
   onShowChanges: (event: AuditEventRowFragment) => void
-  /** Spins the refresh button while rows reload in the background, and refreshes them on click. */
   refresh?: DataGridRefresh
 }
 

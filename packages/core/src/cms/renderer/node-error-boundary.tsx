@@ -7,6 +7,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 import { Alert } from '#ui/alert'
 import { errorDetailsText } from '#ui/error-details'
 import { ThemeProvider } from '#ui/theme'
+import { failureMessage } from '#utils/failure-message.js'
 
 import type { RegisterRenderError } from './context.js'
 
@@ -42,7 +43,7 @@ export class NodeErrorBoundary extends Component<
 
   static getDerivedStateFromError(error: unknown) {
     return {
-      message: error instanceof Error ? error.message : String(error),
+      message: failureMessage(error),
     }
   }
 

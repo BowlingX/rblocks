@@ -22,7 +22,7 @@ export function removedReferenceLabels(
   })
 }
 
-/** Whether deleting an item of a tree takes the items below it along; a parent field that removes its reference makes them roots instead. */
+/** Whether deleting a tree item takes the items below it along. */
 export function deletesSubtrees(collection: CollectionSchema) {
   return (
     collection.parentField !== undefined &&

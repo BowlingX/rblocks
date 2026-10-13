@@ -1,4 +1,4 @@
-/** One page of a listing and the cursor of the next one; null on the last page. */
+/** One page of a listing; `nextCursor` is null on the last page. */
 export interface Page<T> {
   items: T[]
   nextCursor: string | null

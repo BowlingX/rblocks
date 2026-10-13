@@ -82,9 +82,7 @@ function CollectionsDemo({
   )
 }
 
-/**
- * The CMS view: collections beside the items of the active one, with the open item in a drawer over the grid. Sortable collections reorder by dragging, also across lazily loaded pages.
- */
+/** The CMS view: collections beside the active one's items, the open item in a drawer. */
 const meta = preview.meta({
   title: 'CMS/Collections/CollectionsView',
   parameters: { layout: 'fullscreen' },
@@ -131,7 +129,7 @@ function scrollGrid(table: HTMLElement, rows: number) {
 
 let changedElsewhere: ReturnType<typeof seedItems> = []
 
-/** A collection shows the latest item states when opened again, e.g. after a publish while another collection was open. */
+/** A collection shows the latest item states when opened again. */
 export const RevalidatesOnReturn = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   beforeEach({ msw }) {
@@ -173,7 +171,6 @@ const trashStory = {
   }) => msw.use(...collectionStoryHandlers(seedTrash(), { onWrite })),
 }
 
-/** Picks a row action of a deleted item. */
 async function trashRowAction(
   canvasElement: HTMLElement,
   title: string,
@@ -189,7 +186,6 @@ async function trashRowAction(
   return { canvas, body }
 }
 
-/** Opens Post 058, types a new value into a field and saves. */
 async function editInDrawer(
   canvasElement: HTMLElement,
   field: string,
@@ -205,7 +201,7 @@ async function editInDrawer(
   return { canvas, input }
 }
 
-/** Deleted items of a collection: restore them, or delete the ones that are not live permanently after the usage check. */
+/** Restore deleted items, or delete those that are not live permanently. */
 export const Trash = meta.story({
   ...trashStory,
   play: async ({ canvasElement }) => {
@@ -236,7 +232,7 @@ export const Trash = meta.story({
   },
 })
 
-/** Restoring an item whose unique value another item took meanwhile asks for a new value first. */
+/** Restoring an item whose unique value was taken asks for a new value first. */
 export const RestoreConflict = meta.story({
   ...trashStory,
   play: async ({ canvasElement }) => {
@@ -285,7 +281,7 @@ export const SaveConflict = meta.story({
   },
 })
 
-/** Opening an item edits it in the drawer; a save sends the revision it was opened at and closes the drawer. */
+/** A save sends the revision the item was opened at and closes the drawer. */
 export const EditItem = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
@@ -301,7 +297,7 @@ export const EditItem = meta.story({
   },
 })
 
-/** Reference fields list the titles of the items they point at; items that no longer exist read as missing. */
+/** Reference columns list the referenced titles, marking missing items. */
 export const ReferenceColumn = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
@@ -343,7 +339,7 @@ export const CreateItem = meta.story({
   },
 })
 
-/** Dragging past the first page loads the next one mid-drag; the row lands among rows that were not loaded when the drag started. */
+/** Dragging past the first page loads the next one mid-drag. */
 export const ReorderAcrossPages = meta.story({
   render: () => <CollectionsDemo initial="categories" />,
   play: async ({ canvasElement }) => {
@@ -368,7 +364,7 @@ export const ReorderAcrossPages = meta.story({
 
 const CATEGORY_KEYS = generateNKeysBetween(null, null, 70)
 
-/** A drop after the last loaded row reads the next item's order key first, so the row does not jump past items that are still loading. */
+/** A drop after the last loaded row reads the next item's order key first. */
 export const DropAfterLoadedRows = meta.story({
   beforeEach({ msw }) {
     msw.use(
@@ -397,7 +393,7 @@ export const DropAfterLoadedRows = meta.story({
   },
 })
 
-/** A collection with a `parentField` lists as a tree. Dragging reorders an item among its siblings, right away; a drop into another group is ignored, since parents change in the item form. */
+/** A `parentField` collection lists as a tree; dragging reorders an item among its siblings. */
 export const Tree = meta.story({
   beforeEach({ msw }) {
     msw.use(...collectionStoryHandlers(seedTopics(), { onWrite }))
@@ -437,7 +433,7 @@ export const Tree = meta.story({
   },
 })
 
-/** A large tree streams in tree order page by page: every page lists parents before their children, so the rows loaded so far always form a tree. */
+/** A large tree loads page by page in tree order. */
 export const TreeAcrossPages = meta.story({
   beforeEach({ msw }) {
     msw.use(...collectionStoryHandlers(seedTopicTree(3, 60), { onWrite }))
@@ -460,7 +456,7 @@ export const TreeAcrossPages = meta.story({
   },
 })
 
-/** In a tree, items deleted together nest below the item they were deleted with. Restoring one whose parent stays deleted asks where it goes. */
+/** Restoring a trash item whose parent stays deleted asks where it goes. */
 export const TrashTree = meta.story({
   beforeEach({ msw }) {
     const items = seedTopics()

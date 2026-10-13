@@ -28,18 +28,18 @@ Every document has at least one variant. The **baseline** is the row with the lo
 
 `create_document_with_content` creates the document and its baseline (`display_name = 'Default'`, `order_index = 'a0'`) in one call, and the baseline deliberately shares the document's id so a collaboration room keyed by that id resolves to it. The [variants](/architecture/variants) page covers creation, scheduling, and resolution; the columns worth knowing:
 
-| Column                                  | Notes                                                                                                                                                                                              |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document_id`                           | FK → `document`, cascade delete.                                                                                                                                                                   |
-| `start_at` / `end_at`                   | Optional schedule window; `end_at` is exclusive and a check enforces `start_at < end_at`. Resolution is render-time: no worker promotion.                                                          |
-| `order_index`                           | `text collate "C"` fractional index, default `'a0'`. Lowest key = baseline; higher key = higher priority at resolution time.                                                                       |
-| `data`                                  | GC-compacted Yjs binary of the live editing state. Hidden from GraphQL; Hocuspocus reads it via direct SQL.                                                                                        |
-| `current_content` / `current_metadata`  | Draft projections (`@behavior -attribute:select`); content and metadata are served only through the gated `resolvedDocument` resolver, never as raw fields.                                        |
-| `content_hash`                          | sha256 of canonical JSON of `current_content` + `current_metadata`; drives the [publish pipeline](/architecture/publish-flow). Hidden.                                                             |
-| `published_data` / `published_metadata` | The published mirror, copied from the `current_*` columns on apply.                                                                                                                                |
-| `published_at` / `published_by`         | Publish stamp; `published_by` → `app_auth."user"`, set null on user deletion.                                                                                                                      |
-| `status`                                | `draft \| published \| changed` (enum `document_status`).                                                                                                                                          |
-| `search_text`                           | Trigger-maintained tsvector over the searchable meta fields (weight C) and component props (weight D) the [index spec](/architecture/database/collections) selects, GIN-indexed. Server-side only. |
+| Column                                  | Notes                                                                                                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_id`                           | FK → `document`, cascade delete.                                                                                                                            |
+| `start_at` / `end_at`                   | Optional schedule window; `end_at` is exclusive and a check enforces `start_at < end_at`. Resolution is render-time: no worker promotion.                   |
+| `order_index`                           | `text collate "C"` fractional index, default `'a0'`. Lowest key = baseline; higher key = higher priority at resolution time.                                |
+| `data`                                  | GC-compacted Yjs binary of the live editing state. Hidden from GraphQL; Hocuspocus reads it via direct SQL.                                                 |
+| `current_content` / `current_metadata`  | Draft projections (`@behavior -attribute:select`); content and metadata are served only through the gated `resolvedDocument` resolver, never as raw fields. |
+| `content_hash`                          | sha256 of canonical JSON of `current_content` + `current_metadata`; drives the [publish pipeline](/architecture/publish-flow). Hidden.                      |
+| `published_data` / `published_metadata` | The published mirror, copied from the `current_*` columns on apply.                                                                                         |
+| `published_at` / `published_by`         | Publish stamp; `published_by` → `app_auth."user"`, set null on user deletion.                                                                               |
+| `status`                                | `draft \| published \| changed` (enum `document_status`).                                                                                                   |
+| `search_text`                           | Trigger-built tsvector of [searchable](/architecture/database/collections#document-search) meta (weight C) and props (weight D); GIN, server-side only.     |
 
 Triggers on the table:
 

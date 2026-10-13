@@ -325,4 +325,4 @@ begin
 end;
 $$;
 
-comment on function app_private.tg__graphql_publish_operation() is 'Announces changed operations once per publish and transaction; `variantOps` is true when a variant''s `publish_content` or `unpublish` op changed, `collection` names the collection of a changed item op. Content syncs re-upserting a pending variant op stay silent; every save of a collection item announces itself, so open lists and canvases follow its draft.';
+comment on function app_private.tg__graphql_publish_operation() is 'Announces changed operations once per publish and transaction; `variantOps` is true when a variant''s `publish_content` or `unpublish` op changed, `collection` names the collection of a changed item op. Content syncs re-upserting a pending variant op stay silent; every collection item save announces itself.';

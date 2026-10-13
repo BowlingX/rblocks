@@ -5,7 +5,6 @@ import {
   type ContentIndexSources,
 } from '@rblocks/core/cms/index-spec'
 
-/** Syncs the index spec of `sources` the way an app does, adding `schema_sync` to the session. */
 export async function syncIndexSpec(
   client: PoolClient,
   sources: ContentIndexSources,

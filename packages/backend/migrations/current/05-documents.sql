@@ -7,7 +7,7 @@ create type app_private.search_entry as (
   richtext boolean
 );
 
-comment on type app_private.search_entry is 'One searchable path of a search spec: lax JSONPath relative to the props, meta fields or item data, its search weight, and whether it selects richtext, whose text nodes are indexed instead of the value itself.';
+comment on type app_private.search_entry is 'One searchable path of a search spec: a lax JSONPath, its weight, and whether it selects richtext, indexed by its text nodes.';
 
 create type app_private.search_leaf as (
   weight "char",
@@ -24,7 +24,7 @@ create table app_private.search_spec (
   primary key (owner_kind, owner_name)
 );
 
-comment on table app_private.search_spec is 'The searchable paths of one component type, document type or collection, as the app derives them from its schemas and syncs them through `sync_index_spec`. Search vectors are built from these paths only.';
+comment on table app_private.search_spec is 'Searchable paths of one component type, document type or collection, synced through `sync_index_spec`.';
 
 --!include functions/index-spec.sql
 
@@ -107,7 +107,7 @@ comment on constraint document_variant_window_check on app_public.document_varia
 -- PostGraphile V5 attribute behaviors need the `attribute:` scope to expose document_id for filtering/ordering.
 comment on column app_public.document_variant.document_id is E'@behavior +attribute:filterBy +attribute:orderBy';
 comment on column app_public.document_variant.content_hash is E'@behavior -attribute:select\nsha256 of canonical `JSON` of (`current_content` + `current_metadata`). Used for the publishing pipeline.';
-comment on column app_public.document_variant.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the draft''s searchable metadata fields and component props, as the synced search spec selects them. Server-side only.';
+comment on column app_public.document_variant.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the draft''s searchable metadata fields and component props. Server-side only.';
 
 comment on column app_public.document_variant.data is E'@behavior -attribute:select\nGC-compacted Yjs binary of the live editing state. Read by Hocuspocus via direct SQL and by the gated resolvedDocument resolver — never selected as a GraphQL field.';
 comment on column app_public.document_variant.current_content is E'@behavior -attribute:select\nDraft static content. Served only through the permission-gated resolvedDocument resolver, never as a raw field.';
@@ -215,8 +215,8 @@ create trigger document_variant_status_auto_update
   for each row
   execute function app_private.document_variant_status_trigger();
 
--- Measured on 2,000 pages of 40 nodes: 15 KB vectors and a 4.4 MB GIN index, against 30 KB
--- and 11 MB for the whole-JSON jsonb_to_tsvector; a 500-node page takes 8.6 ms (that: 15 ms).
+-- 2,000 pages of 40 nodes: 15 KB vectors, 4.4 MB GIN (whole-JSON jsonb_to_tsvector: 30 KB, 11 MB).
+-- 500-node page: 8.6 ms (whole-JSON: 15 ms).
 --!include functions/document-search-vector.sql
 
 create trigger _100_document_variant_search_text

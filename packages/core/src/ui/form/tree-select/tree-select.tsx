@@ -62,17 +62,16 @@ interface TreeSelectBaseProps<TNode extends TreeNode> extends Pick<
   >
   /** Restrict which nodes can be picked; unselectable rows render without a checkbox and ignore activation */
   isNodeSelectable?: (node: TNode) => boolean
-  /** Rows shown muted that cannot be picked right now; multi keeps their checkbox, disabled */
+  /** Nodes shown muted that cannot be picked; multi keeps their checkbox, disabled */
   isNodeDisabled?: (node: TNode) => boolean
-  /** With `multiple`, the most nodes it takes: once it holds that many, the others show disabled */
+  /** With `multiple`, disables the other nodes once it holds this many */
   maxItems?: number
   /** Label of a picked node in the field, e.g. its path; defaults to `getNodeLabel` */
   getSelectedLabel?: (node: TNode) => string
   /** Label for a selected id that is missing from the data source (defaults to the raw id) */
   getMissingNodeLabel?: (nodeId: string) => string
-  /** The nodes are still loading; the popup shows a loading status in place of the tree */
+  /** Shows a loading status in place of the tree */
   loading?: boolean
-  /** Called when the popup opens or closes, e.g. to load the nodes on first open */
   onOpenChange?: (open: boolean) => void
   /** Called when focus enters the field or its popup */
   onFocus?: () => void
@@ -112,7 +111,6 @@ export type TreeSelectProps<TNode extends TreeNode = TreeNode> =
   | SingleTreeSelectProps<TNode>
   | MultiTreeSelectProps<TNode>
 
-/** The nodes above `ids`, so the popup opens with the picked nodes in view; a single pick the tree reveals itself. */
 function ancestorIds<TNode extends TreeNode>(
   dataSource: TreeDataSource<TNode>,
   ids: readonly string[],
@@ -130,7 +128,6 @@ function ancestorIds<TNode extends TreeNode>(
   return [...above]
 }
 
-/** `isNodeDisabled`, and once `picked` holds `maxItems` nodes, every node outside it too. */
 function useFullDisabled<TNode extends TreeNode>(
   picked: readonly string[] | null,
   maxItems: number | undefined,
@@ -146,7 +143,6 @@ function useFullDisabled<TNode extends TreeNode>(
   }, [full, picked, isNodeDisabled])
 }
 
-/** The popup's open state, reported to `onOpenChange`. */
 function useOpenState(onOpenChange: ((open: boolean) => void) | undefined) {
   const [open, setOpen] = useState(false)
   const handleOpenChange = useCallback(

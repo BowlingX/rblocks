@@ -1,7 +1,6 @@
 import { delay } from 'es-toolkit'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-/** Drags the row holding `text` by its handle with the keyboard: Space, `steps` arrow presses, Space. */
 export async function keyboardDragRow(
   canvas: ReturnType<typeof within>,
   text: string,

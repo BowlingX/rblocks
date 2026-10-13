@@ -37,7 +37,6 @@ export type Virtualizer = ReturnType<
   typeof useVirtualizer<HTMLDivElement, Element>
 >
 
-/** The last item of a category, or of the list, which keeps a gap below it. */
 const isSectionEnd = (rows: readonly ComponentListRow[], index: number) =>
   rows[index + 1]?.kind !== 'item'
 

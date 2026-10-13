@@ -13,13 +13,14 @@ create or replace function app_private.is_order_key(p_key text) returns boolean
 language sql immutable parallel safe as $$
   select p_key is null or (
     p_key ~ '^[0-9A-Za-z]+$'
+    and app_private.order_key_integer_length(p_key) is not null
     and app_private.order_key_integer_length(p_key) <= length(p_key)
     and p_key <> ('A' || repeat('0', 26))
     and (length(p_key) = app_private.order_key_integer_length(p_key) or right(p_key, 1) <> '0')
   )
 $$;
 
-comment on function app_private.is_order_key(text) is 'Whether `p_key` is a fractional order key the fractional-indexing package accepts: a head that sets the integer length, base-62 digits, and no trailing zero after the integer part. True for null.';
+comment on function app_private.is_order_key(text) is 'Whether `p_key` is a valid fractional-indexing order key. True for null.';
 
 
 create or replace function app_private.order_key_after(p_key text) returns text
@@ -58,4 +59,4 @@ begin
 end;
 $$;
 
-comment on function app_private.order_key_after(text) is 'The fractional order key directly after `p_key` with nothing in between, as `generateKeyBetween(p_key, null)` of the fractional-indexing package computes it (incrementing the integer part, rolling the head over); `a0` for null.';
+comment on function app_private.order_key_after(text) is 'The order key right after `p_key`, as fractional-indexing''s `generateKeyBetween(p_key, null)` computes it; `a0` for null.';

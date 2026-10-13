@@ -22,7 +22,7 @@ function declared(app: App) {
   return check
 }
 
-/** The resolver of the app's `collectionQuery` and `collectionPick` fields: it reads live items through the cached content API, and only for fields the app declares. */
+/** Resolves the app's declared collection fields from cached live reads. */
 export function collectionQueryResolver(appId: string) {
   return createCollectionResolver({
     collection: (name) => appById(appId).collections[name],

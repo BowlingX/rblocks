@@ -9,7 +9,7 @@ import styles from './resizable-pane.module.css'
 import { usePersistedResize } from './use-persisted-resize.js'
 
 export interface ResizablePaneProps {
-  /** Side of the layout the pane sits on; its handle is on the inner edge. */
+  /** Side of the layout the pane sits on. */
   side: 'start' | 'end'
   /** Accessible name of the resize handle. */
   label: string
@@ -22,7 +22,7 @@ export interface ResizablePaneProps {
   children: ReactNode
 }
 
-/** A column of a flex layout whose width the user drags, e.g. a list beside a grid. */
+/** A flex layout column whose width the user drags. */
 export function ResizablePane({
   side,
   label,

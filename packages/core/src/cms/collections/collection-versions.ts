@@ -6,7 +6,6 @@ import type { ApolloClient } from '@apollo/client'
 
 import { useApolloClient } from '@apollo/client/react'
 
-/** How often each collection's items changed, per Apollo client, for views that read items outside the refetched lists. */
 interface CollectionVersions {
   get: (name: string) => number
   bump: (changed: ReadonlySet<string> | 'all') => void
@@ -44,7 +43,7 @@ export function collectionVersions(client: ApolloClient) {
   return created
 }
 
-/** A number that grows whenever a burst of changes touches `collection`, e.g. to label its items again. */
+/** A number that grows whenever a burst of changes touches `collection`. */
 export function useCollectionVersion(collection: string) {
   const versions = collectionVersions(useApolloClient())
   return useSyncExternalStore(
@@ -54,7 +53,7 @@ export function useCollectionVersion(collection: string) {
   )
 }
 
-/** Calls `refetch` whenever `collection` changes while the query is active, e.g. for reads no list refresh covers. */
+/** Calls `refetch` whenever `collection` changes while the query is active. */
 export function useRefetchOnCollectionChange(
   collection: string,
   refetch: () => unknown,

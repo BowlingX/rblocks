@@ -13,7 +13,6 @@ const ABOVE_LISTED = '; it already lists every item above'
 const LISTED_ONLY = '; only the items a query lists read their referrers'
 const NO_EXPANSION = '; items read through referencedBy do not expand'
 
-/** Per expansion, the fields that may not sit below it, with the hint of the error. */
 const NOT_BELOW: Record<string, ReadonlyMap<string, string>> = {
   referencedItemsList: new Map([
     ['referencedItemsList', SAME_PATHS],
@@ -86,7 +85,7 @@ const NoNestedExpansion: ValidationRule = (context) => ({
   },
 })
 
-/** Rejects operations that nest collection expansions: `CollectionItem.referencedItemsList` or `ancestorsList` anywhere below another field of the same name, which would otherwise expand references as deep as a query nests them and through self references without end, `referencedBy` below any expansion or `collectionItemsBatch`, and any expansion below `referencedBy`. */
+/** Rejects queries that nest collection expansions: `referencedItemsList` or `ancestorsList` below a field of the same name, `referencedBy` below any expansion or `collectionItemsBatch`, and any expansion below `referencedBy`. */
 export const CollectionNestingPlugin: GraphileConfig.Plugin = {
   name: 'CollectionNestingPlugin',
   version: '0.0.1',

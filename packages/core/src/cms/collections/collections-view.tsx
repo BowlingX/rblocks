@@ -39,7 +39,7 @@ export interface CollectionsViewProps {
   ) => ReactElement<ComponentPropsWithRef<'a'>>
   /** Opens an item of the current collection, `new` for a draft, or closes the panel with null. */
   onOpenItem: (itemId: string | null) => void
-  /** Shows the collection's deleted items instead of its items. */
+  /** Shows the collection's deleted items. */
   trash: boolean
   onTrashChange: (trash: boolean) => void
 }
@@ -108,7 +108,7 @@ function ActiveCollection({
   )
 }
 
-/** The CMS view: collections beside the items of the active one, with the open item in a drawer. Routing stays with the host through links and `onOpenItem`. */
+/** The CMS view: collections beside the active one's items, the open item in a drawer; routing stays with the host. */
 export function CollectionsView({
   collections,
   collection,

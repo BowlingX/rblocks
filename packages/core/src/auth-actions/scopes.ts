@@ -50,7 +50,7 @@ export const ALL_OAUTH_SCOPES: readonly OAuthScope[] =
 export const MACHINE_CLIENT_SCOPES: readonly OAuthScope[] =
   ALL_OAUTH_SCOPES.filter((scope) => scope !== SCOPE_BY_PERMISSION.user_manage)
 
-/** Permissions a user role can hold; the rest (`schema_sync`) belong to machine clients only. */
+/** Permissions a user role can hold; `schema_sync` belongs to machine clients only. */
 export const USER_PERMISSIONS = [
   'content_read',
   'content_write',

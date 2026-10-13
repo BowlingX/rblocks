@@ -39,7 +39,6 @@ type Lookup = readonly [
   published: boolean | null | undefined,
 ]
 
-/** A lookup's read with its defaults, in the argument order of `collection_referrer_ids` up to the targets. */
 const readOf = ([, read, published]: Lookup) => [
   read.collection,
   read.field,
@@ -50,7 +49,6 @@ const readOf = ([, read, published]: Lookup) => [
   read.first ?? null,
 ]
 
-/** The ids referencing each looked up item, in one statement for all items and reads. */
 async function referrerIds(client: PgClient, lookups: readonly Lookup[]) {
   const keys = lookups.map((lookup) => JSON.stringify(readOf(lookup)))
   const reads = new Map<string, Set<string>>()
@@ -90,7 +88,7 @@ async function referrerIds(client: PgClient, lookups: readonly Lookup[]) {
   )
 }
 
-/** `CollectionItem.referencedBy`: per read, the items of a collection whose reference field points at the item, all items of a page in one statement per read. */
+/** `CollectionItem.referencedBy`: per read, the items whose reference field points at the item, one statement per read for a whole page. */
 export const CollectionReferencedByPlugin = extendSchema((build) => {
   const items = build.input.pgRegistry.pgResources['collection_item']
   if (!items) throw new Error('pgResource missing for collection_item')

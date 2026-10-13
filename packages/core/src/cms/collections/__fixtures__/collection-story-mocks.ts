@@ -145,10 +145,8 @@ export function seedItems(posts: number, categories: number) {
   ]
 }
 
-/** The order keys of the seeded topics. */
 export const TOPIC_KEYS = generateNKeysBetween(null, null, 6)
 
-/** Topics A (with A1, A2 holding A2x, and A3) and B, in this order. */
 export function seedTopics() {
   const topic = (index: number, name: string, parent: number | null) =>
     storyItem(
@@ -176,7 +174,6 @@ export function seedTopics() {
   ]
 }
 
-/** `roots` topics (Topic R0, …) with `children` topics below each (Topic R0.0, …), in tree order. */
 export function seedTopicTree(roots: number, children: number) {
   const rootKeys = generateNKeysBetween(null, null, roots)
   const childKeys = generateNKeysBetween(null, null, children)
@@ -254,13 +251,11 @@ type RestoreVariables = Pick<
   'data' | 'parentId' | 'toRoot'
 >
 
-/** The data a restore writes: the given data or the item's own, below the parent it names. */
 const restoredData = (item: StoryItem, variables: RestoreVariables) => ({
   ...((variables.data ?? item.draftData) as object),
   ...newParent(item.collection, variables),
 })
 
-/** The parent a restore names: none for the top level, else the given item; nothing when it keeps its own. */
 function newParent(collection: string, { parentId, toRoot }: RestoreVariables) {
   if (toRoot) return { parent: null }
   return parentId ? { parent: itemReference(collection, parentId) } : {}
@@ -376,7 +371,6 @@ function createStoryStore(items: StoryItem[]) {
     treePath(item)
       .map((id) => `${find(id)?.orderIndex ?? ''}.${id}`)
       .join('/')
-  /** The item and the items below it deleted at `deletedAt`, null for those not deleted. */
   const subtree = (item: StoryItem, deletedAt: string | null): StoryItem[] => [
     item,
     ...items
@@ -433,7 +427,6 @@ function createStoryStore(items: StoryItem[]) {
       .toSorted((a, b) => compareText(b.deletedAt ?? '', a.deletedAt ?? ''))
   const homeless = (item: StoryItem, { parentId, toRoot }: RestoreVariables) =>
     !toRoot && !parentId && Boolean(parentOf(item)?.deletedAt)
-  /** Brings the item back with the items deleted with it; an item whose parent stays deleted needs a new place. */
   const restore = (item: StoryItem, variables: RestoreVariables) => {
     if (homeless(item, variables)) return PARENT_MISSING
     const rejected = setData(item, restoredData(item, variables))
@@ -653,7 +646,7 @@ function writeHandlers(
   ]
 }
 
-/** An in-memory collection backend for stories: listing, counts and writes over the msw-mocked GraphQL endpoint. */
+/** An in-memory collection backend for stories over the msw-mocked GraphQL endpoint. */
 export function collectionStoryHandlers(
   items: StoryItem[],
   { holdNextPages = false, onWrite }: CollectionStoryOptions = {},

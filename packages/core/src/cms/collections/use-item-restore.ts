@@ -29,10 +29,16 @@ type Outcome =
   | { kind: 'conflicts'; conflicts: readonly ValueConflict[] }
   | { kind: 'parentMissing' | 'failed'; error: unknown }
 
-/** What a failed restore needs: new unique values, a location, or nothing that would help. */
-export function restoreOutcome(cause: unknown): Outcome {
+/** What a failed restore needs: new unique values, a location, or nothing that would help; with `rowId`, only that item's conflicts ask for new values. */
+export function restoreOutcome(cause: unknown, rowId?: string): Outcome {
   const conflicts = valueConflicts(cause)
-  if (conflicts) return { kind: 'conflicts', conflicts }
+  if (
+    conflicts?.every(
+      (conflict) => rowId === undefined || conflict.itemId === rowId,
+    )
+  ) {
+    return { kind: 'conflicts', conflicts }
+  }
   return {
     kind:
       extractErrorCode(cause) === ErrorCode.RestoreParentMissing
@@ -48,7 +54,7 @@ function withValues(data: unknown, values: ConflictValues) {
   return next
 }
 
-/** Restores deleted items; when another item took one of their unique values, or their parent is gone, a dialog asks for new values or a location. */
+/** Restores deleted items, asking for new unique values or a location when a restore needs them. */
 export function useItemRestore(
   collection: CollectionSchema,
   mutations: CollectionMutations,
@@ -66,7 +72,7 @@ export function useItemRestore(
         onRestored?.()
         return { kind: 'restored' } as const
       } catch (cause) {
-        return restoreOutcome(cause)
+        return restoreOutcome(cause, item.rowId)
       }
     },
     [mutations, onRestored],

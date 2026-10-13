@@ -56,7 +56,7 @@ function Notice({
   )
 }
 
-/** Picks where a restored node goes when its parent is gone, while `location` loads or failed to. */
+/** Picks where a restored node goes when its parent is gone. */
 export function ParentLocationContent({
   message,
   location,

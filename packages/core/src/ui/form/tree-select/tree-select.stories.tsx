@@ -678,7 +678,7 @@ const STATUS: Record<string, string> = {
 const getNodeDescription = (node: StaticDataSourceNode) =>
   STATUS[node.id] ?? 'Published'
 
-/** `getNodeDescription` adds a second line under each label, here a publish status; `getSelectedLabel` shows picks as paths. Picked nodes open in view. */
+/** `getNodeDescription` adds a second line under each label; `getSelectedLabel` shows picks as paths. */
 export const WithDescriptions = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['post-2'])
@@ -718,7 +718,7 @@ export const WithDescriptions = meta.story({
   },
 })
 
-/** `isNodeDisabled` keeps a row's checkbox but disables it, e.g. while a list holds as many picks as it may. */
+/** `isNodeDisabled` keeps a row's checkbox but disables it. */
 export const FullList = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['home', 'about'])

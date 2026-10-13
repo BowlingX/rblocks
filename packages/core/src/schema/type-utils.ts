@@ -19,7 +19,7 @@ export type StringKeyOf<T> = Extract<
 export type ResolverType<T> =
   T extends ResolverInput<z.ZodType, infer TData> ? TData : never
 
-/** Type-level marker of an external field: the data it resolves to and, when it differs from the stored value, the input `refetch` takes. */
+/** Type-level marker of an external field's resolved data and `refetch` input. */
 export interface ZodExternalField<TData = unknown, TRefetch = never> {
   readonly [externalDataPhantom]: TData
   readonly [externalRefetchPhantom]: TRefetch

@@ -17,7 +17,6 @@ const ANCESTORS = '$ancestors'
 
 type PathTree = Map<string, PathTree>
 
-/** The collections a reference path passes through, up to its first segment that is no reference field. */
 function pathTargets(collection: CollectionSchema, path: string) {
   const targets: CollectionSchema[] = []
   let current = collection
@@ -30,13 +29,11 @@ function pathTargets(collection: CollectionSchema, path: string) {
   return targets
 }
 
-/** The collection a reference path ends at; undefined when one of its segments is no reference field. */
 export function pathTarget(collection: CollectionSchema, path: string) {
   const targets = pathTargets(collection, path)
   return targets.length === path.split('.').length ? targets.at(-1) : undefined
 }
 
-/** The collections the reference paths of a collection lead to, e.g. to tag cached reads that expand them. */
 export function referencedCollections(
   collection: CollectionSchema,
   paths: readonly string[],
@@ -44,7 +41,6 @@ export function referencedCollections(
   return [...new Set(paths.flatMap((path) => pathTargets(collection, path)))]
 }
 
-/** The top-level reference fields among `keys` that point at a tree collection. */
 export const treeReferenceKeys = (
   collection: CollectionSchema,
   keys: readonly string[],
@@ -63,10 +59,8 @@ export const withinKeys = (where: object | null | undefined) =>
 
 type Referrers = Readonly<Record<string, ReferrersEntry>>
 
-/** A `referencedBy` entry with its collection resolved. */
 export type ReferrerRead = ReferrersEntry & { collection: CollectionSchema }
 
-/** The collection a `referencedBy` entry reads: the one it gives, or the one of `registry` it names. */
 function referrerCollection(
   alias: string,
   entry: ReferrersEntry,
@@ -82,7 +76,7 @@ function referrerCollection(
   return named
 }
 
-/** `referencedBy` with every entry naming its collection, e.g. for a cache key; `collections` resolves the names again. */
+/** `referencedBy` with each collection replaced by its name, e.g. for a cache key. */
 export function referrerNames(referencedBy: Referrers | undefined) {
   if (!referencedBy) return
   const named: Record<string, ReferrersEntry> = {}
@@ -98,7 +92,7 @@ export function referrerNames(referencedBy: Referrers | undefined) {
   return named
 }
 
-/** The collections a read depends on: its own, those its `expand` paths lead to, the trees its `subtrees` reference fields read below an item, and those its `referencedBy` entries read, resolved through `registry` when they name them, e.g. to tag cached reads. */
+/** The collections a read depends on, e.g. to tag cached reads. */
 export function readCollections(
   collection: CollectionSchema,
   read: {
@@ -122,7 +116,7 @@ export function readCollections(
   ]
 }
 
-/** A read's `referencedBy` entries in alias order, their collections resolved through `registry` when named, checked to point at items of `collection`; throws for an entry that does not. */
+/** `referencedBy` entries in alias order; throws for one not pointing at `collection`. */
 export function referrerReads(
   collection: CollectionSchema,
   referencedBy: Referrers | undefined,
@@ -152,7 +146,6 @@ export function referrerReads(
   return reads
 }
 
-/** The API variables of a read with the checked `reads`: one read per entry, each projecting its own fields. */
 export function referencedByVariables(
   reads: readonly (readonly [string, ReferrerRead])[],
 ) {
@@ -170,7 +163,6 @@ export function referencedByVariables(
   }
 }
 
-/** The reference segments of an expand path; throws for a path the collection cannot expand. */
 function referenceSegments(collection: CollectionSchema, path: string) {
   const segments = path.split('.')
   const ancestors = segments.at(-1) === ANCESTORS
@@ -195,7 +187,7 @@ function referenceSegments(collection: CollectionSchema, path: string) {
   return references
 }
 
-/** `paths` checked against the collection's reference fields, with the paths they pass through, deduplicated and sorted so equal reads send equal paths. */
+/** Expand `paths` with the paths they pass through, deduplicated and sorted; throws for a path the collection cannot expand. */
 export function expandPaths(
   collection: CollectionSchema,
   paths: readonly string[],
@@ -217,7 +209,6 @@ export function expandPaths(
 const isAncestorsPath = (path: string) =>
   path === ANCESTORS || path.endsWith(`.${ANCESTORS}`)
 
-/** The API variables of a read expanding the normalized `paths`: the reference paths, and whether the items, or the referenced items, carry the items above them. */
 export function expandVariables(paths: readonly string[]) {
   const expand = paths.filter((path) => !isAncestorsPath(path))
   return {
@@ -247,14 +238,12 @@ type ExpandedReference = ItemReferenceValue & {
   item?: { id: string; data: object } | null
 }
 
-/** The references a value holds, single or listed. */
 export function referencesIn(value: unknown): ExpandedReference[] {
   return (Array.isArray(value) ? value : [value]).filter((entry) =>
     isItemReference(entry),
   )
 }
 
-/** The item with each reference in the fields of `below` replaced by what `mapReference` makes of it with that field's subtree. */
 export function mapReferences<T extends { data: object }, S>(
   item: T,
   below: Iterable<readonly [string, S]>,
@@ -288,7 +277,6 @@ function expandTree<T extends { data: object }>(
   })
 }
 
-/** The item with each reference along `paths` carrying what `itemOf` finds for it under `item`. */
 export function withReferencedItems<T extends { data: object }>(
   item: T,
   paths: readonly string[],

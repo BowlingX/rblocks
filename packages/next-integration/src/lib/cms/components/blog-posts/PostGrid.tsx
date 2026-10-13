@@ -8,7 +8,6 @@ import { type PostTeaserItem, postSummary } from '@/lib/cms/blog/post'
 import { loadingPlaceholders } from '../loading-placeholders'
 import { BlogPostCard, BlogPostCardSkeleton } from './BlogPostCard'
 
-/** Post teasers in a grid, linked to their pages, followed by `children`. */
 export function PostCards({
   posts,
   className,
@@ -30,7 +29,7 @@ export function PostCards({
   )
 }
 
-/** The listed posts as teasers in a grid, with skeletons for the `expected` ones still loading. */
+/** Post teasers with skeletons for the `expected` ones still loading. */
 export function PostGrid({
   posts,
   expected,

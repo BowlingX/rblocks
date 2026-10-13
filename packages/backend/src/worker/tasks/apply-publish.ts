@@ -39,7 +39,6 @@ async function applyOp(helpers: Helpers, op: PendingOp) {
   }
 }
 
-/** Applies collection item ops chunk by chunk; false when aborted in between. */
 async function applyCollectionOps(helpers: Helpers, publishId: string) {
   for (;;) {
     if (helpers.abortSignal?.aborted) return false
