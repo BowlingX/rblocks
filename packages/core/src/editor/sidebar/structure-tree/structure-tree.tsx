@@ -12,7 +12,8 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
-import { useEditorCanvasStore } from '#editor/canvas'
+import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
+import { rememberView } from '#editor/canvas/editor-canvas-store.js'
 import { useEditorFrames } from '#editor/editor-frames-context.jsx'
 import {
   useEditorStore,
@@ -22,6 +23,7 @@ import { insertComponent } from '#editor/insert/insert-placement.js'
 import { NodeActionsMenuItems } from '#editor/node-actions'
 import { getNodeLabel } from '#editor/node-label.js'
 import { getSelectionInfo, selectionFor } from '#editor/selection.js'
+import { useActiveDocument } from '#editor/use-active-document.js'
 import { type DropPosition, Tree, type TreeDropEvent } from '#ui/tree'
 import {
   type PageDocumentTreeNode,
@@ -29,6 +31,7 @@ import {
 } from '#ui/tree/adapters'
 
 import { NodeActionsMenu } from '../tree-browser/node-actions-menu.js'
+import { TreeSkeleton } from '../tree-browser/tree-browser-panel.js'
 import { canDropOnNode } from './can-drop.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
 import styles from './structure-tree.module.css'
@@ -204,6 +207,20 @@ function useOutlineDrop(doc: Doc, iframeId: string) {
   return { canDrop, drop, dragStart, dragEnd }
 }
 
+function useRememberedOutline(documentId: string) {
+  const canvas = useEditorCanvasContext()
+  const defaultExpandedIds = useMemo(
+    () => Array.from(canvas.views.get(documentId)?.expandedIds ?? []),
+    [canvas, documentId],
+  )
+  const remember = useCallback(
+    (expandedIds: Set<string>) =>
+      rememberView(canvas, documentId, { expandedIds }),
+    [canvas, documentId],
+  )
+  return { defaultExpandedIds, remember }
+}
+
 export const StructureTree = memo(function StructureTree({
   doc,
 }: StructureTreeProps) {
@@ -219,10 +236,15 @@ export const StructureTree = memo(function StructureTree({
   const nodes = useNodePresentation(doc)
   const highlight = useCanvasHighlight(iframeId)
   const dnd = useOutlineDrop(doc, iframeId)
+  const outline = useRememberedOutline(doc.documentId)
+  const { loading } = useActiveDocument()
 
   return (
     <div className={styles['scope']} data-node-keys>
       <Tree
+        key={doc.documentId}
+        defaultExpandedIds={outline.defaultExpandedIds}
+        onExpandedChange={outline.remember}
         dataSource={dataSource}
         getNodeLabel={nodes.getLabel}
         getNodeIcon={nodes.getIcon}
@@ -241,7 +263,9 @@ export const StructureTree = memo(function StructureTree({
         onDragEnd={dnd.dragEnd}
         externalDraggedId={draggedNodeId}
         renderNodeActions={nodes.renderActions}
-        emptyState={<EmptyStructureDropZone doc={doc} />}
+        emptyState={
+          loading ? <TreeSkeleton /> : <EmptyStructureDropZone doc={doc} />
+        }
       />
     </div>
   )

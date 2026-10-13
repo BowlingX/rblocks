@@ -17,6 +17,7 @@ import type {
   InitialView,
   RevealAlign,
   ScreenRect,
+  Transform,
   ViewportPadding,
 } from './geometry.js'
 import type { AttachGestureListeners } from './hooks/useCanvasGestures.js'
@@ -34,6 +35,7 @@ export interface CanvasControls {
   isDragging: boolean
   setDragModeEnabled: (enabled: boolean) => void
   animateTo: (x: number, y: number, scale?: number, immediate?: boolean) => void
+  getTransform: () => Transform
   animateToElement: (
     element: HTMLElement,
     options?: { scale?: number; padding?: number; immediate?: boolean },

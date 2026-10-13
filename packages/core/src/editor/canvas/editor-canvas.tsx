@@ -5,6 +5,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
 } from 'react'
 
@@ -28,7 +29,7 @@ type EditorCanvasProps = Omit<
 }
 
 function useEditorCanvasProps() {
-  const { store, canvasRef } = useEditorCanvasContext()
+  const { store, canvasRef, lastCamera } = useEditorCanvasContext()
   const setIsCanvasTransforming = useEditorStore(
     (s) => s.setIsCanvasTransforming,
   )
@@ -49,6 +50,13 @@ function useEditorCanvasProps() {
       setCanvasElement(null)
     }
   }, [setTransformedElementRef, setCanvasElement, canvasRef])
+
+  useLayoutEffect(
+    () => () => {
+      lastCamera.current = canvasRef.current?.getTransform() ?? null
+    },
+    [canvasRef, lastCamera],
+  )
 
   const onScaleChange = useCallback(
     (scale: number) => {
