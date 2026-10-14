@@ -64,7 +64,7 @@ type CollectionWhereFields<C extends CollectionSchema> = FieldConditions<
 } & (IsPublishable<C> extends true
     ? {
         /** When the live item last changed; never-published drafts have none. */
-        readonly $publishedAt?: TimeCondition
+        readonly $publishedAt?: FieldCondition<string | Date>
       }
     : unknown) &
   (IsTree<C> extends true

@@ -57,14 +57,14 @@ type EntriesOf<
   M extends boolean,
   Mode extends 'index' | 'reference',
   D extends unknown[],
-> = D['length'] extends 6
-  ? never
-  : [LeafOf<T, P, M, Mode>] extends [never]
-    ? [Unwrapped<T>] extends [never]
-      ? T extends z.ZodArray<infer E>
-        ? EntriesOf<E, P, true, Mode, [...D, 0]>
-        : T extends z.ZodObject<infer S>
-          ? {
+> = [LeafOf<T, P, M, Mode>] extends [never]
+  ? [Unwrapped<T>] extends [never]
+    ? T extends z.ZodArray<infer E>
+      ? EntriesOf<E, P, true, Mode, D>
+      : T extends z.ZodObject<infer S>
+        ? D['length'] extends 8
+          ? never
+          : {
               [K in keyof S & string]: EntriesOf<
                 S[K],
                 Join<P, K>,
@@ -73,13 +73,13 @@ type EntriesOf<
                 [...D, 0]
               >
             }[keyof S & string]
-          : T extends z.ZodDiscriminatedUnion<infer O> | z.ZodUnion<infer O>
-            ? EntriesOf<O[number], P, M, Mode, [...D, 0]>
-            : never
-      : EntriesOf<Unwrapped<T>, P, M, Mode, D>
-    : LeafOf<T, P, M, Mode>
+        : T extends z.ZodDiscriminatedUnion<infer O> | z.ZodUnion<infer O>
+          ? EntriesOf<O[number], P, M, Mode, D>
+          : never
+    : EntriesOf<Unwrapped<T>, P, M, Mode, D>
+  : LeafOf<T, P, M, Mode>
 
-/** The fields of `S` marked `index`: dot-separated keys, filter value types and whether they hold lists. */
+/** The fields of `S` marked `index`, up to 8 field names deep: dot-separated keys, filter value types and whether they hold lists. */
 export type IndexEntries<S> =
   EntriesOf<S, '', false, 'index', []> extends infer E extends IndexEntry<
     string,
@@ -89,7 +89,7 @@ export type IndexEntries<S> =
     ? E
     : never
 
-/** The `reference` fields of `S`: dot-separated keys through objects, lists and union branches, and their targets. */
+/** The `reference` fields of `S`, up to 8 field names deep: dot-separated keys through objects, lists and union branches, and their targets. */
 export type ReferenceEntries<S> =
   EntriesOf<S, '', false, 'reference', []> extends infer E extends
     ReferenceEntry<string, unknown>

@@ -72,6 +72,20 @@ describe('collectionQuery', () => {
     )
     expect(() =>
       collectionQuery(posts, {
+        where: {
+          $or: [{ featured: true }, { kind: 'news' }],
+          $not: { title: 'a' },
+          $id: { ne: 'b' },
+          $createdAt: { gte: '2026-01-01' },
+          $updatedAt: { gte: '2026-01-01' },
+          featured: false,
+          title: { ne: 'c' },
+        },
+        editable: { where: ['category', 'kind'] },
+      }),
+    ).toThrow(/at most 8 conditions per object/u)
+    expect(() =>
+      collectionQuery(posts, {
         expand: [{ path: 'category', fields: [] }],
         resolve: ['category.name' as never],
       }),

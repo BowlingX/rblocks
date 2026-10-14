@@ -165,6 +165,12 @@ describe('collection query types', () => {
       $publishedAt: { lt: string }
     }>().toExtend<CollectionWhere<typeof news>>()
     expectTypeOf<'$publishedAt'>().toExtend<CollectionSortKey<typeof news>>()
+    expectTypeOf<{ $publishedAt: { exists: false } }>().toExtend<
+      CollectionWhere<typeof news>
+    >()
+    expectTypeOf<{ $updatedAt: { exists: true } }>().not.toExtend<
+      CollectionWhere<typeof news>
+    >()
     expectTypeOf<{ $publishedAt: string }>().not.toExtend<
       CollectionWhere<typeof posts>
     >()
@@ -221,6 +227,17 @@ const pages = defineCollection({
         z.object({ to: reference(topics) }),
       ]),
     ),
+    blocks: field.array(
+      field.discriminatedUnion('kind', [
+        z.object({
+          kind: z.literal('columns'),
+          columns: field.array(
+            field.object({ author: reference(authors).optional() }),
+          ),
+        }),
+        z.object({ kind: z.literal('text') }),
+      ]),
+    ),
   }),
 })
 
@@ -240,7 +257,7 @@ type HeroAuthor<E extends ExpandEntry<typeof pages>> =
 describe('nested expand types', () => {
   it('keys reference fields through objects, lists, union branches and wrappers, except where branches disagree', () => {
     expectTypeOf<ReferenceFieldKey<typeof pages>>().toEqualTypeOf<
-      'hero.author' | 'sections.by' | 'sidebar.topic'
+      'hero.author' | 'sections.by' | 'sidebar.topic' | 'blocks.columns.author'
     >()
     expectTypeOf<
       ReferrerFieldKey<typeof pages, typeof authors>

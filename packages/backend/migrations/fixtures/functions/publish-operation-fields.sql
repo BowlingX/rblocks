@@ -100,7 +100,7 @@ grant execute on function app_public.publish_operation_deleted_node(app_public.p
 
 -- One set-based pass instead of per-op computed columns (each copied the whole
 -- op row). 10k-page seed: 501-op region delete 0.9 ms, 2000-variant content
--- publish 3.6 ms, index scans only. 250k collection ops in two collections: 37 ms.
+-- publish 3.6 ms, index scans only. 250k collection ops in two collections: 52 ms.
 create or replace function app_public.publish_affected_targets(
   p app_public.publish
 ) returns app_public.publish_affected_targets
@@ -141,11 +141,17 @@ language sql stable security definer as $$
     union all
     select t.previous_path, true from tree_ops t where t.previous_path is not null
   ),
-  collection_counts as (
-    select po.payload->>'collection' as name, count(*) as changed
+  collection_items as (
+    select po.payload->>'collection' as name, po.target_id as id
     from app_public.publish_operation po
     where po.publish_id = p.id and po.status = 'applied' and po.tree = 'collection'
-    group by 1
+    union all
+    select m.collection, m.item_id
+    from app_private.collection_publish_moved_item m
+    where m.publish_id = p.id
+  ),
+  collection_counts as (
+    select ci.name, count(*) as changed from collection_items ci group by 1
   ),
   symbols as (
     select c.document_id from content c where c.tree = 'symbol'
@@ -168,10 +174,9 @@ language sql stable security definer as $$
     ),
     (select array_agg(c.name order by c.name) from collection_counts c),
     (
-      select array_agg(distinct po.target_id order by po.target_id)
-      from app_public.publish_operation po
-      join collection_counts c on c.name = po.payload->>'collection' and c.changed <= 1000
-      where po.publish_id = p.id and po.status = 'applied' and po.tree = 'collection'
+      select array_agg(distinct ci.id order by ci.id)
+      from collection_items ci
+      join collection_counts c on c.name = ci.name and c.changed <= 1000
     ),
     (select array_agg(c.name order by c.name) from collection_counts c where c.changed > 1000)
 $$;

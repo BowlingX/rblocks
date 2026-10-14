@@ -214,10 +214,10 @@ describe('live tree paths', () => {
       await expectCanonical(client, true)
     }))
 
-  test('turns the live items below an unpublished item into roots without slug paths until it is back', () =>
+  test('turns the live items below an unpublished item into roots without slug paths until it is back, naming the moved roots in the publish', () =>
     withPublisher(async (client) => {
       await begin(client)
-      const { travel } = await chain(client)
+      const { travel, islands } = await chain(client)
       await publish(client)
       await client.query(
         'select app_public.queue_collection_item_unpublish($1)',
@@ -229,7 +229,17 @@ describe('live tree paths', () => {
         { name: 'Beaches', depth: 2, slug_path: null },
       ])
       await updateItem(client, travel.id, { ...topic('Travel'), name: 'Trips' })
-      await publish(client)
+      const publishId = await submit(client, null)
+      await apply(client, publishId)
+      const { rows } = await client.query(
+        `select t.collection_item_ids
+         from app_public.publish p, app_public.publish_affected_targets(p) t
+         where p.id = $1`,
+        [publishId],
+      )
+      expect(rows[0].collection_item_ids).toEqual(
+        [travel.id, islands.id].toSorted(),
+      )
       expect(await paths(client, true)).toEqual([
         { name: 'Trips', depth: 1, slug_path: 'travel' },
         { name: 'Islands', depth: 2, slug_path: 'travel/islands' },

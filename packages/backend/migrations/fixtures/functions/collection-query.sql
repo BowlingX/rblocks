@@ -300,6 +300,7 @@ begin
   if p_sort like '$%' or jsonb_typeof(p_filter) is distinct from 'object' then
     return;
   end if;
+  perform count(*) from app_private.filter_parts(p_filter);
   v_field := app_private.indexed_field(p_collection.id, p_sort);
   if p_filter ? p_sort then
     v_part := app_private.collection_sort_field_test(v_field, p_published, p_filter -> p_sort);
@@ -319,7 +320,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_sort_pushdown(app_public.collection, boolean, jsonb, text) is 'Splits a filter of a page sorted by field `p_sort`: `o_test` holds its top-level condition on the field and a `$not` of only positive tests on it, as a test on value rows `s`; `o_values` and `o_empties` tell whether value or empty rows can match; `o_rest` is the filter left for the WHERE clause, null when nothing is left.';
+comment on function app_private.collection_sort_pushdown(app_public.collection, boolean, jsonb, text) is 'Splits a filter of a page sorted by field `p_sort`: `o_test` holds its top-level condition on the field and a `$not` of only positive tests on it, as a test on value rows `s`; `o_values` and `o_empties` tell whether value or empty rows can match; `o_rest` is the filter left for the WHERE clause, null when nothing is left. Checks the whole filter first, so its limits hold before the split.';
 
 
 create or replace function app_private.collection_items_from(
@@ -331,20 +332,21 @@ create or replace function app_private.collection_items_from(
 language plpgsql stable as $$
 declare
   v_live boolean := p_published and p_collection.publishable;
-  v_joins text := '';
+  v_search text := '';
+  v_joins text[] := '{}';
   v_branches integer[] := '{}';
   v_tests text[] := '{}';
   v_part record;
   v_key record;
 begin
   if p_search is not null then
-    v_joins := format(
+    v_search := format(
       ' join app_private.collection_item_search search on search.item_id = i.id and search.collection_id = %L and search.%I @@ app_private.prefix_search_query(%L)',
       p_collection.id, case when v_live then 'published_search_text' else 'search_text' end, p_search);
   end if;
   for v_part in select * from app_private.filter_parts(p_filter) loop
     v_key := app_private.collection_key_sql(p_collection, p_published, v_part.key, v_part.condition, v_part.branch = 0);
-    if v_key.o_join is not null and position(v_key.o_join in v_joins) = 0 then
+    if v_key.o_join is not null and v_key.o_join <> all (v_joins) then
       v_joins := v_joins || v_key.o_join;
     end if;
     if v_key.o_test is not null then
@@ -352,7 +354,7 @@ begin
       v_tests := v_tests || v_key.o_test;
     end if;
   end loop;
-  return v_joins || ' where ' || concat_ws(' and ',
+  return v_search || array_to_string(v_joins, '') || ' where ' || concat_ws(' and ',
     format('i.collection_id = %L', p_collection.id),
     case when v_live then 'i.published_data is not null' else 'i.deleted_at is null' end,
     app_private.filter_where_sql(v_branches, v_tests));

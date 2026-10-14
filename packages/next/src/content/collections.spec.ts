@@ -51,6 +51,7 @@ const posts = defineCollection({
     slug: field.string({ index: 'unique' }),
     category: reference(categories, { index: true }),
     hero: field.object({ category: reference(categories) }),
+    tags: reference(categories, { multiple: true }),
   }),
 })
 
@@ -96,7 +97,7 @@ describe('cachedCollection', () => {
     )
   })
 
-  it('tags a read naming one item by the items it found and expanded, and keeps collection tags for misses and listings', async () => {
+  it('tags a read naming one item by the items it found and expanded, and keeps collection tags for misses, listings and reads with too many items', async () => {
     const tags = () => vi.mocked(cacheTag).mock.calls.flat().toSorted()
     const post = {
       id: 'p',
@@ -130,6 +131,44 @@ describe('cachedCollection', () => {
       collectionCacheTag('posts'),
       collectionCacheTag('posts'),
     ])
+
+    vi.mocked(cacheTag).mockClear()
+    const tagged = Array.from({ length: 130 }, (_, index) => ({
+      ...itemReference('categories', `t${index}`),
+      item: null,
+    }))
+    find.mockResolvedValue({
+      items: [{ ...post, data: { slug: 'a', tags: tagged } }],
+      nextCursor: null,
+    })
+    await cached.findOne({ where: { slug: 'a' }, expand: ['tags'] })
+    expect(tags()).toEqual(
+      [
+        collectionCacheTag('categories'),
+        collectionCacheTag('posts'),
+      ].toSorted(),
+    )
+  })
+
+  it('keeps the collection tag of a read naming one item when it reads referrers within the item', async () => {
+    find.mockResolvedValue({
+      items: [{ id: 'c', data: { name: 'C' }, tree: { ids: ['c'] } }],
+      nextCursor: null,
+    })
+    await cachedCollection('collections', categories).findOne({
+      where: { $id: 'c' },
+      referencedBy: {
+        latest: { collection: posts, field: 'category', within: true },
+      },
+    } as never)
+    expect(vi.mocked(cacheTag).mock.calls.flat().toSorted()).toEqual(
+      [
+        collectionItemsCacheTag('categories'),
+        collectionCacheTag('posts'),
+        collectionCacheTag('categories'),
+        collectionItemCacheTag('c'),
+      ].toSorted(),
+    )
   })
 
   it('tags the collections of within conditions inside $or and $not', async () => {

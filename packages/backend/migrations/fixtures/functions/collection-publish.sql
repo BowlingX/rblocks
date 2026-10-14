@@ -191,11 +191,17 @@ begin
 
       perform app_private.set_collection_items_live(v_offline, false);
       perform app_private.set_collection_items_live(v_live, true);
-      perform app_private.refresh_collection_paths(c.id, array_agg(i.id), true, true)
-      from app_public.collection_item i
-      join app_public.collection c on c.id = i.collection_id and c.parent_field is not null and c.publishable
-      where i.id = any (v_offline || v_live)
-      group by c.id;
+      insert into app_private.collection_publish_moved_item (publish_id, item_id, collection)
+      select p_publish_id, moved.id, refreshed.name
+      from (
+        select c.name, app_private.refresh_collection_paths(c.id, array_agg(i.id), true, true) as ids
+        from app_public.collection_item i
+        join app_public.collection c on c.id = i.collection_id and c.parent_field is not null and c.publishable
+        where i.id = any (v_offline || v_live)
+        group by c.id
+      ) refreshed
+      cross join lateral unnest(refreshed.ids) as moved(id)
+      on conflict do nothing;
       exit;
     exception when others then
       if sqlstate = 'BL015' and cardinality(v_taken) = 0 then
