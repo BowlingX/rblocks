@@ -255,6 +255,7 @@ describe('document meta index', () => {
       expect(events.map((event) => event.payload)).toContainEqual({
         documentId: id,
         variantId: id,
+        type: 'page',
       })
     } finally {
       await using owner = await openOwnerClient()

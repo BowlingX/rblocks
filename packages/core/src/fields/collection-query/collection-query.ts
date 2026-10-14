@@ -11,13 +11,12 @@ import type {
 import type { CollectionSchema } from '#schema/collection.js'
 import type { ZodExternalField } from '#schema/type-utils.js'
 
-import { collectionFields } from '#cms/collections/collection-fields.js'
 import {
   type ExpandInput,
   treeReferenceKeys,
 } from '#content/collections/expand.js'
-import { PAGE_MAX } from '#content/page.js'
 
+import type { LabelKey } from '../list-field/labels.js'
 import type {
   CollectionQueryData,
   CollectionQueryValue,
@@ -27,10 +26,10 @@ import type {
 import {
   filterSizeProblems,
   listControls,
-  type ListFields,
+  listFieldsOf,
   systemSortLabel,
 } from '../list-field/controls.js'
-import { countProblem, type LabelKey } from '../list-field/labels.js'
+import { listOrder, sortedKeys } from '../list-field/field.js'
 import {
   type CollectionListConfig,
   collectionField,
@@ -47,16 +46,10 @@ const SYSTEM_SORTS = new Map<string, LabelKey>([
   ['$tree', 'sortTree'],
 ])
 
-const listFields = (collection: CollectionSchema): ListFields => ({
-  shape: collection.fields.shape as Record<string, z.ZodType>,
-  columns: collectionFields(collection),
-  source: (field, option) => ({
-    collection: collection.name,
-    field,
-    ...(option !== undefined && { option }),
-  }),
-  treeKeys: (keys) => treeReferenceKeys(collection, keys),
-})
+const listFields = (collection: CollectionSchema) =>
+  listFieldsOf(collection.fields, { collection: collection.name }, (keys) =>
+    treeReferenceKeys(collection, keys),
+  )
 
 export interface CollectionQueryOptions<
   C extends CollectionSchema,
@@ -115,29 +108,20 @@ export function collectionQuery<
 >(collection: C, options: CollectionQueryOptions<C, F, E, R, W, S> = {}) {
   const problems: string[] = []
   const editable = options.editable ?? {}
+  const read = readConfig(collection, options, problems)
+  const order = listOrder(options, problems)
   const config: CollectionListConfig = {
     kind: 'query',
-    ...readConfig(collection, options, problems),
-    where: options.where ? { ...options.where } : null,
-    orderBy: options.orderBy ?? null,
-    direction: options.direction ?? 'asc',
-    first: options.first ?? 10,
+    ...read,
+    ...order,
     editable: {
-      where: [...(editable.where ?? [])].toSorted(),
-      orderBy: [...(editable.orderBy ?? [])].toSorted(),
-      direction: editable.direction ?? false,
-      firstMax: editable.first?.max ?? null,
+      where: sortedKeys(editable.where),
+      orderBy: sortedKeys(editable.orderBy),
+      ...order.editable,
     },
   }
   problems.push(
     ...filterSizeProblems(config.where, config.editable.where.length),
-  )
-  countProblem(problems, 'first', config.first, PAGE_MAX)
-  countProblem(
-    problems,
-    'editable.first.max',
-    config.editable.firstMax ?? 1,
-    PAGE_MAX,
   )
   const stored = storedSchema(collection, config, problems)
   return collectionField(

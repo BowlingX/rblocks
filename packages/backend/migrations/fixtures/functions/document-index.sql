@@ -6,18 +6,17 @@ $$;
 comment on function app_private.document_type_fields(text) is 'The active indexed meta fields of a document type.';
 
 
--- The share lock makes a concurrent meta write wait for, or win against, a reindex of the same variant.
 create or replace function app_private.index_document_variants(p_ids uuid[], p_live boolean) returns void
 language plpgsql volatile set jit = off as $$
 begin
-  perform 1 from app_public.document_variant where id = any (p_ids) for share;
   with fresh as (
     select v.id as variant_id, r.field_id, r.text_value, r.num_value, r.time_value, r.bool_value, r.ref_value
     from app_public.document_variant v
     cross join lateral (
       select case when p_live then v.published_metadata else v.current_metadata end as meta
     ) as m
-    cross join lateral app_private.value_rows(app_private.document_type_fields(m.meta ->> 'type'), m.meta -> 'fields') as r
+    cross join lateral (select app_private.document_type_fields(m.meta ->> 'type') as list offset 0) as f
+    cross join lateral app_private.value_rows(f.list, m.meta -> 'fields') as r
     where v.id = any (p_ids)
   ),
   stale as (
@@ -70,8 +69,9 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   if tg_op = 'INSERT' or new.current_metadata is distinct from old.current_metadata then
     perform app_private.index_document_variants(array[new.id], false);
-    perform pg_notify('document_meta:changed',
-      json_build_object('documentId', new.document_id, 'variantId', new.id)::text);
+    perform pg_notify('document_meta:changed', json_build_object(
+      'documentId', new.document_id, 'variantId', new.id, 'type', new.current_metadata ->> 'type'
+    )::text);
   end if;
   if tg_op = 'INSERT' or new.published_metadata is distinct from old.published_metadata then
     perform app_private.index_document_variants(array[new.id], true);

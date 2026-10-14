@@ -107,31 +107,6 @@ $$;
 comment on function app_private.document_meta_field(text, text) is 'The active indexed meta field `p_key` of document type `p_type`; raises `BL013` without a type or when the type does not index it.';
 
 
-create or replace function app_private.document_meta_test(
-  p_field app_private.index_field,
-  p_live boolean,
-  p_condition jsonb,
-  p_alias text,
-  out o_test text,
-  out o_needs_value boolean
-)
-language plpgsql stable as $$
-declare
-  v_column text := format('%I.%I', p_alias, app_private.index_value_column(p_field.kind));
-  v_split record := app_private.collection_within_split(p_field, p_live, p_condition, v_column);
-begin
-  o_test := app_private.filter_condition_sql(p_field.key, p_field.kind, v_split.o_condition, v_column,
-    app_private.empty_index_row_sql(p_alias), v_split.o_within);
-  o_needs_value := not exists (
-    select from app_private.filter_tests(p_field.key, p_field.kind, v_split.o_condition, v_column)
-    where op not in ('some', 'exists')
-  );
-end;
-$$;
-
-comment on function app_private.document_meta_test(app_private.index_field, boolean, jsonb, text) is 'A condition on single-valued meta field `p_field` tested on value row `p_alias`, and whether only a stored value can pass it.';
-
-
 -- Value conditions also narrow the documents through the value index, so selective values drive the scan
 -- (57k pages, 30 of 23k posts in a category: listing 15 -> 2 ms, by date 76 -> 4 ms, count 47 -> 1 ms; 5.8k: count 56 -> 25 ms).
 create or replace function app_private.document_meta_key_sql(
@@ -147,32 +122,25 @@ language plpgsql stable as $$
 declare
   v_field app_private.index_field := app_private.document_meta_field(p_type, p_key);
   v_alias text := 'm' || v_field.id;
-  v_column text;
-  v_split record;
   v_test record;
 begin
   if v_field.multiple then
-    v_column := format('%I.%I', v_alias, app_private.index_value_column(v_field.kind));
-    v_split := app_private.collection_within_split(v_field, p_live, p_condition, v_column);
-    select string_agg((app_private.value_sql(
-      'app_private.document_variant_value', 'variant_id = v.id', v_field, p_live, v_alias, t.test, t.negated
-    )).o_condition, ' and ')
-    into o_test
-    from app_private.filter_list_tests(v_field.key, v_field.kind, v_split.o_condition, v_column, v_split.o_within) as t;
+    o_test := app_private.list_field_sql('app_private.document_variant_value', 'variant_id = v.id', v_field,
+      p_live, p_live, p_condition, v_alias);
     return;
   end if;
   if p_key = p_sort then
-    o_test := (app_private.document_meta_test(v_field, p_live, p_condition, 's')).o_test;
+    o_test := (app_private.field_value_test(v_field, p_live, p_condition, 's')).o_test;
     return;
   end if;
-  v_test := app_private.document_meta_test(v_field, p_live, p_condition, v_alias);
+  v_test := app_private.field_value_test(v_field, p_live, p_condition, v_alias);
   o_join := format(' left join app_private.document_variant_value %1$I on %1$I.variant_id = v.id and %2$s',
     v_alias, app_private.value_row_sql(v_field, p_live, v_alias));
-  o_test := v_test.o_test || case when v_test.o_needs_value then format(
+  o_test := v_test.o_test || case when v_test.o_ops <@ '{some,exists}' then format(
     ' and t.document_id in (select pv.document_id from app_private.document_variant_value pm'
     || ' join app_public.document_variant pv on pv.id = pm.variant_id where %s and %s)',
     app_private.value_row_sql(v_field, p_live, 'pm'),
-    (app_private.document_meta_test(v_field, p_live, p_condition, 'pm')).o_test) else '' end;
+    (app_private.field_value_test(v_field, p_live, p_condition, 'pm')).o_test) else '' end;
 end;
 $$;
 

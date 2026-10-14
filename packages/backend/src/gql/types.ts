@@ -3345,6 +3345,8 @@ export type DocumentLocation = {
 export type DocumentMetaChangedPayload = {
   __typename?: 'DocumentMetaChangedPayload';
   documentId: Scalars['UUID']['output'];
+  /** The document type of the changed meta. */
+  type?: Maybe<Scalars['String']['output']>;
   variantId: Scalars['UUID']['output'];
 };
 

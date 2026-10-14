@@ -27,16 +27,12 @@ export function usePreviewResolution(): PreviewResolution {
     }
   }, [variants, at])
 
-  return useMemo(
-    () =>
-      resolvePreview({
-        source,
-        at,
-        template: isTemplate,
-        selectedVariantId,
-        activeAtDateId: resolved.activeAtDateId,
-        draftAtDateId: resolved.draftAtDateId,
-      }),
-    [source, at, isTemplate, selectedVariantId, resolved],
-  )
+  return resolvePreview({
+    source,
+    at,
+    template: isTemplate,
+    selectedVariantId,
+    activeAtDateId: resolved.activeAtDateId,
+    draftAtDateId: resolved.draftAtDateId,
+  })
 }

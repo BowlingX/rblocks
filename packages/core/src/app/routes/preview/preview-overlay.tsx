@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
 import { FormattedMessage } from 'react-intl'
 
 import type { StaticDocument } from '#cms/static/types.js'
 
+import { useListResolve } from '#app/editor-resolve.js'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { type PreviewSnapshotRead, usePreviewSnapshot } from '#cms/preview'
 import { ClientStaticRenderer } from '#cms/static/client-renderer.jsx'
@@ -65,20 +66,6 @@ function isEmptyDocument(document: StaticDocument | null) {
   return document != null && document.root.length === 0
 }
 
-function usePreviewResolve(read: PreviewSnapshotRead | null) {
-  const { resolve, resolveWith } = useWorkspaceConfig()
-  return useMemo(
-    () =>
-      (read &&
-        resolveWith?.({
-          drafts: !(read.published || read.publishedSymbols),
-          context: read.context,
-        })) ??
-      resolve,
-    [read, resolve, resolveWith],
-  )
-}
-
 interface DocumentContentProps {
   document: StaticDocument | null
   read: PreviewSnapshotRead | null
@@ -96,7 +83,12 @@ function DocumentContent({
   onError,
 }: DocumentContentProps) {
   const config = useWorkspaceConfig()
-  const resolve = usePreviewResolve(read)
+  const resolve = useListResolve(
+    read && {
+      drafts: !(read.published || read.publishedSymbols),
+      context: read.context,
+    },
+  )
   if (!document) return null
   if (isEmptyDocument(document)) {
     return (

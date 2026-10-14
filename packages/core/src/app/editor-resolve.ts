@@ -4,11 +4,17 @@ import { useMemo } from 'react'
 
 import type { AssetRecords } from '#cms/assets/asset-records.js'
 import type { NamedResolver, ResolveAction } from '#cms/external-data/types.js'
-import type { VariantContext } from '#cms/static/variant-context.js'
+import type { PropsResolverConfig } from '#cms/static/resolve-props.js'
+import type { ContentSource } from '#content/source.js'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import { useEditorContentSource } from '#app/apollo'
+import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
+import {
+  type VariantContext,
+  variantContextInput,
+} from '#cms/static/variant-context.js'
 import { ASSET_RESOLVER_NAME, createEditorAssetResolver } from '#fields'
 import {
   COLLECTION_RESOLVER_NAME,
@@ -19,7 +25,7 @@ import {
   type DocumentTypeRegistry,
 } from '#schema/document.js'
 
-/** How document lists read: drafts unless `drafts` is false, each page showing the variant `context` picks. */
+/** How collection and document lists read: drafts unless `drafts` is false, each page showing the variant `context` picks. */
 export interface DocumentListRead {
   drafts?: boolean
   context?: VariantContext
@@ -42,7 +48,43 @@ function lazyResolver(
   }
 }
 
-/** The editor's resolve action: assets, collection and document fields resolve in the browser from drafts, other resolvers through the app. `resolveWith` reads document lists another way. */
+interface ListSources {
+  collections: CollectionRegistry
+  documentTypes: DocumentTypeRegistry
+  source: ContentSource
+  props: Omit<PropsResolverConfig, 'cachedResolve'>
+}
+
+function listResolvers(
+  { collections, documentTypes, source, props }: ListSources,
+  { drafts = true, context }: DocumentListRead,
+) {
+  return [
+    lazyResolver(
+      COLLECTION_RESOLVER_NAME,
+      async () =>
+        (
+          await import('#fields/collection-query/resolver.js')
+        ).createEditorCollectionResolver({ collections, source, props, drafts })
+          .adapter,
+    ),
+    lazyResolver(
+      DOCUMENTS_RESOLVER_NAME,
+      async () =>
+        (
+          await import('#fields/document-query/resolver.js')
+        ).createEditorDocumentResolver({
+          documentTypes,
+          source,
+          props,
+          drafts,
+          context,
+        }).adapter,
+    ),
+  ]
+}
+
+/** The editor's resolve action: assets, collection and document fields resolve in the browser from drafts, other resolvers through the app. `resolveWith` reads the lists another way. */
 export function useEditorResolve({
   resolve,
   proxyBase,
@@ -65,32 +107,14 @@ export function useEditorResolve({
       adapter: createEditorAssetResolver({ proxyBase, records }),
     }
     const withAssets = composeResolveAction(resolve, [assets])
-    const props = { resolve: withAssets, resolveDocumentHref }
-    const base = composeResolveAction(withAssets, [
-      lazyResolver(
-        COLLECTION_RESOLVER_NAME,
-        async () =>
-          (
-            await import('#fields/collection-query/resolver.js')
-          ).createEditorCollectionResolver({ collections, source, props })
-            .adapter,
-      ),
-    ])
+    const sources = {
+      collections,
+      documentTypes,
+      source,
+      props: { resolve: withAssets, resolveDocumentHref },
+    }
     const resolveWith = (read: DocumentListRead) =>
-      composeResolveAction(base, [
-        lazyResolver(
-          DOCUMENTS_RESOLVER_NAME,
-          async () =>
-            (
-              await import('#fields/document-query/resolver.js')
-            ).createEditorDocumentResolver({
-              documentTypes,
-              source,
-              props,
-              ...read,
-            }).adapter,
-        ),
-      ])
+      composeResolveAction(withAssets, listResolvers(sources, read))
     return { resolve: resolveWith({}), resolveWith }
   }, [
     resolve,
@@ -101,4 +125,23 @@ export function useEditorResolve({
     source,
     resolveDocumentHref,
   ])
+}
+
+/** The workspace resolve action with lists read as `read` asks, kept while the read's values stay the same. */
+export function useListResolve(read: DocumentListRead | null) {
+  const { resolve, resolveWith } = useWorkspaceConfig()
+  const active = read !== null
+  const drafts = read?.drafts ?? true
+  const { at, variants } = variantContextInput(read?.context)
+  const pins = variants?.join() ?? ''
+  return useMemo(
+    () =>
+      active && resolveWith
+        ? resolveWith({
+            drafts,
+            context: { at, variants: pins ? pins.split(',') : [] },
+          })
+        : resolve,
+    [active, drafts, at, pins, resolve, resolveWith],
+  )
 }

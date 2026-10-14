@@ -38,7 +38,10 @@ type FoundPage = DocumentItem<DocumentMetas> & {
 
 export type PublishedContext = Pick<VariantContext, 'at'>
 
-function listingTags(registry: DocumentTypeRegistry, read: Read) {
+export function listingTags(
+  registry: DocumentTypeRegistry,
+  read: Pick<Read, 'where'>,
+) {
   return [
     documentsCacheTag(),
     ...withinCollections(registry, read.where).map((name) =>
