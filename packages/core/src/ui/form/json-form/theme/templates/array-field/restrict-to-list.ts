@@ -1,5 +1,7 @@
 import type { Modifier } from '@dnd-kit/core'
 
+import { clamp } from '#ui/canvas/geometry.js'
+
 /** Keeps a dragged row within its list, so dragging past either end cannot grow a scrolling container. */
 export const restrictToList: Modifier = ({ transform, activatorEvent }) => {
   const row = (activatorEvent?.target as Element | null)?.closest(
@@ -12,8 +14,9 @@ export const restrictToList: Modifier = ({ transform, activatorEvent }) => {
   return {
     ...transform,
     x: 0,
-    y: Math.min(
-      Math.max(transform.y, listRect.top - rowRect.top),
+    y: clamp(
+      transform.y,
+      listRect.top - rowRect.top,
       listRect.bottom - rowRect.bottom,
     ),
   }

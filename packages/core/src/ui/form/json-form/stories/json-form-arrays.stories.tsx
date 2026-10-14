@@ -577,7 +577,7 @@ export const VirtualizedNavigationToFarItemError = meta.story({
   },
 })
 
-/** Inside a framing panel such as the inspector, the last array section shares the frame's bottom edge instead of drawing a second line. */
+/** Inside a framing panel such as the inspector, the last array section shares the frame's bottom edge. */
 export const LastSectionInPanel = meta.story({
   render: () => (
     <Panel.Root>

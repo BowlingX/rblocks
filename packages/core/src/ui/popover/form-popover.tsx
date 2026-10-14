@@ -8,6 +8,8 @@ import {
   useState,
 } from 'react'
 
+import { DROPDOWN_COLLISION_AVOIDANCE } from '#ui/form/popup-surface.js'
+
 /** Popup DOM element when rendering inside any popover popup, else null. */
 const PopupElementContext = createContext<HTMLElement | null>(null)
 
@@ -47,7 +49,10 @@ interface FormAnchorContextValue {
   roomBeside: boolean
 }
 
-const SIDE_POPUP_ROOM = 16 * 16 + 16 + 5
+const SIDE_OFFSET = 16
+const COLLISION_PADDING = 5
+const POPUP_MIN_WIDTH = 16 * 16
+const SIDE_POPUP_ROOM = POPUP_MIN_WIDTH + SIDE_OFFSET + COLLISION_PADDING
 
 function useRoomBeside(
   formRef: RefObject<HTMLElement | null>,
@@ -73,7 +78,7 @@ function useRoomBeside(
       controller.abort()
     }
   }, [formRef, position])
-  return roomBeside
+  return position !== 'left' || roomBeside
 }
 
 const FormAnchorContext = createContext<FormAnchorContextValue | null>(null)
@@ -107,22 +112,14 @@ export function FormAnchorProvider({
   return <FormAnchorContext value={value}>{children}</FormAnchorContext>
 }
 
-interface FormAnchorPositionerProps {
-  side: 'left' | 'bottom'
-  sideOffset: number
-  anchor: { getBoundingClientRect: () => DOMRect }
-  collisionAvoidance: { side: 'flip'; align: 'shift' }
-}
-
-/** Below or above the trigger only, so a long popup scrolls within the available height instead of flipping aside. */
 const TRIGGER_POSITIONER = {
-  collisionAvoidance: { side: 'flip', fallbackAxisSide: 'none' },
-} as const
+  collisionAvoidance: DROPDOWN_COLLISION_AVOIDANCE,
+}
 
 /**
  * Returns `positionerProps` that anchor a popover against the form's bounds
  * at the trigger's vertical position, so the popup flies out the side of
- * the form column instead of next to the trigger. Outside a
+ * the form column. Outside a
  * `<FormAnchorProvider>`, nested inside another form popover, or while the
  * form leaves no room beside it, the popover anchors to its trigger.
  */
@@ -134,12 +131,13 @@ export function useFormAnchorPositioner(
   const effectiveFormAnchor =
     insidePopup || !formAnchor?.roomBeside ? null : formAnchor
 
-  return useMemo((): FormAnchorPositionerProps | typeof TRIGGER_POSITIONER => {
+  return useMemo(() => {
     if (!effectiveFormAnchor) return TRIGGER_POSITIONER
     const { formRef, position } = effectiveFormAnchor
     return {
       side: position,
-      sideOffset: 16,
+      sideOffset: SIDE_OFFSET,
+      collisionPadding: COLLISION_PADDING,
       anchor: {
         getBoundingClientRect() {
           const formRect = formRef.current?.getBoundingClientRect()
@@ -153,7 +151,7 @@ export function useFormAnchorPositioner(
           )
         },
       },
-      collisionAvoidance: { side: 'flip', align: 'shift' },
+      collisionAvoidance: { side: 'flip', align: 'shift' } as const,
     }
   }, [effectiveFormAnchor, triggerRef])
 }

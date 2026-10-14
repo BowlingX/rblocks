@@ -42,18 +42,6 @@ function gateSelectionSnapshot(binding: SyncBinding) {
   }
 }
 
-// y-tiptap writes a doc equal to the empty default only once an update showed it other content; a prebuilt
-// doc never does before the first edit, so it sees the starting doc once here with the write muted.
-function primeInitialContent(binding: SyncBinding, update: () => void) {
-  const { mux } = binding
-  binding.mux = () => {}
-  try {
-    update()
-  } finally {
-    binding.mux = mux
-  }
-}
-
 // y-tiptap writes to Yjs on every view update, fanning out to all bindings; skip updates without a doc change.
 function withDocChangeGatedSync(plugin: Plugin) {
   const createView = plugin.spec.view
@@ -70,7 +58,8 @@ function withDocChangeGatedSync(plugin: Plugin) {
         isGated = true
       }
       const pluginView = createView(view)
-      primeInitialContent(binding, () => pluginView.update?.(view, view.state))
+      // A prebuilt doc reaches y-tiptap once so clearing it later syncs; inside the mux its write is skipped.
+      binding.mux(() => pluginView.update?.(view, view.state))
       return {
         ...pluginView,
         update(updatedView, prevState) {

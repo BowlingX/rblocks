@@ -64,8 +64,11 @@
       align-items: end;
     }
 
-    .dragHandle,
     .itemActions {
+      min-block-size: var(--blocks-control-height);
+    }
+
+    .dragHandle {
       margin-block-end: calc((var(--blocks-control-height) - 1.5rem) / 2);
     }
   }

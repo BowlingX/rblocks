@@ -69,8 +69,9 @@ When the control needs more space than an inline input (multi-step pickers,
 calendars, previews), keep the trigger inline and render the heavy UI in a
 [`Popover`](https://base-ui.com/react/components/popover). Pass the result of
 `useFormAnchorPositioner(triggerRef)` as `positionerProps` so the popup anchors
-against the form's bounds (flying out the side of a narrow editor column)
-and falls back to default trigger anchoring where that doesn't apply.
+against the form's bounds (flying out the side of a narrow editor column).
+Where the form leaves no room beside it, the popup opens below or above its
+trigger and scrolls within the available height.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">

@@ -4,7 +4,13 @@ import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { defineComponent, field } from '#schema'
+import {
+  centerOf,
+  createPointerEvent,
+  nextFrame,
+} from '#ui/__fixtures__/pointer-events.js'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { findScrollParent } from '#ui/form/json-form/theme/templates/array-field/scroll-target.js'
 
 import { JsonForm } from '../json-form.js'
 
@@ -81,19 +87,29 @@ const listValuesForm = componentSchemaToFormSchemaProps(
   }),
 )
 
-/** Object and array values open in a popover; their key input names them, so the row shows the preview without a label. A narrow popover stacks its field labels and keeps the item actions beside the control. */
+const listValuesArgs = {
+  schema: listValuesForm.jsonSchema,
+  uiSchema: listValuesForm.uiSchema,
+  validator: listValuesForm.validator,
+}
+
+async function openPopover(canvasElement: HTMLElement, preview: string) {
+  await userEvent.click(await within(canvasElement).findByText(preview))
+  return within(canvasElement.ownerDocument.body).findByRole('dialog')
+}
+
+const scrollContainerOf = (element: HTMLElement) =>
+  findScrollParent(element) as HTMLElement
+
+/** Object and array values show a preview beside their key and open in a popover, whose narrow rows stack their labels. */
 export const ObjectAndArrayValues = meta.story({
-  render: () => (
-    <JsonForm
-      schema={listValuesForm.jsonSchema}
-      uiSchema={listValuesForm.uiSchema}
-      validator={listValuesForm.validator}
-      formData={{
-        contacts: { support: { name: 'Ada', email: 'ada@example.com' } },
-        aliases: { ada: ['Countess'] },
-      }}
-    />
-  ),
+  args: {
+    ...listValuesArgs,
+    formData: {
+      contacts: { support: { name: 'Ada', email: 'ada@example.com' } },
+      aliases: { ada: ['Countess'] },
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const labels = await Promise.all(
@@ -104,10 +120,7 @@ export const ObjectAndArrayValues = meta.story({
         label.closest('label')!.getBoundingClientRect().width,
       ).toBeLessThanOrEqual(1)
     }
-    await userEvent.click(canvas.getByText('1 item'))
-    const popup = within(
-      await within(canvasElement.ownerDocument.body).findByRole('dialog'),
-    )
+    const popup = within(await openPopover(canvasElement, '1 item'))
     const input = await popup.findByRole('textbox', { name: 'Alias' })
     const inputBox = input.getBoundingClientRect()
     expect(
@@ -128,38 +141,23 @@ const manyAliases = Array.from(
   (_, index) => `Alias ${index + 1}`,
 )
 
-const lowInViewport = { paddingTop: '40vh' }
-
-function scrollContainerOf(element: HTMLElement) {
-  let current = element.parentElement!
-  while (getComputedStyle(current).overflowY !== 'auto') {
-    current = current.parentElement!
-  }
-  return current
-}
-
-/** A long list in a popover scrolls inside it once the popover reaches the available height, and the popover stays in view when reopened low in the viewport. */
+/** A long list scrolls inside its popover, which stays in view when reopened low in the viewport. */
 export const LongListInPopover = meta.story({
-  render: () => (
-    <div style={lowInViewport}>
-      <JsonForm
-        schema={listValuesForm.jsonSchema}
-        uiSchema={listValuesForm.uiSchema}
-        validator={listValuesForm.validator}
-        formData={{ contacts: {}, aliases: { ada: manyAliases } }}
-      />
-    </div>
-  ),
+  args: { ...listValuesArgs, formData: { aliases: { ada: manyAliases } } },
+  decorators: [
+    (Story) => (
+      <div style={{ paddingTop: '40vh' }}>
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
     const expectInView = (dialog: HTMLElement) => {
       const box = dialog.getBoundingClientRect()
       expect(box.left).toBeGreaterThanOrEqual(0)
       expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
     }
-    await userEvent.click(await canvas.findByText('30 items'))
-    const dialog = await body.findByRole('dialog')
+    const dialog = await openPopover(canvasElement, '30 items')
     expectInView(dialog)
     const content = scrollContainerOf(
       within(dialog).getByDisplayValue('Alias 1'),
@@ -170,49 +168,30 @@ export const LongListInPopover = meta.story({
       await within(dialog).findByDisplayValue('Alias 30'),
     ).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
-    await userEvent.click(canvas.getByText('30 items'))
-    expectInView(await body.findByRole('dialog'))
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    expectInView(await openPopover(canvasElement, '30 items'))
   },
 })
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
-
-/** Dragging a row past the end of its list keeps it inside, so the popover cannot scroll on endlessly. */
+/** Dragging a row past the end of its list keeps it inside, so the popover cannot grow. */
 export const DragInPopover = meta.story({
-  render: () => (
-    <JsonForm
-      schema={listValuesForm.jsonSchema}
-      uiSchema={listValuesForm.uiSchema}
-      validator={listValuesForm.validator}
-      formData={{ contacts: {}, aliases: { ada: ['Countess'] } }}
-    />
-  ),
+  args: { ...listValuesArgs, formData: { aliases: { ada: ['Countess'] } } },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByText('1 item'))
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
-      'dialog',
-    )
+    const dialog = await openPopover(canvasElement, '1 item')
     const handle = within(dialog).getByRole('button', {
       name: 'Drag to reorder',
     })
     const content = scrollContainerOf(handle)
     const height = content.scrollHeight
-    const { left, top } = handle.getBoundingClientRect()
-    const at = (offset: number) => ({
-      isPrimary: true,
-      button: 0,
-      clientX: left,
-      clientY: top + offset,
-    })
-    fireEvent.pointerDown(handle, at(0))
+    const { x, y } = centerOf(handle)
+    const document = canvasElement.ownerDocument
+    fireEvent(handle, createPointerEvent('pointerdown', x, y))
     for (const offset of [20, 200, 400, 800]) {
-      fireEvent.pointerMove(canvasElement.ownerDocument, at(offset))
+      fireEvent(document, createPointerEvent('pointermove', x, y + offset))
       // oxlint-disable-next-line no-await-in-loop -- each move lands a frame apart, in order
       await nextFrame()
     }
     expect(content.scrollHeight).toBe(height)
-    fireEvent.pointerUp(canvasElement.ownerDocument, at(800))
+    fireEvent(document, createPointerEvent('pointerup', x, y + 800))
   },
 })

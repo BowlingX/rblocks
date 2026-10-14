@@ -8,7 +8,10 @@ import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
-import { popupSurface } from '#ui/form/popup-surface.js'
+import {
+  DROPDOWN_COLLISION_AVOIDANCE,
+  popupSurface,
+} from '#ui/form/popup-surface.js'
 import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
 import { Tree, type TreeNode, type TreeProps } from '#ui/tree'
@@ -28,9 +31,6 @@ function TreeSelectLoading() {
     </div>
   )
 }
-
-// Keep the popover on the top/bottom axis; never flip to left/right.
-const COLLISION_AVOIDANCE = { fallbackAxisSide: 'none' } as const
 
 interface TreeSelectPopupProps<TNode extends TreeNode> {
   positionerProps: TreeSelectProps<TNode>['positionerProps']
@@ -61,7 +61,7 @@ export function TreeSelectPopup<TNode extends TreeNode>({
         anchor={anchorRef}
         sideOffset={8}
         align="start"
-        collisionAvoidance={COLLISION_AVOIDANCE}
+        collisionAvoidance={DROPDOWN_COLLISION_AVOIDANCE}
         {...positionerProps}
         ref={mergedPositionerRef}
         onFocus={onFocus}

@@ -8,7 +8,6 @@ import {
   getUiOptions,
 } from '@rjsf/utils'
 
-import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 import type { ObjectFieldTemplate } from './object-field.js'
@@ -61,7 +60,6 @@ export function DeepNestedObject<
   >('DescriptionFieldTemplate', registry, uiOptions)
 
   const fieldId = fieldPathId.$id
-  const { suffix, labelPosition } = useFieldHeader()
 
   return (
     <ObjectPreview
@@ -83,8 +81,6 @@ export function DeepNestedObject<
       fieldId={fieldId}
       schema={schema}
       uiSchema={uiSchema}
-      suffix={suffix}
-      labelPosition={labelPosition}
     >
       <div className={styles['nested']}>
         <ObjectEntries<T, S, F> {...entries} />
