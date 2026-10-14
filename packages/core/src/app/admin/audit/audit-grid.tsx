@@ -13,6 +13,7 @@ import type {
   SortingState,
 } from '#ui/data-grid'
 
+import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
 import { Badge } from '#ui/badge'
 import {
   DataGrid,
@@ -110,7 +111,10 @@ function TargetName({ event, label }: TargetProps) {
 }
 
 function TargetDetail({ event, label }: TargetProps) {
-  const detail = targetDetailOf(event)
+  const detail = targetDetailOf(
+    event,
+    useOptionalWorkspaceConfig()?.collections,
+  )
   if (!detail || detail === label) return null
   return (
     <Text

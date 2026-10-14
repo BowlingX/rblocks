@@ -7,6 +7,7 @@ import { useIntl } from 'react-intl'
 
 import type { OpsPagination, PublishOp } from '#cms/publish'
 
+import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
 import { restoreActionsColumn } from '#editor/restore'
 import {
   type CellContext,
@@ -42,10 +43,11 @@ function OperationCell({ row }: CellContext<PublishOp, unknown>) {
 
 function TargetCell({ row }: CellContext<PublishOp, unknown>) {
   const intl = useIntl()
+  const collections = useOptionalWorkspaceConfig()?.collections
   const variant = variantSuffix(row.original, intl)
   return (
     <span>
-      {sourceLabel(row.original, intl)}
+      {sourceLabel(row.original, intl, collections)}
       {variant ? ` ${variant}` : ''}
     </span>
   )

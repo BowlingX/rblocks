@@ -5,6 +5,7 @@ import type {
   AuditEventRowFragment,
   AuditTargetKind,
 } from '#gql/graphql.js'
+import type { CollectionRegistry } from '#schema/collection.js'
 import type { BadgeProps } from '#ui/badge'
 
 import {
@@ -87,15 +88,21 @@ export function isDraftEvent(event: AuditEventRowFragment) {
   return (event.summary as { draft?: unknown } | null)?.draft === true
 }
 
-/** Second line under the target name: a node's slug path, an item's collection, or the affected user's email. */
-export function targetDetailOf(event: AuditEventRowFragment) {
+/** Second line under the target name: a node's slug path, an item's collection by its label, or the affected user's email. */
+export function targetDetailOf(
+  event: AuditEventRowFragment,
+  collections?: CollectionRegistry,
+) {
   const node = treeNodeOf(event)
   if (node) return node.slugPath ?? null
   const summary = event.summary as {
     email?: string
     collection?: string
   } | null
-  return summary?.collection ?? summary?.email ?? null
+  if (summary?.collection) {
+    return collections?.[summary.collection]?.label ?? summary.collection
+  }
+  return summary?.email ?? null
 }
 
 export function publishIdOf(event: AuditEventRowFragment) {
