@@ -184,7 +184,6 @@ function reachedItems(
   return reached
 }
 
-/** Attaches the items a row's references point at along `plan`, each read with the fields of every hop that reached it. */
 function referencedItems(
   opts: CollectionClientOptions,
   plan: readonly ExpandNode[],

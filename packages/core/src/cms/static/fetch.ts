@@ -25,9 +25,9 @@ import {
 import { variantContextInput } from './variant-context.js'
 
 export interface FetchOptions extends ExecuteGraphQLOptions {
-  /** Which variant to read per document; now and no pins by default. */
+  /** Defaults to now without pins. */
   context?: VariantContext
-  /** Reads the drafts of every variant instead of live content; needs an `authToken` that reads drafts. */
+  /** Reads the drafts of every variant; needs an `authToken` allowed to read them. */
   drafts?: boolean
 }
 

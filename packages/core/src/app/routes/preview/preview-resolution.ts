@@ -5,9 +5,7 @@ export interface PreviewResolution {
   source: PreviewSource
   at: string | null
   selectedVariantId: string | null
-  /** Null while there is nothing to read. */
   read: PreviewSnapshotRead | null
-  /** The variant shown while locked: the live one, or the draft a simulated date picks. */
   resolvedVariantId: string | null
   activeAtDateId: string | null
 }
@@ -20,7 +18,6 @@ export interface PreviewTarget {
   selectedVariantId: string | null
 }
 
-/** What a preview reads: live content, the draft a simulated date picks, or the selected draft pinned. */
 export function previewRead({
   source,
   at,

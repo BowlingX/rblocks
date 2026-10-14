@@ -34,32 +34,32 @@ export function symbolSlugCacheTag(slug: string) {
   return `symbol-slug:${normaliseSlug(slug)}`
 }
 
-/** Per-collection cache tag. Listings and misses of a collection register it; publishing any of its items invalidates it. */
+/** Per-collection tag of listings and misses; publishing any of its items invalidates it. */
 export function collectionCacheTag(name: string) {
   return `collection:${name}`
 }
 
-/** Per-item cache tag. A read naming one item by an identifying key registers it for the items it found; changing the item invalidates it. */
+/** Per-item tag of reads naming one item by an identifying key; changing the item invalidates it. */
 export function collectionItemCacheTag(id: string) {
   return `collection-item:${id}`
 }
 
-/** Tag of every item-tagged read of a collection. Invalidated when a reindex, a bulk publish or an asset change may have changed any of its items. */
+/** Tag of every item-tagged read of a collection; reindexes, bulk publishes and asset changes invalidate it. */
 export function collectionItemsCacheTag(name: string) {
   return `collection-items:${name}`
 }
 
-/** Tag of every document listing, count and miss. Invalidated when the page tree, page content or a page variant's window, settings or existence changes. */
+/** Tag of every document listing, count and miss; page tree, page content and variant changes invalidate it. */
 export function documentsCacheTag() {
   return 'documents'
 }
 
-/** Per-variant cache tag. Invalidated on publish apply (publishChanged), on live settings events such as start_at, end_at, display_name, order_index and delete, and when its window opens or closes (documentVariantChanged). */
+/** Per-variant cache tag; publishes, live settings changes and window flips invalidate it. */
 export function variantCacheTag(variantId: string) {
   return `variant:${variantId}`
 }
 
-/** Tags of a read that found the page `item` by an identifying key: its slug lookup tags and variant and, when its ancestors were read, the page tag of every path above and their variants. */
+/** Tags of a read that found the page `item` by an identifying key. */
 export function documentItemTags(item: {
   tree: { slugPath: string }
   variant: { id: string }

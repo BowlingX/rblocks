@@ -20,11 +20,11 @@ export interface HydratedPublish {
   affectedSymbolSlugs: string[]
   /** Names of the collections whose items were published, unpublished or deleted. */
   affectedCollections: string[]
-  /** Collection items whose live state changed, of collections with at most 1,000 such items. */
+  /** Changed collection items, for collections with at most 1,000 of them. */
   affectedCollectionItemIds: string[]
-  /** Collections with more changed items than that; any of their items may have changed. */
+  /** Collections with more than 1,000 changed items; any of their items may have changed. */
   affectedBulkCollections: string[]
-  /** Whether the page tree or page content changed, so document listings may have. */
+  /** Whether the page tree or page content changed. */
   documentsChanged: boolean
 }
 

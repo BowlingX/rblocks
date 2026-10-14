@@ -81,12 +81,12 @@ type CollectionWhereFields<C extends CollectionSchema> = FieldConditions<
       }
     : unknown)
 
-/** Conditions on indexed fields, `$id` and item timestamps that must all hold, with `$or` and `$not` one level deep; list fields match when one value fits, `null` matches an empty single-valued field, tree references take `within`. */
+/** Conditions on indexed fields, `$id` and timestamps that must all hold; list fields match when one value fits, `null` matches an empty single-valued field. */
 export type CollectionWhere<C extends CollectionSchema> = WhereGroups<
   CollectionWhereFields<C>
 >
 
-/** Indexed single-valued non-boolean fields and system orders; `$publishedAt` in publishable collections (never-published drafts last ascending), `$order` in sortable ones, `$tree` (parents first) in trees. */
+/** Indexed single-valued non-boolean fields and system orders; `$tree` puts parents first, `$publishedAt` never-published drafts last ascending. */
 export type CollectionSortKey<C extends CollectionSchema> =
   | FieldSortKeys<C['fields']>
   | '$id'
@@ -154,7 +154,7 @@ type WithTarget<
     : never
   : never
 
-/** Fields of a collection built with `reference`, dot-separated through objects, lists and union branches that agree on the referenced collection. */
+/** Dot-separated `reference` fields, through union branches only when they agree on the referenced collection. */
 export type ReferenceFieldKey<C extends CollectionSchema> = WithTarget<
   C,
   ReferenceEntries<C['fields']>['key']
@@ -203,7 +203,7 @@ type AncestorsPaths<C extends CollectionSchema, H> =
         : never
       : never)
 
-/** References among `K` to expand, up to three hops (`category.parent`, `sections.author`), and `$ancestors` for a tree's items above. */
+/** References among `K` to expand, up to three hops such as `category.parent`; `$ancestors` reads a tree's items above. */
 export type ExpandPath<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
@@ -230,7 +230,6 @@ type Relative<E, P extends string> = P extends ''
   ? EntryPath<E>
   : Below<EntryPath<E>, P>
 
-/** The fields an entry names; `true` for all. */
 type EntryFields<E> = E extends { fields: readonly (infer F)[] } ? F : true
 
 type FieldsAt<T extends CollectionSchema, P extends string, E> =
@@ -277,7 +276,6 @@ type AtReference<V, X, Mode extends 'expand' | 'props'> = Mode extends 'props'
     ? V & { item: X | null }
     : V
 
-/** `V` with the references at each key of `M`, relative to `Pos`, mapped by `Mode`. */
 type MapReferences<
   V,
   Pos extends string,
@@ -304,7 +302,7 @@ type ExpandedAt<C extends CollectionSchema, P extends string, E> = {
     : never
 }
 
-/** An item whose references along the entries `E` carry the referenced item, with the entry's `fields`, under `item`; null when not readable. `P` is the path an expanded item was reached by. */
+/** An item whose references along `E` carry the referenced item under `item`; null when not readable. */
 export type ExpandedItem<
   C extends CollectionSchema,
   K extends CollectionFieldKey<C>,
@@ -467,7 +465,7 @@ export interface CollectionFindArgs<
   where?: CollectionWhere<C>
   /** Reads only these top-level fields. */
   fields?: readonly K[]
-  /** References to read along under each reference's `item`, up to three hops (`category.parent`), optionally with the `fields` to read from their items; `$ancestors` reads a tree's items above. */
+  /** References whose items come along under `item`, up to three hops, optionally with the `fields` to read; `$ancestors` reads a tree's items above. */
   expand?: readonly E[]
   /** Defaults to `$tree` in trees, `$order` in sortable collections, else `$id`; a `search` without it orders by relevance. */
   orderBy?: CollectionSortKey<C>
@@ -478,7 +476,7 @@ export interface CollectionFindArgs<
   first?: number
   /** `nextCursor` of the previous page. */
   after?: string | null
-  /** Skips this many items instead of `after`, at most 10,000, e.g. for numbered pages. */
+  /** Skips this many items instead of `after`, at most 10,000. */
   offset?: number
   /** Up to four aliased reads of the items whose indexed reference points at each listed item; unpaged and unexpanded. */
   referencedBy?: R & ReferencedBy<C, R>

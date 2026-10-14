@@ -20,7 +20,6 @@ async function readTogether<Q, G, P>(
   }
 }
 
-/** Settles every query in order: queries of one `groupOf` value are read together by `read`; after an answered failure each is read alone with `readOne`, so only failing ones fail, and a query whose group throws is rejected alone. */
 export async function readGrouped<Q, G, P>(
   queries: readonly Q[],
   groupOf: (query: Q) => G,

@@ -36,7 +36,6 @@ export const orderVariables = (
   desc: args.direction === 'desc',
 })
 
-/** The filter, order and window variables of a page read; one row more than `first`, to tell whether another page follows. */
 export function pagingVariables(args: PagingArgs) {
   return {
     filter: whereVariable(args.where),
@@ -57,7 +56,6 @@ function cursorAfter<R>(
   return more && last ? idOf(last) : null
 }
 
-/** The page `rows` show as items, skipping rows `toItem` drops, and the cursor of the next page. */
 export function pageItems<R, I>(
   rows: readonly R[],
   args: Pick<PagingArgs, 'first' | 'search' | 'orderBy'>,

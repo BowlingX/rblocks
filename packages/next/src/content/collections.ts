@@ -80,7 +80,6 @@ type FindRead = Parameters<typeof readTags>[2] & { search?: string }
 
 const NEXT_CACHE_TAGS_MAX = 128
 
-/** Item tags when `read` names one item and found it, so changes to other items keep it; the collection tags otherwise, also when the item tags would pass the tags Next keeps per entry. */
 function findTags(
   app: App,
   collection: CollectionSchema,

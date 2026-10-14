@@ -24,7 +24,6 @@ export function referenceOnDelete(field: z.ZodType) {
 }
 
 export interface ReferenceKey {
-  /** Field names from the item down to the reference, through objects, lists and union branches. */
   segments: string[]
   target: CollectionSchema | string
 }
@@ -34,7 +33,6 @@ const referenceKeyCache = new WeakMap<
   ReadonlyMap<string, ReferenceKey | null>
 >()
 
-/** The reference fields of `schema` by dot-separated key; null for a key whose union branches reference different collections. */
 export function referenceKeys(schema: z.ZodType) {
   const cached = referenceKeyCache.get(schema)
   if (cached) return cached
@@ -58,7 +56,7 @@ export function referenceKeys(schema: z.ZodType) {
   return keys
 }
 
-/** The collection a reference key points at, resolving a self-reference by name; undefined for other keys. */
+/** Resolves a self-reference by name; undefined for other keys. */
 export function referenceFieldTarget(
   collection: CollectionSchema,
   field: string,

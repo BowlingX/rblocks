@@ -148,7 +148,7 @@ $$;
 comment on function app_private.document_sort_column(boolean, text, jsonb) is 'The SQL value a page sorted by `p_sort` orders on; null for an unknown sort. Siblings of one `$parent` order on their own index.';
 
 
--- Takes rows and a lateral tree path, never a sublink, so it inlines and its row fields read single columns.
+-- Stays inlinable while callers pass rows and a lateral tree path, so `(...).*` reads plain columns.
 create or replace function app_private.document_item_of(
   t app_private.document_node,
   v app_public.document_variant,
@@ -175,9 +175,8 @@ comment on function app_private.document_item_of(app_private.document_node, app_
 grant execute on function app_private.document_item_of(app_private.document_node, app_public.document_variant, timestamptz, uuid[], app_public.document_variant_context, text[]) to ":DB_ROLE_USER";
 
 
--- 57k pages: `$tree`, `$name`, `$parent` and `$within` pages walk indexes (1-3 ms, 500 rows 7 ms, offset 5,000 10 ms);
--- `$createdAt`, `$updatedAt` and `$publishedAt` pick a variant for every match before sorting
--- (site-wide 80 ms, one type 35 ms, one section 1.3 ms; 15k pages site-wide 20 ms). Counts: 6-20 ms.
+-- 57k pages: `$tree`, `$name`, `$parent` and `$within` walk indexes (1-3 ms, 500 rows 7 ms, offset 5,000 10 ms); timestamp
+-- sorts pick a variant per match first (site-wide 80 ms, one type 35 ms, one section 1.3 ms; 15k pages 20 ms). Counts: 6-20 ms.
 create or replace function app_private.document_page_sql(
   p_live boolean,
   p_context app_public.document_variant_context,

@@ -1,6 +1,5 @@
--- Inlinable (plain SQL, no definer or settings) unless an argument holds a subquery. Callers pass
--- `p_live` as a literal so the live branch folds and the partial `document_variant_resolver_idx`
--- applies. 2,000 documents: 9 ms live, 11 ms draft; 125 ms when not inlined.
+-- Callers pass `p_live` as a literal so the live branch folds and the partial `document_variant_resolver_idx`
+-- applies. 2,000 documents: 9 ms live, 11 ms draft; 125 ms when a subquery argument blocks inlining.
 create or replace function app_private.document_variant_pick(
   p_document_id uuid,
   p_live boolean,

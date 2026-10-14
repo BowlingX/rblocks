@@ -45,7 +45,6 @@ function usePublishStateInvalidation(documentId: string | null) {
   }, [signature, documentId, client])
 }
 
-/** What a snapshot reads; null skips it. */
 export interface PreviewSnapshotRead {
   context: DocumentVariantContextInput
   published: boolean

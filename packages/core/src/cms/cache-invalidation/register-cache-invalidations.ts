@@ -127,7 +127,6 @@ export function registerCacheInvalidations(
   }
 }
 
-/** A collection's listings, and its changed items or, when they are unknown, every item-tagged read. */
 function collectionChangedTags(
   name: string,
   itemIds: readonly string[] | null | undefined,
@@ -187,7 +186,6 @@ export async function handleVariantChanged(
 
 const ASSET_CHANGE_WINDOW_MS = 250
 
-/** Collects tags for a short window and invalidates them once, so variants flipping at the same edge revalidate together. */
 export function createTagQueue(invalidate: (tags: string[]) => Promise<void>) {
   const pending = new Set<string>()
   let timer: ReturnType<typeof setTimeout> | undefined

@@ -18,7 +18,6 @@ interface PageSpec {
 }
 
 export interface SeededNode {
-  /** Null for folders. */
   id: string | null
   nodeId: string
   slugPath: string | null
@@ -48,7 +47,6 @@ async function seedNode(
   return { id: documentId, nodeId: rows[0]!.id, slugPath: rows[0]!.slug_path }
 }
 
-/** Adds pages and folders in order below a fresh top-level folder `root`; slugs are `<key>-<token>`, so committed pages of other tests never collide. */
 export async function seedPages(
   client: PoolClient,
   specs: readonly PageSpec[],
@@ -67,7 +65,6 @@ export async function seedPages(
   return nodes
 }
 
-/** Mirrors the seeded nodes into the live tree and publishes every variant of their documents with its draft. */
 export async function publishSeeded(
   client: PoolClient,
   nodes: ReadonlyMap<string, SeededNode>,
@@ -121,7 +118,6 @@ interface ItemRow {
   data: Record<string, unknown> | null
 }
 
-/** `document_items` over the documents `ids` only, so pages other tests commit stay out. */
 export async function readDocuments(
   client: PoolClient,
   ids: readonly string[],

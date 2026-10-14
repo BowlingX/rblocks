@@ -1,11 +1,10 @@
-/** Which variant a read shows per document: the one serving at `at` (now by default), unless `variants` pins one of the document's own. */
+/** Each document shows its variant serving at `at` (default now) unless `variants` pins one of its own. */
 export interface VariantContext {
   at?: Date | string | null
   /** Up to 100 variant ids that win for their own document, regardless of their window. */
   variants?: readonly string[]
 }
 
-/** The context as GraphQL input, the same for every context that picks the same variants. */
 export function variantContextInput(context: VariantContext = {}) {
   return {
     at:

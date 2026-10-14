@@ -119,7 +119,6 @@ export const ResolveLinkTargetsQuery = graphql(`
   }
 `)
 
-/** Editing tools read the draft of the variant they edit. */
 export const DraftDocumentQuery = graphql(`
   query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {
     documentTrees(condition: { rowId: $rowId }, first: 1) {
@@ -159,7 +158,6 @@ export const DraftSymbolQuery = graphql(`
   }
 `)
 
-/** Mirrors the editor preview. */
 export const RenderSnapshotQuery = graphql(`
   query McpRenderSnapshot(
     $documentId: UUID!

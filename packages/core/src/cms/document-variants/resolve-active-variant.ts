@@ -17,7 +17,6 @@ function byResolutionPriority(a: DocumentVariantData, b: DocumentVariantData) {
   return a.rowId < b.rowId ? -1 : 1
 }
 
-/** Client mirror of `app_private.document_variant_pick` without pins, fed by the subscription-synced list. */
 export function resolveVariantAt(
   variants: readonly DocumentVariantData[],
   { at = new Date(), drafts = false }: { at?: Date; drafts?: boolean } = {},

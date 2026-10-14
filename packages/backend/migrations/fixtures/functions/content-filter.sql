@@ -141,8 +141,6 @@ $$;
 comment on function app_private.filter_value_literals(text, text, text, jsonb) is 'The values of an `in`, `notIn` or `all` condition as SQL literals; raises `BL013` unless it lists 1 to 500 fitting values.';
 
 
--- Positive operators of one object test the same value; `ne`, `notIn`, `exists` and
--- `all` are separate quantifiers, which list fields need to tell apart.
 create or replace function app_private.filter_tests(p_key text, p_kind text, p_condition jsonb, p_column text)
 returns table (op text, test text)
 language plpgsql stable as $$

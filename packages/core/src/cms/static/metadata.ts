@@ -15,7 +15,7 @@ export type ResolvedDocumentMeta<TRegistry> = {
     : never
 }[keyof TRegistry]
 
-/** Stored page meta parsed with its type's schema and shaped like props; meta that no longer fits keeps its stored fields, with a warning naming `label`. External fields resolve where the author or `defaultMeta` set them. Undefined without a known type. */
+/** Stored page meta shaped like props, undefined for unknown types; meta that no longer fits warns naming `label`. */
 export async function resolveDocumentMeta<
   TRegistry extends DocumentTypeRegistry,
 >(

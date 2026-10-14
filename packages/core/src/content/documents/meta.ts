@@ -8,7 +8,7 @@ import { pickSchema } from '../pick-schema.js'
 
 type MetaSource = Pick<DocumentSchemaInput, 'meta' | 'defaultMeta'>
 
-/** Stored meta fields over the type's `defaultMeta`, with structural defaults filled in as rendering does. */
+/** Stored meta over the type's `defaultMeta`, with structural defaults filled in. */
 export function storedMeta(docType: MetaSource, raw: unknown) {
   const stored: Record<string, unknown> = {
     ...docType.defaultMeta?.(),

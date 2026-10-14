@@ -16,18 +16,15 @@ const EXPAND_HOPS_MAX = 3
 const EXPAND_PATHS_MAX = 16
 const ANCESTORS = '$ancestors'
 
-/** An expand entry as written: a dot path, or one with the top-level fields to read from the items it reaches. */
+/** A dot path, or one with the top-level `fields` to read from the items it reaches; all when omitted. */
 export type ExpandInput =
   | string
   | { path: string; fields?: readonly string[] | null }
 
-/** A normalized expand entry. */
 export interface ExpandRead {
-  /** Dot path such as `sections.author.team` or `category.$ancestors`. */
   path: string
-  /** The reference keys it passes, one per hop. */
   hops: string[]
-  /** Top-level fields read from the items it reaches; null for all. */
+  /** Null for all fields. */
   fields: string[] | null
 }
 
@@ -213,11 +210,9 @@ const isAncestorsPath = (path: string) =>
 
 interface PendingRead {
   hops: string[]
-  /** Null for all fields; undefined until an entry names the path itself. */
   fields: Set<string> | null | undefined
 }
 
-/** `known` fields with `fields` added; null, for all fields, when either is. */
 export const mergeFields = (
   known: ReadonlySet<string> | null | undefined,
   fields: Iterable<string> | null,
@@ -248,7 +243,6 @@ function fieldsOf(input: ExpandInput, target: CollectionSchema) {
   return fields
 }
 
-/** Adds to each read with named fields the field its deeper hops continue through. */
 function addContinuations(reads: ReadonlyMap<string, PendingRead>) {
   for (const [path, { hops }] of reads) {
     if (hops.length > 0 && !isAncestorsPath(path)) {
@@ -259,7 +253,7 @@ function addContinuations(reads: ReadonlyMap<string, PendingRead>) {
   }
 }
 
-/** The normalized reads of `entries`: each path once with the hops it passes through, sorted; fields of one path merge, all of them when one entry names none, and include the fields a deeper hop continues through. Throws for a path the collection cannot expand. */
+/** The normalized reads of `entries`, sorted by path; throws for a path the collection cannot expand. */
 export function expandPaths(
   collection: CollectionSchema,
   entries: readonly ExpandInput[],
@@ -321,7 +315,6 @@ export function expandVariables(reads: readonly ExpandRead[]) {
   }
 }
 
-/** One hop of an expansion: where its references sit in the holding item, their collection, the fields read and the hops below. */
 export interface ExpandNode {
   segments: string[]
   target: CollectionSchema

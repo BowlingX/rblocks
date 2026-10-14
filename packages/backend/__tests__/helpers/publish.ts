@@ -34,7 +34,7 @@ export async function withPublisher<T>(
 /**
  * Applies the current draft synchronously in the test session, the way the
  * worker would: collection items, tree ops, then content, then the publish is finished and,
- * when asked, audited. `applyAsWorker` applies without the submitter's claims; `excludeOpIds` stay in the draft.
+ * when asked, audited. `applyAsWorker` applies without the submitter's claims.
  * Returns the publish id and the audit row id.
  */
 export async function submitAndApplyDraft(
