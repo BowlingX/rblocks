@@ -25,6 +25,7 @@ export const envSchema = {
   BLOCKS_OAUTH_CLIENT_ID: z.string().min(1).default('test'),
   BLOCKS_OAUTH_CLIENT_SECRET: z.string().min(1).default('test'),
   BLOCKS_SELF_URL: z.url().default('http://localhost:3000'),
+  BLOCKS_INSTANCE_URL: z.url().optional(),
   BLOCKS_MCP_RESOURCE: z.url().optional(),
   BLOCKS_MCP_APP_URL: z.url().optional(),
   BLOCKS_MCP_APP_SECRET: secret('thisisnotsuchagoodsecretreplaceme'),

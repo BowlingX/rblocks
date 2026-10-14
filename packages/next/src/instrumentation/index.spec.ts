@@ -18,14 +18,20 @@ describe('createRegister', () => {
     expect(registerCacheInvalidations).not.toHaveBeenCalled()
   })
 
-  it('subscribes with the loopback revalidate URL', async () => {
+  it("posts invalidations to this instance's own port, or the configured instance URL", async () => {
     vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+    vi.stubEnv('BLOCKS_SELF_URL', 'https://example.com')
+    vi.stubEnv('PORT', '4123')
     await createRegister({ paths: { api: '/api/cms' } })()
-    expect(registerCacheInvalidations).toHaveBeenCalledWith(
-      expect.objectContaining({
-        revalidateUrl: 'http://localhost:3000/api/cms/revalidate',
-        clientId: 'test',
-      }),
-    )
+    vi.stubEnv('BLOCKS_INSTANCE_URL', 'https://10.0.0.7:8443')
+    await createRegister({ paths: { api: '/api/cms' } })()
+    expect(
+      vi
+        .mocked(registerCacheInvalidations)
+        .mock.calls.map(([options]) => options.revalidateUrl),
+    ).toEqual([
+      'http://127.0.0.1:4123/api/cms/revalidate',
+      'https://10.0.0.7:8443/api/cms/revalidate',
+    ])
   })
 })

@@ -64,6 +64,10 @@ The browser talks to the backend directly and the backend validates what the app
 
 `S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone.
 
+### Several app instances
+
+Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only.
+
 ### Reverse Proxy configuration
 
 Auth requests are rate-limited per client IP. The backend reads it from the headers in `CLIENT_IP_HEADERS` (default `x-forwarded-for`) and otherwise uses the connection's peer address, so the local stack needs no configuration.
