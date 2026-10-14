@@ -81,7 +81,7 @@ const listValuesForm = componentSchemaToFormSchemaProps(
   }),
 )
 
-/** Object and array values open in a popover; their key input names them, so the row shows the preview without a label. */
+/** Object and array values open in a popover; their key input names them, so the row shows the preview without a label. A narrow popover stacks its field labels and keeps the item actions beside the control. */
 export const ObjectAndArrayValues = meta.story({
   render: () => (
     <JsonForm
@@ -104,5 +104,21 @@ export const ObjectAndArrayValues = meta.story({
         label.closest('label')!.getBoundingClientRect().width,
       ).toBeLessThanOrEqual(1)
     }
+    await userEvent.click(canvas.getByText('1 item'))
+    const popup = within(
+      await within(canvasElement.ownerDocument.body).findByRole('dialog'),
+    )
+    const input = await popup.findByRole('textbox', { name: 'Alias' })
+    const inputBox = input.getBoundingClientRect()
+    expect(
+      popup.getByText('Alias').getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(inputBox.top)
+    const removeBox = popup
+      .getByRole('button', { name: 'Remove' })
+      .getBoundingClientRect()
+    expect(removeBox.top + removeBox.height / 2).toBeCloseTo(
+      inputBox.top + inputBox.height / 2,
+      0,
+    )
   },
 })
