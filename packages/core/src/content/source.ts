@@ -25,23 +25,31 @@ export const withSignal = (
   fetchInit: { ...source.fetchInit, signal },
 })
 
-export async function contentRequest<TData, TVars>(
+/** Runs `request` with a token from `tokens`, and once more with a fresh one when the API refuses it. */
+export async function withFreshToken<T>(
+  tokens: ContentSource['tokens'],
+  request: (authToken: string | undefined) => Promise<T>,
+) {
+  try {
+    return await request(await tokens?.getAccessToken())
+  } catch (error) {
+    if (!tokens || !isUnauthenticatedError(error)) throw error
+    tokens.invalidate()
+    return request(await tokens.getAccessToken())
+  }
+}
+
+export function contentRequest<TData, TVars>(
   source: ContentSource,
   document: TypedDocumentNode<TData, TVars>,
   variables: TVars,
 ) {
-  const send = async () =>
+  return withFreshToken(source.tokens, (authToken) =>
     executeGraphQL(document, variables, {
       endpoint: source.endpoint,
       fetchFn: source.fetchFn,
       fetchInit: source.fetchInit,
-      authToken: await source.tokens?.getAccessToken(),
-    })
-  try {
-    return await send()
-  } catch (error) {
-    if (!source.tokens || !isUnauthenticatedError(error)) throw error
-    source.tokens.invalidate()
-    return send()
-  }
+      authToken,
+    }),
+  )
 }
