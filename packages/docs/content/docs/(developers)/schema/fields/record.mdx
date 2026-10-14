@@ -1,0 +1,22 @@
+---
+title: record
+description: Entries with keys editors name themselves.
+---
+
+import { RecordExample } from '@/components/examples/fields/record-examples'
+
+The `record` field stores entries whose keys editors choose, such as URL parameters. Each entry
+holds a value of the field passed in.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/record-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <RecordExample />
+  </Tab>
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="ObjectFieldMeta" />

@@ -16,6 +16,7 @@ export const messages = {
     clearInput: { defaultMessage: 'clear input' },
     copy: { defaultMessage: 'Copy' },
     remove: { defaultMessage: 'Remove' },
+    key: { defaultMessage: 'Key' },
   }),
   itemCount: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage: '{count, plural, one {# item} other {# items}}',

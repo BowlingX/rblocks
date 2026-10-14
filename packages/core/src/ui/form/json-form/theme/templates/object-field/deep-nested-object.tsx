@@ -3,8 +3,6 @@ import { type ComponentProps, memo } from 'react'
 import {
   type RJSFSchema,
   type StrictRJSFSchema,
-  buttonId,
-  canExpand,
   descriptionId,
   getTemplate,
   getUiOptions,
@@ -15,8 +13,8 @@ import { FormContextType } from '#ui/form/json-form/theme/templates/form-context
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
+import { ObjectEntries } from './object-entries.js'
 import { ObjectPreview } from './object-preview.js'
-import { PropertyFields } from './property-fields.js'
 import styles from './styles.module.css'
 
 type DeepNestedObjectProps<
@@ -50,22 +48,10 @@ function DeepNestedObjectComponent<
 >({
   title,
   description,
-  properties,
-  schema,
-  uiSchema,
-  formData,
-  fieldPathId,
-  disabled,
-  readonly,
   required,
-  registry,
-  onAddProperty,
+  ...entries
 }: DeepNestedObjectProps<T, S, F>) {
-  const {
-    ButtonTemplates: { AddButton },
-  } = registry.templates
-
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
+  const { schema, uiSchema, formData, fieldPathId, registry } = entries
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const DescriptionFieldTemplate = getTemplate<
     'DescriptionFieldTemplate',
@@ -100,19 +86,7 @@ function DeepNestedObjectComponent<
       suffix={suffix}
     >
       <div className={styles['nested']}>
-        <PropertyFields properties={properties} />
-        {showAddButton && (
-          <div className={styles['addButtonWrapper']}>
-            <AddButton
-              id={buttonId(fieldPathId, 'add')}
-              className="object-property-expand"
-              onClick={onAddProperty}
-              disabled={disabled || readonly}
-              uiSchema={uiSchema}
-              registry={registry}
-            />
-          </div>
-        )}
+        <ObjectEntries<T, S, F> {...entries} />
       </div>
     </ObjectPreview>
   )

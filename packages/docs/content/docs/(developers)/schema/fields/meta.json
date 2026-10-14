@@ -9,6 +9,7 @@
     "richtext",
     "object",
     "array",
+    "record",
     "union",
     "discriminated-union",
     "external",

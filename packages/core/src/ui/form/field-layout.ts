@@ -9,7 +9,11 @@ import styles from './field-layout.module.css'
 export const fieldGrid = cva({
   base: styles['grid'],
   variants: {
-    labelPosition: { side: '', top: styles['labelTop'] },
+    labelPosition: {
+      side: '',
+      top: styles['labelTop'],
+      hidden: styles['labelTop'],
+    },
     multiline: { true: '', false: '' },
   },
   compoundVariants: [

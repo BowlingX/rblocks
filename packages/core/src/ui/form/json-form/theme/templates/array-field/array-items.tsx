@@ -7,10 +7,9 @@ import {
 } from 'react'
 
 import { DndContext } from '@dnd-kit/core'
-import { useIntl } from 'react-intl'
 
 import { useSortableDrag } from '#ui/dnd-constants'
-import { messages } from '#ui/form/json-form/json-form.lang.js'
+import { NoItems } from '#ui/form/json-form/theme/templates/no-items.jsx'
 
 import { LazyArrayItemContext } from './lazy-item-context.js'
 import { ArrayOrderableContext } from './orderable-context.js'
@@ -47,7 +46,6 @@ export function ArrayItems({
   lazy,
   virtualizerRef,
 }: ArrayItemsProps) {
-  const intl = useIntl()
   const keys = useMemo(() => items.map((item) => String(item.key)), [items])
   const reorder = useCallback(
     (from: number, to: number) => {
@@ -72,9 +70,7 @@ export function ArrayItems({
       <ArrayOrderableContext value={orderable}>
         <LazyArrayItemContext value={lazy}>
           {items.length === 0 ? (
-            <div className={styles['emptyState']}>
-              {intl.formatMessage(messages.noItems)}
-            </div>
+            <NoItems className={styles['noItems']} />
           ) : orderable ? (
             <DndContext {...dndProps}>{sortableItems}</DndContext>
           ) : (

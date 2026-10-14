@@ -18,6 +18,16 @@ const meta = preview.meta({
   },
 })
 
+const providerStubs = {
+  onRefreshField: () => {},
+  staleFields: [],
+  hasExternalFields: true,
+  onRefreshNode: () => {},
+}
+
+const externalOf = (name: string, input: z.ZodType) =>
+  field.external(defineResolverInput<unknown>()({ name, input }))
+
 const stringInput = defineResolverInput<{ name: string; bio: string }>()({
   name: 'authors',
   input: field.string({ label: 'Author ID' }),
@@ -50,10 +60,7 @@ export const StringInput = meta.story({
             inputKey: '"author-1"',
           },
         }}
-        onRefreshField={() => {}}
-        staleFields={[]}
-        hasExternalFields={true}
-        onRefreshNode={() => {}}
+        {...providerStubs}
       >
         <JsonForm
           schema={stringExternalForm.jsonSchema}
@@ -102,10 +109,7 @@ export const ObjectInput = meta.story({
             inputKey: '{"authorId":"author-1"}',
           },
         }}
-        onRefreshField={() => {}}
-        staleFields={[]}
-        hasExternalFields={true}
-        onRefreshNode={() => {}}
+        {...providerStubs}
       >
         <JsonForm
           schema={objectExternalForm.jsonSchema}
@@ -132,10 +136,7 @@ export const ResolveError = meta.story({
           inputKey: '"author-1"',
         },
       }}
-      onRefreshField={() => {}}
-      staleFields={[]}
-      hasExternalFields={true}
-      onRefreshNode={() => {}}
+      {...providerStubs}
     >
       <JsonForm
         schema={stringExternalForm.jsonSchema}
@@ -161,53 +162,57 @@ export const ResolveError = meta.story({
   },
 })
 
-const listInputForm = componentSchemaToFormSchemaProps(
+const ownHeaderForm = componentSchemaToFormSchemaProps(
   defineComponent({
-    type: 'listInputs',
+    type: 'ownHeaderInputs',
     props: field.object({
-      tags: field.external(
-        defineResolverInput<string[]>()({
-          name: 'tags',
-          input: field.array(field.string({ label: 'Tag' }), { label: 'Tags' }),
-        }),
+      tags: externalOf(
+        'tags',
+        field.array(field.string({ label: 'Tag' }), { label: 'Tags' }),
       ),
-      source: field.external(
-        defineResolverInput<string>()({
-          name: 'source',
-          input: field.union(
-            [
-              field.object({ id: field.string({ label: 'ID' }) }),
-              field.object({ slug: field.string({ label: 'Slug' }) }),
-            ],
-            { label: 'Source', optionLabels: ['By ID', 'By slug'] },
-          ),
-        }),
+      source: externalOf(
+        'source',
+        field.union(
+          [
+            field.object({ id: field.string({ label: 'ID' }) }),
+            field.object({ slug: field.string({ label: 'Slug' }) }),
+          ],
+          { label: 'Source', optionLabels: ['By ID', 'By slug'] },
+        ),
       ),
-      headers: field.external(
-        defineResolverInput<string>()({
-          name: 'headers',
-          input: z.record(z.string(), z.string()).meta({ title: 'Headers' }),
+      headers: externalOf(
+        'headers',
+        field.record(field.string(), { label: 'Headers' }),
+      ),
+      mode: externalOf(
+        'mode',
+        field.enum({
+          label: 'Mode',
+          widget: 'radio',
+          options: [
+            { value: 'live', label: 'Live' },
+            { value: 'draft', label: 'Draft' },
+          ],
         }),
       ),
     }),
   }),
 )
 
-/** Array, union and record inputs show the refresh button in their own header, next to the form's own. */
-export const ListAndUnionInputs = meta.story({
+/** Array, union, record and radio inputs show the refresh button in their own header, next to the form's own; record entries edit key and value in one row. */
+export const InputsWithOwnHeader = meta.story({
   render: () => (
-    <ExternalDataProvider
-      externalData={{}}
-      onRefreshField={() => {}}
-      staleFields={[]}
-      hasExternalFields={true}
-      onRefreshNode={() => {}}
-    >
+    <ExternalDataProvider externalData={{}} {...providerStubs}>
       <JsonForm
-        schema={listInputForm.jsonSchema}
-        uiSchema={listInputForm.uiSchema}
-        validator={listInputForm.validator}
-        formData={{ tags: ['news'], source: { id: 'a' }, headers: {} }}
+        schema={ownHeaderForm.jsonSchema}
+        uiSchema={ownHeaderForm.uiSchema}
+        validator={ownHeaderForm.validator}
+        formData={{
+          tags: ['news'],
+          source: { id: 'a' },
+          headers: { accept: 'application/json' },
+          mode: 'live',
+        }}
       />
     </ExternalDataProvider>
   ),
@@ -216,10 +221,11 @@ export const ListAndUnionInputs = meta.story({
     await canvas.findByText('Tags')
     expect(
       canvas.getAllByRole('button', { name: 'Refresh external data' }),
-    ).toHaveLength(4)
+    ).toHaveLength(5)
     expect(canvas.getByRole('button', { name: 'Headers' })).toHaveAttribute(
       'aria-expanded',
       'true',
     )
+    expect(canvas.getByRole('textbox', { name: 'Key' })).toHaveValue('accept')
   },
 })

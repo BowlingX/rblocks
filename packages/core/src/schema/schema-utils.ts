@@ -76,6 +76,13 @@ export function unwrapZodSchema(schema: z.ZodType) {
   return innermost
 }
 
+/** The field or wrapper `getFieldMeta` reads the meta of, e.g. the `z.lazy` of an external field. */
+export function fieldMetaCarrier(schema: z.ZodType) {
+  return walkZodWrappers(schema, (current) =>
+    cms.get(current) ? current : undefined,
+  ).result
+}
+
 export function getFieldMeta(schema: z.ZodType) {
   if (fieldMetaCache.has(schema)) {
     return fieldMetaCache.get(schema)

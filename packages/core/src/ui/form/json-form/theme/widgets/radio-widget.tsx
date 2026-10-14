@@ -9,6 +9,7 @@ import type {
 } from '@rjsf/utils'
 
 import { Field } from '#ui/form/field'
+import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 import {
@@ -89,6 +90,7 @@ export function RadioWidget<
     onBlur,
   )
   const labelProps = useMemo(() => ({ id, htmlFor: undefined }), [id])
+  const { suffix } = useFieldHeader()
 
   return (
     <Field
@@ -97,6 +99,7 @@ export function RadioWidget<
       error={rawErrors?.[0] ?? null}
       label={label}
       name={name}
+      suffix={suffix}
     >
       <RadioSegmentButtons
         renderLabelElement={FIELD_ITEM_LABEL_ELEMENT}

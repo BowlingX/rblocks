@@ -9,9 +9,9 @@ import type {
 } from '#schema/types.js'
 
 import {
+  fieldMetaCarrier,
   getFieldMeta,
   unwrapZodSchema,
-  walkZodWrappers,
 } from '#schema/schema-utils.js'
 
 import {
@@ -138,10 +138,11 @@ function applyExternalWidget(
     external: true,
   }
 
-  const external = walkZodWrappers(zodField, (current) =>
-    current instanceof z.ZodLazy ? current : undefined,
-  ).result
-  const innerField = (external?.unwrap() ?? zodField) as z.ZodType
+  const carrier = fieldMetaCarrier(zodField)
+  if (!(carrier instanceof z.ZodLazy)) {
+    throw new Error('An external field keeps its resolver input in z.lazy.')
+  }
+  const innerField = carrier.unwrap() as z.ZodType
 
   const innerUi = buildFieldUiSchema(innerField, jsonSchema)
   Object.assign(uiSchema, innerUi, {
@@ -157,8 +158,6 @@ function applyExternalWidget(
     unwrappedField instanceof z.ZodDiscriminatedUnion
   ) {
     uiSchema['ui:field'] = 'ExternalField'
-  } else if (unwrappedField instanceof z.ZodUnion) {
-    uiSchema['anyOf'] ??= unwrappedField.options.map(() => ({}))
   }
 }
 
@@ -190,9 +189,7 @@ function applyUnionOptions(
     return optUi
   })
 
-  if (optionUiSchemas.some((ui) => Object.keys(ui).length > 0)) {
-    uiSchema['anyOf'] = optionUiSchemas
-  }
+  uiSchema['anyOf'] = optionUiSchemas
 }
 
 function applyArrayItems(
