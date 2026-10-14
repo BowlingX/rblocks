@@ -45,8 +45,10 @@ export function classifyProperty(
     propSchema && typeof propSchema === 'object'
       ? (propSchema as RJSFSchema)
       : null
-  if (schema && framesItself(schema, uiSchema)) return 'framed'
-  if (schema?.type === 'object') return plain ? 'primitive' : 'collapsible'
+  if (schema?.type === 'object') {
+    if (plain) return 'primitive'
+    return takesEntries(schema) ? 'framed' : 'collapsible'
+  }
   return schema?.type === 'array' && !schema.uniqueItems
     ? 'framed'
     : 'primitive'

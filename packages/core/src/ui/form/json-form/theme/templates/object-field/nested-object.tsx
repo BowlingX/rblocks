@@ -35,10 +35,8 @@ export type NestedObjectProps<
   | 'onAddProperty'
   | 'properties'
   | 'description'
-> & {
-  /** False when the header holds the button adding an entry. */
-  addable?: boolean
-}
+> &
+  Pick<ComponentProps<typeof ObjectEntries<T, S, F>>, 'addable'>
 
 const DESCRIPTION_VARIANTS = {
   info: true,
@@ -118,13 +116,7 @@ export function NestedObject<
   return (
     <div className={styles['nested']}>
       {description && (
-        <ObjectDescription<T, S, F>
-          description={description}
-          schema={entries.schema}
-          uiSchema={entries.uiSchema}
-          fieldPathId={entries.fieldPathId}
-          registry={entries.registry}
-        />
+        <ObjectDescription<T, S, F> {...entries} description={description} />
       )}
       <ObjectEntries<T, S, F> {...entries} />
     </div>

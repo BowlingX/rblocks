@@ -64,14 +64,19 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
   }) {
   const fieldPath = fieldPathOf(fieldPathId)
   const { external } = uiOptions
+  const labelPosition =
+    ADDITIONAL_PROPERTY_FLAG in schema
+      ? ('hidden' as const)
+      : uiOptions.labelPosition
   const header = useMemo(
     () => ({
       rawErrors,
       suffix: external ? (
         <ExternalFieldSuffix fieldPath={fieldPath} />
       ) : undefined,
+      labelPosition,
     }),
-    [rawErrors, external, fieldPath],
+    [rawErrors, external, fieldPath, labelPosition],
   )
   if (rendersOwnLabel(schema, uiSchema)) {
     return <FieldHeaderContext value={header}>{children}</FieldHeaderContext>
@@ -83,9 +88,7 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
       helperText={rawDescription}
       // NOTE: Potentially revisit this
       controlId={uiOptions.widget === 'CustomControlWidget' ? id : undefined}
-      labelPosition={
-        ADDITIONAL_PROPERTY_FLAG in schema ? 'hidden' : uiOptions.labelPosition
-      }
+      labelPosition={labelPosition}
       multiline={uiOptions.widget === 'TextareaWidget'}
       onBlur={onBlur}
       suffix={header.suffix}

@@ -1,18 +1,12 @@
-import { type ReactNode, memo, useCallback, useEffect, useState } from 'react'
-
-import type { RJSFSchema } from '@rjsf/utils'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 
 import { Collapsible } from '#ui/collapsible'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 
 interface CollapsibleObjectProps {
-  /** The property name */
-  name: string
-  /** The schema for this property */
-  propSchema: RJSFSchema
+  title: string
   /** The field ID prefix for this collapsible's contents */
   fieldId: string
-  uiTitle?: string
   /** Starts closed when false, e.g. an object field declaring `widget: 'collapsed'`. */
   defaultOpen?: boolean
   suffix?: ReactNode
@@ -20,26 +14,18 @@ interface CollapsibleObjectProps {
 }
 
 /**
- * Memoized component for rendering an object property inside a collapsible.
+ * Renders an object property inside a collapsible.
  * Registers with FormNavigationContext to support navigating to fields.
  */
-function CollapsibleObjectComponent({
-  name,
-  propSchema,
+export function CollapsibleObject({
+  title,
   fieldId,
-  uiTitle,
   defaultOpen = true,
   suffix,
   children,
 }: CollapsibleObjectProps) {
   const navigation = useFormNavigationOptional()
   const [isOpen, setIsOpen] = useState(defaultOpen)
-
-  const propTitle =
-    uiTitle ??
-    (typeof propSchema === 'object' && propSchema.title
-      ? propSchema.title
-      : name)
 
   const expand = useCallback(() => {
     setIsOpen(true)
@@ -59,7 +45,7 @@ function CollapsibleObjectComponent({
 
   return (
     <Collapsible
-      title={propTitle}
+      title={title}
       suffix={suffix}
       open={isOpen}
       onOpenChange={setIsOpen}
@@ -68,5 +54,3 @@ function CollapsibleObjectComponent({
     </Collapsible>
   )
 }
-
-export const CollapsibleObject = memo(CollapsibleObjectComponent)

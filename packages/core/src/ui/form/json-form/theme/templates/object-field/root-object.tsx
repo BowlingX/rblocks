@@ -7,8 +7,6 @@ import {
   type Registry,
   type StrictRJSFSchema,
   type UiSchema,
-  buttonId,
-  canExpand,
   getUiOptions,
 } from '@rjsf/utils'
 
@@ -28,6 +26,7 @@ import { FormAnchorProvider } from '#ui/popover'
 import type { ObjectFieldTemplate } from './object-field.js'
 
 import { CollapsibleObject } from './collapsible-object.js'
+import { AddEntryButton } from './object-entries.js'
 import { PropertyFields } from './property-fields.js'
 import styles from './styles.module.css'
 import { classifyProperty } from './utils.js'
@@ -113,10 +112,8 @@ function CollapsibleProperty({
   const { title: uiTitle, collapsed, external } = getUiOptions(uiSchema)
   return (
     <CollapsibleObject
-      name={prop.name}
-      propSchema={propSchema}
+      title={uiTitle ?? propSchema.title ?? prop.name}
       fieldId={fieldId}
-      uiTitle={uiTitle}
       defaultOpen={!collapsed && !(external && takesNoInput(propSchema))}
       suffix={
         external ? <ExternalFieldSuffix fieldPath={prop.name} /> : undefined
@@ -256,28 +253,6 @@ function RootShell<T, S extends StrictRJSFSchema, F extends FormContextType>({
   )
 }
 
-function AddPropertyButton<
-  T,
-  S extends StrictRJSFSchema,
-  F extends FormContextType,
->(props: RootObjectProps<T, S, F>) {
-  const { schema, uiSchema, formData, registry } = props
-  if (!canExpand<T, S, F>(schema, uiSchema, formData)) return null
-  const { AddButton } = registry.templates.ButtonTemplates
-  return (
-    <div className={styles['addButtonWrapper']}>
-      <AddButton
-        id={buttonId(props.fieldPathId, 'add')}
-        className="object-property-expand"
-        onClick={props.onAddProperty}
-        disabled={props.disabled || props.readonly}
-        uiSchema={uiSchema}
-        registry={registry}
-      />
-    </div>
-  )
-}
-
 /**
  * Component for rendering root-level objects (depth 0).
  * Primitives are rendered in a Panel, objects in Collapsibles, arrays and records
@@ -320,7 +295,9 @@ export function RootObject<
           <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
         ))}
 
-        <AddPropertyButton {...props} />
+        <div className={styles['addButtonWrapper']}>
+          <AddEntryButton<T, S, F> {...props} />
+        </div>
       </div>
     </FormAnchorProvider>
   )

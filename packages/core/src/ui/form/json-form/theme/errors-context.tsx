@@ -16,15 +16,8 @@ interface ErrorsContextValue {
   setIdPrefix: (prefix: string) => void
   schema: RJSFSchema | null
   setSchema: (schema: RJSFSchema) => void
-  /**
-   * Becomes true after the user attempts to submit the form at least once.
-   * Field templates surface errors as soon as this is true, even when the
-   * field hasn't been blurred — without this, inline errors would only
-   * appear after the user touches each field individually.
-   */
-  submitted: boolean
+  /** Marks the first submit attempt, after which fields show their errors before they are touched. */
   markSubmitted: () => void
-  resetSubmitted: () => void
 }
 
 const ErrorsContext = createContext<ErrorsContextValue | null>(null)
@@ -65,7 +58,6 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
   }, [])
 
   const markSubmitted = useCallback(() => setSubmitted(true), [])
-  const resetSubmitted = useCallback(() => setSubmitted(false), [])
 
   const value = useMemo(
     () => ({
@@ -75,9 +67,7 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
       setIdPrefix,
       schema,
       setSchema,
-      submitted,
       markSubmitted,
-      resetSubmitted,
     }),
     [
       errors,
@@ -86,9 +76,7 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
       setIdPrefix,
       schema,
       setSchema,
-      submitted,
       markSubmitted,
-      resetSubmitted,
     ],
   )
 
@@ -111,7 +99,7 @@ export function useErrorsOptional() {
   return use(ErrorsContext)
 }
 
-/** Whether the user tried to submit the form; unlike `useErrors`, it does not re-render on every change to the errors. */
+/** Whether the user tried to submit the form. */
 export function useFormSubmitted() {
   return use(SubmittedContext)
 }

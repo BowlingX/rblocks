@@ -1,10 +1,4 @@
 @layer blocks.components {
-  .suffix {
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-xs);
-  }
-
   .description {
     font-size: var(--blocks-font-size-xs);
     color: var(--blocks-secondary-foreground);

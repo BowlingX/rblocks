@@ -88,10 +88,8 @@ export function getFieldMeta(schema: z.ZodType) {
     return fieldMetaCache.get(schema)
   }
 
-  const { result } = walkZodWrappers(schema, (current) => {
-    const meta = cms.get(current)
-    return meta ? (meta as CMSFieldMeta) : undefined
-  })
+  const carrier = fieldMetaCarrier(schema)
+  const result = carrier && (cms.get(carrier) as CMSFieldMeta)
 
   fieldMetaCache.set(schema, result)
   return result
@@ -113,6 +111,7 @@ function childSchemaFor(unwrapped: z.ZodType, part: string) {
     }
     return null
   }
+  if (unwrapped instanceof z.ZodRecord) return unwrapped.valueType as z.ZodType
   return isIndexSegment(part)
     ? (getArrayElementSchema(unwrapped) ?? null)
     : null
@@ -138,6 +137,10 @@ export function resolveStructuralDefault(fieldSchema: z.ZodType) {
 
   if (unwrapped instanceof z.ZodArray) {
     return []
+  }
+
+  if (unwrapped instanceof z.ZodRecord) {
+    return {}
   }
 
   if (

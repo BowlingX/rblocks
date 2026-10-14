@@ -17,6 +17,7 @@ import { Collapsible } from '#ui/collapsible'
 import { messages } from '#ui/form/json-form/json-form.lang.js'
 import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+import { HeaderActions } from '#ui/form/json-form/theme/templates/header-actions.jsx'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
@@ -170,7 +171,6 @@ export function ArrayFieldTemplate<
   const { items, fieldPathId, uiSchema, readonly, disabled, schema } = props
   const { registry, onAddClick, canAdd } = props
   const depth = getDepth(fieldPathId)
-  const { suffix } = useFieldHeader()
   const { isOpen, setIsOpen, virtualizerRef } = useArrayFieldNavigation(
     fieldPathId.$id,
     depth,
@@ -215,14 +215,7 @@ export function ArrayFieldTemplate<
       uiOptions={uiOptions}
       open={isOpen}
       onOpenChange={setIsOpen}
-      suffix={
-        (addButton || suffix) && (
-          <div className={styles['suffix']}>
-            {addButton}
-            {suffix}
-          </div>
-        )
-      }
+      suffix={<HeaderActions>{addButton}</HeaderActions>}
     >
       {arrayItems}
     </ArrayFieldCollapsible>
