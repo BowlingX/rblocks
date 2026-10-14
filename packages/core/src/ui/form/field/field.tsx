@@ -207,7 +207,8 @@ const rootRenderer: RootRenderFunction = ({ children, ...rest }) => {
 
 const DEFAULT_FIELD_RENDER = <Input type="text" />
 
-const FieldLabelSlot = ({
+/** Keeps a label for assistive technology only when `hidden`. */
+export const FieldLabelSlot = ({
   hidden,
   children,
 }: {

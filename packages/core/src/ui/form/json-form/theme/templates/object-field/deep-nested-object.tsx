@@ -61,7 +61,7 @@ export function DeepNestedObject<
   >('DescriptionFieldTemplate', registry, uiOptions)
 
   const fieldId = fieldPathId.$id
-  const { suffix } = useFieldHeader()
+  const { suffix, labelPosition } = useFieldHeader()
 
   return (
     <ObjectPreview
@@ -84,6 +84,7 @@ export function DeepNestedObject<
       schema={schema}
       uiSchema={uiSchema}
       suffix={suffix}
+      labelPosition={labelPosition}
     >
       <div className={styles['nested']}>
         <ObjectEntries<T, S, F> {...entries} />

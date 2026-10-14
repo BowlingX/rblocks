@@ -62,3 +62,47 @@ export const Empty = meta.story({
     ).toBeInTheDocument()
   },
 })
+
+const listValuesForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'recordListValues',
+    props: field.object({
+      contacts: field.record(
+        field.object({
+          name: field.string({ label: 'Name' }),
+          email: field.string({ label: 'Email' }),
+        }),
+        { label: 'Contacts' },
+      ),
+      aliases: field.record(field.array(field.string({ label: 'Alias' })), {
+        label: 'Aliases',
+      }),
+    }),
+  }),
+)
+
+/** Object and array values open in a popover; their key input names them, so the row shows the preview without a label. */
+export const ObjectAndArrayValues = meta.story({
+  render: () => (
+    <JsonForm
+      schema={listValuesForm.jsonSchema}
+      uiSchema={listValuesForm.uiSchema}
+      validator={listValuesForm.validator}
+      formData={{
+        contacts: { support: { name: 'Ada', email: 'ada@example.com' } },
+        aliases: { ada: ['Countess'] },
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const labels = await Promise.all(
+      ['support', 'ada'].map((key) => canvas.findByText(key)),
+    )
+    for (const label of labels) {
+      expect(
+        label.closest('label')!.getBoundingClientRect().width,
+      ).toBeLessThanOrEqual(1)
+    }
+  },
+})

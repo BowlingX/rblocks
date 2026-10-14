@@ -61,7 +61,7 @@ function ArrayFieldPopover<
   F extends FormContextType,
 >(props: ArrayPartProps<T, S, F> & { children: ReactNode }) {
   const { fieldPathId, schema, uiSchema, registry, formData, children } = props
-  const { suffix } = useFieldHeader()
+  const { suffix, labelPosition } = useFieldHeader()
   const intl = useIntl()
   const { uiOptions } = props
   const { title, description } = arrayHeading(props)
@@ -94,6 +94,7 @@ function ArrayFieldPopover<
       fieldId={fieldPathId.$id}
       preview={preview}
       suffix={suffix}
+      labelPosition={labelPosition}
     >
       <div className={styles['popoverContent']}>{children}</div>
     </ObjectPreview>

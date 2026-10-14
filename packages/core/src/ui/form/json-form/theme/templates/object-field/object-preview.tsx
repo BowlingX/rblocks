@@ -8,7 +8,7 @@ import type {
 
 import { Field as BaseField } from '@base-ui/react/field'
 
-import { FieldLabel } from '#ui/form/field'
+import { type FieldProps, FieldLabel, FieldLabelSlot } from '#ui/form/field'
 import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ConditionalFormPopover } from '#ui/popover'
@@ -37,6 +37,7 @@ type ObjectPreviewProps<
   schema?: S
   /** Supplies the option labels an enum value previews as */
   uiSchema?: GenericObjectType
+  labelPosition?: FieldProps['labelPosition']
 }
 
 export function ObjectPreview({
@@ -49,6 +50,7 @@ export function ObjectPreview({
   preview: customPreview,
   schema,
   uiSchema,
+  labelPosition,
 }: ObjectPreviewProps) {
   const preview = useMemo(() => {
     if (typeof customPreview === 'string') {
@@ -61,10 +63,12 @@ export function ObjectPreview({
   }, [formData, customPreview, schema, uiSchema])
 
   return (
-    <BaseField.Root className={fieldGrid()}>
-      <BaseField.Label render={<FieldLabel suffix={suffix} />}>
-        {title}
-      </BaseField.Label>
+    <BaseField.Root className={fieldGrid({ labelPosition })}>
+      <FieldLabelSlot hidden={labelPosition === 'hidden'}>
+        <BaseField.Label render={<FieldLabel suffix={suffix} />}>
+          {title}
+        </BaseField.Label>
+      </FieldLabelSlot>
       <div
         className={fieldControlWrapper({
           class: styles['previewControlWrapper'],
