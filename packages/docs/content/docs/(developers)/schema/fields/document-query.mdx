@@ -47,10 +47,9 @@ The developer fixes the query; `editable` hands parts of it to editors:
 - `where`, `orderBy` (default `$tree`), `direction` and `first` (at most 500) work like a
   `content.documents.find`. `where` stays fixed and invisible to editors; the types come from the
   first argument, so it takes no `$type`.
-- `editable.parent` lets editors pick the page whose pages the list shows. Until they pick one,
-  the list is empty on the site and the editor marks the field. `editable.descendants` adds
-  "Include pages below", which lists every page under the parent instead of the pages directly
-  below it.
+- `editable.parent` lets editors pick the page whose pages the list shows; without one, the list
+  shows the top-level pages. `editable.descendants` adds "Include pages below", which lists every
+  page under the parent, or every page without one, instead of the pages directly below.
 - `editable.types` names, per type, indexed meta fields editors may filter by (references,
   options and booleans) and the orders they may pick: `$tree`, `$name`, the timestamps and
   sortable meta fields.

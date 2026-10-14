@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { expect, userEvent, within } from 'storybook/test'
+
 import preview from '#.storybook/preview'
 import { defineComponent, defineResolverInput, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
@@ -113,5 +115,47 @@ export const ObjectInput = meta.story({
         />
       </ExternalDataProvider>
     )
+  },
+})
+
+/** A failed resolve shows a warning whose popover has the message and the details to copy. */
+export const ResolveError = meta.story({
+  render: () => (
+    <ExternalDataProvider
+      externalData={{
+        author: {
+          status: 'error',
+          data: undefined,
+          error: new Error('Upstream timed out'),
+          input: 'author-1',
+          inputKey: '"author-1"',
+        },
+      }}
+      onRefreshField={() => {}}
+      staleFields={[]}
+      hasExternalFields={true}
+      onRefreshNode={() => {}}
+    >
+      <JsonForm
+        schema={stringExternalForm.jsonSchema}
+        uiSchema={stringExternalForm.uiSchema}
+        validator={stringExternalForm.validator}
+        formData={{ title: 'My Article', author: 'author-1' }}
+      />
+    </ExternalDataProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Could not load' }),
+    )
+    const popup = within(
+      await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+        name: 'Could not load',
+      }),
+    )
+    expect(popup.getByText('Upstream timed out')).toBeInTheDocument()
+    expect(
+      popup.getByRole('button', { name: 'Copy details' }),
+    ).toBeInTheDocument()
   },
 })

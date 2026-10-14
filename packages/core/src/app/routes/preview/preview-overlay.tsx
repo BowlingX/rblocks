@@ -70,11 +70,7 @@ function usePreviewResolve(read: PreviewSnapshotRead | null) {
   return useMemo(
     () =>
       (read &&
-        resolveWith?.({
-          drafts: !read.published,
-          context: read.context,
-          askForParent: false,
-        })) ??
+        resolveWith?.({ drafts: !read.published, context: read.context })) ??
       resolve,
     [read, resolve, resolveWith],
   )

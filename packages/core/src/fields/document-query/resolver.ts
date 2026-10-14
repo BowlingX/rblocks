@@ -40,8 +40,6 @@ export interface DocumentResolverOptions {
   props: Omit<PropsResolverConfig, 'cachedResolve'>
   /** Admits only configs of declared fields, since anyone can call the resolve action. */
   declared: (config: DocumentListConfig) => boolean
-  /** Answers lists whose parent editors have not picked with an error saying so; otherwise they are empty. */
-  askForParent?: boolean
 }
 
 interface Request {
@@ -52,26 +50,25 @@ interface Request {
 
 function structure(
   config: DocumentListConfig,
-  parent: string,
+  parent: string | null,
   stored: Record<string, unknown>,
 ) {
-  return config.editable.descendants && stored['descendants'] === true
-    ? { $within: parent, $id: { ne: parent } }
-    : { $parent: parent }
+  const below = config.editable.descendants && stored['descendants'] === true
+  if (parent === null) return below ? {} : { $parent: null }
+  return below ? { $within: parent, $id: { ne: parent } } : { $parent: parent }
 }
 
 function listQuery(
   config: DocumentListConfig,
   documentTypes: DocumentTypeRegistry,
   stored: Record<string, unknown>,
-): DocumentQuery | Failed | null {
+): DocumentQuery | Failed {
   const type =
     config.types.find((candidate) => candidate === stored['type']) ??
     config.types[0]!
   const meta = documentTypes[type]?.meta
   if (!meta) return { error: `The app defines no document type "${type}"` }
-  const parent = linkedId(stored['parent'])
-  if (config.editable.parent && !parent) return null
+  const parent = linkedId(stored['parent']) ?? null
   const own = config.editable.types[type] ?? { where: [], orderBy: [] }
   return {
     fields: config.fields,
@@ -79,7 +76,7 @@ function listQuery(
     where: {
       ...config.where,
       $type: type,
-      ...(parent && structure(config, parent, stored)),
+      ...(config.editable.parent && structure(config, parent, stored)),
       ...editableConditions(own.where, treeKeysOf(meta, own.where), stored),
     },
     ...editableOrder(config, own.orderBy, stored),
@@ -112,9 +109,8 @@ function requestOf(
     options.documentTypes(),
     isPlainObject(value) ? value : {},
   )
-  if (query && 'error' in query) return query
-  if (!query && options.askForParent) return { error: 'Pick a parent page' }
-  return { config: checked, query, key: query ? canonicalJson(query) : '' }
+  if ('error' in query) return query
+  return { config: checked, query, key: canonicalJson(query) }
 }
 
 /** Resolves `documentQuery` fields, reading each distinct query once per batch. */
@@ -147,14 +143,12 @@ export function createEditorDocumentResolver({
   props,
   drafts = true,
   context,
-  askForParent = true,
 }: {
   documentTypes: DocumentTypeRegistry
   source: ContentSource
   props: Omit<PropsResolverConfig, 'cachedResolve'>
   drafts?: boolean
   context?: VariantContext
-  askForParent?: boolean
 }) {
   return createDocumentResolver({
     documentTypes: () => documentTypes,
@@ -164,6 +158,5 @@ export function createEditorDocumentResolver({
       })(queries.map((query) => ({ ...query, context }))),
     props,
     declared: () => true,
-    askForParent,
   })
 }
