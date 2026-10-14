@@ -15,8 +15,9 @@ import { FormContextType } from '#ui/form/json-form/theme/templates/form-context
 
 import { DeepNestedObject } from './deep-nested-object.js'
 import { NestedObject } from './nested-object.js'
+import { RecordObject } from './record-object.js'
 import { RootObject } from './root-object.js'
-import { getDepth } from './utils.js'
+import { framesItself, getDepth } from './utils.js'
 
 const RenderObjectFlatContext = createContext(false)
 
@@ -113,7 +114,11 @@ export function ObjectFieldTemplate<
 
   // Depth 1 (inside collapsible): render fields directly
   if (depth === 1) {
-    return <NestedObject<T, S, F> {...objectProps} />
+    return framesItself(objectProps.schema, objectProps.uiSchema) ? (
+      <RecordObject<T, S, F> title={title} {...objectProps} />
+    ) : (
+      <NestedObject<T, S, F> {...objectProps} />
+    )
   }
 
   // Depth 2+: render as a popover with preview

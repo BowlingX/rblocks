@@ -32,7 +32,7 @@ describe('classifyProperty', () => {
   })
 
   it('separates arrays but keeps unique-item arrays inline', () => {
-    expect(classifyProperty({ type: 'array' })).toBe('array')
+    expect(classifyProperty({ type: 'array' })).toBe('framed')
     expect(classifyProperty({ type: 'array', uniqueItems: true })).toBe(
       'primitive',
     )

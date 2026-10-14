@@ -14,7 +14,7 @@ import {
 } from '@rjsf/utils'
 
 import { Field } from '#ui/form/field'
-import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
+import { useFormSubmitted } from '#ui/form/json-form/theme/errors-context.jsx'
 import { FieldHeaderContext } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
@@ -39,8 +39,8 @@ function rendersOwnLabel<
 function useFieldErrorVisibility() {
   const [touched, setTouched] = useState(false)
   const onBlur = useCallback(() => setTouched(true), [])
-  const errorsCtx = useErrorsOptional()
-  return { showErrors: touched || errorsCtx?.submitted === true, onBlur }
+  const submitted = useFormSubmitted()
+  return { showErrors: touched || submitted, onBlur }
 }
 
 function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({

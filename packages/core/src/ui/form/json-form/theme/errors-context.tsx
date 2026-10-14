@@ -29,6 +29,8 @@ interface ErrorsContextValue {
 
 const ErrorsContext = createContext<ErrorsContextValue | null>(null)
 
+const SubmittedContext = createContext(false)
+
 interface ErrorsProviderProps {
   children: ReactNode
 }
@@ -90,7 +92,11 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
     ],
   )
 
-  return <ErrorsContext value={value}>{children}</ErrorsContext>
+  return (
+    <ErrorsContext value={value}>
+      <SubmittedContext value={submitted}>{children}</SubmittedContext>
+    </ErrorsContext>
+  )
 }
 
 export function useErrors() {
@@ -103,4 +109,9 @@ export function useErrors() {
 
 export function useErrorsOptional() {
   return use(ErrorsContext)
+}
+
+/** Whether the user tried to submit the form; unlike `useErrors`, it does not re-render on every change to the errors. */
+export function useFormSubmitted() {
+  return use(SubmittedContext)
 }

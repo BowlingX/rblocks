@@ -1,4 +1,4 @@
-import { type ComponentProps, memo } from 'react'
+import type { ComponentProps } from 'react'
 
 import {
   type RJSFSchema,
@@ -18,7 +18,7 @@ import type { ObjectFieldTemplate } from './object-field.js'
 import { ObjectEntries } from './object-entries.js'
 import styles from './styles.module.css'
 
-type NestedObjectProps<
+export type NestedObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
@@ -35,7 +35,10 @@ type NestedObjectProps<
   | 'onAddProperty'
   | 'properties'
   | 'description'
->
+> & {
+  /** False when the header holds the button adding an entry. */
+  addable?: boolean
+}
 
 const DESCRIPTION_VARIANTS = {
   info: true,
@@ -107,7 +110,7 @@ function ObjectDescription<
  * Component for rendering nested objects (depth 1).
  * Renders fields directly inside a collapsible container.
  */
-function NestedObjectComponent<
+export function NestedObject<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
@@ -127,7 +130,3 @@ function NestedObjectComponent<
     </div>
   )
 }
-
-export const NestedObject = memo(
-  NestedObjectComponent,
-) as typeof NestedObjectComponent
