@@ -4,14 +4,19 @@ import { useMemo } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 
+import { FormattedMessage } from 'react-intl'
+
 import { RenderObjectFlatContext } from '#ui/form/json-form/theme/templates/object-field/object-field.jsx'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
 import {
   fieldPathOf,
   getDepth,
 } from '#ui/form/json-form/theme/templates/object-field/utils.js'
+import { Text } from '#ui/text'
 
 import { ExternalFieldSuffix } from './external-field-status.js'
+import { messages } from './external-field.lang.js'
+import { takesNoInput } from './takes-no-input.js'
 
 export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
   props: FieldProps<T, S>,
@@ -41,7 +46,11 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
 
   const title = schema.title ?? uiSchema?.['ui:title'] ?? name
 
-  const innerContent = (
+  const innerContent = takesNoInput(fieldSchema) ? (
+    <Text variant="secondary" size="sm">
+      <FormattedMessage {...messages.configuredBySchema} />
+    </Text>
+  ) : (
     <RenderObjectFlatContext value={true}>
       <SchemaField
         {...props}

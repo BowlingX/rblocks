@@ -1,4 +1,4 @@
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { field } from '#schema/fields/index.js'
@@ -41,10 +41,13 @@ const fixedProps = field.object({
   ),
 })
 
-/** `where`, `orderBy` and `first` fix the query; editors see no controls. */
+/** `where`, `orderBy` and `first` fix the query; the field starts collapsed and only says so. */
 export const FixedQuery = meta.story({
   render: () => <DocumentFieldsStory props={fixedProps} />,
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'News' }))
+    expect(await canvas.findByText('Configured by schema')).toBeInTheDocument()
     await expectResolvedItems(canvasElement, 'posts', [
       'Funding: Funding',
       'Launch: Launch',

@@ -926,6 +926,9 @@
   "EO2f2y": {
     "defaultMessage": "Could not reorder the template. Please try again."
   },
+  "ERyi2e": {
+    "defaultMessage": "Configured by schema"
+  },
   "EWXlb+": {
     "defaultMessage": "Read the audit log"
   },

@@ -12,7 +12,7 @@ import { Popover, PopoverDescription, PopoverTitle } from '#ui/popover'
 import { RefreshButton } from '#ui/refresh-button'
 import { failureMessage } from '#utils/failure-message.js'
 
-import { messages } from './external-field-status.lang.js'
+import { messages } from './external-field.lang.js'
 import styles from './external-field.module.css'
 
 const errorPopupProps = { className: styles['errorPopup'] }
