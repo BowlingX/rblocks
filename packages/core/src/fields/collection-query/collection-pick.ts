@@ -13,13 +13,11 @@ import type { ZodExternalField } from '#schema/type-utils.js'
 import type { ItemReferenceValue } from '../reference/types.js'
 import type { CollectionQueryData } from './types.js'
 
+import { coreLabel, countProblem, labelled } from '../list-field/labels.js'
 import { reference } from '../reference/reference.js'
 import {
   collectionField,
   type CollectionReadOptions,
-  coreLabel,
-  countProblem,
-  labelled,
   readConfig,
 } from './config.js'
 

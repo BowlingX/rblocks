@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useRef } from 'react'
 
 import type {
   ApolloClient,
@@ -22,7 +22,7 @@ import {
   ContentCollectionChangedSubscription,
   ContentCollectionItemsCountQuery,
 } from '#content/collections/operations.js'
-import { createBurstScheduler } from '#utils/burst-scheduler.js'
+import { useBurstScheduler } from '#utils/use-burst-scheduler.js'
 
 import { collectionVersions } from './collection-versions.js'
 import {
@@ -83,31 +83,6 @@ function refetchCollections(client: ApolloClient, changed: Changed) {
   }
 }
 
-function createBursts(client: ApolloClient) {
-  let changed: Changed = new Set()
-  let handle: (touched: Changed) => void = noop
-  const burst = createBurstScheduler(() => {
-    const touched = changed
-    changed = new Set()
-    collectionVersions(client).bump(touched)
-    handle(touched)
-  }, COLLECTION_REFRESH_BURST)
-  return {
-    all() {
-      changed = 'all'
-      burst.schedule()
-    },
-    collection(name: string) {
-      if (changed !== 'all') changed.add(name)
-      burst.schedule()
-    },
-    handleWith(next: (touched: Changed) => void) {
-      handle = next
-    },
-    cancel: burst.cancel,
-  }
-}
-
 function useCollectionChanges(onChange: (name?: string) => void) {
   useSubscription(PublishOperationChangedSubscription, {
     ignoreResults: true,
@@ -136,14 +111,23 @@ function useCollectionChanges(onChange: (name?: string) => void) {
 /** Calls `onBurst` once per burst of draft, publish and collection changes with the touched collections, `'all'` after a publish. Returns the scheduler for a collection's own changes. */
 export function useCollectionBursts(onBurst: (changed: Changed) => void) {
   const client = useApolloClient()
-  const [bursts] = useState(() => createBursts(client))
-  useEffect(() => bursts.handleWith(onBurst), [bursts, onBurst])
-  useEffect(() => bursts.cancel, [bursts])
-  useCollectionChanges((name) => {
-    if (name === undefined) bursts.all()
-    else bursts.collection(name)
-  })
-  return bursts.collection
+  const changed = useRef<Changed>(new Set())
+  const schedule = useBurstScheduler(() => {
+    const touched = changed.current
+    changed.current = new Set()
+    collectionVersions(client).bump(touched)
+    onBurst(touched)
+  }, COLLECTION_REFRESH_BURST)
+  const note = useCallback(
+    (name?: string) => {
+      if (name === undefined) changed.current = 'all'
+      else if (changed.current !== 'all') changed.current.add(name)
+      schedule()
+    },
+    [schedule],
+  )
+  useCollectionChanges(note)
+  return note as (name: string) => void
 }
 
 /** Refetches listed items and counts once per burst of collection changes; returns the scheduler for a collection's own changes. */

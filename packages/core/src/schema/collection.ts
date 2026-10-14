@@ -5,6 +5,7 @@ import type * as z from 'zod'
 import type { StringKeyOf } from './type-utils.js'
 
 import { collectExternalFields } from './component.js'
+import { DOCUMENTS_RESOLVER_NAME } from './document.js'
 import { getFieldMeta, isPlainStringSchema } from './schema-utils.js'
 
 export const COLLECTION_NAME = /^[a-z][a-z0-9_-]{0,62}$/u
@@ -87,11 +88,13 @@ export function defineCollection<
   }
   if (
     collectExternalFields(fields).some(
-      ({ resolver }) => resolver === COLLECTION_RESOLVER_NAME,
+      ({ resolver }) =>
+        resolver === COLLECTION_RESOLVER_NAME ||
+        resolver === DOCUMENTS_RESOLVER_NAME,
     )
   ) {
     throw new Error(
-      `Collection "${name}": item fields cannot list collection items; read related items through reference fields.`,
+      `Collection "${name}": item fields cannot list collection items or documents; read related items through reference fields.`,
     )
   }
   if (!isTitleSchema(fields.shape[titleField] as z.ZodType | undefined)) {

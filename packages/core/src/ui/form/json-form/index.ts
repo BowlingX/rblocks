@@ -13,7 +13,7 @@ export {
   type YjsFormContextValue,
 } from './json-form.js'
 export { YjsFormProvider } from './theme/yjs-form-provider.js'
-export { CollectionLabelContext } from './collection-label-context.js'
+export { FieldLabelContext } from './field-label-context.js'
 export { fieldErrorSchema, fieldErrorsSchema } from './field-error-schema.js'
 export { useErrorSchema } from './use-error-schema.js'
 export { useFormSubmit } from './use-form-submit.js'

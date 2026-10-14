@@ -35,7 +35,7 @@ export type {
   DocumentSchemaInput,
   DocumentTypeRegistry,
 } from './document.js'
-export { defineDocument } from './document.js'
+export { defineDocument, DOCUMENTS_RESOLVER_NAME } from './document.js'
 export type {
   ControlRegistry,
   CustomFieldBuilder,

@@ -26,6 +26,7 @@ import {
   type LookupRegistry,
   missingLookups,
 } from '@rblocks/core/cms/lookups'
+import { documentFieldProblems } from '@rblocks/core/cms/resolvers'
 
 import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
@@ -150,6 +151,21 @@ function registerLookups(
   return registry
 }
 
+function assertDocumentFields(
+  schemaRegistry: SchemaRegistry,
+  documentTypeRegistry: DocumentTypeRegistry,
+) {
+  const problems = documentFieldProblems(
+    Object.values(schemaRegistry),
+    documentTypeRegistry,
+  )
+  if (problems.length > 0) {
+    throw new Error(
+      `@rblocks/next: document fields that do not fit the document types:\n${problems.map((problem) => `- ${problem}`).join('\n')}`,
+    )
+  }
+}
+
 function assertCollectionKeys(collections: CollectionRegistry) {
   const misfiled = Object.entries(collections).filter(
     ([key, collection]) => key !== collection.name,
@@ -211,6 +227,7 @@ export function defineApp<
     serviceWorker: serviceWorkerOptions(env.BLOCKS_EDITOR_SW, paths.editor),
     onDegraded: options.onDegraded ?? logDegraded,
   }
+  assertDocumentFields(schemaRegistry, documentTypeRegistry)
   assertIndexSpecFits(server)
   registerApp(server)
   scheduleIndexSpecSync(server)

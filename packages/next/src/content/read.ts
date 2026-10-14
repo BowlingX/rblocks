@@ -1,6 +1,11 @@
 import type { PropsResolverConfig } from '@rblocks/core/cms/static'
 
+import { isTransientRequestError } from '@rblocks/core/cms'
+import { declaredIn } from '@rblocks/core/cms/resolvers'
+import { failureMessage } from '@rblocks/core/cms/static'
 import { cacheLife, cacheTag } from 'next/cache'
+
+import type { App } from '../define.js'
 
 import { appById } from '../apps.js'
 import { reportDegraded } from '../pages/degraded.js'
@@ -21,6 +26,25 @@ export async function taggedRead(
   cacheTag(...tagsOf(value))
   if (result === CMS_UNREACHABLE) cacheLife('cms-unreachable')
   return value
+}
+
+/** The settled reads of a cached batch with failures as messages, cached briefly when the CMS was unreachable. */
+export function settleBatch<P>(
+  settled: readonly PromiseSettledResult<P>[],
+): PromiseSettledResult<P>[] {
+  if (
+    settled.some(
+      (result) =>
+        result.status === 'rejected' && isTransientRequestError(result.reason),
+    )
+  ) {
+    cacheLife('cms-unreachable')
+  }
+  return settled.map((result) =>
+    result.status === 'fulfilled'
+      ? result
+      : { status: 'rejected', reason: failureMessage(result.reason) },
+  )
 }
 
 export function normalizedRead<
@@ -50,4 +74,26 @@ export function propsConfigOf(
     },
     onFailures: (failures) => reportDegraded(appId, scope, failures),
   }
+}
+
+const declaredByApp = new WeakMap<
+  App,
+  Map<string, ReturnType<typeof declaredIn>>
+>()
+
+/** Whether a resolver config belongs to a field the app's schemas declare. */
+export function declaredFor(app: App, resolver: string) {
+  const byResolver = declaredByApp.get(app) ?? new Map()
+  declaredByApp.set(app, byResolver)
+  const check =
+    byResolver.get(resolver) ??
+    declaredIn(
+      [
+        ...Object.values(app.schemaRegistry),
+        ...Object.values(app.documentTypeRegistry),
+      ],
+      resolver,
+    )
+  byResolver.set(resolver, check)
+  return check
 }

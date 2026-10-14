@@ -8,6 +8,9 @@ import {
   collectExternalFields,
 } from './component.js'
 
+/** Resolver name of `documentQuery` fields. */
+export const DOCUMENTS_RESOLVER_NAME = 'blocks:documents'
+
 export interface DocumentSchemaInput<
   TType extends string = string,
   TMeta extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
@@ -49,5 +52,12 @@ export function defineDocument<
   TMeta extends z.ZodObject<z.ZodRawShape>,
 >(input: DocumentSchemaInput<TType, TMeta>) {
   const externalFields = collectExternalFields(input.meta)
+  if (
+    externalFields.some(({ resolver }) => resolver === DOCUMENTS_RESOLVER_NAME)
+  ) {
+    throw new Error(
+      `Document type "${input.type}": meta fields cannot list documents; list them in components.`,
+    )
+  }
   return { ...input, externalFields }
 }

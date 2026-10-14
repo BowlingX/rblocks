@@ -2,6 +2,7 @@
 
 import { type ReactNode, createContext, use } from 'react'
 
+import type { DocumentListRead } from '#app/editor-resolve.js'
 import type {
   ComponentRegistry,
   ExternalPreview,
@@ -26,6 +27,8 @@ export interface WorkspaceConfigValue {
   assetMetadataSchema?: AssetMetadataSchema
   /** external data resolver */
   resolve?: ResolveAction
+  /** `resolve` with document lists read another way, such as pinning the open variant or reading live. */
+  resolveWith?: (read: DocumentListRead) => ResolveAction
   /** Runs the requests of lookup fields and in-editor agent tools. */
   lookup?: LookupTransport
   /** Per-resolver synchronous preview builders shown by the editor store while a resolve is in flight. */

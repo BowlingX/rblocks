@@ -1,10 +1,6 @@
 import type { CollectionSchema } from '@rblocks/core/schema'
 
-import { isTransientRequestError } from '@rblocks/core/cms'
-import {
-  failureMessage,
-  resolveCollectionItems,
-} from '@rblocks/core/cms/static'
+import { resolveCollectionItems } from '@rblocks/core/cms/static'
 import {
   type CollectionCountArgs,
   type CollectionFieldKey,
@@ -33,7 +29,7 @@ import {
   referrerNames,
   withinKeys,
 } from '@rblocks/core/content'
-import { cacheLife, cacheTag } from 'next/cache'
+import { cacheTag } from 'next/cache'
 
 import type { App } from '../define.js'
 
@@ -42,6 +38,7 @@ import {
   normalizedRead,
   propsConfigOf,
   type ReadMethod,
+  settleBatch,
   taggedRead,
 } from './read.js'
 import { publishedContentSource } from './source.js'
@@ -162,22 +159,11 @@ export async function cachedCollectionQueries(
       ),
     ),
   )
-  const settled = await createCollectionBatchReader(
-    publishedContentSource,
-    app.collections,
-  )(queries)
-  if (
-    settled.some(
-      (result) =>
-        result.status === 'rejected' && isTransientRequestError(result.reason),
-    )
-  ) {
-    cacheLife('cms-unreachable')
-  }
-  return settled.map((result) =>
-    result.status === 'fulfilled'
-      ? result
-      : { status: 'rejected', reason: failureMessage(result.reason) },
+  return settleBatch(
+    await createCollectionBatchReader(
+      publishedContentSource,
+      app.collections,
+    )(queries),
   )
 }
 

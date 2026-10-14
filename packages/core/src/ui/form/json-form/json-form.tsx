@@ -21,12 +21,12 @@ import {
 import ajvValidator from '@rjsf/validator-ajv8'
 import { useIntl } from 'react-intl'
 
-import { isCollectionLabel } from '#schema/field-messages.js'
+import { isSchemaFieldLabel } from '#schema/field-messages.js'
 import { messageFor } from '#utils/message-for.js'
 
 import type { FormContextType } from './theme/templates/form-context.js'
 
-import { CollectionLabelContext } from './collection-label-context.js'
+import { FieldLabelContext } from './field-label-context.js'
 import { messages } from './json-form.lang.js'
 import { localizeUiSchema } from './json-schema/ui-messages.js'
 import { ErrorsProvider, useErrors } from './theme/errors-context.js'
@@ -213,17 +213,17 @@ function JsonFormInner<T>({
   ...rest
 }: JsonFormProps<T>) {
   const intl = useIntl()
-  const collectionLabel = use(CollectionLabelContext)
+  const fieldLabel = use(FieldLabelContext)
   const mergedUiSchema = useMemo(() => {
     const localized =
       uiSchema &&
       localizeUiSchema(uiSchema, (source) =>
-        isCollectionLabel(source)
-          ? collectionLabel(source)
+        isSchemaFieldLabel(source)
+          ? fieldLabel(source)
           : intl.formatMessage(source),
       )
     return applyTitle(localized, title)
-  }, [uiSchema, title, intl, collectionLabel])
+  }, [uiSchema, title, intl, fieldLabel])
   const { formRef, mergedFormContext } = useRootFormContext<T>({
     formContext,
     plain,

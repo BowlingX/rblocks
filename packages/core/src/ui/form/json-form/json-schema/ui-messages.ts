@@ -3,6 +3,7 @@ import type * as z from 'zod'
 
 import {
   type FieldLabelSource,
+  type FieldMessages,
   getFieldMessages,
 } from '#schema/field-messages.js'
 import { literalValues } from '#schema/schema-utils.js'
@@ -10,16 +11,40 @@ import { literalValues } from '#schema/schema-utils.js'
 const TITLE_SOURCE = 'ui:titleSource'
 const OPTION_SOURCES = 'ui:optionSources'
 
-/** Records where a form takes a field's label and option labels from. */
-export function applyFieldMessages(zodField: z.ZodType, uiSchema: UiSchema) {
-  const messages = getFieldMessages(zodField)
-  if (messages?.label) uiSchema[TITLE_SOURCE] = messages.label
-  const options = messages?.options
+function recordSources(
+  sources: Omit<FieldMessages, 'discriminator'> | undefined,
+  values: () => readonly unknown[],
+  uiSchema: UiSchema,
+) {
+  if (sources?.label) uiSchema[TITLE_SOURCE] = sources.label
+  const options = sources?.options
   if (!options) return
-  uiSchema[OPTION_SOURCES] = literalValues(zodField).map((value) => {
+  uiSchema[OPTION_SOURCES] = values().map((value) => {
     const key = String(value)
     return Object.hasOwn(options, key) ? options[key] : null
   })
+}
+
+/** Records where a form takes a field's label and option labels from. */
+export function applyFieldMessages(zodField: z.ZodType, uiSchema: UiSchema) {
+  recordSources(
+    getFieldMessages(zodField),
+    () => literalValues(zodField),
+    uiSchema,
+  )
+}
+
+/** Records where a form takes the labels of a discriminated union's discriminator and of its `values` from. */
+export function applyDiscriminatorMessages(
+  zodField: z.ZodType,
+  values: readonly unknown[],
+  uiSchema: UiSchema,
+) {
+  recordSources(
+    getFieldMessages(zodField)?.discriminator,
+    () => values,
+    uiSchema,
+  )
 }
 
 export type ResolveFieldLabel = (

@@ -17,6 +17,14 @@ export interface ContentSource extends Pick<
   tokens?: Pick<TokenClient, 'getAccessToken' | 'invalidate'>
 }
 
+export const withSignal = (
+  source: ContentSource,
+  signal: AbortSignal | undefined,
+): ContentSource => ({
+  ...source,
+  fetchInit: { ...source.fetchInit, signal },
+})
+
 export async function contentRequest<TData, TVars>(
   source: ContentSource,
   document: TypedDocumentNode<TData, TVars>,

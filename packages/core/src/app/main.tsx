@@ -139,6 +139,7 @@ const Shell = ({
     proxyBase: assetProxyBasePath,
     records: assetRecords,
     collections: resolvedCollections,
+    documentTypes: resolvedDocumentTypes,
     resolveDocumentHref,
   })
   const previews = useMemo(
@@ -156,7 +157,8 @@ const Shell = ({
       componentRegistry: resolvedComponents,
       documentTypeRegistry: resolvedDocumentTypes,
       collections: resolvedCollections,
-      resolve: editorResolve,
+      resolve: editorResolve.resolve,
+      resolveWith: editorResolve.resolveWith,
       lookup,
       previews,
       assetMetadataSchema: resolvedAssetMetadata,
