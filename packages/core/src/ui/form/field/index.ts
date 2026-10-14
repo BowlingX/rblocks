@@ -1,4 +1,9 @@
-export { Field, FieldLabel, type Props as FieldProps } from './field.js'
+export {
+  Field,
+  FieldLabel,
+  FieldLabelSlot,
+  type Props as FieldProps,
+} from './field.js'
 export {
   SyntheticInputControl,
   type SyntheticInputControlProps,
