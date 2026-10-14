@@ -22,7 +22,11 @@ export function SelectHeader<TData extends RowData>({
     (checked: boolean) => table.toggleAllRowsSelected(checked),
     [table],
   )
-  const all = table.getIsAllRowsSelected()
+  const selectable = table
+    .getCoreRowModel()
+    .flatRows.filter((row) => row.getCanSelect())
+  const all =
+    selectable.length > 0 && selectable.every((row) => row.getIsSelected())
   return (
     <label htmlFor={id} className={styles['selectControl']}>
       <Checkbox

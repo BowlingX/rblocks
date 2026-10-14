@@ -19,7 +19,7 @@ import { useBurstScheduler } from '#utils/use-burst-scheduler.js'
 
 type Changed = Set<string> | 'all'
 
-/** Re-resolves the page's document lists once per burst of tree, variant and publish changes, and those of a type whose draft meta changed. */
+/** Re-resolves the page's document lists once per burst of tree, variant and publish changes, and on draft meta changes those of the changed type or reading ancestors. */
 export function useDocumentFieldRefresh(
   externalDataStore: ExternalDataStore | undefined,
 ) {
@@ -32,10 +32,13 @@ export function useDocumentFieldRefresh(
       undefined,
       types === 'all'
         ? undefined
-        : ({ resolverConfig }) =>
-            (resolverConfig as DocumentListConfig).types.some((type) =>
-              types.has(type),
-            ),
+        : ({ resolverConfig }) => {
+            const config = resolverConfig as DocumentListConfig
+            return (
+              config.expand.length > 0 ||
+              config.types.some((type) => types.has(type))
+            )
+          },
     )
   }, COLLECTION_REFRESH_BURST)
   const note = useCallback(
