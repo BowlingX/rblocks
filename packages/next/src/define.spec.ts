@@ -121,6 +121,29 @@ describe('defineApp', () => {
         },
       }),
     ).toThrow('document type "page" has no meta field "description"')
+    const kind = field.enum({ options: ['news', 'guide'], index: true })
+    const byKind = defineComponent({
+      type: 'byKind',
+      props: field.object({
+        pages: documentQuery(
+          { page: field.object({ kind }) },
+          { editable: { types: { page: { where: ['kind'] } } } },
+        ),
+      }),
+    })
+    expect(() =>
+      defineTestApp({
+        schemaRegistry: { byKind },
+        documentTypeRegistry: {
+          page: defineDocument({
+            type: 'page',
+            meta: field.object({
+              kind: field.enum({ options: ['news', 'guide'] }),
+            }),
+          }),
+        },
+      }),
+    ).toThrow('document type "page" does not index "kind"')
     expect(() => defineTestApp({ schemaRegistry: { subpages } })).toThrow(
       'document type "page" is not registered',
     )

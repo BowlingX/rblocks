@@ -151,13 +151,15 @@ function registerLookups(
   return registry
 }
 
-function assertDocumentFields(
-  schemaRegistry: SchemaRegistry,
-  documentTypeRegistry: DocumentTypeRegistry,
-) {
+function assertDocumentFields({
+  schemaRegistry,
+  documentTypeRegistry,
+  indexSpec,
+}: Pick<App, 'schemaRegistry' | 'documentTypeRegistry' | 'indexSpec'>) {
   const problems = documentFieldProblems(
     Object.values(schemaRegistry),
     documentTypeRegistry,
+    indexSpec,
   )
   if (problems.length > 0) {
     throw new Error(
@@ -227,7 +229,7 @@ export function defineApp<
     serviceWorker: serviceWorkerOptions(env.BLOCKS_EDITOR_SW, paths.editor),
     onDegraded: options.onDegraded ?? logDegraded,
   }
-  assertDocumentFields(schemaRegistry, documentTypeRegistry)
+  assertDocumentFields(server)
   assertIndexSpecFits(server)
   registerApp(server)
   scheduleIndexSpecSync(server)

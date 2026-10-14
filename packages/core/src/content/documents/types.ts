@@ -2,9 +2,11 @@ import type * as z from 'zod'
 
 import type { VariantContext } from '#cms/static/variant-context.js'
 import type { DocumentStatus } from '#gql/graphql.js'
+import type { CollectionSchema } from '#schema/collection.js'
 import type { DocumentTypeRegistry } from '#schema/document.js'
 import type { MetaPropsOf } from '#schema/type-utils.js'
 
+import type { IsTree } from '../collections/types.js'
 import type {
   FieldCondition,
   FieldConditions,
@@ -15,6 +17,7 @@ import type {
   TimeCondition,
   WhereGroups,
 } from '../conditions.js'
+import type { IndexEntries, ReferenceEntries } from '../field-entries.js'
 import type { Page } from '../page.js'
 
 export type DocumentMetas = Readonly<Record<string, z.ZodObject>>
@@ -76,6 +79,22 @@ export type DocumentItem<
     }
   : never
 
+type MetaSubtrees<S> = {
+  [
+    K in IndexEntries<S>['key'] as Extract<
+      ReferenceEntries<S>,
+      { key: K }
+    >['target'] extends infer C extends CollectionSchema
+      ? IsTree<C> extends true
+        ? K
+        : never
+      : never
+  ]: {
+    /** An item, or up to 50, and every item below them. */
+    within: Subtrees
+  }
+}
+
 type DocumentWhereFields<M extends DocumentMetas, T extends string> = {
   readonly $id?: IdCondition
   /** Narrows `type` and `data` to the types named in a value, `eq` or `in`; null matches pages without a type. */
@@ -102,7 +121,9 @@ type DocumentWhereFields<M extends DocumentMetas, T extends string> = {
   readonly $updatedAt?: TimeCondition
   /** When the variant shown was last published; never-published drafts have none. */
   readonly $publishedAt?: FieldCondition<string | Date>
-} & (IsSingle<T> extends true ? FieldConditions<M[T]> : unknown)
+} & (IsSingle<T> extends true
+  ? FieldConditions<M[T], MetaSubtrees<M[T]>>
+  : unknown)
 
 /** Conditions on pages that must all hold, with `$or` and `$not` one level deep. */
 export type DocumentWhere<

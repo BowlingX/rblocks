@@ -2,8 +2,10 @@ import type { DocumentQuery, Page } from '@rblocks/core/content'
 
 import { createDocumentResolver } from '@rblocks/core/cms/resolvers'
 import {
+  collectionCacheTag,
   createDocumentBatchReader,
   documentsCacheTag,
+  withinCollections,
 } from '@rblocks/core/content'
 import { DOCUMENTS_RESOLVER_NAME } from '@rblocks/core/schema'
 import { cacheTag } from 'next/cache'
@@ -17,11 +19,21 @@ export async function cachedDocumentQueries(
   queries: readonly DocumentQuery[],
 ): Promise<PromiseSettledResult<Page<unknown>>[]> {
   'use cache'
-  cacheTag(documentsCacheTag())
+  const { documentTypeRegistry } = appById(appId)
+  cacheTag(
+    documentsCacheTag(),
+    ...new Set(
+      queries.flatMap((query) =>
+        withinCollections(documentTypeRegistry, query.where).map((name) =>
+          collectionCacheTag(name),
+        ),
+      ),
+    ),
+  )
   return settleBatch(
     await createDocumentBatchReader(
       publishedContentSource,
-      appById(appId).documentTypeRegistry,
+      documentTypeRegistry,
     )(queries),
   )
 }

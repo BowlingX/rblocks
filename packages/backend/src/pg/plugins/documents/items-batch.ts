@@ -32,7 +32,7 @@ export const DocumentItemsBatchPlugin = extendSchema(
         """
         documentItemsBatch(
           queries: [DocumentItemsRead!]!
-          published: Boolean
+          published: Boolean! = false
         ): [DocumentItemsBatchEntry!]!
       }
     `,

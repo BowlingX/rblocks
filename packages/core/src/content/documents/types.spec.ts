@@ -32,12 +32,18 @@ const find = (() =>
   Promise.reject(new Error('types only'))) as DocumentFind<Metas>
 
 describe('document types', () => {
-  it('narrows type and data by $type, keeping every type full without fields', () => {
+  it('narrows type and data by a top-level $type, keeping every type full without fields', () => {
     const typed = async () => {
       const posts = await find({ where: { $type: 'post' } })
       const some = await find({ where: { $type: { in: ['page', 'post'] } } })
       const all = await find()
-      return { post: posts.items[0]!, some: some.items[0]!, all: all.items[0]! }
+      const unlike = await find({ where: { $not: { $type: 'page' } } })
+      return {
+        post: posts.items[0]!,
+        some: some.items[0]!,
+        all: all.items[0]!,
+        unlike: unlike.items[0]!,
+      }
     }
     type Found = Awaited<ReturnType<typeof typed>>
     expectTypeOf<Found['post']['type']>().toEqualTypeOf<'post'>()
@@ -47,6 +53,7 @@ describe('document types', () => {
     }>()
     expectTypeOf<Found['some']>().toEqualTypeOf<DocumentItem<Metas>>()
     expectTypeOf<Found['all']>().toEqualTypeOf<DocumentItem<Metas>>()
+    expectTypeOf<Found['unlike']>().toEqualTypeOf<DocumentItem<Metas>>()
   })
 
   it('reads fields every listed type has, none with an empty list, and ancestors with the same fields', () => {

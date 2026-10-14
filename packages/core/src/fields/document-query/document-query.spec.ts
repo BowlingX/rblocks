@@ -48,6 +48,23 @@ describe('documentQuery', () => {
     ).toThrow(
       /field "summary" is not a meta field of every type[\s\S]*where.\$type[\s\S]*descendants needs editable.parent[\s\S]*type "page": order "date" is not a sortable field[\s\S]*type "post": filter "summary" is not an indexed field/u,
     )
+    expect(() =>
+      documentQuery(
+        { page: pageMeta },
+        {
+          where: {
+            $id: { ne: 'a' },
+            $slugPath: { ne: 'b' },
+            $parent: null,
+            $notWithin: 'c',
+            $createdAt: { gte: '2026-01-01' },
+            $updatedAt: { gte: '2026-01-01' },
+            $publishedAt: { gte: '2026-01-01' },
+            $within: 'd',
+          },
+        },
+      ),
+    ).toThrow(/at most 8 conditions per object/u)
   })
 
   it('stores the parent page picked with the link picker for a single type', () => {

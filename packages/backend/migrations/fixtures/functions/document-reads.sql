@@ -78,12 +78,13 @@ create or replace function app_private.document_filter_type(p_filter jsonb) retu
 language sql immutable as $$
   select case
     when jsonb_typeof(p_filter -> '$type') = 'string' then p_filter ->> '$type'
-    when jsonb_typeof(p_filter #> '{$type,eq}') = 'string' and (p_filter -> '$type') - 'eq' = '{}'
-      then p_filter #>> '{$type,eq}'
+    when jsonb_typeof(p_filter #> '{$type,eq}') = 'string' then p_filter #>> '{$type,eq}'
+    when jsonb_typeof(p_filter #> '{$type,in}') = 'array' and jsonb_array_length(p_filter #> '{$type,in}') = 1
+      then p_filter #>> '{$type,in,0}'
   end
 $$;
 
-comment on function app_private.document_filter_type(jsonb) is 'The one document type a filter names at its top level, as a value or `eq`; null otherwise.';
+comment on function app_private.document_filter_type(jsonb) is 'The one document type a filter names at its top level, as a value, `eq` or a one-element `in`; null otherwise.';
 
 
 create or replace function app_private.document_meta_field(p_type text, p_key text) returns app_private.index_field
@@ -471,6 +472,7 @@ create or replace function app_public.document_items(
 language plpgsql stable security definer set search_path = pg_catalog, public set jit = off
 rows 50 as $$
 begin
+  p_published := coalesce(p_published, false);
   perform app_private.assert_content_read(p_published);
   return query execute app_private.document_page_sql(
     p_published, p_context, p_filter, coalesce(p_sort, '$tree'), coalesce(p_desc, false), p_after,
@@ -479,7 +481,7 @@ begin
 end;
 $$;
 
-comment on function app_public.document_items(boolean, app_public.document_variant_context, jsonb, text, boolean, uuid, integer, integer, text[]) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document''s), `$updatedAt` and `$publishedAt` (the variant''s; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. With a single `$type` at the top level (a value or `eq`), the indexed meta fields of that type take the same conditions; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does, and reference fields take `within`. Meta conditions see stored values, not schema defaults. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt`, `$publishedAt` (never-published drafts last ascending) or, with a single `$type`, an indexed single-valued non-boolean meta field (pages without a value last ascending, first descending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page.';
+comment on function app_public.document_items(boolean, app_public.document_variant_context, jsonb, text, boolean, uuid, integer, integer, text[]) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document''s), `$updatedAt` and `$publishedAt` (the variant''s; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. With a single `$type` at the top level (a value, `eq` or a one-element `in`), the indexed meta fields of that type take the same conditions; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does, and reference fields take `within`. Meta conditions see stored values, not schema defaults. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt`, `$publishedAt` (never-published drafts last ascending) or, with a single `$type`, an indexed single-valued non-boolean meta field (pages without a value last ascending, first descending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page.';
 
 
 create or replace function app_public.document_items_count(
@@ -490,6 +492,7 @@ create or replace function app_public.document_items_count(
 ) returns integer
 language plpgsql stable security definer set search_path = pg_catalog, public set jit = off as $$
 begin
+  p_published := coalesce(p_published, false);
   perform app_private.assert_content_read(p_published);
   return app_private.capped_count(
     app_private.document_items_from(p_published, p_context, p_filter, null, app_private.document_filter_type(p_filter)),

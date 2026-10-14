@@ -6,9 +6,11 @@ $$;
 comment on function app_private.document_type_fields(text) is 'The active indexed meta fields of a document type.';
 
 
+-- The share lock makes a concurrent meta write wait for, or win against, a reindex of the same variant.
 create or replace function app_private.index_document_variants(p_ids uuid[], p_live boolean) returns void
 language plpgsql volatile set jit = off as $$
 begin
+  perform 1 from app_public.document_variant where id = any (p_ids) for share;
   with fresh as (
     select v.id as variant_id, r.field_id, r.text_value, r.num_value, r.time_value, r.bool_value, r.ref_value
     from app_public.document_variant v
