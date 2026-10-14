@@ -1,9 +1,18 @@
 import { content } from '../content'
 
-export function pageBreadcrumb(segments: readonly string[]) {
-  return content.documents.findOne({
-    where: { $slugPath: segments.join('/') },
-    expand: ['$ancestors'],
-    fields: [],
-  })
+export async function pageBreadcrumb(segments: readonly string[]) {
+  const [page, home] = await Promise.all([
+    content.documents.findOne({
+      where: { $slugPath: segments.join('/') },
+      expand: ['$ancestors'],
+      fields: [],
+    }),
+    content.documents.findOne({ where: { $slugPath: '' }, fields: [] }),
+  ])
+  if (!page) return null
+  const trail =
+    home && !page.tree.ids.includes(home.id)
+      ? [home, ...page.ancestors]
+      : page.ancestors
+  return { page, trail }
 }
