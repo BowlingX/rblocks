@@ -19,9 +19,9 @@ export type EditableMetaKey<S> = Exclude<
 export type DocumentQueryValue<M extends DocumentMetas> = {
   [K in DocumentTypeKey<M>]: {
     type?: K
-    /** The page whose pages the list shows; the list stays empty until one is picked. */
+    /** The page whose pages the list shows; the top-level pages without one. */
     parent?: LinkFieldValue | null
-    /** Lists every page below `parent` instead of the pages directly below it. */
+    /** Lists every page below `parent`, or every page without one, instead of the pages directly below. */
     descendants?: boolean
     where?: Readonly<Record<string, unknown>>
     within?: Readonly<Record<string, boolean>>

@@ -1,14 +1,41 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { TriangleAlert } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
+import { ErrorDetails } from '#ui/error-details'
 import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.js'
+import { Popover, PopoverDescription, PopoverTitle } from '#ui/popover'
 import { RefreshButton } from '#ui/refresh-button'
-import { Tooltip } from '#ui/tooltip'
+import { failureMessage } from '#utils/failure-message.js'
 
+import { messages } from './external-field-status.lang.js'
 import styles from './external-field.module.css'
+
+const errorPopupProps = { className: styles['errorPopup'] }
+
+function ExternalFieldError({ error }: { error: unknown }) {
+  const label = useIntl().formatMessage(messages.loadFailed)
+  const triggerProps = useMemo(
+    () => ({ className: styles['errorTrigger'], 'aria-label': label }),
+    [label],
+  )
+  return (
+    <Popover
+      triggerProps={triggerProps}
+      trigger={<TriangleAlert className={styles['errorIcon']} />}
+      popupProps={errorPopupProps}
+    >
+      <div className={styles['errorSummary']}>
+        <PopoverTitle>{label}</PopoverTitle>
+        <PopoverDescription>{failureMessage(error)}</PopoverDescription>
+      </div>
+      <ErrorDetails error={error} />
+    </Popover>
+  )
+}
 
 interface ExternalFieldSuffixProps {
   fieldPath: string
@@ -28,17 +55,7 @@ export function ExternalFieldSuffix({ fieldPath }: ExternalFieldSuffixProps) {
 
   return (
     <div className={styles['actions']}>
-      {isError && (
-        <Tooltip
-          trigger={
-            <TriangleAlert className={styles['errorIcon']} aria-label="Error" />
-          }
-        >
-          {entry?.error instanceof Error
-            ? entry.error.message
-            : 'Failed to load'}
-        </Tooltip>
-      )}
+      {isError && <ExternalFieldError error={entry?.error} />}
       <RefreshButton
         disabled={!externalCtx}
         loading={isLoading}

@@ -1,4 +1,4 @@
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { field } from '#schema/fields/index.js'
@@ -89,13 +89,14 @@ export const IncludePagesBelow = meta.story({
   },
 })
 
-/** Until editors pick a parent, the list stays empty on the site and the editor asks for one. */
-export const ParentNotPicked = meta.story({
+/** Without a picked parent, the list shows the top-level pages. */
+export const TopLevelPages = meta.story({
   render: () => <DocumentFieldsStory props={parentProps} />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await waitFor(() => expect(canvas.getByText('error')).toBeInTheDocument())
-    expect(await canvas.findByLabelText('Error')).toBeInTheDocument()
+    await expectResolvedItems(canvasElement, 'pages', [
+      'About: The company',
+      'Blog: News and guides',
+    ])
   },
 })
 

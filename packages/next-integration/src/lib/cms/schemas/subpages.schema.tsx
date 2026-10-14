@@ -6,7 +6,7 @@ import { pageMeta } from '../document-types/page.meta'
 import { heading } from './richtext-defaults'
 import { paddingProps, paddingSpacing } from './spacing'
 
-/** The pages directly below a page editors pick; blocks do not know the page they render in. */
+/** The pages directly below a page editors pick, or the top-level pages; blocks do not know the page they render in. */
 export const subpagesSchema = defineComponent({
   type: 'subpages',
   displayLabel: 'Subpages',

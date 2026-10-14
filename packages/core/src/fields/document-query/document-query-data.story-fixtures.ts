@@ -73,7 +73,7 @@ const storyPages: StoryPage[] = [
   team,
   page(3, 'Berlin', team.id, { description: 'Our office' }),
   page(4, 'History', aboutId, { description: 'Since 1999' }),
-  page(5, 'Blog', null),
+  page(5, 'Blog', null, { description: 'News and guides' }),
   ...(
     [
       ['Launch', '2026-03-01T00:00:00.000Z', 'news'],

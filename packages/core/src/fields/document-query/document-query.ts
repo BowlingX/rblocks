@@ -68,9 +68,9 @@ export interface DocumentQueryOptions<
   resolve?: readonly R[]
   /** What editors may change: the parent page and whether pages below it count, filters on indexed meta fields and orders per type, direction and count up to `max`. */
   editable?: {
-    /** Editors pick the page whose pages the list shows; the list stays empty until they do. */
+    /** Editors pick the page whose pages the list shows; without one, it shows the top-level pages. */
     parent?: boolean
-    /** With `parent`, editors may list every page below the picked one. */
+    /** With `parent`, editors may list every page below the picked one, or every page. */
     descendants?: boolean
     direction?: boolean
     first?: { max: number }

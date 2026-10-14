@@ -19,11 +19,10 @@ import {
   type DocumentTypeRegistry,
 } from '#schema/document.js'
 
-/** How document lists read: drafts unless `drafts` is false, each page showing the variant `context` picks; `askForParent` reports lists without a picked parent. */
+/** How document lists read: drafts unless `drafts` is false, each page showing the variant `context` picks. */
 export interface DocumentListRead {
   drafts?: boolean
   context?: VariantContext
-  askForParent?: boolean
 }
 
 const NO_COLLECTIONS: CollectionRegistry = {}

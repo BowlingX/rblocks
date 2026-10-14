@@ -119,14 +119,17 @@ describe('createDocumentResolver', () => {
     )
   })
 
-  it('leaves a list without a picked parent empty on the site and asks editors for one', async () => {
-    const site = setup()
-    const editor = setup({ askForParent: true })
-    const input = { value: { descendants: true }, config: subpages }
-    expect(await site.run([input])).toEqual([{ items: [], nextCursor: null }])
-    expect(site.read).not.toHaveBeenCalled()
-    expect(resolveErrorOf((await editor.run([input]))[0])).toBe(
-      'Pick a parent page',
+  it('lists the top-level pages, or every page, until editors pick a parent', async () => {
+    const { run, queries } = setup()
+    await run([
+      { value: {}, config: subpages },
+      { value: { descendants: true }, config: subpages },
+    ])
+    expect(queries().map((query) => query.where)).toEqual(
+      expect.arrayContaining([
+        { $type: 'page', $parent: null },
+        { $type: 'page' },
+      ]),
     )
   })
 
