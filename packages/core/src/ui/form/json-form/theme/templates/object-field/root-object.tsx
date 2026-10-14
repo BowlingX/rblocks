@@ -89,10 +89,7 @@ function groupProperties<
   uiSchema: UiSchema<T, S, F> | undefined,
 ) {
   const primitiveProperties: ObjectFieldTemplatePropertyType[] = []
-  const collapsibleProperties: {
-    prop: ObjectFieldTemplatePropertyType
-    external: boolean
-  }[] = []
+  const collapsibleProperties: ObjectFieldTemplatePropertyType[] = []
   const arrayProperties: ObjectFieldTemplatePropertyType[] = []
 
   for (const prop of properties) {
@@ -102,7 +99,7 @@ function groupProperties<
     )
     if (kind === 'array') arrayProperties.push(prop)
     else if (kind === 'primitive') primitiveProperties.push(prop)
-    else collapsibleProperties.push({ prop, external: kind === 'external' })
+    else collapsibleProperties.push(prop)
   }
 
   return { primitiveProperties, collapsibleProperties, arrayProperties }
@@ -110,18 +107,16 @@ function groupProperties<
 
 function CollapsibleProperty({
   prop,
-  external,
   propSchema,
   uiSchema,
   fieldId,
 }: {
   prop: ObjectFieldTemplatePropertyType
-  external: boolean
   propSchema: RJSFSchema
   uiSchema: UiSchema | undefined
   fieldId: string
 }) {
-  const { title: uiTitle, collapsed } = getUiOptions(uiSchema)
+  const { title: uiTitle, collapsed, external } = getUiOptions(uiSchema)
   return (
     <CollapsibleObject
       name={prop.name}
@@ -320,11 +315,10 @@ function RootObjectComponent<
           properties={primitiveProperties}
         />
 
-        {collapsibleProperties.map(({ prop, external }) => (
+        {collapsibleProperties.map((prop) => (
           <CollapsibleProperty
             key={prop.name}
             prop={prop}
-            external={external}
             propSchema={schemaProperties[prop.name] as RJSFSchema}
             uiSchema={uiSchema?.[prop.name]}
             fieldId={`${fieldPathId.$id}_${prop.name}`}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { expect, userEvent, within } from 'storybook/test'
+import * as z from 'zod'
 
 import preview from '#.storybook/preview'
 import { defineComponent, defineResolverInput, field } from '#schema'
@@ -157,5 +158,68 @@ export const ResolveError = meta.story({
     expect(
       popup.getByRole('button', { name: 'Copy details' }),
     ).toBeInTheDocument()
+  },
+})
+
+const listInputForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'listInputs',
+    props: field.object({
+      tags: field.external(
+        defineResolverInput<string[]>()({
+          name: 'tags',
+          input: field.array(field.string({ label: 'Tag' }), { label: 'Tags' }),
+        }),
+      ),
+      source: field.external(
+        defineResolverInput<string>()({
+          name: 'source',
+          input: field.union(
+            [
+              field.object({ id: field.string({ label: 'ID' }) }),
+              field.object({ slug: field.string({ label: 'Slug' }) }),
+            ],
+            { label: 'Source', optionLabels: ['By ID', 'By slug'] },
+          ),
+        }),
+      ),
+      headers: field.external(
+        defineResolverInput<string>()({
+          name: 'headers',
+          input: z.record(z.string(), z.string()).meta({ title: 'Headers' }),
+        }),
+      ),
+    }),
+  }),
+)
+
+/** Array, union and record inputs show the refresh button in their own header, next to the form's own. */
+export const ListAndUnionInputs = meta.story({
+  render: () => (
+    <ExternalDataProvider
+      externalData={{}}
+      onRefreshField={() => {}}
+      staleFields={[]}
+      hasExternalFields={true}
+      onRefreshNode={() => {}}
+    >
+      <JsonForm
+        schema={listInputForm.jsonSchema}
+        uiSchema={listInputForm.uiSchema}
+        validator={listInputForm.validator}
+        formData={{ tags: ['news'], source: { id: 'a' }, headers: {} }}
+      />
+    </ExternalDataProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Tags')
+    expect(
+      canvas.getAllByRole('button', { name: 'Refresh external data' }),
+    ).toHaveLength(4)
+    expect(canvas.getByRole('button', { name: 'Headers' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
   },
 })

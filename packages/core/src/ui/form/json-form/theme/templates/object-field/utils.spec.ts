@@ -6,7 +6,7 @@ describe('classifyProperty', () => {
   it('routes external fields to their own collapsible', () => {
     expect(
       classifyProperty({ type: 'object' }, { 'ui:field': 'ExternalField' }),
-    ).toBe('external')
+    ).toBe('collapsible')
   })
 
   it('keeps custom fields and widgets inline', () => {

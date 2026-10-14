@@ -5,4 +5,5 @@ export const takesNoInput = (schema: RJSFSchema | undefined) =>
   schema?.type === 'object' &&
   !schema.oneOf &&
   !schema.anyOf &&
+  !schema.additionalProperties &&
   Object.keys(schema.properties ?? {}).length === 0

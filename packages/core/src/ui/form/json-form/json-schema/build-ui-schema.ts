@@ -157,6 +157,8 @@ function applyExternalWidget(
     unwrappedField instanceof z.ZodDiscriminatedUnion
   ) {
     uiSchema['ui:field'] = 'ExternalField'
+  } else if (unwrappedField instanceof z.ZodUnion) {
+    uiSchema['anyOf'] ??= unwrappedField.options.map(() => ({}))
   }
 }
 
