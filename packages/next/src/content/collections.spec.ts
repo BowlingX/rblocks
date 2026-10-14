@@ -13,11 +13,8 @@ import type { App } from '../define.js'
 
 import { registerApp } from '../apps.js'
 import { parseEnv } from '../env.js'
-import {
-  cachedCollection,
-  cachedCollectionQueries,
-  propsConfigOf,
-} from './collections.js'
+import { cachedCollection, cachedCollectionQueries } from './collections.js'
+import { propsConfigOf } from './read.js'
 import { publishedContentSource } from './source.js'
 
 const find = vi.fn()

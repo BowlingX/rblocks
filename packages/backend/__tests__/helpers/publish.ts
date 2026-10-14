@@ -34,15 +34,22 @@ export async function withPublisher<T>(
 /**
  * Applies the current draft synchronously in the test session, the way the
  * worker would: collection items, tree ops, then content, then the publish is finished and,
- * when asked, audited. `applyAsWorker` applies without the submitter's claims.
+ * when asked, audited. `applyAsWorker` applies without the submitter's claims; `excludeOpIds` stay in the draft.
  * Returns the publish id and the audit row id.
  */
 export async function submitAndApplyDraft(
   client: PoolClient,
-  options: { audit?: boolean; applyAsWorker?: boolean } = {},
+  options: {
+    audit?: boolean
+    applyAsWorker?: boolean
+    excludeOpIds?: string[]
+  } = {},
 ) {
-  const publishId = await currentDraftId(client)
-  await client.query(`select app_public.submit_publish($1)`, [publishId])
+  const { rows: submitted } = await client.query<{ id: string }>(
+    `select (app_public.submit_publish($1, null, null, $2)).id`,
+    [await currentDraftId(client), options.excludeOpIds ?? null],
+  )
+  const publishId = submitted[0]!.id
   if (options.applyAsWorker) await becomeOwner(client)
   await client.query(`select app_private.start_applying_publish($1)`, [
     publishId,
@@ -198,5 +205,16 @@ export async function simulateFailedPublish(
   await client.query(
     `update app_public.publish set status = 'failed' where id = $1`,
     [publishId],
+  )
+}
+
+export async function publishVariant(client: PoolClient, variantId: string) {
+  await client.query(
+    `update app_public.document_variant
+     set status = 'published', published_at = now(),
+         published_data = coalesce(current_content, '{}'::jsonb),
+         published_metadata = coalesce(current_metadata, '{}'::jsonb)
+     where id = $1`,
+    [variantId],
   )
 }

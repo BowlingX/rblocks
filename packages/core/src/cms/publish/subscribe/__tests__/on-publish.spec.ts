@@ -131,6 +131,7 @@ describe('onPublish', () => {
       const payload = hydratePublishPayload('pub-99', {
         slugPaths: ['home'],
         variantIds: [variantId],
+        documentsChanged: true,
       })
       const { handle, seen, ws, fetchFn } = createHarness({
         onHydrate: (_url, init) => {

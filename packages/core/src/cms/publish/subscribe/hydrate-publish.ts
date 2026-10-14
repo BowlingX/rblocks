@@ -24,6 +24,8 @@ export interface HydratedPublish {
   affectedCollectionItemIds: string[]
   /** Collections with more changed items than that; any of their items may have changed. */
   affectedBulkCollections: string[]
+  /** Whether the page tree or page content changed, so document listings may have. */
+  documentsChanged: boolean
 }
 
 /** A failed publish keeps the ops that did apply, so it needs hydration as much as an applied one. */
@@ -63,6 +65,7 @@ export async function hydratePublish(
     affectedCollections: present(targets?.collectionNames),
     affectedCollectionItemIds: present(targets?.collectionItemIds),
     affectedBulkCollections: present(targets?.bulkCollectionNames),
+    documentsChanged: targets?.documentsChanged ?? false,
   }
 }
 

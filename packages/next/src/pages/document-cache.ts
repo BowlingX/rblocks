@@ -1,22 +1,15 @@
 import type { FetchedDocument } from '@rblocks/core/cms/static'
 
-import {
-  fetchedDocumentCacheTags,
-  secondsUntilNextWindowFlip,
-} from '@rblocks/core/cms/static'
+import { fetchedDocumentCacheTags } from '@rblocks/core/cms/static'
 import { cacheLife, cacheTag } from 'next/cache'
-
-import type { CacheProfile } from '../cache-life.js'
 
 import { parseEnv } from '../env.js'
 import { CMS_UNREACHABLE, readPublished } from '../published-read.js'
 import { serviceTokenClient } from '../server.js'
 
-export type DocumentCacheLife = CacheProfile | { revalidate: number }
-
 export type ResolvedDocument =
-  | { kind: 'notfound'; life: DocumentCacheLife }
-  | { kind: 'found'; data: FetchedDocument; life: DocumentCacheLife }
+  | { kind: 'notfound' }
+  | { kind: 'found'; data: FetchedDocument }
 
 export interface PublishedFetchOptions {
   authToken: string
@@ -50,35 +43,14 @@ export async function resolvePublishedDocument(
   fetch: PublishedFetch,
 ): Promise<ResolvedDocument> {
   const fetched = await loadPublishedDocument(fetch)
-  if (fetched === CMS_UNREACHABLE)
-    return resolvedWith({ kind: 'notfound', life: 'cms-unreachable' })
-  if (!fetched) return resolvedWith({ kind: 'notfound', life: 'cms-absent' })
-
-  cacheTag(...fetchedDocumentCacheTags(fetched, kind))
-  const seconds = secondsUntilNextWindowFlip(fetched.variant, new Date())
-  return resolvedWith({
-    kind: 'found',
-    data: fetched,
-    life: seconds === null ? 'default' : { revalidate: seconds },
-  })
-}
-
-function applyCacheLife(life: DocumentCacheLife) {
-  switch (life) {
-    case 'default':
-      return
-    case 'cms-unreachable':
-      return cacheLife('cms-unreachable')
-    case 'cms-absent':
-      return cacheLife('cms-absent')
-    case 'cms-degraded':
-      return cacheLife('cms-degraded')
-    default:
-      return cacheLife(life)
+  if (fetched === CMS_UNREACHABLE) {
+    cacheLife('cms-unreachable')
+    return { kind: 'notfound' }
   }
-}
-
-function resolvedWith<T extends ResolvedDocument>(resolved: T) {
-  applyCacheLife(resolved.life)
-  return resolved
+  if (!fetched) {
+    cacheLife('cms-absent')
+    return { kind: 'notfound' }
+  }
+  cacheTag(...fetchedDocumentCacheTags(fetched, kind))
+  return { kind: 'found', data: fetched }
 }

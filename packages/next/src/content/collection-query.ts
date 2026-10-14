@@ -6,7 +6,8 @@ import {
 import type { App } from '../define.js'
 
 import { appById } from '../apps.js'
-import { cachedCollectionQueries, propsConfigOf } from './collections.js'
+import { cachedCollectionQueries } from './collections.js'
+import { propsConfigOf } from './read.js'
 
 const declaredByApp = new WeakMap<App, ReturnType<typeof declaredIn>>()
 

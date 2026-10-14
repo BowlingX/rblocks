@@ -15,6 +15,7 @@ import {
   addTreeFolder,
   addTreeNode,
   createDocumentWithContent,
+  primeDefaultVariantCache,
 } from '../../helpers/tree.js'
 
 async function applyCurrentDraft(client: PoolClient): Promise<void> {
@@ -40,7 +41,7 @@ async function affectedTargets(client: PoolClient, publishId: string) {
       | 'symbol_ids'
       | 'symbol_slug_paths',
       string[] | null
-    >
+    > & { documents_changed: boolean }
   >(
     `select t.* from app_public.publish p
      cross join app_public.publish_affected_targets(p) t
@@ -234,6 +235,53 @@ describe('apply_tree_op', () => {
           slug_paths: null,
           symbol_ids: [documentId],
           symbol_slug_paths: ['header'],
+          documents_changed: false,
+        })
+      }))
+
+    test('flags page listings for a folder move that changes no URL', () =>
+      withPublisher(async (client) => {
+        const from = await addTreeFolder(client, null, 'from')
+        const to = await addTreeFolder(client, null, 'to')
+        const section = await addTreeFolder(client, from.id, 'section')
+        await addTreeNode(client, section.id, 'inside')
+        await submitAndApplyDraft(client)
+
+        await client.query(`select app_public.move_tree_node($1, $2)`, [
+          section.id,
+          to.id,
+        ])
+        const { publishId } = await submitAndApplyDraft(client)
+
+        expect(await affectedTargets(client, publishId)).toMatchObject({
+          slug_paths: null,
+          documents_changed: true,
+        })
+      }))
+
+    test('reports the live path of a page whose content publishes while its rename waits', () =>
+      withPublisher(async (client) => {
+        const node = await addSyncedTreeNode(client, null, 'live-path')
+        await submitAndApplyDraft(client)
+        await client.query(
+          `select app_public.rename_tree_node_slug($1, 'draft-path')`,
+          [node.id],
+        )
+        await primeDefaultVariantCache(client, node.document_id!, {
+          hash: 'changed',
+        })
+        const { rows } = await client.query<{ id: string }>(
+          `select id from app_public.publish_operation
+           where target_id = $1 and operation = 'rename_slug' and status = 'pending'`,
+          [node.id],
+        )
+
+        const { publishId } = await submitAndApplyDraft(client, {
+          excludeOpIds: rows.map((row) => row.id),
+        })
+
+        expect(await affectedTargets(client, publishId)).toMatchObject({
+          slug_paths: ['live-path'],
         })
       }))
   })

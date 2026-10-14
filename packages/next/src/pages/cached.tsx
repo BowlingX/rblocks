@@ -1,6 +1,6 @@
 import {
-  createDocumentMetaResolver,
   fetchDocumentBySlug,
+  resolveDocumentMeta,
   fetchSymbolBySlug,
   slugCacheTags,
   symbolSlugCacheTag,
@@ -9,7 +9,7 @@ import { cacheTag } from 'next/cache'
 import { notFound } from 'next/navigation'
 
 import { appById } from '../apps.js'
-import { reportDegraded } from './degraded.js'
+import { propsConfigOf } from '../content/read.js'
 import { StaticDocumentBody } from './document-body.js'
 import { resolvePublishedDocument } from './document-cache.js'
 
@@ -52,14 +52,13 @@ export async function cachedPageMeta(appId: string, slug: string) {
   'use cache'
   const resolved = await cachedPage(slug)
   if (resolved.kind === 'notfound') return null
-  const { documentTypeRegistry, resolve } = appById(appId)
-  const resolveDocumentMeta = createDocumentMetaResolver({
-    registry: documentTypeRegistry,
-    resolve,
-    onFailures: (failures) =>
-      reportDegraded(appId, `document meta for "${slug}"`, failures),
-  })
-  return { meta: await resolveDocumentMeta(resolved.data.metadata) }
+  const meta = await resolveDocumentMeta(
+    appById(appId).documentTypeRegistry,
+    resolved.data.metadata,
+    `page "${slug}"`,
+    propsConfigOf(appId, `document meta for "${slug}"`),
+  )
+  return { meta }
 }
 
 export async function CachedSymbol({

@@ -3,7 +3,6 @@ import type { CollectionSchema } from '@rblocks/core/schema'
 import { isTransientRequestError } from '@rblocks/core/cms'
 import {
   failureMessage,
-  type PropsResolverConfig,
   resolveCollectionItems,
 } from '@rblocks/core/cms/static'
 import {
@@ -39,13 +38,13 @@ import { cacheLife, cacheTag } from 'next/cache'
 import type { App } from '../define.js'
 
 import { appById } from '../apps.js'
-import { reportDegraded } from '../pages/degraded.js'
-import { CMS_UNREACHABLE, readPublished } from '../published-read.js'
+import {
+  normalizedRead,
+  propsConfigOf,
+  type ReadMethod,
+  taggedRead,
+} from './read.js'
 import { publishedContentSource } from './source.js'
-
-type Method = 'find' | 'count'
-
-const UNREACHABLE = { find: { items: [], nextCursor: null }, count: 0 }
 
 function collectionOf(app: App, name: string) {
   const collection = app.collections[name]
@@ -117,36 +116,37 @@ function findTags(
 async function cachedRead(
   appId: string,
   name: string,
-  method: Method,
+  method: ReadMethod,
   args: FindRead,
 ) {
   'use cache'
   const app = appById(appId)
   const collection = collectionOf(app, name)
-  const result = await readPublished<unknown>(`collection "${name}"`, () => {
-    const client = createCollectionClient(collection, publishedContentSource, {
-      collections: app.collections,
-    })
-    return method === 'find'
-      ? client.find(args as CollectionFindArgs<CollectionSchema>)
-      : client.count(args as CollectionCountArgs<CollectionSchema>)
-  })
-  if (result === CMS_UNREACHABLE) {
-    cacheTag(...readTags(app, collection, args))
-    cacheLife('cms-unreachable')
-    return UNREACHABLE[method]
-  }
-  cacheTag(
-    ...(method === 'find'
-      ? findTags(
-          app,
-          collection,
-          args,
-          result as Page<CollectionItem<CollectionSchema>>,
-        )
-      : readTags(app, collection, args)),
+  return await taggedRead(
+    `collection "${name}"`,
+    method,
+    () => {
+      const client = createCollectionClient(
+        collection,
+        publishedContentSource,
+        {
+          collections: app.collections,
+        },
+      )
+      return method === 'find'
+        ? client.find(args as CollectionFindArgs<CollectionSchema>)
+        : client.count(args as CollectionCountArgs<CollectionSchema>)
+    },
+    (result) =>
+      method === 'find'
+        ? findTags(
+            app,
+            collection,
+            args,
+            result as Page<CollectionItem<CollectionSchema>>,
+          )
+        : readTags(app, collection, args),
   )
-  return result
 }
 
 /** Cached pages of several queries in one request; unanswered batches are cached briefly. */
@@ -182,19 +182,6 @@ export async function cachedCollectionQueries(
   )
 }
 
-export function propsConfigOf(
-  appId: string,
-  scope: string,
-): PropsResolverConfig {
-  return {
-    resolve: (requests) => appById(appId).resolve(requests),
-    get resolveDocumentHref() {
-      return appById(appId).resolveDocumentHref
-    },
-    onFailures: (failures) => reportDegraded(appId, scope, failures),
-  }
-}
-
 async function resolveItems<
   C extends CollectionSchema,
   I extends { id: string; data: object },
@@ -226,16 +213,26 @@ export function cachedCollection<C extends CollectionSchema>(
   >(
     args: CollectionFindArgs<C, K, E, R> = {},
   ) =>
-    cachedRead(appId, collection.name, 'find', {
-      ...args,
-      expand: expandPaths(collection, args.expand ?? []),
-      referencedBy: referrerNames(args.referencedBy),
-    }) as Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
+    cachedRead(
+      appId,
+      collection.name,
+      'find',
+      normalizedRead({
+        ...args,
+        expand: expandPaths(collection, args.expand ?? []),
+        referencedBy: referrerNames(args.referencedBy),
+      }),
+    ) as Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
   return {
     collection,
     find,
     count: (args: CollectionCountArgs<C> = {}) =>
-      cachedRead(appId, collection.name, 'count', args) as Promise<number>,
+      cachedRead(
+        appId,
+        collection.name,
+        'count',
+        normalizedRead(args),
+      ) as Promise<number>,
     ...collectionReads(find),
     /** The items with their fields, or those along `paths`, shaped like component props under `props`; call it in the cached function that reads them. */
     resolve: <

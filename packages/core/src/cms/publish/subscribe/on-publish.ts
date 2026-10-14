@@ -147,6 +147,7 @@ async function handlePublishChanged(
       affectedCollections: [],
       affectedCollectionItemIds: [],
       affectedBulkCollections: [],
+      documentsChanged: false,
     })
     return
   }

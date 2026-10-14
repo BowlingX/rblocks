@@ -5765,7 +5765,7 @@ export type PublicIdentityProviderEdge = {
 /** The unit of editor intent that groups operations to apply atomically, like a git commit. */
 export type Publish = Node & {
   __typename?: 'Publish';
-  /** Pages, subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, for cache invalidation. */
+  /** Pages (by their live path), subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, and whether page listings changed, for cache invalidation. */
   affectedTargets?: Maybe<PublishAffectedTarget>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Optional human description ("Q3 release", "Fix typo on /about"). */
@@ -5821,6 +5821,8 @@ export type PublishAffectedTarget = {
   collectionItemIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
   /** Collections whose items were published, unpublished or deleted. */
   collectionNames?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Whether the publish changed the page tree or page content, so document listings may have changed. */
+  documentsChanged: Scalars['Boolean']['output'];
   /** Page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages. */
   slugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Old and new slug paths of pages whose URL changed or that got deleted; every page below them changed too. */
@@ -6559,7 +6561,7 @@ export type Query = Node & {
   collectionItemsBatch: Array<CollectionItemsBatchEntry>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`, slashes around it ignored). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
@@ -10986,7 +10988,7 @@ export type HydratePublishQueryVariables = Exact<{
 }>;
 
 
-export type HydratePublishQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, affectedTargets?: { __typename?: 'PublishAffectedTarget', slugPaths?: Array<string | null> | null, subtreeSlugPaths?: Array<string | null> | null, variantIds?: Array<string | null> | null, symbolIds?: Array<string | null> | null, symbolSlugPaths?: Array<string | null> | null, collectionNames?: Array<string | null> | null, collectionItemIds?: Array<string | null> | null, bulkCollectionNames?: Array<string | null> | null } | null } | null };
+export type HydratePublishQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, affectedTargets?: { __typename?: 'PublishAffectedTarget', slugPaths?: Array<string | null> | null, subtreeSlugPaths?: Array<string | null> | null, variantIds?: Array<string | null> | null, symbolIds?: Array<string | null> | null, symbolSlugPaths?: Array<string | null> | null, collectionNames?: Array<string | null> | null, collectionItemIds?: Array<string | null> | null, bulkCollectionNames?: Array<string | null> | null, documentsChanged: boolean } | null } | null };
 
 export type UsageDocumentFragment = { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null };
 

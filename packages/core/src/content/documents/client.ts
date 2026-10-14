@@ -1,6 +1,9 @@
 import type { DocumentTypeRegistry } from '#schema/document.js'
 
-import { variantContextInput } from '#cms/static/variant-context.js'
+import {
+  type VariantContext,
+  variantContextInput,
+} from '#cms/static/variant-context.js'
 
 import type {
   DocumentCountArgs,
@@ -23,13 +26,16 @@ import {
   readDocumentPage,
 } from './page-reader.js'
 
-export interface DocumentReads<M extends DocumentMetas> {
+export interface DocumentReads<
+  M extends DocumentMetas,
+  X extends VariantContext = VariantContext,
+> {
   findOne<
     const T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
     const F extends string = string,
     const E extends '$ancestors' = never,
   >(
-    args?: Omit<DocumentFindArgs<M, T, F, E>, 'first' | 'after'>,
+    args?: Omit<DocumentFindArgs<M, T, F, E, X>, 'first' | 'after'>,
   ): Promise<FoundDocument<M, T, F, E> | null>
   /** Null when missing, showing no variant or, for live reads, not published. */
   get(id: string): Promise<DocumentItem<M> | null>
@@ -39,14 +45,18 @@ export interface DocumentReads<M extends DocumentMetas> {
     const F extends string = string,
     const E extends '$ancestors' = never,
   >(
-    args?: Omit<DocumentFindArgs<M, T, F, E>, 'after' | 'offset'>,
+    args?: Omit<DocumentFindArgs<M, T, F, E, X>, 'after' | 'offset'>,
   ): AsyncGenerator<FoundDocument<M, T, F, E>>
   [Symbol.asyncIterator](): AsyncGenerator<DocumentItem<M>>
 }
 
 /** `findOne`, `get`, `iterate` and `for await` built on a document `find`. */
-export const documentReads = <M extends DocumentMetas>(find: DocumentFind<M>) =>
-  pagedReads(find as never) as DocumentReads<M>
+export const documentReads = <
+  M extends DocumentMetas,
+  X extends VariantContext = VariantContext,
+>(
+  find: DocumentFind<M, X>,
+) => pagedReads(find as never) as DocumentReads<M, X>
 
 /** Typed reads of the pages of the registry's document types; meta is parsed with each type's schema. */
 export function createDocumentClient<R extends DocumentTypeRegistry>(

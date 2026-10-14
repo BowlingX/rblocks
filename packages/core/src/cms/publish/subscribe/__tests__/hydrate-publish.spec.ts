@@ -37,6 +37,7 @@ describe('hydratePublish', () => {
           collectionNames: ['redirects', 'products'],
           collectionItemIds: [ITEM],
           bulkCollectionNames: ['products'],
+          documentsChanged: true,
         }),
       ),
     )
@@ -50,6 +51,7 @@ describe('hydratePublish', () => {
       affectedCollections: ['redirects', 'products'],
       affectedCollectionItemIds: [ITEM],
       affectedBulkCollections: ['products'],
+      documentsChanged: true,
     })
   })
 
@@ -65,6 +67,7 @@ describe('hydratePublish', () => {
       affectedCollections: [],
       affectedCollectionItemIds: [],
       affectedBulkCollections: [],
+      documentsChanged: false,
     })
   })
 

@@ -4,6 +4,7 @@ import {
   collectionCacheTag,
   collectionItemCacheTag,
   collectionItemsCacheTag,
+  documentsCacheTag,
   pageCacheTag,
   subtreeCacheTag,
   symbolCacheTag,
@@ -15,6 +16,7 @@ import type { HandleContext } from '../register-cache-invalidations.js'
 
 import {
   createAssetChangeQueue,
+  createTagQueue,
   handleAssetsChanged,
   handleCollectionChanged,
   handlePublishApplied,
@@ -38,7 +40,7 @@ function ctx(overrides: Partial<HandleContext>) {
 }
 
 describe('handlePublishApplied', () => {
-  test('posts variant + slug tags for an unpublish-shaped hydration', async () => {
+  test('posts variant, slug and listing tags for an unpublish-shaped hydration', async () => {
     const invalidateTags = vi.fn(async () => {})
     const hydrate = vi.fn(async () => ({
       publishId: 'pub-1',
@@ -50,6 +52,7 @@ describe('handlePublishApplied', () => {
       affectedCollections: [],
       affectedCollectionItemIds: [],
       affectedBulkCollections: [],
+      documentsChanged: true,
     }))
     await handlePublishApplied('pub-1', ctx({ invalidateTags, hydrate }))
 
@@ -61,6 +64,7 @@ describe('handlePublishApplied', () => {
     expect(invalidateTags).toHaveBeenCalledWith([
       pageCacheTag(SLUG),
       variantCacheTag(VARIANT),
+      documentsCacheTag(),
     ])
   })
 
@@ -76,6 +80,7 @@ describe('handlePublishApplied', () => {
       affectedCollections: ['redirects', 'products'],
       affectedCollectionItemIds: [ITEM],
       affectedBulkCollections: ['products'],
+      documentsChanged: false,
     }))
     await handlePublishApplied('pub-2', ctx({ invalidateTags, hydrate }))
     expect(invalidateTags).toHaveBeenCalledWith([
@@ -100,6 +105,7 @@ describe('handlePublishApplied', () => {
       affectedCollections: [],
       affectedCollectionItemIds: [],
       affectedBulkCollections: [],
+      documentsChanged: false,
     }))
     await handlePublishApplied('pub-6', ctx({ invalidateTags, hydrate }))
     expect(invalidateTags).toHaveBeenCalledWith([
@@ -154,11 +160,11 @@ describe('handleCollectionChanged', () => {
 })
 
 describe('handleVariantChanged', () => {
-  test('posts variant + page tags for a page-variant settings event', async () => {
+  test('posts variant, page and listing tags when a page variant window flips', async () => {
     const invalidateTags = vi.fn(async () => {})
     await handleVariantChanged(
       {
-        event: 'update',
+        event: 'window',
         id: VARIANT,
         variant: {
           rowId: VARIANT,
@@ -171,6 +177,7 @@ describe('handleVariantChanged', () => {
     expect(invalidateTags).toHaveBeenCalledWith([
       variantCacheTag(VARIANT),
       pageCacheTag(SLUG),
+      documentsCacheTag(),
     ])
   })
 
@@ -194,13 +201,16 @@ describe('handleVariantChanged', () => {
     ])
   })
 
-  test('falls back to the payload id when the row is hidden or deleted', async () => {
+  test('falls back to the payload id and the listings when the row is hidden or deleted', async () => {
     const invalidateTags = vi.fn(async () => {})
     await handleVariantChanged(
       { event: 'delete', id: VARIANT, variant: null },
       { invalidateTags },
     )
-    expect(invalidateTags).toHaveBeenCalledWith([variantCacheTag(VARIANT)])
+    expect(invalidateTags).toHaveBeenCalledWith([
+      variantCacheTag(VARIANT),
+      documentsCacheTag(),
+    ])
   })
 
   test('filters null slug entries and keeps the empty homepage slug', async () => {
@@ -221,7 +231,37 @@ describe('handleVariantChanged', () => {
       variantCacheTag(VARIANT),
       pageCacheTag(''),
       pageCacheTag(SLUG),
+      documentsCacheTag(),
     ])
+  })
+})
+
+describe('createTagQueue', () => {
+  test('invalidates the tags of every event in one window once, without duplicates', async () => {
+    vi.useFakeTimers()
+    const invalidate = vi.fn(async (_tags: string[]) => {})
+    const queue = createTagQueue(invalidate)
+
+    await queue.add([
+      variantCacheTag('a'),
+      pageCacheTag('x'),
+      documentsCacheTag(),
+    ])
+    await queue.add([
+      variantCacheTag('b'),
+      pageCacheTag('y'),
+      documentsCacheTag(),
+    ])
+    await vi.advanceTimersByTimeAsync(250)
+
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith([
+      variantCacheTag('a'),
+      pageCacheTag('x'),
+      documentsCacheTag(),
+      variantCacheTag('b'),
+      pageCacheTag('y'),
+    ])
+    vi.useRealTimers()
   })
 })
 
@@ -250,6 +290,7 @@ describe('asset changes', () => {
     expect(invalidateTags).toHaveBeenCalledWith([
       variantCacheTag(VARIANT),
       pageCacheTag(SLUG),
+      documentsCacheTag(),
       symbolCacheTag(SYMBOL),
       collectionCacheTag('posts'),
       collectionItemsCacheTag('posts'),

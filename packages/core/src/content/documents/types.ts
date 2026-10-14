@@ -3,6 +3,7 @@ import type * as z from 'zod'
 import type { VariantContext } from '#cms/static/variant-context.js'
 import type { DocumentStatus } from '#gql/graphql.js'
 import type { DocumentTypeRegistry } from '#schema/document.js'
+import type { MetaPropsOf } from '#schema/type-utils.js'
 
 import type {
   FieldCondition,
@@ -123,6 +124,7 @@ export interface DocumentFindArgs<
   T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
   F extends string = string,
   E extends '$ancestors' = never,
+  X extends VariantContext = VariantContext,
 > {
   where?: DocumentWhere<M, T>
   /** Reads only these top-level meta fields, ones every listed type has; ancestors read the same. */
@@ -139,7 +141,7 @@ export interface DocumentFindArgs<
   /** Skips this many pages instead of `after`, at most 10,000. */
   offset?: number
   /** Which variant each page shows; pages without one are left out. */
-  context?: VariantContext
+  context?: X
 }
 
 /** A page found by `find`, with its `ancestors` when expanded. */
@@ -155,18 +157,37 @@ export type FoundDocument<
       ancestors: DocumentItem<M, DocumentTypeKey<M>, F>[]
     }
 
-/** A document client's `find`: one page of pages. */
-export type DocumentFind<M extends DocumentMetas> = <
+/** A document client's `find`: one page of pages; `X` is the context it takes. */
+export type DocumentFind<
+  M extends DocumentMetas,
+  X extends VariantContext = VariantContext,
+> = <
   const T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
   const F extends string = string,
   const E extends '$ancestors' = never,
 >(
-  args?: DocumentFindArgs<M, T, F, E>,
+  args?: DocumentFindArgs<M, T, F, E, X>,
 ) => Promise<Page<FoundDocument<M, T, F, E>>>
 
-export interface DocumentCountArgs<M extends DocumentMetas> {
+export interface DocumentCountArgs<
+  M extends DocumentMetas,
+  X extends VariantContext = VariantContext,
+> {
   where?: DocumentWhere<M>
-  context?: VariantContext
+  context?: X
   /** Counting stops above this many matches. Defaults to 10,000. */
   cap?: number
 }
+
+/** Pages whose meta fields `R` are shaped like component props under `props`, each with its own type's schema. */
+export type DocumentWithProps<
+  M extends DocumentMetas,
+  I extends { type: string; data: object },
+  R extends string,
+> = I extends { type: infer K extends DocumentTypeKey<M> }
+  ? I & {
+      props: MetaPropsOf<
+        z.ZodObject<Pick<M[K]['shape'], R & keyof M[K]['shape']>>
+      >
+    }
+  : never

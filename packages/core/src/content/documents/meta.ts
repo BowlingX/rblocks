@@ -6,12 +6,10 @@ import { resolveStructuralDefaults } from '#schema/schema-utils.js'
 
 import { pickSchema } from '../pick-schema.js'
 
-/** Stored meta fields over the type's `defaultMeta`, with structural defaults filled in as rendering does, parsed with its schema narrowed to `fields`. */
-export function documentData(
-  docType: Pick<DocumentSchemaInput, 'meta' | 'defaultMeta'>,
-  raw: unknown,
-  fields?: readonly string[],
-) {
+type MetaSource = Pick<DocumentSchemaInput, 'meta' | 'defaultMeta'>
+
+/** Stored meta fields over the type's `defaultMeta`, with structural defaults filled in as rendering does. */
+export function storedMeta(docType: MetaSource, raw: unknown) {
   const stored: Record<string, unknown> = {
     ...docType.defaultMeta?.(),
     ...(raw as Record<string, unknown> | null),
@@ -20,5 +18,14 @@ export function documentData(
     docType.meta.shape as Record<string, z.ZodType>,
     stored,
   )
-  return pickSchema(docType.meta, fields).safeParse(stored)
+  return stored
+}
+
+/** `storedMeta` parsed with the type's schema narrowed to `fields`. */
+export function documentData(
+  docType: MetaSource,
+  raw: unknown,
+  fields?: readonly string[],
+) {
+  return pickSchema(docType.meta, fields).safeParse(storedMeta(docType, raw))
 }
