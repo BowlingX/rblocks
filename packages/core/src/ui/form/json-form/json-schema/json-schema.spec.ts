@@ -585,6 +585,22 @@ describe('componentSchemaToFormSchemaProps', () => {
 
       expect(uiSchema['list']?.['ui:field']).toBe('ExternalField')
     })
+
+    it('generates ExternalField uiSchema for an optional external field', () => {
+      const testInput = defineResolverInput<{ name: string }>()({
+        name: 'testResolver',
+        input: field.object({ id: field.string() }),
+      })
+
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({ ext: field.external(testInput).optional() }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['ext']?.['ui:field']).toBe('ExternalField')
+    })
   })
   describe('password fields', () => {
     it('maps field.password to the password widget with autocomplete', () => {

@@ -8,7 +8,11 @@ import type {
   UnionFieldMeta,
 } from '#schema/types.js'
 
-import { getFieldMeta, unwrapZodSchema } from '#schema/schema-utils.js'
+import {
+  getFieldMeta,
+  unwrapZodSchema,
+  walkZodWrappers,
+} from '#schema/schema-utils.js'
 
 import {
   discriminatorValues,
@@ -134,8 +138,10 @@ function applyExternalWidget(
     external: true,
   }
 
-  const innerField =
-    zodField instanceof z.ZodLazy ? (zodField.unwrap() as z.ZodType) : zodField
+  const external = walkZodWrappers(zodField, (current) =>
+    current instanceof z.ZodLazy ? current : undefined,
+  ).result
+  const innerField = (external?.unwrap() ?? zodField) as z.ZodType
 
   const innerUi = buildFieldUiSchema(innerField, jsonSchema)
   Object.assign(uiSchema, innerUi, {
