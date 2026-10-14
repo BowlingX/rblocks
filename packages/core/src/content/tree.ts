@@ -1,6 +1,6 @@
-export interface CollectionTreeNode<T> {
+export interface TreeNode<T> {
   item: T
-  children: CollectionTreeNode<T>[]
+  children: TreeNode<T>[]
 }
 
 type TreeItem = { id: string; tree: { ids: readonly string[] } | null }
@@ -15,12 +15,12 @@ export const idsAbove = ({ tree }: Pick<TreeItem, 'tree'>) =>
 /** Nests items below their nearest listed ancestor, keeping item order; the others are roots. */
 export function toTree<T extends TreeItem>(items: readonly T[]) {
   const nodes = new Map(
-    items.map((item): [string, CollectionTreeNode<T>] => [
+    items.map((item): [string, TreeNode<T>] => [
       item.id,
       { item, children: [] },
     ]),
   )
-  const roots: CollectionTreeNode<T>[] = []
+  const roots: TreeNode<T>[] = []
   for (const item of items) {
     const parent = idsAbove(item).findLast((id) => nodes.has(id))
     ;(parent ? nodes.get(parent)!.children : roots).push(nodes.get(item.id)!)

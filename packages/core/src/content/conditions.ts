@@ -35,6 +35,9 @@ export type IdCondition =
       notIn?: readonly string[]
     }
 
+/** An item, or up to 50, as a subtree condition takes them. */
+export type Subtrees = string | readonly string[]
+
 /** A timestamp every item has. */
 export type TimeCondition = string | Date | ValueConditions<string | Date>
 

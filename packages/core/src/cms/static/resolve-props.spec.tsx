@@ -6,9 +6,14 @@ import { itemReference } from '#fields/reference/helpers.js'
 import { reference } from '#fields/reference/reference.js'
 import { defineResolver, defineResolverInput, field } from '#schema'
 import { defineCollection } from '#schema/collection.js'
+import { defineDocument } from '#schema/document.js'
 
 import { createResolveAction } from './create-resolve-action.js'
-import { createPropsResolver, resolveCollectionItems } from './resolve-props.js'
+import {
+  createPropsResolver,
+  resolveCollectionItems,
+  resolveDocumentItems,
+} from './resolve-props.js'
 
 const coverInput = defineResolverInput<{ alt: string }>()({
   name: 'cover',
@@ -162,5 +167,38 @@ describe('resolveCollectionItems', () => {
       },
     })
     expect(post).not.toHaveProperty('props.title')
+  })
+})
+
+describe('resolveDocumentItems', () => {
+  it('shapes the meta of every type with its own schema in one request per resolver', async () => {
+    load.mockClear()
+    const documentTypes = {
+      page: defineDocument({ type: 'page', meta: fields }),
+      post: defineDocument({
+        type: 'post',
+        meta: field.object({ cover: field.external(coverInput) }),
+      }),
+    }
+    const [page, post, unknown] = await resolveDocumentItems(
+      documentTypes,
+      [
+        { id: 'p', type: 'page', data: item('a') },
+        { id: 'q', type: 'post', data: { cover: { url: 'b' } } },
+        { id: 'r', type: null, data: {} },
+      ],
+      ['cover'],
+      { resolve: createResolveAction([defineResolver(coverInput, { load })]) },
+    )
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(
+      [page, post].map(
+        (resolved) => resolved && 'props' in resolved && resolved.props,
+      ),
+    ).toMatchObject([
+      { cover: { status: 'resolved', data: { alt: 'alt:a' } } },
+      { cover: { status: 'resolved', data: { alt: 'alt:b' } } },
+    ])
+    expect(unknown).not.toHaveProperty('props')
   })
 })

@@ -12,6 +12,7 @@ export {
   type CollectionClient,
   type CollectionFind,
   collectionReads,
+  type CollectionReads,
   createCollectionClient,
   type RestorePlace,
 } from './collections/client.js'
@@ -24,12 +25,34 @@ export {
   withinKeys,
 } from './collections/expand.js'
 export { identifiesItem, itemTagIds } from './collections/item-tags.js'
-export { pickFieldsSchema } from './collections/pick-fields.js'
+export type { VariantContext } from '#cms/static/variant-context.js'
+export { createDocumentBatchReader } from './documents/batch.js'
 export {
-  ancestorsOf,
-  type CollectionTreeNode,
-  toTree,
-} from './collections/tree.js'
+  createDocumentClient,
+  type DocumentClient,
+  documentReads,
+  type DocumentReads,
+} from './documents/client.js'
+export { documentData } from './documents/meta.js'
+export type {
+  DocumentClientOptions,
+  DocumentQuery,
+} from './documents/page-reader.js'
+export type {
+  DocumentCountArgs,
+  DocumentFieldKey,
+  DocumentFind,
+  DocumentFindArgs,
+  DocumentItem,
+  DocumentItemVariant,
+  DocumentMetas,
+  DocumentSortKey,
+  DocumentTree,
+  DocumentTypeKey,
+  DocumentWhere,
+  FoundDocument,
+  MetasOf,
+} from './documents/types.js'
 export {
   csvItems,
   csvRows,
@@ -68,4 +91,6 @@ export type {
   WithReferrers,
 } from './collections/types.js'
 export { iteratePages, type Page } from './page.js'
+export { pickSchema } from './pick-schema.js'
+export { ancestorsOf, toTree, type TreeNode } from './tree.js'
 export { type ContentSource, contentRequest } from './source.js'

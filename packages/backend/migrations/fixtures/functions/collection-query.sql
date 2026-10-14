@@ -7,11 +7,7 @@ begin
   if not found then
     raise exception 'Collection % does not exist', p_name using errcode = 'P0002';
   end if;
-  if p_published and v_collection.public_read and not app_public.has_permission('content_read') then
-    perform app_private.assert_permission('content_read_published');
-  else
-    perform app_private.assert_permission('content_read');
-  end if;
+  perform app_private.assert_content_read(p_published and v_collection.public_read);
   return v_collection;
 end;
 $$;
@@ -83,8 +79,8 @@ comment on function app_private.collection_sort_path_column(boolean) is 'The dra
 
 create or replace function app_private.collection_range_sql(p_alias text, p_live boolean, p_collection text, p_sort_path text) returns text
 language sql immutable as $$
-  select format('%1$I.collection_id = %2$s and %1$I.%3$I >= %4$s and %1$I.%3$I < %4$s || ''0''',
-    p_alias, p_collection, app_private.collection_sort_path_column(p_live), p_sort_path)
+  select format('%I.collection_id = %s and ', p_alias, p_collection) || app_private.sort_path_range_sql(
+    format('%I.%I', p_alias, app_private.collection_sort_path_column(p_live)), p_sort_path)
 $$;
 
 comment on function app_private.collection_range_sql(text, boolean, text, text) is 'SQL selecting items `p_alias` of `p_collection` at or below sort path `p_sort_path`, in the draft or with `p_live` the live tree; both are SQL expressions.';
@@ -572,7 +568,7 @@ declare
   v_collection app_public.collection := app_private.readable_collection(p_collection, p_published);
   v_live boolean := p_published and v_collection.publishable;
   v_sort text := coalesce(p_sort, app_private.collection_default_sort(v_collection));
-  v_limit integer := least(greatest(coalesce(p_first, 50), 1), 500);
+  v_limit integer := app_private.page_limit(p_first);
   v_offset integer := app_private.page_offset(p_after, p_offset);
   v_pushdown record;
   v_from text;
@@ -616,7 +612,7 @@ begin
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`, slashes around it ignored). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(
@@ -629,14 +625,11 @@ create or replace function app_public.collection_items_count(
 language plpgsql stable security definer set search_path = pg_catalog, public set jit = off as $$
 declare
   v_collection app_public.collection := app_private.readable_collection(p_collection, p_published);
-  v_count integer;
 begin
-  execute format(
-    'select count(*) from (select 1 from app_public.collection_item i%s limit %s) as matches',
-    app_private.collection_items_from(v_collection, p_published, p_filter, p_search),
-    least(greatest(coalesce(p_cap, 10000), 1), 100000) + 1
-  ) into v_count;
-  return v_count;
+  return app_private.capped_count(
+    ' from app_public.collection_item i' || app_private.collection_items_from(v_collection, p_published, p_filter, p_search),
+    p_cap
+  );
 end;
 $$;
 

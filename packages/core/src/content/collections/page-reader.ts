@@ -15,6 +15,15 @@ import {
 import type { ExpandNode, ExpandRead, ReferrerRead } from './expand.js'
 import type { CollectionItem, CollectionItemTree } from './types.js'
 
+import {
+  pageItems,
+  type PagingArgs,
+  pagingVariables,
+  warnInvalid,
+  whereVariable,
+} from '../paging.js'
+import { pickSchema } from '../pick-schema.js'
+import { treeOfPath } from '../tree.js'
 import { expandPlan, mergeFields } from './expand.js'
 import { mapReferencesAt, referencesAt } from './field-keys.js'
 import {
@@ -24,10 +33,6 @@ import {
   ContentCollectionPageItemFragment,
   ContentCollectionReferrerFragment,
 } from './operations.js'
-import { orderVariables } from './order-variables.js'
-import { COLLECTION_PAGE_MAX } from './page-max.js'
-import { pickFieldsSchema } from './pick-fields.js'
-import { treeOfPath } from './tree.js'
 
 export interface CollectionClientOptions {
   /** Reads drafts; the source's token needs `content:read`. */
@@ -73,60 +78,24 @@ type ReadItem = CollectionItem<CollectionSchema> & {
 const readRow = (row: ReadRow): StoredRow =>
   unmask(ContentCollectionItemReadFragment, row)
 
-export interface PageArgs {
+export interface PageArgs extends Omit<PagingArgs, 'where'> {
   fields?: readonly string[] | null
   expand?: readonly ExpandRead[]
-  orderBy?: string | null
-  direction?: 'asc' | 'desc'
-  search?: string
-  first?: number
-  after?: string | null
-  offset?: number
   referrers?: readonly (readonly [string, ReferrerRead])[]
 }
 
-const warnInvalid = (collection: string) => (id: string, error: z.ZodError) => {
-  console.warn(
-    `[rblocks] collection "${collection}": item ${id} no longer fits the schema and is skipped.`,
-    error.issues,
-  )
-}
-
-function pageWindow({ first = 50, search, orderBy }: PageArgs) {
-  const size = Math.min(Math.max(first, 1), COLLECTION_PAGE_MAX)
-  const paged = !(search && !orderBy)
-  return {
-    first: size,
-    paged,
-    read: paged ? Math.min(size + 1, COLLECTION_PAGE_MAX) : size,
-  }
-}
-
 export function filterVariables(args: { where?: object; search?: string }) {
-  return {
-    filter:
-      args.where && Object.keys(args.where).length > 0 ? args.where : null,
-    search: args.search || null,
-  }
+  return { filter: whereVariable(args.where), search: args.search || null }
 }
 
 export function pageVariables(
   args: Omit<PageArgs, 'expand'> & { where?: object },
 ) {
-  return {
-    ...filterVariables(args),
-    ...orderVariables(args),
-    after: args.after ?? null,
-    offset: args.offset ?? null,
-    first: pageWindow(args).read,
-  }
+  return { ...pagingVariables(args), search: args.search || null }
 }
 
-function cursorAfter(rows: readonly StoredRow[], first: number) {
-  const last = rows[Math.min(rows.length, first) - 1]
-  const more = rows.length > first || rows.length === COLLECTION_PAGE_MAX
-  return more && last ? unmask(ContentCollectionItemFragment, last).rowId : null
-}
+const rowIdOf = (row: StoredRow) =>
+  unmask(ContentCollectionItemFragment, row).rowId
 
 const withReferrers = (
   item: ReadItem,
@@ -146,7 +115,7 @@ function toItem(
   const fields = unmask(ContentCollectionItemFragment, row)
   const parsed = schema.safeParse(data)
   if (!parsed.success) {
-    const report = opts.onInvalidItem ?? warnInvalid(of.name)
+    const report = opts.onInvalidItem ?? warnInvalid(`collection "${of.name}"`)
     report(fields.rowId, parsed.error)
     return null
   }
@@ -243,7 +212,7 @@ function referencedItems(
           read,
           dataOf(opts, read),
           at.target,
-          pickFieldsSchema(at.target, at.fields ? [...at.fields] : undefined),
+          pickSchema(at.target.fields, at.fields ? [...at.fields] : undefined),
         )
       : null
   })
@@ -274,7 +243,7 @@ function referrersOf(
   const reads = referrers.map(([alias, entry]) => ({
     alias,
     collection: entry.collection,
-    schema: pickFieldsSchema(entry.collection, entry.fields),
+    schema: pickSchema(entry.collection.fields, entry.fields),
   }))
   return ({ referencedBy }: StoredRow) =>
     referencedBy &&
@@ -302,22 +271,24 @@ const pageParser =
     const rows = (listed ?? []).flatMap((row): StoredRow[] =>
       row ? [unmask(ContentCollectionPageItemFragment, row)] : [],
     )
-    const { first, paged } = pageWindow(args)
     const plan = expandPlan(collection, args.expand ?? [])
-    const schema = pickFieldsSchema(collection, args.fields ?? undefined)
+    const schema = pickSchema(collection.fields, args.fields ?? undefined)
     const referencedBy = referrersOf(opts, args.referrers ?? [])
-    const items = rows.slice(0, first).flatMap((row) => {
-      const item = toItem(opts, row, dataOf(opts, row), collection, schema)
-      return item
-        ? [
-            withReferrers(
-              referencedItems(opts, plan, row)(item, plan),
-              referencedBy(row),
-            ),
-          ]
-        : []
-    })
-    return { items, nextCursor: paged ? cursorAfter(rows, first) : null }
+    return pageItems(
+      rows,
+      args,
+      (row) => {
+        const item = toItem(opts, row, dataOf(opts, row), collection, schema)
+        return (
+          item &&
+          withReferrers(
+            referencedItems(opts, plan, row)(item, plan),
+            referencedBy(row),
+          )
+        )
+      },
+      rowIdOf,
+    )
   }
 
 export function createPageReader(options: CollectionClientOptions) {

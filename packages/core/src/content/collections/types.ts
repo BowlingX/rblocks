@@ -10,6 +10,7 @@ import type {
   FieldConditions,
   FieldSortKeys,
   IdCondition,
+  Subtrees,
   TimeCondition,
   WhereGroups,
 } from '../conditions.js'
@@ -36,8 +37,6 @@ type IsTree<C extends CollectionSchema> = Names<C, 'parentField'>
 
 type IsPublishable<C extends CollectionSchema> =
   NonNullable<C['publishable']> extends true ? true : false
-
-type Subtrees = string | readonly string[]
 
 type SubtreeConditions<C extends CollectionSchema> = {
   [

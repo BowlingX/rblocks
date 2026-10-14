@@ -1,11 +1,6 @@
 import type { RowReorder } from '#ui/data-grid'
 
-import {
-  type CollectionTreeNode,
-  idsAbove,
-  toTree,
-  treeOfPath,
-} from '#content/collections/tree.js'
+import { type TreeNode, idsAbove, toTree, treeOfPath } from '#content/tree.js'
 import { isItemReference } from '#fields/reference/helpers.js'
 
 import type { CollectionRow } from './collection-row.js'
@@ -22,7 +17,7 @@ interface TreeSource<TRow> {
 }
 
 function treeRow<TRow extends CollectionRow>(
-  node: CollectionTreeNode<TreeSource<TRow>>,
+  node: TreeNode<TreeSource<TRow>>,
   parentId: string | null,
 ): CollectionTreeRow<TRow> {
   return {

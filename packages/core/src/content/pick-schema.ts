@@ -1,15 +1,9 @@
 import type * as z from 'zod'
 
-import type { CollectionSchema } from '#schema/collection.js'
-
 const picked = new WeakMap<z.ZodObject, Map<string, z.ZodObject>>()
 
-/** The collection's schema narrowed to `fields`, memoized per field list. */
-export function pickFieldsSchema(
-  collection: CollectionSchema,
-  fields?: readonly string[],
-) {
-  const schema = collection.fields as z.ZodObject
+/** `schema` narrowed to the top-level `fields`, memoized per field list; all of it without `fields`. */
+export function pickSchema(schema: z.ZodObject, fields?: readonly string[]) {
   if (!fields) return schema
   const key = fields.join('\n')
   const bySchema = picked.get(schema) ?? new Map<string, z.ZodObject>()

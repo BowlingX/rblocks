@@ -3239,6 +3239,64 @@ export type DocumentInput = {
   rowId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
+/** A page as document reads list it: its place in the page tree and the variant the read shows, with that variant's meta fields. */
+export type DocumentItem = {
+  __typename?: 'DocumentItem';
+  /** The pages above, topmost first, read like the item itself: from the same tree, showing the variant the same context picks and with the same meta fields. Pages without such a variant are left out. */
+  ancestorsList?: Maybe<Array<Maybe<DocumentItem>>>;
+  /** When the document was created. */
+  createdAt: Scalars['Datetime']['output'];
+  /** The meta fields of the variant shown, live or draft, narrowed to the fields the read names. Null before the variant's first save. */
+  data?: Maybe<Scalars['JSON']['output']>;
+  name: Scalars['String']['output'];
+  /** The nearest page above. Null at the top level; folders are skipped. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** When the variant shown was last published. Null for never-published drafts. */
+  publishedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The document id, as page links store it. */
+  rowId: Scalars['UUID']['output'];
+  /** Slugs from the top down to the page joined by `/`, e.g. `about/team`; empty for the homepage. */
+  slugPath: Scalars['String']['output'];
+  /** The status of the variant shown. */
+  status: DocumentStatus;
+  /** Document ids from the topmost page down to this one; folders are skipped. */
+  treePath: Array<Maybe<Scalars['UUID']['output']>>;
+  /** The document type. Null when no document type registry is configured. */
+  type?: Maybe<Scalars['String']['output']>;
+  /** The last draft write of the variant shown. */
+  updatedAt: Scalars['Datetime']['output'];
+  variant: DocumentItemVariant;
+};
+
+/** The variant a document item shows. */
+export type DocumentItemVariant = {
+  __typename?: 'DocumentItemVariant';
+  displayName: Scalars['String']['output'];
+  /** When its window closes. Null for never. */
+  endAt?: Maybe<Scalars['Datetime']['output']>;
+  rowId: Scalars['UUID']['output'];
+  /** When its window opens. Null for always. */
+  startAt?: Maybe<Scalars['Datetime']['output']>;
+};
+
+/** The page one query of `documentItemsBatch` reads. */
+export type DocumentItemsBatchEntry = {
+  __typename?: 'DocumentItemsBatchEntry';
+  items: Array<Maybe<DocumentItem>>;
+};
+
+/** One read of `documentItemsBatch`, with the arguments of `documentItemsList`. */
+export type DocumentItemsRead = {
+  after?: InputMaybe<Scalars['UUID']['input']>;
+  context?: InputMaybe<DocumentVariantContextInput>;
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  filter?: InputMaybe<Scalars['JSON']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  sort?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items. */
 export type DocumentLinkReference = ContentRef & Node & {
   __typename?: 'DocumentLinkReference';
@@ -6502,7 +6560,7 @@ export type Query = Node & {
   collectionItemsBatch: Array<CollectionItemsBatchEntry>;
   /** How many items `collectionItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than". */
   collectionItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page. */
+  /** One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`, slashes around it ignored). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page. */
   collectionItemsList?: Maybe<Array<Maybe<CollectionItem>>>;
   /** Reads and enables pagination through a set of `Collection`. */
   collections?: Maybe<CollectionConnection>;
@@ -6536,6 +6594,12 @@ export type Query = Node & {
   documentById?: Maybe<Document>;
   /** Reads a single `DocumentFolder` using its globally unique `ID`. */
   documentFolderById?: Maybe<DocumentFolder>;
+  /** Pages of up to 100 document queries, read like `documentItemsList` in one statement and returned in query order; live pages with `published`. */
+  documentItemsBatch: Array<DocumentItemsBatchEntry>;
+  /** How many pages `documentItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than". */
+  documentItemsCount?: Maybe<Scalars['Int']['output']>;
+  /** One page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document's), `$updatedAt` and `$publishedAt` (the variant's; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt` or `$publishedAt` (never-published drafts last ascending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page. */
+  documentItemsList?: Maybe<Array<Maybe<DocumentItem>>>;
   /** Reads a single `DocumentLinkReference` using its globally unique `ID`. */
   documentLinkReferenceById?: Maybe<DocumentLinkReference>;
   /** Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids. */
@@ -7181,6 +7245,36 @@ export type QueryDocumentByIdArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentFolderByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentItemsBatchArgs = {
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  queries: Array<DocumentItemsRead>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentItemsCountArgs = {
+  pCap?: InputMaybe<Scalars['Int']['input']>;
+  pContext?: InputMaybe<DocumentVariantContextInput>;
+  pFilter?: InputMaybe<Scalars['JSON']['input']>;
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentItemsListArgs = {
+  pAfter?: InputMaybe<Scalars['UUID']['input']>;
+  pContext?: InputMaybe<DocumentVariantContextInput>;
+  pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  pFilter?: InputMaybe<Scalars['JSON']['input']>;
+  pFirst?: InputMaybe<Scalars['Int']['input']>;
+  pOffset?: InputMaybe<Scalars['Int']['input']>;
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
+  pSort?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -10357,6 +10451,21 @@ export type CollectionItemsBatchQueryVariables = Exact<{
 
 export type CollectionItemsBatchQuery = { __typename?: 'Query', collectionItemsBatch: Array<{ __typename?: 'CollectionItemsBatchEntry', items: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null } | null> | null } | null> }> };
 
+export type DocumentItemsWithAncestorsQueryVariables = Exact<{
+  filter?: InputMaybe<Scalars['JSON']['input']>;
+  context?: InputMaybe<DocumentVariantContextInput>;
+}>;
+
+
+export type DocumentItemsWithAncestorsQuery = { __typename?: 'Query', documentItemsList?: Array<{ __typename?: 'DocumentItem', name: string, treePath: Array<string | null>, variant: { __typename?: 'DocumentItemVariant', displayName: string }, ancestorsList?: Array<{ __typename?: 'DocumentItem', name: string, variant: { __typename?: 'DocumentItemVariant', displayName: string } } | null> | null } | null> | null };
+
+export type DocumentItemsBatchQueryVariables = Exact<{
+  queries: Array<DocumentItemsRead> | DocumentItemsRead;
+}>;
+
+
+export type DocumentItemsBatchQuery = { __typename?: 'Query', documentItemsBatch: Array<{ __typename?: 'DocumentItemsBatchEntry', items: Array<{ __typename?: 'DocumentItem', name: string, variant: { __typename?: 'DocumentItemVariant', displayName: string } } | null> }> };
+
 export type LinkTargetCreateDocumentMutationVariables = Exact<{
   rowId: Scalars['UUID']['input'];
   data: Scalars['Base64EncodedBinary']['input'];
@@ -11211,6 +11320,8 @@ export const CollectionItemsDocument = {"kind":"Document","definitions":[{"kind"
 export const ImportCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ImportCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"items"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"importCollectionItems"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pItems"},"value":{"kind":"Variable","name":{"kind":"Name","value":"items"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"}}]}}]}}]} as unknown as DocumentNode<ImportCollectionItemsMutation, ImportCollectionItemsMutationVariables>;
 export const ReferencedCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ReferencedCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"collectionItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"referencedItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pExpand"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"path"},"value":{"kind":"ListValue","values":[{"kind":"StringValue","value":"tag","block":false}]}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"path"},"value":{"kind":"ListValue","values":[{"kind":"StringValue","value":"secret","block":false}]}}]}]}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"liveData"}}]}}]}}]}}]} as unknown as DocumentNode<ReferencedCollectionItemsQuery, ReferencedCollectionItemsQueryVariables>;
 export const CollectionItemsBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"CollectionItemsBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"queries"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CollectionItemsRead"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"collectionItemsBatch"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"queries"},"value":{"kind":"Variable","name":{"kind":"Name","value":"queries"}}},{"kind":"Argument","name":{"kind":"Name","value":"published"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"liveData"}},{"kind":"Field","name":{"kind":"Name","value":"referencedItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pExpand"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"path"},"value":{"kind":"ListValue","values":[{"kind":"StringValue","value":"tag","block":false}]}}]}]}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"liveData"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CollectionItemsBatchQuery, CollectionItemsBatchQueryVariables>;
+export const DocumentItemsWithAncestorsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"DocumentItemsWithAncestors"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"context"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentVariantContextInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}},{"kind":"Argument","name":{"kind":"Name","value":"pFilter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}},{"kind":"Argument","name":{"kind":"Name","value":"pContext"},"value":{"kind":"Variable","name":{"kind":"Name","value":"context"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"treePath"}},{"kind":"Field","name":{"kind":"Name","value":"variant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"ancestorsList"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"variant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]}}]} as unknown as DocumentNode<DocumentItemsWithAncestorsQuery, DocumentItemsWithAncestorsQueryVariables>;
+export const DocumentItemsBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"DocumentItemsBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"queries"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentItemsRead"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentItemsBatch"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"queries"},"value":{"kind":"Variable","name":{"kind":"Name","value":"queries"}}},{"kind":"Argument","name":{"kind":"Name","value":"published"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"variant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]}}]} as unknown as DocumentNode<DocumentItemsBatchQuery, DocumentItemsBatchQueryVariables>;
 export const LinkTargetCreateDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"LinkTargetCreateDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<LinkTargetCreateDocumentMutation, LinkTargetCreateDocumentMutationVariables>;
 export const LinkTargetAddTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"LinkTargetAddTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentTreeNodeType"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]}}]} as unknown as DocumentNode<LinkTargetAddTreeNodeMutation, LinkTargetAddTreeNodeMutationVariables>;
 export const LinkTargetsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"LinkTargets"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"ids"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentLinkTargets"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pIds"},"value":{"kind":"Variable","name":{"kind":"Name","value":"ids"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"100"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]}}]} as unknown as DocumentNode<LinkTargetsQuery, LinkTargetsQueryVariables>;

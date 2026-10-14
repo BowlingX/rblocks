@@ -19,6 +19,7 @@ export {
   createPropsResolver,
   type PropsResolverConfig,
   resolveCollectionItems,
+  resolveDocumentItems,
 } from './resolve-props.js'
 export {
   collectStaticExternalData,

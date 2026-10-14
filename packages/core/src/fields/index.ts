@@ -70,6 +70,7 @@ export {
 export {
   acceptsDocumentType,
   documentHref,
+  documentLink,
   isLinkValue,
   type LinkControlOptions,
   linkMarker,

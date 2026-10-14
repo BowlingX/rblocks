@@ -4,6 +4,7 @@ import { pick } from 'es-toolkit'
 
 import type { ResolveAction } from '#cms/external-data/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
+import type { DocumentTypeRegistry } from '#schema/document.js'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import { processPropsForRender } from '#cms/richtext/process-props.js'
@@ -13,7 +14,7 @@ import {
   referencesAt,
   splitReferencePath,
 } from '#content/collections/field-keys.js'
-import { pickFieldsSchema } from '#content/collections/pick-fields.js'
+import { pickSchema } from '#content/pick-schema.js'
 import {
   collectExternalFields,
   type ExternalFieldDescriptor,
@@ -115,9 +116,20 @@ interface PathNode {
 type PropsItem = { id: string; data: object }
 
 interface NodeItems {
-  collection: CollectionSchema
+  schema: z.ZodObject
   node: PathNode
   items: Map<string, PropsItem>
+}
+
+function addItem(
+  byNode: Map<PathNode, NodeItems>,
+  node: PathNode,
+  schema: z.ZodObject,
+  item: PropsItem,
+) {
+  const entry = byNode.get(node) ?? { schema, node, items: new Map() }
+  entry.items.set(item.id, item)
+  byNode.set(node, entry)
 }
 
 function pathNode(
@@ -157,9 +169,7 @@ function collectItems(
 ) {
   for (const item of items) {
     if (node.fields?.length !== 0) {
-      const entry = byNode.get(node) ?? { collection, node, items: new Map() }
-      entry.items.set(item.id, item)
-      byNode.set(node, entry)
+      addItem(byNode, node, collection.fields, item)
     }
     for (const { hop, node: child } of node.below.values()) {
       const referenced = referencesAt(item.data, hop.segments).flatMap(
@@ -176,21 +186,18 @@ async function shapeItems(
 ) {
   const cachedResolve =
     config.cachedResolve ?? createCachedResolve(config.resolve)
-  const groups = Map.groupBy(
-    byNode.values(),
-    ({ collection, node }) =>
-      `${collection.name}\n${node.fields?.join() ?? '*'}`,
+  const groups = Map.groupBy(byNode.values(), ({ schema, node }) =>
+    pickSchema(schema, node.fields),
   )
   const props = new Map<PathNode, ReadonlyMap<string, unknown>>()
   await Promise.all(
-    [...groups.values()].map(async (group) => {
-      const { collection, node } = group[0]!
-      const { fields } = node
+    [...groups].map(async ([schema, group]) => {
+      const { fields } = group[0]!.node
       const items = new Map(group.flatMap((entry) => [...entry.items]))
-      const values = await createPropsResolver(
-        pickFieldsSchema(collection, fields),
-        { ...config, cachedResolve },
-      )(
+      const values = await createPropsResolver(schema, {
+        ...config,
+        cachedResolve,
+      })(
         [...items.values()].map(({ data }) =>
           fields ? pick(data as Record<string, unknown>, fields) : data,
         ) as Record<string, unknown>[],
@@ -242,4 +249,34 @@ export async function resolveCollectionItems<T extends PropsItem>(
   collectItems(collection, items, node, byNode)
   const props = await shapeItems(byNode, config)
   return items.map((item) => withProps(item, node, props))
+}
+
+/** Document items with the meta fields `paths`, or every field without, shaped like component props under `props`; one request per resolver across all their types. Items of unknown types stay as they are. */
+export async function resolveDocumentItems<
+  T extends PropsItem & { type: string | null },
+>(
+  registry: DocumentTypeRegistry,
+  items: readonly T[],
+  paths: readonly string[] | undefined,
+  config: PropsResolverConfig,
+) {
+  if (paths?.length === 0) return [...items]
+  const nodes = new Map<string, PathNode>()
+  const byNode = new Map<PathNode, NodeItems>()
+  for (const item of items) {
+    if (item.type === null) continue
+    const meta = registry[item.type]?.meta
+    if (!meta) continue
+    const node = nodes.get(item.type) ?? {
+      fields: paths && [...paths],
+      below: new Map(),
+    }
+    nodes.set(item.type, node)
+    addItem(byNode, node, meta, item)
+  }
+  const props = await shapeItems(byNode, config)
+  return items.map((item) => {
+    const node = item.type === null ? undefined : nodes.get(item.type)
+    return node ? withProps(item, node, props) : item
+  })
 }

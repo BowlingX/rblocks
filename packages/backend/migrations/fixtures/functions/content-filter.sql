@@ -1,3 +1,39 @@
+create or replace function app_private.assert_content_read(p_live boolean) returns void
+language plpgsql stable as $$
+begin
+  if p_live and not app_public.has_permission('content_read') then
+    perform app_private.assert_permission('content_read_published');
+  else
+    perform app_private.assert_permission('content_read');
+  end if;
+end;
+$$;
+
+comment on function app_private.assert_content_read(boolean) is 'Checks `content_read`, or `content_read_published` for reads of live content.';
+
+
+create or replace function app_private.page_limit(p_first integer) returns integer
+language sql immutable as $$
+  select least(greatest(coalesce(p_first, 50), 1), 500)
+$$;
+
+comment on function app_private.page_limit(integer) is 'How many items a page reads: `p_first` within 1 to 500, 50 without.';
+
+
+create or replace function app_private.capped_count(p_from text, p_cap integer) returns integer
+language plpgsql stable as $$
+declare
+  v_count integer;
+begin
+  execute format('select count(*) from (select 1%s limit %s) as matches', p_from,
+    least(greatest(coalesce(p_cap, 10000), 1), 100000) + 1) into v_count;
+  return v_count;
+end;
+$$;
+
+comment on function app_private.capped_count(text, integer) is 'How many rows the FROM clause `p_from` yields, counting up to `p_cap` (10,000 by default, at most 100,000) + 1.';
+
+
 create or replace function app_private.page_offset(p_after uuid, p_offset integer) returns integer
 language plpgsql immutable as $$
 begin
@@ -73,7 +109,7 @@ declare
   v_value text;
 begin
   if p_kind = 'path' then
-    v_value := case when jsonb_typeof(p_value) = 'string' then p_value #>> '{}' end;
+    v_value := case when jsonb_typeof(p_value) = 'string' then trim(both '/' from p_value #>> '{}') end;
   else
     select coalesce(typed.text_value, typed.num_value::text, typed.time_value::text, typed.bool_value::text, typed.ref_value::text)
     into v_value
@@ -86,7 +122,7 @@ begin
 end;
 $$;
 
-comment on function app_private.filter_value_literal(text, text, jsonb) is 'A JSON filter value as a SQL literal for its kind''s value column, or a whole slug path for kind `path`; raises `BL013` when it does not fit.';
+comment on function app_private.filter_value_literal(text, text, jsonb) is 'A JSON filter value as a SQL literal for its kind''s value column, or a whole slug path without slashes around it for kind `path`; raises `BL013` when it does not fit.';
 
 
 create or replace function app_private.filter_value_literals(p_key text, p_kind text, p_op text, p_values jsonb) returns text[]
@@ -283,3 +319,11 @@ language sql immutable as $$
 $$;
 
 comment on function app_private.filter_where_sql(integer[], text[]) is 'Combines the tests of `filter_parts` branches: the top-level tests all hold, one `$or` object holds, the `$not` tests do not all hold; null without tests.';
+
+
+create or replace function app_private.sort_path_range_sql(p_column text, p_sort_path text) returns text
+language sql immutable as $$
+  select format('%1$s >= %2$s and %1$s < %2$s || ''0''', p_column, p_sort_path)
+$$;
+
+comment on function app_private.sort_path_range_sql(text, text) is 'SQL selecting the rows whose sort path `p_column` lies at or below sort path `p_sort_path`; both are SQL expressions.';

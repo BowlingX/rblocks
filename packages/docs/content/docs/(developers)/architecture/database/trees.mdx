@@ -69,6 +69,12 @@ The three content trees have a generated `search_text` tsvector over the node na
 
 `asset_tree` has no search column; asset search runs over the trigger-maintained `asset.search_text` via the gallery functions.
 
+## Document reads
+
+`document_items` and `document_items_count` list pages like collection items. Live reads come from `published_tree`, draft reads (`content_read`) from `document_tree`, both through the view `app_private.document_node`, and each page shows the variant `document_variant_pick` chooses for the read's context or is left out. Folders never appear: an item's `tree_path` holds document ids with folders skipped, and its parent is the nearest page above, since folders only sit above pages.
+
+Filters compile through the filter layer collections use (`filter_parts`, `filter_condition_sql`). `$parent` and `$within` look up their pages first, so the planner sees node ids and sort path ranges; unique indexes on `document_id` in both trees keep a document on one node, so a document id names exactly one place. `$tree`, `$name` (`*_tree_name_idx`) and a single `$parent` walk indexes and stop after a page, while timestamp orders pick a variant for every match before sorting. `DocumentItem.ancestorsList` reads the pages above from the same tree, with the same context and fields, which the item carries as hidden attributes.
+
 ## Functions
 
 Structural edits go through SQL functions surfaced as GraphQL mutations; they maintain `path`, `slug_path`, and `sort_path`.
@@ -85,7 +91,7 @@ Structural edits go through SQL functions surfaced as GraphQL mutations; they ma
 | Resolve path       | `resolve_tree_path`                   | `resolve_symbol_path`                            | `resolve_template_path`                       | `resolve_asset_path`                    |
 | Search             | `find_documents`                      | `find_symbols`                                   | `find_templates`                              | `asset_search_nodes`                    |
 
-The document-bearing trees also expose variant accessors on their nodes: `document_tree_default_variant` / `document_tree_active_variant`, the symbol equivalents, and `template_tree_default_variant` (templates have no active-variant accessor). See [Variants](/architecture/variants) for resolution semantics.
+The document-bearing trees also expose the editor's default variant on their nodes: `document_tree_default_variant` and its symbol and template equivalents. See [Variants](/architecture/variants) for resolution semantics.
 
 ## Downstream effects
 
