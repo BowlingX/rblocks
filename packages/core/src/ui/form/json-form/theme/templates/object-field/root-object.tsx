@@ -21,6 +21,7 @@ import {
 import { Above } from '#ui/dialog/dialog-above.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import { NodeStaleIndicator } from '#ui/form/json-form/theme/fields/node-stale-indicator.jsx'
+import { takesNoInput } from '#ui/form/json-form/theme/fields/takes-no-input.js'
 import {
   ErrorsPopoverTrigger,
   RootErrors,
@@ -127,7 +128,7 @@ function CollapsibleProperty({
       propSchema={propSchema}
       fieldId={fieldId}
       uiTitle={uiTitle}
-      defaultOpen={!collapsed}
+      defaultOpen={!collapsed && !(external && takesNoInput(propSchema))}
       suffix={
         external ? <ExternalFieldSuffix fieldPath={prop.name} /> : undefined
       }
