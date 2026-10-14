@@ -20,7 +20,11 @@ export function createRegister(options: RegisterOptions = {}) {
       authUrl: env.BLOCKS_AUTH_URL,
       clientId: env.BLOCKS_OAUTH_CLIENT_ID,
       clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
-      revalidateUrl: new URL(paths.revalidate, env.BLOCKS_SELF_URL).href,
+      revalidateUrl: new URL(
+        paths.revalidate,
+        env.BLOCKS_INSTANCE_URL ??
+          `http://127.0.0.1:${process.env['PORT'] ?? '3000'}`,
+      ).href,
       revalidateSecret: env.BLOCKS_REVALIDATE_SECRET,
     })
   }
