@@ -3,7 +3,9 @@ import {
   type RefObject,
   createContext,
   use,
+  useEffect,
   useMemo,
+  useState,
 } from 'react'
 
 /** Popup DOM element when rendering inside any popover popup, else null. */
@@ -41,6 +43,37 @@ interface FormAnchorContextValue {
   formRef: RefObject<HTMLElement | null>
   /** Side the popup should appear on relative to the anchor. */
   position: 'left' | 'bottom'
+  /** False while the form leaves no room beside it for a side popup. */
+  roomBeside: boolean
+}
+
+const SIDE_POPUP_ROOM = 16 * 16 + 16 + 5
+
+function useRoomBeside(
+  formRef: RefObject<HTMLElement | null>,
+  position: 'left' | 'bottom',
+) {
+  const [roomBeside, setRoomBeside] = useState(true)
+  useEffect(() => {
+    const form = formRef.current
+    if (!form || position !== 'left') return
+    const view = form.ownerDocument.defaultView ?? window
+    const measure = () => {
+      const { left, right } = form.getBoundingClientRect()
+      setRoomBeside(
+        left >= SIDE_POPUP_ROOM || view.innerWidth - right >= SIDE_POPUP_ROOM,
+      )
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(form)
+    const controller = new AbortController()
+    view.addEventListener('resize', measure, { signal: controller.signal })
+    return () => {
+      observer.disconnect()
+      controller.abort()
+    }
+  }, [formRef, position])
+  return roomBeside
 }
 
 const FormAnchorContext = createContext<FormAnchorContextValue | null>(null)
@@ -66,9 +99,10 @@ export function FormAnchorProvider({
   position = 'left',
   children,
 }: FormAnchorProviderProps) {
+  const roomBeside = useRoomBeside(formRef, position)
   const value = useMemo<FormAnchorContextValue>(
-    () => ({ formRef, position }),
-    [formRef, position],
+    () => ({ formRef, position, roomBeside }),
+    [formRef, position, roomBeside],
   )
   return <FormAnchorContext value={value}>{children}</FormAnchorContext>
 }
@@ -80,22 +114,28 @@ interface FormAnchorPositionerProps {
   collisionAvoidance: { side: 'flip'; align: 'shift' }
 }
 
+/** Below or above the trigger only, so a long popup scrolls within the available height instead of flipping aside. */
+const TRIGGER_POSITIONER = {
+  collisionAvoidance: { side: 'flip', fallbackAxisSide: 'none' },
+} as const
+
 /**
  * Returns `positionerProps` that anchor a popover against the form's bounds
- * at the trigger's vertical position — so the popup flies out the side of
- * the form column instead of next to the trigger. Returns `undefined` when
- * outside a `<FormAnchorProvider>` or when already nested inside another
- * form popover (those should anchor to their trigger normally).
+ * at the trigger's vertical position, so the popup flies out the side of
+ * the form column instead of next to the trigger. Outside a
+ * `<FormAnchorProvider>`, nested inside another form popover, or while the
+ * form leaves no room beside it, the popover anchors to its trigger.
  */
 export function useFormAnchorPositioner(
   triggerRef: RefObject<HTMLElement | null>,
-): FormAnchorPositionerProps | undefined {
+) {
   const insidePopup = useInsideFormPopover()
   const formAnchor = useFormAnchor()
-  const effectiveFormAnchor = insidePopup ? null : formAnchor
+  const effectiveFormAnchor =
+    insidePopup || !formAnchor?.roomBeside ? null : formAnchor
 
-  return useMemo(() => {
-    if (!effectiveFormAnchor) return
+  return useMemo((): FormAnchorPositionerProps | typeof TRIGGER_POSITIONER => {
+    if (!effectiveFormAnchor) return TRIGGER_POSITIONER
     const { formRef, position } = effectiveFormAnchor
     return {
       side: position,

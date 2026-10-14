@@ -32,16 +32,21 @@
     color: var(--blocks-muted-foreground);
   }
 
+  /* Scrolls once the popup reaches the available height; the inset leaves room for focus outlines. */
   .content {
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-xs);
     min-height: 0;
+    overflow: clip auto;
+    padding: 4px;
+    margin: -4px;
 
     border-radius: var(--blocks-radius-md);
 
     &:has([data-cmp='Panel']) {
-      overflow: clip auto;
+      padding: 0;
+      margin: 0;
     }
   }
 
