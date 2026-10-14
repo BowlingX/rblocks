@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 
 import { TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { ErrorDetails } from '#ui/error-details'
 import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.js'
+import { IconButton } from '#ui/icon-button'
 import { Popover, PopoverDescription, PopoverTitle } from '#ui/popover'
 import { RefreshButton } from '#ui/refresh-button'
 import { failureMessage } from '#utils/failure-message.js'
@@ -18,14 +19,12 @@ const errorPopupProps = { className: styles['errorPopup'] }
 
 function ExternalFieldError({ error }: { error: unknown }) {
   const label = useIntl().formatMessage(messages.loadFailed)
-  const triggerProps = useMemo(
-    () => ({ className: styles['errorTrigger'], 'aria-label': label }),
-    [label],
-  )
   return (
     <Popover
-      triggerProps={triggerProps}
-      trigger={<TriangleAlert className={styles['errorIcon']} />}
+      renderTrigger={
+        <IconButton aria-label={label} className={styles['errorTrigger']} />
+      }
+      triggerContent={<TriangleAlert />}
       popupProps={errorPopupProps}
     >
       <div className={styles['errorSummary']}>

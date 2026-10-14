@@ -22,16 +22,15 @@ export function SelectHeader<TData extends RowData>({
     (checked: boolean) => table.toggleAllRowsSelected(checked),
     [table],
   )
+  const all = table.getIsAllRowsSelected()
   return (
     <label htmlFor={id} className={styles['selectControl']}>
       <Checkbox
         id={id}
         size="sm"
         aria-label={intl.formatMessage(messages.selectAll)}
-        checked={table.getIsAllRowsSelected()}
-        indeterminate={
-          table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()
-        }
+        checked={all}
+        indeterminate={!all && table.getSelectedRowModel().flatRows.length > 0}
         onCheckedChange={handleChange}
       />
     </label>

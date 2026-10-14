@@ -108,8 +108,9 @@ language sql stable as $$
     select i.id as item_id, r.field_id, r.text_value, r.ref_value,
       coalesce(r.text_value, r.ref_value::text) as value, r.ref_value is not null as ref
     from app_public.collection_item i
+    cross join lateral (select app_private.collection_fields(i.collection_id) as list offset 0) as f
     cross join lateral app_private.value_rows(
-      app_private.collection_fields(i.collection_id),
+      f.list,
       case when p_published then i.published_data when i.deleted_at is null then i.data end
     ) as r
     where i.id = any (p_ids) and r.uniq and coalesce(r.text_value, r.ref_value::text) is not null
@@ -160,8 +161,9 @@ begin
   with fresh as (
     select i.id as item_id, r.*
     from app_public.collection_item i
+    cross join lateral (select app_private.collection_fields(i.collection_id) as list offset 0) as f
     cross join lateral app_private.value_rows(
-      app_private.collection_fields(i.collection_id),
+      f.list,
       case when p_published then i.published_data when i.deleted_at is null then i.data end
     ) as r
     where i.id = any (p_ids)

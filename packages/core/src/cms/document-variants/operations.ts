@@ -121,7 +121,7 @@ export const DocumentVariantChangedSubscription = graphql(`
 export const DocumentMetaChangedSubscription = graphql(`
   subscription DocumentMetaChanged {
     documentMetaChanged {
-      documentId
+      type
     }
   }
 `)

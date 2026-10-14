@@ -133,29 +133,6 @@ function useResolvedColumns<TData extends RowData>({
   }, [columns, reorderable, enableRowSelection, enableSelectAll])
 }
 
-/** Drops selected ids whose rows left the data, e.g. after a delete. */
-function usePruneSelection<TData extends RowData>(
-  table: Table<TData>,
-  data: readonly TData[],
-  rowSelection: RowSelectionState,
-  onRowSelectionChange: OnChangeFn<RowSelectionState>,
-) {
-  useEffect(() => {
-    const selected = Object.keys(rowSelection)
-    if (selected.length === 0) return
-    const present = new Set(
-      table.getCoreRowModel().flatRows.map((row) => row.id),
-    )
-    if (selected.every((id) => present.has(id))) return
-    // oxlint-disable-next-line react-doctor/no-pass-data-to-parent -- a controlled selection must drop rows the data no longer has
-    onRowSelectionChange(
-      Object.fromEntries(
-        Object.entries(rowSelection).filter(([id]) => present.has(id)),
-      ),
-    )
-  }, [table, data, rowSelection, onRowSelectionChange])
-}
-
 function useDataGridTable<TData extends RowData>(props: DataGridProps<TData>) {
   const {
     data,
@@ -197,12 +174,6 @@ function useDataGridTable<TData extends RowData>(props: DataGridProps<TData>) {
   useEffect(() => {
     tableRef.current = table
   }, [table])
-  usePruneSelection(
-    table,
-    data,
-    state.rowSelection,
-    handlers.onRowSelectionChange,
-  )
 
   return { table, state, enableColumnResizing }
 }

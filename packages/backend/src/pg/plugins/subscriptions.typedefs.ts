@@ -54,6 +54,10 @@ export const subscriptionsTypeDefs = gql`
   type DocumentMetaChangedPayload {
     documentId: UUID!
     variantId: UUID!
+    """
+    The document type of the changed meta.
+    """
+    type: String
   }
   type DocumentIndexChangedPayload {
     """

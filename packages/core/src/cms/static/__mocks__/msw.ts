@@ -3346,6 +3346,8 @@ export type DocumentLocation = {
 export type DocumentMetaChangedPayload = {
   __typename?: 'DocumentMetaChangedPayload';
   documentId: Scalars['UUID']['output'];
+  /** The document type of the changed meta. */
+  type?: Maybe<Scalars['String']['output']>;
   variantId: Scalars['UUID']['output'];
 };
 
@@ -10816,7 +10818,7 @@ export type DocumentVariantChangedSubscription = { __typename?: 'Subscription', 
 export type DocumentMetaChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
 
 
-export type DocumentMetaChangedSubscription = { __typename?: 'Subscription', documentMetaChanged?: { __typename?: 'DocumentMetaChangedPayload', documentId: string } | null };
+export type DocumentMetaChangedSubscription = { __typename?: 'Subscription', documentMetaChanged?: { __typename?: 'DocumentMetaChangedPayload', type?: string | null } | null };
 
 export type ContentPublishingAssetsQueryVariables = Exact<{
   assetIds: Array<Scalars['UUID']['input']> | Scalars['UUID']['input'];

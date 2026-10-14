@@ -2,7 +2,7 @@ import type { JobHelpers, Task } from 'graphile-worker'
 
 const BATCH_SIZE = 200
 const DOCUMENTS_BATCH =
-  'select app_private.reindex_documents_batch($1, $2) as last'
+  'select app_private.reindex_documents_batch($1, $2, $3) as last'
 const COLLECTION_BATCH =
   'select app_private.reindex_collection_batch($3, $1, $2) as last'
 
@@ -27,14 +27,27 @@ async function reindexInBatches(
   return batches
 }
 
+async function reindexDocuments(
+  helpers: JobHelpers,
+  part: 'search' | 'meta' | undefined,
+) {
+  const batches = await reindexInBatches(helpers, DOCUMENTS_BATCH, [
+    part ?? null,
+  ])
+  if (part !== 'search') {
+    await helpers.query('select app_private.finish_document_reindex()')
+  }
+  helpers.logger.info(
+    `reindexSearch: documents (${part ?? 'all'}) done in ${batches} batches`,
+  )
+}
+
 export const reindexSearch: Task<'reindexSearch'> = async (
-  { collectionId },
+  { collectionId, part },
   helpers,
 ) => {
   if (!collectionId) {
-    const batches = await reindexInBatches(helpers, DOCUMENTS_BATCH, [])
-    await helpers.query('select app_private.finish_document_reindex()')
-    helpers.logger.info(`reindexSearch: documents done in ${batches} batches`)
+    await reindexDocuments(helpers, part)
     return
   }
   const batches = await reindexInBatches(helpers, COLLECTION_BATCH, [

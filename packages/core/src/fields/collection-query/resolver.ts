@@ -1,5 +1,3 @@
-import { isPlainObject } from 'es-toolkit'
-
 import type { NamedResolver } from '#cms/external-data/types.js'
 import type { CollectionItem } from '#content/collections/types.js'
 import type {
@@ -32,7 +30,6 @@ import {
   editableConditions,
   editableOrder,
   type Failed,
-  propsShaper,
   type ReadSettled,
 } from '../list-field/resolver.js'
 import { isItemReference } from '../reference/helpers.js'
@@ -50,7 +47,8 @@ export interface CollectionResolverOptions {
 
 interface Request {
   config: CollectionQueryConfig
-  collection: CollectionSchema
+  owner: CollectionSchema
+  resolve: readonly string[]
   query: CollectionQuery | null
   key: string
   ids: string[] | null
@@ -107,29 +105,22 @@ function pickQuery(
 }
 
 function requestOf(
-  input: unknown,
+  config: CollectionQueryConfig,
+  stored: Record<string, unknown>,
   options: CollectionResolverOptions,
 ): Request | Failed {
-  const { value, config } = isPlainObject(input) ? input : {}
-  if (!isPlainObject(config) || typeof config['collection'] !== 'string') {
-    return { error: 'Not a collection field input' }
-  }
-  const checked = config as unknown as CollectionQueryConfig
-  if (!options.declared(checked)) {
-    return { error: 'The app declares no such collection field' }
-  }
-  const collection = options.collection(checked.collection)
+  const collection = options.collection(config.collection)
   if (!collection) {
-    return { error: `The app defines no collection "${checked.collection}"` }
+    return { error: `The app defines no collection "${config.collection}"` }
   }
-  const stored = isPlainObject(value) ? value : {}
   const { query, ids } =
-    checked.kind === 'pick'
-      ? pickQuery(checked, stored)
-      : { query: listQuery(checked, collection, stored), ids: null }
+    config.kind === 'pick'
+      ? pickQuery(config, stored)
+      : { query: listQuery(config, collection, stored), ids: null }
   return {
-    config: checked,
-    collection,
+    config,
+    owner: collection,
+    resolve: config.resolve,
     query,
     ids,
     key: query ? canonicalJson(query) : '',
@@ -145,42 +136,45 @@ function inPickOrder(items: readonly Item[], ids: readonly string[]) {
 export function createCollectionResolver(
   options: CollectionResolverOptions,
 ): NamedResolver {
-  return createListResolver<CollectionQuery, Request, Item>({
+  return createListResolver<
+    CollectionQueryConfig,
+    CollectionQuery,
+    CollectionSchema,
+    Request,
+    Item
+  >({
     name: COLLECTION_RESOLVER_NAME,
-    requestOf: (input) => requestOf(input, options),
+    label: 'collection',
+    isConfig: (config) => typeof config['collection'] === 'string',
+    declared: options.declared,
+    requestOf: (config, stored) => requestOf(config, stored, options),
     read: options.read,
-    responder: () => {
-      const shape = propsShaper(options.props, resolveCollectionItems)
-      return async (request, page) => {
-        const items = (await shape(
-          request.key,
-          request.collection,
-          page.items,
-          request.config.resolve,
-        )) as Item[]
-        return request.ids
-          ? { items: inPickOrder(items, request.ids), nextCursor: null }
-          : { items, nextCursor: page.nextCursor }
-      }
-    },
+    props: options.props,
+    resolveItems: resolveCollectionItems,
+    respond: (request, items, page) =>
+      request.ids
+        ? { items: inPickOrder(items as Item[], request.ids), nextCursor: null }
+        : { items, nextCursor: page.nextCursor },
   })
 }
 
-/** The editor canvas collection resolver, reading drafts with the editor's session. */
+/** The editor's collection resolver, reading drafts unless `drafts` is false, with the editor's session. */
 export function createEditorCollectionResolver({
   collections,
   source,
   props,
+  drafts = true,
 }: {
   collections: CollectionRegistry
   source: ContentSource
   props: Omit<PropsResolverConfig, 'cachedResolve'>
+  drafts?: boolean
 }) {
   return createCollectionResolver({
     collection: (name) => collections[name],
     read: (queries, { signal }) =>
       createCollectionBatchReader(withSignal(source, signal), collections, {
-        drafts: true,
+        drafts,
       })(queries),
     props,
     declared: () => true,

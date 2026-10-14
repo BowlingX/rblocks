@@ -1,5 +1,3 @@
-import { isPlainObject } from 'es-toolkit'
-
 import type { NamedResolver } from '#cms/external-data/types.js'
 import type { VariantContext } from '#cms/static/variant-context.js'
 import type { DocumentQuery } from '#content/documents/page-reader.js'
@@ -18,18 +16,16 @@ import {
 import { canonicalJson } from '#utils/canonical-json'
 import { isUuid } from '#utils/uuid'
 
-import type { DocumentListConfig } from './config.js'
-
 import {
   createListResolver,
   editableConditions,
   editableOrder,
   type Failed,
   linkedId,
-  propsShaper,
   type ReadSettled,
 } from '../list-field/resolver.js'
 import { treeKeysOf } from '../reference/targets.js'
+import { type DocumentListConfig, editableOf } from './config.js'
 
 type Item = DocumentItem<DocumentMetas>
 
@@ -44,7 +40,9 @@ export interface DocumentResolverOptions {
 
 interface Request {
   config: DocumentListConfig
-  query: DocumentQuery | null
+  owner: DocumentTypeRegistry
+  resolve: readonly string[]
+  query: DocumentQuery
   key: string
 }
 
@@ -69,7 +67,7 @@ function listQuery(
   const meta = documentTypes[type]?.meta
   if (!meta) return { error: `The app defines no document type "${type}"` }
   const parent = linkedId(stored['parent']) ?? null
-  const own = config.editable.types[type] ?? { where: [], orderBy: [] }
+  const own = editableOf(config, type)
   return {
     fields: config.fields,
     expand: config.expand,
@@ -84,55 +82,36 @@ function listQuery(
   }
 }
 
-function declaredConfig(
-  config: unknown,
-  options: DocumentResolverOptions,
-): DocumentListConfig | Failed {
-  if (!isPlainObject(config) || !Array.isArray(config['types'])) {
-    return { error: 'Not a document field input' }
-  }
-  const checked = config as unknown as DocumentListConfig
-  return options.declared(checked)
-    ? checked
-    : { error: 'The app declares no such document field' }
-}
-
-function requestOf(
-  input: unknown,
-  options: DocumentResolverOptions,
-): Request | Failed {
-  const { value, config } = isPlainObject(input) ? input : {}
-  const checked = declaredConfig(config, options)
-  if ('error' in checked) return checked
-  const query = listQuery(
-    checked,
-    options.documentTypes(),
-    isPlainObject(value) ? value : {},
-  )
-  if ('error' in query) return query
-  return { config: checked, query, key: canonicalJson(query) }
-}
-
 /** Resolves `documentQuery` fields, reading each distinct query once per batch. */
 export function createDocumentResolver(
   options: DocumentResolverOptions,
 ): NamedResolver {
-  return createListResolver<DocumentQuery, Request, Item>({
+  return createListResolver<
+    DocumentListConfig,
+    DocumentQuery,
+    DocumentTypeRegistry,
+    Request,
+    Item
+  >({
     name: DOCUMENTS_RESOLVER_NAME,
-    requestOf: (input) => requestOf(input, options),
-    read: options.read,
-    responder: () => {
-      const shape = propsShaper(options.props, resolveDocumentItems)
-      return async (request, page) => ({
-        items: await shape(
-          request.key,
-          options.documentTypes(),
-          page.items,
-          request.config.resolve,
-        ),
-        nextCursor: page.nextCursor,
-      })
+    label: 'document',
+    isConfig: (config) => Array.isArray(config['types']),
+    declared: options.declared,
+    requestOf: (config, stored) => {
+      const documentTypes = options.documentTypes()
+      const query = listQuery(config, documentTypes, stored)
+      if ('error' in query) return query
+      return {
+        config,
+        owner: documentTypes,
+        resolve: config.resolve,
+        query,
+        key: canonicalJson(query),
+      }
     },
+    read: options.read,
+    props: options.props,
+    resolveItems: resolveDocumentItems,
   })
 }
 

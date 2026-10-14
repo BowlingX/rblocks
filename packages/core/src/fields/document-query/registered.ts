@@ -1,37 +1,24 @@
-import { isPlainObject } from 'es-toolkit'
-
 import type { ContentIndexSpec, ValueEntry } from '#cms/index-spec/schema.js'
 import type { DocumentTypeRegistry } from '#schema/document.js'
 
 import { externalFieldsOf } from '#cms/external-data/scope.js'
+import { whereGroups } from '#content/collections/expand.js'
 import { DOCUMENTS_RESOLVER_NAME } from '#schema/document.js'
 
-import type { DocumentListConfig } from './config.js'
+import { type DocumentListConfig, editableOf } from './config.js'
 
 const metaKeys = (keys: Iterable<string>) =>
   [...keys].filter((key) => !key.startsWith('$'))
 
-function conditionKeys(where: Record<string, unknown> | null) {
-  const { $or, $not } = where ?? {}
-  const groups = [where, ...(Array.isArray($or) ? $or : []), $not]
-  return metaKeys(
-    new Set(
-      groups.flatMap((group) =>
-        isPlainObject(group) ? Object.keys(group) : [],
-      ),
-    ),
-  )
-}
+const conditionKeys = (where: Record<string, unknown> | null) =>
+  metaKeys(new Set(whereGroups(where).flatMap((group) => Object.keys(group))))
 
-function declaredKeys(
-  { fields, resolve, where, orderBy, editable }: DocumentListConfig,
-  type: string,
-) {
-  const own = editable.types[type] ?? { where: [], orderBy: [] }
+function declaredKeys(config: DocumentListConfig, type: string) {
+  const own = editableOf(config, type)
   return {
-    read: [...(fields ?? []), ...resolve],
-    filtered: [...conditionKeys(where), ...own.where],
-    sorted: metaKeys([orderBy ?? '$tree', ...own.orderBy]),
+    read: [...(config.fields ?? []), ...config.resolve],
+    filtered: [...conditionKeys(config.where), ...own.where],
+    sorted: metaKeys([config.orderBy ?? '$tree', ...own.orderBy]),
   }
 }
 

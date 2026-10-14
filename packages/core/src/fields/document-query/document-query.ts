@@ -9,13 +9,10 @@ import type {
 } from '#content/documents/types.js'
 import type { ZodExternalField } from '#schema/type-utils.js'
 
-import { schemaFields } from '#cms/collections/collection-fields.js'
-import { PAGE_MAX } from '#content/page.js'
 import { DOCUMENTS_RESOLVER_NAME } from '#schema/document.js'
 import { withFieldMessages } from '#schema/field-messages.js'
 import { field } from '#schema/fields/index.js'
 
-import type { DocumentListConfig } from './config.js'
 import type {
   DocumentQueryData,
   DocumentQueryValue,
@@ -26,18 +23,19 @@ import { link } from '../link/link.js'
 import {
   filterSizeProblems,
   listControls,
-  type ListFields,
+  listFieldsOf,
   systemSortLabel,
 } from '../list-field/controls.js'
-import { listField, type ListFieldMeta } from '../list-field/field.js'
 import {
-  coreLabel,
-  countProblem,
-  type LabelKey,
-  labelled,
-} from '../list-field/labels.js'
+  listField,
+  type ListFieldMeta,
+  listOrder,
+  sortedKeys,
+} from '../list-field/field.js'
+import { coreLabel, type LabelKey, labelled } from '../list-field/labels.js'
 import { DEFAULT_LABELS, messages } from '../list-field/list-field.lang.js'
 import { treeKeysOf } from '../reference/targets.js'
+import { type DocumentListConfig, editableOf } from './config.js'
 
 const SYSTEM_SORTS = new Map<string, LabelKey>([
   ['$tree', 'sortTree'],
@@ -83,16 +81,8 @@ export interface DocumentQueryOptions<
   }
 }
 
-const metaFields = (type: string, meta: z.ZodObject): ListFields => ({
-  shape: meta.shape as Record<string, z.ZodType>,
-  columns: schemaFields(meta),
-  source: (key, option) => ({
-    documentType: type,
-    field: key,
-    ...(option !== undefined && { option }),
-  }),
-  treeKeys: (keys) => treeKeysOf(meta, keys),
-})
+const metaFields = (type: string, meta: z.ZodObject) =>
+  listFieldsOf(meta, { documentType: type }, (keys) => treeKeysOf(meta, keys))
 
 function branchShape(
   type: string,
@@ -101,7 +91,7 @@ function branchShape(
   problems: string[],
 ) {
   const { editable } = config
-  const own = editable.types[type] ?? { where: [], orderBy: [] }
+  const own = editableOf(config, type)
   return {
     ...(editable.parent && {
       parent: labelled(coreLabel('parentPage'), (label) => link(label)),
@@ -213,9 +203,6 @@ function whereProblems({ where, editable, types }: DocumentListConfig) {
   ]
 }
 
-const sorted = (keys: readonly string[] | undefined) =>
-  [...(keys ?? [])].toSorted()
-
 /** One page of documents of the given types as a component prop; editors change only what `editable` allows. Blocks do not know the page they render in, so lists of nearby pages take an editor-picked `parent`. */
 export function documentQuery<
   const M extends DocumentMetas,
@@ -225,36 +212,26 @@ export function documentQuery<
 >(types: M, options: DocumentQueryOptions<M, F, E, R> = {}) {
   const problems: string[] = []
   const editable = options.editable ?? {}
+  const order = listOrder(options, problems)
   const config: DocumentListConfig = {
     types: Object.keys(types).toSorted(),
-    fields: options.fields ? sorted(options.fields) : null,
+    fields: options.fields ? sortedKeys(options.fields) : null,
     expand: options.expand?.includes('$ancestors' as E) ? ['$ancestors'] : [],
-    resolve: sorted(options.resolve),
-    where: options.where ? { ...options.where } : null,
-    orderBy: options.orderBy ?? null,
-    direction: options.direction ?? 'asc',
-    first: options.first ?? 10,
+    resolve: sortedKeys(options.resolve),
+    ...order,
     editable: {
       parent: editable.parent ?? false,
       descendants: editable.descendants ?? false,
-      direction: editable.direction ?? false,
-      firstMax: editable.first?.max ?? null,
+      ...order.editable,
       types: Object.fromEntries(
         Object.entries(editable.types ?? {}).map(([type, own]) => [
           type,
-          { where: sorted(own?.where), orderBy: sorted(own?.orderBy) },
+          { where: sortedKeys(own?.where), orderBy: sortedKeys(own?.orderBy) },
         ]),
       ),
     },
   }
   problems.push(...readProblems(types, config), ...whereProblems(config))
-  countProblem(problems, 'first', config.first, PAGE_MAX)
-  countProblem(
-    problems,
-    'editable.first.max',
-    config.editable.firstMax ?? 1,
-    PAGE_MAX,
-  )
   const stored = storedSchema(types, config, problems)
   return listField(
     `Document field for ${config.types.map((type) => `"${type}"`).join(', ')}`,

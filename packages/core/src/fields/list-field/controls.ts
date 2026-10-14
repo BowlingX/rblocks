@@ -1,11 +1,15 @@
 import type * as z from 'zod'
 
-import { isPlainObject, mapValues } from 'es-toolkit'
+import { mapValues } from 'es-toolkit'
 
-import type { CollectionField } from '#cms/collections/collection-fields.js'
 import type { FieldLabelSource } from '#schema/field-messages.js'
 import type { EnumFieldMeta } from '#schema/types.js'
 
+import {
+  type CollectionField,
+  schemaFields,
+} from '#cms/collections/collection-fields.js'
+import { whereGroups } from '#content/collections/expand.js'
 import { field } from '#schema/fields/index.js'
 import { getFieldMeta, literalValues } from '#schema/schema-utils.js'
 
@@ -29,12 +33,29 @@ export interface ListFields {
   treeKeys: (keys: readonly string[]) => string[]
 }
 
+/** The list fields of an object schema whose labels come from `owner`, a collection or a document type. */
+export const listFieldsOf = (
+  schema: z.ZodObject,
+  owner: { collection: string } | { documentType: string },
+  treeKeys: ListFields['treeKeys'],
+): ListFields => ({
+  shape: schema.shape as Record<string, z.ZodType>,
+  columns: schemaFields(schema),
+  source: (key, option) =>
+    ({
+      ...owner,
+      field: key,
+      ...(option !== undefined && { option }),
+    }) as FieldLabelSource,
+  treeKeys,
+})
+
 const DIRECTIONS = {
   asc: 'ascending',
   desc: 'descending',
 } as const satisfies Record<string, LabelKey>
 
-export const fieldLabel = (fields: ListFields, key: string) => ({
+const fieldLabel = (fields: ListFields, key: string) => ({
   label: fields.columns.find((column) => column.key === key)?.label ?? key,
   source: fields.source(key),
 })
@@ -231,16 +252,10 @@ export function filterSizeProblems(
   fixed: Record<string, unknown> | null,
   editable: number,
 ) {
-  const where = fixed ?? {}
-  const groups = [
-    where,
-    ...(Array.isArray(where['$or']) ? where['$or'] : []),
-    where['$not'],
-  ].filter((group) => isPlainObject(group))
-  const conditions = groups
+  const conditions = whereGroups(fixed)
     .flatMap((group) => Object.keys(group))
     .filter((key) => key !== '$or' && key !== '$not')
-  return Object.keys(where).length + editable > 8 ||
+  return Object.keys(fixed ?? {}).length + editable > 8 ||
     conditions.length + editable > 16
     ? [
         'where and editable.where take at most 8 conditions per object and 16 in all.',

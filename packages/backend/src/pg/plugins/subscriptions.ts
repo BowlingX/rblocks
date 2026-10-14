@@ -231,6 +231,9 @@ export const SubscriptionsPlugin = extendSchema((build) => {
           variantId(event: JSONParseStep<{ variantId: string }>) {
             return event.get('variantId')
           },
+          type(event: JSONParseStep<{ type: string | null }>) {
+            return event.get('type')
+          },
         },
       },
       AssetChangedPayload: { plans: makePayloadPlans(asset, 'asset') },

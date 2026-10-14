@@ -36,19 +36,23 @@ export const treeReferenceKeys = (
     (key) => referenceFieldTarget(collection, key)?.parentField !== undefined,
   )
 
-/** The fields a filter compares with `within`, also inside `$or` and `$not`. */
-export function withinKeys(where: object | null | undefined) {
+/** The condition objects of a filter: the top level, each `$or` alternative and `$not`. */
+export function whereGroups(where: object | null | undefined) {
   if (!isPlainObject(where)) return []
   const { $or, $not } = where
-  const groups = [where, ...(Array.isArray($or) ? $or : []), $not]
+  return [where, ...(Array.isArray($or) ? $or : []), $not].filter(
+    (group): group is Record<string, unknown> => isPlainObject(group),
+  )
+}
+
+/** The fields a filter compares with `within`, also inside `$or` and `$not`. */
+export function withinKeys(where: object | null | undefined) {
   return [
     ...new Set(
-      groups.flatMap((group) =>
-        isPlainObject(group)
-          ? Object.entries(group).flatMap(([key, condition]) =>
-              isPlainObject(condition) && 'within' in condition ? [key] : [],
-            )
-          : [],
+      whereGroups(where).flatMap((group) =>
+        Object.entries(group).flatMap(([key, condition]) =>
+          isPlainObject(condition) && 'within' in condition ? [key] : [],
+        ),
       ),
     ),
   ]

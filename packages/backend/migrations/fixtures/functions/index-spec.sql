@@ -106,14 +106,13 @@ begin
     from jsonb_each(coalesce(p_spec -> 'documents', '{}')) as entry
   ), false) or v_fields_changed;
 
-  if v_documents_changed or v_fields_changed then
-    perform graphile_worker.add_job(
-      'reindexSearch',
-      '{}'::json,
-      queue_name := 'reindex',
-      job_key := 'reindex-search:documents',
-      job_key_mode := 'replace'
-    );
+  if v_documents_changed then
+    perform graphile_worker.add_job('reindexSearch', '{"part": "search"}'::json,
+      queue_name := 'reindex', job_key := 'reindex-search:documents', job_key_mode := 'replace');
+  end if;
+  if v_fields_changed then
+    perform graphile_worker.add_job('reindexSearch', '{"part": "meta"}'::json,
+      queue_name := 'reindex', job_key := 'reindex-meta:documents', job_key_mode := 'replace');
   end if;
   return v_changed + v_fields_changed::integer + app_private.sync_collections(p_spec -> 'collections');
 end;

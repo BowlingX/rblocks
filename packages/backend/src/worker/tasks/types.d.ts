@@ -45,8 +45,10 @@ interface PurgeExpiredOauthTokensPayload {}
 interface PruneAuditLogPayload {}
 
 interface ReindexSearchPayload {
-  /** Reindexes this collection's items; without it, document search. */
+  /** Reindexes this collection's items; without it, documents. */
   collectionId?: string
+  /** For documents: only search vectors or only meta value rows; both when omitted. */
+  part?: 'search' | 'meta'
 }
 
 declare namespace GraphileWorker {

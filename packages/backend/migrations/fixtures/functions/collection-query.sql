@@ -171,7 +171,6 @@ declare
   v_column text;
   v_field app_private.index_field;
   v_alias text;
-  v_split record;
 begin
   if p_key = '$id' then
     o_test := app_private.filter_condition_sql(p_key, 'uuid', p_condition, 'i.id');
@@ -188,16 +187,12 @@ begin
   else
     v_field := app_private.indexed_field(p_collection.id, p_key);
     v_alias := case when p_join or v_field.multiple then 'f' else 'v' end || v_field.id;
-    v_column := format('%I.%I', v_alias, app_private.index_value_column(v_field.kind));
-    v_split := app_private.collection_within_split(v_field, p_published, p_condition, v_column);
     if v_field.multiple then
-      select string_agg((app_private.value_sql('app_private.collection_item_value', 'item_id = i.id', v_field, v_live, v_alias, t.test, t.negated)).o_condition, ' and ')
-      into o_test
-      from app_private.filter_list_tests(v_field.key, v_field.kind, v_split.o_condition, v_column, v_split.o_within) as t;
+      o_test := app_private.list_field_sql('app_private.collection_item_value', 'item_id = i.id', v_field,
+        p_published, v_live, p_condition, v_alias);
       return;
     end if;
-    o_test := app_private.filter_condition_sql(v_field.key, v_field.kind, v_split.o_condition, v_column,
-      app_private.empty_index_row_sql(v_alias), v_split.o_within);
+    o_test := (app_private.field_value_test(v_field, p_published, p_condition, v_alias)).o_test;
     if p_join then
       o_join := (app_private.value_sql('app_private.collection_item_value', 'item_id = i.id', v_field, v_live, v_alias, o_test)).o_join;
       o_test := null;
@@ -212,26 +207,52 @@ $$;
 comment on function app_private.collection_key_sql(app_public.collection, boolean, text, jsonb, boolean) is 'A join and a test over items `i` for one filter key: `$id`, an item timestamp, `$within`/`$notWithin` and `$slugPath` in trees, or an indexed field. With `p_join` a single-valued field joins its value row with the test; without it the field left-joins its row (alias `v<field id>`, the same for every condition on it) and returns the test.';
 
 
-create or replace function app_private.collection_sort_field_test(
+create or replace function app_private.field_value_test(
   p_field app_private.index_field,
   p_published boolean,
   p_condition jsonb,
+  p_alias text,
   out o_test text,
   out o_ops text[]
 )
 language plpgsql stable as $$
 declare
-  v_column text := format('s.%I', app_private.index_value_column(p_field.kind));
+  v_column text := format('%I.%I', p_alias, app_private.index_value_column(p_field.kind));
   v_split record := app_private.collection_within_split(p_field, p_published, p_condition, v_column);
 begin
   o_test := app_private.filter_condition_sql(p_field.key, p_field.kind, v_split.o_condition, v_column,
-    app_private.empty_index_row_sql('s'), v_split.o_within);
+    app_private.empty_index_row_sql(p_alias), v_split.o_within);
   o_ops := array(select t.op from app_private.filter_tests(p_field.key, p_field.kind, v_split.o_condition, v_column) as t)
     || case when v_split.o_within is not null then '{some}'::text[] else '{}' end;
 end;
 $$;
 
-comment on function app_private.collection_sort_field_test(app_private.index_field, boolean, jsonb) is 'A condition on sort field `p_field` as a test on value row `s`, with the kinds of its tests (see `filter_tests`).';
+comment on function app_private.field_value_test(app_private.index_field, boolean, jsonb, text) is 'A condition on single-valued field `p_field` as a test on value row `p_alias`, with the kinds of its tests (see `filter_tests`).';
+
+
+create or replace function app_private.list_field_sql(
+  p_table text,
+  p_owner text,
+  p_field app_private.index_field,
+  p_published boolean,
+  p_live boolean,
+  p_condition jsonb,
+  p_alias text
+) returns text
+language plpgsql stable as $$
+declare
+  v_column text := format('%I.%I', p_alias, app_private.index_value_column(p_field.kind));
+  v_split record := app_private.collection_within_split(p_field, p_published, p_condition, v_column);
+  v_sql text;
+begin
+  select string_agg((app_private.value_sql(p_table, p_owner, p_field, p_live, p_alias, t.test, t.negated)).o_condition, ' and ')
+  into v_sql
+  from app_private.filter_list_tests(p_field.key, p_field.kind, v_split.o_condition, v_column, v_split.o_within) as t;
+  return v_sql;
+end;
+$$;
+
+comment on function app_private.list_field_sql(text, text, app_private.index_field, boolean, boolean, jsonb, text) is 'The `[not] exists` conditions of a condition on list field `p_field` over the draft or, with `p_live`, live rows of value table `p_table` whose owner matches `p_owner`.';
 
 
 create or replace function app_private.collection_sort_pushdown(
@@ -259,14 +280,14 @@ begin
   perform count(*) from app_private.filter_parts(p_filter);
   v_field := app_private.indexed_field(p_collection.id, p_sort);
   if p_filter ? p_sort then
-    v_part := app_private.collection_sort_field_test(v_field, p_published, p_filter -> p_sort);
+    v_part := app_private.field_value_test(v_field, p_published, p_filter -> p_sort, 's');
     o_test := v_part.o_test;
     o_values := not 'empty' = any (v_part.o_ops);
     o_empties := not v_part.o_ops && '{some,exists,all}'::text[];
     o_rest := o_rest - p_sort;
   end if;
   if (select array_agg(k) from jsonb_object_keys(v_negated) as k) = array[p_sort] then
-    v_part := app_private.collection_sort_field_test(v_field, p_published, v_negated -> p_sort);
+    v_part := app_private.field_value_test(v_field, p_published, v_negated -> p_sort, 's');
     if v_part.o_ops <@ '{some}'::text[] then
       o_test := concat_ws(' and ', o_test, format('not (%s)', v_part.o_test));
       o_rest := o_rest - '$not';
