@@ -1,8 +1,15 @@
 import type { PoolClient } from 'pg'
 
-import { describe, expect, test } from 'vitest'
+import { randomUUID } from 'node:crypto'
+import { describe, expect, test, vi } from 'vitest'
 
-import { becomeUser, withRootDb, withUser } from '../helpers/pg-session.js'
+import {
+  becomeUser,
+  openOwnerClient,
+  openTestClient,
+  withRootDb,
+  withUser,
+} from '../helpers/pg-session.js'
 import {
   currentDraftId,
   unpublishVariantSync,
@@ -288,4 +295,58 @@ describe('publishing', () => {
         expect(updated.status).toBe('published')
       }))
   })
+})
+
+test('parallel first edits share one draft publish', async () => {
+  await using owner = await openOwnerClient()
+  await using first = await openTestClient()
+  await using second = await openTestClient()
+  const committedDrafts = await owner.client.query(
+    `select id from app_public.publish where status = 'draft'`,
+  )
+  expect(committedDrafts.rows).toEqual([])
+  let draftId: string | undefined
+  const author = `race-${randomUUID()}`
+  try {
+    const draftOf = async (client: PoolClient) => {
+      const { rows } = await client.query<{ id: string }>(
+        'select app_private.get_or_create_current_publish() as id',
+      )
+      return rows[0]!.id
+    }
+    await first.client.query('begin')
+    await becomeUser(first.client, author, `${author}@example.com`)
+    draftId = await draftOf(first.client)
+
+    await second.client.query('begin')
+    await becomeUser(
+      second.client,
+      `race-${randomUUID()}`,
+      'second@example.com',
+    )
+    const { rows } = await second.client.query<{ pid: number }>(
+      'select pg_backend_pid() as pid',
+    )
+    const joined = draftOf(second.client)
+    await vi.waitFor(async () => {
+      const waiting = await owner.client.query(
+        `select 1 from pg_stat_activity where pid = $1 and wait_event_type = 'Lock'`,
+        [rows[0]!.pid],
+      )
+      expect(waiting.rowCount).toBe(1)
+    })
+    await first.client.query('commit')
+
+    expect(await joined).toBe(draftId)
+    await second.client.query('rollback')
+  } finally {
+    if (draftId) {
+      await owner.client.query('delete from app_public.publish where id = $1', [
+        draftId,
+      ])
+    }
+    await owner.client.query('delete from app_auth."user" where id = $1', [
+      author,
+    ])
+  }
 })

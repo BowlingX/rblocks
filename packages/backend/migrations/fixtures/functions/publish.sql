@@ -1,23 +1,29 @@
-create or replace function app_private.get_or_create_current_publish() returns uuid as $$
+create or replace function app_private.draft_publish_for_update(p_created_by text) returns uuid as $$
 declare
   v_publish_id uuid;
+begin
+  select id into v_publish_id from app_public.publish where status = 'draft' for update;
+  if v_publish_id is null then
+    -- Without a draft there is no row to lock, so parallel first edits race on the insert.
+    insert into app_public.publish (status, created_by) values ('draft', p_created_by)
+    on conflict ((true)) where status = 'draft' do nothing
+    returning id into v_publish_id;
+  end if;
+  if v_publish_id is null then
+    select id into v_publish_id from app_public.publish where status = 'draft' for update;
+  end if;
+  return v_publish_id;
+end;
+$$ language plpgsql volatile;
+
+comment on function app_private.draft_publish_for_update(text) is 'The global draft publish, locked for the rest of the transaction; created with `p_created_by` as its author when none exists. Parallel callers all get the same draft.';
+
+create or replace function app_private.get_or_create_current_publish() returns uuid as $$
+declare
   v_user_id text := app_public.current_user_id();
 begin
   if v_user_id is null then return null; end if;
-
-  -- One global draft publish at a time. Any authenticated user's edits
-  -- accumulate into it. `created_by` records whoever opened the draft first.
-  select id into v_publish_id
-  from app_public.publish
-  where status = 'draft'
-  for update;
-
-  if v_publish_id is null then
-    insert into app_public.publish (status, created_by) values ('draft', v_user_id)
-    returning id into v_publish_id;
-  end if;
-
-  return v_publish_id;
+  return app_private.draft_publish_for_update(v_user_id);
 end;
 $$ language plpgsql volatile security definer;
 
