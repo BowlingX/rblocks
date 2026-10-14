@@ -42,6 +42,7 @@ export interface ContentIndexSources {
 }
 
 interface Owner {
+  kind: 'component' | 'document' | 'collection'
   label: string
   weight: SearchWeight
   titleField?: string
@@ -79,15 +80,20 @@ function searchEntry(
   ]
 }
 
+function ownerProblem(field: ClassifiedField, owner: Owner) {
+  if (owner.kind === 'component') {
+    return 'index applies to collection and document meta fields only.'
+  }
+  return owner.kind === 'document' && field.markers.index === 'unique'
+    ? 'unique applies to collection fields only.'
+    : null
+}
+
 function valueProblem(
   field: ClassifiedField,
-  owner: Owner,
   multiple: boolean,
   keySegments: readonly string[],
 ) {
-  if (owner.titleField === undefined) {
-    return 'index applies to collection fields only.'
-  }
   if (field.value === 'richtext' || field.value === 'opaque') {
     return 'index needs a text, number, boolean, date or reference value.'
   }
@@ -110,7 +116,8 @@ function valueEntry(
   if (!field.markers.index) return []
   const multiple = field.segments.includes('*')
   const keySegments = field.visit.path.filter((segment) => segment !== '*')
-  const problem = valueProblem(field, owner, multiple, keySegments)
+  const problem =
+    ownerProblem(field, owner) ?? valueProblem(field, multiple, keySegments)
   if (problem) {
     problems.push(`${fieldLabel(owner, field)}: ${problem}`)
     return []
@@ -191,20 +198,22 @@ function ownerEntries(schema: z.ZodType, owner: Owner, problems: string[]) {
   }
 }
 
-function searchOwners<T>(
+function typeOwners<T>(
   registry: Readonly<Record<string, T>>,
   schemaOf: (entry: T) => z.ZodType,
-  kind: string,
-  weight: SearchWeight,
+  owner: Pick<Owner, 'kind' | 'weight'> & { label: string },
   problems: string[],
 ) {
-  return Object.fromEntries(
-    Object.entries(registry).flatMap(([type, entry]) => {
-      const owner = { label: `${kind} "${type}"`, weight }
-      const { search } = ownerEntries(schemaOf(entry), owner, problems)
-      return search.length > 0 ? [[type, { search }]] : []
-    }),
-  )
+  return Object.entries(registry).flatMap(([type, entry]) => {
+    const entries = ownerEntries(
+      schemaOf(entry),
+      { ...owner, label: `${owner.label} "${type}"` },
+      problems,
+    )
+    return entries.search.length > 0 || entries.values.length > 0
+      ? [[type, entries] as const]
+      : []
+  })
 }
 
 function parentFieldProblem(
@@ -240,6 +249,7 @@ function slugFieldProblem({
 function collectionSpec(collection: CollectionSchema, problems: string[]) {
   const { name, titleField, parentField, slugField } = collection
   const owner = {
+    kind: 'collection' as const,
     label: `Collection "${name}"`,
     weight: 'B' as const,
     titleField,
@@ -276,19 +286,21 @@ export function buildContentIndexSpec({
   const problems: string[] = []
   const spec: ContentIndexSpec = {
     version: 1,
-    components: searchOwners(
-      components,
-      (component) => component.props,
-      'Component',
-      'D',
-      problems,
+    components: Object.fromEntries(
+      typeOwners(
+        components,
+        (component) => component.props,
+        { kind: 'component', label: 'Component', weight: 'D' },
+        problems,
+      ).map(([type, { search }]) => [type, { search }]),
     ),
-    documents: searchOwners(
-      documents,
-      (document) => document.meta,
-      'Document type',
-      'C',
-      problems,
+    documents: Object.fromEntries(
+      typeOwners(
+        documents,
+        (document) => document.meta,
+        { kind: 'document', label: 'Document type', weight: 'C' },
+        problems,
+      ),
     ),
     collections: Object.fromEntries(
       collections.map((collection) => [

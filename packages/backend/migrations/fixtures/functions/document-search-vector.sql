@@ -46,21 +46,32 @@ comment on function app_private.tg__document_variant_search_text() is 'Recompute
 
 
 create or replace function app_private.reindex_documents_batch(p_after uuid, p_limit int) returns uuid
-language sql volatile set jit = off as $$
-  with batch as (
-    select id, app_private.document_search_vector(current_content, current_metadata) as search_text
-    from app_public.document_variant
+language plpgsql volatile set jit = off as $$
+declare
+  v_ids uuid[];
+begin
+  select array_agg(id order by id) into v_ids
+  from (
+    select id from app_public.document_variant
     where p_after is null or id > p_after
     order by id
     limit p_limit
-  ),
-  updated as (
-    update app_public.document_variant v
-    set search_text = batch.search_text
-    from batch
-    where v.id = batch.id and v.search_text is distinct from batch.search_text
-  )
-  select id from batch order by id desc limit 1
+  ) as batch;
+  if v_ids is null then
+    return null;
+  end if;
+  update app_public.document_variant v
+  set search_text = fresh.search_text
+  from (
+    select id, app_private.document_search_vector(current_content, current_metadata) as search_text
+    from app_public.document_variant
+    where id = any (v_ids)
+  ) as fresh
+  where v.id = fresh.id and v.search_text is distinct from fresh.search_text;
+  perform app_private.index_document_variants(v_ids, false);
+  perform app_private.index_document_variants(v_ids, true);
+  return v_ids[cardinality(v_ids)];
+end;
 $$;
 
-comment on function app_private.reindex_documents_batch(uuid, int) is 'Recomputes the search vectors of the next `p_limit` variants after `p_after`, writing only changes. Returns the batch''s last id, or null when done.';
+comment on function app_private.reindex_documents_batch(uuid, int) is 'Recomputes the search vectors and meta value rows of the next `p_limit` variants after `p_after`, writing only changes. Returns the batch''s last id, or null when done.';

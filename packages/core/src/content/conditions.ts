@@ -55,3 +55,12 @@ export type WhereGroups<W> = W & {
   /** Items these conditions do not match, including items without a value. */
   readonly $not?: W
 }
+
+/** Whether `T` is exactly one type, not a union or never. */
+export type IsSingle<T, U = T> = [T] extends [never]
+  ? false
+  : T extends unknown
+    ? [U] extends [T]
+      ? true
+      : false
+    : never

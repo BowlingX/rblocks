@@ -9,6 +9,7 @@ import {
   documentItemTags,
   type DocumentMetas,
   type DocumentQuery,
+  type DocumentTypeKey,
   documentReads,
   documentsCacheTag,
   type DocumentWithProps,
@@ -83,7 +84,11 @@ export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
   >
   return {
     find,
-    count: (args: DocumentCountArgs<MetasOf<R>, PublishedContext> = {}) =>
+    count: <
+      const T extends DocumentTypeKey<MetasOf<R>> = DocumentTypeKey<MetasOf<R>>,
+    >(
+      args: DocumentCountArgs<MetasOf<R>, PublishedContext, T> = {},
+    ) =>
       cachedDocumentRead(appId, 'count', normalized(args)) as Promise<number>,
     ...documentReads(find),
     /** The pages with their meta fields, or those in `paths`, shaped like component props under `props`; call it in the cached function that reads them. */

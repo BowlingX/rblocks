@@ -129,6 +129,13 @@ const subscriptionPlans = {
       ),
     plan: passthroughPlan,
   },
+  documentIndexChanged: {
+    subscribePlan: subscribe(
+      'document_index:changed',
+      CONTENT_READ_PERMISSIONS,
+    ),
+    plan: passthroughPlan,
+  },
   documentContentRestored: {
     subscribePlan: subscribeForArg<SubscriptionDocumentContentRestoredArgs>(
       'content_restored:doc:$1',
@@ -204,6 +211,13 @@ export const SubscriptionsPlugin = extendSchema((build) => {
       },
       DocumentContentRestoredPayload: {
         plans: makePayloadPlans(documentVariant, 'variant'),
+      },
+      DocumentIndexChangedPayload: {
+        plans: {
+          event(event: JSONParseStep<Payload>) {
+            return event.get('event')
+          },
+        },
       },
       AssetChangedPayload: { plans: makePayloadPlans(asset, 'asset') },
       AssetTreeChangedPayload: { plans: makePayloadPlans(assetTree, 'row') },

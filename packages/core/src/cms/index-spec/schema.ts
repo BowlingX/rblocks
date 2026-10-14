@@ -42,6 +42,10 @@ const searchOwnerSchema = z.object({
   search: z.array(searchEntrySchema).max(MAX_ENTRIES),
 })
 
+const documentOwnerSchema = searchOwnerSchema.extend({
+  values: z.array(valueEntrySchema).max(MAX_ENTRIES),
+})
+
 const collectionOwnerSchema = searchOwnerSchema.extend({
   titleField: fieldKey,
   publishable: z.boolean(),
@@ -88,7 +92,7 @@ function owners<T extends z.ZodType>(name: z.ZodType<string>, owner: T) {
 export const contentIndexSpecSchema = z.object({
   version: z.literal(1),
   components: owners(ownerName, searchOwnerSchema),
-  documents: owners(ownerName, searchOwnerSchema),
+  documents: owners(ownerName, documentOwnerSchema),
   collections: owners(z.string().regex(COLLECTION_NAME), collectionOwnerSchema),
 })
 

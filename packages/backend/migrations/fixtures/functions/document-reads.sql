@@ -74,12 +74,126 @@ $$;
 comment on function app_private.document_subtrees_sql(boolean, text, jsonb) is 'SQL selecting nodes `t` at or below document `p_anchors`, or below any of a list of up to 50, in the draft or with `p_live` the live tree; `false` when none of them is in that tree.';
 
 
-create or replace function app_private.document_key_sql(p_live boolean, p_key text, p_condition jsonb) returns text
+create or replace function app_private.document_filter_type(p_filter jsonb) returns text
+language sql immutable as $$
+  select case
+    when jsonb_typeof(p_filter -> '$type') = 'string' then p_filter ->> '$type'
+    when jsonb_typeof(p_filter #> '{$type,eq}') = 'string' and (p_filter -> '$type') - 'eq' = '{}'
+      then p_filter #>> '{$type,eq}'
+  end
+$$;
+
+comment on function app_private.document_filter_type(jsonb) is 'The one document type a filter names at its top level, as a value or `eq`; null otherwise.';
+
+
+create or replace function app_private.document_meta_field(p_type text, p_key text) returns app_private.index_field
 language plpgsql stable as $$
 declare
-  v_test text;
+  v_field app_private.index_field;
 begin
-  v_test := case p_key
+  if p_type is null then
+    raise exception 'Meta field % needs a single $type', p_key using errcode = 'BL013';
+  end if;
+  select * into v_field from app_private.index_field
+  where document_type = p_type and key = p_key and retired_at is null;
+  if not found then
+    raise exception 'Meta field % of type % is not indexed', p_key, p_type using errcode = 'BL013';
+  end if;
+  return v_field;
+end;
+$$;
+
+comment on function app_private.document_meta_field(text, text) is 'The active indexed meta field `p_key` of document type `p_type`; raises `BL013` without a type or when the type does not index it.';
+
+
+create or replace function app_private.document_meta_test(
+  p_field app_private.index_field,
+  p_live boolean,
+  p_condition jsonb,
+  p_alias text,
+  out o_test text,
+  out o_needs_value boolean
+)
+language plpgsql stable as $$
+declare
+  v_column text := format('%I.%I', p_alias, app_private.index_value_column(p_field.kind));
+  v_split record := app_private.collection_within_split(p_field, p_live, p_condition, v_column);
+begin
+  o_test := app_private.filter_condition_sql(p_field.key, p_field.kind, v_split.o_condition, v_column,
+    app_private.empty_index_row_sql(p_alias), v_split.o_within);
+  o_needs_value := not exists (
+    select from app_private.filter_tests(p_field.key, p_field.kind, v_split.o_condition, v_column)
+    where op not in ('some', 'exists')
+  );
+end;
+$$;
+
+comment on function app_private.document_meta_test(app_private.index_field, boolean, jsonb, text) is 'A condition on single-valued meta field `p_field` tested on value row `p_alias`, and whether only a stored value can pass it.';
+
+
+-- Value conditions also narrow the documents through the value index, so selective values drive the scan
+-- (57k pages, 30 of 23k posts in a category: listing 15 -> 2 ms, by date 76 -> 4 ms, count 47 -> 1 ms; 5.8k: count 56 -> 25 ms).
+create or replace function app_private.document_meta_key_sql(
+  p_live boolean,
+  p_type text,
+  p_key text,
+  p_condition jsonb,
+  p_sort text,
+  out o_join text,
+  out o_test text
+)
+language plpgsql stable as $$
+declare
+  v_field app_private.index_field := app_private.document_meta_field(p_type, p_key);
+  v_alias text := 'm' || v_field.id;
+  v_column text;
+  v_split record;
+  v_test record;
+begin
+  if v_field.multiple then
+    v_column := format('%I.%I', v_alias, app_private.index_value_column(v_field.kind));
+    v_split := app_private.collection_within_split(v_field, p_live, p_condition, v_column);
+    select string_agg((app_private.value_sql(
+      'app_private.document_variant_value', 'variant_id = v.id', v_field, p_live, v_alias, t.test, t.negated
+    )).o_condition, ' and ')
+    into o_test
+    from app_private.filter_list_tests(v_field.key, v_field.kind, v_split.o_condition, v_column, v_split.o_within) as t;
+    return;
+  end if;
+  if p_key = p_sort then
+    o_test := (app_private.document_meta_test(v_field, p_live, p_condition, 's')).o_test;
+    return;
+  end if;
+  v_test := app_private.document_meta_test(v_field, p_live, p_condition, v_alias);
+  o_join := format(' left join app_private.document_variant_value %1$I on %1$I.variant_id = v.id and %2$s',
+    v_alias, app_private.value_row_sql(v_field, p_live, v_alias));
+  o_test := v_test.o_test || case when v_test.o_needs_value then format(
+    ' and t.document_id in (select pv.document_id from app_private.document_variant_value pm'
+    || ' join app_public.document_variant pv on pv.id = pm.variant_id where %s and %s)',
+    app_private.value_row_sql(v_field, p_live, 'pm'),
+    (app_private.document_meta_test(v_field, p_live, p_condition, 'pm')).o_test) else '' end;
+end;
+$$;
+
+comment on function app_private.document_meta_key_sql(boolean, text, text, jsonb, text) is 'A test on indexed meta field `p_key` of the variant `v`, with the left join of its value row (alias `m<field id>`) for single-valued fields, or on the sort value row `s` when the read sorts by it; variants without rows count as having no value.';
+
+
+create or replace function app_private.document_key_sql(
+  p_live boolean,
+  p_type text,
+  p_key text,
+  p_condition jsonb,
+  p_sort text,
+  out o_join text,
+  out o_test text
+)
+language plpgsql stable as $$
+begin
+  if p_key not like '$%' then
+    select * into o_join, o_test from app_private.document_meta_key_sql(p_live, p_type, p_key, p_condition, p_sort);
+    return;
+  end if;
+  o_test := case p_key
     when '$id' then app_private.filter_condition_sql(p_key, 'uuid', p_condition, 't.document_id')
     when '$type' then app_private.filter_condition_sql(p_key, 'text', p_condition, 't.type', 't.type is null')
     when '$slugPath' then app_private.filter_condition_sql(p_key, 'path', p_condition, 't.slug_path')
@@ -90,62 +204,112 @@ begin
     when '$updatedAt' then app_private.filter_condition_sql(p_key, 'time', p_condition, 'v.updated_at')
     when '$publishedAt' then app_private.filter_condition_sql(p_key, 'time', p_condition, 'v.published_at', 'v.published_at is null')
   end;
-  if v_test is null then
+  if o_test is null then
     raise exception 'Documents have no filter key %', p_key using errcode = 'BL013';
   end if;
-  return v_test;
 end;
 $$;
 
-comment on function app_private.document_key_sql(boolean, text, jsonb) is 'A test over node `t`, its variant `v` and document `d` for one filter key, as `documentItemsList` documents them.';
+comment on function app_private.document_key_sql(boolean, text, text, jsonb, text) is 'A join and a test over node `t`, its variant `v` and document `d` for one filter key, as `documentItemsList` documents them; meta keys need the single type `p_type`, and the meta sort key `p_sort` tests its sort value row.';
+
+
+create or replace function app_private.document_pick_sql(
+  p_live boolean,
+  p_context app_public.document_variant_context
+) returns text
+language sql immutable as $$
+  select format('app_private.document_variant_pick(t.document_id, %L, %L::timestamptz, %L::uuid[])',
+    p_live, (p_context).at, (p_context).variants)
+$$;
+
+comment on function app_private.document_pick_sql(boolean, app_public.document_variant_context) is 'SQL of the variant pick of node `t` for a read''s tree and context.';
+
+
+create or replace function app_private.document_items_where(
+  p_live boolean,
+  p_filter jsonb,
+  p_sort text,
+  p_type text,
+  out o_joins text,
+  out o_where text
+)
+language plpgsql stable as $$
+declare
+  v_joins text[] := '{}';
+  v_branches integer[] := '{}';
+  v_tests text[] := '{}';
+  v_document boolean := p_sort = '$createdAt';
+  v_part record;
+  v_key record;
+begin
+  for v_part in select * from app_private.filter_parts(p_filter) loop
+    v_key := app_private.document_key_sql(p_live, p_type, v_part.key, v_part.condition, p_sort);
+    if v_key.o_join is not null and v_key.o_join <> all (v_joins) then
+      v_joins := v_joins || v_key.o_join;
+    end if;
+    v_branches := v_branches || v_part.branch;
+    v_tests := v_tests || v_key.o_test;
+    v_document := v_document or v_part.key = '$createdAt';
+  end loop;
+  o_joins := case when v_document then ' join app_public.document d on d.id = t.document_id' else '' end
+    || array_to_string(v_joins, '');
+  o_where := concat_ws(' and ', format('t.live = %L and t.node_type = ''document''', p_live),
+    app_private.filter_where_sql(v_branches, v_tests));
+end;
+$$;
+
+comment on function app_private.document_items_where(boolean, jsonb, text, text) is 'The joins after the variant pick `v` (document `d` when the filter or sort `p_sort` needs it, value rows of meta conditions of type `p_type`) and the WHERE conditions over node `t` of a filter.';
 
 
 create or replace function app_private.document_items_from(
   p_live boolean,
   p_context app_public.document_variant_context,
   p_filter jsonb,
-  p_sort text
+  p_sort text,
+  p_type text
 ) returns text
 language plpgsql stable as $$
 declare
-  v_branches integer[] := '{}';
-  v_tests text[] := '{}';
-  v_document boolean := p_sort = '$createdAt';
-  v_part record;
+  v_parts record := app_private.document_items_where(p_live, p_filter, p_sort, p_type);
 begin
-  for v_part in select * from app_private.filter_parts(p_filter) loop
-    v_branches := v_branches || v_part.branch;
-    v_tests := v_tests || app_private.document_key_sql(p_live, v_part.key, v_part.condition);
-    v_document := v_document or v_part.key = '$createdAt';
-  end loop;
-  return format(
-    ' from app_private.document_node t cross join lateral app_private.document_variant_pick(t.document_id, %1$L, %2$L::timestamptz, %3$L::uuid[]) v%4$s where %5$s',
-    p_live, (p_context).at, (p_context).variants,
-    case when v_document then ' join app_public.document d on d.id = t.document_id' else '' end,
-    concat_ws(' and ', format('t.live = %L and t.node_type = ''document''', p_live), app_private.filter_where_sql(v_branches, v_tests))
-  );
+  return format(' from app_private.document_node t cross join lateral %s v%s%s where %s',
+    app_private.document_pick_sql(p_live, p_context), v_parts.o_joins,
+    case when p_sort not like '$%' then format(' left join app_private.document_variant_value s on s.variant_id = v.id and %s',
+      app_private.value_row_sql(app_private.document_meta_field(p_type, p_sort), p_live, 's')) else '' end,
+    v_parts.o_where);
 end;
 $$;
 
-comment on function app_private.document_items_from(boolean, app_public.document_variant_context, jsonb, text) is 'FROM and WHERE clause over the document nodes `t` of the draft or live tree with the variant `v` the context picks, and document `d` when the filter or sort `p_sort` needs it.';
+comment on function app_private.document_items_from(boolean, app_public.document_variant_context, jsonb, text, text) is 'FROM and WHERE clause over the document nodes `t` of the draft or live tree with the variant `v` the context picks, the joins `document_items_where` adds, and the value row (alias `s`) of a meta sort `p_sort`.';
 
 
-create or replace function app_private.document_sort_column(p_live boolean, p_sort text, p_filter jsonb) returns text
-language sql immutable as $$
-  select case p_sort
+create or replace function app_private.document_sort_column(p_live boolean, p_sort text, p_filter jsonb, p_type text) returns text
+language plpgsql stable as $$
+declare
+  v_field app_private.index_field;
+  v_parents jsonb := app_private.document_parent_ids(p_filter -> '$parent');
+begin
+  if p_sort not like '$%' then
+    v_field := app_private.document_meta_field(p_type, p_sort);
+    if v_field.multiple or v_field.kind = 'boolean' then
+      raise exception 'Meta field % cannot be sorted by', p_sort using errcode = 'BL013';
+    end if;
+    return format('s.%I', app_private.index_value_column(v_field.kind));
+  end if;
+  return case p_sort
     when '$tree' then case
-      when jsonb_typeof(parent.ids) = 'array' and jsonb_array_length(parent.ids) = 1 then 't.order_index'
+      when jsonb_typeof(v_parents) = 'array' and jsonb_array_length(v_parents) = 1 then 't.order_index'
       else 't.sort_path'
     end
     when '$name' then 't.name'
     when '$createdAt' then 'd.created_at'
     when '$updatedAt' then 'v.updated_at'
     when '$publishedAt' then case when p_live then 'v.published_at' else 'coalesce(v.published_at, ''infinity'')' end
-  end
-  from (select app_private.document_parent_ids(p_filter -> '$parent') as ids) as parent
+  end;
+end;
 $$;
 
-comment on function app_private.document_sort_column(boolean, text, jsonb) is 'The SQL value a page sorted by `p_sort` orders on; null for an unknown sort. Siblings of one `$parent` order on their own index.';
+comment on function app_private.document_sort_column(boolean, text, jsonb, text) is 'The SQL value a page sorted by `p_sort` orders on: a system order, or a single-valued non-boolean meta field of type `p_type` on value row `s`; null for an unknown system order. Siblings of one `$parent` order on their own index.';
 
 
 -- Stays inlinable while callers pass rows and a lateral tree path, so `(...).*` reads plain columns.
@@ -175,6 +339,59 @@ comment on function app_private.document_item_of(app_private.document_node, app_
 grant execute on function app_private.document_item_of(app_private.document_node, app_public.document_variant, timestamptz, uuid[], app_public.document_variant_context, text[]) to ":DB_ROLE_USER";
 
 
+-- Meta sorts walk the value index in two arms, values and empty rows, each stopping after a page; the pick is
+-- checked behind `offset 0`, as its estimate otherwise makes every post look sorted first
+-- (57k pages, 23k posts by date: 59 -> 2 ms, with a date range 3 ms, draft 4 ms).
+create or replace function app_private.document_meta_page_sql(
+  p_live boolean,
+  p_context app_public.document_variant_context,
+  p_filter jsonb,
+  p_sort text,
+  p_type text,
+  p_desc boolean,
+  p_anchor text,
+  p_anchor_tie uuid,
+  p_limit integer,
+  p_offset integer
+) returns text
+language plpgsql stable as $$
+declare
+  v_direction text := case when p_desc then 'desc' else 'asc' end;
+  v_compare text := case when p_desc then '<' else '>' end;
+  v_field app_private.index_field := app_private.document_meta_field(p_type, p_sort);
+  v_column text := format('s.%I', app_private.index_value_column(v_field.kind));
+  v_parts record := app_private.document_items_where(p_live, p_filter, p_sort, p_type);
+  v_from text := format(
+    ' from app_private.document_variant_value s join app_public.document_variant sv on sv.id = s.variant_id'
+    || ' join app_private.document_node t on t.live = %1$L and t.document_id = sv.document_id'
+    || ' cross join lateral (select p.* from %2$s p where p.id = s.variant_id offset 0) v%3$s where %4$s and %5$s',
+    p_live, app_private.document_pick_sql(p_live, p_context), v_parts.o_joins, v_parts.o_where,
+    app_private.value_row_sql(v_field, p_live, 's'));
+  v_arm text := '(select %1$s as branch, t.id as node_id, v.id as variant_id, t.path, %2$s as sort_value, s.variant_id as tie, t.document_id%3$s and %4$s order by %5$s limit %6$s)';
+  v_arms text[] := '{}';
+begin
+  if p_anchor_tie is null or (p_anchor is not null) or p_desc then
+    v_arms := v_arms || format(v_arm, 0, v_column, v_from,
+      v_column || ' is not null' || case when p_anchor is not null
+        then format(' and (%s, s.variant_id) %s (%L, %L)', v_column, v_compare, p_anchor, p_anchor_tie) else '' end,
+      format('%1$s %2$s, s.variant_id %2$s', v_column, v_direction), p_limit + p_offset);
+  end if;
+  if p_anchor_tie is null or p_anchor is null or not p_desc then
+    v_arms := v_arms || format(v_arm, 1, v_column, v_from,
+      app_private.empty_index_row_sql('s') || case when p_anchor_tie is not null and p_anchor is null
+        then format(' and s.variant_id %s %L', v_compare, p_anchor_tie) else '' end,
+      format('s.variant_id %s', v_direction), p_limit + p_offset);
+  end if;
+  return format(
+    'select node_id, variant_id, path, sort_value, tie, document_id from (%1$s) as arms'
+    || ' order by branch %2$s, sort_value %2$s, tie %2$s limit %3$s offset %4$s',
+    array_to_string(v_arms, ' union all '), v_direction, p_limit, p_offset);
+end;
+$$;
+
+comment on function app_private.document_meta_page_sql(boolean, app_public.document_variant_context, jsonb, text, text, boolean, text, uuid, integer, integer) is 'Page rows of a read sorted by meta field `p_sort`, driven by its value rows: values in order, then pages without a value (first when descending), after the cursor value `p_anchor` and variant `p_anchor_tie`. Pages whose variant has no value rows yet are left out.';
+
+
 -- 57k pages: `$tree`, `$name`, `$parent` and `$within` walk indexes (1-3 ms, 500 rows 7 ms, offset 5,000 10 ms); timestamp
 -- sorts pick a variant per match first (site-wide 80 ms, one type 35 ms, one section 1.3 ms; 15k pages 20 ms). Counts: 6-20 ms.
 create or replace function app_private.document_page_sql(
@@ -191,36 +408,48 @@ create or replace function app_private.document_page_sql(
 language plpgsql stable as $$
 declare
   v_direction text := case when p_desc then 'desc' else 'asc' end;
-  v_sort text := app_private.document_sort_column(p_live, p_sort, p_filter);
-  v_anchor text;
+  v_type text := app_private.document_filter_type(p_filter);
+  v_sort text := app_private.document_sort_column(p_live, p_sort, p_filter, v_type);
+  v_meta boolean := p_sort not like '$%';
+  v_value text;
+  v_tie uuid;
+  v_rows integer;
+  v_page text;
 begin
   if v_sort is null then
     raise exception 'Documents cannot be sorted by %', p_sort using errcode = 'BL013';
   end if;
   if p_after is not null then
-    execute format('select format(''(%%L, %%L)'', %s, t.document_id)%s and t.document_id = %L',
-      v_sort, app_private.document_items_from(p_live, p_context, null, p_sort), p_after) into v_anchor;
-    if v_anchor is null then
+    execute format('select %s::text, %s%s and t.document_id = %L', v_sort, case when v_meta then 'v.id' else 't.document_id' end,
+      app_private.document_items_from(p_live, p_context, null, p_sort, v_type), p_after) into v_value, v_tie;
+    get diagnostics v_rows = row_count;
+    if v_rows = 0 then
       raise exception 'Document % is not part of this listing', p_after using errcode = 'BL014';
     end if;
   end if;
+  v_page := case when v_meta
+    then app_private.document_meta_page_sql(p_live, p_context, p_filter, p_sort, v_type, p_desc, v_value, v_tie, p_limit, p_offset)
+    else format(
+      'select t.id as node_id, v.id as variant_id, t.path, %1$s as sort_value, t.document_id as tie, t.document_id%2$s%3$s'
+      || ' order by %1$s %4$s, t.document_id %4$s limit %5$s offset %6$s',
+      v_sort, app_private.document_items_from(p_live, p_context, p_filter, p_sort, v_type),
+      case when p_after is null then '' else format(' and (%s, t.document_id) %s (%L, %L)',
+        v_sort, case when p_desc then '<' else '>' end, v_value, p_after) end,
+      v_direction, p_limit, p_offset)
+  end;
   return format(
     'select (app_private.document_item_of(t, v, d.created_at, tp.ids, row(%1$L::timestamptz, %2$L::uuid[])::app_public.document_variant_context, %3$L::text[])).*'
-    || ' from (select t.id as node_id, v.id as variant_id, t.path, %4$s as sort_value, t.document_id%5$s%6$s'
-    || ' order by %4$s %7$s, t.document_id %7$s limit %8$s offset %9$s) as page'
-    || ' join app_private.document_node t on t.live = %10$L and t.id = page.node_id'
+    || ' from (%4$s) as page'
+    || ' join app_private.document_node t on t.live = %5$L and t.id = page.node_id'
     || ' join app_public.document_variant v on v.id = page.variant_id'
     || ' join app_public.document d on d.id = page.document_id'
     || ' cross join lateral (select array('
     ||   'select n.document_id from unnest(string_to_array(page.path::text, ''.'')) with ordinality as l(label, position)'
-    ||   ' join app_private.document_node n on n.live = %10$L and n.id = replace(l.label, ''_'', ''-'')::uuid'
+    ||   ' join app_private.document_node n on n.live = %5$L and n.id = replace(l.label, ''_'', ''-'')::uuid'
     ||   ' where n.node_type = ''document'' order by l.position'
     || ') as ids offset 0) as tp'
-    || ' order by page.sort_value %7$s, page.document_id %7$s',
-    (p_context).at, (p_context).variants, p_fields, v_sort,
-    app_private.document_items_from(p_live, p_context, p_filter, p_sort),
-    case when v_anchor is null then '' else format(' and (%s, t.document_id) %s %s', v_sort, case when p_desc then '<' else '>' end, v_anchor) end,
-    v_direction, p_limit, p_offset, p_live
+    || ' order by page.sort_value %6$s, page.tie %6$s',
+    (p_context).at, (p_context).variants, p_fields, v_page, p_live, v_direction
   );
 end;
 $$;
@@ -250,7 +479,7 @@ begin
 end;
 $$;
 
-comment on function app_public.document_items(boolean, app_public.document_variant_context, jsonb, text, boolean, uuid, integer, integer, text[]) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document''s), `$updatedAt` and `$publishedAt` (the variant''s; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt` or `$publishedAt` (never-published drafts last ascending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page.';
+comment on function app_public.document_items(boolean, app_public.document_variant_context, jsonb, text, boolean, uuid, integer, integer, text[]) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document''s), `$updatedAt` and `$publishedAt` (the variant''s; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. With a single `$type` at the top level (a value or `eq`), the indexed meta fields of that type take the same conditions; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does, and reference fields take `within`. Meta conditions see stored values, not schema defaults. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt`, `$publishedAt` (never-published drafts last ascending) or, with a single `$type`, an indexed single-valued non-boolean meta field (pages without a value last ascending, first descending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page.';
 
 
 create or replace function app_public.document_items_count(
@@ -262,7 +491,10 @@ create or replace function app_public.document_items_count(
 language plpgsql stable security definer set search_path = pg_catalog, public set jit = off as $$
 begin
   perform app_private.assert_content_read(p_published);
-  return app_private.capped_count(app_private.document_items_from(p_published, p_context, p_filter, null), p_cap);
+  return app_private.capped_count(
+    app_private.document_items_from(p_published, p_context, p_filter, null, app_private.document_filter_type(p_filter)),
+    p_cap
+  );
 end;
 $$;
 

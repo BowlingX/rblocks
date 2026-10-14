@@ -103,7 +103,7 @@ language sql stable as $$
     select i.id, f.id
     from app_public.collection_item i
     join app_public.collection c on c.id = i.collection_id
-    left join app_private.collection_field f
+    left join app_private.index_field f
       on f.collection_id = c.id and f.key = c.parent_field and f.retired_at is null
       and not c.delete_rules @> jsonb_build_array(jsonb_build_object('field', c.parent_field))
     where i.id = any (p_ids)
@@ -191,7 +191,7 @@ declare
   v_held text[];
 begin
   select * into v_collection from app_public.collection c where c.id = p_collection_id;
-  select f.id into v_field_id from app_private.collection_field f
+  select f.id into v_field_id from app_private.index_field f
   where f.collection_id = p_collection_id and f.key = v_collection.parent_field and f.retired_at is null;
   v_walk := format($sql$
     with recursive

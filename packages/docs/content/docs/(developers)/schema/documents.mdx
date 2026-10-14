@@ -33,6 +33,31 @@ export const pageDocumentType = defineDocument({
 
 Pages and templates pick their type when they are created.
 
+## Indexing meta fields
+
+Meta fields marked `index: true` become filterable and sortable in
+[document reads](/content-api#reading-documents-in-nextjs), like indexed collection fields:
+
+```ts twoslash title="post.document.ts"
+import { defineDocument, field } from '@rblocks/core/schema'
+
+export const postDocumentType = defineDocument({
+  type: 'post',
+  meta: field.object({
+    date: field.datetime({ label: 'Date', index: true }),
+    category: field.enum({ options: ['news', 'guides'], index: true }),
+    tags: field.array(field.string({ index: true })),
+  }),
+})
+```
+
+Reads filter and sort by them only together with a single `$type`, since every type has its own
+meta. Each variant keeps its own values, draft and live, so a scheduled variant brings its values
+along when it starts serving. Filters see the stored meta, not schema defaults: a page saved before
+a field got its default has no value until the next save. A new index fills in the background;
+until then, earlier pages count as having no value and are left out of lists sorted by the field.
+`unique` applies to collection fields only.
+
 ## Restricting root components
 
 `allowedTypes` limits which component types can be placed directly at the document root, the same

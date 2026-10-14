@@ -237,6 +237,45 @@ describe('buildContentIndexSpec', () => {
     })
   })
 
+  it('derives indexed meta values of document types and rejects unique ones', () => {
+    const meta = z.object({
+      date: field.datetime({ index: true }),
+      tags: field.array(field.string({ index: true })),
+    })
+    expect(
+      problemsOf(() =>
+        buildContentIndexSpec({
+          documents: {
+            post: {
+              meta: meta.extend({ slug: field.string({ index: 'unique' }) }),
+            },
+          },
+        }),
+      ),
+    ).toEqual([
+      'Document type "post" field "slug": unique applies to collection fields only.',
+    ])
+    expect(
+      buildContentIndexSpec({ documents: { post: { meta } } }).documents['post']
+        ?.values,
+    ).toEqual([
+      {
+        key: 'date',
+        kind: 'time',
+        unique: false,
+        multiple: false,
+        paths: ['$."date"'],
+      },
+      {
+        key: 'tags',
+        kind: 'text',
+        unique: false,
+        multiple: true,
+        paths: ['$."tags"[*]'],
+      },
+    ])
+  })
+
   it('defines a collection referenced by several fields once in the data schema', () => {
     const tags = defineCollection({
       name: 'tags',
@@ -436,7 +475,7 @@ describe('buildContentIndexSpec', () => {
         }),
       ),
     ).toEqual([
-      'Component "hero" field "id": index applies to collection fields only.',
+      'Component "hero" field "id": index applies to collection and document meta fields only.',
       'Collection "posts" field "flag": search needs a text, number or richtext value.',
       'Collection "posts" field "secret": index needs a text, number, boolean, date or reference value.',
       'Collection "posts" field "tags.*": unique needs a single text or reference value.',

@@ -53,3 +53,11 @@ export const ContentDocumentItemsCountQuery = graphql(`
     )
   }
 `)
+
+export const ContentDocumentIndexChangedSubscription = graphql(`
+  subscription ContentDocumentIndexChanged {
+    documentIndexChanged {
+      event
+    }
+  }
+`)

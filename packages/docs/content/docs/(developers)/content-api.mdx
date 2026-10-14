@@ -433,9 +433,21 @@ two structural keys:
 - `$within` and `$notWithin`: a page, or up to 50, and every page below them.
 
 They combine with the operators, `$or` and `$not` of [collection filters](#filters-and-order).
-Meta fields are not filterable yet. `orderBy` takes `$tree` (depth-first, the default), `$name`,
-`$createdAt`, `$updatedAt` or `$publishedAt`. Timestamp orders look at every match first, so on large
-sites they read best narrowed by `$type`, `$parent` or `$within`.
+With a single `$type`, the type's [indexed meta fields](/schema/documents#indexing-meta-fields) take
+the same conditions and orders:
+
+```ts
+const { items } = await content.documents.find({
+  where: { $type: 'post', category: 'news', date: { gte: '2026-01-01' } },
+  orderBy: 'date',
+  direction: 'desc',
+})
+```
+
+`orderBy` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt`,
+`$publishedAt` or an indexed meta field; pages without a value come last ascending. Timestamp and
+meta orders look at every match first, so on large sites they read best narrowed by `$type`,
+`$parent` or `$within`.
 
 ### Trees
 

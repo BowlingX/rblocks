@@ -74,7 +74,9 @@ export function createDocumentClient<R extends DocumentTypeRegistry>(
     find,
     ...documentReads(find),
     /** Matching pages, counted up to `cap` + 1. */
-    async count(args: DocumentCountArgs<MetasOf<R>> = {}) {
+    async count<
+      const T extends DocumentTypeKey<MetasOf<R>> = DocumentTypeKey<MetasOf<R>>,
+    >(args: DocumentCountArgs<MetasOf<R>, VariantContext, T> = {}) {
       const data = await contentRequest(
         source,
         ContentDocumentItemsCountQuery,

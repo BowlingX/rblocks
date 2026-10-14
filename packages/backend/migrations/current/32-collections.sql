@@ -44,23 +44,27 @@ create policy collection_select on app_public.collection
 grant select on app_public.collection to ":DB_ROLE_USER";
 
 
-create table app_private.collection_field (
+create table app_private.index_field (
   id            integer generated always as identity primary key,
-  collection_id uuid not null references app_public.collection(id) on delete cascade,
+  collection_id uuid references app_public.collection(id) on delete cascade,
+  document_type text,
   key           text not null,
   kind          text not null check (kind in ('text', 'number', 'boolean', 'time', 'uuid')),
   paths         jsonpath[] not null,
   multiple      boolean not null,
   is_unique     boolean not null,
   retired_at    timestamptz,
-  constraint collection_field_unique_scalar
-    check (not is_unique or (kind in ('text', 'uuid') and not multiple))
+  constraint index_field_owner check (num_nonnulls(collection_id, document_type) = 1),
+  constraint index_field_unique_scalar
+    check (not is_unique or (kind in ('text', 'uuid') and not multiple and collection_id is not null))
 );
 
-create unique index collection_field_active_key on app_private.collection_field (collection_id, key)
-  where retired_at is null;
+create unique index index_field_collection_key on app_private.index_field (collection_id, key)
+  where retired_at is null and collection_id is not null;
+create unique index index_field_document_key on app_private.index_field (document_type, key)
+  where retired_at is null and document_type is not null;
 
-comment on table app_private.collection_field is 'An indexed field of a collection, derived from an `index` marker: its lax JSONPath locations and value kind. A changed definition retires the row and adds a new one.';
+comment on table app_private.index_field is 'An indexed field of a collection or of the meta of a document type, derived from an `index` marker: its lax JSONPath locations and value kind. A changed definition retires the row and adds a new one.';
 
 
 --!include functions/order-keys.sql
@@ -170,7 +174,7 @@ comment on index app_private.collection_item_search_idx is 'Collection-scoped se
 
 create table app_private.collection_item_value (
   item_id      uuid not null references app_public.collection_item(id) on delete cascade,
-  field_id     integer not null references app_private.collection_field(id) on delete cascade,
+  field_id     integer not null references app_private.index_field(id) on delete cascade,
   uniq         boolean not null default false,
   text_value   text,
   num_value    double precision,

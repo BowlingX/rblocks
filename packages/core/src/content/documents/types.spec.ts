@@ -19,7 +19,10 @@ const registry = {
   }),
   post: defineDocument({
     type: 'post',
-    meta: z.object({ title: field.string(), date: field.string() }),
+    meta: z.object({
+      title: field.string(),
+      date: field.string({ index: true }),
+    }),
   }),
 }
 
@@ -64,7 +67,23 @@ describe('document types', () => {
     expectTypeOf(notShared).toBeFunction()
   })
 
-  it('takes structural conditions only', () => {
+  it('takes conditions and orders on indexed meta fields of a single $type only', () => {
+    const typed = async () => {
+      await find({
+        where: { $type: 'post', date: { gte: '2026-01-01' } },
+        orderBy: 'date',
+      })
+      // @ts-expect-error meta conditions need a single $type
+      await find({ where: { date: '2026-01-01' } })
+      // @ts-expect-error title is not indexed
+      await find({ where: { $type: 'post', title: 'x' } })
+      // @ts-expect-error meta orders need a single $type
+      await find({ orderBy: 'date' })
+    }
+    expectTypeOf(typed).toBeFunction()
+  })
+
+  it('takes structural conditions without a single $type', () => {
     type Where = DocumentWhere<Metas>
     expectTypeOf<{ $parent: null; $within: ['a', 'b'] }>().toExtend<Where>()
     expectTypeOf<{

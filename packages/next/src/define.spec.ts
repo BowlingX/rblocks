@@ -132,7 +132,7 @@ describe('defineApp', () => {
           }),
         },
       }),
-    ).toThrow('Document type "page" field "slug": index applies to collection')
+    ).toThrow('Document type "page" field "slug": unique applies to collection')
 
     const site = defineTestApp({
       collections: { posts },

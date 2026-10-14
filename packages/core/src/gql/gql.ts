@@ -187,6 +187,7 @@ type Documents = {
     "\n  fragment ContentDocumentItem on DocumentItem {\n    rowId\n    type\n    name\n    slugPath\n    treePath\n    status\n    data\n    publishedAt\n    createdAt\n    updatedAt\n    variant {\n      rowId\n      displayName\n      startAt\n      endAt\n    }\n  }\n": typeof types.ContentDocumentItemFragmentDoc,
     "\n  query ContentDocumentItemsBatch(\n    $queries: [DocumentItemsRead!]!\n    $published: Boolean!\n    $ancestors: Boolean!\n  ) {\n    documentItemsBatch(queries: $queries, published: $published) {\n      items {\n        ...ContentDocumentItem\n        ancestorsList @include(if: $ancestors) {\n          ...ContentDocumentItem\n        }\n      }\n    }\n  }\n": typeof types.ContentDocumentItemsBatchDocument,
     "\n  query ContentDocumentItemsCount(\n    $published: Boolean!\n    $context: DocumentVariantContextInput\n    $filter: JSON\n    $cap: Int\n  ) {\n    documentItemsCount(\n      pPublished: $published\n      pContext: $context\n      pFilter: $filter\n      pCap: $cap\n    )\n  }\n": typeof types.ContentDocumentItemsCountDocument,
+    "\n  subscription ContentDocumentIndexChanged {\n    documentIndexChanged {\n      event\n    }\n  }\n": typeof types.ContentDocumentIndexChangedDocument,
     "\n  fragment AssetFieldEnrichment on Asset {\n    rowId\n    contentType\n    altText\n    caption\n    watermark\n    watermarkPosition\n    customMetadata\n    updatedAt\n    ... on ImageAsset {\n      width\n      height\n      thumbhash\n    }\n    ... on VideoAsset {\n      width\n      height\n    }\n  }\n": typeof types.AssetFieldEnrichmentFragmentDoc,
     "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n": typeof types.AssetFieldPreviewsDocument,
     "\n  query AssetWatermarkConfig {\n    assetWatermarkConfig {\n      enabled\n      position\n      positions\n    }\n  }\n": typeof types.AssetWatermarkConfigDocument,
@@ -366,6 +367,7 @@ const documents: Documents = {
     "\n  fragment ContentDocumentItem on DocumentItem {\n    rowId\n    type\n    name\n    slugPath\n    treePath\n    status\n    data\n    publishedAt\n    createdAt\n    updatedAt\n    variant {\n      rowId\n      displayName\n      startAt\n      endAt\n    }\n  }\n": types.ContentDocumentItemFragmentDoc,
     "\n  query ContentDocumentItemsBatch(\n    $queries: [DocumentItemsRead!]!\n    $published: Boolean!\n    $ancestors: Boolean!\n  ) {\n    documentItemsBatch(queries: $queries, published: $published) {\n      items {\n        ...ContentDocumentItem\n        ancestorsList @include(if: $ancestors) {\n          ...ContentDocumentItem\n        }\n      }\n    }\n  }\n": types.ContentDocumentItemsBatchDocument,
     "\n  query ContentDocumentItemsCount(\n    $published: Boolean!\n    $context: DocumentVariantContextInput\n    $filter: JSON\n    $cap: Int\n  ) {\n    documentItemsCount(\n      pPublished: $published\n      pContext: $context\n      pFilter: $filter\n      pCap: $cap\n    )\n  }\n": types.ContentDocumentItemsCountDocument,
+    "\n  subscription ContentDocumentIndexChanged {\n    documentIndexChanged {\n      event\n    }\n  }\n": types.ContentDocumentIndexChangedDocument,
     "\n  fragment AssetFieldEnrichment on Asset {\n    rowId\n    contentType\n    altText\n    caption\n    watermark\n    watermarkPosition\n    customMetadata\n    updatedAt\n    ... on ImageAsset {\n      width\n      height\n      thumbhash\n    }\n    ... on VideoAsset {\n      width\n      height\n    }\n  }\n": types.AssetFieldEnrichmentFragmentDoc,
     "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n": types.AssetFieldPreviewsDocument,
     "\n  query AssetWatermarkConfig {\n    assetWatermarkConfig {\n      enabled\n      position\n      positions\n    }\n  }\n": types.AssetWatermarkConfigDocument,
@@ -1078,6 +1080,10 @@ export function graphql(source: "\n  query ContentDocumentItemsBatch(\n    $quer
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query ContentDocumentItemsCount(\n    $published: Boolean!\n    $context: DocumentVariantContextInput\n    $filter: JSON\n    $cap: Int\n  ) {\n    documentItemsCount(\n      pPublished: $published\n      pContext: $context\n      pFilter: $filter\n      pCap: $cap\n    )\n  }\n"): (typeof documents)["\n  query ContentDocumentItemsCount(\n    $published: Boolean!\n    $context: DocumentVariantContextInput\n    $filter: JSON\n    $cap: Int\n  ) {\n    documentItemsCount(\n      pPublished: $published\n      pContext: $context\n      pFilter: $filter\n      pCap: $cap\n    )\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription ContentDocumentIndexChanged {\n    documentIndexChanged {\n      event\n    }\n  }\n"): (typeof documents)["\n  subscription ContentDocumentIndexChanged {\n    documentIndexChanged {\n      event\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

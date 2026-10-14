@@ -38,7 +38,7 @@ $$;
 comment on function app_private.tg__collection_item_search_update() is 'Recomputes an item''s draft search vector after its data changed.';
 
 
-create or replace function app_private.collection_value_rows(p_collection_id uuid, p_data jsonb)
+create or replace function app_private.value_rows(p_fields app_private.index_field[], p_data jsonb)
 returns table (
   field_id   integer,
   uniq       boolean,
@@ -51,25 +51,28 @@ returns table (
 language sql stable parallel safe as $$
   with valued as (
     select distinct f.id as field_id, f.is_unique as uniq, typed.*
-    from app_private.collection_field f
+    from unnest(p_fields) as f
     cross join lateral unnest(f.paths) as p
     cross join lateral jsonb_path_query(p_data, p, '{}', true) as found(value)
     cross join lateral app_private.typed_index_value(f.kind, found.value) as typed
-    where f.collection_id = p_collection_id
-      and f.retired_at is null
-      and num_nonnulls(typed.text_value, typed.num_value, typed.time_value, typed.bool_value, typed.ref_value) > 0
+    where num_nonnulls(typed.text_value, typed.num_value, typed.time_value, typed.bool_value, typed.ref_value) > 0
   )
   select * from valued
   union all
   select f.id, f.is_unique, null, null, null, null, null
-  from app_private.collection_field f
-  where f.collection_id = p_collection_id
-    and f.retired_at is null
-    and not f.multiple
-    and not exists (select 1 from valued v where v.field_id = f.id)
+  from unnest(p_fields) as f
+  where not f.multiple and not exists (select 1 from valued v where v.field_id = f.id)
 $$;
 
-comment on function app_private.collection_value_rows(uuid, jsonb) is 'Value-index rows of item data: each fitting value of every active indexed field, plus an empty row for a single-valued field without one.';
+comment on function app_private.value_rows(app_private.index_field[], jsonb) is 'Value-index rows of data: each fitting value of every field, plus an empty row for a single-valued field without one.';
+
+
+create or replace function app_private.collection_fields(p_collection_id uuid) returns app_private.index_field[]
+language sql stable as $$
+  select array(select f from app_private.index_field f where f.collection_id = p_collection_id and f.retired_at is null)
+$$;
+
+comment on function app_private.collection_fields(uuid) is 'The active indexed fields of a collection.';
 
 
 create or replace function app_private.value_conflict(
@@ -105,8 +108,8 @@ language sql stable as $$
     select i.id as item_id, r.field_id, r.text_value, r.ref_value,
       coalesce(r.text_value, r.ref_value::text) as value, r.ref_value is not null as ref
     from app_public.collection_item i
-    cross join lateral app_private.collection_value_rows(
-      i.collection_id,
+    cross join lateral app_private.value_rows(
+      app_private.collection_fields(i.collection_id),
       case when p_published then i.published_data when i.deleted_at is null then i.data end
     ) as r
     where i.id = any (p_ids) and r.uniq and coalesce(r.text_value, r.ref_value::text) is not null
@@ -131,7 +134,7 @@ language sql stable as $$
   reported as (
     select t.*, cf.key
     from taken t
-    join app_private.collection_field cf on cf.id = t.field_id
+    join app_private.index_field cf on cf.id = t.field_id
     order by t.item_id, cf.key
     limit 50
   )
@@ -157,8 +160,8 @@ begin
   with fresh as (
     select i.id as item_id, r.*
     from app_public.collection_item i
-    cross join lateral app_private.collection_value_rows(
-      i.collection_id,
+    cross join lateral app_private.value_rows(
+      app_private.collection_fields(i.collection_id),
       case when p_published then i.published_data when i.deleted_at is null then i.data end
     ) as r
     where i.id = any (p_ids)
@@ -263,6 +266,51 @@ comment on function app_private.public_collection_ids(boolean) is 'Public collec
 grant execute on function app_private.public_collection_ids(boolean) to ":DB_ROLE_USER";
 
 
+create or replace function app_private.sync_index_fields(
+  p_collection_id uuid,
+  p_document_type text,
+  p_values jsonb
+) returns boolean
+language plpgsql volatile as $$
+declare
+  v_retired integer;
+  v_added integer;
+begin
+  update app_private.index_field f
+  set retired_at = now()
+  where f.retired_at is null
+    and f.collection_id is not distinct from p_collection_id
+    and f.document_type is not distinct from p_document_type
+    and not exists (
+      select 1 from jsonb_array_elements(coalesce(p_values, '[]')) as entry
+      where entry ->> 'key' = f.key
+        and entry ->> 'kind' = f.kind
+        and (entry ->> 'multiple')::boolean = f.multiple
+        and (entry ->> 'unique')::boolean = f.is_unique
+        and array(select jsonb_array_elements_text(entry -> 'paths'))::jsonpath[]::text[] = f.paths::text[]
+    );
+  get diagnostics v_retired = row_count;
+
+  insert into app_private.index_field (collection_id, document_type, key, kind, paths, multiple, is_unique)
+  select p_collection_id, p_document_type, entry ->> 'key', entry ->> 'kind',
+    array(select jsonb_array_elements_text(entry -> 'paths'))::jsonpath[],
+    (entry ->> 'multiple')::boolean, (entry ->> 'unique')::boolean
+  from jsonb_array_elements(coalesce(p_values, '[]')) as entry
+  where not exists (
+    select 1 from app_private.index_field f
+    where f.retired_at is null
+      and f.collection_id is not distinct from p_collection_id
+      and f.document_type is not distinct from p_document_type
+      and f.key = entry ->> 'key'
+  );
+  get diagnostics v_added = row_count;
+  return v_retired + v_added > 0;
+end;
+$$;
+
+comment on function app_private.sync_index_fields(uuid, text, jsonb) is 'Syncs the indexed fields of a collection or document type with spec `values`: retires fields whose definition changed or that are gone and adds new ones. Returns whether any changed.';
+
+
 create or replace function app_private.sync_collections(p_collections jsonb) returns integer
 language plpgsql volatile as $$
 declare
@@ -312,32 +360,9 @@ begin
   select array_agg(id) filter (where tree_changed) into v_trees from updated;
   v_changed := array(select distinct unnest(coalesce(v_changed, '{}') || coalesce(v_trees, '{}')));
 
-  update app_private.collection_field f
-  set retired_at = now()
+  perform app_private.sync_index_fields(c.id, null, c.spec -> 'values')
   from app_public.collection c
-  where f.collection_id = c.id
-    and c.id = any (v_changed)
-    and f.retired_at is null
-    and not exists (
-      select 1 from jsonb_array_elements(c.spec -> 'values') as entry
-      where entry ->> 'key' = f.key
-        and entry ->> 'kind' = f.kind
-        and (entry ->> 'multiple')::boolean = f.multiple
-        and (entry ->> 'unique')::boolean = f.is_unique
-        and array(select jsonb_array_elements_text(entry -> 'paths'))::jsonpath[]::text[] = f.paths::text[]
-    );
-
-  insert into app_private.collection_field (collection_id, key, kind, paths, multiple, is_unique)
-  select c.id, entry ->> 'key', entry ->> 'kind',
-    array(select jsonb_array_elements_text(entry -> 'paths'))::jsonpath[],
-    (entry ->> 'multiple')::boolean, (entry ->> 'unique')::boolean
-  from app_public.collection c
-  cross join lateral jsonb_array_elements(c.spec -> 'values') as entry
-  where c.id = any (v_changed)
-    and not exists (
-      select 1 from app_private.collection_field f
-      where f.collection_id = c.id and f.key = entry ->> 'key' and f.retired_at is null
-    );
+  where c.id = any (v_changed);
 
   perform graphile_worker.add_job(
     'reindexSearch',
@@ -436,7 +461,7 @@ create or replace function app_private.finish_collection_reindex(p_collection_id
 language plpgsql volatile as $$
 begin
   perform app_private.lock_collection_tree(p_collection_id);
-  delete from app_private.collection_field where collection_id = p_collection_id and retired_at is not null;
+  delete from app_private.index_field where collection_id = p_collection_id and retired_at is not null;
   perform app_private.null_dangling_parents(p_collection_id);
   perform app_private.refresh_collection_paths(p_collection_id, null, false);
   perform app_private.refresh_collection_paths(p_collection_id, null, true);

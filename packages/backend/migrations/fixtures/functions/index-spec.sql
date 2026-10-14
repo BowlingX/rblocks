@@ -53,6 +53,7 @@ language plpgsql volatile security definer set search_path = pg_catalog, public 
 declare
   v_changed integer;
   v_documents_changed boolean;
+  v_fields_changed boolean;
 begin
   perform app_private.assert_permission('schema_sync');
   perform pg_advisory_xact_lock(hashtext('app_private.sync_index_spec'));
@@ -95,7 +96,17 @@ begin
   into v_changed, v_documents_changed
   from changed;
 
-  if v_documents_changed then
+  update app_private.index_field
+  set retired_at = now()
+  where document_type is not null and retired_at is null
+    and not (coalesce(p_spec -> 'documents', '{}') ? document_type);
+  v_fields_changed := found;
+  v_fields_changed := coalesce((
+    select bool_or(app_private.sync_index_fields(null, entry.key, entry.value -> 'values'))
+    from jsonb_each(coalesce(p_spec -> 'documents', '{}')) as entry
+  ), false) or v_fields_changed;
+
+  if v_documents_changed or v_fields_changed then
     perform graphile_worker.add_job(
       'reindexSearch',
       '{}'::json,
@@ -104,10 +115,10 @@ begin
       job_key_mode := 'replace'
     );
   end if;
-  return v_changed + app_private.sync_collections(p_spec -> 'collections');
+  return v_changed + v_fields_changed::integer + app_private.sync_collections(p_spec -> 'collections');
 end;
 $$;
 
-comment on function app_private.sync_index_spec(jsonb) is 'Stores the content index spec an app derives from its schemas: search specs of component types, document types and collections, and the collections with their indexed fields. Queues reindexes for what changed and returns how many types and collections changed. Needs `schema_sync`.';
+comment on function app_private.sync_index_spec(jsonb) is 'Stores the content index spec an app derives from its schemas: search specs of component types, document types and collections, the indexed meta fields of document types, and the collections with their indexed fields. Queues reindexes for what changed and returns how many types and collections changed. Needs `schema_sync`.';
 
 grant execute on function app_private.sync_index_spec(jsonb) to ":DB_ROLE_USER";
