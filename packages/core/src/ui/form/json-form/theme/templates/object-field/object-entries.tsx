@@ -29,22 +29,18 @@ type EntryProps<
   | 'onAddProperty'
 >
 
-/** The button adding an entry; nothing once the object takes no more. */
 export function AddEntryButton<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({
-  schema,
   uiSchema,
-  formData,
   fieldPathId,
   disabled,
   readonly,
   registry,
   onAddProperty,
-}: EntryProps<T, S, F>) {
-  if (!canExpand<T, S, F>(schema, uiSchema, formData)) return null
+}: Omit<EntryProps<T, S, F>, 'schema' | 'formData'>) {
   const { AddButton } = registry.templates.ButtonTemplates
   return (
     <AddButton
@@ -55,6 +51,22 @@ export function AddEntryButton<
       uiSchema={uiSchema}
       registry={registry}
     />
+  )
+}
+
+/** The button adding an entry below an object's fields; nothing once the object takes no more. */
+export function InlineAddEntry<
+  T = unknown,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>(props: EntryProps<T, S, F>) {
+  if (!canExpand<T, S, F>(props.schema, props.uiSchema, props.formData)) {
+    return null
+  }
+  return (
+    <div className={styles['addButtonWrapper']}>
+      <AddEntryButton<T, S, F> {...props} />
+    </div>
   )
 }
 
@@ -79,11 +91,7 @@ export function ObjectEntries<
       ) : (
         <PropertyFields properties={properties} />
       )}
-      {addable && (
-        <div className={styles['addButtonWrapper']}>
-          <AddEntryButton<T, S, F> {...entry} />
-        </div>
-      )}
+      {addable && <InlineAddEntry<T, S, F> {...entry} />}
     </>
   )
 }

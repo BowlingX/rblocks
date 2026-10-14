@@ -5,6 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { defineComponent, field } from '#schema'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { Panel } from '#ui/panel'
 
 import { JsonForm } from '../json-form.js'
 
@@ -573,5 +574,29 @@ export const VirtualizedNavigationToFarItemError = meta.story({
       },
       { timeout: 3000 },
     )
+  },
+})
+
+/** Inside a framing panel such as the inspector, the last array section shares the frame's bottom edge instead of drawing a second line. */
+export const LastSectionInPanel = meta.story({
+  render: () => (
+    <Panel.Root>
+      <Panel.Header title="Inspector" />
+      <Panel.Body>
+        <JsonForm
+          idPrefix="root"
+          schema={arrayForm.jsonSchema}
+          uiSchema={arrayForm.uiSchema}
+          validator={arrayForm.validator}
+          formData={{ tasks: [{ title: 'One' }] }}
+        />
+      </Panel.Body>
+    </Panel.Root>
+  ),
+  play: async ({ canvasElement }) => {
+    const section = (await within(canvasElement).findByText('Tasks')).closest(
+      '[data-cmp="Panel"]',
+    )!
+    expect(getComputedStyle(section).marginBottom).toBe('-1px')
   },
 })

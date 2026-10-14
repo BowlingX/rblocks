@@ -76,10 +76,6 @@
     margin-top: var(--blocks-spacing-lg);
     display: flex;
     justify-content: flex-end;
-
-    &:empty {
-      display: none;
-    }
   }
 
   /* Object Preview - mirrors Field component layout */
