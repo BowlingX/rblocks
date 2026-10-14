@@ -70,6 +70,8 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   if tg_op = 'INSERT' or new.current_metadata is distinct from old.current_metadata then
     perform app_private.index_document_variants(array[new.id], false);
+    perform pg_notify('document_meta:changed',
+      json_build_object('documentId', new.document_id, 'variantId', new.id)::text);
   end if;
   if tg_op = 'INSERT' or new.published_metadata is distinct from old.published_metadata then
     perform app_private.index_document_variants(array[new.id], true);
@@ -78,7 +80,7 @@ begin
 end;
 $$;
 
-comment on function app_private.tg__document_variant_values() is 'Reindexes the meta values of a variant whose draft or live meta changed.';
+comment on function app_private.tg__document_variant_values() is 'Reindexes the meta values of a variant whose draft or live meta changed, and announces draft meta changes on `document_meta:changed`.';
 
 
 create or replace function app_private.finish_document_reindex() returns void

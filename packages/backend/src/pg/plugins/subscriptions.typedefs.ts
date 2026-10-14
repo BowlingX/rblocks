@@ -51,6 +51,10 @@ export const subscriptionsTypeDefs = gql`
     id: UUID
     row: AssetTree
   }
+  type DocumentMetaChangedPayload {
+    documentId: UUID!
+    variantId: UUID!
+  }
   type DocumentIndexChangedPayload {
     """
     \`reindex\` after document meta was reindexed.
@@ -140,5 +144,10 @@ export const subscriptionsTypeDefs = gql`
     Signal that document meta was reindexed after the indexed meta fields changed, so reads filtering or sorting by meta may have changed.
     """
     documentIndexChanged: DocumentIndexChangedPayload
+
+    """
+    Draft meta changes of document variants, sent once a change is saved (editor changes a few seconds after the last edit), so draft document lists can read them again.
+    """
+    documentMetaChanged: DocumentMetaChangedPayload
   }
 `

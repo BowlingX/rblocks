@@ -136,6 +136,10 @@ const subscriptionPlans = {
     ),
     plan: passthroughPlan,
   },
+  documentMetaChanged: {
+    subscribePlan: subscribe('document_meta:changed', 'content_read'),
+    plan: passthroughPlan,
+  },
   documentContentRestored: {
     subscribePlan: subscribeForArg<SubscriptionDocumentContentRestoredArgs>(
       'content_restored:doc:$1',
@@ -216,6 +220,16 @@ export const SubscriptionsPlugin = extendSchema((build) => {
         plans: {
           event(event: JSONParseStep<Payload>) {
             return event.get('event')
+          },
+        },
+      },
+      DocumentMetaChangedPayload: {
+        plans: {
+          documentId(event: JSONParseStep<{ documentId: string }>) {
+            return event.get('documentId')
+          },
+          variantId(event: JSONParseStep<{ variantId: string }>) {
+            return event.get('variantId')
           },
         },
       },
