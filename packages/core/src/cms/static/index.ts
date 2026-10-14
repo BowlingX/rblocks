@@ -1,8 +1,8 @@
 export {
   collectionCacheTag,
+  documentsCacheTag,
   fetchedDocumentCacheTags,
   pageCacheTag,
-  secondsUntilNextWindowFlip,
   slugCacheTags,
   subtreeCacheTag,
   symbolCacheTag,
@@ -34,12 +34,7 @@ export {
   type FetchedDocumentVariant,
 } from './fetch.js'
 export type { VariantContext } from './variant-context.js'
-export {
-  createDocumentMetaResolver,
-  type DocumentMetaResolverConfig,
-  type MetaResolveFailure,
-  type ResolvedDocumentMeta,
-} from './metadata.js'
+export { resolveDocumentMeta, type ResolvedDocumentMeta } from './metadata.js'
 export { StaticPageRenderer } from './renderer.js'
 export {
   ClientStaticRenderer,

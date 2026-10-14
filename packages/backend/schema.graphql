@@ -1936,7 +1936,7 @@ type Publish implements Node {
   submittedByUser: UserProfile
 
   """
-  Pages, subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, for cache invalidation.
+  Pages (by their live path), subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, and whether page listings changed, for cache invalidation.
   """
   affectedTargets: PublishAffectedTarget
   rowId: UUID!
@@ -2046,6 +2046,11 @@ type PublishAffectedTarget {
   Collections with more changed items than that; any of their items may have changed.
   """
   bulkCollectionNames: [String]
+
+  """
+  Whether the publish changed the page tree or page content, so document listings may have changed.
+  """
+  documentsChanged: Boolean!
 }
 
 enum PublishStatus {

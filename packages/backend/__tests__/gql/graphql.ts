@@ -5766,7 +5766,7 @@ export type PublicIdentityProviderEdge = {
 /** The unit of editor intent that groups operations to apply atomically, like a git commit. */
 export type Publish = Node & {
   __typename?: 'Publish';
-  /** Pages, subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, for cache invalidation. */
+  /** Pages (by their live path), subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, and whether page listings changed, for cache invalidation. */
   affectedTargets?: Maybe<PublishAffectedTarget>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Optional human description ("Q3 release", "Fix typo on /about"). */
@@ -5822,6 +5822,8 @@ export type PublishAffectedTarget = {
   collectionItemIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
   /** Collections whose items were published, unpublished or deleted. */
   collectionNames?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Whether the publish changed the page tree or page content, so document listings may have changed. */
+  documentsChanged: Scalars['Boolean']['output'];
   /** Page slug paths whose content or URL changed, including the old path of moved, renamed or deleted pages. */
   slugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Old and new slug paths of pages whose URL changed or that got deleted; every page below them changed too. */

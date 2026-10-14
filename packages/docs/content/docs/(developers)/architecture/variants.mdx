@@ -5,7 +5,7 @@ description: Per-document, time-windowed variants and how one is resolved at ren
 
 Every document has at least one `document_variant`. The **baseline** is whichever row sorts lowest by `order_index` (`app_private.baseline_variant_id`, tie-break `id` ascending); there is no `variant_key` column.
 
-Each variant carries its own Yjs binary, draft projections, published snapshot, and an optional `start_at` / `end_at` serving window. Which variant a URL serves is decided per request; there is no scheduled job that promotes variants when a window opens or closes.
+Each variant carries its own Yjs binary, draft projections, published snapshot, and an optional `start_at` / `end_at` serving window. Which variant a URL serves is decided per read; a worker job only announces when a live variant's window opens or closes, so caches flip without a publish.
 
 ## Data model
 
@@ -122,7 +122,9 @@ On apply, `apply_publish_content` copies `current_*` → `published_*`, sets `pu
 
 ## Cache invalidation
 
-Variant subscriptions fire only on settings-column updates (see [content tables](/architecture/database/content) for the trigger detail). The `DocumentVariantChanged` consumer turns two computed fields into page and symbol cache-tag revalidations: `affectedSlugPaths` (backed by `document_variant_affected_slug_paths`; the live published slug paths of the variant's document, null for non-page documents) and `affectedSymbolId` (backed by `document_variant_affected_symbol_id`).
+Variant subscriptions fire on settings-column updates (see [content tables](/architecture/database/content) for the trigger detail) and on window flips. The `DocumentVariantChanged` consumer turns two computed fields into page and symbol cache-tag revalidations: `affectedSlugPaths` (backed by `document_variant_affected_slug_paths`; the live published slug paths of the variant's document, null for non-page documents) and `affectedSymbolId` (backed by `document_variant_affected_symbol_id`). A page variant's event also invalidates `documents`, the tag of document listings, as does the delete event of any variant.
+
+Window edges reach caches the same way. Whenever a live variant's window or liveness changes, triggers queue one `flipVariantWindow` graphile-worker job at its next edge after now, in bulk per statement (`job_key` `variant-window:<id>`, replaced on every change, removed once the variant is not live or has no future edge). The job runs `flip_variant_window`, which sends event `window` on `document_variant:all` and the document's channel, then queues the following edge. A flip lands within the worker's poll interval of its edge. `reconcileVariantWindows`, run when the worker starts and hourly, queues any flip that got lost, e.g. after a database restore. The cache invalidation service collects variant events for 250 ms, so pages flipping at the same edge revalidate in one request.
 
 ## Variants and slugs
 

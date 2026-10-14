@@ -26,6 +26,9 @@ const tasks = {
   deleteAssetObjects: lazyTask(() =>
     import('./tasks/delete-asset-objects.js').then((m) => m.deleteAssetObjects),
   ),
+  flipVariantWindow: lazyTask(() =>
+    import('./tasks/flip-variant-window.js').then((m) => m.flipVariantWindow),
+  ),
   processAsset: lazyTask(() =>
     import('./tasks/process-asset.js').then((m) => m.processAsset),
   ),
@@ -72,6 +75,11 @@ const tasks = {
   ),
   reapAssetUploads: lazyTask(() =>
     import('./tasks/reap-asset-uploads.js').then((m) => m.reapAssetUploads),
+  ),
+  reconcileVariantWindows: lazyTask(() =>
+    import('./tasks/reconcile-variant-windows.js').then(
+      (m) => m.reconcileVariantWindows,
+    ),
   ),
   reapStuckPublishes: lazyTask(() =>
     import('./tasks/reap-stuck-publishes.js').then((m) => m.reapStuckPublishes),
@@ -120,6 +128,7 @@ export async function startWorker(
     taskList: lazyTaskList(hocuspocus),
     crontab: [
       '*/5 * * * * reapStuckPublishes',
+      '7 * * * * reconcileVariantWindows',
       '0 3 * * * pruneDocumentPublishHistory',
       '15 3 * * * pruneAuditLog',
       '*/15 * * * * reapAssetUploads',
@@ -132,6 +141,13 @@ export async function startWorker(
       '0 5 * * * purgeExpiredSessions',
     ].join('\n'),
   })
+  await runner.addJob(
+    'reconcileVariantWindows',
+    {},
+    {
+      jobKey: 'reconcile-variant-windows',
+    },
+  )
 
   return runner
 }

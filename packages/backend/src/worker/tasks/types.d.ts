@@ -2,6 +2,11 @@ interface ApplyPublishPayload {
   publishId: string
 }
 
+interface FlipVariantWindowPayload {
+  variantId: string
+}
+
+interface ReconcileVariantWindowsPayload {}
 interface PruneDocumentPublishHistoryPayload {}
 interface ReapStuckPublishesPayload {}
 
@@ -49,6 +54,8 @@ declare namespace GraphileWorker {
     applyPublish: ApplyPublishPayload
     pruneDocumentPublishHistory: PruneDocumentPublishHistoryPayload
     reapStuckPublishes: ReapStuckPublishesPayload
+    flipVariantWindow: FlipVariantWindowPayload
+    reconcileVariantWindows: ReconcileVariantWindowsPayload
     forceReloadRoom: ForceReloadRoomPayload
     cleanupSymbolReferences: CleanupSymbolReferencesPayload
     sendEmail: import('#emails/registry.js').SendEmailPayload

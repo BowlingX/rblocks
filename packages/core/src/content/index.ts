@@ -2,6 +2,8 @@ export {
   collectionCacheTag,
   collectionItemCacheTag,
   collectionItemsCacheTag,
+  documentItemTags,
+  documentsCacheTag,
 } from '#cms/static/cache.js'
 
 export {
@@ -33,7 +35,8 @@ export {
   documentReads,
   type DocumentReads,
 } from './documents/client.js'
-export { documentData } from './documents/meta.js'
+export { identifiesDocument } from './documents/item-tags.js'
+export { documentData, storedMeta } from './documents/meta.js'
 export type {
   DocumentClientOptions,
   DocumentQuery,
@@ -50,6 +53,7 @@ export type {
   DocumentTree,
   DocumentTypeKey,
   DocumentWhere,
+  DocumentWithProps,
   FoundDocument,
   MetasOf,
 } from './documents/types.js'

@@ -1,119 +1,14 @@
-import type { PoolClient } from 'pg'
-
 import { defineCollection, field } from '@rblocks/core/schema'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
 import { createItem, updateItem } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
-import { becomeOwner, openOwnerClient } from '../helpers/pg-session.js'
+import { observeNotifications } from '../helpers/notifications.js'
+import { openOwnerClient } from '../helpers/pg-session.js'
 import { becomePublisher } from '../helpers/publish.js'
 import { committed, dropItems } from '../helpers/races.js'
 import { addTreeFolder } from '../helpers/tree.js'
-
-interface Notification {
-  channel: string
-  payload: { event: string; id: string }
-}
-
-interface ListenerHandle extends AsyncDisposable {
-  events: Notification[]
-}
-
-async function openListener(channels: string[]): Promise<ListenerHandle> {
-  const client = await getDbPool().connect()
-  const events: Notification[] = []
-  client.on('notification', (msg) => {
-    if (!msg.payload) return
-    events.push({ channel: msg.channel, payload: JSON.parse(msg.payload) })
-  })
-  try {
-    for (const ch of channels) {
-      await client.query(`LISTEN "${ch}"`)
-    }
-  } catch (e) {
-    client.release()
-    throw e
-  }
-  return {
-    events,
-    async [Symbol.asyncDispose]() {
-      try {
-        for (const ch of channels) {
-          await client.query(`UNLISTEN "${ch}"`).catch(() => {})
-        }
-      } finally {
-        client.release()
-      }
-    },
-  }
-}
-
-interface WriterTxn extends AsyncDisposable {
-  client: PoolClient
-  commit(): Promise<void>
-}
-
-async function openWriterTxn(): Promise<WriterTxn> {
-  const client = await getDbPool().connect()
-  try {
-    await client.query('BEGIN')
-  } catch (e) {
-    client.release()
-    throw e
-  }
-  let committed = false
-  return {
-    client,
-    async commit() {
-      await client.query('COMMIT')
-      committed = true
-    },
-    async [Symbol.asyncDispose]() {
-      try {
-        if (!committed) await client.query('ROLLBACK').catch(() => {})
-      } finally {
-        client.release()
-      }
-    },
-  }
-}
-
-/**
- * Subscribes a separate pg connection to `channels`, runs `mutate` against
- * its own connection that auto-commits (no BEGIN), then waits for at least
- * `minEvents` notifications. Notifications are only delivered to LISTENers
- * after COMMIT, so the writer cannot share a transaction with the test
- * runner's usual ROLLBACK-on-finish helper (which would suppress all
- * notifies). All NOTIFYs of one transaction arrive in a single burst on
- * commit, so once `minEvents` are in, the set is complete — exact-match
- * assertions on the result stay valid.
- */
-async function observeNotifications(
-  channels: string[],
-  mutate: (client: PoolClient) => Promise<void>,
-  minEvents: number,
-): Promise<Notification[]> {
-  await using listener = await openListener(channels)
-
-  {
-    // Run inside a transaction so set_config('...', ..., true) (used by
-    // becomeUser to set jwt.claims.user_id etc.) persists across the
-    // subsequent statements.
-    await using writer = await openWriterTxn()
-    await becomeOwner(writer.client)
-    await mutate(writer.client)
-    await writer.commit()
-  }
-
-  await vi.waitFor(
-    () => {
-      expect(listener.events.length).toBeGreaterThanOrEqual(minEvents)
-    },
-    { timeout: 10_000, interval: 25 },
-  )
-  return listener.events
-}
 
 describe('pg_notify subscription triggers', () => {
   test('document_tree:all fires create/update/delete', async () => {

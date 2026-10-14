@@ -11,7 +11,7 @@ import {
   withRootDb,
   withUser,
 } from '../helpers/pg-session.js'
-import { withPublisher } from '../helpers/publish.js'
+import { publishVariant, withPublisher } from '../helpers/publish.js'
 import {
   createDocumentWithContent,
   primeDefaultVariantCache,
@@ -26,17 +26,6 @@ async function listVariants(client: PoolClient, documentId: string) {
     [documentId],
   )
   return rows
-}
-
-async function publishVariant(client: PoolClient, variantId: string) {
-  await client.query(
-    `update app_public.document_variant
-     set status = 'published', published_at = now(),
-         published_data = coalesce(current_content, '{}'::jsonb),
-         published_metadata = coalesce(current_metadata, '{}'::jsonb)
-     where id = $1`,
-    [variantId],
-  )
 }
 
 async function publishBaseline(client: PoolClient, docId: string) {

@@ -21,6 +21,8 @@ vi.mock('./collections.js', () => ({
       status: 'fulfilled',
       value: { items: [], nextCursor: null },
     })),
+}))
+vi.mock('./read.js', () => ({
   propsConfigOf: () => ({ resolve: async () => [] }),
 }))
 

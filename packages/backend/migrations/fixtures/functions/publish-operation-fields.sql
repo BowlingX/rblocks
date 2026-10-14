@@ -132,10 +132,10 @@ language sql stable security definer as $$
     where o.tree = 'document' and o.operation not in ('publish_content', 'unpublish')
   ),
   page_paths as (
-    select dt.slug_path as path, false as subtree
+    select pt.slug_path as path, false as subtree
     from content c
-    join app_public.document_tree dt on dt.document_id = c.document_id
-    where c.tree = 'document' and dt.slug_path is not null
+    join app_public.published_tree pt on pt.document_id = c.document_id
+    where c.tree = 'document' and pt.slug_path is not null
     union all
     select t.path, t.previous_path is not null from tree_ops t where t.path is not null
     union all
@@ -178,9 +178,10 @@ language sql stable security definer as $$
       from collection_items ci
       join collection_counts c on c.name = ci.name and c.changed <= 1000
     ),
-    (select array_agg(c.name order by c.name) from collection_counts c where c.changed > 1000)
+    (select array_agg(c.name order by c.name) from collection_counts c where c.changed > 1000),
+    exists (select from ops o where o.tree = 'document')
 $$;
 
-comment on function app_public.publish_affected_targets(app_public.publish) is 'Pages, subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, for cache invalidation.';
+comment on function app_public.publish_affected_targets(app_public.publish) is 'Pages (by their live path), subtrees, variants, symbols, collections and collection items the applied operations of this publish touched, and whether page listings changed, for cache invalidation.';
 
 grant execute on function app_public.publish_affected_targets(app_public.publish) to ":DB_ROLE_USER";

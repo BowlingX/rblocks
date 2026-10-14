@@ -372,6 +372,7 @@ export const HydratePublishQuery = graphql(`
         collectionNames
         collectionItemIds
         bulkCollectionNames
+        documentsChanged
       }
     }
   }

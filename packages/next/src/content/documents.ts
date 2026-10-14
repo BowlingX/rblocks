@@ -1,0 +1,108 @@
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
+
+import { resolveDocumentItems } from '@rblocks/core/cms/static'
+import {
+  createDocumentClient,
+  type DocumentCountArgs,
+  type DocumentFind,
+  type DocumentItem,
+  documentItemTags,
+  type DocumentMetas,
+  type DocumentQuery,
+  documentReads,
+  documentsCacheTag,
+  type DocumentWithProps,
+  identifiesDocument,
+  type MetasOf,
+  type Page,
+  type VariantContext,
+} from '@rblocks/core/content'
+
+import { appById } from '../apps.js'
+import {
+  normalizedRead,
+  propsConfigOf,
+  type ReadMethod,
+  taggedRead,
+} from './read.js'
+import { publishedContentSource } from './source.js'
+
+type Read = DocumentQuery & { cap?: number }
+
+type FoundPage = DocumentItem<DocumentMetas> & {
+  ancestors?: DocumentItem<DocumentMetas>[]
+}
+
+export type PublishedContext = Pick<VariantContext, 'at'>
+
+function findTags(read: Read, page: Page<FoundPage>) {
+  const [found] = page.items
+  return found && identifiesDocument(read)
+    ? documentItemTags(found)
+    : [documentsCacheTag()]
+}
+
+function normalized(read: Read): Read {
+  const { context, ...rest } = normalizedRead(read)
+  return context?.at
+    ? { ...rest, context: { at: new Date(context.at).toISOString() } }
+    : rest
+}
+
+async function cachedDocumentRead(
+  appId: string,
+  method: ReadMethod,
+  read: Read,
+) {
+  'use cache'
+  const { documentTypeRegistry } = appById(appId)
+  return await taggedRead(
+    'documents',
+    method,
+    () => {
+      const client = createDocumentClient(
+        documentTypeRegistry,
+        publishedContentSource,
+      )
+      return method === 'find'
+        ? client.find(read as never)
+        : client.count(read as never)
+    },
+    (result) =>
+      method === 'find'
+        ? findTags(read, result as Page<FoundPage>)
+        : [documentsCacheTag()],
+  )
+}
+
+export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
+  const find = ((args: Read = {}) =>
+    cachedDocumentRead(appId, 'find', normalized(args))) as DocumentFind<
+    MetasOf<R>,
+    PublishedContext
+  >
+  return {
+    find,
+    count: (args: DocumentCountArgs<MetasOf<R>, PublishedContext> = {}) =>
+      cachedDocumentRead(appId, 'count', normalized(args)) as Promise<number>,
+    ...documentReads(find),
+    /** The pages with their meta fields, or those in `paths`, shaped like component props under `props`; call it in the cached function that reads them. */
+    resolve: <
+      I extends DocumentItem<MetasOf<R>>,
+      const P extends keyof I['data'] & string = keyof I['data'] & string,
+    >(
+      items: readonly I[],
+      paths?: readonly P[],
+    ) =>
+      resolveDocumentItems(
+        appById(appId).documentTypeRegistry,
+        items,
+        paths,
+        propsConfigOf(appId, 'pages'),
+      ) as Promise<DocumentWithProps<MetasOf<R>, I, P>[]>,
+  }
+}
+
+export type CachedDocuments<R extends DocumentTypeRegistry> = ReturnType<
+  typeof cachedDocuments<R>
+>

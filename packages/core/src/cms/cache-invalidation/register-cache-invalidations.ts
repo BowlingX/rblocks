@@ -29,6 +29,7 @@ import {
   collectionCacheTag,
   collectionItemCacheTag,
   collectionItemsCacheTag,
+  documentsCacheTag,
   pageCacheTag,
   subtreeCacheTag,
   symbolCacheTag,
@@ -90,6 +91,7 @@ export function registerCacheInvalidations(
   const assetQueue = createAssetChangeQueue((assetIds) =>
     handleAssetsChanged(assetIds, ctx),
   )
+  const variantQueue = createTagQueue(invalidateTags)
 
   const stops = [
     listen(PublishDoc, 'publishChanged', (data) => {
@@ -99,7 +101,9 @@ export function registerCacheInvalidations(
     }),
     listen(VariantDoc, 'documentVariantChanged', (data) => {
       const payload = data.documentVariantChanged
-      if (payload) void handleVariantChanged(payload, ctx)
+      if (payload) {
+        void handleVariantChanged(payload, { invalidateTags: variantQueue.add })
+      }
     }),
     listen(AssetDoc, 'assetChanged', (data) => {
       if (data.assetChanged) assetQueue.add(data.assetChanged)
@@ -117,6 +121,7 @@ export function registerCacheInvalidations(
     async [Symbol.asyncDispose]() {
       for (const stop of stops) stop()
       assetQueue.stop()
+      variantQueue.stop()
       await subscriber[Symbol.asyncDispose]()
     },
   }
@@ -154,14 +159,17 @@ type TaggedVariant = Pick<
 >
 
 function variantTags(variant: TaggedVariant) {
-  const tags = [variantCacheTag(variant.rowId)]
-  for (const slug of variant.affectedSlugPaths ?? []) {
-    if (slug != null) tags.push(pageCacheTag(slug))
-  }
-  if (variant.affectedSymbolId) {
-    tags.push(symbolCacheTag(variant.affectedSymbolId))
-  }
-  return tags
+  const pages = (variant.affectedSlugPaths ?? []).flatMap((slug) =>
+    slug == null ? [] : [pageCacheTag(slug)],
+  )
+  return [
+    variantCacheTag(variant.rowId),
+    ...pages,
+    ...(pages.length > 0 ? [documentsCacheTag()] : []),
+    ...(variant.affectedSymbolId
+      ? [symbolCacheTag(variant.affectedSymbolId)]
+      : []),
+  ]
 }
 
 export async function handleVariantChanged(
@@ -173,11 +181,35 @@ export async function handleVariantChanged(
   if (payload.variant) {
     await ctx.invalidateTags(variantTags(payload.variant))
   } else if (payload.id) {
-    await ctx.invalidateTags([variantCacheTag(payload.id)])
+    await ctx.invalidateTags([variantCacheTag(payload.id), documentsCacheTag()])
   }
 }
 
 const ASSET_CHANGE_WINDOW_MS = 250
+
+/** Collects tags for a short window and invalidates them once, so variants flipping at the same edge revalidate together. */
+export function createTagQueue(invalidate: (tags: string[]) => Promise<void>) {
+  const pending = new Set<string>()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const flush = () => {
+    timer = undefined
+    const tags = [...pending]
+    pending.clear()
+    invalidate(tags).catch((err: unknown) => {
+      console.error('[rblocks] failed to revalidate variant changes:', err)
+    })
+  }
+  return {
+    add: (tags: readonly string[]) => {
+      for (const tag of tags) pending.add(tag)
+      timer ??= setTimeout(flush, ASSET_CHANGE_WINDOW_MS)
+      return Promise.resolve()
+    },
+    stop: () => {
+      clearTimeout(timer)
+    },
+  }
+}
 
 const ASSET_RETRY_MS = 5000
 const ASSET_RETRIES = 3
@@ -304,6 +336,7 @@ function publishTags(hydrated: HydratedPublish) {
     ...hydrated.affectedCollections.map(collectionCacheTag),
     ...hydrated.affectedCollectionItemIds.map(collectionItemCacheTag),
     ...hydrated.affectedBulkCollections.map(collectionItemsCacheTag),
+    ...(hydrated.documentsChanged ? [documentsCacheTag()] : []),
   ]
 }
 

@@ -169,7 +169,8 @@ create type app_public.publish_affected_targets as (
   symbol_slug_paths  text[],
   collection_names   text[],
   collection_item_ids   uuid[],
-  bulk_collection_names text[]
+  bulk_collection_names text[],
+  documents_changed     boolean
 );
 
 comment on type app_public.publish_affected_targets is 'Cache targets of the applied operations of a publish. Each list is distinct and null when empty.';
@@ -181,6 +182,7 @@ comment on column app_public.publish_affected_targets.symbol_slug_paths is 'Curr
 comment on column app_public.publish_affected_targets.collection_names is 'Collections whose items were published, unpublished or deleted.';
 comment on column app_public.publish_affected_targets.collection_item_ids is 'Collection items whose live state or live tree position the publish changed, of collections with at most 1,000 such items.';
 comment on column app_public.publish_affected_targets.bulk_collection_names is 'Collections with more changed items than that; any of their items may have changed.';
+comment on column app_public.publish_affected_targets.documents_changed is E'@notNull\nWhether the publish changed the page tree or page content, so document listings may have changed.';
 
 --!include functions/publish-operation-fields.sql
 

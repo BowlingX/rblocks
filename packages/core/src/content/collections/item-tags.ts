@@ -1,10 +1,9 @@
-import { isPlainObject } from 'es-toolkit'
-
 import type { CollectionSchema } from '#schema/collection.js'
 
 import { classifyField } from '#cms/index-spec/classify.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
 
+import { identifyingRead } from '../identifying-read.js'
 import { type ExpandNode, type ExpandRead, expandPlan } from './expand.js'
 import { referencesAt } from './field-keys.js'
 
@@ -39,17 +38,9 @@ export function identifiesItem(
   collection: CollectionSchema,
   read: { where?: object | null; search?: string },
 ) {
-  if (read.search || !isPlainObject(read.where)) return false
-  const [entry, ...rest] = Object.entries(read.where)
-  if (!entry || rest.length > 0 || !identifyingKeys(collection).has(entry[0])) {
-    return false
-  }
-  const condition: unknown = entry[1]
-  const value =
-    isPlainObject(condition) && Object.keys(condition).length === 1
-      ? condition['eq']
-      : condition
-  return typeof value === 'string'
+  return (
+    !read.search && identifyingRead(read.where, identifyingKeys(collection))
+  )
 }
 
 function* treeIds(item: TaggedItem): Generator<string> {

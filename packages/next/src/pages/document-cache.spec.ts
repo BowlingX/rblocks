@@ -20,13 +20,11 @@ vi.mock('../server.js', () => ({
   }),
 }))
 
-function fetched(endAt: string | null): FetchedDocument {
+function fetched(): FetchedDocument {
   return {
     variant: {
       id: 'v1',
       slugPath: 'about',
-      startAt: null,
-      endAt,
       displayName: 'About',
     },
     inlinedSymbolIds: [],
@@ -39,28 +37,22 @@ describe('resolvePublishedDocument', () => {
   })
 
   it('passes the service token and endpoint to the fetch and tags a hit', async () => {
-    const fetch = vi.fn().mockResolvedValue(fetched(null))
+    const fetch = vi.fn().mockResolvedValue(fetched())
     const resolved = await resolvePublishedDocument('page', fetch)
     expect(fetch).toHaveBeenCalledWith({
       authToken: 'token',
       endpoint: 'http://cms.test/graphql',
     })
-    expect(resolved).toMatchObject({ kind: 'found', life: 'default' })
+    expect(resolved).toMatchObject({ kind: 'found' })
     expect(cacheTag).toHaveBeenCalled()
     expect(cacheLife).not.toHaveBeenCalled()
-  })
-
-  it('revalidates when the variant window flips', async () => {
-    const soon = new Date(Date.now() + 90_000).toISOString()
-    await resolvePublishedDocument('page', () => Promise.resolve(fetched(soon)))
-    expect(cacheLife).toHaveBeenCalledWith({ revalidate: expect.any(Number) })
   })
 
   it('caches an absent document briefly', async () => {
     const resolved = await resolvePublishedDocument('symbol', () =>
       Promise.resolve(null),
     )
-    expect(resolved).toEqual({ kind: 'notfound', life: 'cms-absent' })
+    expect(resolved).toEqual({ kind: 'notfound' })
     expect(cacheLife).toHaveBeenCalledWith('cms-absent')
   })
 
@@ -76,7 +68,7 @@ describe('resolvePublishedDocument', () => {
     const resolved = await resolvePublishedDocument('page', () =>
       Promise.reject(new Error('down')),
     )
-    expect(resolved).toEqual({ kind: 'notfound', life: 'cms-unreachable' })
+    expect(resolved).toEqual({ kind: 'notfound' })
     expect(cacheLife).toHaveBeenCalledWith('cms-unreachable')
   })
 })

@@ -1,4 +1,4 @@
-import type { FetchedDocument, FetchedDocumentVariant } from './fetch.js'
+import type { FetchedDocument } from './fetch.js'
 
 /** Per-slug cache tag — invalidated when content for that slug republishes or a live variant settings change affects its document. */
 export function pageCacheTag(slug: string) {
@@ -49,9 +49,32 @@ export function collectionItemsCacheTag(name: string) {
   return `collection-items:${name}`
 }
 
-/** Per-variant cache tag. Invalidated on publish apply (publishChanged) and on live settings events such as start_at, end_at, display_name, order_index and delete (documentVariantChanged). */
+/** Tag of every document listing, count and miss. Invalidated when the page tree, page content or a page variant's window, settings or existence changes. */
+export function documentsCacheTag() {
+  return 'documents'
+}
+
+/** Per-variant cache tag. Invalidated on publish apply (publishChanged), on live settings events such as start_at, end_at, display_name, order_index and delete, and when its window opens or closes (documentVariantChanged). */
 export function variantCacheTag(variantId: string) {
   return `variant:${variantId}`
+}
+
+/** Tags of a read that found the page `item` by an identifying key: its slug lookup tags and variant and, when its ancestors were read, the page tag of every path above and their variants. */
+export function documentItemTags(item: {
+  tree: { slugPath: string }
+  variant: { id: string }
+  ancestors?: readonly { variant: { id: string } }[]
+}) {
+  return [
+    ...slugCacheTags(item.tree.slugPath),
+    variantCacheTag(item.variant.id),
+    ...(item.ancestors
+      ? ancestorSlugPaths(item.tree.slugPath).map((path) => pageCacheTag(path))
+      : []),
+    ...(item.ancestors ?? []).map((ancestor) =>
+      variantCacheTag(ancestor.variant.id),
+    ),
+  ]
 }
 
 /**
@@ -70,29 +93,6 @@ export function fetchedDocumentCacheTags(
   ]
   if (kind === 'symbol') tags.push(symbolCacheTag(fetched.variant.documentId))
   return tags
-}
-
-/**
- * Seconds until the next time-window boundary (`start_at` or `end_at`) for the
- * given variant. Pass to `cacheLife({ revalidate })` so the cache flips at the
- * boundary. Returns null when neither edge is set or both are in the past.
- */
-export function secondsUntilNextWindowFlip(
-  variant: Pick<FetchedDocumentVariant, 'startAt' | 'endAt'>,
-  at: Date,
-) {
-  const now = at.getTime()
-  const candidates: number[] = []
-  if (variant.startAt) {
-    const t = new Date(variant.startAt).getTime()
-    if (Number.isFinite(t) && t > now) candidates.push(t)
-  }
-  if (variant.endAt) {
-    const t = new Date(variant.endAt).getTime()
-    if (Number.isFinite(t) && t > now) candidates.push(t)
-  }
-  if (candidates.length === 0) return null
-  return Math.max(1, Math.ceil((Math.min(...candidates) - now) / 1000))
 }
 
 function normaliseSlug(slug: string) {
