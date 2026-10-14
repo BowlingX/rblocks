@@ -30,9 +30,9 @@ export {
   fetchSymbolBySlug,
   type FetchOptions,
   type FetchedDocument,
-  type FetchedDocumentMetadata,
   type FetchedDocumentVariant,
 } from './fetch.js'
+export type { VariantContext } from './variant-context.js'
 export {
   createDocumentMetaResolver,
   type DocumentMetaResolverConfig,

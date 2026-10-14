@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { DocumentVariantFragment } from '#gql/graphql.js'
 
-import {
-  resolveActiveVariantAt,
-  resolveDefaultVariantAt,
-} from './resolve-active-variant.js'
+import { resolveVariantAt } from './resolve-active-variant.js'
 
 function variant(
   overrides: Partial<DocumentVariantFragment> & { rowId: string },
@@ -23,21 +20,21 @@ function variant(
 
 const AT = new Date('2031-12-15T12:00:00.000Z')
 
-describe('resolveActiveVariantAt', () => {
+describe('resolveVariantAt', () => {
   it('ignores drafts and picks the highest order index', () => {
-    const winner = resolveActiveVariantAt(
+    const winner = resolveVariantAt(
       [
         variant({ rowId: 'a', orderIndex: 'a0' }),
         variant({ rowId: 'b', orderIndex: 'b0', status: 'changed' }),
         variant({ rowId: 'c', orderIndex: 'c0', status: 'draft' }),
       ],
-      AT,
+      { at: AT },
     )
     expect(winner?.rowId).toBe('b')
   })
 
   it('excludes variants outside their schedule window', () => {
-    const winner = resolveActiveVariantAt(
+    const winner = resolveVariantAt(
       [
         variant({ rowId: 'baseline', orderIndex: 'a0' }),
         variant({
@@ -51,13 +48,13 @@ describe('resolveActiveVariantAt', () => {
           endAt: '2031-12-15T12:00:00.000Z',
         }),
       ],
-      AT,
+      { at: AT },
     )
     expect(winner?.rowId).toBe('baseline')
   })
 
   it('breaks order ties by the latest start, nulls last', () => {
-    const winner = resolveActiveVariantAt(
+    const winner = resolveVariantAt(
       [
         variant({ rowId: 'open-ended', orderIndex: 'a0' }),
         variant({
@@ -66,38 +63,41 @@ describe('resolveActiveVariantAt', () => {
           startAt: '2031-12-01T00:00:00.000Z',
         }),
       ],
-      AT,
+      { at: AT },
     )
     expect(winner?.rowId).toBe('started')
   })
 
   it('returns null when nothing serves', () => {
     expect(
-      resolveActiveVariantAt([variant({ rowId: 'a', status: 'draft' })], AT),
+      resolveVariantAt([variant({ rowId: 'a', status: 'draft' })], { at: AT }),
     ).toBeNull()
   })
 })
 
-describe('resolveDefaultVariantAt', () => {
-  it('falls back to the baseline when nothing is published', () => {
-    const winner = resolveDefaultVariantAt(
-      [
-        variant({ rowId: 'later', orderIndex: 'b0', status: 'draft' }),
-        variant({ rowId: 'baseline', orderIndex: 'a0', status: 'draft' }),
-      ],
-      AT,
+describe('resolveVariantAt for drafts', () => {
+  it('picks among every variant for drafts, without a baseline fallback', () => {
+    const variants = [
+      variant({
+        rowId: 'baseline',
+        status: 'draft',
+        endAt: '2031-12-01T00:00:00.000Z',
+      }),
+      variant({
+        rowId: 'takeover',
+        orderIndex: 'b0',
+        status: 'draft',
+        startAt: '2031-12-10T00:00:00.000Z',
+      }),
+    ]
+    expect(resolveVariantAt(variants, { at: AT, drafts: true })?.rowId).toBe(
+      'takeover',
     )
-    expect(winner?.rowId).toBe('baseline')
-  })
-
-  it('prefers the active variant over the baseline', () => {
-    const winner = resolveDefaultVariantAt(
-      [
-        variant({ rowId: 'baseline', orderIndex: 'a0', status: 'draft' }),
-        variant({ rowId: 'takeover', orderIndex: 'b0' }),
-      ],
-      AT,
-    )
-    expect(winner?.rowId).toBe('takeover')
+    expect(
+      resolveVariantAt(variants, {
+        at: new Date('2031-12-05T00:00:00.000Z'),
+        drafts: true,
+      }),
+    ).toBeNull()
   })
 })

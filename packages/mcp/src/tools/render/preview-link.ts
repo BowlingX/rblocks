@@ -16,9 +16,9 @@ export function editorPreviewUrl(
 ) {
   const base = workspaceBasePath(workspaceKindOf(tree), rowId)
   const search = buildPreviewSearch({
-    variantId: snapshot.variantId,
+    variantId: snapshot.context.variants?.[0] ?? null,
     live: source === 'published',
-    at: snapshot.at,
+    at: snapshot.context.at ?? null,
   })
   return `${editorUrl}#${base}/${PREVIEW_SEGMENT}${search}`
 }

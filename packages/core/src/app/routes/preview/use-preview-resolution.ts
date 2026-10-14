@@ -2,19 +2,11 @@
 
 import { useMemo } from 'react'
 
-import {
-  resolveActiveVariantAt,
-  resolveDefaultVariantAt,
-  useDocumentVariants,
-} from '#cms/document-variants'
+import { resolveVariantAt, useDocumentVariants } from '#cms/document-variants'
 
 import { type PreviewResolution, resolvePreview } from './preview-resolution.js'
 import { usePreviewSource, useSimulatedDate } from './use-preview-mode.js'
 import { usePreviewTarget } from './use-preview-target.js'
-
-function rowIdAt(variant: { rowId: string } | null) {
-  return variant?.rowId ?? null
-}
 
 export function usePreviewResolution(): PreviewResolution {
   const {
@@ -24,13 +16,14 @@ export function usePreviewResolution(): PreviewResolution {
   } = usePreviewTarget()
   const { value: at } = useSimulatedDate()
   const { source } = usePreviewSource()
-  const { variants, loading } = useDocumentVariants(documentId, null)
+  const { variants } = useDocumentVariants(documentId, null)
 
   const resolved = useMemo(() => {
     const moment = at ? new Date(at) : new Date()
     return {
-      activeAtDateId: rowIdAt(resolveActiveVariantAt(variants, moment)),
-      defaultVariantId: rowIdAt(resolveDefaultVariantAt(variants, moment)),
+      activeAtDateId: resolveVariantAt(variants, { at: moment })?.rowId ?? null,
+      draftAtDateId:
+        resolveVariantAt(variants, { at: moment, drafts: true })?.rowId ?? null,
     }
   }, [variants, at])
 
@@ -40,7 +33,6 @@ export function usePreviewResolution(): PreviewResolution {
     template: isTemplate,
     selectedVariantId,
     activeAtDateId: resolved.activeAtDateId,
-    defaultVariantId: resolved.defaultVariantId,
-    defaultVariantLoading: loading,
+    draftAtDateId: resolved.draftAtDateId,
   })
 }

@@ -9,7 +9,7 @@ import { Badge } from '#ui/badge'
 import { Field } from '#ui/form/field'
 import { Select, type SelectOption } from '#ui/form/select'
 
-import { resolveActiveVariantAt } from './resolve-active-variant.js'
+import { resolveVariantAt } from './resolve-active-variant.js'
 import { useDocumentVariants } from './use-document-variants.js'
 import { byOrderIndexAsc } from './variant-order.js'
 import { messages } from './variant-switcher-select.lang.js'
@@ -27,7 +27,7 @@ export function VariantSwitcherSelect({
   const { variants, activeVariant } = useDocumentVariants(documentId, activeId)
 
   const options = useMemo<SelectOption<string>[]>(() => {
-    const activeNowId = resolveActiveVariantAt(variants)?.rowId ?? null
+    const activeNowId = resolveVariantAt(variants)?.rowId ?? null
     return variants.toSorted(byOrderIndexAsc).map((v) => ({
       value: v.rowId,
       label: v.displayName,

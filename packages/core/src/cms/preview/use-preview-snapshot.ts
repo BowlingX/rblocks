@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useApolloClient, useQuery } from '@apollo/client/react'
 
+import type { DocumentVariantContextInput } from '#gql/graphql.js'
+
 import type { StaticDocument } from '../static/types.js'
 
 import { useDocumentVariants } from '../document-variants/use-document-variants.js'
@@ -43,33 +45,24 @@ function usePublishStateInvalidation(documentId: string | null) {
   }, [signature, documentId, client])
 }
 
-function snapshotSkip(
-  documentId: string | null,
-  variantId: string | null,
-  publishedRoot: boolean,
-) {
-  return !documentId || (!publishedRoot && !variantId)
+/** What a snapshot reads; null skips it. */
+export interface PreviewSnapshotRead {
+  context: DocumentVariantContextInput
+  published: boolean
+  publishedSymbols: boolean
 }
 
 export function usePreviewSnapshot(
   documentId: string | null,
-  variantId: string | null,
-  at: string | null,
-  publishedRoot: boolean,
-  publishedSymbols: boolean,
+  read: PreviewSnapshotRead | null,
 ): PreviewSnapshotState {
-  const skip = snapshotSkip(documentId, variantId, publishedRoot)
+  const skip = !documentId || !read
   usePublishStateInvalidation(documentId)
 
   const { data, loading, error, refetch } = useQuery(
     FetchPreviewSnapshotQuery,
     {
-      variables: {
-        documentId: documentId ?? '',
-        variantId,
-        at,
-        publishedSymbols,
-      },
+      variables: { documentId: documentId ?? '', ...read },
       skip,
       // Paint the cached snapshot, refresh once per open; later switches serve from cache.
       fetchPolicy: 'cache-and-network',

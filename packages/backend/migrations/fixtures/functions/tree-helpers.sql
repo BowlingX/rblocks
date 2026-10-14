@@ -435,9 +435,7 @@ begin
 
   -- After the tree insert so the content_hash change queues publish_content for the new node.
   update app_public.document_variant nv
-  set current_content = ov.current_content,
-      current_metadata = ov.current_metadata,
-      content_hash = ov.content_hash
+  set content_hash = ov.content_hash
   from app_public.document_variant ov
   where nv.id = new_document_id and ov.id = src_variant_id;
 

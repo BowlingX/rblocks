@@ -400,13 +400,16 @@ describe('resolve document e2e', () => {
     }
   })
 
-  describe('draft variant resolution (variantId)', () => {
+  describe('draft variant resolution (pinned variant)', () => {
     const ResolvePageWithVariantQuery = graphql(`
-      query ResolvePageWithVariant($slugPath: String!, $variantId: UUID) {
-        resolvePage(slugPath: $slugPath, variantId: $variantId) {
+      query ResolvePageWithVariant(
+        $slugPath: String!
+        $context: DocumentVariantContextInput
+      ) {
+        resolvePage(slugPath: $slugPath) {
           __typename
           ... on PageNode {
-            resolvedDocument(variantId: $variantId)
+            resolvedDocument(context: $context, published: false)
           }
         }
       }
@@ -453,7 +456,7 @@ describe('resolve document e2e', () => {
       )
     })
 
-    test('resolvePage with variantId returns the draft variant content', async () => {
+    test('resolvePage with a pinned variant returns its draft content', async () => {
       const pool = getDbPool()
       // Christmas variant's draft content differs from its published copy.
       await pool.query(
@@ -478,7 +481,10 @@ describe('resolve document e2e', () => {
       const result = await runAuthenticatedGraphQLQuery(
         ResolvePageWithVariantQuery,
         publisherHeaders,
-        { slugPath: 'e2e-resolve', variantId: christmasVariantId },
+        {
+          slugPath: 'e2e-resolve',
+          context: { variants: [christmasVariantId] },
+        },
       )
       expect(result.errors).toBeUndefined()
       const node = result.data?.resolvePage
@@ -491,13 +497,19 @@ describe('resolve document e2e', () => {
 
   describe('scheduled takeover (baseline with end date + scheduled variant)', () => {
     const ResolveScheduledPageAtQuery = graphql(`
-      query ResolveScheduledPageAt($slugPath: String!, $at: Datetime) {
-        resolvePublishedPage(slugPath: $slugPath, at: $at) {
+      query ResolveScheduledPageAt(
+        $slugPath: String!
+        $at: Datetime
+        $variants: [UUID]
+      ) {
+        resolvePublishedPage(slugPath: $slugPath) {
           __typename
-          resolvedDocument(at: $at)
-          activeVariant(at: $at) {
-            rowId
-            displayName
+          resolvedDocument(context: { at: $at, variants: $variants })
+          document {
+            resolvedVariant(pContext: { at: $at }) {
+              rowId
+              displayName
+            }
           }
         }
       }
@@ -652,27 +664,25 @@ describe('resolve document e2e', () => {
 
     test('before the scheduled window the baseline resolves', async () => {
       const node = await resolveAt(BEFORE_START)
-      expect(node?.activeVariant?.rowId).toBe(scheduleBaselineId)
+      expect(node?.document?.resolvedVariant?.rowId).toBe(scheduleBaselineId)
       expect(titleOf(node)).toBe('Welcome to Our Site')
     })
 
-    test('an explicit null at resolves at the current time instead of excluding scheduled variants', async () => {
-      // fetchDocumentBySlug always sends `at: null`, which reaches SQL as NULL
-      // and must behave like now() (the windows lie in the future).
+    test('explicit nulls resolve at the current time without pins instead of excluding scheduled variants', async () => {
       const result = await runAuthenticatedGraphQLQuery(
         ResolveScheduledPageAtQuery,
         serviceHeaders,
-        { slugPath: SLUG, at: null },
+        { slugPath: SLUG, at: null, variants: null },
       )
       expect(result.errors).toBeUndefined()
       const node = result.data?.resolvePublishedPage
-      expect(node?.activeVariant?.rowId).toBe(scheduleBaselineId)
+      expect(node?.document?.resolvedVariant?.rowId).toBe(scheduleBaselineId)
       expect(titleOf(node)).toBe('Welcome to Our Site')
     })
 
     test('while both windows overlap the higher order_index wins', async () => {
       const node = await resolveAt(DURING_OVERLAP)
-      expect(node?.activeVariant?.rowId).toBe(scheduledVariantId)
+      expect(node?.document?.resolvedVariant?.rowId).toBe(scheduledVariantId)
       expect(titleOf(node)).toBe('SCHEDULED')
     })
 
@@ -684,7 +694,7 @@ describe('resolve document e2e', () => {
       )
       try {
         const node = await resolveAt(DURING_OVERLAP)
-        expect(node?.activeVariant?.rowId).toBe(scheduleBaselineId)
+        expect(node?.document?.resolvedVariant?.rowId).toBe(scheduleBaselineId)
         expect(titleOf(node)).toBe('Welcome to Our Site')
       } finally {
         await pool.query(
@@ -696,15 +706,15 @@ describe('resolve document e2e', () => {
 
     test('after the baseline end date the published scheduled variant takes over', async () => {
       const node = await resolveAt(AFTER_BASELINE_END)
-      expect(node?.activeVariant?.rowId).toBe(scheduledVariantId)
+      expect(node?.document?.resolvedVariant?.rowId).toBe(scheduledVariantId)
       expect(titleOf(node)).toBe('SCHEDULED')
     })
 
     test('an unpublished variant cannot take over; the page stops resolving once every published window lapsed', async () => {
       const node = await resolveAt(AFTER_ALL_WINDOWS)
       expect(node?.__typename).toBe('PublishedTree')
-      expect(node?.activeVariant?.rowId).not.toBe(draftVariantId)
-      expect(node?.activeVariant).toBeNull()
+      expect(node?.document?.resolvedVariant?.rowId).not.toBe(draftVariantId)
+      expect(node?.document?.resolvedVariant).toBeNull()
       expect(node?.resolvedDocument).toBeNull()
     })
   })
@@ -713,22 +723,25 @@ describe('resolve document e2e', () => {
     const PreviewResolveDocumentQuery = graphql(`
       query PreviewResolveDocument(
         $documentId: UUID!
-        $variantId: UUID
-        $at: Datetime
+        $context: DocumentVariantContextInput
         $publishedSymbols: Boolean
       ) {
         document(rowId: $documentId) {
           rowId
           resolvedDocument(
-            variantId: $variantId
-            at: $at
+            context: $context
+            published: false
             publishedSymbols: $publishedSymbols
           )
           inlinedSymbolIds(
-            variantId: $variantId
-            at: $at
+            context: $context
+            published: false
             publishedSymbols: $publishedSymbols
           )
+          resolvedVariant(pContext: $context, pPublished: false) {
+            rowId
+            draftMetadata
+          }
         }
       }
     `)
@@ -801,9 +814,9 @@ describe('resolve document e2e', () => {
       const pageVariant = await pool.query<{ id: string }>(
         `insert into app_public.document_variant
            (document_id, display_name, order_index, data,
-            current_content, status)
+            current_content, current_metadata, status)
          values ($1, 'Preview variant', 'b0', '\\x'::bytea,
-                 $2::jsonb, 'draft')
+                 $2::jsonb, '{"title": "Draft meta"}'::jsonb, 'draft')
          returning id`,
         [previewPageDocId, heroDoc('PAGE-VARIANT', symbolDocId)],
       )
@@ -821,14 +834,14 @@ describe('resolve document e2e', () => {
     async function resolvePreview(
       at: string | null,
       publishedSymbols?: boolean,
+      variants = [pageVariantId],
     ) {
       const result = await runAuthenticatedGraphQLQuery(
         PreviewResolveDocumentQuery,
         userHeaders,
         {
           documentId: previewPageDocId,
-          variantId: pageVariantId,
-          at,
+          context: { at, variants },
           publishedSymbols: publishedSymbols ?? null,
         },
       )
@@ -873,20 +886,19 @@ describe('resolve document e2e', () => {
       const result = await runAuthenticatedGraphQLQuery(
         PreviewResolveDocumentQuery,
         userHeaders,
-        { documentId: symbolDocId, variantId: symbolDocId, at: null },
+        { documentId: symbolDocId, context: { variants: [symbolDocId] } },
       )
       expect(result.errors).toBeUndefined()
       expect(titleOf(result.data?.document)).toBe('SYMBOL-BASELINE')
     })
 
-    test('the scheduled variant itself resolves standalone via its variantId', async () => {
+    test('the scheduled variant itself resolves standalone when pinned', async () => {
       const result = await runAuthenticatedGraphQLQuery(
         PreviewResolveDocumentQuery,
         userHeaders,
         {
           documentId: symbolDocId,
-          variantId: scheduledSymbolVariantId,
-          at: null,
+          context: { variants: [scheduledSymbolVariantId] },
         },
       )
       expect(result.errors).toBeUndefined()
@@ -896,9 +908,37 @@ describe('resolve document e2e', () => {
     test('anonymous users cannot resolve draft content', async () => {
       const result = await runAnonymousGraphQLQuery(
         PreviewResolveDocumentQuery,
-        { documentId: previewPageDocId, variantId: pageVariantId, at: null },
+        {
+          documentId: previewPageDocId,
+          context: { variants: [pageVariantId] },
+        },
       )
       expect(result.data?.document?.resolvedDocument ?? null).toBeNull()
+    })
+
+    test('a pinned symbol variant is inlined outside its window, and the pinned variant carries its draft meta', async () => {
+      const node = await resolvePreview(BEFORE_WINDOW, false, [
+        pageVariantId,
+        scheduledSymbolVariantId,
+      ])
+      expect(symbolTitleOf(node ?? null)).toBe('SYMBOL-SCHEDULED-DRAFT')
+      expect(node?.resolvedVariant).toEqual({
+        rowId: pageVariantId,
+        draftMetadata: { title: 'Draft meta' },
+      })
+    })
+
+    test('a token reading published content gets no drafts', async () => {
+      const result = await runAuthenticatedGraphQLQuery(
+        PreviewResolveDocumentQuery,
+        serviceHeaders,
+        {
+          documentId: previewPageDocId,
+          context: { variants: [pageVariantId] },
+        },
+      )
+      expect(result.data?.document?.resolvedDocument ?? null).toBeNull()
+      expect(result.data?.document?.resolvedVariant ?? null).toBeNull()
     })
   })
 })

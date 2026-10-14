@@ -24,7 +24,9 @@ type PageNodeMock = Extract<
   NonNullable<FetchDraftPageBySlugQuery['resolvePage']>,
   { __typename: 'PageNode' }
 >
-type ActiveVariantMock = NonNullable<PublishedTreeMock['activeVariant']>
+type ResolvedVariantMock = NonNullable<
+  NonNullable<PublishedTreeMock['document']>['resolvedVariant']
+>
 
 const ok =
   <Q extends GraphQLQuery>(data: Q): GraphQLResponseResolver<Q> =>
@@ -50,10 +52,10 @@ const meta = preview.meta({
 function pageNode(
   title: string,
   variantSlug: string,
-  displayName: ActiveVariantMock['displayName'],
-  startAt: ActiveVariantMock['startAt'] = null,
-  endAt: ActiveVariantMock['endAt'] = null,
-  metadata: ActiveVariantMock['publishedMetadata'] = {},
+  displayName: ResolvedVariantMock['displayName'],
+  startAt: ResolvedVariantMock['startAt'] = null,
+  endAt: ResolvedVariantMock['endAt'] = null,
+  metadata: ResolvedVariantMock['metadata'] = {},
 ): PageNodeMock {
   return {
     __typename: 'PageNode',
@@ -68,15 +70,18 @@ function pageNode(
         },
       ],
     },
-    activeVariant: {
-      __typename: 'DocumentVariant',
-      rowId: `v-${variantSlug}`,
-      documentId: `d-${variantSlug}`,
-      displayName,
-      startAt,
-      endAt,
-      publishedMetadata: metadata,
-    } satisfies ActiveVariantMock,
+    document: {
+      __typename: 'Document',
+      resolvedVariant: {
+        __typename: 'DocumentVariant',
+        rowId: `v-${variantSlug}`,
+        documentId: `d-${variantSlug}`,
+        displayName,
+        startAt,
+        endAt,
+        metadata,
+      } satisfies ResolvedVariantMock,
+    },
   }
 }
 
@@ -121,15 +126,18 @@ export const DefaultVariant = meta.story({
 })
 
 /**
- * Active christmas window: the helper forwards `at` to the GraphQL request
- * and returns the christmas variant.
+ * Active christmas window: the helper forwards the context's `at` to the
+ * GraphQL request and returns the christmas variant.
  */
 export const ChristmasWindowActive = meta.story({
-  args: { slug: '/about', options: { at: new Date('2026-12-15T00:00:00Z') } },
+  args: {
+    slug: '/about',
+    options: { context: { at: new Date('2026-12-15T00:00:00Z') } },
+  },
   beforeEach: serve(
     mockFetchPublishedPageBySlugQueryBlocks(
       assertVarsThenOk(
-        (vars) => expect(vars.at).toBe('2026-12-15T00:00:00.000Z'),
+        (vars) => expect(vars.context?.at).toBe('2026-12-15T00:00:00.000Z'),
         {
           __typename: 'Query',
           resolvePublishedPage: publishedNode(
@@ -152,7 +160,10 @@ export const ChristmasWindowActive = meta.story({
  * through.
  */
 export const ChristmasWindowExpired = meta.story({
-  args: { slug: '/about', options: { at: new Date('2027-02-01T00:00:00Z') } },
+  args: {
+    slug: '/about',
+    options: { context: { at: new Date('2027-02-01T00:00:00Z') } },
+  },
   beforeEach: serve(publishes('Welcome', 'default', 'Default')),
   play: ({ canvasElement }) =>
     expectPage(canvasElement, 'Welcome', 'v-default'),
@@ -185,14 +196,15 @@ export const OverlappingWindows = meta.story({
 })
 
 /**
- * Draft-mode preview with explicit variantId switches the helper to the
- * `resolvePage` query and forwards the auth token.
+ * Draft reads with a pinned variant switch the helper to the `resolvePage`
+ * query and forward the auth token.
  */
-export const DraftModeVariantId = meta.story({
+export const DraftModePinnedVariant = meta.story({
   args: {
     slug: '/about',
     options: {
-      variantId: '00000000-0000-7000-8000-00000000bbbb',
+      drafts: true,
+      context: { variants: ['00000000-0000-7000-8000-00000000bbbb'] },
       authToken: 'session-xyz',
     },
   },
@@ -200,7 +212,9 @@ export const DraftModeVariantId = meta.story({
     mockFetchDraftPageBySlugQueryBlocks(
       assertVarsThenOk(
         (vars) =>
-          expect(vars.variantId).toBe('00000000-0000-7000-8000-00000000bbbb'),
+          expect(vars.context?.variants).toEqual([
+            '00000000-0000-7000-8000-00000000bbbb',
+          ]),
         {
           __typename: 'Query',
           resolvePage: pageNode('Christmas DRAFT', 'christmas', 'Christmas'),

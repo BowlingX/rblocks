@@ -1,134 +1,106 @@
 import { gql } from 'postgraphile/utils'
 
+const RESOLVE_ARGS = `
+  """
+  Which variant to read per document; now and no pins when omitted.
+  """
+  context: DocumentVariantContextInput
+  """
+  Live content (the default) or, with \`false\`, the drafts of every variant, which needs \`content_read\`.
+  """
+  published: Boolean = true
+  """
+  Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+  """
+  publishedSymbols: Boolean
+`
+
 export const resolveDocumentTypeDefs = gql`
   extend type Query {
     """
-    Resolves a page by its URL slug path (e.g. \`products/widgets\`).
-    Returns the published mirror row at the given moment. Requires the
-    \`content_read_published\` permission. Use the \`resolvedDocument\` field
-    to get the fully assembled page content with all symbols inlined.
+    Resolves a page by its URL slug path (e.g. \`products/widgets\`) to its
+    published mirror row. Requires the \`content_read_published\` permission.
+    Use the \`resolvedDocument\` field to get the fully assembled page content
+    with all symbols inlined.
     """
-    resolvePublishedPage(slugPath: String!, at: Datetime): PublishedTree
+    resolvePublishedPage(slugPath: String!): PublishedTree
 
     """
-    Resolves a page by its URL slug path. Returns the current draft of the
-    named variant (defaults to the baseline). Requires authentication.
-    Falls back to published content for symbols.
+    Resolves a page by its draft URL slug path. Requires authentication.
     """
-    resolvePage(slugPath: String!, variantId: UUID): DocumentTree
+    resolvePage(slugPath: String!): DocumentTree
 
     """
-    Resolves a symbol by its path (e.g. \`navigation/header\`). Returns the
-    symbol whose resolved content reflects the published version at the given
-    moment. Symbols have no published tree mirror, so the row is read from the
-    draft symbol tree; readable with \`content_read\` or \`content_read_published\`
-    so the public renderer can resolve layout symbols by slug.
+    Resolves a symbol by its path (e.g. \`navigation/header\`). Symbols have no
+    published tree mirror, so the row is read from the draft symbol tree;
+    readable with \`content_read\` or \`content_read_published\` so the public
+    renderer can resolve layout symbols by slug.
     """
-    resolvePublishedSymbol(slugPath: String!, at: Datetime): SymbolTree
+    resolvePublishedSymbol(slugPath: String!): SymbolTree
 
     """
-    Resolves a symbol by its path. Returns the current draft of the named variant
-    (defaults to the baseline). Requires authentication.
+    Resolves a symbol by its path. Requires authentication.
     """
-    resolveSymbol(slugPath: String!, variantId: UUID): SymbolTree
+    resolveSymbol(slugPath: String!): SymbolTree
   }
 
   extend type Document {
     """
     The fully resolved content of this document as JSON, with all \`$symbol-ref\`
-    nodes replaced inline recursively. With \`variantId\`, returns that draft
-    variant; nested symbols resolve to their variant active at \`at\` (else their
-    baseline). With \`publishedSymbols\` (draft mode only) nested symbols inline
-    their published content instead, for documents that never publish themselves
-    (templates). Null when unreadable or empty. Only computed when requested.
+    nodes replaced inline recursively. The document and every nested symbol show
+    the variant \`context\` picks, like \`resolvedVariant\`. Null when unreadable,
+    empty or when no variant matches. Only computed when requested.
     """
-    resolvedDocument(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): JSON
+    resolvedDocument(${RESOLVE_ARGS}): JSON
 
     """
     Document IDs of every symbol embedded transitively in this document's
     resolved content.
     """
-    inlinedSymbolIds(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): [UUID!]!
+    inlinedSymbolIds(${RESOLVE_ARGS}): [UUID!]!
   }
 
   extend type PageNode {
     """
     The fully resolved document content as JSON. All \`$symbol-ref\` nodes are
-    replaced inline with the referenced symbol's content, recursively. \`at\`
-    selects the variant window: in published mode for the page and all nested
-    symbols, in draft mode (\`variantId\` given) for nested symbols only.
-    \`publishedSymbols\` applies in draft mode only and inlines published
-    symbol content instead. Only computed when requested.
+    replaced inline with the referenced symbol's content, recursively. Only
+    computed when requested.
     """
-    resolvedDocument(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): JSON
+    resolvedDocument(${RESOLVE_ARGS}): JSON
 
     """
     Document IDs of every symbol embedded in this page's resolved
     document, transitively. Use as Next.js cache tags so symbol
     republishes invalidate embedding pages automatically.
     """
-    inlinedSymbolIds(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): [UUID!]!
+    inlinedSymbolIds(${RESOLVE_ARGS}): [UUID!]!
   }
 
   extend type Symbol {
     """
     The fully resolved symbol content as JSON. Nested symbol references are
-    inlined recursively. \`publishedSymbols\` applies in draft mode only and
-    inlines published symbol content instead. Only computed when requested.
+    inlined recursively. Only computed when requested.
     """
-    resolvedDocument(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): JSON
+    resolvedDocument(${RESOLVE_ARGS}): JSON
 
     """
     Document IDs of every symbol embedded transitively in this symbol's
     resolved content. Tag-equivalent of PageNode.inlinedSymbolIds.
     """
-    inlinedSymbolIds(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): [UUID!]!
+    inlinedSymbolIds(${RESOLVE_ARGS}): [UUID!]!
   }
 
   extend type PublishedTree {
     """
     Resolved document content for the published row. Returns null for
-    folder rows (no document_id). \`publishedSymbols\` applies in draft mode
-    only (\`variantId\` given) and inlines published symbol content instead.
+    folder rows (no document_id).
     """
-    resolvedDocument(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): JSON
+    resolvedDocument(${RESOLVE_ARGS}): JSON
 
     """
     Document IDs of every symbol embedded transitively in this row's
     resolved content. Empty for folder rows.
     """
-    inlinedSymbolIds(
-      at: Datetime
-      variantId: UUID
-      publishedSymbols: Boolean
-    ): [UUID!]!
+    inlinedSymbolIds(${RESOLVE_ARGS}): [UUID!]!
   }
 `

@@ -12,7 +12,7 @@ async function freshId(client: Parameters<typeof primeDefaultVariantCache>[0]) {
 }
 
 describe('app_public.create_document_from_template', () => {
-  test('copies the template baseline content and returns the template type', () =>
+  test('copies the template baseline content and draft meta and returns the template type', () =>
     withUser(async (client) => {
       const templateId = await createDocumentWithContent(
         client,
@@ -35,12 +35,16 @@ describe('app_public.create_document_from_template', () => {
       expect(rows[0]!.document_id).toBe(newId)
       expect(rows[0]!.type).toBe('landingPage')
 
-      const { rows: variant } = await client.query<{ data: Buffer }>(
-        `select data from app_public.document_variant
+      const { rows: variant } = await client.query<{
+        data: Buffer
+        current_metadata: unknown
+      }>(
+        `select data, current_metadata from app_public.document_variant
          where id = app_private.baseline_variant_id($1)`,
         [newId],
       )
       expect(variant[0]!.data.toString()).toBe('template-data')
+      expect(variant[0]!.current_metadata).toEqual({ type: 'landingPage' })
     }))
 
   test('returns a null type when the template has no stored metadata', () =>

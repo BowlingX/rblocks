@@ -13,8 +13,11 @@ export type RenderSource = z.infer<typeof RenderSourceSchema>
 const DocumentSnapshotSchema = z.object({
   kind: z.literal('document'),
   documentId: z.string(),
-  variantId: z.string().nullable().describe('Null reads the published mirror.'),
-  at: z.string().nullable(),
+  context: z.object({
+    at: z.string().nullish(),
+    variants: z.array(z.string().nullish()).nullish(),
+  }),
+  published: z.boolean().describe('False reads drafts.'),
   publishedSymbols: z.boolean().optional(),
   nodeId: z.string().optional(),
 })

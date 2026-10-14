@@ -20,7 +20,8 @@ begin
   perform 1 from app_public.document where id = p_document_id for update;
 
   -- Seed the new variant from the document's baseline variant's binary so the
-  -- Yjs editor opens with that state instead of a blank document.
+  -- Yjs editor opens with that state instead of a blank document; its draft
+  -- content and meta start as the baseline's, without the hash, so a publish is still queued.
   select * into v_baseline
   from app_public.document_variant
   where id = app_private.baseline_variant_id(p_document_id);
@@ -35,9 +36,11 @@ begin
   end if;
 
   insert into app_public.document_variant
-    (id, document_id, display_name, start_at, end_at, order_index, data)
+    (id, document_id, display_name, start_at, end_at, order_index, data,
+     current_content, current_metadata)
   values (v_id, p_document_id, p_display_name, p_start_at, p_end_at,
-          p_order_index, v_baseline.data)
+          p_order_index, v_baseline.data,
+          v_baseline.current_content, v_baseline.current_metadata)
   returning * into v_variant;
 
   perform app_private.copy_draft_refs(v_baseline.id, v_id);
@@ -144,33 +147,6 @@ comment on function app_public.delete_document_variant(uuid) is 'Deletes a varia
 grant execute on function app_public.delete_document_variant(uuid) to ":DB_ROLE_USER";
 
 
--- SECURITY DEFINER: reads every column of its return row past the column-level
--- grants; anon callers still hit the column fence when reading fields off the record.
--- A null p_at means now(): GraphQL clients pass `at: null` explicitly, which
--- bypasses the SQL default and would otherwise exclude every scheduled variant.
-create or replace function app_public.resolve_active_variant(
-  p_document_id uuid,
-  p_at          timestamptz default now()
-) returns app_public.document_variant
-language sql stable security definer set search_path = pg_catalog, public as $$
-  select v.*
-  from app_public.document_variant v
-  where v.document_id = p_document_id
-    and v.status in ('published', 'changed')
-    and v.published_data is not null
-    and (v.start_at is null or v.start_at <= coalesce(p_at, now()))
-    and (v.end_at   is null or v.end_at   >  coalesce(p_at, now()))
-  order by v.order_index desc,
-           v.start_at    desc nulls last,
-           v.id
-  limit 1
-$$;
-
-comment on function app_public.resolve_active_variant(uuid, timestamptz) is 'Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.';
-
-grant execute on function app_public.resolve_active_variant(uuid, timestamptz) to ":DB_ROLE_USER";
-
-
 create or replace function app_public.resolve_default_variant(
   p_document_id uuid,
   p_at          timestamptz default now()
@@ -179,52 +155,38 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   select v.*
   from app_public.document_variant v
   where v.id = coalesce(
-    (select id from app_public.resolve_active_variant(p_document_id, p_at)),
+    (select p.id from app_private.document_variant_pick(p_document_id, true, p_at, null) p),
     app_private.baseline_variant_id(p_document_id)
   );
 $$;
 
-comment on function app_public.resolve_default_variant(uuid, timestamptz) is 'Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.';
+comment on function app_public.resolve_default_variant(uuid, timestamptz) is 'The variant the editor opens for a document: the one live at the given moment (now when null), else the baseline. Null only when the document has no variants.';
 
 grant execute on function app_public.resolve_default_variant(uuid, timestamptz) to ":DB_ROLE_USER";
 
 
-create or replace function app_private.resolve_default_variant_id(
-  p_document_id uuid,
-  p_at          timestamptz default now()
-) returns uuid
-language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce(
-    (select id from app_public.resolve_active_variant(p_document_id, p_at)),
-    app_private.baseline_variant_id(p_document_id)
-  );
-$$;
-
-comment on function app_private.resolve_default_variant_id(uuid, timestamptz) is 'Id-only variant of resolve_default_variant: lets bulk resolvers pick variant ids without materializing the wide variant row (data/current_content/published_data).';
-
-grant execute on function app_private.resolve_default_variant_id(uuid, timestamptz) to ":DB_ROLE_USER";
-
-
-create or replace function app_public.resolve_active_or_draft_variant(
-  p_document_id uuid,
-  p_at          timestamptz default now(),
-  p_variant_id  uuid default null
+create or replace function app_public.document_resolved_variant(
+  p_document  app_public.document,
+  p_context   app_public.document_variant_context default null,
+  p_published boolean default true
 ) returns app_public.document_variant
-language sql stable security definer set search_path = pg_catalog, public as $$
+language sql stable as $$
   select v.*
-  from app_public.document_variant v
-  where v.id = case
-    when p_variant_id is not null then
-      coalesce(
-        (select id from app_public.document_variant
-         where id = p_variant_id and document_id = p_document_id),
-        app_private.baseline_variant_id(p_document_id)
-      )
-    else
-      (select id from app_public.resolve_active_variant(p_document_id, p_at))
-  end;
+  from app_private.document_variant_pick(p_document.id, p_published, (p_context).at, (p_context).variants) v
 $$;
 
-comment on function app_public.resolve_active_or_draft_variant(uuid, timestamptz, uuid) is 'Resolves a variant for a document. With `pVariantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).';
+comment on function app_public.document_resolved_variant(app_public.document, app_public.document_variant_context, boolean) is 'The variant a read shows for this document under `pContext`: live (`pPublished`, the default) among published variants, or the draft among all variants, which needs `content_read`. Null when no variant matches.';
 
-grant execute on function app_public.resolve_active_or_draft_variant(uuid, timestamptz, uuid) to ":DB_ROLE_USER";
+grant execute on function app_public.document_resolved_variant(app_public.document, app_public.document_variant_context, boolean) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.document_variant_draft_metadata(
+  v app_public.document_variant
+) returns jsonb
+language sql stable as $$
+  select v.current_metadata where (select app_public.has_permission('content_read'))
+$$;
+
+comment on function app_public.document_variant_draft_metadata(app_public.document_variant) is 'The draft metadata. Null before the variant''s first sync and without `content_read`.';
+
+grant execute on function app_public.document_variant_draft_metadata(app_public.document_variant) to ":DB_ROLE_USER";

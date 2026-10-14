@@ -6,7 +6,7 @@ import type {
 } from 'postgraphile/@dataplan/pg'
 
 import { loadOneWithPgClient } from 'postgraphile/@dataplan/pg'
-import { context, type Step } from 'postgraphile/grafast'
+import { context, lambda, type Step } from 'postgraphile/grafast'
 import { extendSchema } from 'postgraphile/utils'
 
 import type {
@@ -18,11 +18,7 @@ import type { TypedFieldArgs } from '#pg/types.js'
 import { settingsHavePermission } from '#pg/claims.js'
 
 import { resolveDocumentTypeDefs } from './resolve-document.typedefs.js'
-import {
-  resolveDocumentJson,
-  resolvePathId,
-  type ResolvedDocumentJson,
-} from './sql.js'
+import { resolveDocumentJson, resolvePathId } from './sql.js'
 import { requiredPermission, strategyFromArgs } from './strategy.js'
 
 type RecordAttr = 'document_id' | 'id'
@@ -31,36 +27,37 @@ interface RecordStep {
   get(key: RecordAttr): Step<string | null>
 }
 
-type ResolveFieldEntry = readonly [
+type ResolveEntry = readonly [
   documentId: string | null,
-  at: PageNodeResolvedDocumentArgs['at'],
-  variantId: PageNodeResolvedDocumentArgs['variantId'],
+  variantContext: PageNodeResolvedDocumentArgs['context'],
+  published: PageNodeResolvedDocumentArgs['published'],
   publishedSymbols: PageNodeResolvedDocumentArgs['publishedSymbols'],
   settings: Record<string, string | undefined> | null,
 ]
 
-async function resolveField<T>(
+function resolveEntry(
   client: PgClient,
-  [documentId, at, variantId, publishedSymbols, settings]: ResolveFieldEntry,
-  empty: T,
-  project: (resolved: ResolvedDocumentJson) => T,
+  [
+    documentId,
+    variantContext,
+    published,
+    publishedSymbols,
+    settings,
+  ]: ResolveEntry,
 ) {
-  if (!documentId) return empty
-  const strategy = strategyFromArgs(at, variantId, publishedSymbols)
+  if (!documentId) return Promise.resolve(null)
+  const strategy = strategyFromArgs(variantContext, published, publishedSymbols)
   if (!settingsHavePermission(settings, requiredPermission(strategy))) {
-    return empty
+    return Promise.resolve(null)
   }
-  const resolved = await resolveDocumentJson(client, documentId, strategy)
-  return resolved ? project(resolved) : empty
+  return resolveDocumentJson(client, documentId, strategy)
 }
 
-function makeFieldPlan<T>(
-  executor: PgExecutor,
-  empty: T,
-  project: (resolved: ResolvedDocumentJson) => T,
-  attr: RecordAttr,
-) {
-  return (
+const loadResolved = (client: PgClient, batch: readonly ResolveEntry[]) =>
+  Promise.all(batch.map((entry) => resolveEntry(client, entry)))
+
+function documentPlans(executor: PgExecutor, attr: RecordAttr) {
+  const resolved = (
     $record: RecordStep,
     fieldArgs: TypedFieldArgs<PageNodeResolvedDocumentArgs>,
   ) =>
@@ -68,29 +65,29 @@ function makeFieldPlan<T>(
       executor,
       [
         $record.get(attr),
-        fieldArgs.getRaw('at'),
-        fieldArgs.getRaw('variantId'),
+        fieldArgs.getRaw('context'),
+        fieldArgs.getRaw('published'),
         fieldArgs.getRaw('publishedSymbols'),
         context().get('pgSettings'),
       ],
-      (client, batch) =>
-        Promise.all(
-          batch.map((entry) => resolveField(client, entry, empty, project)),
-        ),
+      loadResolved,
     )
-}
-
-function documentPlans(executor: PgExecutor, attr: RecordAttr) {
   return {
-    resolvedDocument: makeFieldPlan<{
-      root: ResolvedDocumentJson['root']
-    } | null>(executor, null, (resolved) => ({ root: resolved.root }), attr),
-    inlinedSymbolIds: makeFieldPlan<string[]>(
-      executor,
-      [],
-      (resolved) => resolved.inlinedSymbolIds,
-      attr,
-    ),
+    resolvedDocument: (
+      $record: RecordStep,
+      fieldArgs: TypedFieldArgs<PageNodeResolvedDocumentArgs>,
+    ) =>
+      lambda(resolved($record, fieldArgs), (document) =>
+        document ? { root: document.root } : null,
+      ),
+    inlinedSymbolIds: (
+      $record: RecordStep,
+      fieldArgs: TypedFieldArgs<PageNodeResolvedDocumentArgs>,
+    ) =>
+      lambda(
+        resolved($record, fieldArgs),
+        (document) => document?.inlinedSymbolIds ?? [],
+      ),
   }
 }
 

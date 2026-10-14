@@ -119,17 +119,20 @@ export const ResolveLinkTargetsQuery = graphql(`
   }
 `)
 
-/**
- * `resolvedDocument` serves the PUBLISHED mirror unless a variant is named,
- * null until published; editing tools always want the draft.
- */
+/** Editing tools read the draft of the variant they edit. */
 export const DraftDocumentQuery = graphql(`
   query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {
     documentTrees(condition: { rowId: $rowId }, first: 1) {
       nodes {
         ... on PageNode {
-          resolvedDocument(variantId: $variantId)
-          inlinedSymbolIds
+          resolvedDocument(
+            context: { variants: [$variantId] }
+            published: false
+          )
+          inlinedSymbolIds(
+            context: { variants: [$variantId] }
+            published: false
+          )
         }
       }
     }
@@ -142,28 +145,34 @@ export const DraftSymbolQuery = graphql(`
     symbolTrees(condition: { rowId: $rowId }, first: 1) {
       nodes {
         ... on Symbol {
-          resolvedDocument(variantId: $variantId)
-          inlinedSymbolIds
+          resolvedDocument(
+            context: { variants: [$variantId] }
+            published: false
+          )
+          inlinedSymbolIds(
+            context: { variants: [$variantId] }
+            published: false
+          )
         }
       }
     }
   }
 `)
 
-/** Mirrors the editor preview: a null `variantId` reads the published mirror. */
+/** Mirrors the editor preview. */
 export const RenderSnapshotQuery = graphql(`
   query McpRenderSnapshot(
     $documentId: UUID!
-    $variantId: UUID
-    $at: Datetime
+    $context: DocumentVariantContextInput
+    $published: Boolean
     $publishedSymbols: Boolean
   ) {
     document(rowId: $documentId) {
       rowId
       deletedAt
       resolvedDocument(
-        variantId: $variantId
-        at: $at
+        context: $context
+        published: $published
         publishedSymbols: $publishedSymbols
       )
     }

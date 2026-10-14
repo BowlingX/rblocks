@@ -10,6 +10,11 @@ export const messages = {
     noLiveDescription: {
       defaultMessage: 'Publish this document to preview the live version.',
     },
+    noVariantTitle: { defaultMessage: 'No variant at this time' },
+    noVariantDescription: {
+      defaultMessage:
+        'No variant of this document is scheduled for the simulated date.',
+    },
     errorTitle: { defaultMessage: 'The preview failed to load' },
     retry: { defaultMessage: 'Retry' },
     exitPreview: { defaultMessage: 'Exit preview' },
