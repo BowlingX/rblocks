@@ -48,6 +48,7 @@ const API_REACHABLE = [
   'consume_invite_tokens',
   'current_actor_json',
   'delete_tree_node_impl',
+  'document_item_of',
   'document_variant_pick',
   'duplicate_tree_node_impl',
   'ensure_published_folder_ancestors',
@@ -104,7 +105,7 @@ interface RoutineRow {
 
 /**
  * `granted` separates a deliberate grant from the execute Postgres hands to
- * public on every new routine, which `33-private-execute.sql` sweeps away.
+ * public on every new routine, which `90-private-execute.sql` sweeps away.
  */
 const ROUTINES = `select
      p.proname as name,

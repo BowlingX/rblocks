@@ -36,12 +36,9 @@ comment on constraint published_tree_slug_path_unique on app_public.published_tr
 
 create index published_tree_path_gist_idx on app_public.published_tree using gist (path);
 create index published_tree_parent_id_idx on app_public.published_tree (parent_id);
-create index published_tree_document_id_idx on app_public.published_tree (document_id);
 create index published_tree_parent_order_idx on app_public.published_tree (parent_id, order_index);
 create index published_tree_sort_path_idx on app_public.published_tree (sort_path);
-create unique index published_tree_document_id_unique
-  on app_public.published_tree (document_id)
-  where document_id is not null;
+create unique index published_tree_document_id_unique on app_public.published_tree (document_id);
 
 alter table app_public.published_tree enable row level security;
 

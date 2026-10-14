@@ -7,20 +7,20 @@ import type {
   CollectionSchema,
 } from '#schema/collection.js'
 
+import type { Page } from '../page.js'
 import type {
   CollectionCountArgs,
   CollectionFieldKey,
   CollectionFindArgs,
   CollectionInput,
   CollectionItem,
-  CollectionWhere,
   ExpandedItem,
   ExpandEntry,
   ReferrersEntry,
   WithReferrers,
 } from './types.js'
 
-import { iteratePages, type Page } from '../page.js'
+import { pagedReads } from '../reads.js'
 import { type ContentSource, contentRequest } from '../source.js'
 import {
   expandPaths,
@@ -39,7 +39,6 @@ import {
   ContentUnpublishCollectionItemMutation,
   ContentUpdateCollectionItemMutation,
 } from './operations.js'
-import { COLLECTION_PAGE_MAX } from './page-max.js'
 import {
   type CollectionClientOptions,
   createPageReader,
@@ -61,40 +60,31 @@ export type CollectionFind<C extends CollectionSchema> = <
   args?: CollectionFindArgs<C, K, E, R>,
 ) => Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
 
-/** `findOne`, `get`, `iterate` and `for await` built on a collection's `find`. */
-export function collectionReads<C extends CollectionSchema>(
-  find: CollectionFind<C>,
-) {
-  const findOne = async <
+export interface CollectionReads<C extends CollectionSchema> {
+  findOne<
     K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
     const E extends ExpandEntry<C, K> = never,
     const R extends Record<string, ReferrersEntry> = never,
   >(
-    args: Omit<CollectionFindArgs<C, K, E, R>, 'first' | 'after'> = {},
-  ) => (await find<K, E, R>({ ...args, first: 1 })).items[0] ?? null
-  const iterate = <
+    args?: Omit<CollectionFindArgs<C, K, E, R>, 'first' | 'after'>,
+  ): Promise<WithReferrers<ExpandedItem<C, K, E>, R> | null>
+  /** Null when missing or, for live reads, not live. */
+  get(id: string): Promise<CollectionItem<C> | null>
+  /** Every matching item, page by page. */
+  iterate<
     K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
     const E extends ExpandEntry<C, K> = never,
     const R extends Record<string, ReferrersEntry> = never,
   >(
-    args: Omit<CollectionFindArgs<C, K, E, R>, 'after' | 'offset'> = {},
-  ) =>
-    iteratePages((after) =>
-      find<K, E, R>({
-        ...args,
-        after,
-        first: args.first ?? COLLECTION_PAGE_MAX,
-      }),
-    )
-  return {
-    findOne,
-    /** Null when missing or, for live reads, not live. */
-    get: (id: string) => findOne({ where: { $id: id } as CollectionWhere<C> }),
-    /** Every matching item, page by page. */
-    iterate,
-    [Symbol.asyncIterator]: () => iterate(),
-  }
+    args?: Omit<CollectionFindArgs<C, K, E, R>, 'after' | 'offset'>,
+  ): AsyncGenerator<WithReferrers<ExpandedItem<C, K, E>, R>>
+  [Symbol.asyncIterator](): AsyncGenerator<CollectionItem<C>>
 }
+
+/** `findOne`, `get`, `iterate` and `for await` built on a collection's `find`. */
+export const collectionReads = <C extends CollectionSchema>(
+  find: CollectionFind<C>,
+) => pagedReads(find as never) as CollectionReads<C>
 
 /** Where a restored tree item goes when its parent is gone. */
 export type RestorePlace = { parentId: string } | { toRoot: true }

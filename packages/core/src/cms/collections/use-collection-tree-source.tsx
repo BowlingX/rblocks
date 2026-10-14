@@ -16,8 +16,8 @@ import type { TreeDataSource } from '#ui/tree'
 
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { useConnectionPagination } from '#cms/restore/use-connection-pagination.js'
-import { COLLECTION_PAGE_MAX } from '#content/collections/page-max.js'
-import { toTree, treeOfPath } from '#content/collections/tree.js'
+import { PAGE_MAX } from '#content/page.js'
+import { toTree, treeOfPath } from '#content/tree.js'
 
 import { useRefetchOnCollectionChange } from './collection-versions.js'
 import { CollectionTreeNodesQuery } from './operations.js'
@@ -77,7 +77,7 @@ function treeSource(rows: readonly TreeRow[]): TreeDataSource<ItemTreeNode> {
 
 function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
   const variables = useMemo(
-    () => ({ collection, first: COLLECTION_PAGE_MAX }),
+    () => ({ collection, first: PAGE_MAX }),
     [collection],
   )
   const { data, error, fetchMore, refetch } = useQuery(
@@ -92,16 +92,14 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
     async (after: string) => {
       const page = await fetchMore({ variables: { ...variables, after } })
       const read = page.data?.collectionItemsList?.length ?? 0
-      if (read < COLLECTION_PAGE_MAX) {
+      if (read < PAGE_MAX) {
         startTransition(() => setEndedAfter(after))
       }
     },
     [fetchMore, variables],
   )
   const hasNextPage =
-    last !== null &&
-    last !== endedAfter &&
-    rows.length % COLLECTION_PAGE_MAX === 0
+    last !== null && last !== endedAfter && rows.length % PAGE_MAX === 0
   const { loadMore, loadingMore } = useConnectionPagination(
     { pageInfo: { hasNextPage, endCursor: last } },
     fetchAfter,

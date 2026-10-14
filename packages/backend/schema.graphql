@@ -2502,6 +2502,68 @@ type CollectionEdge {
   node: Collection
 }
 
+"""
+A page as document reads list it: its place in the page tree and the variant the read shows, with that variant's meta fields.
+"""
+type DocumentItem {
+  """
+  The pages above, topmost first, read like the item itself: from the same tree, showing the variant the same context picks and with the same meta fields. Pages without such a variant are left out.
+  """
+  ancestorsList: [DocumentItem]
+
+  """The document id, as page links store it."""
+  rowId: UUID!
+
+  """The document type. Null when no document type registry is configured."""
+  type: String
+  name: String!
+
+  """
+  Slugs from the top down to the page joined by `/`, e.g. `about/team`; empty for the homepage.
+  """
+  slugPath: String!
+
+  """
+  Document ids from the topmost page down to this one; folders are skipped.
+  """
+  treePath: [UUID]!
+
+  """The nearest page above. Null at the top level; folders are skipped."""
+  parentId: UUID
+  variant: DocumentItemVariant!
+
+  """The status of the variant shown."""
+  status: DocumentStatus!
+
+  """
+  The meta fields of the variant shown, live or draft, narrowed to the fields the read names. Null before the variant's first save.
+  """
+  data: JSON
+
+  """
+  When the variant shown was last published. Null for never-published drafts.
+  """
+  publishedAt: Datetime
+
+  """When the document was created."""
+  createdAt: Datetime!
+
+  """The last draft write of the variant shown."""
+  updatedAt: Datetime!
+}
+
+"""The variant a document item shows."""
+type DocumentItemVariant {
+  rowId: UUID!
+  displayName: String!
+
+  """When its window opens. Null for always."""
+  startAt: Datetime
+
+  """When its window closes. Null for never."""
+  endAt: Datetime
+}
+
 """A connection to a list of `AssetTree` values."""
 type AssetTreeConnection {
   """A list of `AssetTree` objects."""
@@ -4696,312 +4758,6 @@ input SetOauthClientDisabledInput {
   pDisabled: Boolean
 }
 
-"""The output of our `deleteCollectionItem` mutation."""
-type DeleteCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""Methods to use when ordering `CollectionItem`."""
-enum CollectionItemOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
-  ROW_ID_ASC
-  ROW_ID_DESC
-  COLLECTION_ID_ASC
-  COLLECTION_ID_DESC
-  UPDATED_AT_ASC
-  UPDATED_AT_DESC
-}
-
-"""All input for the `deleteCollectionItem` mutation."""
-input DeleteCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-}
-
-"""The output of our `moveCollectionItem` mutation."""
-type MoveCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `moveCollectionItem` mutation."""
-input MoveCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pOrderIndex: String
-}
-
-"""The output of our `purgeCollectionItem` mutation."""
-type PurgeCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `purgeCollectionItem` mutation."""
-input PurgeCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-}
-
-"""The output of our `createCollectionItem` mutation."""
-type CreateCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `createCollectionItem` mutation."""
-input CreateCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pCollection: String
-  pData: JSON
-  pOrderIndex: String
-}
-
-"""The output of our `updateCollectionItem` mutation."""
-type UpdateCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `updateCollectionItem` mutation."""
-input UpdateCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pData: JSON
-  pRevision: Int
-}
-
-"""The output of our `restoreCollectionItem` mutation."""
-type RestoreCollectionItemPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: CollectionItem
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `CollectionItem`. May be used by Relay 1."""
-  collectionItemEdge(
-    """The method to use when ordering `CollectionItem`."""
-    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): CollectionItemEdge
-}
-
-"""All input for the `restoreCollectionItem` mutation."""
-input RestoreCollectionItemInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pId: UUID
-  pRevision: Int
-  pData: JSON
-  pTargetParentId: UUID
-  pRestoreToRoot: Boolean
-}
-
-"""The output of our `unbanUser` mutation."""
-type UnbanUserPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: ManagedUser
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ManagedUser`. May be used by Relay 1."""
-  managedUserEdge(
-    """The method to use when ordering `ManagedUser`."""
-    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ManagedUserEdge
-}
-
-"""All input for the `unbanUser` mutation."""
-input UnbanUserInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pUserId: String
-}
-
-"""The output of our `setUserRole` mutation."""
-type SetUserRolePayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: ManagedUser
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ManagedUser`. May be used by Relay 1."""
-  managedUserEdge(
-    """The method to use when ordering `ManagedUser`."""
-    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ManagedUserEdge
-}
-
-"""All input for the `setUserRole` mutation."""
-input SetUserRoleInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pUserId: String
-  pRole: UserRole
-}
-
-"""The output of our `banUser` mutation."""
-type BanUserPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: ManagedUser
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ManagedUser`. May be used by Relay 1."""
-  managedUserEdge(
-    """The method to use when ordering `ManagedUser`."""
-    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ManagedUserEdge
-}
-
-"""All input for the `banUser` mutation."""
-input BanUserInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pUserId: String
-  pReason: String
-  pExpiresAt: Datetime
-}
-
 """The output of our `revertSymbolPublishOperation` mutation."""
 type RevertSymbolPublishOperationPayload {
   """
@@ -5601,6 +5357,449 @@ input AddTemplateNodeInput {
   pName: String
 }
 
+"""The output of our `createDocumentWithContent` mutation."""
+type CreateDocumentWithContentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentVariant
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentVariant`. May be used by Relay 1."""
+  documentVariantEdge(
+    """The method to use when ordering `DocumentVariant`."""
+    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentVariantEdge
+}
+
+"""All input for the `createDocumentWithContent` mutation."""
+input CreateDocumentWithContentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pRowId: UUID
+  pData: Base64EncodedBinary
+}
+
+"""The output of our `restoreDocumentContent` mutation."""
+type RestoreDocumentContentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentVariant
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentVariant`. May be used by Relay 1."""
+  documentVariantEdge(
+    """The method to use when ordering `DocumentVariant`."""
+    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentVariantEdge
+}
+
+"""All input for the `restoreDocumentContent` mutation."""
+input RestoreDocumentContentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pHistoryId: UUID
+  pVariantId: UUID
+}
+
+"""The output of our `createDocumentVariant` mutation."""
+type CreateDocumentVariantPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentVariant
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentVariant`. May be used by Relay 1."""
+  documentVariantEdge(
+    """The method to use when ordering `DocumentVariant`."""
+    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentVariantEdge
+}
+
+"""All input for the `createDocumentVariant` mutation."""
+input CreateDocumentVariantInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pDocumentId: UUID
+  pDisplayName: String
+  pVariantId: UUID
+  pStartAt: Datetime
+  pEndAt: Datetime
+  pOrderIndex: String
+}
+
+"""The output of our `updateDocumentVariantSettings` mutation."""
+type UpdateDocumentVariantSettingsPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentVariant
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentVariant`. May be used by Relay 1."""
+  documentVariantEdge(
+    """The method to use when ordering `DocumentVariant`."""
+    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentVariantEdge
+}
+
+"""All input for the `updateDocumentVariantSettings` mutation."""
+input UpdateDocumentVariantSettingsInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pVariantId: UUID
+  pDisplayName: String
+  pStartAt: Datetime
+  pEndAt: Datetime
+  pClearStart: Boolean
+  pClearEnd: Boolean
+  pOrderIndex: String
+}
+
+"""The output of our `deleteCollectionItem` mutation."""
+type DeleteCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""Methods to use when ordering `CollectionItem`."""
+enum CollectionItemOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  COLLECTION_ID_ASC
+  COLLECTION_ID_DESC
+  UPDATED_AT_ASC
+  UPDATED_AT_DESC
+}
+
+"""All input for the `deleteCollectionItem` mutation."""
+input DeleteCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+}
+
+"""The output of our `moveCollectionItem` mutation."""
+type MoveCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `moveCollectionItem` mutation."""
+input MoveCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pOrderIndex: String
+}
+
+"""The output of our `purgeCollectionItem` mutation."""
+type PurgeCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `purgeCollectionItem` mutation."""
+input PurgeCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+}
+
+"""The output of our `createCollectionItem` mutation."""
+type CreateCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `createCollectionItem` mutation."""
+input CreateCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pCollection: String
+  pData: JSON
+  pOrderIndex: String
+}
+
+"""The output of our `updateCollectionItem` mutation."""
+type UpdateCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `updateCollectionItem` mutation."""
+input UpdateCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pData: JSON
+  pRevision: Int
+}
+
+"""The output of our `restoreCollectionItem` mutation."""
+type RestoreCollectionItemPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `restoreCollectionItem` mutation."""
+input RestoreCollectionItemInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pRevision: Int
+  pData: JSON
+  pTargetParentId: UUID
+  pRestoreToRoot: Boolean
+}
+
+"""The output of our `unbanUser` mutation."""
+type UnbanUserPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: ManagedUser
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `ManagedUser`. May be used by Relay 1."""
+  managedUserEdge(
+    """The method to use when ordering `ManagedUser`."""
+    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): ManagedUserEdge
+}
+
+"""All input for the `unbanUser` mutation."""
+input UnbanUserInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pUserId: String
+}
+
+"""The output of our `setUserRole` mutation."""
+type SetUserRolePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: ManagedUser
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `ManagedUser`. May be used by Relay 1."""
+  managedUserEdge(
+    """The method to use when ordering `ManagedUser`."""
+    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): ManagedUserEdge
+}
+
+"""All input for the `setUserRole` mutation."""
+input SetUserRoleInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pUserId: String
+  pRole: UserRole
+}
+
+"""The output of our `banUser` mutation."""
+type BanUserPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: ManagedUser
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `ManagedUser`. May be used by Relay 1."""
+  managedUserEdge(
+    """The method to use when ordering `ManagedUser`."""
+    orderBy: [ManagedUserOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): ManagedUserEdge
+}
+
+"""All input for the `banUser` mutation."""
+input BanUserInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pUserId: String
+  pReason: String
+  pExpiresAt: Datetime
+}
+
 """The output of our `revertPublishOperation` mutation."""
 type RevertPublishOperationPayload {
   """
@@ -5897,143 +6096,6 @@ input AddTreeNodeInput {
   pName: String
   pType: String
   pNodeType: DocumentTreeNodeType
-}
-
-"""The output of our `createDocumentWithContent` mutation."""
-type CreateDocumentWithContentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: DocumentVariant
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `DocumentVariant`. May be used by Relay 1."""
-  documentVariantEdge(
-    """The method to use when ordering `DocumentVariant`."""
-    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentVariantEdge
-}
-
-"""All input for the `createDocumentWithContent` mutation."""
-input CreateDocumentWithContentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pRowId: UUID
-  pData: Base64EncodedBinary
-}
-
-"""The output of our `restoreDocumentContent` mutation."""
-type RestoreDocumentContentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: DocumentVariant
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `DocumentVariant`. May be used by Relay 1."""
-  documentVariantEdge(
-    """The method to use when ordering `DocumentVariant`."""
-    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentVariantEdge
-}
-
-"""All input for the `restoreDocumentContent` mutation."""
-input RestoreDocumentContentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pHistoryId: UUID
-  pVariantId: UUID
-}
-
-"""The output of our `createDocumentVariant` mutation."""
-type CreateDocumentVariantPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: DocumentVariant
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `DocumentVariant`. May be used by Relay 1."""
-  documentVariantEdge(
-    """The method to use when ordering `DocumentVariant`."""
-    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentVariantEdge
-}
-
-"""All input for the `createDocumentVariant` mutation."""
-input CreateDocumentVariantInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pDocumentId: UUID
-  pDisplayName: String
-  pVariantId: UUID
-  pStartAt: Datetime
-  pEndAt: Datetime
-  pOrderIndex: String
-}
-
-"""The output of our `updateDocumentVariantSettings` mutation."""
-type UpdateDocumentVariantSettingsPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: DocumentVariant
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `DocumentVariant`. May be used by Relay 1."""
-  documentVariantEdge(
-    """The method to use when ordering `DocumentVariant`."""
-    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentVariantEdge
-}
-
-"""All input for the `updateDocumentVariantSettings` mutation."""
-input UpdateDocumentVariantSettingsInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pVariantId: UUID
-  pDisplayName: String
-  pStartAt: Datetime
-  pEndAt: Datetime
-  pClearStart: Boolean
-  pClearEnd: Boolean
-  pOrderIndex: String
 }
 
 """The output of our `queueCollectionItemUnpublish` mutation."""
@@ -6411,6 +6473,25 @@ type CollectionReferrer {
 """The items one read of `referencedBy` finds."""
 type CollectionReferrersEntry {
   referrers: [CollectionReferrer!]!
+}
+
+"""
+One read of `documentItemsBatch`, with the arguments of `documentItemsList`.
+"""
+input DocumentItemsRead {
+  context: DocumentVariantContextInput
+  filter: JSON
+  sort: String
+  desc: Boolean
+  after: UUID
+  first: Int
+  offset: Int
+  fields: [String!]
+}
+
+"""The page one query of `documentItemsBatch` reads."""
+type DocumentItemsBatchEntry {
+  items: [DocumentItem]!
 }
 
 """A single tree-shape change captured in a publish (rename, move, etc)."""
@@ -6815,6 +6896,9 @@ type Query implements Node {
   """Get a single `PublishedTree`."""
   publishedTree(rowId: UUID!): PublishedTree
 
+  """Get a single `DocumentVariant`."""
+  documentVariant(rowId: UUID!): DocumentVariant
+
   """Get a single `CollectionItem`."""
   collectionItem(rowId: UUID!): CollectionItem
 
@@ -6823,9 +6907,6 @@ type Query implements Node {
 
   """Get a single `ManagedUser`."""
   managedUser(rowId: String!): ManagedUser
-
-  """Get a single `DocumentVariant`."""
-  documentVariant(rowId: UUID!): DocumentVariant
 
   """
   Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
@@ -6904,6 +6985,11 @@ type Query implements Node {
   The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
   """
   currentClient: OauthClientProfile
+
+  """
+  How many pages `documentItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than".
+  """
+  documentItemsCount(pPublished: Boolean, pContext: DocumentVariantContextInput, pFilter: JSON, pCap: Int): Int
 
   """
   People and machine clients that can appear as an audit actor, matched by the start of their name or email words; includes banned users and deleted clients. Requires the `audit_read` permission (raises otherwise).
@@ -7036,6 +7122,11 @@ type Query implements Node {
   ): CollectionConnection
 
   """
+  One page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document's), `$updatedAt` and `$publishedAt` (the variant's; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt` or `$publishedAt` (never-published drafts last ascending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page.
+  """
+  documentItemsList(pPublished: Boolean, pContext: DocumentVariantContextInput, pFilter: JSON, pSort: String, pDesc: Boolean, pAfter: UUID, pFirst: Int, pOffset: Int, pFields: [String]): [DocumentItem]
+
+  """
   Returns the current global draft publish, or null if none exists. Read-only.
   """
   draftPublish: Publish
@@ -7113,96 +7204,6 @@ type Query implements Node {
   Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text).
   """
   resolvePublishedPath(pUrlPath: String!): PublishedTree
-
-  """
-  Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
-  """
-  assetSubtreeNodes(
-    pRootId: UUID
-    pCategory: [AssetCategory]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
-
-  """
-  Deleted items of a collection, most recently deleted first, until purged. Needs `content_read`.
-  """
-  deletedCollectionItems(
-    pCollection: String
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): CollectionItemConnection
-
-  """
-  One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page.
-  """
-  collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int, pOffset: Int): [CollectionItem]
-
-  """
-  Lists the usable asset nodes directly inside a folder; a null `pParentId` means the tree root. `pCategory` (null = all) restricts to the given media categories and `pMime` (null = all) to exact content types. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time. Use `assetSubtreeNodes` to include nested folders, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
-  """
-  assetFolderNodes(
-    pParentId: UUID
-    pSort: AssetGallerySort
-    pDesc: Boolean
-    pCategory: [AssetCategory]
-    pMime: [String]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
-
-  """
-  Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.
-  """
-  assetSearchNodes(
-    pSearch: String
-    pSort: AssetGallerySort
-    pDesc: Boolean
-    pCategory: [AssetCategory]
-    pMime: [String]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
 
   """
   Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.
@@ -7333,6 +7334,120 @@ type Query implements Node {
   ): TemplateTreeConnection
 
   """
+  The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`.
+  """
+  variantsPublishingAssets(
+    pAssetIds: [UUID]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): DocumentVariantConnection
+
+  """
+  The variant the editor opens for a document: the one live at the given moment (now when null), else the baseline. Null only when the document has no variants.
+  """
+  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
+
+  """
+  Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
+  """
+  assetSubtreeNodes(
+    pRootId: UUID
+    pCategory: [AssetCategory]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Deleted items of a collection, most recently deleted first, until purged. Needs `content_read`.
+  """
+  deletedCollectionItems(
+    pCollection: String
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): CollectionItemConnection
+
+  """
+  One page of a collection's draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`, slashes around it ignored). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page.
+  """
+  collectionItemsList(pCollection: String, pPublished: Boolean, pFilter: JSON, pSort: String, pDesc: Boolean, pSearch: String, pAfter: UUID, pFirst: Int, pOffset: Int): [CollectionItem]
+
+  """
+  Lists the usable asset nodes directly inside a folder; a null `pParentId` means the tree root. `pCategory` (null = all) restricts to the given media categories and `pMime` (null = all) to exact content types. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time. Use `assetSubtreeNodes` to include nested folders, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
+  """
+  assetFolderNodes(
+    pParentId: UUID
+    pSort: AssetGallerySort
+    pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.
+  """
+  assetSearchNodes(
+    pSearch: String
+    pSort: AssetGallerySort
+    pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
   Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids.
   """
   documentLinkTargets(
@@ -7438,30 +7553,6 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): ManagedUserConnection
-
-  """
-  The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`.
-  """
-  variantsPublishingAssets(
-    pAssetIds: [UUID]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): DocumentVariantConnection
-
-  """
-  The variant the editor opens for a document: the one live at the given moment (now when null), else the baseline. Null only when the document has no variants.
-  """
-  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
 
   """
   The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. `auditEventsCount` counts it. Requires the `audit_read` permission (raises otherwise).
@@ -7853,6 +7944,14 @@ type Query implements Node {
     id: ID!
   ): PublishedTree
 
+  """Reads a single `DocumentVariant` using its globally unique `ID`."""
+  documentVariantById(
+    """
+    The globally unique `ID` to be used in selecting a single `DocumentVariant`.
+    """
+    id: ID!
+  ): DocumentVariant
+
   """Reads a single `CollectionItem` using its globally unique `ID`."""
   collectionItemById(
     """
@@ -7878,14 +7977,6 @@ type Query implements Node {
     """
     id: ID!
   ): ManagedUser
-
-  """Reads a single `DocumentVariant` using its globally unique `ID`."""
-  documentVariantById(
-    """
-    The globally unique `ID` to be used in selecting a single `DocumentVariant`.
-    """
-    id: ID!
-  ): DocumentVariant
 
   """Reads and enables pagination through a set of `Document`."""
   documents(
@@ -8293,6 +8384,93 @@ type Query implements Node {
     orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishedTreeConnection
 
+  """Reads and enables pagination through a set of `SymbolTree`."""
+  symbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: SymbolTreeCondition
+
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): SymbolTreeConnection
+
+  """Reads and enables pagination through a set of `TemplateTree`."""
+  templateTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: TemplateTreeCondition
+
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): TemplateTreeConnection
+
+  """Reads and enables pagination through a set of `DocumentVariant`."""
+  documentVariants(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentVariantCondition
+
+    """The method to use when ordering `DocumentVariant`."""
+    orderBy: [DocumentVariantOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentVariantConnection
+
   """
   Reads and enables pagination through a set of `DocumentPublishHistory`.
   """
@@ -8353,64 +8531,6 @@ type Query implements Node {
     orderBy: [ManagedUserOrderBy!] = [PRIMARY_KEY_ASC]
   ): ManagedUserConnection
 
-  """Reads and enables pagination through a set of `SymbolTree`."""
-  symbolTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: SymbolTreeCondition
-
-    """The method to use when ordering `SymbolTree`."""
-    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): SymbolTreeConnection
-
-  """Reads and enables pagination through a set of `TemplateTree`."""
-  templateTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: TemplateTreeCondition
-
-    """The method to use when ordering `TemplateTree`."""
-    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): TemplateTreeConnection
-
   """Reads and enables pagination through a set of `DocumentTree`."""
   documentTrees(
     """Only read the first `n` values of the set."""
@@ -8439,35 +8559,6 @@ type Query implements Node {
     """The method to use when ordering `DocumentTree`."""
     orderBy: [DocumentTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): DocumentTreeConnection
-
-  """Reads and enables pagination through a set of `DocumentVariant`."""
-  documentVariants(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: DocumentVariantCondition
-
-    """The method to use when ordering `DocumentVariant`."""
-    orderBy: [DocumentVariantOrderBy!] = [PRIMARY_KEY_ASC]
-  ): DocumentVariantConnection
 
   """Reads and enables pagination through a set of `PublishOperation`."""
   publishOperations(
@@ -8531,6 +8622,11 @@ type Query implements Node {
   Pages of up to 100 collection queries, read like `collectionItemsList` in one statement and returned in query order; live items with `published`.
   """
   collectionItemsBatch(queries: [CollectionItemsRead!]!, published: Boolean): [CollectionItemsBatchEntry!]!
+
+  """
+  Pages of up to 100 document queries, read like `documentItemsList` in one statement and returned in query order; live pages with `published`.
+  """
+  documentItemsBatch(queries: [DocumentItemsRead!]!, published: Boolean): [DocumentItemsBatchEntry!]!
 
   """
   Resolves a page by its URL slug path (e.g. `products/widgets`) to its
@@ -8838,94 +8934,6 @@ type Mutation {
   ): SetOauthClientDisabledPayload
 
   """
-  Deletes an item's draft if still at `pRevision`, in trees with its descendants. Publishable items stay live until the deletion is published. Needs `content_write`.
-  """
-  deleteCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteCollectionItemInput!
-  ): DeleteCollectionItemPayload
-
-  """
-  Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. Last move wins. Needs `content_write`.
-  """
-  moveCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: MoveCollectionItemInput!
-  ): MoveCollectionItemPayload
-
-  """
-  Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`.
-  """
-  purgeCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: PurgeCollectionItemInput!
-  ): PurgeCollectionItemPayload
-
-  """
-  Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.
-  """
-  createCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateCollectionItemInput!
-  ): CreateCollectionItemPayload
-
-  """
-  Replaces an item's draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item's subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). Needs `content_write`.
-  """
-  updateCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateCollectionItemInput!
-  ): UpdateCollectionItemPayload
-
-  """
-  Restores a deleted item's draft if still at `pRevision`, with the descendants deleted along with it. `pData` replaces its data, e.g. when another item took a unique value meanwhile. When its tree parent is gone, pass `pTargetParentId` or `pRestoreToRoot`. Needs `content_write`.
-  """
-  restoreCollectionItem(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: RestoreCollectionItemInput!
-  ): RestoreCollectionItemPayload
-
-  """Lifts a ban. Requires the `user_manage` permission."""
-  unbanUser(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UnbanUserInput!
-  ): UnbanUserPayload
-
-  """
-  Changes a user's role. Refused for your own account and when it would demote the last active admin. Requires the `user_manage` permission.
-  """
-  setUserRole(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: SetUserRoleInput!
-  ): SetUserRolePayload
-
-  """
-  Bans a user, ends their sessions and revokes their delegated tokens. `pExpiresAt` null means until unbanned. Refused for your own account and for the last active admin. Requires the `user_manage` permission.
-  """
-  banUser(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: BanUserInput!
-  ): BanUserPayload
-
-  """
   Reverts an applied symbol-tree operation, queuing the inverse operation into the draft.
   """
   revertSymbolPublishOperation(
@@ -9106,6 +9114,134 @@ type Mutation {
   ): AddTemplateNodePayload
 
   """
+  Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not.
+  """
+  createDocumentWithContent(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateDocumentWithContentInput!
+  ): CreateDocumentWithContentPayload
+
+  """
+  Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, `pVariantId` selects which existing variant to restore into.
+  """
+  restoreDocumentContent(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreDocumentContentInput!
+  ): RestoreDocumentContentPayload
+
+  """
+  Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document's existing variants. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way.
+  """
+  createDocumentVariant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateDocumentVariantInput!
+  ): CreateDocumentVariantPayload
+
+  """
+  Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`.
+  """
+  updateDocumentVariantSettings(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateDocumentVariantSettingsInput!
+  ): UpdateDocumentVariantSettingsPayload
+
+  """
+  Deletes an item's draft if still at `pRevision`, in trees with its descendants. Publishable items stay live until the deletion is published. Needs `content_write`.
+  """
+  deleteCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeleteCollectionItemInput!
+  ): DeleteCollectionItemPayload
+
+  """
+  Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. Last move wins. Needs `content_write`.
+  """
+  moveCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveCollectionItemInput!
+  ): MoveCollectionItemPayload
+
+  """
+  Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`.
+  """
+  purgeCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: PurgeCollectionItemInput!
+  ): PurgeCollectionItemPayload
+
+  """
+  Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.
+  """
+  createCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateCollectionItemInput!
+  ): CreateCollectionItemPayload
+
+  """
+  Replaces an item's draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item's subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). Needs `content_write`.
+  """
+  updateCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateCollectionItemInput!
+  ): UpdateCollectionItemPayload
+
+  """
+  Restores a deleted item's draft if still at `pRevision`, with the descendants deleted along with it. `pData` replaces its data, e.g. when another item took a unique value meanwhile. When its tree parent is gone, pass `pTargetParentId` or `pRestoreToRoot`. Needs `content_write`.
+  """
+  restoreCollectionItem(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreCollectionItemInput!
+  ): RestoreCollectionItemPayload
+
+  """Lifts a ban. Requires the `user_manage` permission."""
+  unbanUser(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UnbanUserInput!
+  ): UnbanUserPayload
+
+  """
+  Changes a user's role. Refused for your own account and when it would demote the last active admin. Requires the `user_manage` permission.
+  """
+  setUserRole(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: SetUserRoleInput!
+  ): SetUserRolePayload
+
+  """
+  Bans a user, ends their sessions and revokes their delegated tokens. `pExpiresAt` null means until unbanned. Refused for your own account and for the last active admin. Requires the `user_manage` permission.
+  """
+  banUser(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: BanUserInput!
+  ): BanUserPayload
+
+  """
   Reverts an applied document-tree move / rename_slug / update_metadata operation, queuing the inverse operation into the draft.
   """
   revertPublishOperation(
@@ -9194,46 +9330,6 @@ type Mutation {
     """
     input: AddTreeNodeInput!
   ): AddTreeNodePayload
-
-  """
-  Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not.
-  """
-  createDocumentWithContent(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateDocumentWithContentInput!
-  ): CreateDocumentWithContentPayload
-
-  """
-  Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, `pVariantId` selects which existing variant to restore into.
-  """
-  restoreDocumentContent(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: RestoreDocumentContentInput!
-  ): RestoreDocumentContentPayload
-
-  """
-  Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document's existing variants. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way.
-  """
-  createDocumentVariant(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateDocumentVariantInput!
-  ): CreateDocumentVariantPayload
-
-  """
-  Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`.
-  """
-  updateDocumentVariantSettings(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateDocumentVariantSettingsInput!
-  ): UpdateDocumentVariantSettingsPayload
 
   """
   Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`.
@@ -10785,8 +10881,8 @@ type PublishOperationAdd implements PublishOperation & Node {
   """
   deletedNode: PublishedTree
   symbolSource: SymbolTree
-  documentSource: DocumentTree
   variant: DocumentVariant
+  documentSource: DocumentTree
   rowId: UUID!
   publishId: UUID!
   tree: PublishTreeKind!
@@ -10830,8 +10926,8 @@ type PublishOperationMove implements PublishOperation & Node {
   """
   deletedNode: PublishedTree
   symbolSource: SymbolTree
-  documentSource: DocumentTree
   variant: DocumentVariant
+  documentSource: DocumentTree
   rowId: UUID!
   publishId: UUID!
   tree: PublishTreeKind!
@@ -10870,8 +10966,8 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
   """
   deletedNode: PublishedTree
   symbolSource: SymbolTree
-  documentSource: DocumentTree
   variant: DocumentVariant
+  documentSource: DocumentTree
   rowId: UUID!
   publishId: UUID!
   tree: PublishTreeKind!
@@ -10909,8 +11005,8 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
   """
   deletedNode: PublishedTree
   symbolSource: SymbolTree
-  documentSource: DocumentTree
   variant: DocumentVariant
+  documentSource: DocumentTree
   rowId: UUID!
   publishId: UUID!
   tree: PublishTreeKind!
@@ -10949,8 +11045,8 @@ type PublishOperationDelete implements PublishOperation & Node {
   """
   deletedNode: PublishedTree
   symbolSource: SymbolTree
-  documentSource: DocumentTree
   variant: DocumentVariant
+  documentSource: DocumentTree
   rowId: UUID!
   publishId: UUID!
   tree: PublishTreeKind!
@@ -10997,8 +11093,8 @@ type PublishOperationPublishContent implements PublishOperation & Node {
   """
   deletedNode: PublishedTree
   symbolSource: SymbolTree
-  documentSource: DocumentTree
   variant: DocumentVariant
+  documentSource: DocumentTree
   rowId: UUID!
   publishId: UUID!
   tree: PublishTreeKind!
@@ -11045,8 +11141,8 @@ type PublishOperationUnpublish implements PublishOperation & Node {
   """
   deletedNode: PublishedTree
   symbolSource: SymbolTree
-  documentSource: DocumentTree
   variant: DocumentVariant
+  documentSource: DocumentTree
   rowId: UUID!
   publishId: UUID!
   tree: PublishTreeKind!
@@ -11289,14 +11385,14 @@ type AuditPageEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -11431,14 +11527,14 @@ type AuditSymbolEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -11573,14 +11669,14 @@ type AuditCollectionItemEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -11687,14 +11783,14 @@ type AuditVariantEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -11803,14 +11899,14 @@ type AuditTemplateEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -11929,14 +12025,14 @@ type AuditAssetEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -12055,14 +12151,14 @@ type AuditPublishEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -12166,14 +12262,14 @@ type AuditUserEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -12277,14 +12373,14 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -12391,14 +12487,14 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.
@@ -12502,14 +12598,14 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   templateNode: TemplateTree
 
   """
-  The live page tree node of a page event. Null once the node was deleted.
-  """
-  pageNode: DocumentTree
-
-  """
   The variant of a variant or content event. Null once the variant was deleted.
   """
   variant: DocumentVariant
+
+  """
+  The live page tree node of a page event. Null once the node was deleted.
+  """
+  pageNode: DocumentTree
 
   """
   The applied publish operation behind a page, symbol or collection item event. Null for other events.

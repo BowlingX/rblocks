@@ -13,6 +13,12 @@ export function linkMarker(
   return { $link: true, id: documentId, slugPath }
 }
 
+/** A page link to a page a document read found. */
+export const documentLink = (page: {
+  id: string
+  tree: { slugPath: string }
+}) => linkMarker(page.id, page.tree.slugPath)
+
 /** Core's default href of a page link; integrations override it via `resolveDocumentHref`. */
 export function documentHref(value: LinkFieldValue) {
   return `/${value.slugPath}`

@@ -60,18 +60,17 @@ describe('orphan tracking', () => {
     withUser(async (client) => {
       const first = await addTreeNode(client, null, 'first-ref')
       const documentId = first.document_id!
-      const second = await addTreeNode(
-        client,
-        null,
-        'second-ref',
-        'a0',
-        documentId,
+      const { rows } = await client.query<{ id: string }>(
+        `select id from app_public.add_symbol_node(null, 'second-ref', 'symbol', $1)`,
+        [documentId],
       )
 
       await deleteTreeNode(client, first.id)
       expect(await getDeletedAt(client, documentId)).toBeNull()
 
-      await deleteTreeNode(client, second.id)
+      await client.query('select app_public.delete_symbol_node($1)', [
+        rows[0]!.id,
+      ])
       expect(await getDeletedAt(client, documentId)).not.toBeNull()
     }))
 

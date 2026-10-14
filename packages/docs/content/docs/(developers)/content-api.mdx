@@ -449,6 +449,44 @@ const [latest, topics] = await read([
 ])
 ```
 
+### Documents
+
+`createDocumentClient` reads pages the same way, typed by a document type registry. Each item
+carries its `type`, its `name`, the meta `data` of the variant the read shows (parsed with that
+type's schema, `defaultMeta` applied) and `tree` (`ids` and `slugPath`) for `toTree` and
+`ancestorsOf`. Folders never appear; `tree.ids` and `$parent` skip them. `documentLink(item)` turns
+an item into a page link.
+
+```ts
+import { createDocumentClient } from '@rblocks/core/content'
+
+const documents = createDocumentClient(documentTypeRegistry, source)
+
+const { items } = await documents.find({
+  where: { $type: 'post', $within: blogId },
+  orderBy: '$publishedAt',
+  direction: 'desc',
+  fields: ['title', 'date'],
+  first: 10,
+})
+const team = await documents.findOne({
+  where: { $slugPath: 'about/team' },
+  expand: ['$ancestors'],
+})
+```
+
+`where` takes `$id`, `$type` (which narrows `type` and `data`), `$slugPath`, `$parent` (the document
+id of the page directly above, or `null` for the top level), `$within` and `$notWithin`, and the
+timestamps `$createdAt`, `$updatedAt` and `$publishedAt`, with the operators, `$or` and `$not` of
+collection filters. Pages order by `$tree` (the default), `$name` or a timestamp; timestamp orders
+look at every match first, so on large sites they read best narrowed by `$type` or `$within`.
+
+Each page shows the variant serving now, or at `context.at`; `context.variants` pins variants, which
+win for their own document. A page without a matching variant is left out, as it would be a 404.
+`drafts: true` reads the drafts of every variant, never-published ones included (the token needs
+`content:read`). `createDocumentBatchReader` reads several queries in one request, like its
+collection counterpart.
+
 ### CSV
 
 CSV import and export stream row by row, so a file never sits in memory as a whole. Both take

@@ -3239,6 +3239,64 @@ export type DocumentInput = {
   rowId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
+/** A page as document reads list it: its place in the page tree and the variant the read shows, with that variant's meta fields. */
+export type DocumentItem = {
+  __typename?: 'DocumentItem';
+  /** The pages above, topmost first, read like the item itself: from the same tree, showing the variant the same context picks and with the same meta fields. Pages without such a variant are left out. */
+  ancestorsList?: Maybe<Array<Maybe<DocumentItem>>>;
+  /** When the document was created. */
+  createdAt: Scalars['Datetime']['output'];
+  /** The meta fields of the variant shown, live or draft, narrowed to the fields the read names. Null before the variant's first save. */
+  data?: Maybe<Scalars['JSON']['output']>;
+  name: Scalars['String']['output'];
+  /** The nearest page above. Null at the top level; folders are skipped. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** When the variant shown was last published. Null for never-published drafts. */
+  publishedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The document id, as page links store it. */
+  rowId: Scalars['UUID']['output'];
+  /** Slugs from the top down to the page joined by `/`, e.g. `about/team`; empty for the homepage. */
+  slugPath: Scalars['String']['output'];
+  /** The status of the variant shown. */
+  status: DocumentStatus;
+  /** Document ids from the topmost page down to this one; folders are skipped. */
+  treePath: Array<Maybe<Scalars['UUID']['output']>>;
+  /** The document type. Null when no document type registry is configured. */
+  type?: Maybe<Scalars['String']['output']>;
+  /** The last draft write of the variant shown. */
+  updatedAt: Scalars['Datetime']['output'];
+  variant: DocumentItemVariant;
+};
+
+/** The variant a document item shows. */
+export type DocumentItemVariant = {
+  __typename?: 'DocumentItemVariant';
+  displayName: Scalars['String']['output'];
+  /** When its window closes. Null for never. */
+  endAt?: Maybe<Scalars['Datetime']['output']>;
+  rowId: Scalars['UUID']['output'];
+  /** When its window opens. Null for always. */
+  startAt?: Maybe<Scalars['Datetime']['output']>;
+};
+
+/** The page one query of `documentItemsBatch` reads. */
+export type DocumentItemsBatchEntry = {
+  __typename?: 'DocumentItemsBatchEntry';
+  items: Array<Maybe<DocumentItem>>;
+};
+
+/** One read of `documentItemsBatch`, with the arguments of `documentItemsList`. */
+export type DocumentItemsRead = {
+  after?: InputMaybe<Scalars['UUID']['input']>;
+  context?: InputMaybe<DocumentVariantContextInput>;
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  filter?: InputMaybe<Scalars['JSON']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  sort?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items. */
 export type DocumentLinkReference = ContentRef & Node & {
   __typename?: 'DocumentLinkReference';
@@ -6536,6 +6594,12 @@ export type Query = Node & {
   documentById?: Maybe<Document>;
   /** Reads a single `DocumentFolder` using its globally unique `ID`. */
   documentFolderById?: Maybe<DocumentFolder>;
+  /** Pages of up to 100 document queries, read like `documentItemsList` in one statement and returned in query order; live pages with `published`. */
+  documentItemsBatch: Array<DocumentItemsBatchEntry>;
+  /** How many pages `documentItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than". */
+  documentItemsCount?: Maybe<Scalars['Int']['output']>;
+  /** One page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document's), `$updatedAt` and `$publishedAt` (the variant's; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt` or `$publishedAt` (never-published drafts last ascending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page. */
+  documentItemsList?: Maybe<Array<Maybe<DocumentItem>>>;
   /** Reads a single `DocumentLinkReference` using its globally unique `ID`. */
   documentLinkReferenceById?: Maybe<DocumentLinkReference>;
   /** Resolves page row ids to the tree rows a stored link points at, in one round trip. Folder, unknown and unreadable rows are absent, so the result may be shorter than the input; map results back by `rowId`. Rejects more than 100 ids. */
@@ -7181,6 +7245,36 @@ export type QueryDocumentByIdArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentFolderByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentItemsBatchArgs = {
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  queries: Array<DocumentItemsRead>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentItemsCountArgs = {
+  pCap?: InputMaybe<Scalars['Int']['input']>;
+  pContext?: InputMaybe<DocumentVariantContextInput>;
+  pFilter?: InputMaybe<Scalars['JSON']['input']>;
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentItemsListArgs = {
+  pAfter?: InputMaybe<Scalars['UUID']['input']>;
+  pContext?: InputMaybe<DocumentVariantContextInput>;
+  pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  pFilter?: InputMaybe<Scalars['JSON']['input']>;
+  pFirst?: InputMaybe<Scalars['Int']['input']>;
+  pOffset?: InputMaybe<Scalars['Int']['input']>;
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
+  pSort?: InputMaybe<Scalars['String']['input']>;
 };
 
 

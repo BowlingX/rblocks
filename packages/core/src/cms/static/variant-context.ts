@@ -5,12 +5,15 @@ export interface VariantContext {
   variants?: readonly string[]
 }
 
+/** The context as GraphQL input, the same for every context that picks the same variants. */
 export function variantContextInput(context: VariantContext = {}) {
   return {
     at:
       context.at instanceof Date
         ? context.at.toISOString()
         : (context.at ?? null),
-    variants: context.variants?.length ? [...context.variants] : null,
+    variants: context.variants?.length
+      ? [...new Set(context.variants)].toSorted()
+      : null,
   }
 }

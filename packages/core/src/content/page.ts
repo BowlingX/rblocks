@@ -15,3 +15,5 @@ export async function* iteratePages<T>(
     after = page.nextCursor
   } while (after !== null)
 }
+
+export const PAGE_MAX = 500

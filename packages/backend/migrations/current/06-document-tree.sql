@@ -56,7 +56,7 @@ comment on column app_public.document_tree.updated_by is 'User who last modified
 create index document_tree_path_gist_idx on app_public.document_tree using gist (path);
 
 create index document_tree_parent_id_idx on app_public.document_tree(parent_id);
-create index document_tree_document_id_idx on app_public.document_tree(document_id);
+create unique index document_tree_document_id_unique on app_public.document_tree (document_id);
 create index document_tree_parent_order_idx on app_public.document_tree(parent_id, order_index);
 create index document_tree_sort_path_idx on app_public.document_tree(sort_path);
 create index document_tree_search_text_gin_idx

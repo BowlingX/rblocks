@@ -21,7 +21,7 @@ import {
   type ExpandInput,
   treeReferenceKeys,
 } from '#content/collections/expand.js'
-import { COLLECTION_PAGE_MAX } from '#content/collections/page-max.js'
+import { PAGE_MAX } from '#content/page.js'
 import { field } from '#schema/fields/index.js'
 import { getFieldMeta, literalValues } from '#schema/schema-utils.js'
 
@@ -322,12 +322,12 @@ export function collectionQuery<
     },
   }
   problems.push(...filterSizeProblems(config))
-  countProblem(problems, 'first', config.first, COLLECTION_PAGE_MAX)
+  countProblem(problems, 'first', config.first, PAGE_MAX)
   countProblem(
     problems,
     'editable.first.max',
     config.editable.firstMax ?? 1,
-    COLLECTION_PAGE_MAX,
+    PAGE_MAX,
   )
   const stored = storedSchema(collection, config, problems)
   return collectionField(

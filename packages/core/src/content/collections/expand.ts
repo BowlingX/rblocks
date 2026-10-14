@@ -9,8 +9,8 @@ import { referenceFieldTarget } from '#fields/reference/targets.js'
 
 import type { ReferrersEntry } from './types.js'
 
+import { orderVariables } from '../paging.js'
 import { type ReferenceHop, splitReferencePath } from './field-keys.js'
-import { orderVariables } from './order-variables.js'
 
 const EXPAND_HOPS_MAX = 3
 const EXPAND_PATHS_MAX = 16
