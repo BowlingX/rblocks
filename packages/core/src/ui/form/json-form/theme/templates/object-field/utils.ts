@@ -16,14 +16,14 @@ export function fieldPathOf(fieldPathId: FieldPathId) {
   return fieldPathId.path.join('.')
 }
 
-type PropertyKind = 'external' | 'primitive' | 'collapsible' | 'array'
+type PropertyKind = 'primitive' | 'collapsible' | 'array'
 
 export function classifyProperty(
   propSchema: unknown,
   uiSchema?: UiSchema,
 ): PropertyKind {
   const { field, plain } = getUiOptions(uiSchema)
-  if (field === 'ExternalField') return 'external'
+  if (field === 'ExternalField') return 'collapsible'
   if (field !== undefined || isCustomWidget(uiSchema)) return 'primitive'
   const schema =
     propSchema && typeof propSchema === 'object'

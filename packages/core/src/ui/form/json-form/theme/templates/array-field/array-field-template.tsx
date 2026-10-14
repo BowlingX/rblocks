@@ -15,6 +15,7 @@ import { type IntlShape, useIntl } from 'react-intl'
 
 import { Collapsible } from '#ui/collapsible'
 import { messages } from '#ui/form/json-form/json-form.lang.js'
+import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
@@ -57,7 +58,7 @@ function ArrayFieldPopover<
   T,
   S extends StrictRJSFSchema,
   F extends FormContextType,
->(props: ArrayPartProps<T, S, F> & { children: ReactNode }) {
+>(props: ArrayPartProps<T, S, F> & { children: ReactNode; suffix: ReactNode }) {
   const { fieldPathId, schema, uiSchema, registry, formData, children } = props
   const intl = useIntl()
   const { uiOptions } = props
@@ -90,6 +91,7 @@ function ArrayFieldPopover<
       formData={formData}
       fieldId={fieldPathId.$id}
       preview={preview}
+      suffix={props.suffix}
     >
       <div className={styles['popoverContent']}>{children}</div>
     </ObjectPreview>
@@ -167,6 +169,7 @@ export function ArrayFieldTemplate<
   const { items, fieldPathId, uiSchema, readonly, disabled, schema } = props
   const { registry, onAddClick, canAdd } = props
   const depth = getDepth(fieldPathId)
+  const { suffix } = useFieldHeader()
   const { isOpen, setIsOpen, virtualizerRef } = useArrayFieldNavigation(
     fieldPathId.$id,
     depth,
@@ -198,7 +201,11 @@ export function ArrayFieldTemplate<
   // At depth 2+, render as popover preview to avoid nested collapsibles
   if (depth >= 2) {
     return (
-      <ArrayFieldPopover<T, S, F> {...props} uiOptions={uiOptions}>
+      <ArrayFieldPopover<T, S, F>
+        {...props}
+        uiOptions={uiOptions}
+        suffix={suffix}
+      >
         {arrayItems}
         {addButton}
       </ArrayFieldPopover>
@@ -211,7 +218,14 @@ export function ArrayFieldTemplate<
       uiOptions={uiOptions}
       open={isOpen}
       onOpenChange={setIsOpen}
-      suffix={addButton && <div className={styles['suffix']}>{addButton}</div>}
+      suffix={
+        (addButton || suffix) && (
+          <div className={styles['suffix']}>
+            {addButton}
+            {suffix}
+          </div>
+        )
+      }
     >
       {arrayItems}
     </ArrayFieldCollapsible>

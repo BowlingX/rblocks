@@ -7,7 +7,7 @@ import {
 } from '@rjsf/utils'
 
 import { Field } from '#ui/form/field'
-import { useFieldRawErrors } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
+import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
 
 import styles from './multi-schema-field-template.module.css'
 
@@ -24,12 +24,17 @@ export function MultiSchemaFieldTemplate<
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const label = (uiOptions.title as string) ?? schema.title
   const description = uiOptions.description as string | undefined
-  const rawErrors = useFieldRawErrors()
+  const { rawErrors, suffix } = useFieldHeader()
   const error = rawErrors.length > 0 ? rawErrors[0] : null
 
   return (
     <div className={styles['root']}>
-      <Field label={label} helperText={description} error={error}>
+      <Field
+        label={label}
+        helperText={description}
+        error={error}
+        suffix={suffix}
+      >
         {selector}
       </Field>
       {optionSchemaField}

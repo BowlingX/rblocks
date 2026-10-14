@@ -6,15 +6,12 @@ import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 
 import { FormattedMessage } from 'react-intl'
 
+import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { RenderObjectFlatContext } from '#ui/form/json-form/theme/templates/object-field/object-field.jsx'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
-import {
-  fieldPathOf,
-  getDepth,
-} from '#ui/form/json-form/theme/templates/object-field/utils.js'
+import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 import { Text } from '#ui/text'
 
-import { ExternalFieldSuffix } from './external-field-status.js'
 import { messages } from './external-field.lang.js'
 import { takesNoInput } from './takes-no-input.js'
 
@@ -25,7 +22,7 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
     props
 
   const depth = getDepth(fieldPathId)
-  const fieldPath = fieldPathOf(fieldPathId)
+  const { suffix } = useFieldHeader()
 
   const SchemaField = registry.fields['SchemaField']!
 
@@ -74,7 +71,7 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
       formData={formData}
       schema={fieldSchema as S}
       fieldId={fieldPathId.$id}
-      suffix={<ExternalFieldSuffix fieldPath={fieldPath} />}
+      suffix={suffix}
     >
       {innerContent}
     </ObjectPreview>

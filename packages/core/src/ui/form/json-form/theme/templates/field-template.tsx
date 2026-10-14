@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import {
   type FieldTemplateProps,
@@ -14,7 +14,7 @@ import {
 
 import { Field } from '#ui/form/field'
 import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
-import { FieldRawErrorsProvider } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
+import { FieldHeaderProvider } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
@@ -61,12 +61,16 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
       labelPosition?: 'side' | 'top'
     }
   }) {
+  const fieldPath = fieldPathOf(fieldPathId)
+  const external = Boolean(uiOptions.external)
+  const suffix = useMemo(
+    () =>
+      external ? <ExternalFieldSuffix fieldPath={fieldPath} /> : undefined,
+    [external, fieldPath],
+  )
+  const header = useMemo(() => ({ rawErrors, suffix }), [rawErrors, suffix])
   if (rendersOwnLabel(schema, uiSchema)) {
-    return (
-      <FieldRawErrorsProvider value={rawErrors}>
-        {children}
-      </FieldRawErrorsProvider>
-    )
+    return <FieldHeaderProvider value={header}>{children}</FieldHeaderProvider>
   }
   return (
     <Field
@@ -78,11 +82,7 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
       labelPosition={uiOptions.labelPosition}
       multiline={uiOptions.widget === 'TextareaWidget'}
       onBlur={onBlur}
-      suffix={
-        uiOptions.external ? (
-          <ExternalFieldSuffix fieldPath={fieldPathOf(fieldPathId)} />
-        ) : undefined
-      }
+      suffix={suffix}
     >
       {children}
     </Field>
