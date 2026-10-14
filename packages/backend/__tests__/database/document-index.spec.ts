@@ -10,7 +10,10 @@ import {
   readDocuments,
   seedPages,
 } from '../helpers/document-reads.js'
-import { withOwner, withUser } from '../helpers/pg-session.js'
+import { observeNotifications } from '../helpers/notifications.js'
+import { openOwnerClient, withOwner, withUser } from '../helpers/pg-session.js'
+import { becomePublisher } from '../helpers/publish.js'
+import { createDocumentWithContent } from '../helpers/tree.js'
 
 async function indexMeta(client: PoolClient) {
   const type = `post-${randomBytes(4).toString('hex')}`
@@ -230,4 +233,36 @@ describe('document meta index', () => {
 
       expect(error.code).toBe('BL013')
     }))
+
+  test('a draft meta change announces the document and variant', async () => {
+    let id = ''
+    try {
+      const events = await observeNotifications(
+        ['document_meta:changed'],
+        async (client) => {
+          await becomePublisher(client)
+          id = await createDocumentWithContent(client)
+          await client.query(
+            `update app_public.document_variant
+             set current_metadata = '{"type": "page", "fields": {"title": "Moved"}}'
+             where id = $1`,
+            [id],
+          )
+        },
+        1,
+      )
+
+      expect(events.map((event) => event.payload)).toContainEqual({
+        documentId: id,
+        variantId: id,
+      })
+    } finally {
+      await using owner = await openOwnerClient()
+      if (id)
+        await owner.client.query(
+          `delete from app_public.document where id = $1`,
+          [id],
+        )
+    }
+  })
 })

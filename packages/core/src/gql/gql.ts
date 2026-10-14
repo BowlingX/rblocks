@@ -106,6 +106,7 @@ type Documents = {
     "\n  mutation QueueVariantUnpublish($variantId: UUID!) {\n    queueVariantUnpublish(input: { pVariantId: $variantId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.QueueVariantUnpublishDocument,
     "\n  mutation QueueVariantPublishContent($variantId: UUID!) {\n    queueVariantPublishContent(input: { pVariantId: $variantId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.QueueVariantPublishContentDocument,
     "\n  subscription DocumentVariantChanged {\n    documentVariantChanged {\n      event\n      id\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n": typeof types.DocumentVariantChangedDocument,
+    "\n  subscription DocumentMetaChanged {\n    documentMetaChanged {\n      documentId\n    }\n  }\n": typeof types.DocumentMetaChangedDocument,
     "\n  query ContentPublishingAssets($assetIds: [UUID!]!) {\n    variantsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n    collectionsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        name\n      }\n    }\n  }\n": typeof types.ContentPublishingAssetsDocument,
     "\n  subscription DocumentVariantChangedForDocument($documentId: UUID!) {\n    documentVariantChangedForDocument(documentId: $documentId) {\n      event\n      id\n      variant {\n        ...DocumentVariant\n      }\n    }\n  }\n": typeof types.DocumentVariantChangedForDocumentDocument,
     "\n  mutation SyncContentIndexSpec($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": typeof types.SyncContentIndexSpecDocument,
@@ -286,6 +287,7 @@ const documents: Documents = {
     "\n  mutation QueueVariantUnpublish($variantId: UUID!) {\n    queueVariantUnpublish(input: { pVariantId: $variantId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.QueueVariantUnpublishDocument,
     "\n  mutation QueueVariantPublishContent($variantId: UUID!) {\n    queueVariantPublishContent(input: { pVariantId: $variantId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.QueueVariantPublishContentDocument,
     "\n  subscription DocumentVariantChanged {\n    documentVariantChanged {\n      event\n      id\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n": types.DocumentVariantChangedDocument,
+    "\n  subscription DocumentMetaChanged {\n    documentMetaChanged {\n      documentId\n    }\n  }\n": types.DocumentMetaChangedDocument,
     "\n  query ContentPublishingAssets($assetIds: [UUID!]!) {\n    variantsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n    collectionsPublishingAssets(pAssetIds: $assetIds) {\n      nodes {\n        name\n      }\n    }\n  }\n": types.ContentPublishingAssetsDocument,
     "\n  subscription DocumentVariantChangedForDocument($documentId: UUID!) {\n    documentVariantChangedForDocument(documentId: $documentId) {\n      event\n      id\n      variant {\n        ...DocumentVariant\n      }\n    }\n  }\n": types.DocumentVariantChangedForDocumentDocument,
     "\n  mutation SyncContentIndexSpec($spec: JSON!) {\n    syncContentIndexSpec(input: { spec: $spec }) {\n      changed\n    }\n  }\n": types.SyncContentIndexSpecDocument,
@@ -756,6 +758,10 @@ export function graphql(source: "\n  mutation QueueVariantPublishContent($varian
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription DocumentVariantChanged {\n    documentVariantChanged {\n      event\n      id\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n"): (typeof documents)["\n  subscription DocumentVariantChanged {\n    documentVariantChanged {\n      event\n      id\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription DocumentMetaChanged {\n    documentMetaChanged {\n      documentId\n    }\n  }\n"): (typeof documents)["\n  subscription DocumentMetaChanged {\n    documentMetaChanged {\n      documentId\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

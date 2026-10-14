@@ -3342,6 +3342,12 @@ export type DocumentLocation = {
   tree: TreeKind;
 };
 
+export type DocumentMetaChangedPayload = {
+  __typename?: 'DocumentMetaChangedPayload';
+  documentId: Scalars['UUID']['output'];
+  variantId: Scalars['UUID']['output'];
+};
+
 /** Methods to use when ordering `Document`. */
 export type DocumentOrderBy =
   | 'NATURAL'
@@ -8906,6 +8912,8 @@ export type Subscription = {
   documentContentRestored?: Maybe<DocumentContentRestoredPayload>;
   /** Signal that document meta was reindexed after the indexed meta fields changed, so reads filtering or sorting by meta may have changed. */
   documentIndexChanged?: Maybe<DocumentIndexChangedPayload>;
+  /** Draft meta changes of document variants, sent once a change is saved (editor changes a few seconds after the last edit), so draft document lists can read them again. */
+  documentMetaChanged?: Maybe<DocumentMetaChangedPayload>;
   /** Event stream for document_tree rows (insert/update/delete). */
   documentTreeChanged?: Maybe<DocumentTreeChangedPayload>;
   /**
