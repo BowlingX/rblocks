@@ -20,8 +20,7 @@ begin
   perform 1 from app_public.document where id = p_document_id for update;
 
   -- Seed the new variant from the document's baseline variant's binary so the
-  -- Yjs editor opens with that state instead of a blank document; its draft
-  -- content and meta start as the baseline's, without the hash, so a publish is still queued.
+  -- Yjs editor opens with that state instead of a blank document.
   select * into v_baseline
   from app_public.document_variant
   where id = app_private.baseline_variant_id(p_document_id);

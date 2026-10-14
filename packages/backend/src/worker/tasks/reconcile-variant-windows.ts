@@ -1,6 +1,6 @@
 import type { Task } from 'graphile-worker'
 
-/** Safety net for flips lost to a crash or a restored database: queues every missing one. */
+/** Safety net for flips lost to a crash or a restored database. */
 export const reconcileVariantWindows: Task<'reconcileVariantWindows'> = async (
   _payload,
   helpers,

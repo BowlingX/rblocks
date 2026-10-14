@@ -4,7 +4,6 @@ import { iteratePages, PAGE_MAX, type Page } from './page.js'
 
 type ReadArgs = Pick<PagingArgs, 'where' | 'first' | 'after'>
 
-/** `findOne`, `get`, `iterate` and `for await` over a `find`; typed per content kind by its caller. */
 export function pagedReads(find: (args: ReadArgs) => Promise<Page<unknown>>) {
   const findOne = async (args: ReadArgs = {}) =>
     (await find({ ...args, first: 1 })).items[0] ?? null

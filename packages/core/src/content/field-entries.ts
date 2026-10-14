@@ -29,7 +29,6 @@ interface IndexEntry<K extends string, V, M extends boolean> {
 
 interface ReferenceEntry<K extends string, T> {
   key: K
-  /** The referenced collection, or its name. */
   target: T
 }
 
@@ -79,7 +78,6 @@ type EntriesOf<
     : EntriesOf<Unwrapped<T>, P, M, Mode, D>
   : LeafOf<T, P, M, Mode>
 
-/** The fields of `S` marked `index`, up to 8 field names deep: dot-separated keys, filter value types and whether they hold lists. */
 export type IndexEntries<S> =
   EntriesOf<S, '', false, 'index', []> extends infer E extends IndexEntry<
     string,
@@ -89,7 +87,6 @@ export type IndexEntries<S> =
     ? E
     : never
 
-/** The `reference` fields of `S`, up to 8 field names deep: dot-separated keys through objects, lists and union branches, and their targets. */
 export type ReferenceEntries<S> =
   EntriesOf<S, '', false, 'reference', []> extends infer E extends
     ReferenceEntry<string, unknown>

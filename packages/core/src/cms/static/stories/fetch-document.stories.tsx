@@ -125,10 +125,7 @@ export const DefaultVariant = meta.story({
     expectPage(canvasElement, 'Welcome', 'v-default'),
 })
 
-/**
- * Active christmas window: the helper forwards the context's `at` to the
- * GraphQL request and returns the christmas variant.
- */
+/** Active christmas window returns the christmas variant. */
 export const ChristmasWindowActive = meta.story({
   args: {
     slug: '/about',
@@ -195,10 +192,7 @@ export const OverlappingWindows = meta.story({
   },
 })
 
-/**
- * Draft reads with a pinned variant switch the helper to the `resolvePage`
- * query and forward the auth token.
- */
+/** Draft reads with a pinned variant use the `resolvePage` query with the auth token. */
 export const DraftModePinnedVariant = meta.story({
   args: {
     slug: '/about',

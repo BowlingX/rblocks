@@ -1,6 +1,5 @@
 import { isPlainObject } from 'es-toolkit'
 
-/** Whether `where` names one item by one of `keys`, as a string or `{ eq }`, with only conditions on `allow` beside it. */
 export function identifyingRead(
   where: unknown,
   keys: ReadonlySet<string>,

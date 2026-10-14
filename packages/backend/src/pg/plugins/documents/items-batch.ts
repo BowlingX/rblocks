@@ -2,7 +2,6 @@ import { extendSchema, gql } from 'postgraphile/utils'
 
 import { itemsBatchPlans } from '../items-batch.js'
 
-/** `documentItemsBatch`: several `documentItemsList` reads in one SQL statement, answered in query order. */
 export const DocumentItemsBatchPlugin = extendSchema(
   (build) => ({
     typeDefs: gql`

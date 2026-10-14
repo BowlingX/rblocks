@@ -31,7 +31,6 @@ interface DocumentRenderTarget {
   nodeId?: string
 }
 
-/** The same read the editor's preview makes, with the model's `published` spelled `live`. */
 export function documentSnapshotArgs(
   target: DocumentRenderTarget,
 ): DocumentSnapshotArgs {

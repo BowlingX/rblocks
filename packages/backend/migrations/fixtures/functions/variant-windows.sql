@@ -32,9 +32,7 @@ $$;
 comment on function app_private.schedule_variant_windows(uuid[]) is 'Queues the window flip of each live variant among `p_ids` at its next window edge after now, and drops the queued flip of the others.';
 
 
--- Rows collect ids and schedule them 256 at a time, the statement trigger the rest, so a statement
--- touching many windowed variants queues their flips in a few `add_jobs` calls: 2,000 going live
--- take 0.12 s instead of 2 s one by one, 16k going offline 0.4 s.
+-- Batched `add_jobs` calls: 2,000 variants going live take 0.12 s (2 s one by one), 16k going offline 0.4 s.
 create or replace function app_private.tg__collect_variant_window() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare

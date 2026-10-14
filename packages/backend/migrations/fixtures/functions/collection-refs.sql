@@ -135,9 +135,8 @@ grant execute on function app_private.expand_jsonpath(jsonb) to ":DB_ROLE_USER";
 
 
 -- Marker ids pass an offset 0 subquery so they compare as leakproof values and hit the primary
--- key under RLS (500 posts at 100k items: 10 s -> 15 ms). Unrolled levels keep the body inlinable,
--- and the projection runs as a lateral, so it is evaluated once per item, not once per column.
--- 100k posts, 50-item page (jit off, as in the API pool): one hop 3.3 ms, two hops 3.9 ms.
+-- key under RLS (500 posts at 100k items: 10 s -> 15 ms). Unrolled levels keep the body inlinable.
+-- 100k posts, 50-item page (jit off): one hop 3.3 ms, two hops 3.9 ms.
 create or replace function app_public.collection_item_referenced_items(
   p_item app_public.collection_item,
   p_expand jsonb,

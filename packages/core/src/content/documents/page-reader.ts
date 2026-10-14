@@ -28,7 +28,7 @@ import {
 } from './operations.js'
 
 export interface DocumentClientOptions {
-  /** Reads the drafts of every variant; the source's token needs `content:read`. */
+  /** Reads drafts of every variant; the source's token needs `content:read`. */
   drafts?: boolean
   /** Called for a page of an unknown type or whose meta no longer fits its schema, which is skipped; defaults to a console warning. */
   onInvalidItem?: (id: string, error: z.ZodError) => void
@@ -125,7 +125,6 @@ export function createDocumentPageReader(
 
 type PageReader = ReturnType<typeof createDocumentPageReader>
 
-/** The pages of `queries` in one request; `ancestors` adds the pages above to every page. */
 export async function readDocumentPages(
   source: ContentSource,
   reader: PageReader,

@@ -7,7 +7,6 @@ import { isItemReference } from '#fields/reference/helpers.js'
 import { referenceFieldTarget } from '#fields/reference/targets.js'
 
 export interface ReferenceHop {
-  /** The reference key, dot-separated for nested fields. */
   key: string
   segments: string[]
   target: CollectionSchema
@@ -17,7 +16,6 @@ export type ExpandedReference = ItemReferenceValue & {
   item?: { id: string; data: object } | null
 }
 
-/** The reference key `path` starts with in `collection` and the rest of the path; null when it starts with none. */
 export function splitReferencePath(collection: CollectionSchema, path: string) {
   const segments = path.split('.')
   for (const end of segments.keys()) {
@@ -35,7 +33,6 @@ export function splitReferencePath(collection: CollectionSchema, path: string) {
   return null
 }
 
-/** The item references at `segments` inside `value`, through objects, lists and union branches. */
 export function referencesAt(
   value: unknown,
   segments: readonly string[],
@@ -48,7 +45,6 @@ export function referencesAt(
   return isPlainObject(value) ? referencesAt(value[head], rest) : []
 }
 
-/** `value` with every item reference at `segments` replaced by `map` of it. */
 export function mapReferencesAt(
   value: unknown,
   segments: readonly string[],

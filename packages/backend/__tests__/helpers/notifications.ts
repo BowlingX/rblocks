@@ -72,7 +72,6 @@ async function openWriterTxn(): Promise<WriterTxn> {
   }
 }
 
-/** Notifications on `channels` from `mutate`, which runs as the owner in its own committed transaction; waits for at least `minEvents`. */
 export async function observeNotifications(
   channels: string[],
   mutate: (client: PoolClient) => Promise<void>,

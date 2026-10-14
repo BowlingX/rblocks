@@ -2,7 +2,7 @@ import type * as z from 'zod'
 
 const picked = new WeakMap<z.ZodObject, Map<string, z.ZodObject>>()
 
-/** `schema` narrowed to the top-level `fields`, memoized per field list; all of it without `fields`. */
+/** `schema` narrowed to the top-level `fields`, memoized; all of it without `fields`. */
 export function pickSchema(schema: z.ZodObject, fields?: readonly string[]) {
   if (!fields) return schema
   const key = fields.join('\n')

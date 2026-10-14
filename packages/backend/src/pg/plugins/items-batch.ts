@@ -22,7 +22,6 @@ interface ItemsBatchConfig {
   tooMany: string
 }
 
-/** Plans of a batch field reading up to 100 pages of `resource` in one SQL statement, answered in read order; each read key fills parameter `p_<key>`, `published` applies to every read. */
 export function itemsBatchPlans(
   build: GraphileBuild.Build,
   { resource: name, field, entry, args, tooMany }: ItemsBatchConfig,

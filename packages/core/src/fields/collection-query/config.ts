@@ -54,7 +54,7 @@ export interface CollectionReadOptions<
 > extends Pick<BaseFieldMeta, 'label' | 'description' | 'labelPosition'> {
   /** The top-level fields to read; all when omitted. */
   fields?: readonly F[]
-  /** References whose items come along under `item`, with dot paths such as `category.parent` or `sections.author`, optionally with the `fields` to read from them. */
+  /** References whose items come along under `item`, such as `category.parent`, optionally with the `fields` to read. */
   expand?: readonly E[]
   /** Read fields shaped like component props under each item's `props`, also of expanded items (`author.avatar`). */
   resolve?: readonly R[]
@@ -82,7 +82,6 @@ function expandOf(
   }
 }
 
-/** The read a resolve path's last field belongs to, and that field; the root read has no path. */
 function resolveOwner(collection: CollectionSchema, path: string) {
   const hops: string[] = []
   let target = collection

@@ -14,10 +14,8 @@ import type {
 } from '../conditions.js'
 import type { Page } from '../page.js'
 
-/** Meta schemas by document type. */
 export type DocumentMetas = Readonly<Record<string, z.ZodObject>>
 
-/** The meta schemas of a document type registry. */
 export type MetasOf<R extends DocumentTypeRegistry> = {
   [K in keyof R & string]: R[K]['meta']
 }
@@ -50,7 +48,7 @@ type DataOf<S extends z.ZodObject, F extends string> = string extends F
   ? z.output<S>
   : Pick<z.output<S>, F & keyof z.output<S>>
 
-/** A page of a type among `T`, showing the variant the read picks; `type` narrows `data`. */
+/** A page showing the variant the read picks; `type` narrows `data`. */
 export type DocumentItem<
   M extends DocumentMetas,
   T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
@@ -66,7 +64,6 @@ export type DocumentItem<
       variant: DocumentItemVariant
       /** Of the variant shown. */
       status: DocumentStatus
-      /** When the document was created. */
       createdAt: string
       /** The last draft write of the variant shown. */
       updatedAt: string
@@ -78,7 +75,7 @@ export type DocumentItem<
 
 type DocumentWhereFields<M extends DocumentMetas, T extends string> = {
   readonly $id?: IdCondition
-  /** Narrows `type` and `data` of the items found to the types named in a value, `eq` or `in`; null matches pages without a type. */
+  /** Narrows `type` and `data` to the types named in a value, `eq` or `in`; null matches pages without a type. */
   readonly $type?:
     | T
     | {
@@ -91,13 +88,12 @@ type DocumentWhereFields<M extends DocumentMetas, T extends string> = {
     | null
   /** Slug paths from the top down, such as `about/team`; slashes around them are ignored. */
   readonly $slugPath?: FieldCondition<string>
-  /** The page directly above (its document id), several in `in`, or null for the top level; folders are transparent. */
+  /** Document id of the page directly above, or null for the top level; folders are transparent. */
   readonly $parent?: string | null | { eq?: string; in?: readonly string[] }
   /** A page, or up to 50, and every page below them. */
   readonly $within?: Subtrees
   /** Every page except the given ones and the pages below them. */
   readonly $notWithin?: Subtrees
-  /** When the document was created. */
   readonly $createdAt?: TimeCondition
   /** The last draft write of the variant shown. */
   readonly $updatedAt?: TimeCondition
@@ -111,7 +107,7 @@ export type DocumentWhere<
   T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
 > = WhereGroups<DocumentWhereFields<M, T>>
 
-/** `$tree` (depth-first) and `$name` walk indexes; the timestamps order every match first, so on large sites they read best narrowed by `$type` or `$within`. */
+/** `$tree` is depth-first; on large sites, timestamp orders read best narrowed by `$type` or `$within`. */
 export type DocumentSortKey =
   | '$tree'
   | '$name'
@@ -144,7 +140,6 @@ export interface DocumentFindArgs<
   context?: X
 }
 
-/** A page found by `find`, with its `ancestors` when expanded. */
 export type FoundDocument<
   M extends DocumentMetas,
   T extends DocumentTypeKey<M>,
@@ -157,7 +152,6 @@ export type FoundDocument<
       ancestors: DocumentItem<M, DocumentTypeKey<M>, F>[]
     }
 
-/** A document client's `find`: one page of pages; `X` is the context it takes. */
 export type DocumentFind<
   M extends DocumentMetas,
   X extends VariantContext = VariantContext,
@@ -179,7 +173,7 @@ export interface DocumentCountArgs<
   cap?: number
 }
 
-/** Pages whose meta fields `R` are shaped like component props under `props`, each with its own type's schema. */
+/** Pages whose meta fields `R` are shaped like component props under `props`. */
 export type DocumentWithProps<
   M extends DocumentMetas,
   I extends { type: string; data: object },

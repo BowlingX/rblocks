@@ -146,8 +146,7 @@ $$;
 comment on function app_private.collection_value_row_sql(app_private.collection_field, boolean, text) is 'SQL selecting the draft or, with `p_live`, live value rows `p_alias` of `p_field`.';
 
 
--- Single-valued fields join their value row with the test, so the planner can drive the scan
--- from the value index; lists and negated tests use exists.
+-- Single-valued fields join so the planner can drive the scan from the value index.
 create or replace function app_private.collection_value_sql(
   p_field app_private.collection_field,
   p_live boolean,
@@ -273,7 +272,6 @@ $$;
 comment on function app_private.collection_sort_field_test(app_private.collection_field, boolean, jsonb) is 'A condition on sort field `p_field` as a test on value row `s`, with the kinds of its tests (see `filter_tests`).';
 
 
--- Conditions on the sort field narrow the walk over its value rows instead of being tested per item.
 create or replace function app_private.collection_sort_pushdown(
   p_collection app_public.collection,
   p_published boolean,
@@ -360,8 +358,7 @@ $$;
 comment on function app_private.collection_items_from(app_public.collection, boolean, jsonb, text) is 'Joins and WHERE clause over items `i` for a filter and search text, as `collection_items` documents them.';
 
 
--- Field sorts walk the value index in two arms: values first, then empty rows (reversed
--- when descending), each arm ordered on its own index.
+-- Each arm walks its own index in order.
 create or replace function app_private.collection_sort_arms(
   p_collection app_public.collection,
   p_published boolean,
@@ -488,10 +485,8 @@ $$;
 comment on function app_private.collection_sort_sql(app_public.collection, boolean, text, text, boolean, uuid, integer, integer, jsonb) is 'Page query over `p_from` sorted by `p_sort`, continuing after item `p_after` or skipping `p_offset` items; field sorts read the arms of `collection_sort_arms` from `p_arms`, or build them without narrowing. Items without a value come last ascending, first descending.';
 
 
--- Value-column statistics make the planner underestimate how many rows a filter or a range on
--- the sort field keeps (up to tenfold), so it sorts every match where an ordered walk would stop
--- early. This walks the arms in index order (sorting off) and tests each row in a fenced lateral,
--- so no estimate can turn the probes into a join; 1M items: 56 ms to 1.7 ms for a broad filter.
+-- The planner underestimates filtered rows up to tenfold and sorts every match; this walks the arms in
+-- index order (sorting off) with fenced lateral probes that stop early. 1M items, broad filter: 56 ms to 1.7 ms.
 create or replace function app_private.collection_bounded_page(
   p_from text,
   p_desc boolean,

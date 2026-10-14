@@ -251,7 +251,7 @@ export async function resolveCollectionItems<T extends PropsItem>(
   return items.map((item) => withProps(item, node, props))
 }
 
-/** Document items with the meta fields `paths`, or every field without, shaped like component props under `props`; one request per resolver across all their types. Items of unknown types stay as they are. */
+/** Document items with the meta fields `paths`, or every field without, shaped like component props under `props`; items of unknown types stay as they are. */
 export async function resolveDocumentItems<
   T extends PropsItem & { type: string | null },
 >(

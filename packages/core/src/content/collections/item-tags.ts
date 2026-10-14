@@ -33,7 +33,7 @@ function identifyingKeys(collection: CollectionSchema) {
   return keys
 }
 
-/** Whether `read` names one item: `where` holds only `$id`, `$slugPath` or a unique field, as a string or `{ eq }`, and there is no search. */
+/** Whether `read` names one item by `$id`, `$slugPath` or a unique field alone, without search. */
 export function identifiesItem(
   collection: CollectionSchema,
   read: { where?: object | null; search?: string },
@@ -64,7 +64,7 @@ function* expandedIds(
   }
 }
 
-/** The items whose change alters a read of `items`: each item with the items above it in its tree, and every item its `expand` references point at, found or not, with theirs. */
+/** Ids of the items whose change alters a read of `items`, including tree ancestors and expanded references. */
 export function itemTagIds(
   collection: CollectionSchema,
   items: readonly TaggedItem[],
