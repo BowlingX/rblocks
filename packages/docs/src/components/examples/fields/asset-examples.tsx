@@ -19,7 +19,7 @@ export function AssetExample() {
     [],
   )
   return (
-    <MockCmsProvider>
+    <MockCmsProvider assets>
       <PreviewFrame>
         <NoopExternalDataProvider>
           <CustomControlProvider controls={assetControls}>

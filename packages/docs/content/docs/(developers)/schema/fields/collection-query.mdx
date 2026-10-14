@@ -3,11 +3,11 @@ title: collectionQuery
 description: List collection items as a component prop.
 ---
 
-import { CollectionQueryExample } from '@/components/examples/fields/collection-query-examples'
+import { CollectionQueryExample } from '@/components/examples/fields/query-field-examples'
 
 The `collectionQuery` field puts a page of [collection](/schema/collections) items into a
-component, such as the newest posts of a category. The developer fixes the query; `editable`
-hands parts of it to editors.
+component, such as the newest posts of a category. It is built on
+[`external`](/schema/fields/external).
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -19,14 +19,9 @@ hands parts of it to editors.
 
 </Tabs>
 
-- `where`, `orderBy`, `direction` and `first` (at most 500) work like a
-  [content API](/content-api) `find` and stay hidden from editors.
-- `editable.where` offers filters on indexed reference, option and boolean fields;
-  `editable.orderBy`, `direction` and `first: { max }` change order and count.
-- `fields`, `expand` and `resolve` choose what each item carries, as in the
-  [content API](/content-api#rendering-items).
+<AutoTypeTable path="./src/types/schema.ts" name="CollectionQueryOptions" />
 
-Without `editable`, the field shows "Configured by schema" in the editor.
+`where`, `orderBy` and `expand` take the same keys as a [content API](/content-api) `find`.
 
 <Accordions>
   <Accordion title="Where the items come from">
@@ -41,22 +36,19 @@ Without `editable`, the field shows "Configured by schema" in the editor.
 
 ## Rendering
 
-The component receives one page. `refetch` reads the next one, keeping the editor's choices:
+```tsx
+export function LatestPosts({ latestPosts }: LatestPostsProps) {
+  return (latestPosts.data?.items ?? []).map((post) => (
+    <h3 key={post.id}>{post.data.title}</h3>
+  ))
+}
+```
+
+The page carries `nextCursor`. `refetch` reads the next one, keeping the editor's choices:
 
 ```tsx
-export function LatestPosts({ latestPosts, refetch }: LatestPostsProps) {
-  const loadMore = () =>
-    refetch('latestPosts', {
-      ...latestPosts.input,
-      after: latestPosts.data?.nextCursor,
-    })
-  return (
-    <>
-      {(latestPosts.data?.items ?? []).map((post) => (
-        <h3 key={post.id}>{post.data.title}</h3>
-      ))}
-      {latestPosts.data?.nextCursor && <button onClick={loadMore}>More</button>}
-    </>
-  )
-}
+const next = await refetch('latestPosts', {
+  ...latestPosts.input,
+  after: latestPosts.data?.nextCursor,
+})
 ```

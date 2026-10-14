@@ -1,4 +1,11 @@
+import type { DocumentMetas } from '@rblocks/core/content'
 import type {
+  CollectionPickOptions as CoreCollectionPickOptions,
+  CollectionQueryOptions as CoreCollectionQueryOptions,
+  DocumentQueryOptions as CoreDocumentQueryOptions,
+} from '@rblocks/core/fields'
+import type {
+  CollectionSchema,
   EnumBaseOptions,
   EnumOption,
   LookupConfig as LookupContractConfig,
@@ -50,3 +57,25 @@ export type {
 export type EnumFieldOptions<T extends string> = EnumBaseOptions & {
   options: readonly (string | EnumOption<T>)[]
 }
+
+export type CollectionQueryOptions = CoreCollectionQueryOptions<
+  CollectionSchema,
+  string,
+  string,
+  string,
+  string,
+  string
+>
+
+export type CollectionPickOptions = CoreCollectionPickOptions<
+  string,
+  string,
+  string
+>
+
+export type DocumentQueryOptions = CoreDocumentQueryOptions<
+  DocumentMetas,
+  string,
+  '$ancestors',
+  string
+>

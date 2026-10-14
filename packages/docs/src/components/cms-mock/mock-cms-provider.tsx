@@ -285,35 +285,38 @@ function isTyped<T extends { __typename?: string }>(
   return value.__typename !== undefined
 }
 
-const DEMO_ITEMS: Readonly<Record<string, readonly string[]>> = {
-  categories: ['News', 'Guides', 'Travel'],
-  posts: [
-    'Island hopping in May',
-    'A week on Naxos',
-    'Where to eat in Chania',
-    'Sailing the Cyclades',
-  ],
+let itemIdCounter = 0
+
+function demoItem(draftTitle: string) {
+  itemIdCounter += 1
+  return {
+    __typename: 'CollectionItem' as const,
+    rowId: `30000000-0000-7000-8000-${String(itemIdCounter).padStart(12, '0')}`,
+    status: 'published' as const,
+    draftTitle,
+  }
 }
 
-function demoItems(collection: string, search: unknown) {
-  const query = typeof search === 'string' ? search.toLowerCase() : ''
-  return (DEMO_ITEMS[collection] ?? []).flatMap((title, index) =>
-    title.toLowerCase().includes(query)
-      ? [
-          {
-            __typename: 'CollectionItem' as const,
-            rowId: `00000000-0000-7000-8000-${collection.length.toString().padStart(4, '0')}${index.toString().padStart(8, '0')}`,
-            status: 'published' as const,
-            draftTitle: title,
-          },
-        ]
-      : [],
-  )
-}
+const demoItems = new Map([
+  ['categories', ['News', 'Guides', 'Travel'].map((title) => demoItem(title))],
+  [
+    'posts',
+    [
+      'Island hopping in May',
+      'A week on Naxos',
+      'Where to eat in Chania',
+      'Sailing the Cyclades',
+    ].map((title) => demoItem(title)),
+  ],
+])
 
 const mocks = [
   mockOperation(ItemReferenceOptionsQuery, ({ collection, search }) => ({
-    collectionItemsList: demoItems(collection, search),
+    collectionItemsList: (demoItems.get(collection) ?? []).filter((item) =>
+      item.draftTitle
+        .toLowerCase()
+        .includes(search?.trim().toLowerCase() ?? ''),
+    ),
   })),
   mockOperation(AssetPreviewsQuery, ({ ids }) => {
     const requested = idsOf(ids)
@@ -433,9 +436,10 @@ function previewMocks(doc: PageDocument<SchemaRegistry>) {
   ]
 }
 
-function useAssetWorker() {
+function useAssetWorker(enabled: boolean) {
   const [ready, setReady] = useState(false)
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     const markReady = () => {
       if (!cancelled) setReady(true)
@@ -446,8 +450,8 @@ function useAssetWorker() {
     return () => {
       cancelled = true
     }
-  }, [])
-  return ready
+  }, [enabled])
+  return ready || !enabled
 }
 
 function demoRecord(
@@ -483,11 +487,14 @@ const demoRecords: AssetRecords = {
 
 export function MockCmsProvider({
   doc,
+  assets = false,
   children,
   fallback = null,
 }: {
   /** The live demo document; enables preview snapshots serialized on request. */
   doc?: PageDocument<SchemaRegistry>
+  /** Starts the demo asset service worker for examples that show images. */
+  assets?: boolean
   children: ReactNode
   /** Rendered until the demo asset service worker intercepts image requests. */
   fallback?: ReactNode
@@ -496,7 +503,7 @@ export function MockCmsProvider({
   const [allMocks] = useState(() =>
     doc ? [...mocks, ...previewMocks(doc)] : mocks,
   )
-  const assetsReady = useAssetWorker()
+  const assetsReady = useAssetWorker(assets)
   return (
     <MockedProvider mocks={allMocks} cache={cache}>
       <AssetRecordsContext value={demoRecords}>

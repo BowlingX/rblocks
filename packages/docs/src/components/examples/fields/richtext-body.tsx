@@ -16,7 +16,7 @@ export function RichtextBodyExample() {
     [],
   )
   return (
-    <MockCmsProvider>
+    <MockCmsProvider assets>
       <PreviewCard {...form} />
     </MockCmsProvider>
   )
