@@ -1,110 +1,62 @@
 ---
 title: collectionQuery
-description: List or pick collection items as a component prop.
+description: List collection items as a component prop.
 ---
 
-Two fields put [collection](/schema/collections) items into a component:
+import { CollectionQueryExample } from '@/components/examples/fields/collection-query-examples'
 
-- `collectionQuery` lists what a query finds, for example the newest posts of a category.
-- `collectionPick` lists the items editors pick, in their order.
+The `collectionQuery` field puts a page of [collection](/schema/collections) items into a
+component, such as the newest posts of a category. The developer fixes the query; `editable`
+hands parts of it to editors.
 
-A built-in resolver reads each list with its expanded references in one request, and pages refresh
-when the collection is published.
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/collection-query-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <CollectionQueryExample />
+    </Tab>
 
-```ts twoslash
-import {
-  collectionPick,
-  collectionQuery,
-  reference,
-} from '@rblocks/core/fields'
-import { defineCollection, defineComponent, field } from '@rblocks/core/schema'
+</Tabs>
 
-const categories = defineCollection({
-  name: 'categories',
-  titleField: 'name',
-  publicRead: true,
-  fields: field.object({ name: field.string() }),
-})
-
-const posts = defineCollection({
-  name: 'posts',
-  titleField: 'title',
-  publicRead: true,
-  fields: field.object({
-    title: field.string({ index: true }),
-    date: field.date({ index: true }),
-    category: reference(categories, { label: 'Category', index: true }),
-    body: field.richtext(),
-  }),
-})
-
-export const latestPostsSchema = defineComponent({
-  type: 'latestPosts',
-  props: field.object({
-    posts: collectionQuery(posts, {
-      label: 'Posts',
-      fields: ['title', 'date', 'category'],
-      expand: ['category'],
-      orderBy: 'date',
-      direction: 'desc',
-      first: 3,
-      editable: { where: ['category'], first: { max: 12 } },
-    }),
-    featured: collectionPick(posts, { label: 'Featured', max: 3 }),
-  }),
-})
-```
-
-## Query
-
-The developer fixes the query; `editable` hands parts of it to editors:
-
-- `fields`, `expand` and `resolve` choose what each item carries, as in the
-  [content API](/content-api#rendering-items): the read top-level fields, referenced items under
-  `item`, and fields shaped like component props under `props`. `expand` and `resolve` take dot
-  paths such as `category.parent`, `sections.author` or `author.avatar`; an `expand` entry
-  `{ path, fields }` reads only those fields of the referenced items, and `resolve` names read
-  fields only.
 - `where`, `orderBy`, `direction` and `first` (at most 500) work like a
-  [content API](/content-api) `find`. `where` stays fixed and invisible to editors.
-- `editable.where` lists indexed reference, option and boolean fields editors may filter by. A
-  reference filter picks up to 50 items and keeps the items pointing at any of them; a boolean
-  filter keeps the items where the field is true.
-- `editable.orderBy`, `editable.direction` and `editable.first` let editors change the order and
-  the number of items, up to `max`.
+  [content API](/content-api) `find` and stay hidden from editors.
+- `editable.where` offers filters on indexed reference, option and boolean fields;
+  `editable.orderBy`, `direction` and `first: { max }` change order and count.
+- `fields`, `expand` and `resolve` choose what each item carries, as in the
+  [content API](/content-api#rendering-items).
 
-The component receives one page:
+Without `editable`, the field shows "Configured by schema" in the editor.
 
-```tsx
-export function LatestPosts({ posts }: PropsOf<typeof latestPostsSchema>) {
-  return (posts.data?.items ?? []).map((post) => (
-    <h3 key={post.id}>
-      {post.data.title} · {post.data.category?.item?.data.name}
-    </h3>
-  ))
-}
-```
-
-The page carries `nextCursor`. `refetch` reads the next one, with the editor's choices kept:
-
-```tsx
-const next = await refetch('posts', {
-  ...posts.input,
-  after: posts.data?.nextCursor,
-})
-```
-
-## Pick
-
-`collectionPick` stores the items editors pick, up to `max` (at most 50), and lists the live ones
-in pick order. It takes `fields`, `expand` and `resolve` like a query. Picked items count as
-references of the page: deleting one warns that the page uses it, and publishing the page warns
-while one is not live.
-
-## Where the items come from
+<Accordions>
+  <Accordion title="Where the items come from">
 
 - The site lists live items; the editor canvas lists drafts as editors change them.
 - The collection needs `publicRead`, since the site reads it with published access.
-- The resolve action resolves only collection fields that components and document types declare.
-  Collection items cannot hold these fields; they point at other items with
-  [`reference`](/schema/fields/reference).
+- The field resolves in component props and document meta. Collection items point at other items
+  with [`reference`](/schema/fields/reference) instead.
+
+</Accordion>
+</Accordions>
+
+## Rendering
+
+The component receives one page. `refetch` reads the next one, keeping the editor's choices:
+
+```tsx
+export function LatestPosts({ latestPosts, refetch }: LatestPostsProps) {
+  const loadMore = () =>
+    refetch('latestPosts', {
+      ...latestPosts.input,
+      after: latestPosts.data?.nextCursor,
+    })
+  return (
+    <>
+      {(latestPosts.data?.items ?? []).map((post) => (
+        <h3 key={post.id}>{post.data.title}</h3>
+      ))}
+      {latestPosts.data?.nextCursor && <button onClick={loadMore}>More</button>}
+    </>
+  )
+}
+```

@@ -3,66 +3,47 @@ title: documentQuery
 description: List pages as a component prop, such as the pages below a section.
 ---
 
-`documentQuery` puts a page of [documents](/schema/documents) into a component: the subpages of a
-section, the newest posts, the guides of a category. A built-in resolver reads every list of a
-render in one request, and pages refresh when the page tree or page content is published.
+import { DocumentQueryExample } from '@/components/examples/fields/document-query-examples'
 
-```ts twoslash
-import { documentQuery } from '@rblocks/core/fields'
-import { defineComponent, field } from '@rblocks/core/schema'
+The `documentQuery` field puts a page of [documents](/schema/documents) into a component, such as
+the subpages of a section.
 
-const pageMeta = field.object({ description: field.string() })
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/document-query-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <DocumentQueryExample />
+    </Tab>
 
-export const subpagesSchema = defineComponent({
-  type: 'subpages',
-  props: field.object({
-    pages: documentQuery(
-      { page: pageMeta },
-      {
-        label: 'Pages',
-        fields: ['description'],
-        first: 12,
-        editable: {
-          parent: true,
-          descendants: true,
-          types: { page: { orderBy: ['$tree', '$name', '$publishedAt'] } },
-        },
-      },
-    ),
-  }),
-})
-```
+</Tabs>
 
-The first argument maps the listed document types to their meta schemas. Passing the schemas
-instead of the document types keeps a block that page types allow from importing those page types;
-move the meta schema into its own module, as `page.meta.ts` does in the example app. The app
-checks at startup that each listed type exists with the meta fields the field reads.
+- The first argument maps the listed types to their meta schemas. Keep a meta schema in its own
+  module, so a block the page type allows does not import the page type.
+- `editable.parent` lets editors pick the parent page, or none for the top-level pages;
+  `editable.descendants` also lists the pages further down.
+- With several types, editors pick one, and the filters and orders of `editable.types` follow.
+- `where`, `orderBy` (default `$tree`), `fields`, `expand: ['$ancestors']` and `resolve` work as in
+  [`content.documents`](/content-api#reading-documents-in-nextjs).
 
-## Query
+Blocks do not know the page they render in, so lists of nearby pages take an editor-picked parent.
 
-The developer fixes the query; `editable` hands parts of it to editors:
+<Accordions>
+  <Accordion title="Where the pages come from">
 
-- `fields` (meta fields every listed type has), `expand: ['$ancestors']` and `resolve` choose what
-  each page carries, as in [`content.documents`](/content-api#reading-documents-in-nextjs).
-- `where`, `orderBy` (default `$tree`), `direction` and `first` (at most 500) work like a
-  `content.documents.find`. `where` stays fixed and invisible to editors; the types come from the
-  first argument, so it takes no `$type`.
-- `editable.parent` lets editors pick the page whose pages the list shows; without one, the list
-  shows the top-level pages. `editable.descendants` adds "Include pages below", which lists every
-  page under the parent, or every page without one, instead of the pages directly below.
-- `editable.types` names, per type, indexed meta fields editors may filter by (references,
-  options and booleans) and the orders they may pick: `$tree`, `$name`, the timestamps and
-  sortable meta fields.
-- `editable.direction` and `editable.first` work like in [`collectionQuery`](/schema/fields/collection-query).
+- The site lists live pages. The editor lists drafts with the open page's variant pinned; the
+  preview lists live or draft pages at its simulated date.
+- Folders never appear; the pages in them count as top level.
+- `defineApp` checks at startup that the listed types exist with the meta fields the field reads,
+  filters and sorts by.
 
-With several types, editors pick the type the list shows, and the filters and orders of that type
-follow.
+</Accordion>
+</Accordions>
 
-Blocks do not know the page they render in, so a list of nearby pages takes an editor-picked
-parent. The listed pages do know their place: each item carries `tree.ids` and `tree.slugPath`.
+## Rendering
 
 ```tsx
-export function Subpages({ pages }: PropsOf<typeof subpagesSchema>) {
+export function Subpages({ pages }: SubpagesProps) {
   return (pages.data?.items ?? []).map((page) => (
     <a key={page.id} href={documentHref(documentLink(page))}>
       {page.name}: {page.data.description}
@@ -70,13 +51,3 @@ export function Subpages({ pages }: PropsOf<typeof subpagesSchema>) {
   ))
 }
 ```
-
-## Where the pages come from
-
-- The site lists live pages, each showing its variant serving now. Lists are tagged `documents`.
-- The editor canvas lists drafts as editors change them, with the open page's variant pinned. Meta
-  edits of other pages show when the list resolves again, for example after a tree change.
-- The editor preview lists them as it renders the page: live or drafts, at the simulated date, with
-  the selected variant pinned.
-- Folders never appear; the pages in them count as top level.
-- Collection items and document meta cannot hold these fields.

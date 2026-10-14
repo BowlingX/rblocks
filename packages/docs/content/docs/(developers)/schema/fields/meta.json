@@ -16,6 +16,7 @@
     "link",
     "reference",
     "collection-query",
+    "collection-pick",
     "document-query",
     "custom",
     "lookup"

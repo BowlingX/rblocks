@@ -33,6 +33,7 @@ import {
   AssetRecordsContext,
   NO_ASSET_RECORDS,
 } from '@rblocks/core/internal/cms/assets/asset-records-context.js'
+import { ItemReferenceOptionsQuery } from '@rblocks/core/internal/cms/collections/operations.js'
 import { FetchPreviewSnapshotQuery } from '@rblocks/core/internal/cms/preview/operations.js'
 import { AssetWatermarkConfigQuery } from '@rblocks/core/internal/fields/asset/operations.js'
 import {
@@ -284,7 +285,36 @@ function isTyped<T extends { __typename?: string }>(
   return value.__typename !== undefined
 }
 
+const DEMO_ITEMS: Readonly<Record<string, readonly string[]>> = {
+  categories: ['News', 'Guides', 'Travel'],
+  posts: [
+    'Island hopping in May',
+    'A week on Naxos',
+    'Where to eat in Chania',
+    'Sailing the Cyclades',
+  ],
+}
+
+function demoItems(collection: string, search: unknown) {
+  const query = typeof search === 'string' ? search.toLowerCase() : ''
+  return (DEMO_ITEMS[collection] ?? []).flatMap((title, index) =>
+    title.toLowerCase().includes(query)
+      ? [
+          {
+            __typename: 'CollectionItem' as const,
+            rowId: `00000000-0000-7000-8000-${collection.length.toString().padStart(4, '0')}${index.toString().padStart(8, '0')}`,
+            status: 'published' as const,
+            draftTitle: title,
+          },
+        ]
+      : [],
+  )
+}
+
 const mocks = [
+  mockOperation(ItemReferenceOptionsQuery, ({ collection, search }) => ({
+    collectionItemsList: demoItems(collection, search),
+  })),
   mockOperation(AssetPreviewsQuery, ({ ids }) => {
     const requested = idsOf(ids)
     return {
