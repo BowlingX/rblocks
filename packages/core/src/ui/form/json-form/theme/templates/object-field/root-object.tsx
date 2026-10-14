@@ -26,7 +26,7 @@ import { FormAnchorProvider } from '#ui/popover'
 import type { ObjectFieldTemplate } from './object-field.js'
 
 import { CollapsibleObject } from './collapsible-object.js'
-import { AddEntryButton } from './object-entries.js'
+import { InlineAddEntry } from './object-entries.js'
 import { PropertyFields } from './property-fields.js'
 import styles from './styles.module.css'
 import { classifyProperty } from './utils.js'
@@ -295,9 +295,7 @@ export function RootObject<
           <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
         ))}
 
-        <div className={styles['addButtonWrapper']}>
-          <AddEntryButton<T, S, F> {...props} />
-        </div>
+        <InlineAddEntry<T, S, F> {...props} />
       </div>
     </FormAnchorProvider>
   )
