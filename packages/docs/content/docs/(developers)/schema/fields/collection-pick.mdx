@@ -3,10 +3,10 @@ title: collectionPick
 description: Let editors pick collection items for a component.
 ---
 
-import { CollectionPickExample } from '@/components/examples/fields/collection-pick-examples'
+import { CollectionPickExample } from '@/components/examples/fields/query-field-examples'
 
 The `collectionPick` field lists the [collection](/schema/collections) items editors pick, in
-their order, such as featured posts.
+their order, such as featured posts. It is built on [`external`](/schema/fields/external).
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -18,8 +18,7 @@ their order, such as featured posts.
 
 </Tabs>
 
-- `max` caps the picks (at most 50, default 12).
-- The component receives the live items in pick order; `fields`, `expand` and `resolve` work as
-  in [`collectionQuery`](/schema/fields/collection-query).
-- Picked items count as references of the page: deleting one warns that the page uses it, and
-  publishing the page warns while one is not live.
+<AutoTypeTable path="./src/types/schema.ts" name="CollectionPickOptions" />
+
+Picked items count as references of the page: deleting one warns that the page uses it, and
+publishing the page warns while one is not live.

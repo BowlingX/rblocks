@@ -3,10 +3,10 @@ title: documentQuery
 description: List pages as a component prop, such as the pages below a section.
 ---
 
-import { DocumentQueryExample } from '@/components/examples/fields/document-query-examples'
+import { DocumentQueryExample } from '@/components/examples/fields/query-field-examples'
 
 The `documentQuery` field puts a page of [documents](/schema/documents) into a component, such as
-the subpages of a section.
+the subpages of a section. It is built on [`external`](/schema/fields/external).
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -18,15 +18,14 @@ the subpages of a section.
 
 </Tabs>
 
+<AutoTypeTable path="./src/types/schema.ts" name="DocumentQueryOptions" />
+
 - The first argument maps the listed types to their meta schemas. Keep a meta schema in its own
   module, so a block the page type allows does not import the page type.
-- `editable.parent` lets editors pick the parent page, or none for the top-level pages;
-  `editable.descendants` also lists the pages further down.
 - With several types, editors pick one, and the filters and orders of `editable.types` follow.
-- `where`, `orderBy` (default `$tree`), `fields`, `expand: ['$ancestors']` and `resolve` work as in
+- Blocks do not know the page they render in, so lists of nearby pages take `editable.parent`.
+- `where` and `orderBy` take the same keys as
   [`content.documents`](/content-api#reading-documents-in-nextjs).
-
-Blocks do not know the page they render in, so lists of nearby pages take an editor-picked parent.
 
 <Accordions>
   <Accordion title="Where the pages come from">
