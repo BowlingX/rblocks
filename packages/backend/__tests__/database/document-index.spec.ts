@@ -83,6 +83,11 @@ describe('document meta index', () => {
       expect(
         await namesOf({ filter: { $type: { eq: type }, category: 'guides' } }),
       ).toEqual(['undated', 'june'])
+      expect(
+        await namesOf({
+          filter: { $type: { in: [type] }, category: 'guides' },
+        }),
+      ).toEqual(['undated', 'june'])
       expect(await namesOf({ filter: { $type: type, date: null } })).toEqual([
         'undated',
       ])

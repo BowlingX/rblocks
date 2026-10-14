@@ -1,5 +1,6 @@
-import { documentsCacheTag } from '@rblocks/core/content'
-import { defineDocument, field } from '@rblocks/core/schema'
+import { collectionCacheTag, documentsCacheTag } from '@rblocks/core/content'
+import { reference } from '@rblocks/core/fields'
+import { defineCollection, defineDocument, field } from '@rblocks/core/schema'
 import { cacheLife, cacheTag } from 'next/cache'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -24,6 +25,17 @@ vi.mock('@rblocks/core/content', async (importOriginal) => ({
   createDocumentClient: () => ({ find, count }),
 }))
 
+const topics = defineCollection({
+  name: 'topics',
+  titleField: 'name',
+  publicRead: true,
+  parentField: 'parent',
+  fields: field.object({
+    name: field.string(),
+    parent: reference('topics', { index: true }),
+  }),
+})
+
 const documentTypeRegistry = {
   page: defineDocument({
     type: 'page',
@@ -44,6 +56,20 @@ registerApp({
 } as unknown as App)
 
 const documents = cachedDocuments<typeof documentTypeRegistry>('documents')
+
+const postRegistry = {
+  post: defineDocument({
+    type: 'post',
+    meta: field.object({ topic: reference(topics, { index: true }) }),
+  }),
+}
+
+registerApp({
+  id: 'documents-posts',
+  documentTypeRegistry: postRegistry,
+} as unknown as App)
+
+const posts = cachedDocuments<typeof postRegistry>('documents-posts')
 
 const page = (slugPath: string, ancestors?: string[]) => ({
   id: `doc-${slugPath}`,
@@ -78,6 +104,25 @@ describe('cachedDocuments', () => {
       documentsCacheTag(),
       documentsCacheTag(),
       documentsCacheTag(),
+    ])
+  })
+
+  it('tags listings filtering a meta reference within a tree with that collection', async () => {
+    find.mockResolvedValueOnce({ items: [], nextCursor: null })
+    count.mockResolvedValueOnce(0)
+
+    await posts.find({
+      where: { $type: 'post', topic: { within: 'news' } },
+    })
+    await posts.count({
+      where: { $type: 'post', topic: { within: 'news' } },
+    })
+
+    expect(tags()).toEqual([
+      documentsCacheTag(),
+      collectionCacheTag('topics'),
+      documentsCacheTag(),
+      collectionCacheTag('topics'),
     ])
   })
 

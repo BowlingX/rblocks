@@ -205,7 +205,10 @@ function whereProblems({ where, editable, types }: DocumentListConfig) {
       .map((type) => `editable.types names "${type}", which is not listed.`),
     ...filterSizeProblems(
       where,
-      Math.max(0, ...filters) + (editable.parent ? 2 : 0),
+      1 +
+        Math.max(0, ...filters) +
+        Number(editable.parent) +
+        Number(editable.parent && editable.descendants),
     ),
   ]
 }

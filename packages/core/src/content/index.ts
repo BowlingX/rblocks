@@ -35,7 +35,7 @@ export {
   documentReads,
   type DocumentReads,
 } from './documents/client.js'
-export { identifiesDocument } from './documents/item-tags.js'
+export { identifiesDocument, withinCollections } from './documents/item-tags.js'
 export { documentData, storedMeta } from './documents/meta.js'
 export type {
   DocumentClientOptions,

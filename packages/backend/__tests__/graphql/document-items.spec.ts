@@ -1,3 +1,4 @@
+import { scopesForPermissions } from '@rblocks/core/auth-actions'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
@@ -47,6 +48,16 @@ const BatchQuery = graphql(`
         variant {
           displayName
         }
+      }
+    }
+  }
+`)
+
+const DraftBatchQuery = graphql(`
+  query DocumentItemsDraftBatch($queries: [DocumentItemsRead!]!) {
+    documentItemsBatch(queries: $queries) {
+      items {
+        name
       }
     }
   }
@@ -142,4 +153,17 @@ test('a batch reads each query with its own context, in query order, up to 100',
     { items: [{ name: 'team', variant: { displayName: 'Default' } }] },
   ])
   expect(errorCode(tooMany.errors)).toBe('CONTENT_REQUEST_INVALID')
+})
+
+test('a batch without published reads drafts', async () => {
+  const headers = await serviceBearerHeaders(
+    scopesForPermissions(['content_read']),
+  )
+
+  const read = await runAuthenticatedGraphQLQuery(DraftBatchQuery, headers, {
+    queries: [{ filter: { $id: id('team') } }],
+  })
+
+  expect(read.errors).toBeUndefined()
+  expect(read.data?.documentItemsBatch).toEqual([{ items: [{ name: 'team' }] }])
 })

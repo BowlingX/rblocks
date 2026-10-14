@@ -51,9 +51,9 @@ export type FieldSortKeys<S> = keyof {
 /** `$or` takes 2 to 8 alternatives; at most 8 conditions per object and 16 in all. */
 export type WhereGroups<W> = W & {
   /** Items matching any of these. */
-  readonly $or?: readonly W[]
+  readonly $or?: readonly NoInfer<W>[]
   /** Items these conditions do not match, including items without a value. */
-  readonly $not?: W
+  readonly $not?: NoInfer<W>
 }
 
 /** Whether `T` is exactly one type, not a union or never. */

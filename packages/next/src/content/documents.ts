@@ -2,6 +2,7 @@ import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import { resolveDocumentItems } from '@rblocks/core/cms/static'
 import {
+  collectionCacheTag,
   createDocumentClient,
   type DocumentCountArgs,
   type DocumentFind,
@@ -17,6 +18,7 @@ import {
   type MetasOf,
   type Page,
   type VariantContext,
+  withinCollections,
 } from '@rblocks/core/content'
 
 import { appById } from '../apps.js'
@@ -36,11 +38,24 @@ type FoundPage = DocumentItem<DocumentMetas> & {
 
 export type PublishedContext = Pick<VariantContext, 'at'>
 
-function findTags(read: Read, page: Page<FoundPage>) {
+function listingTags(registry: DocumentTypeRegistry, read: Read) {
+  return [
+    documentsCacheTag(),
+    ...withinCollections(registry, read.where).map((name) =>
+      collectionCacheTag(name),
+    ),
+  ]
+}
+
+function findTags(
+  registry: DocumentTypeRegistry,
+  read: Read,
+  page: Page<FoundPage>,
+) {
   const [found] = page.items
   return found && identifiesDocument(read)
     ? documentItemTags(found)
-    : [documentsCacheTag()]
+    : listingTags(registry, read)
 }
 
 function normalized(read: Read): Read {
@@ -71,8 +86,8 @@ async function cachedDocumentRead(
     },
     (result) =>
       method === 'find'
-        ? findTags(read, result as Page<FoundPage>)
-        : [documentsCacheTag()],
+        ? findTags(documentTypeRegistry, read, result as Page<FoundPage>)
+        : listingTags(documentTypeRegistry, read),
   )
 }
 

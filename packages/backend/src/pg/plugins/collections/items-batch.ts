@@ -33,7 +33,7 @@ export const CollectionItemsBatchPlugin = extendSchema(
         """
         collectionItemsBatch(
           queries: [CollectionItemsRead!]!
-          published: Boolean
+          published: Boolean! = false
         ): [CollectionItemsBatchEntry!]!
       }
     `,

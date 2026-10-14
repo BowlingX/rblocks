@@ -391,6 +391,7 @@ begin
     where collection_id = p_collection_id and (p_after is null or id > p_after)
     order by id
     limit p_limit
+    for share
   ) as batch;
   if v_ids is null then
     return null;

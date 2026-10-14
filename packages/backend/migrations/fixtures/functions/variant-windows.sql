@@ -17,7 +17,7 @@ begin
   where e.edge is not null;
   if cardinality(v_ids) > 0 then
     perform graphile_worker.add_jobs(array(
-      select row('flipVariantWindow', json_build_object('variantId', q.id), null, q.edge, null, 'variant-window:' || q.id, null, null)::graphile_worker.job_spec
+      select row('flipVariantWindow', json_build_object('variantId', q.id), null, q.edge, null, 'variant-window:' || q.id, 10, null)::graphile_worker.job_spec
       from unnest(v_ids, v_edges) as q(id, edge)
     ));
   end if;
@@ -29,7 +29,7 @@ begin
 end;
 $$;
 
-comment on function app_private.schedule_variant_windows(uuid[]) is 'Queues the window flip of each live variant among `p_ids` at its next window edge after now, and drops the queued flip of the others.';
+comment on function app_private.schedule_variant_windows(uuid[]) is 'Queues the window flip of each live variant among `p_ids` at its next window edge after now, behind default-priority jobs such as publishes, and drops the queued flip of the others.';
 
 
 -- Batched `add_jobs` calls: 2,000 variants going live take 0.12 s (2 s one by one), 16k going offline 0.4 s.
@@ -78,7 +78,8 @@ declare
 begin
   select v.document_id into v_document_id
   from app_public.document_variant v
-  where v.id = p_variant_id and v.status in ('published', 'changed') and v.published_data is not null;
+  where v.id = p_variant_id and v.status in ('published', 'changed') and v.published_data is not null
+  for share;
   if found then
     perform pg_notify('document_variant:all', v_payload);
     perform pg_notify('document_variant:doc:' || v_document_id, v_payload);

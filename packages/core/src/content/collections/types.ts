@@ -34,7 +34,7 @@ type Names<
   K extends 'parentField' | 'slugField',
 > = [NonNullable<C[K]>] extends [never] ? false : true
 
-type IsTree<C extends CollectionSchema> = Names<C, 'parentField'>
+export type IsTree<C extends CollectionSchema> = Names<C, 'parentField'>
 
 type IsPublishable<C extends CollectionSchema> =
   NonNullable<C['publishable']> extends true ? true : false
