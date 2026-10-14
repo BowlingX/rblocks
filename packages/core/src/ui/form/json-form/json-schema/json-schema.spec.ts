@@ -566,6 +566,25 @@ describe('componentSchemaToFormSchemaProps', () => {
         }),
       )
     })
+
+    it('generates ExternalField uiSchema for a discriminated union input', () => {
+      const testInput = defineResolverInput<{ name: string }>()({
+        name: 'testResolver',
+        input: field.discriminatedUnion('type', [
+          field.object({ type: z.literal('page') }),
+          field.object({ type: z.literal('post'), tag: field.string() }),
+        ]),
+      })
+
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({ list: field.external(testInput) }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['list']?.['ui:field']).toBe('ExternalField')
+    })
   })
   describe('password fields', () => {
     it('maps field.password to the password widget with autocomplete', () => {
