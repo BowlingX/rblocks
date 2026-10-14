@@ -9,6 +9,6 @@ export const publishedContentSource: ContentSource = {
   },
   tokens: {
     getAccessToken: () => serviceTokenClient().getAccessToken(),
-    invalidate: () => serviceTokenClient().invalidate(),
+    invalidate: (refused) => serviceTokenClient().invalidate(refused),
   },
 }

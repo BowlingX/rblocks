@@ -97,4 +97,4 @@ export type {
 export { iteratePages, type Page } from './page.js'
 export { pickSchema } from './pick-schema.js'
 export { ancestorsOf, toTree, type TreeNode } from './tree.js'
-export { type ContentSource, contentRequest, withFreshToken } from './source.js'
+export { type ContentSource, contentRequest } from './source.js'

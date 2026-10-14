@@ -5,8 +5,8 @@ export interface TokenClient {
    * is empty/expired
    */
   peekToken(): string | null
-  /** Forget the cached token so the next `getAccessToken()` requests a new one. */
-  invalidate(): void
+  /** Forget the cached token, or only `refused` when given, so the next `getAccessToken()` requests a new one. */
+  invalidate(refused?: string): void
 }
 
 export interface IssuedToken {
@@ -43,8 +43,8 @@ export function createCachedTokenClient(
       return inFlight
     },
     peekToken,
-    invalidate() {
-      cached = null
+    invalidate(refused?: string) {
+      if (refused === undefined || cached?.token === refused) cached = null
     },
   }
 }

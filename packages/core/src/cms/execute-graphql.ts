@@ -2,6 +2,8 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
 import { type DocumentNode, type ExecutionResult, print } from 'graphql'
 
+import type { TokenClient } from '#utils/cached-token-client.js'
+
 import { FORBIDDEN_CODE, UNAUTHENTICATED_CODE } from '#auth-actions'
 
 export interface GraphQLErrorEntry {
@@ -52,6 +54,8 @@ export interface ExecuteGraphQLOptions {
   /** Override the GraphQL endpoint (defaults to `process.env.BLOCKS_GRAPHQL_URL` or `/api/graphql`). */
   endpoint?: string
   authToken?: string
+  /** Bearer tokens in place of `authToken`; a refused one is replaced once. */
+  tokens?: Pick<TokenClient, 'getAccessToken' | 'invalidate'>
   fetchInit?: RequestInit
   /** Defaults to global `fetch`. Override for tests. */
   fetchFn?: typeof fetch
@@ -82,12 +86,36 @@ export async function executeGraphQL<TData, TVars>(
   variables: TVars,
   options?: ExecuteGraphQLOptions,
 ) {
+  const tokens = options?.tokens
+  if (!tokens)
+    return sendGraphQL(document, variables, options, options?.authToken)
+  const token = await tokens.getAccessToken()
+  try {
+    return await sendGraphQL(document, variables, options, token)
+  } catch (error) {
+    if (!isUnauthenticatedError(error)) throw error
+    tokens.invalidate(token)
+    return sendGraphQL(
+      document,
+      variables,
+      options,
+      await tokens.getAccessToken(),
+    )
+  }
+}
+
+async function sendGraphQL<TData, TVars>(
+  document: TypedDocumentNode<TData, TVars>,
+  variables: TVars,
+  options: ExecuteGraphQLOptions | undefined,
+  authToken: string | undefined,
+) {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     accept: 'application/json',
   }
-  if (options?.authToken) {
-    headers['authorization'] = `Bearer ${options.authToken}`
+  if (authToken) {
+    headers['authorization'] = `Bearer ${authToken}`
   }
   const init: RequestInit = {
     ...options?.fetchInit,
