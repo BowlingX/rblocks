@@ -21,6 +21,14 @@
     min-height: var(--blocks-control-height);
   }
 
+  /** Stacks a side label once the row holding the field is too narrow for two columns. */
+  @container blocks-field-row (width < 16rem) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: var(--blocks-spacing-xs);
+    }
+  }
+
   /** Control column. Consumers add their own child rules. */
   .controlWrapper {
     position: relative;

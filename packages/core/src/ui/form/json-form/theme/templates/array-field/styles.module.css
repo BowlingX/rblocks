@@ -14,6 +14,7 @@
     position: absolute;
     inset-inline: 0;
     transform: translateY(var(--virtual-start));
+    container: blocks-field-row / inline-size;
   }
 
   .itemOuter:not([data-first]) {
@@ -55,6 +56,18 @@
     align-items: center;
     flex-shrink: 0;
     padding-inline-end: var(--blocks-spacing-xs);
+  }
+
+  /* With the field label stacked, handle and actions line up with the control. */
+  @container blocks-field-row (width < 16rem) {
+    .item {
+      align-items: end;
+    }
+
+    .dragHandle,
+    .itemActions {
+      margin-block-end: calc((var(--blocks-control-height) - 1.5rem) / 2);
+    }
   }
 
   /* Popover content for array items */
