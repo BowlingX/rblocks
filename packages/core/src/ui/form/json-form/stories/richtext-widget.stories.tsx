@@ -162,6 +162,29 @@ export const EditableInteraction = meta.story({
   },
 })
 
+let clearedFragment: Y.XmlFragment | undefined
+
+/** Selecting everything and deleting it as the first edit clears the stored text too. */
+export const ClearAllAsFirstEdit = meta.story({
+  render: () => {
+    const setup = createTestSetup(pm.doc(pm.p('Remove me')))
+    clearedFragment = setup.fragment
+    return <YjsRichText setup={setup} />
+  },
+  play: async ({ canvasElement }) => {
+    const editor = await findEditor(canvasElement)
+    await userEvent.click(editor)
+    const selection = editor.ownerDocument.getSelection()!
+    selection.selectAllChildren(editor)
+    await waitFor(() => expect(selection.toString()).toBe('Remove me'))
+    await userEvent.keyboard('{Backspace}')
+
+    await waitFor(() =>
+      expect(clearedFragment?.toString()).toBe('<paragraph></paragraph>'),
+    )
+  },
+})
+
 export const NestedFieldPath = meta.story({
   render: () => (
     <YjsRichText
