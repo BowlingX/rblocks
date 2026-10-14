@@ -90,7 +90,7 @@ export function RadioWidget<
     onBlur,
   )
   const labelProps = useMemo(() => ({ id, htmlFor: undefined }), [id])
-  const { suffix } = useFieldHeader()
+  const { suffix, labelPosition } = useFieldHeader()
 
   return (
     <Field
@@ -100,6 +100,7 @@ export function RadioWidget<
       label={label}
       name={name}
       suffix={suffix}
+      labelPosition={labelPosition}
     >
       <RadioSegmentButtons
         renderLabelElement={FIELD_ITEM_LABEL_ELEMENT}

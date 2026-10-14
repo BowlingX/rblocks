@@ -1,5 +1,3 @@
-import { memo } from 'react'
-
 import type { ObjectFieldTemplatePropertyType } from '@rjsf/utils'
 
 import styles from './styles.module.css'
@@ -8,7 +6,7 @@ interface PropertyFieldsProps {
   properties: ObjectFieldTemplatePropertyType[]
 }
 
-function PropertyFieldsComponent({ properties }: PropertyFieldsProps) {
+export function PropertyFields({ properties }: PropertyFieldsProps) {
   return (
     <div className={styles['fields']}>
       {properties.map((prop) => (
@@ -22,5 +20,3 @@ function PropertyFieldsComponent({ properties }: PropertyFieldsProps) {
     </div>
   )
 }
-
-export const PropertyFields = memo(PropertyFieldsComponent)

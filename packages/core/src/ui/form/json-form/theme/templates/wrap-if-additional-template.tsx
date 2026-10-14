@@ -1,4 +1,3 @@
-import { getDefaultRegistry } from '@rjsf/core'
 import {
   ADDITIONAL_PROPERTY_FLAG,
   type FormContextType,
@@ -14,9 +13,6 @@ import { Input } from '#ui/form/input'
 
 import styles from './wrap-if-additional-template.module.css'
 
-const DefaultWrapIfAdditional =
-  getDefaultRegistry().templates.WrapIfAdditionalTemplate
-
 /** Renders an entry of an object with free-form keys as one row: its key, its value and a remove button. */
 export function WrapIfAdditionalTemplate<
   T,
@@ -26,11 +22,7 @@ export function WrapIfAdditionalTemplate<
   const { id, label, schema, uiSchema, registry, classNames } = props
   const { disabled, readonly, onKeyRenameBlur, onRemoveProperty } = props
   if (!(ADDITIONAL_PROPERTY_FLAG in schema)) {
-    return (
-      <DefaultWrapIfAdditional
-        {...(props as unknown as WrapIfAdditionalTemplateProps)}
-      />
-    )
+    return <div className={classNames}>{props.children}</div>
   }
   const { RemoveButton } = registry.templates.ButtonTemplates
   return (

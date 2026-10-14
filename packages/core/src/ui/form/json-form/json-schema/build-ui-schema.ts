@@ -88,6 +88,7 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
   }
 
   applyArrayItems(unwrapped, meta, jsonSchema, uiSchema)
+  applyRecordValues(unwrapped, jsonSchema, uiSchema)
   applyObjectShape(unwrapped, uiSchema)
 
   return uiSchema
@@ -190,6 +191,21 @@ function applyUnionOptions(
   })
 
   uiSchema['anyOf'] = optionUiSchemas
+}
+
+function applyRecordValues(
+  unwrapped: z.ZodType,
+  jsonSchema: RJSFSchema | undefined,
+  uiSchema: UiSchema,
+) {
+  if (!(unwrapped instanceof z.ZodRecord)) return
+  const valuesUi = buildFieldUiSchema(
+    unwrapped.valueType as z.ZodType,
+    jsonSchema?.additionalProperties as RJSFSchema | undefined,
+  )
+  if (Object.keys(valuesUi).length > 0) {
+    uiSchema['additionalProperties'] = valuesUi
+  }
 }
 
 function applyArrayItems(

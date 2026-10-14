@@ -567,6 +567,21 @@ describe('componentSchemaToFormSchemaProps', () => {
       )
     })
 
+    it('builds the uiSchema of record values', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          notes: field.record(field.string({ widget: 'textarea' })),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['notes']?.additionalProperties).toEqual(
+        expect.objectContaining({ 'ui:widget': 'TextareaWidget' }),
+      )
+    })
+
     it('gives every union option its own uiSchema so none inherits the union one', () => {
       const schema = defineComponent({
         type: 'test',

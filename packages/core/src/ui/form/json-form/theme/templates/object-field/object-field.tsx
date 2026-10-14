@@ -77,7 +77,7 @@ function RootObjectField<
 /**
  * ObjectFieldTemplate that renders nested objects as collapsibles or popovers.
  * - Root object (depth 0): primitives in Panel, object fields in Collapsibles
- * - First-level nested objects (depth 1): rendered inside collapsibles
+ * - First-level nested objects (depth 1): rendered inside collapsibles; records draw their own
  * - Deeper nesting (depth 2+): rendered as popover with preview
  */
 export function ObjectFieldTemplate<
@@ -112,7 +112,6 @@ export function ObjectFieldTemplate<
     )
   }
 
-  // Depth 1 (inside collapsible): render fields directly
   if (depth === 1) {
     return framesItself(objectProps.schema, objectProps.uiSchema) ? (
       <RecordObject<T, S, F> title={title} {...objectProps} />

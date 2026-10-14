@@ -6,6 +6,7 @@ import {
   getFieldMeta,
   getFieldMetaAtPath,
   getSchemaAtPath,
+  resolveStructuralDefault,
   unwrapZodSchema,
 } from './schema-utils.js'
 
@@ -104,6 +105,13 @@ describe('getSchemaAtPath', () => {
     expect(getSchemaAtPath(schema, ['items', '0'])).toBe(element)
   })
 
+  it('navigates into record values under any key', () => {
+    const value = z.string()
+    const schema = z.object({ headers: z.record(z.string(), value) })
+
+    expect(getSchemaAtPath(schema, 'headers.accept')).toBe(value)
+  })
+
   it('returns null for non-numeric array path', () => {
     const schema = z.object({ items: z.array(z.string()) })
     expect(getSchemaAtPath(schema, ['items', 'foo'])).toBeNull()
@@ -186,5 +194,13 @@ describe('getFieldMetaAtPath', () => {
   it('returns undefined for non-existent path', () => {
     const schema = z.object({ a: z.string() })
     expect(getFieldMetaAtPath(schema, 'a.b.c')).toBeUndefined()
+  })
+})
+
+describe('resolveStructuralDefault', () => {
+  it('starts a record without entries', () => {
+    expect(resolveStructuralDefault(z.record(z.string(), z.string()))).toEqual(
+      {},
+    )
   })
 })

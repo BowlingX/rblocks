@@ -29,6 +29,7 @@ type EntryProps<
   | 'onAddProperty'
 >
 
+/** The button adding an entry; nothing once the object takes no more. */
 export function AddEntryButton<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -78,12 +79,11 @@ export function ObjectEntries<
       ) : (
         <PropertyFields properties={properties} />
       )}
-      {addable &&
-        canExpand<T, S, F>(entry.schema, entry.uiSchema, entry.formData) && (
-          <div className={styles['addButtonWrapper']}>
-            <AddEntryButton<T, S, F> {...entry} />
-          </div>
-        )}
+      {addable && (
+        <div className={styles['addButtonWrapper']}>
+          <AddEntryButton<T, S, F> {...entry} />
+        </div>
+      )}
     </>
   )
 }

@@ -1,7 +1,10 @@
 @layer blocks.components {
   .row {
     display: grid;
-    grid-template-columns: minmax(100px, 0.8fr) minmax(0, 2fr) auto;
+    grid-template-columns: var(
+        --blocks-field-column,
+        minmax(100px, 0.8fr) 2fr
+      ) auto;
     gap: var(--blocks-spacing-lg);
     align-items: center;
   }
