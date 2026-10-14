@@ -10,6 +10,7 @@ import type {
 
 import { useApolloClient, useSubscription } from '@apollo/client/react'
 import { noop } from 'es-toolkit'
+import { getOperationAST } from 'graphql'
 
 import type { DataGridRefresh } from '#ui/data-grid'
 
@@ -35,11 +36,13 @@ type Changed = Set<string> | 'all'
 
 export const COLLECTION_REFRESH_BURST = { quietMs: 300, maxWaitMs: 2000 }
 
-const LIST_QUERIES = [
-  CollectionGridItemsQuery,
-  ContentCollectionItemsCountQuery,
-  DeletedCollectionItemsQuery,
-]
+const LIST_QUERY_NAMES = new Set(
+  [
+    CollectionGridItemsQuery,
+    ContentCollectionItemsCountQuery,
+    DeletedCollectionItemsQuery,
+  ].map((query) => getOperationAST(query)?.name?.value),
+)
 
 const MAX_PAGE_SIZE = 500
 
@@ -64,8 +67,9 @@ function refetchShown(query: ObservableQuery) {
 function refetchCollections(client: ApolloClient, changed: Changed) {
   client
     .refetchQueries({
-      include: LIST_QUERIES,
+      include: 'active',
       onQueryUpdated: (query) =>
+        LIST_QUERY_NAMES.has(query.queryName) &&
         (changed === 'all' ||
           changed.has(String(query.variables?.['collection']))) &&
         refetchShown(query),
