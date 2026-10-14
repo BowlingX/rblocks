@@ -456,7 +456,8 @@ top-level page. `toTree` and `ancestorsOf` work on pages as on tree items. `$anc
 reads the pages above each page under `ancestors`, topmost first, with the same variant and fields.
 
 Blocks never learn which page they render in, so page-aware UI such as a breadcrumb reads the page
-by its URL in a layout:
+by its URL in a layout, here with the homepage in front, which sits beside the other top-level
+pages:
 
 ```tsx title="app/(public)/[...slug]/layout.tsx"
 import { Suspense } from 'react'
@@ -467,18 +468,25 @@ import { documentHref } from '@rblocks/next/routing'
 import { content } from '@/content'
 
 async function Breadcrumb({ segments }: { segments: Promise<string[]> }) {
-  const page = await content.documents.findOne({
-    where: { $slugPath: (await segments).join('/') },
-    expand: ['$ancestors'],
-    fields: [],
-  })
-  if (!page?.ancestors.length) return null
+  const [page, home] = await Promise.all([
+    content.documents.findOne({
+      where: { $slugPath: (await segments).join('/') },
+      expand: ['$ancestors'],
+      fields: [],
+    }),
+    content.documents.findOne({ where: { $slugPath: '' }, fields: [] }),
+  ])
+  if (!page) return null
+  const trail =
+    home && !page.tree.ids.includes(home.id)
+      ? [home, ...page.ancestors]
+      : page.ancestors
   return (
     <nav aria-label="Breadcrumb">
       <ol>
-        {page.ancestors.map((ancestor) => (
-          <li key={ancestor.id}>
-            <a href={documentHref(documentLink(ancestor))}>{ancestor.name}</a>
+        {trail.map((above) => (
+          <li key={above.id}>
+            <a href={documentHref(documentLink(above))}>{above.name}</a>
           </li>
         ))}
         <li aria-current="page">{page.name}</li>
