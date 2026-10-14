@@ -14,6 +14,7 @@ import { NoItems } from '#ui/form/json-form/theme/templates/no-items.jsx'
 import { LazyArrayItemContext } from './lazy-item-context.js'
 import { ArrayOrderableContext } from './orderable-context.js'
 import { ArrayRemovalLockedContext } from './removal-lock-context.js'
+import { restrictToList } from './restrict-to-list.js'
 import styles from './styles.module.css'
 import {
   type ArrayVirtualizer,
@@ -36,6 +37,8 @@ interface ArrayItemsProps {
   lazy: boolean
   virtualizerRef: RefObject<ArrayVirtualizer | null>
 }
+
+const LIST_MODIFIERS = [restrictToList]
 
 /** The array's rows: an empty hint, or virtualized items that can be dragged into a new order. */
 export function ArrayItems({
@@ -72,7 +75,9 @@ export function ArrayItems({
           {items.length === 0 ? (
             <NoItems className={styles['noItems']} />
           ) : orderable ? (
-            <DndContext {...dndProps}>{sortableItems}</DndContext>
+            <DndContext {...dndProps} modifiers={LIST_MODIFIERS}>
+              {sortableItems}
+            </DndContext>
           ) : (
             sortableItems
           )}

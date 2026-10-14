@@ -61,6 +61,7 @@ export function VirtualizedSortableItems({
     overscan: OVERSCAN,
     getItemKey,
     scrollMargin,
+    useAnimationFrameWithResizeObserver: true,
     ...(scrollTarget && isWindowTarget(scrollTarget)
       ? WINDOW_TARGET_OPTIONS
       : undefined),
