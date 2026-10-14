@@ -204,7 +204,8 @@
       border-radius: var(--blocks-radius-sm);
     }
 
-    &[hidden] {
+    &[hidden],
+    &[data-ending-style] {
       display: none;
     }
   }
