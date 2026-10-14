@@ -15,10 +15,13 @@ export function generateStaticParams() {
   return [{ slug: '__placeholder' }]
 }
 
+const slugOf = (params: PageProps<'/blog/[slug]'>['params']) =>
+  params.then(({ slug }) => decodeURIComponent(slug))
+
 export async function generateMetadata({
   params,
 }: PageProps<'/blog/[slug]'>): Promise<Metadata> {
-  const post = await blogPost((await params).slug)
+  const post = await blogPost(await slugOf(params))
   return post ? { title: post.title } : {}
 }
 
@@ -67,7 +70,7 @@ function ArticleSkeleton() {
 export default function BlogPostPage({ params }: PageProps<'/blog/[slug]'>) {
   return (
     <Suspense fallback={<ArticleSkeleton />}>
-      <BlogArticle slug={params.then(({ slug }) => slug)} />
+      <BlogArticle slug={slugOf(params)} />
     </Suspense>
   )
 }
