@@ -18,6 +18,7 @@ import { fieldLabel, fieldLabelText } from '#ui/form/field-label.js'
 import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { Input } from '#ui/form/input'
 import { Tooltip } from '#ui/tooltip'
+import { VisuallyHidden } from '#ui/visually-hidden'
 
 import { messages } from './field.lang.js'
 import styles from './styles.module.css'
@@ -32,8 +33,8 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   controlId?: string
   /** Externally controlled error message. Bypasses base-ui validation. */
   error?: string | null
-  /** Where the label is placed relative to the control */
-  labelPosition?: 'side' | 'top'
+  /** Where the label is placed relative to the control; `hidden` keeps it for assistive technology only */
+  labelPosition?: 'side' | 'top' | 'hidden'
   /** Aligns label and error icon with the first line, e.g. for a textarea */
   multiline?: boolean
   suffix?: ReactNode
@@ -206,6 +207,14 @@ const rootRenderer: RootRenderFunction = ({ children, ...rest }) => {
 
 const DEFAULT_FIELD_RENDER = <Input type="text" />
 
+const FieldLabelSlot = ({
+  hidden,
+  children,
+}: {
+  hidden: boolean
+  children: ReactNode
+}) => (hidden ? <VisuallyHidden>{children}</VisuallyHidden> : children)
+
 export function Field({
   label,
   helperText,
@@ -232,12 +241,14 @@ export function Field({
       {...(hasControlledError ? { invalid: !!error } : {})}
       {...rest}
     >
-      <BaseField.Label
-        render={<FieldLabel helperText={helperText} suffix={suffix} />}
-        {...mergedLabelProps}
-      >
-        {label}
-      </BaseField.Label>
+      <FieldLabelSlot hidden={labelPosition === 'hidden'}>
+        <BaseField.Label
+          render={<FieldLabel helperText={helperText} suffix={suffix} />}
+          {...mergedLabelProps}
+        >
+          {label}
+        </BaseField.Label>
+      </FieldLabelSlot>
       <div
         className={fieldControlWrapper({
           class: [

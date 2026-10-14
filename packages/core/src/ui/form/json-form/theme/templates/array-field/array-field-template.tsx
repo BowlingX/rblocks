@@ -58,8 +58,9 @@ function ArrayFieldPopover<
   T,
   S extends StrictRJSFSchema,
   F extends FormContextType,
->(props: ArrayPartProps<T, S, F> & { children: ReactNode; suffix: ReactNode }) {
+>(props: ArrayPartProps<T, S, F> & { children: ReactNode }) {
   const { fieldPathId, schema, uiSchema, registry, formData, children } = props
+  const { suffix } = useFieldHeader()
   const intl = useIntl()
   const { uiOptions } = props
   const { title, description } = arrayHeading(props)
@@ -91,7 +92,7 @@ function ArrayFieldPopover<
       formData={formData}
       fieldId={fieldPathId.$id}
       preview={preview}
-      suffix={props.suffix}
+      suffix={suffix}
     >
       <div className={styles['popoverContent']}>{children}</div>
     </ObjectPreview>
@@ -201,11 +202,7 @@ export function ArrayFieldTemplate<
   // At depth 2+, render as popover preview to avoid nested collapsibles
   if (depth >= 2) {
     return (
-      <ArrayFieldPopover<T, S, F>
-        {...props}
-        uiOptions={uiOptions}
-        suffix={suffix}
-      >
+      <ArrayFieldPopover<T, S, F> {...props} uiOptions={uiOptions}>
         {arrayItems}
         {addButton}
       </ArrayFieldPopover>

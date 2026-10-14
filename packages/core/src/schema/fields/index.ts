@@ -79,6 +79,10 @@ export const field = {
     meta?: ArrayFieldMeta<ArrayItemKey<T>>,
   ) => withMeta(z.array(item), meta),
 
+  /** Entries with free-form keys editors name themselves, each holding a `value`, e.g. request headers. */
+  record: <T extends z.ZodType>(value: T, meta?: ObjectFieldMeta) =>
+    withMeta(z.record(z.string(), value), meta),
+
   richtext: <
     S extends SingleBlockConfig | undefined = undefined,
     const TF extends RichTextToolbarConfig<S> = 'auto',

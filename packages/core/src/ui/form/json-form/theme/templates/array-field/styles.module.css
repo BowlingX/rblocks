@@ -31,15 +31,11 @@
     z-index: 1;
   }
 
-  .emptyState {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--blocks-spacing-sm) 0;
+  .noItems {
+    min-height: calc(
+      var(--blocks-control-height) + 2 * var(--blocks-spacing-sm)
+    );
     margin-inline-end: var(--blocks-spacing-xs);
-    min-height: 3rem;
-    color: var(--blocks-muted-foreground);
-    font-size: var(--blocks-font-size-sm);
   }
 
   /* Array Item Styles */

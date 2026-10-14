@@ -116,12 +116,14 @@ const RJSF_STRING_MESSAGES = {
   [TranslatableString.ClearButton]: messages.clearInput,
   [TranslatableString.CopyButton]: messages.copy,
   [TranslatableString.RemoveButton]: messages.remove,
+  [TranslatableString.KeyLabel]: messages.key,
 }
 
 function useUiTranslateString() {
   const intl = useIntl()
   return useCallback<NonNullable<JsonFormProps['translateString']>>(
     (stringToTranslate, params) => {
+      if (stringToTranslate === TranslatableString.NewStringDefault) return ''
       const message = messageFor(RJSF_STRING_MESSAGES, stringToTranslate)
       return message
         ? intl.formatMessage(message)

@@ -18,6 +18,7 @@ import { FormContextType } from './templates/form-context.js'
 import { MultiSchemaFieldTemplate } from './templates/multi-schema-field-template.js'
 import { ObjectFieldTemplate } from './templates/object-field/object-field.js'
 import { TitleFieldTemplate } from './templates/title-field-template.js'
+import { WrapIfAdditionalTemplate } from './templates/wrap-if-additional-template.js'
 
 export function generateTemplates<
   T,
@@ -35,6 +36,7 @@ export function generateTemplates<
     DescriptionFieldTemplate,
     ErrorListTemplate,
     MultiSchemaFieldTemplate,
+    WrapIfAdditionalTemplate,
     ButtonTemplates: {
       AddButton,
       RemoveButton,

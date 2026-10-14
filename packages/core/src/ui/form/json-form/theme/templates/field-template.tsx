@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import {
+  ADDITIONAL_PROPERTY_FLAG,
   type FieldTemplateProps,
   type FormContextType,
   type RJSFSchema,
@@ -14,7 +15,7 @@ import {
 
 import { Field } from '#ui/form/field'
 import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
-import { FieldHeaderProvider } from '#ui/form/json-form/theme/field-header-context.jsx'
+import { FieldHeaderContext } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
@@ -62,15 +63,18 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
     }
   }) {
   const fieldPath = fieldPathOf(fieldPathId)
-  const external = Boolean(uiOptions.external)
-  const suffix = useMemo(
-    () =>
-      external ? <ExternalFieldSuffix fieldPath={fieldPath} /> : undefined,
-    [external, fieldPath],
+  const { external } = uiOptions
+  const header = useMemo(
+    () => ({
+      rawErrors,
+      suffix: external ? (
+        <ExternalFieldSuffix fieldPath={fieldPath} />
+      ) : undefined,
+    }),
+    [rawErrors, external, fieldPath],
   )
-  const header = useMemo(() => ({ rawErrors, suffix }), [rawErrors, suffix])
   if (rendersOwnLabel(schema, uiSchema)) {
-    return <FieldHeaderProvider value={header}>{children}</FieldHeaderProvider>
+    return <FieldHeaderContext value={header}>{children}</FieldHeaderContext>
   }
   return (
     <Field
@@ -79,10 +83,12 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
       helperText={rawDescription}
       // NOTE: Potentially revisit this
       controlId={uiOptions.widget === 'CustomControlWidget' ? id : undefined}
-      labelPosition={uiOptions.labelPosition}
+      labelPosition={
+        ADDITIONAL_PROPERTY_FLAG in schema ? 'hidden' : uiOptions.labelPosition
+      }
       multiline={uiOptions.widget === 'TextareaWidget'}
       onBlur={onBlur}
-      suffix={suffix}
+      suffix={header.suffix}
     >
       {children}
     </Field>

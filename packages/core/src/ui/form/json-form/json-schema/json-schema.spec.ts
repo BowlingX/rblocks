@@ -567,37 +567,45 @@ describe('componentSchemaToFormSchemaProps', () => {
       )
     })
 
-    it('generates ExternalField uiSchema for a discriminated union input', () => {
-      const testInput = defineResolverInput<{ name: string }>()({
-        name: 'testResolver',
-        input: field.discriminatedUnion('type', [
-          field.object({ type: z.literal('page') }),
-          field.object({ type: z.literal('post'), tag: field.string() }),
-        ]),
-      })
-
+    it('gives every union option its own uiSchema so none inherits the union one', () => {
       const schema = defineComponent({
         type: 'test',
-        props: field.object({ list: field.external(testInput) }),
+        props: field.object({
+          value: field.union([z.string(), z.number()], {
+            label: 'Value',
+            labelPosition: 'top',
+          }),
+        }),
       })
 
       const { uiSchema } = componentSchemaToFormSchemaProps(schema)
 
-      expect(uiSchema['list']?.['ui:field']).toBe('ExternalField')
+      expect(uiSchema['value']?.anyOf).toEqual([{}, {}])
     })
 
-    it('generates ExternalField uiSchema for an optional external field', () => {
-      const testInput = defineResolverInput<{ name: string }>()({
-        name: 'testResolver',
-        input: field.object({ id: field.string() }),
-      })
+    const externalOf = (input: z.ZodType) =>
+      field.external(
+        defineResolverInput<unknown>()({ name: 'testResolver', input }),
+      )
 
-      const schema = defineComponent({
-        type: 'test',
-        props: field.object({ ext: field.external(testInput).optional() }),
-      })
-
-      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+    it.each([
+      [
+        'a discriminated union input',
+        externalOf(
+          field.discriminatedUnion('type', [
+            field.object({ type: z.literal('page') }),
+            field.object({ type: z.literal('post'), tag: field.string() }),
+          ]),
+        ),
+      ],
+      [
+        'an optional external field',
+        externalOf(field.object({ id: field.string() })).optional(),
+      ],
+    ])('generates ExternalField uiSchema for %s', (_, ext) => {
+      const { uiSchema } = componentSchemaToFormSchemaProps(
+        defineComponent({ type: 'test', props: field.object({ ext }) }),
+      )
 
       expect(uiSchema['ext']?.['ui:field']).toBe('ExternalField')
     })

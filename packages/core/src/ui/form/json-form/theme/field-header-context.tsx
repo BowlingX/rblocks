@@ -8,18 +8,8 @@ interface FieldHeader {
 
 const NO_HEADER: FieldHeader = { rawErrors: [] }
 
-const FieldHeaderContext = createContext<FieldHeader>(NO_HEADER)
-
 /** Hands a field's errors and label suffix to templates that draw the field's header themselves. */
-export function FieldHeaderProvider({
-  value,
-  children,
-}: {
-  value: FieldHeader
-  children: ReactNode
-}) {
-  return <FieldHeaderContext value={value}>{children}</FieldHeaderContext>
-}
+export const FieldHeaderContext = createContext<FieldHeader>(NO_HEADER)
 
 export function useFieldHeader() {
   return use(FieldHeaderContext)

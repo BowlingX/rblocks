@@ -3,8 +3,6 @@ import { type ComponentProps, memo } from 'react'
 import {
   type RJSFSchema,
   type StrictRJSFSchema,
-  buttonId,
-  canExpand,
   descriptionId,
   getTemplate,
   getUiOptions,
@@ -17,7 +15,7 @@ import { FormContextType } from '#ui/form/json-form/theme/templates/form-context
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
-import { PropertyFields } from './property-fields.js'
+import { ObjectEntries } from './object-entries.js'
 import styles from './styles.module.css'
 
 type NestedObjectProps<
@@ -113,48 +111,19 @@ function NestedObjectComponent<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({
-  description,
-  properties,
-  schema,
-  uiSchema,
-  formData,
-  fieldPathId,
-  disabled,
-  readonly,
-  registry,
-  onAddProperty,
-}: NestedObjectProps<T, S, F>) {
-  const {
-    ButtonTemplates: { AddButton },
-  } = registry.templates
-
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
-
+>({ description, ...entries }: NestedObjectProps<T, S, F>) {
   return (
     <div className={styles['nested']}>
       {description && (
         <ObjectDescription<T, S, F>
           description={description}
-          schema={schema}
-          uiSchema={uiSchema}
-          fieldPathId={fieldPathId}
-          registry={registry}
+          schema={entries.schema}
+          uiSchema={entries.uiSchema}
+          fieldPathId={entries.fieldPathId}
+          registry={entries.registry}
         />
       )}
-      <PropertyFields properties={properties} />
-      {showAddButton && (
-        <div className={styles['addButtonWrapper']}>
-          <AddButton
-            id={buttonId(fieldPathId, 'add')}
-            className="object-property-expand"
-            onClick={onAddProperty}
-            disabled={disabled || readonly}
-            uiSchema={uiSchema}
-            registry={registry}
-          />
-        </div>
-      )}
+      <ObjectEntries<T, S, F> {...entries} />
     </div>
   )
 }
