@@ -540,25 +540,42 @@ describe('collection items', () => {
     })
   })
 
-  test.each([
-    { $or: [{ $or: [{ hits: 1 }, { hits: 2 }] }, { hits: 3 }] },
-    { $or: [{ hits: 1 }] },
-    { hits: { all: [1, 2] } },
-    {
-      $or: Array.from({ length: 4 }, (_, branch) =>
-        Object.fromEntries(
-          ['hits', 'permanent', 'since', 'tags', 'source'].map((key) => [
-            key,
-            { exists: branch % 2 === 0 },
-          ]),
+  test.each<[object, { sort?: string }?]>([
+    [{ $or: [{ $or: [{ hits: 1 }, { hits: 2 }] }, { hits: 3 }] }],
+    [{ $or: [{ hits: 1 }] }],
+    [{ hits: { all: [1, 2] } }],
+    [{ tags: {} }],
+    [{ $not: { tags: {} } }],
+    [
+      {
+        $or: Array.from({ length: 4 }, (_, branch) =>
+          Object.fromEntries(
+            ['hits', 'permanent', 'since', 'tags', 'source'].map((key) => [
+              key,
+              { exists: branch % 2 === 0 },
+            ]),
+          ),
         ),
-      ),
-    },
-  ])('refuses the filter %j', async (filter) => {
+      },
+    ],
+    [
+      {
+        ...Object.fromEntries(
+          ['hits', 'permanent', 'since', 'tags', 'source', 'cta.label'].map(
+            (key) => [key, { exists: true }],
+          ),
+        ),
+        $createdAt: { gte: '2000-01-01' },
+        $updatedAt: { gte: '2000-01-01' },
+        $publishedAt: { exists: false },
+      },
+      { sort: 'hits' },
+    ],
+  ])('refuses the filter %j', async (filter, options = {}) => {
     await withRootDb(async (client) => {
       await begin(client)
       await expect(
-        listItems(client, 'redirects', { filter }),
+        listItems(client, 'redirects', { filter, ...options }),
       ).rejects.toMatchObject({ code: 'BL013' })
     })
   })

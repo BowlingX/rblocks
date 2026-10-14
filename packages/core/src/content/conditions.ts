@@ -4,17 +4,19 @@ type RangeConditions<V> = [V] extends [boolean]
   ? unknown
   : { gt?: V; gte?: V; lt?: V; lte?: V }
 
+type ValueConditions<V> = {
+  eq?: V
+  ne?: V
+  in?: readonly V[]
+  notIn?: readonly V[]
+} & RangeConditions<V>
+
 /** A value or conditions that must all hold: `eq`, `in` (up to 500 values) and ranges test the same value, `ne` and `notIn` also match a missing one, `exists` tests for one; list fields add `all`. */
 export type FieldCondition<V, M extends boolean = false> =
   | V
-  | ({
-      eq?: V
-      ne?: V
-      in?: readonly V[]
-      notIn?: readonly V[]
-      exists?: boolean
-    } & RangeConditions<V> &
-      (M extends true ? { all?: readonly V[] } : unknown))
+  | (ValueConditions<V> & { exists?: boolean } & (M extends true
+        ? { all?: readonly V[] }
+        : unknown))
 
 /** Conditions on the indexed fields of `S`; `X` maps keys to further conditions they take, such as `within`. */
 export type FieldConditions<S, X = unknown> = {
@@ -33,7 +35,8 @@ export type IdCondition =
       notIn?: readonly string[]
     }
 
-export type TimeCondition = FieldCondition<string | Date>
+/** A timestamp every item has. */
+export type TimeCondition = string | Date | ValueConditions<string | Date>
 
 /** Indexed single-valued fields of `S` that are not booleans. */
 export type FieldSortKeys<S> = keyof {
@@ -46,7 +49,7 @@ export type FieldSortKeys<S> = keyof {
   ]: E
 }
 
-/** Conditions that must all hold, plus `$or` (2 to 8 alternatives) and `$not`, one level deep and at most 16 conditions in all. */
+/** Conditions that must all hold, plus `$or` (2 to 8 alternatives) and `$not`, one level deep, with at most 8 conditions per object and 16 in all. */
 export type WhereGroups<W> = W & {
   /** Items matching any of these. */
   readonly $or?: readonly W[]

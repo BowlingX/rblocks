@@ -1975,7 +1975,7 @@ type PublishAffectedTarget {
   collectionNames: [String]
 
   """
-  Collection items whose live state the publish changed, of collections with at most 1,000 such items.
+  Collection items whose live state or live tree position the publish changed, of collections with at most 1,000 such items.
   """
   collectionItemIds: [UUID]
 

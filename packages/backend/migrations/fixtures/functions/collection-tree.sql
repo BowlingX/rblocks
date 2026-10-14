@@ -365,9 +365,10 @@ create or replace function app_private.refresh_collection_paths(
   p_ids uuid[],
   p_live boolean,
   p_strict boolean default false
-) returns void
+) returns uuid[]
 language plpgsql volatile set jit = off as $$
 declare
+  v_moved uuid[];
   v_collection app_public.collection;
   v_ids uuid[];
   v_paths ltree[];
@@ -384,7 +385,7 @@ begin
        where collection_id = $1 and ($2::uuid[] is null or id = any ($2)) and %1$ssort_path is not null',
       case when p_live then 'published_' else '' end
     ) using p_collection_id, p_ids;
-    return;
+    return null;
   end if;
 
   select array_agg(p.id order by p.id), array_agg(p.path order by p.id),
@@ -397,7 +398,7 @@ begin
   into v_ids, v_paths, v_sorts, v_slugs, v_cut, v_taken
   from app_private.collection_paths(p_collection_id, p_ids, p_live) p;
   if v_ids is null then
-    return;
+    return null;
   end if;
   if p_strict and not p_live and v_cut is not null then
     raise exception 'Items of a tree can sit at most 64 levels deep'
@@ -410,12 +411,26 @@ begin
   end if;
 
   if p_live then
-    update app_public.collection_item i
-    set published_path = n.path, published_sort_path = n.sort_path, published_slug_path = n.slug_path
-    from unnest(v_ids, v_paths, v_sorts, v_slugs) as n(id, path, sort_path, slug_path)
-    where i.id = n.id
-      and (i.published_path, i.published_sort_path, i.published_slug_path)
-        is distinct from (n.path, n.sort_path, n.slug_path);
+    with moved as (
+      update app_public.collection_item i
+      set published_path = n.path, published_sort_path = n.sort_path, published_slug_path = n.slug_path
+      from unnest(v_ids, v_paths, v_sorts, v_slugs) as n(id, path, sort_path, slug_path)
+      where i.id = n.id
+        and (i.published_path, i.published_sort_path, i.published_slug_path)
+          is distinct from (n.path, n.sort_path, n.slug_path)
+      returning i.id, old.published_path as old_path
+    ),
+    named as (
+      select array_agg(replace(x::text, '-', '_')) as labels
+      from (select unnest(p_ids) union select m.id from moved m) t(x)
+    )
+    select array_agg(m.id order by m.id) into v_moved
+    from moved m, named n
+    where m.id <> all (p_ids)
+      and not coalesce(
+        (string_to_array(m.old_path::text, '.'))[:nlevel(m.old_path) - 1] && n.labels,
+        false
+      );
   else
     update app_public.collection_item i
     set path = n.path, sort_path = n.sort_path, slug_path = n.slug_path
@@ -423,7 +438,8 @@ begin
     where i.id = n.id
       and (i.path, i.sort_path, i.slug_path) is distinct from (n.path, n.sort_path, n.slug_path);
   end if;
+  return v_moved;
 end;
 $$;
 
-comment on function app_private.refresh_collection_paths(uuid, uuid[], boolean, boolean) is 'Stores the paths from `collection_paths`, writing only changed rows. With `p_strict` a taken slug path raises `BL015` and a draft deeper than 64 levels raises `BL017`; live paths cut there. Clears paths of collections that are no tree.';
+comment on function app_private.refresh_collection_paths(uuid, uuid[], boolean, boolean) is 'Stores the paths from `collection_paths`, writing only changed rows. With `p_strict` a taken slug path raises `BL015` and a draft deeper than 64 levels raises `BL017`; live paths cut there. Clears paths of collections that are no tree. Returns the live items whose path changed while no item above them was among `p_ids` or changed too.';

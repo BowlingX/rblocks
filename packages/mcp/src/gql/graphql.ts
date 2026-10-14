@@ -5764,7 +5764,7 @@ export type PublishAffectedTarget = {
   __typename?: 'PublishAffectedTarget';
   /** Collections with more changed items than that; any of their items may have changed. */
   bulkCollectionNames?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Collection items whose live state the publish changed, of collections with at most 1,000 such items. */
+  /** Collection items whose live state or live tree position the publish changed, of collections with at most 1,000 such items. */
   collectionItemIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
   /** Collections whose items were published, unpublished or deleted. */
   collectionNames?: Maybe<Array<Maybe<Scalars['String']['output']>>>;

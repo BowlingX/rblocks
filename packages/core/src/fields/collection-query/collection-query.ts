@@ -1,4 +1,4 @@
-import { mapValues } from 'es-toolkit'
+import { isPlainObject, mapValues } from 'es-toolkit'
 import * as z from 'zod'
 
 import type {
@@ -278,6 +278,24 @@ function storedSchema(
   return z.object(shape).default({})
 }
 
+function filterSizeProblems({ where, editable }: CollectionListConfig) {
+  const fixed = where ?? {}
+  const groups = [
+    fixed,
+    ...(Array.isArray(fixed['$or']) ? fixed['$or'] : []),
+    fixed['$not'],
+  ].filter((group) => isPlainObject(group))
+  const conditions = groups
+    .flatMap((group) => Object.keys(group))
+    .filter((key) => key !== '$or' && key !== '$not')
+  return Object.keys(fixed).length + editable.where.length > 8 ||
+    conditions.length + editable.where.length > 16
+    ? [
+        'where and editable.where take at most 8 conditions per object and 16 in all.',
+      ]
+    : []
+}
+
 /** One page of a collection's live items as a component prop, e.g. a category's newest posts; editors change only what `editable` allows. */
 export function collectionQuery<
   C extends CollectionSchema,
@@ -303,6 +321,7 @@ export function collectionQuery<
       firstMax: editable.first?.max ?? null,
     },
   }
+  problems.push(...filterSizeProblems(config))
   countProblem(problems, 'first', config.first, COLLECTION_PAGE_MAX)
   countProblem(
     problems,

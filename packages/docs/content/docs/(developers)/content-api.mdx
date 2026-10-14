@@ -70,8 +70,9 @@ hold:
 | `null`           | there is no value               |                                 |
 
 `$or` takes 2 to 8 objects of conditions and matches items that fit any of them; `$not` takes one
-and matches exactly the items it does not, including items without a value. Neither nests further,
-and one filter combines at most 16 conditions.
+and matches exactly the items it does not, including items without a value. Neither nests further.
+Each object, the top level with `$or` and `$not` included, holds at most 8 conditions, and one filter
+combines at most 16.
 
 ```ts twoslash
 import { defineCollection, field } from '@rblocks/core/schema'

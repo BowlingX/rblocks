@@ -148,6 +148,15 @@ grant select on app_public.publish to ":DB_ROLE_USER";
 grant select on app_public.publish_operation to ":DB_ROLE_USER";
 
 
+create table app_private.collection_publish_moved_item (
+  publish_id uuid not null references app_public.publish(id) on delete cascade,
+  item_id    uuid not null,
+  collection text not null,
+  primary key (publish_id, item_id)
+);
+
+comment on table app_private.collection_publish_moved_item is 'Live tree items whose position a publish changed without applying an operation on them or an item above them, such as the children of a parent that went live again.';
+
 --!include functions/publish.sql
 --!include functions/publish-apply.sql
 --!include functions/publish-triggers.sql
@@ -170,7 +179,7 @@ comment on column app_public.publish_affected_targets.variant_ids is 'Variants w
 comment on column app_public.publish_affected_targets.symbol_ids is 'Symbol documents touched by content or symbol-tree operations.';
 comment on column app_public.publish_affected_targets.symbol_slug_paths is 'Current symbol-tree slug paths of the touched symbols.';
 comment on column app_public.publish_affected_targets.collection_names is 'Collections whose items were published, unpublished or deleted.';
-comment on column app_public.publish_affected_targets.collection_item_ids is 'Collection items whose live state the publish changed, of collections with at most 1,000 such items.';
+comment on column app_public.publish_affected_targets.collection_item_ids is 'Collection items whose live state or live tree position the publish changed, of collections with at most 1,000 such items.';
 comment on column app_public.publish_affected_targets.bulk_collection_names is 'Collections with more changed items than that; any of their items may have changed.';
 
 --!include functions/publish-operation-fields.sql

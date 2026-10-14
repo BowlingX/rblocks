@@ -190,6 +190,7 @@ language plpgsql stable as $$
 declare
   v_some text[] := array_remove(array[p_positive], null);
   v_test record;
+  v_rows integer := 0;
 begin
   if jsonb_typeof(p_condition) = 'null' then
     raise exception 'List field % takes exists: false instead of null', p_key using errcode = 'BL013';
@@ -200,6 +201,7 @@ begin
     else
       negated := v_test.op in ('none', 'empty');
       test := coalesce(v_test.test, 'true');
+      v_rows := v_rows + 1;
       return next;
     end if;
   end loop;
@@ -207,11 +209,13 @@ begin
     negated := false;
     test := array_to_string(v_some, ' and ');
     return next;
+  elsif v_rows = 0 then
+    raise exception 'Empty condition for field %', p_key using errcode = 'BL013';
   end if;
 end;
 $$;
 
-comment on function app_private.filter_list_tests(text, text, jsonb, text, text) is 'Row tests of one condition on a list field, each meaning that some value row passes it or, when `negated`, that none does; together they all hold.';
+comment on function app_private.filter_list_tests(text, text, jsonb, text, text) is 'Row tests of one condition on a list field, each meaning that some value row passes it or, when `negated`, that none does; together they all hold. Raises `BL013` for an empty condition.';
 
 
 create or replace function app_private.filter_parts(p_filter jsonb)

@@ -79,7 +79,9 @@ function readTags(
 
 type FindRead = Parameters<typeof readTags>[2] & { search?: string }
 
-/** Item tags when `read` names one item and found it, so changes to other items keep it; the collection tags otherwise. */
+const NEXT_CACHE_TAGS_MAX = 128
+
+/** Item tags when `read` names one item and found it, so changes to other items keep it; the collection tags otherwise, also when the item tags would pass the tags Next keeps per entry. */
 function findTags(
   app: App,
   collection: CollectionSchema,
@@ -90,19 +92,26 @@ function findTags(
     return readTags(app, collection, read)
   }
   const expand = expandPaths(collection, read.expand ?? [])
-  return [
-    ...itemTagIds(collection, page.items, expand).map((id) =>
-      collectionItemCacheTag(id),
-    ),
+  const referrers = Object.values(read.referencedBy ?? {})
+  const tags = new Set([
     ...readCollections(collection, { expand }).map((tagged) =>
       collectionItemsCacheTag(tagged.name),
     ),
-    ...Object.values(read.referencedBy ?? {}).map(({ collection: referrer }) =>
+    ...referrers.map(({ collection: referrer }) =>
       collectionCacheTag(
         typeof referrer === 'string' ? referrer : referrer.name,
       ),
     ),
-  ]
+    ...(referrers.some(({ within }) => within)
+      ? [collectionCacheTag(collection.name)]
+      : []),
+    ...itemTagIds(collection, page.items, expand).map((id) =>
+      collectionItemCacheTag(id),
+    ),
+  ])
+  return tags.size > NEXT_CACHE_TAGS_MAX
+    ? readTags(app, collection, read)
+    : [...tags]
 }
 
 async function cachedRead(
