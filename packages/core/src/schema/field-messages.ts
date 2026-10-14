@@ -9,17 +9,32 @@ export interface CollectionLabel {
   option?: string
 }
 
-export type FieldLabelSource = MessageDescriptor | CollectionLabel
+/** A document type's label, or the label of one of its meta fields or of a field's `option`, from the editor's document types. */
+export interface DocumentTypeLabel {
+  documentType: string
+  field?: string
+  option?: string
+}
 
-/** Where a form takes a field's label and option labels from; exports keep the English `label`. */
-export interface FieldMessages {
+export type SchemaFieldLabel = CollectionLabel | DocumentTypeLabel
+
+export type FieldLabelSource = MessageDescriptor | SchemaFieldLabel
+
+type LabelSources = {
   label?: FieldLabelSource
   options?: Readonly<Record<string, FieldLabelSource>>
 }
 
-export const isCollectionLabel = (
+/** Where a form takes a field's label and option labels from; exports keep the English `label`. */
+export interface FieldMessages extends LabelSources {
+  /** The labels of a discriminated union's discriminator and its values. */
+  discriminator?: LabelSources
+}
+
+export const isSchemaFieldLabel = (
   source: FieldLabelSource,
-): source is CollectionLabel => 'collection' in source
+): source is SchemaFieldLabel =>
+  'collection' in source || 'documentType' in source
 
 const store = schemaSideStore<FieldMessages>()
 

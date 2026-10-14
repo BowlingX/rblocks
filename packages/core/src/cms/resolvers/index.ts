@@ -8,10 +8,10 @@ import {
 } from './asset-delivery.js'
 
 export type { BuiltinResolversOptions }
-export {
-  createCollectionResolver,
-  declaredIn,
-} from '#fields/collection-query/resolver.js'
+export { createCollectionResolver } from '#fields/collection-query/resolver.js'
+export { documentFieldProblems } from '#fields/document-query/registered.js'
+export { createDocumentResolver } from '#fields/document-query/resolver.js'
+export { declaredIn } from '#fields/list-field/resolver.js'
 
 /** The resolvers built-in fields depend on; register them next to the app's own. */
 export function createBuiltinResolvers(

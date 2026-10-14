@@ -15,6 +15,10 @@ export const messages = defineMessages({
   sortPublished: { defaultMessage: 'Published' },
   sortManual: { defaultMessage: 'Manual order' },
   sortTree: { defaultMessage: 'Tree order' },
+  sortName: { defaultMessage: 'Name' },
+  documentType: { defaultMessage: 'Page type' },
+  parentPage: { defaultMessage: 'Parent page' },
+  includeDescendants: { defaultMessage: 'Include pages below' },
 })
 
 /** The English text of `messages` for schema exports; the lib build strips `defaultMessage`. */
@@ -33,4 +37,8 @@ export const DEFAULT_LABELS = {
   sortPublished: 'Published',
   sortManual: 'Manual order',
   sortTree: 'Tree order',
+  sortName: 'Name',
+  documentType: 'Page type',
+  parentPage: 'Parent page',
+  includeDescendants: 'Include pages below',
 } satisfies Record<keyof typeof messages, string>

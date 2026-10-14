@@ -584,6 +584,9 @@
   "8ILyTU": {
     "defaultMessage": "Folders"
   },
+  "8MavBS": {
+    "defaultMessage": "Parent page"
+  },
   "8Mjdsb": {
     "defaultMessage": "Image editor"
   },
@@ -637,6 +640,9 @@
   },
   "9PougJ": {
     "defaultMessage": "Workspace loading"
+  },
+  "9RUKAi": {
+    "defaultMessage": "Page type"
   },
   "9UZKR3": {
     "defaultMessage": "Verifying…"
@@ -1117,6 +1123,9 @@
   },
   "IkgqwO": {
     "defaultMessage": "Email updated"
+  },
+  "ImjjFo": {
+    "defaultMessage": "Include pages below"
   },
   "IoDlcd": {
     "defaultMessage": "Slug"

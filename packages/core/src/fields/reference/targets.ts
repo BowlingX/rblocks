@@ -56,6 +56,13 @@ export function referenceKeys(schema: z.ZodType) {
   return keys
 }
 
+/** The keys among `keys` whose references point at items of a tree collection. */
+export const treeKeysOf = (schema: z.ZodType, keys: readonly string[]) =>
+  keys.filter((key) => {
+    const target = referenceKeys(schema).get(key)?.target
+    return typeof target === 'object' && target.parentField !== undefined
+  })
+
 /** Resolves a self-reference by name; undefined for other keys. */
 export function referenceFieldTarget(
   collection: CollectionSchema,

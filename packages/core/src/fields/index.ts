@@ -84,6 +84,12 @@ export {
   type CollectionQueryOptions,
   collectionQuery,
 } from './collection-query/index.js'
+export {
+  type DocumentQueryItem,
+  type DocumentQueryOptions,
+  type DocumentQueryValue,
+  documentQuery,
+} from './document-query/index.js'
 export { REFERENCE_CONTROLS } from './reference-controls.js'
 export {
   ITEM_CONTROL_NAME,

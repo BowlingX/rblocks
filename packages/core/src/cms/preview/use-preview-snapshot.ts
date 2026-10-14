@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useApolloClient, useQuery } from '@apollo/client/react'
 
-import type { DocumentVariantContextInput } from '#gql/graphql.js'
-
 import type { StaticDocument } from '../static/types.js'
 
 import { useDocumentVariants } from '../document-variants/use-document-variants.js'
@@ -46,7 +44,7 @@ function usePublishStateInvalidation(documentId: string | null) {
 }
 
 export interface PreviewSnapshotRead {
-  context: DocumentVariantContextInput
+  context: { at?: string | null; variants?: string[] }
   published: boolean
   publishedSymbols: boolean
 }

@@ -1371,6 +1371,12 @@
       "value": "Folders"
     }
   ],
+  "8MavBS": [
+    {
+      "type": 0,
+      "value": "Parent page"
+    }
+  ],
   "8Mjdsb": [
     {
       "type": 0,
@@ -1485,6 +1491,12 @@
     {
       "type": 0,
       "value": "Workspace loading"
+    }
+  ],
+  "9RUKAi": [
+    {
+      "type": 0,
+      "value": "Page type"
     }
   ],
   "9UZKR3": [
@@ -2634,6 +2646,12 @@
     {
       "type": 0,
       "value": "Email updated"
+    }
+  ],
+  "ImjjFo": [
+    {
+      "type": 0,
+      "value": "Include pages below"
     }
   ],
   "IoDlcd": [

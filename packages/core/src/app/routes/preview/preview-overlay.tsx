@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { createPortal } from 'react-dom'
 import { FormattedMessage } from 'react-intl'
@@ -65,8 +65,24 @@ function isEmptyDocument(document: StaticDocument | null) {
   return document != null && document.root.length === 0
 }
 
+function usePreviewResolve(read: PreviewSnapshotRead | null) {
+  const { resolve, resolveWith } = useWorkspaceConfig()
+  return useMemo(
+    () =>
+      (read &&
+        resolveWith?.({
+          drafts: !read.published,
+          context: read.context,
+          askForParent: false,
+        })) ??
+      resolve,
+    [read, resolve, resolveWith],
+  )
+}
+
 interface DocumentContentProps {
   document: StaticDocument | null
+  read: PreviewSnapshotRead | null
   revealKey: string
   onReadyChange: (ready: boolean) => void
   onError: () => void
@@ -75,11 +91,13 @@ interface DocumentContentProps {
 // Keyed by identity so a source/variant/date switch never shows the previous tree.
 function DocumentContent({
   document,
+  read,
   revealKey,
   onReadyChange,
   onError,
 }: DocumentContentProps) {
   const config = useWorkspaceConfig()
+  const resolve = usePreviewResolve(read)
   if (!document) return null
   if (isEmptyDocument(document)) {
     return (
@@ -93,7 +111,7 @@ function DocumentContent({
       key={revealKey}
       document={document}
       registry={config.componentRegistry}
-      resolve={config.resolve}
+      resolve={resolve}
       resolveDocumentHref={config.resolveDocumentHref}
       onReadyChange={onReadyChange}
       onError={onError}
@@ -104,6 +122,7 @@ function DocumentContent({
 interface DocumentFrameProps {
   loading: boolean
   document: StaticDocument | null
+  read: PreviewSnapshotRead | null
   revealKey: string
   onRetry: () => void
   onClose: () => void
@@ -112,6 +131,7 @@ interface DocumentFrameProps {
 function DocumentFrame({
   loading,
   document,
+  read,
   revealKey,
   onRetry,
   onClose,
@@ -143,6 +163,7 @@ function DocumentFrame({
     >
       <DocumentContent
         document={document}
+        read={read}
         revealKey={revealKey}
         onReadyChange={setRendererReady}
         onError={handleRenderError}
@@ -190,6 +211,7 @@ function PreviewFrameContent() {
     <DocumentFrame
       loading={loading}
       document={snapshot.document}
+      read={read}
       revealKey={revealKey}
       onRetry={snapshot.refetch}
       onClose={exit}

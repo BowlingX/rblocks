@@ -1,3 +1,5 @@
+import type * as z from 'zod'
+
 import type { CollectionSchema } from '#schema/collection.js'
 import type { CustomControlMeta } from '#schema/types.js'
 
@@ -44,9 +46,9 @@ function columnKind(
   return value
 }
 
-/** The top-level fields a list can show as columns: single values, assets and references. */
-export function collectionFields(collection: CollectionSchema) {
-  return collectFieldPaths(collection.fields, classifyField).flatMap(
+/** The top-level fields of an object schema a list can show as columns: single values, assets and references. */
+export function schemaFields(schema: z.ZodObject) {
+  return collectFieldPaths(schema, classifyField).flatMap(
     ({ visit, value, segments, markers }): CollectionField[] => {
       const [key] = visit.path
       if (key === undefined || visit.path.length > 1) return []
@@ -66,3 +68,6 @@ export function collectionFields(collection: CollectionSchema) {
     },
   )
 }
+
+export const collectionFields = (collection: CollectionSchema) =>
+  schemaFields(collection.fields)

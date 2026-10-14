@@ -1,3 +1,4 @@
+import { documentQuery } from '@rblocks/core/fields'
 import {
   defineCollection,
   defineComponent,
@@ -102,6 +103,26 @@ describe('defineApp', () => {
     expect(site.lookups.get('hotels')).toBe(hotelsResolver)
     expect(() => defineTestApp({ documentTypeRegistry: { page } })).toThrow(
       '"page meta" field "hotel" uses lookup "hotels"',
+    )
+  })
+
+  test('refuses document fields naming types or meta fields the registry lacks', () => {
+    const pageMeta = field.object({ description: field.string() })
+    const pages = documentQuery({ page: pageMeta }, { fields: ['description'] })
+    const subpages = defineComponent({
+      type: 'subpages',
+      props: field.object({ pages }),
+    })
+    expect(() =>
+      defineTestApp({
+        schemaRegistry: { subpages },
+        documentTypeRegistry: {
+          page: defineDocument({ type: 'page', meta: field.object({}) }),
+        },
+      }),
+    ).toThrow('document type "page" has no meta field "description"')
+    expect(() => defineTestApp({ schemaRegistry: { subpages } })).toThrow(
+      'document type "page" is not registered',
     )
   })
 

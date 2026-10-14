@@ -9,6 +9,7 @@ import { Newsletter } from './components/newsletter'
 import { OfferCard } from './components/offer-card'
 import { OffersStrip } from './components/offers-strip'
 import { Slider } from './components/slider'
+import { Subpages } from './components/subpages'
 import { Testimonials } from './components/testimonials'
 import { TextBlock } from './components/text-block'
 import { TrustBadges } from './components/trust-badges'
@@ -22,6 +23,7 @@ import { newsletterSchema } from './schemas/newsletter.schema'
 import { offerCardSchema } from './schemas/offer-card.schema'
 import { offersStripSchema } from './schemas/offers-strip.schema'
 import { sliderSchema } from './schemas/slider.schema'
+import { subpagesSchema } from './schemas/subpages.schema'
 import { testimonialsSchema } from './schemas/testimonials.schema'
 import { textBlockSchema } from './schemas/text-block.schema'
 import { trustBadgesSchema } from './schemas/trust-badges.schema'
@@ -36,6 +38,7 @@ export const componentRegistry: ComponentRegistry<typeof schemaRegistry> = {
   offerCard: { schema: offerCardSchema, component: OfferCard },
   offersStrip: { schema: offersStripSchema, component: OffersStrip },
   slider: { schema: sliderSchema, component: Slider },
+  subpages: { schema: subpagesSchema, component: Subpages },
   testimonials: { schema: testimonialsSchema, component: Testimonials },
   textBlock: { schema: textBlockSchema, component: TextBlock },
   trustBadges: { schema: trustBadgesSchema, component: TrustBadges },

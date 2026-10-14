@@ -12,19 +12,19 @@ import type { CMSFieldMetaWithControl, EnumFieldMeta } from '#schema/types.js'
 import { deLocaleModule } from '#app/intl/locales/de.js'
 import { defineCollection } from '#schema/collection.js'
 import { defineComponent } from '#schema/component.js'
-import { isCollectionLabel } from '#schema/field-messages.js'
+import { isSchemaFieldLabel } from '#schema/field-messages.js'
 import { field } from '#schema/fields/index.js'
 import { getFieldMeta } from '#schema/schema-utils.js'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema/index.js'
 import { localizeUiSchema } from '#ui/form/json-form/json-schema/ui-messages.js'
 
+import { fieldLabelResolver } from '../list-field/field-labels.js'
+import { DEFAULT_LABELS, messages } from '../list-field/list-field.lang.js'
 import { ITEM_LIST_CONTROL_NAME } from '../reference/control-names.js'
 import { itemReference } from '../reference/helpers.js'
 import { reference } from '../reference/reference.js'
-import { collectionLabelResolver } from './collection-labels.js'
 import { collectionPick } from './collection-pick.js'
 import { collectionQuery } from './collection-query.js'
-import { DEFAULT_LABELS, messages } from './collection-query.lang.js'
 
 const categories = defineCollection({
   name: 'categories',
@@ -197,14 +197,15 @@ describe('collectionQuery', () => {
       }),
     })
     const intl = createIntl({ locale: 'de', messages: deLocaleModule.messages })
-    const resolveCollectionLabel = collectionLabelResolver({
-      posts: germanPosts,
+    const resolveFieldLabel = fieldLabelResolver({
+      collections: { posts: germanPosts },
+      documentTypes: {},
     })
     const uiSchema = localizeUiSchema(
       createFormSchemaProps(props).uiSchema,
       (source) =>
-        isCollectionLabel(source)
-          ? resolveCollectionLabel(source)
+        isSchemaFieldLabel(source)
+          ? resolveFieldLabel(source)
           : intl.formatMessage(source),
     )
     expect(uiSchema['posts']).toMatchObject({

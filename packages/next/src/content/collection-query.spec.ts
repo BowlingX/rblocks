@@ -22,7 +22,8 @@ vi.mock('./collections.js', () => ({
       value: { items: [], nextCursor: null },
     })),
 }))
-vi.mock('./read.js', () => ({
+vi.mock('./read.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   propsConfigOf: () => ({ resolve: async () => [] }),
 }))
 

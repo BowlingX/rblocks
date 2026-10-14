@@ -16,7 +16,10 @@ import {
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
 import { getEmptyValue } from './empty-value.js'
-import { applyFieldMessages } from './ui-messages.js'
+import {
+  applyDiscriminatorMessages,
+  applyFieldMessages,
+} from './ui-messages.js'
 import {
   applyBaseMeta,
   applyControlMeta,
@@ -67,6 +70,7 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
 
   if (unwrapped instanceof z.ZodDiscriminatedUnion) {
     buildDiscriminatedUnionUiSchema(
+      zodField,
       unwrapped as unknown as ZodDiscriminatedUnionLike,
       meta,
       uiSchema,
@@ -233,6 +237,7 @@ function applyObjectShape(unwrapped: z.ZodType, uiSchema: UiSchema) {
 }
 
 function buildDiscriminatedUnionUiSchema(
+  zodField: z.ZodType,
   union: ZodDiscriminatedUnionLike,
   meta: FieldMeta,
   uiSchema: UiSchema,
@@ -240,7 +245,7 @@ function buildDiscriminatedUnionUiSchema(
   const def = union._zod.def
   const discriminatorKey = def.discriminator
 
-  applyDiscriminatorLabels(def, meta, uiSchema)
+  applyDiscriminatorLabels(zodField, def, meta, uiSchema)
 
   for (const option of def.options) {
     const shape = option.shape as Record<string, z.ZodType>
@@ -257,6 +262,7 @@ function buildDiscriminatedUnionUiSchema(
 }
 
 function applyDiscriminatorLabels(
+  zodField: z.ZodType,
   def: ZodDiscriminatedUnionLike['_zod']['def'],
   meta: FieldMeta,
   uiSchema: UiSchema,
@@ -266,6 +272,11 @@ function applyDiscriminatorLabels(
     {}) as DiscriminatedUnionFieldMeta
 
   const discUi: UiSchema = { ...uiSchema[discriminatorKey] }
+  applyDiscriminatorMessages(
+    zodField,
+    def.options.flatMap((opt) => discriminatorValues(opt, discriminatorKey)),
+    discUi,
+  )
 
   if (
     discriminatorWidget &&

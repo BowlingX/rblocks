@@ -1371,6 +1371,12 @@
       "value": "Ordner"
     }
   ],
+  "8MavBS": [
+    {
+      "type": 0,
+      "value": "Übergeordnete Seite"
+    }
+  ],
   "8Mjdsb": [
     {
       "type": 0,
@@ -1485,6 +1491,12 @@
     {
       "type": 0,
       "value": "Arbeitsbereich wird geladen"
+    }
+  ],
+  "9RUKAi": [
+    {
+      "type": 0,
+      "value": "Seitentyp"
     }
   ],
   "9UZKR3": [
@@ -2646,6 +2658,12 @@
     {
       "type": 0,
       "value": "E-Mail-Adresse aktualisiert"
+    }
+  ],
+  "ImjjFo": [
+    {
+      "type": 0,
+      "value": "Tiefere Ebenen einbeziehen"
     }
   ],
   "IoDlcd": [

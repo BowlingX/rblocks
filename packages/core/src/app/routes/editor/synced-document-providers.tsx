@@ -21,6 +21,7 @@ import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 
 import { useAssetRecordRefresh } from './use-asset-record-refresh.js'
 import { useCollectionFieldRefresh } from './use-collection-field-refresh.js'
+import { useDocumentFieldRefresh } from './use-document-field-refresh.js'
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
 import { type DocumentTarget } from './workspace-path.js'
 
@@ -65,11 +66,27 @@ function useDocumentLifecycle(
   ])
 }
 
+function usePageResolve(
+  target: DocumentTarget | null,
+  { resolve, resolveWith }: WorkspaceConfigValue,
+) {
+  const pinned = target?.kind === 'document' ? target.variantId : null
+  return useMemo(
+    () =>
+      // oxlint-disable-next-line react-doctor/no-prop-callback-in-render -- a pure factory, memoized per pinned variant
+      resolveWith?.({ context: pinned ? { variants: [pinned] } : undefined }) ??
+      resolve,
+    [resolve, resolveWith, pinned],
+  )
+}
+
 function usePageDocument(
   ydoc: Y.Doc | null,
-  documentId: string | null,
+  target: DocumentTarget | null,
   config: WorkspaceConfigValue,
 ) {
+  const documentId = target?.documentId ?? null
+  const resolve = usePageResolve(target, config)
   const doc = useMemo(
     () =>
       ydoc && documentId
@@ -85,14 +102,10 @@ function usePageDocument(
 
   const externalDataStore = useMemo(
     () =>
-      doc && config.resolve
-        ? createExternalDataStore({
-            doc,
-            resolve: config.resolve,
-            previews: config.previews,
-          })
+      doc && resolve
+        ? createExternalDataStore({ doc, resolve, previews: config.previews })
         : undefined,
-    [doc, config.resolve, config.previews],
+    [doc, resolve, config.previews],
   )
 
   return { doc, externalDataStore }
@@ -116,6 +129,7 @@ function DocumentSession({
   useDocumentLifecycle(ready, target.documentId, target.variantId)
   useAssetRecordRefresh(doc, externalDataStore)
   useCollectionFieldRefresh(externalDataStore, collections)
+  useDocumentFieldRefresh(externalDataStore)
   return <DocumentTransitionEffects />
 }
 
@@ -125,11 +139,7 @@ export function SyncedDocumentProviders({
   config,
   children,
 }: Props) {
-  const { doc, externalDataStore } = usePageDocument(
-    ydoc,
-    target?.documentId ?? null,
-    config,
-  )
+  const { doc, externalDataStore } = usePageDocument(ydoc, target, config)
   const { symbolStack, setSymbolStack, fallbackToBase } =
     useSymbolStackSync(target)
 
