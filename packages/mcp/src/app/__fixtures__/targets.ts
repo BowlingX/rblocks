@@ -28,8 +28,8 @@ export function documentTarget(
     snapshot: {
       kind: 'document',
       documentId: 'd1',
-      variantId: 'v1',
-      at: null,
+      context: { at: null, variants: ['v1'] },
+      published: false,
       publishedSymbols: false,
     },
     origin: { rowId: 'r1', tree: 'page', source: 'draft', at: null },

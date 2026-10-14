@@ -54,6 +54,15 @@ export function PreviewNoLiveState() {
   )
 }
 
+export function PreviewNoVariantState() {
+  return (
+    <StateMessage
+      title={<FormattedMessage {...messages.noVariantTitle} />}
+      description={<FormattedMessage {...messages.noVariantDescription} />}
+    />
+  )
+}
+
 export function PreviewErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <StateMessage title={<FormattedMessage {...messages.errorTitle} />}>

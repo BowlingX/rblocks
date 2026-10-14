@@ -47,8 +47,8 @@ it('render_document: answers a target for the draft and points at the editor pre
     snapshot: {
       kind: 'document',
       documentId: 'd1',
-      variantId: 'v1',
-      at: null,
+      context: { at: null, variants: ['v1'] },
+      published: false,
       publishedSymbols: false,
     },
     origin: { rowId: 'r1', tree: 'page', source: 'draft', at: null },
@@ -67,7 +67,11 @@ it('render_document: narrows to a node and reads the published mirror at a date'
   })
   expect(result.structuredContent).toMatchObject({
     kind: 'node',
-    snapshot: { variantId: null, at: '2031-01-01T00:00:00Z', nodeId: 'n1' },
+    snapshot: {
+      context: { at: '2031-01-01T00:00:00Z' },
+      published: true,
+      nodeId: 'n1',
+    },
   })
 })
 
@@ -80,7 +84,7 @@ it('render_document: accepts a zoned date', async () => {
     at: '2031-01-01T00:00:00+01:00',
   })
   expect(result.structuredContent).toMatchObject({
-    snapshot: { at: '2031-01-01T00:00:00+01:00' },
+    snapshot: { context: { at: '2031-01-01T00:00:00+01:00' } },
   })
 })
 
@@ -196,8 +200,8 @@ it('read_render_snapshot: reads a document snapshot and keeps the text short', a
       target: {
         kind: 'document',
         documentId: 'd1',
-        variantId: 'v1',
-        at: null,
+        context: { variants: ['v1'] },
+        published: false,
       },
     },
   )

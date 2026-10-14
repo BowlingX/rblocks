@@ -204,7 +204,7 @@ const ResolveDraftSymbolQuery = graphql(`
       ... on Symbol {
         rowId
         slug
-        resolvedDocument(variantId: $variantId)
+        resolvedDocument(context: { variants: [$variantId] }, published: false)
       }
     }
   }

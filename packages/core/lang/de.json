@@ -3559,5 +3559,11 @@
   },
   "nr9a6q": {
     "defaultMessage": "Diese Abfrage passt nicht: Ein Feld ist nicht indiziert, eine Bedingung passt nicht dazu oder ein Wert hat den falschen Typ."
+  },
+  "YWEVMW": {
+    "defaultMessage": "Zu dieser Zeit keine Variante"
+  },
+  "qzq5jL": {
+    "defaultMessage": "Für das simulierte Datum ist keine Variante dieses Dokuments geplant."
   }
 }

@@ -303,16 +303,3 @@ comment on function app_public.symbol_tree_default_variant(app_public.symbol_tre
 grant execute on function app_public.symbol_tree_default_variant(app_public.symbol_tree) to ":DB_ROLE_USER";
 
 
-create or replace function app_public.symbol_tree_active_variant(
-  p_row      app_public.symbol_tree,
-  at         timestamptz default now(),
-  variant_id uuid default null
-) returns app_public.document_variant
-language sql stable as $$
-  select * from app_public.resolve_active_or_draft_variant(p_row.document_id, at, variant_id)
-  where p_row.document_id is not null;
-$$;
-
-comment on function app_public.symbol_tree_active_variant(app_public.symbol_tree, timestamptz, uuid) is 'The variant for this symbol at a given moment. With `variantId`, returns that variant if it belongs to the symbol, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches.';
-
-grant execute on function app_public.symbol_tree_active_variant(app_public.symbol_tree, timestamptz, uuid) to ":DB_ROLE_USER";

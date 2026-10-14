@@ -1979,6 +1979,9 @@
   "YTk1gp": {
     "defaultMessage": "section-2"
   },
+  "YWEVMW": {
+    "defaultMessage": "No variant at this time"
+  },
   "YZaTRP": {
     "defaultMessage": "Pick a location…"
   },
@@ -3067,6 +3070,9 @@
   },
   "qydgRW": {
     "defaultMessage": "Version changes"
+  },
+  "qzq5jL": {
+    "defaultMessage": "No variant of this document is scheduled for the simulated date."
   },
   "r0FgVC": {
     "defaultMessage": "Create document"

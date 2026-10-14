@@ -9,6 +9,7 @@ import type {
 import { useFragment, type FragmentType } from '#gql/fragment-masking.js'
 
 import type { StaticDocument } from './types.js'
+import type { VariantContext } from './variant-context.js'
 
 import {
   executeGraphQL,
@@ -21,24 +22,21 @@ import {
   FetchPublishedPageBySlugQuery as PublishedPageDoc,
   FetchPublishedSymbolBySlugQuery as PublishedSymbolDoc,
 } from './operations.js'
+import { variantContextInput } from './variant-context.js'
 
 export interface FetchOptions extends ExecuteGraphQLOptions {
-  /** Variant time-window selector. Defaults to `now()` server-side. */
-  at?: Date
-  /** Draft variant rowId. Implies draft mode; requires correctly scoped `authToken` to satisfy RLS. */
-  variantId?: string
+  /** Which variant to read per document; now and no pins by default. */
+  context?: VariantContext
+  /** Reads the drafts of every variant instead of live content; needs an `authToken` that reads drafts. */
+  drafts?: boolean
 }
 
-export type FetchedDocumentVariant = Omit<
-  FetchedVariantData,
-  ' $fragmentName' | 'publishedMetadata'
->
-
-export type FetchedDocumentMetadata = FetchedVariantData['publishedMetadata']
+export type FetchedDocumentVariant = Omit<FetchedVariantData, ' $fragmentName'>
 
 export interface FetchedDocument {
   staticDoc: StaticDocument
-  metadata: FetchedDocumentMetadata
+  /** Live meta, or the draft meta for draft reads. */
+  metadata: unknown
   variant: FetchedDocumentVariant
   /**
    * `document.id` of every symbol embedded transitively in `staticDoc`.
@@ -47,30 +45,29 @@ export interface FetchedDocument {
   inlinedSymbolIds: string[]
 }
 
-type VariantRef = FragmentType<typeof FetchedVariantFragment> | null | undefined
-
-function buildResult(
-  resolvedDocument: unknown,
-  variantRef: VariantRef,
-  inlinedSymbolIds: readonly string[] | null | undefined,
-) {
-  if (!resolvedDocument || typeof resolvedDocument !== 'object') return null
-  if (!variantRef) return null
-  // oxlint-disable-next-line react-hooks/rules-of-hooks
-  const data = useFragment(FetchedVariantFragment, variantRef)
-  const { publishedMetadata, ...variant } = data
-  return {
-    staticDoc: resolvedDocument as StaticDocument,
-    metadata: publishedMetadata ?? null,
-    variant,
-    inlinedSymbolIds: inlinedSymbolIds ? [...inlinedSymbolIds] : [],
-  }
-}
+type ResolvedVariant =
+  | (FragmentType<typeof FetchedVariantFragment> & { metadata?: unknown })
+  | null
+  | undefined
 
 interface ResolvedNode {
   resolvedDocument?: unknown
-  activeVariant?: VariantRef
   inlinedSymbolIds: readonly string[]
+  document?: { resolvedVariant?: ResolvedVariant } | null
+}
+
+function buildResult(node: ResolvedNode) {
+  const { resolvedDocument, inlinedSymbolIds } = node
+  const resolvedVariant = node.document?.resolvedVariant
+  if (!resolvedDocument || typeof resolvedDocument !== 'object') return null
+  if (!resolvedVariant) return null
+  return {
+    staticDoc: resolvedDocument as StaticDocument,
+    metadata: resolvedVariant.metadata ?? null,
+    // oxlint-disable-next-line react-hooks/rules-of-hooks
+    variant: useFragment(FetchedVariantFragment, resolvedVariant),
+    inlinedSymbolIds: [...inlinedSymbolIds],
+  }
 }
 
 interface SlugQueries<TDraft, TPublished> {
@@ -83,31 +80,18 @@ interface SlugQueries<TDraft, TPublished> {
   readPublished: (data: TPublished) => ResolvedNode | null | undefined
 }
 
-const isoStringOrNull = (date: Date | undefined) => date?.toISOString() ?? null
-
 async function fetchBySlug<TDraft, TPublished>(
   slugPath: string,
-  options: FetchOptions | undefined,
+  options: FetchOptions = {},
   queries: SlugQueries<TDraft, TPublished>,
 ) {
-  const { variantId, at } = options ?? {}
-  const node = variantId
-    ? queries.readDraft(
-        await executeGraphQL(queries.draft, { slugPath, variantId }, options),
-      )
+  const variables = { slugPath, context: variantContextInput(options.context) }
+  const node = options.drafts
+    ? queries.readDraft(await executeGraphQL(queries.draft, variables, options))
     : queries.readPublished(
-        await executeGraphQL(
-          queries.published,
-          { slugPath, at: isoStringOrNull(at) },
-          options,
-        ),
+        await executeGraphQL(queries.published, variables, options),
       )
-  if (!node) return null
-  return buildResult(
-    node.resolvedDocument,
-    node.activeVariant,
-    node.inlinedSymbolIds,
-  )
+  return node ? buildResult(node) : null
 }
 
 export function fetchDocumentBySlug(slugPath: string, options?: FetchOptions) {

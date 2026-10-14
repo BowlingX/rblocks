@@ -1,9 +1,8 @@
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
-import { byOrderIndexAsc, byOrderIndexDesc } from './variant-order.js'
+import { byOrderIndexDesc } from './variant-order.js'
 
 function servesAt(variant: DocumentVariantData, at: Date) {
-  if (variant.status === 'draft') return false
   if (variant.startAt && new Date(variant.startAt) > at) return false
   if (variant.endAt && new Date(variant.endAt) <= at) return false
   return true
@@ -18,23 +17,14 @@ function byResolutionPriority(a: DocumentVariantData, b: DocumentVariantData) {
   return a.rowId < b.rowId ? -1 : 1
 }
 
-/** Client mirror of `app_public.resolve_active_variant`, fed by the subscription-synced list. */
-export function resolveActiveVariantAt(
+/** Client mirror of `app_private.document_variant_pick` without pins, fed by the subscription-synced list. */
+export function resolveVariantAt(
   variants: readonly DocumentVariantData[],
-  at = new Date(),
+  { at = new Date(), drafts = false }: { at?: Date; drafts?: boolean } = {},
 ) {
-  const candidates = variants.filter((variant) => servesAt(variant, at))
-  return candidates.toSorted(byResolutionPriority)[0] ?? null
-}
-
-/** Client mirror of `app_public.resolve_default_variant`: the active variant, else the baseline. */
-export function resolveDefaultVariantAt(
-  variants: readonly DocumentVariantData[],
-  at = new Date(),
-) {
-  return (
-    resolveActiveVariantAt(variants, at) ??
-    variants.toSorted(byOrderIndexAsc)[0] ??
-    null
+  const candidates = variants.filter(
+    (variant) =>
+      (drafts || variant.status !== 'draft') && servesAt(variant, at),
   )
+  return candidates.toSorted(byResolutionPriority)[0] ?? null
 }

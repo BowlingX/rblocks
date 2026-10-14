@@ -268,6 +268,22 @@ create type app_public.create_from_template_result as (
 
 --!include functions/document-create.sql
 
+create domain app_public.variant_pins as uuid[]
+  constraint variant_pins_max check (cardinality(value) <= 100);
+
+comment on domain app_public.variant_pins is 'Up to 100 variant ids.';
+
+create type app_public.document_variant_context as (
+  at       timestamptz,
+  variants app_public.variant_pins
+);
+
+comment on type app_public.document_variant_context is 'Which variant a read shows per document. `at` (now when null) selects among the variants whose window contains it; the highest `orderIndex` wins, ties by the latest `startAt`. `variants` pins variants that win for their own document regardless of their window. A document without a matching variant is left out.';
+comment on column app_public.document_variant_context.at is 'The moment whose variants a read shows; now when null.';
+comment on column app_public.document_variant_context.variants is 'Up to 100 variant ids that win for their own document.';
+
+--!include functions/document-variant-pick.sql
+
 --!include functions/document-variants.sql
 
 

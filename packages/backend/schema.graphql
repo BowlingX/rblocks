@@ -7,11 +7,6 @@ interface Node {
 }
 
 """
-A universally unique identifier as defined by [RFC 4122](https://tools.ietf.org/html/rfc4122).
-"""
-scalar UUID
-
-"""
 A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes.
 """
 type Document implements Node {
@@ -19,6 +14,11 @@ type Document implements Node {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """
+  The variant a read shows for this document under `pContext`: live (`pPublished`, the default) among published variants, or the draft among all variants, which needs `content_read`. Null when no variant matches.
+  """
+  resolvedVariant(pContext: DocumentVariantContextInput, pPublished: Boolean): DocumentVariant
   rowId: UUID!
 
   """
@@ -238,47 +238,43 @@ type Document implements Node {
 
   """
   The fully resolved content of this document as JSON, with all `$symbol-ref`
-  nodes replaced inline recursively. With `variantId`, returns that draft
-  variant; nested symbols resolve to their variant active at `at` (else their
-  baseline). With `publishedSymbols` (draft mode only) nested symbols inline
-  their published content instead, for documents that never publish themselves
-  (templates). Null when unreadable or empty. Only computed when requested.
+  nodes replaced inline recursively. The document and every nested symbol show
+  the variant `context` picks, like `resolvedVariant`. Null when unreadable,
+  empty or when no variant matches. Only computed when requested.
   """
-  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
+  resolvedDocument(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): JSON
 
   """
   Document IDs of every symbol embedded transitively in this document's
   resolved content.
   """
-  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
-}
+  inlinedSymbolIds(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
 
-"""
-A point in time as described by the [ISO
-8601](https://en.wikipedia.org/wiki/ISO_8601) and, if it has a timezone, [RFC
-3339](https://datatracker.ietf.org/doc/html/rfc3339) standards. Input values
-that do not conform to both ISO 8601 and RFC 3339 may be coerced, which may lead
-to unexpected results.
-"""
-scalar Datetime
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
 
-"""A connection to a list of `DocumentVariant` values."""
-type DocumentVariantConnection {
-  """A list of `DocumentVariant` objects."""
-  nodes: [DocumentVariant]!
-
-  """
-  A list of edges which contains the `DocumentVariant` and cursor to aid in pagination.
-  """
-  edges: [DocumentVariantEdge]!
-
-  """Information to aid in pagination."""
-  pageInfo: PageInfo!
-
-  """
-  The count of *all* `DocumentVariant` you could get from the connection.
-  """
-  totalCount: Int!
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): [UUID!]!
 }
 
 """
@@ -289,6 +285,11 @@ type DocumentVariant implements Node {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """
+  The draft metadata. Null before the variant's first sync and without `content_read`.
+  """
+  draftMetadata: JSON
 
   """
   Live page slug paths this variant's document is published under. Null for non-page documents.
@@ -353,6 +354,16 @@ type DocumentVariant implements Node {
   ): ContentRefConnection!
 }
 
+"""
+Represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+"""
+A universally unique identifier as defined by [RFC 4122](https://tools.ietf.org/html/rfc4122).
+"""
+scalar UUID
+
 """Public profile of a referenced user."""
 type UserProfile {
   rowId: String
@@ -374,9 +385,13 @@ enum ActorKind {
 }
 
 """
-Represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+A point in time as described by the [ISO
+8601](https://en.wikipedia.org/wiki/ISO_8601) and, if it has a timezone, [RFC
+3339](https://datatracker.ietf.org/doc/html/rfc3339) standards. Input values
+that do not conform to both ISO 8601 and RFC 3339 may be coerced, which may lead
+to unexpected results.
 """
-scalar JSON
+scalar Datetime
 
 enum DocumentStatus {
   draft
@@ -706,6 +721,34 @@ type PageInfo {
 
   """When paginating forwards, the cursor to continue."""
   endCursor: Cursor
+}
+
+"""An input for mutations affecting `DocumentVariantContext`"""
+input DocumentVariantContextInput {
+  """The moment whose variants a read shows; now when null."""
+  at: Datetime
+
+  """Up to 100 variant ids that win for their own document."""
+  variants: [UUID]
+}
+
+"""A connection to a list of `DocumentVariant` values."""
+type DocumentVariantConnection {
+  """A list of `DocumentVariant` objects."""
+  nodes: [DocumentVariant]!
+
+  """
+  A list of edges which contains the `DocumentVariant` and cursor to aid in pagination.
+  """
+  edges: [DocumentVariantEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """
+  The count of *all* `DocumentVariant` you could get from the connection.
+  """
+  totalCount: Int!
 }
 
 """A `DocumentVariant` edge in the connection."""
@@ -1393,11 +1436,6 @@ type PublishedTree implements Node {
     after: Cursor
   ): PublishedTreeConnection!
 
-  """
-  The variant for this published row's document at a given moment. With `variantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches.
-  """
-  activeVariant(at: Datetime, variantId: UUID): DocumentVariant
-
   """Matches the `rowId` of the corresponding `DocumentTree` node (1:1)."""
   rowId: UUID!
   parentId: UUID
@@ -1461,16 +1499,41 @@ type PublishedTree implements Node {
 
   """
   Resolved document content for the published row. Returns null for
-  folder rows (no document_id). `publishedSymbols` applies in draft mode
-  only (`variantId` given) and inlines published symbol content instead.
+  folder rows (no document_id).
   """
-  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
+  resolvedDocument(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): JSON
 
   """
   Document IDs of every symbol embedded transitively in this row's
   resolved content. Empty for folder rows.
   """
-  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
+  inlinedSymbolIds(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): [UUID!]!
 }
 
 """
@@ -2758,6 +2821,50 @@ enum AuditEventSort {
   action
 }
 
+"""A connection to a list of `Document` values."""
+type DocumentConnection {
+  """A list of `Document` objects."""
+  nodes: [Document]!
+
+  """
+  A list of edges which contains the `Document` and cursor to aid in pagination.
+  """
+  edges: [DocumentEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `Document` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""A `Document` edge in the connection."""
+type DocumentEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `Document` at the end of the edge."""
+  node: Document
+}
+
+"""
+A condition to be used against `Document` object types. All fields are tested
+for equality and combined with a logical ‘and.’
+"""
+input DocumentCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+}
+
+"""Methods to use when ordering `Document`."""
+enum DocumentOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+}
+
 """A connection to a list of `AuditAdminDetail` values."""
 type AuditAdminDetailConnection {
   """A list of `AuditAdminDetail` objects."""
@@ -2833,50 +2940,6 @@ enum AuditAdminDetailOrderBy {
   USER_ID_DESC
   CREATED_AT_ASC
   CREATED_AT_DESC
-}
-
-"""A connection to a list of `Document` values."""
-type DocumentConnection {
-  """A list of `Document` objects."""
-  nodes: [Document]!
-
-  """
-  A list of edges which contains the `Document` and cursor to aid in pagination.
-  """
-  edges: [DocumentEdge]!
-
-  """Information to aid in pagination."""
-  pageInfo: PageInfo!
-
-  """The count of *all* `Document` you could get from the connection."""
-  totalCount: Int!
-}
-
-"""A `Document` edge in the connection."""
-type DocumentEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `Document` at the end of the edge."""
-  node: Document
-}
-
-"""
-A condition to be used against `Document` object types. All fields are tested
-for equality and combined with a logical ‘and.’
-"""
-input DocumentCondition {
-  """Checks for equality with the object’s `rowId` field."""
-  rowId: UUID
-}
-
-"""Methods to use when ordering `Document`."""
-enum DocumentOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
-  ROW_ID_ASC
-  ROW_ID_DESC
 }
 
 """A connection to a list of `AuditAssetDetail` values."""
@@ -6713,11 +6776,11 @@ type Query implements Node {
     id: ID!
   ): Node
 
-  """Get a single `AuditAdminDetail`."""
-  auditAdminDetail(auditId: UUID!): AuditAdminDetail
-
   """Get a single `Document`."""
   document(rowId: UUID!): Document
+
+  """Get a single `AuditAdminDetail`."""
+  auditAdminDetail(auditId: UUID!): AuditAdminDetail
 
   """Get a single `ManagedSession`."""
   managedSession(rowId: String!): ManagedSession
@@ -6875,6 +6938,25 @@ type Query implements Node {
   currentAuthSettings: AuthSetting
 
   """
+  Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.
+  """
+  orphanedDocuments(
+    pTrees: [TreeKind]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): OrphanedDocumentConnection
+
+  """
   References from documents and other items to the given items and to the items a delete would trash with them, ordered by referencing variant or item. Skips references among these items and from trashed documents or deleted items. Requires `content_read`.
   """
   collectionItemUsages(
@@ -6933,25 +7015,6 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): ContentRefConnection
-
-  """
-  Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.
-  """
-  orphanedDocuments(
-    pTrees: [TreeKind]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): OrphanedDocumentConnection
 
   """
   Collections whose live items place any of the given assets, for cache invalidation.
@@ -7396,19 +7459,9 @@ type Query implements Node {
   ): DocumentVariantConnection
 
   """
-  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
-  """
-  resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.
+  The variant the editor opens for a document: the one live at the given moment (now when null), else the baseline. Null only when the document has no variants.
   """
   resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Resolves a variant for a document. With `pVariantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
-  """
-  resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
 
   """
   The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. `auditEventsCount` counts it. Requires the `audit_read` permission (raises otherwise).
@@ -7708,6 +7761,12 @@ type Query implements Node {
     id: ID!
   ): FileAsset
 
+  """Reads a single `Document` using its globally unique `ID`."""
+  documentById(
+    """The globally unique `ID` to be used in selecting a single `Document`."""
+    id: ID!
+  ): Document
+
   """Reads a single `AuditAdminDetail` using its globally unique `ID`."""
   auditAdminDetailById(
     """
@@ -7715,12 +7774,6 @@ type Query implements Node {
     """
     id: ID!
   ): AuditAdminDetail
-
-  """Reads a single `Document` using its globally unique `ID`."""
-  documentById(
-    """The globally unique `ID` to be used in selecting a single `Document`."""
-    id: ID!
-  ): Document
 
   """Reads a single `ManagedSession` using its globally unique `ID`."""
   managedSessionById(
@@ -7834,35 +7887,6 @@ type Query implements Node {
     id: ID!
   ): DocumentVariant
 
-  """Reads and enables pagination through a set of `AuditAdminDetail`."""
-  auditAdminDetails(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: AuditAdminDetailCondition
-
-    """The method to use when ordering `AuditAdminDetail`."""
-    orderBy: [AuditAdminDetailOrderBy!] = [PRIMARY_KEY_ASC]
-  ): AuditAdminDetailConnection
-
   """Reads and enables pagination through a set of `Document`."""
   documents(
     """Only read the first `n` values of the set."""
@@ -7891,6 +7915,35 @@ type Query implements Node {
     """The method to use when ordering `Document`."""
     orderBy: [DocumentOrderBy!] = [PRIMARY_KEY_ASC]
   ): DocumentConnection
+
+  """Reads and enables pagination through a set of `AuditAdminDetail`."""
+  auditAdminDetails(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AuditAdminDetailCondition
+
+    """The method to use when ordering `AuditAdminDetail`."""
+    orderBy: [AuditAdminDetailOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AuditAdminDetailConnection
 
   """Reads and enables pagination through a set of `ManagedSession`."""
   managedSessions(
@@ -8480,34 +8533,26 @@ type Query implements Node {
   collectionItemsBatch(queries: [CollectionItemsRead!]!, published: Boolean): [CollectionItemsBatchEntry!]!
 
   """
-  Resolves a page by its URL slug path (e.g. `products/widgets`).
-  Returns the published mirror row at the given moment. Requires the
-  `content_read_published` permission. Use the `resolvedDocument` field
-  to get the fully assembled page content with all symbols inlined.
+  Resolves a page by its URL slug path (e.g. `products/widgets`) to its
+  published mirror row. Requires the `content_read_published` permission.
+  Use the `resolvedDocument` field to get the fully assembled page content
+  with all symbols inlined.
   """
-  resolvePublishedPage(slugPath: String!, at: Datetime): PublishedTree
+  resolvePublishedPage(slugPath: String!): PublishedTree
+
+  """Resolves a page by its draft URL slug path. Requires authentication."""
+  resolvePage(slugPath: String!): DocumentTree
 
   """
-  Resolves a page by its URL slug path. Returns the current draft of the
-  named variant (defaults to the baseline). Requires authentication.
-  Falls back to published content for symbols.
+  Resolves a symbol by its path (e.g. `navigation/header`). Symbols have no
+  published tree mirror, so the row is read from the draft symbol tree;
+  readable with `content_read` or `content_read_published` so the public
+  renderer can resolve layout symbols by slug.
   """
-  resolvePage(slugPath: String!, variantId: UUID): DocumentTree
+  resolvePublishedSymbol(slugPath: String!): SymbolTree
 
-  """
-  Resolves a symbol by its path (e.g. `navigation/header`). Returns the
-  symbol whose resolved content reflects the published version at the given
-  moment. Symbols have no published tree mirror, so the row is read from the
-  draft symbol tree; readable with `content_read` or `content_read_published`
-  so the public renderer can resolve layout symbols by slug.
-  """
-  resolvePublishedSymbol(slugPath: String!, at: Datetime): SymbolTree
-
-  """
-  Resolves a symbol by its path. Returns the current draft of the named variant
-  (defaults to the baseline). Requires authentication.
-  """
-  resolveSymbol(slugPath: String!, variantId: UUID): SymbolTree
+  """Resolves a symbol by its path. Requires authentication."""
+  resolveSymbol(slugPath: String!): SymbolTree
 
   """Accepted upload types with their size limits."""
   assetUploadConfig: AssetUploadConfig!
@@ -8665,7 +8710,7 @@ type Mutation {
   ): ImportCollectionItemsPayload
 
   """
-  Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type.
+  Creates a document by copying the baseline content and draft meta of an existing template, returning the new document id and the template's page type.
   """
   createDocumentFromTemplate(
     """
@@ -9582,6 +9627,876 @@ type OauthClientPayload {
 }
 
 """
+One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
+"""
+type AssetReference implements ContentRef & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """
+  The variant whose content holds the reference. Null when a collection item holds it.
+  """
+  variantId: UUID
+
+  """
+  The collection item whose data holds the reference. Null when a variant holds it.
+  """
+  sourceItemId: UUID
+
+  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
+  kind: ReferenceKind!
+
+  """The referenced asset. Null for other kinds."""
+  assetId: UUID
+
+  """True while the draft holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """Reads a single `Asset` that is related to this `ContentRef`."""
+  asset: Asset
+
+  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
+  sourceItem: CollectionItem
+
+  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
+  variant: DocumentVariant
+}
+
+"""
+One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
+"""
+type SymbolReference implements ContentRef & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """
+  The variant whose content holds the reference. Null when a collection item holds it.
+  """
+  variantId: UUID
+
+  """
+  The collection item whose data holds the reference. Null when a variant holds it.
+  """
+  sourceItemId: UUID
+
+  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
+  kind: ReferenceKind!
+
+  """The referenced symbol or linked document. Null for other kinds."""
+  documentId: UUID
+
+  """True while the draft holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """Reads a single `Document` that is related to this `ContentRef`."""
+  document: Document
+
+  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
+  sourceItem: CollectionItem
+
+  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
+  variant: DocumentVariant
+}
+
+"""
+One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
+"""
+type DocumentLinkReference implements ContentRef & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """
+  The variant whose content holds the reference. Null when a collection item holds it.
+  """
+  variantId: UUID
+
+  """
+  The collection item whose data holds the reference. Null when a variant holds it.
+  """
+  sourceItemId: UUID
+
+  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
+  kind: ReferenceKind!
+
+  """The referenced symbol or linked document. Null for other kinds."""
+  documentId: UUID
+
+  """True while the draft holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """Reads a single `Document` that is related to this `ContentRef`."""
+  document: Document
+
+  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
+  sourceItem: CollectionItem
+
+  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
+  variant: DocumentVariant
+}
+
+"""
+One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
+"""
+type ItemReference implements ContentRef & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """
+  The variant whose content holds the reference. Null when a collection item holds it.
+  """
+  variantId: UUID
+
+  """
+  The collection item whose data holds the reference. Null when a variant holds it.
+  """
+  sourceItemId: UUID
+
+  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
+  kind: ReferenceKind!
+
+  """The referenced collection item. Null for other kinds."""
+  itemId: UUID
+
+  """True while the draft holds the reference."""
+  inDraft: Boolean!
+
+  """
+  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
+  """
+  inPublished: Boolean!
+
+  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
+  item: CollectionItem
+
+  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
+  sourceItem: CollectionItem
+
+  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
+  variant: DocumentVariant
+}
+
+"""A hierarchical page tree for organizing the site structure."""
+type DocumentFolder implements DocumentTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
+  """
+  The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
+
+  """Unique identifier for the tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.
+  """
+  slug: String
+
+  """
+  Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.
+  """
+  slugPath: String
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the document. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """
+  Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.
+  """
+  type: String
+
+  """
+  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
+  """
+  nodeType: DocumentTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the document type default.
+  """
+  icon: String
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `DocumentTree` that is related to this `DocumentTree`."""
+  parent: DocumentTree
+
+  """Reads and enables pagination through a set of `DocumentTree`."""
+  childDocumentTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentTreeCondition
+
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentTreeConnection!
+}
+
+"""A hierarchical page tree for organizing the site structure."""
+type PageNode implements DocumentTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
+  """
+  The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
+
+  """Unique identifier for the tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """
+  Reference to the associated document. Required for document nodes, null for folders.
+  """
+  documentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.
+  """
+  slug: String
+
+  """
+  Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.
+  """
+  slugPath: String
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the document. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """
+  Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.
+  """
+  type: String
+
+  """
+  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
+  """
+  nodeType: DocumentTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the document type default.
+  """
+  icon: String
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `Document` that is related to this `DocumentTree`."""
+  document: Document
+
+  """Reads a single `DocumentTree` that is related to this `DocumentTree`."""
+  parent: DocumentTree
+
+  """Reads and enables pagination through a set of `DocumentTree`."""
+  childDocumentTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentTreeCondition
+
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentTreeConnection!
+
+  """
+  The fully resolved document content as JSON. All `$symbol-ref` nodes are
+  replaced inline with the referenced symbol's content, recursively. Only
+  computed when requested.
+  """
+  resolvedDocument(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): JSON
+
+  """
+  Document IDs of every symbol embedded in this page's resolved
+  document, transitively. Use as Next.js cache tags so symbol
+  republishes invalidate embedding pages automatically.
+  """
+  inlinedSymbolIds(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): [UUID!]!
+}
+
+"""A hierarchical tree for organizing reusable symbols."""
+type SymbolFolder implements SymbolTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
+  """
+  The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
+
+  """Unique identifier for the symbol tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings (e.g. `header`, `cta.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """
+  Slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated.
+  """
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the symbol or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `symbol`."""
+  nodeType: SymbolTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default symbol or folder icon.
+  """
+  icon: String
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `SymbolTree` that is related to this `SymbolTree`."""
+  parent: SymbolTree
+
+  """Reads and enables pagination through a set of `SymbolTree`."""
+  childSymbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: SymbolTreeCondition
+
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): SymbolTreeConnection!
+}
+
+"""A hierarchical tree for organizing reusable symbols."""
+type Symbol implements SymbolTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
+  """
+  The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
+
+  """Unique identifier for the symbol tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """
+  Reference to the symbol document. Required for symbol nodes, null for folders.
+  """
+  documentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings (e.g. `header`, `cta.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """
+  Slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated.
+  """
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the symbol or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `symbol`."""
+  nodeType: SymbolTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default symbol or folder icon.
+  """
+  icon: String
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `Document` that is related to this `SymbolTree`."""
+  document: Document
+
+  """Reads a single `SymbolTree` that is related to this `SymbolTree`."""
+  parent: SymbolTree
+
+  """Reads and enables pagination through a set of `SymbolTree`."""
+  childSymbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: SymbolTreeCondition
+
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): SymbolTreeConnection!
+
+  """
+  The fully resolved symbol content as JSON. Nested symbol references are
+  inlined recursively. Only computed when requested.
+  """
+  resolvedDocument(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): JSON
+
+  """
+  Document IDs of every symbol embedded transitively in this symbol's
+  resolved content. Tag-equivalent of PageNode.inlinedSymbolIds.
+  """
+  inlinedSymbolIds(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): [UUID!]!
+}
+
+"""A hierarchical tree for organizing page templates."""
+type TemplateFolder implements TemplateTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
+  """
+  The baseline variant holding this template's content. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
+
+  """Unique identifier for the template tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """Slug path for template resolution (URL-form, `/`-separated)."""
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the template or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `template`."""
+  nodeType: TemplateTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default template or folder icon.
+  """
+  icon: String
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `TemplateTree` that is related to this `TemplateTree`."""
+  parent: TemplateTree
+
+  """Reads and enables pagination through a set of `TemplateTree`."""
+  childTemplateTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: TemplateTreeCondition
+
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): TemplateTreeConnection!
+}
+
+"""A hierarchical tree for organizing page templates."""
+type Template implements TemplateTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
+  """
+  The baseline variant holding this template's content. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
+
+  """Unique identifier for the template tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """
+  Reference to the template document. Required for template nodes, null for folders.
+  """
+  documentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """Slug path for template resolution (URL-form, `/`-separated)."""
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the template or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `template`."""
+  nodeType: TemplateTreeNodeType!
+
+  """
+  Optional icon key from the editor icon registry. Null uses the default template or folder icon.
+  """
+  icon: String
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `Document` that is related to this `TemplateTree`."""
+  document: Document
+
+  """Reads a single `TemplateTree` that is related to this `TemplateTree`."""
+  parent: TemplateTree
+
+  """Reads and enables pagination through a set of `TemplateTree`."""
+  childTemplateTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: TemplateTreeCondition
+
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): TemplateTreeConnection!
+}
+
+"""
 One row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes.
 """
 type AuditPublishDetail implements Node & AuditLog {
@@ -9853,848 +10768,6 @@ type AuditVariantDetail implements Node & AuditLog {
   """
   clientId: String
   createdAt: Datetime!
-}
-
-"""
-One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
-"""
-type AssetReference implements ContentRef & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-  rowId: UUID!
-
-  """
-  The variant whose content holds the reference. Null when a collection item holds it.
-  """
-  variantId: UUID
-
-  """
-  The collection item whose data holds the reference. Null when a variant holds it.
-  """
-  sourceItemId: UUID
-
-  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
-  kind: ReferenceKind!
-
-  """The referenced asset. Null for other kinds."""
-  assetId: UUID
-
-  """True while the draft holds the reference."""
-  inDraft: Boolean!
-
-  """
-  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
-  """
-  inPublished: Boolean!
-
-  """Reads a single `Asset` that is related to this `ContentRef`."""
-  asset: Asset
-
-  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
-  sourceItem: CollectionItem
-
-  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
-  variant: DocumentVariant
-}
-
-"""
-One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
-"""
-type SymbolReference implements ContentRef & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-  rowId: UUID!
-
-  """
-  The variant whose content holds the reference. Null when a collection item holds it.
-  """
-  variantId: UUID
-
-  """
-  The collection item whose data holds the reference. Null when a variant holds it.
-  """
-  sourceItemId: UUID
-
-  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
-  kind: ReferenceKind!
-
-  """The referenced symbol or linked document. Null for other kinds."""
-  documentId: UUID
-
-  """True while the draft holds the reference."""
-  inDraft: Boolean!
-
-  """
-  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
-  """
-  inPublished: Boolean!
-
-  """Reads a single `Document` that is related to this `ContentRef`."""
-  document: Document
-
-  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
-  sourceItem: CollectionItem
-
-  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
-  variant: DocumentVariant
-}
-
-"""
-One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
-"""
-type DocumentLinkReference implements ContentRef & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-  rowId: UUID!
-
-  """
-  The variant whose content holds the reference. Null when a collection item holds it.
-  """
-  variantId: UUID
-
-  """
-  The collection item whose data holds the reference. Null when a variant holds it.
-  """
-  sourceItemId: UUID
-
-  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
-  kind: ReferenceKind!
-
-  """The referenced symbol or linked document. Null for other kinds."""
-  documentId: UUID
-
-  """True while the draft holds the reference."""
-  inDraft: Boolean!
-
-  """
-  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
-  """
-  inPublished: Boolean!
-
-  """Reads a single `Document` that is related to this `ContentRef`."""
-  document: Document
-
-  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
-  sourceItem: CollectionItem
-
-  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
-  variant: DocumentVariant
-}
-
-"""
-One thing a document variant or a collection item references, typed by what it points at. Maintained by the server from the content; read it through `DocumentVariant.references`, `CollectionItem.references` and the `usages` of assets, documents and items.
-"""
-type ItemReference implements ContentRef & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-  rowId: UUID!
-
-  """
-  The variant whose content holds the reference. Null when a collection item holds it.
-  """
-  variantId: UUID
-
-  """
-  The collection item whose data holds the reference. Null when a variant holds it.
-  """
-  sourceItemId: UUID
-
-  """Reference type discriminator: `symbol`, `asset`, `link` or `item`."""
-  kind: ReferenceKind!
-
-  """The referenced collection item. Null for other kinds."""
-  itemId: UUID
-
-  """True while the draft holds the reference."""
-  inDraft: Boolean!
-
-  """
-  True while the live content holds the reference. The only rows visible with `content_read_published` alone.
-  """
-  inPublished: Boolean!
-
-  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
-  item: CollectionItem
-
-  """Reads a single `CollectionItem` that is related to this `ContentRef`."""
-  sourceItem: CollectionItem
-
-  """Reads a single `DocumentVariant` that is related to this `ContentRef`."""
-  variant: DocumentVariant
-}
-
-"""A hierarchical page tree for organizing the site structure."""
-type DocumentFolder implements DocumentTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """The user who created this node."""
-  createdByUser: UserProfile
-
-  """The user who last modified this node."""
-  updatedByUser: UserProfile
-
-  """
-  The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows.
-  """
-  defaultVariant: DocumentVariant
-
-  """
-  The variant for this page at a given moment. With `variantId`, returns that variant if it belongs to the page, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches.
-  """
-  activeVariant(at: Datetime, variantId: UUID): DocumentVariant
-
-  """Unique identifier for the tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.
-  """
-  slug: String
-
-  """
-  Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.
-  """
-  slugPath: String
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the document. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """
-  Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.
-  """
-  type: String
-
-  """
-  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
-  """
-  nodeType: DocumentTreeNodeType!
-
-  """
-  Optional icon key from the editor icon registry. Null uses the document type default.
-  """
-  icon: String
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `DocumentTree` that is related to this `DocumentTree`."""
-  parent: DocumentTree
-
-  """Reads and enables pagination through a set of `DocumentTree`."""
-  childDocumentTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: DocumentTreeCondition
-
-    """The method to use when ordering `DocumentTree`."""
-    orderBy: [DocumentTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): DocumentTreeConnection!
-}
-
-"""A hierarchical page tree for organizing the site structure."""
-type PageNode implements DocumentTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """The user who created this node."""
-  createdByUser: UserProfile
-
-  """The user who last modified this node."""
-  updatedByUser: UserProfile
-
-  """
-  The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows.
-  """
-  defaultVariant: DocumentVariant
-
-  """
-  The variant for this page at a given moment. With `variantId`, returns that variant if it belongs to the page, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches.
-  """
-  activeVariant(at: Datetime, variantId: UUID): DocumentVariant
-
-  """Unique identifier for the tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """
-  Reference to the associated document. Required for document nodes, null for folders.
-  """
-  documentId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). An empty string marks the root document (homepage), only allowed at the root and never with children.
-  """
-  slug: String
-
-  """
-  Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.
-  """
-  slugPath: String
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the document. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """
-  Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.
-  """
-  type: String
-
-  """
-  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
-  """
-  nodeType: DocumentTreeNodeType!
-
-  """
-  Optional icon key from the editor icon registry. Null uses the document type default.
-  """
-  icon: String
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `Document` that is related to this `DocumentTree`."""
-  document: Document
-
-  """Reads a single `DocumentTree` that is related to this `DocumentTree`."""
-  parent: DocumentTree
-
-  """Reads and enables pagination through a set of `DocumentTree`."""
-  childDocumentTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: DocumentTreeCondition
-
-    """The method to use when ordering `DocumentTree`."""
-    orderBy: [DocumentTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): DocumentTreeConnection!
-
-  """
-  The fully resolved document content as JSON. All `$symbol-ref` nodes are
-  replaced inline with the referenced symbol's content, recursively. `at`
-  selects the variant window: in published mode for the page and all nested
-  symbols, in draft mode (`variantId` given) for nested symbols only.
-  `publishedSymbols` applies in draft mode only and inlines published
-  symbol content instead. Only computed when requested.
-  """
-  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
-
-  """
-  Document IDs of every symbol embedded in this page's resolved
-  document, transitively. Use as Next.js cache tags so symbol
-  republishes invalidate embedding pages automatically.
-  """
-  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
-}
-
-"""A hierarchical tree for organizing reusable symbols."""
-type SymbolFolder implements SymbolTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """The user who created this node."""
-  createdByUser: UserProfile
-
-  """The user who last modified this node."""
-  updatedByUser: UserProfile
-
-  """
-  The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows.
-  """
-  defaultVariant: DocumentVariant
-
-  """
-  The variant for this symbol at a given moment. With `variantId`, returns that variant if it belongs to the symbol, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches.
-  """
-  activeVariant(at: Datetime, variantId: UUID): DocumentVariant
-
-  """Unique identifier for the symbol tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings (e.g. `header`, `cta.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
-  """
-  slug: String!
-
-  """
-  Slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated.
-  """
-  slugPath: String!
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the symbol or folder. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """Node type discriminator: `folder` or `symbol`."""
-  nodeType: SymbolTreeNodeType!
-
-  """
-  Optional icon key from the editor icon registry. Null uses the default symbol or folder icon.
-  """
-  icon: String
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `SymbolTree` that is related to this `SymbolTree`."""
-  parent: SymbolTree
-
-  """Reads and enables pagination through a set of `SymbolTree`."""
-  childSymbolTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: SymbolTreeCondition
-
-    """The method to use when ordering `SymbolTree`."""
-    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): SymbolTreeConnection!
-}
-
-"""A hierarchical tree for organizing reusable symbols."""
-type Symbol implements SymbolTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """The user who created this node."""
-  createdByUser: UserProfile
-
-  """The user who last modified this node."""
-  updatedByUser: UserProfile
-
-  """
-  The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows.
-  """
-  defaultVariant: DocumentVariant
-
-  """
-  The variant for this symbol at a given moment. With `variantId`, returns that variant if it belongs to the symbol, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches.
-  """
-  activeVariant(at: Datetime, variantId: UUID): DocumentVariant
-
-  """Unique identifier for the symbol tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """
-  Reference to the symbol document. Required for symbol nodes, null for folders.
-  """
-  documentId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings (e.g. `header`, `cta.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
-  """
-  slug: String!
-
-  """
-  Slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated.
-  """
-  slugPath: String!
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the symbol or folder. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """Node type discriminator: `folder` or `symbol`."""
-  nodeType: SymbolTreeNodeType!
-
-  """
-  Optional icon key from the editor icon registry. Null uses the default symbol or folder icon.
-  """
-  icon: String
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `Document` that is related to this `SymbolTree`."""
-  document: Document
-
-  """Reads a single `SymbolTree` that is related to this `SymbolTree`."""
-  parent: SymbolTree
-
-  """Reads and enables pagination through a set of `SymbolTree`."""
-  childSymbolTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: SymbolTreeCondition
-
-    """The method to use when ordering `SymbolTree`."""
-    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): SymbolTreeConnection!
-
-  """
-  The fully resolved symbol content as JSON. Nested symbol references are
-  inlined recursively. `publishedSymbols` applies in draft mode only and
-  inlines published symbol content instead. Only computed when requested.
-  """
-  resolvedDocument(at: Datetime, variantId: UUID, publishedSymbols: Boolean): JSON
-
-  """
-  Document IDs of every symbol embedded transitively in this symbol's
-  resolved content. Tag-equivalent of PageNode.inlinedSymbolIds.
-  """
-  inlinedSymbolIds(at: Datetime, variantId: UUID, publishedSymbols: Boolean): [UUID!]!
-}
-
-"""A hierarchical tree for organizing page templates."""
-type TemplateFolder implements TemplateTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """The user who created this node."""
-  createdByUser: UserProfile
-
-  """The user who last modified this node."""
-  updatedByUser: UserProfile
-
-  """
-  The baseline variant holding this template's content. Null for folder rows.
-  """
-  defaultVariant: DocumentVariant
-
-  """Unique identifier for the template tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
-  """
-  slug: String!
-
-  """Slug path for template resolution (URL-form, `/`-separated)."""
-  slugPath: String!
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the template or folder. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """Node type discriminator: `folder` or `template`."""
-  nodeType: TemplateTreeNodeType!
-
-  """
-  Optional icon key from the editor icon registry. Null uses the default template or folder icon.
-  """
-  icon: String
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `TemplateTree` that is related to this `TemplateTree`."""
-  parent: TemplateTree
-
-  """Reads and enables pagination through a set of `TemplateTree`."""
-  childTemplateTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: TemplateTreeCondition
-
-    """The method to use when ordering `TemplateTree`."""
-    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): TemplateTreeConnection!
-}
-
-"""A hierarchical tree for organizing page templates."""
-type Template implements TemplateTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """The user who created this node."""
-  createdByUser: UserProfile
-
-  """The user who last modified this node."""
-  updatedByUser: UserProfile
-
-  """
-  The baseline variant holding this template's content. Null for folder rows.
-  """
-  defaultVariant: DocumentVariant
-
-  """Unique identifier for the template tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """
-  Reference to the template document. Required for template nodes, null for folders.
-  """
-  documentId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
-  """
-  slug: String!
-
-  """Slug path for template resolution (URL-form, `/`-separated)."""
-  slugPath: String!
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the template or folder. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """Node type discriminator: `folder` or `template`."""
-  nodeType: TemplateTreeNodeType!
-
-  """
-  Optional icon key from the editor icon registry. Null uses the default template or folder icon.
-  """
-  icon: String
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `Document` that is related to this `TemplateTree`."""
-  document: Document
-
-  """Reads a single `TemplateTree` that is related to this `TemplateTree`."""
-  parent: TemplateTree
-
-  """Reads and enables pagination through a set of `TemplateTree`."""
-  childTemplateTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: TemplateTreeCondition
-
-    """The method to use when ordering `TemplateTree`."""
-    orderBy: [TemplateTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): TemplateTreeConnection!
 }
 
 """One operation within a publish."""

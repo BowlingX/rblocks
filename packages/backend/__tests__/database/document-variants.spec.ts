@@ -12,7 +12,10 @@ import {
   withUser,
 } from '../helpers/pg-session.js'
 import { withPublisher } from '../helpers/publish.js'
-import { createDocumentWithContent } from '../helpers/tree.js'
+import {
+  createDocumentWithContent,
+  primeDefaultVariantCache,
+} from '../helpers/tree.js'
 
 async function listVariants(client: PoolClient, documentId: string) {
   const { rows } = await client.query(
@@ -47,19 +50,23 @@ async function publishBaseline(client: PoolClient, docId: string) {
   )
 }
 
-async function resolveActiveVariant(
+async function pickVariant(
   client: PoolClient,
   docId: string,
-  at: Date | null = null,
+  {
+    at = null,
+    live = true,
+    pins = [],
+  }: { at?: Date | null; live?: boolean; pins?: string[] } = {},
 ) {
   const { rows } = await client.query<{
-    id: string | null
-    display_name: string | null
-    order_index: string | null
+    id: string
+    display_name: string
+    order_index: string
   }>(
     `select id, display_name, order_index
-     from app_public.resolve_active_variant($1, coalesce($2, now()))`,
-    [docId, at],
+     from app_private.document_variant_pick($1, $2, $3, $4)`,
+    [docId, live, at, pins],
   )
   return rows[0] ?? null
 }
@@ -127,6 +134,31 @@ describe('document_variant CRUD', () => {
         // Lowest order_index first — the baseline.
         expect(variants[0]!.display_name).toBe('Default')
         expect(variants[1]!.display_name).toBe('Christmas takeover')
+      }))
+
+    test('starts with the baseline draft content and meta, without its hash', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        await primeDefaultVariantCache(client, docId, {
+          content: { root: [{ id: 'n' }] },
+          metadata: { type: 'page', title: 'Home' },
+        })
+        const {
+          rows: [variant],
+        } = await client.query(
+          `select id from app_public.create_document_variant($1, 'Copy', null, null, null, 'b0')`,
+          [docId],
+        )
+        const { rows } = await client.query(
+          `select current_content, current_metadata, content_hash
+           from app_public.document_variant where id = $1`,
+          [variant.id],
+        )
+        expect(rows[0]).toEqual({
+          current_content: { root: [{ id: 'n' }] },
+          current_metadata: { type: 'page', title: 'Home' },
+          content_hash: null,
+        })
       }))
 
     test('respects a client-provided p_variant_id (optimistic UI flow)', () =>
@@ -536,19 +568,80 @@ describe('document_variant CRUD', () => {
     })
   })
 
-  describe('resolve_active_variant', () => {
+  describe('document_variant_pick', () => {
     test('returns no variant when none is published', () =>
       withUser(async (client) => {
         const docId = await createDocumentWithContent(client)
-        const row = await resolveActiveVariant(client, docId)
-        expect(row?.id).toBeNull()
+        const row = await pickVariant(client, docId)
+        expect(row).toBeNull()
+      }))
+
+    test('picks among every variant in draft mode, without a baseline fallback', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const at = new Date('2030-12-24T12:00:00Z')
+        const {
+          rows: [christmas],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Christmas', null, $2, $3, 'b0')`,
+          [
+            docId,
+            new Date('2030-12-01T00:00:00Z'),
+            new Date('2031-01-01T00:00:00Z'),
+          ],
+        )
+        expect(
+          (await pickVariant(client, docId, { at, live: false }))?.id,
+        ).toBe(christmas.id)
+        expect(await pickVariant(client, docId, { at })).toBeNull()
+        await client.query(
+          `update app_public.document_variant set start_at = $2
+           where id = app_private.baseline_variant_id($1)`,
+          [docId, new Date('2031-06-01T00:00:00Z')],
+        )
+        expect(
+          await pickVariant(client, docId, {
+            at: new Date('2031-02-01T00:00:00Z'),
+            live: false,
+          }),
+        ).toBeNull()
+      }))
+
+    test('lets up to 100 pins win for their own document only, and live pins reach only live variants', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const otherId = await createDocumentWithContent(client)
+        await publishBaseline(client, docId)
+        await publishBaseline(client, otherId)
+        const {
+          rows: [draft],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Draft', null, null, null, 'b0')`,
+          [docId],
+        )
+        const pins = [draft.id]
+        expect(
+          (await pickVariant(client, docId, { pins, live: false }))?.id,
+        ).toBe(draft.id)
+        expect(
+          (await pickVariant(client, otherId, { pins, live: false }))
+            ?.display_name,
+        ).toBe('Default')
+        expect((await pickVariant(client, docId, { pins }))?.display_name).toBe(
+          'Default',
+        )
+        await expect(
+          client.query(
+            `select row(null, array_fill(gen_random_uuid(), array[101]))::app_public.document_variant_context`,
+          ),
+        ).rejects.toMatchObject({ code: '23514' })
       }))
 
     test('returns the baseline when only the baseline is published', () =>
       withUser(async (client) => {
         const docId = await createDocumentWithContent(client)
         await publishBaseline(client, docId)
-        const row = await resolveActiveVariant(client, docId)
+        const row = await pickVariant(client, docId)
         const {
           rows: [{ id: baseline } = { id: '' }],
         } = await client.query<{ id: string }>(
@@ -572,9 +665,7 @@ describe('document_variant CRUD', () => {
         )
         await publishVariant(client, christmas.id)
 
-        expect((await resolveActiveVariant(client, docId))?.id).toBe(
-          christmas.id,
-        )
+        expect((await pickVariant(client, docId))?.id).toBe(christmas.id)
       }))
 
     test('falls back to baseline outside the non-baseline window', () =>
@@ -597,7 +688,7 @@ describe('document_variant CRUD', () => {
           `select app_private.baseline_variant_id($1) as id`,
           [docId],
         )
-        expect((await resolveActiveVariant(client, docId))?.id).toBe(baseline)
+        expect((await pickVariant(client, docId))?.id).toBe(baseline)
       }))
 
     test('order_index breaks ties between overlapping non-baseline windows', () =>
@@ -605,7 +696,7 @@ describe('document_variant CRUD', () => {
         const docId = await createDocumentWithContent(client)
         const { high } = await createOverlappingPublishedVariants(client, docId)
 
-        expect((await resolveActiveVariant(client, docId))?.id).toBe(high.id)
+        expect((await pickVariant(client, docId))?.id).toBe(high.id)
       }))
 
     test('respects unset start_at as "no lower bound"', () =>
@@ -619,9 +710,7 @@ describe('document_variant CRUD', () => {
           [docId, end],
         )
         await publishVariant(client, openLeft.id)
-        expect((await resolveActiveVariant(client, docId))?.id).toBe(
-          openLeft.id,
-        )
+        expect((await pickVariant(client, docId))?.id).toBe(openLeft.id)
       }))
 
     test('end_at is exclusive', () =>
@@ -635,7 +724,7 @@ describe('document_variant CRUD', () => {
           [docId, new Date(at.getTime() - 60_000), at],
         )
         await publishVariant(client, v.id)
-        expect((await resolveActiveVariant(client, docId, at))?.id).toBeNull()
+        expect(await pickVariant(client, docId, { at: at })).toBeNull()
       }))
 
     test("keeps serving a 'changed' variant from its published_data snapshot", () =>
@@ -668,7 +757,7 @@ describe('document_variant CRUD', () => {
         expect(after!.status).toBe('changed')
         expect(after!.published_data).toEqual(baseline!.published_data)
 
-        const active = await resolveActiveVariant(client, docId)
+        const active = await pickVariant(client, docId)
         expect(active?.id).toBe(baseline!.id)
       }))
 
@@ -691,7 +780,7 @@ describe('document_variant CRUD', () => {
         )
         expect(highRow!.status).toBe('changed')
 
-        expect((await resolveActiveVariant(client, docId))?.id).toBe(high.id)
+        expect((await pickVariant(client, docId))?.id).toBe(high.id)
       }))
 
     test('skips variants whose published_data is null (never actually published)', () =>
@@ -709,8 +798,8 @@ describe('document_variant CRUD', () => {
            where id = app_private.baseline_variant_id($1)`,
           [docId],
         )
-        const row = await resolveActiveVariant(client, docId)
-        expect(row?.id).toBeNull()
+        const row = await pickVariant(client, docId)
+        expect(row).toBeNull()
       }))
   })
 

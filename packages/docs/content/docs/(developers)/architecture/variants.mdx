@@ -51,31 +51,30 @@ Each variant is its own Hocuspocus room, named by `document_variant.id`, so keys
   variant.
 </Callout>
 
-New variants are **seeded from the baseline's Yjs binary** (`create_document_variant` copies it under a document-row lock), so the editor opens a new variant with the baseline's content, not blank.
+New variants are **seeded from the baseline's Yjs binary** (`create_document_variant` copies it under a document-row lock), so the editor opens a new variant with the baseline's content, not blank. Its draft content and meta start as the baseline's too, so drafts read the variant before its first sync.
 
 ## Resolution at render time
 
-The public entry points are `resolvePublishedPage(slugPath, at)` and `resolvePublishedSymbol(slugPath, at)`; their `resolvedDocument` field runs `app_public.resolve_active_variant(document_id, at)` and reads the winner's `published_data`. The resolver is **one query over all of the document's variants, baseline included**; there is no default/non-default split:
+One rule picks the variant a read shows per document, `app_private.document_variant_pick(document_id, live, at, pins)`. Pages, symbols, nested symbols, previews and `Document.resolvedVariant` all use it. The variant context (`app_public.document_variant_context`, `DocumentVariantContextInput` in GraphQL) holds `at` (now when null) and `variants`, up to 100 pinned variant ids:
 
 ```mermaid
 flowchart TB
-  req[resolvePublishedPage slugPath, at] --> fn[resolve_active_variant doc_id, at]
-  fn --> filter["filter all variants:<br/>status IN (published, changed)<br/>AND published_data IS NOT NULL<br/>AND start_at ≤ at &lt; end_at"]
-  filter --> order["ORDER BY order_index DESC,<br/>start_at DESC NULLS LAST, id ASC<br/>LIMIT 1"]
+  req["resolvedDocument(context, published)"] --> fn["document_variant_pick(doc, live, at, pins)"]
+  fn --> filter["live: status IN (published, changed) AND published_data IS NOT NULL<br/>draft: every variant<br/>AND (pinned OR start_at ≤ at &lt; end_at)"]
+  filter --> order["ORDER BY pinned DESC, order_index DESC,<br/>start_at DESC NULLS LAST, id ASC<br/>LIMIT 1"]
   order --> hit{row?}
-  hit -- yes --> serve[serve its published_data]
+  hit -- yes --> serve["live: its published_data<br/>draft: its current_content"]
   hit -- no --> none[null, nothing serves]
 ```
 
-The highest `order_index` among matching variants wins; `start_at DESC NULLS LAST` only breaks `order_index` ties, then `id`. A null `at` means `now()` (GraphQL clients pass `at: null` explicitly). On this path there is **no fallback**: when no variant matches, `resolvedDocument` is null and nothing serves.
+- A pinned variant wins for its own document regardless of its window; other documents, such as nested symbols, resolve by `at`. Live reads only reach published variants, so pinning a draft variant changes nothing for them.
+- The highest `order_index` among matching variants wins; `start_at DESC NULLS LAST` only breaks ties, then `id`.
+- There is **no fallback**: when no variant matches, `resolvedDocument` and `resolvedVariant` are null. The baseline participates like any other variant: publish it with a future `start_at` and the page serves nothing until then.
+- Draft reads (`published: false`) need `content_read` and apply the same rule over every variant, never-published ones included. They read `current_content`, falling back to serializing the Yjs binary for variants that never synced.
 
-The baseline participates like any other variant. Publish it with a future `start_at` and the page serves nothing until then; a published variant with a higher `order_index` beats it whenever both windows match.
+The entry points are `resolvePublishedPage(slugPath)`, `resolvePublishedSymbol(slugPath)`, `resolvePage(slugPath)` and `resolveSymbol(slugPath)`; their `resolvedDocument(context, published, publishedSymbols)` and `inlinedSymbolIds` fields take the context. `publishedSymbols` inlines live symbol content under a draft root, for templates. `document.resolvedVariant(pContext, pPublished)` returns the picked variant, with `publishedMetadata` or, for drafts, `draftMetadata`.
 
-### Editor-facing resolvers and draft preview
-
-Two related resolvers are editor-facing, not part of public rendering: `resolve_default_variant` (active variant, else the baseline regardless of publish state) backs the `defaultVariant` computed fields, and `resolve_active_or_draft_variant` backs `activeVariant(at, variantId)`.
-
-Draft preview goes through `resolvePage(slugPath, variantId)` / `resolveSymbol(slugPath, variantId)`, which resolve the requested variant (a foreign id falls back to the baseline) and read `current_content` (falling back to serializing the Yjs binary, then `published_data`, for variants that have never synced). Symbol children inlined during preview resolve to **their own baseline** even when the page is previewed with a non-baseline variant.
+`resolve_default_variant` backs the editor's `defaultVariant` fields: the variant live now, else the baseline.
 
 ## Editing variants
 
@@ -142,9 +141,9 @@ Slugs live on tree rows, never on variants, and `published_tree` is unique on `d
 
 ## Planned features
 
-Time is currently the only match axis. Further dimensions are planned as
-additional axes on the same per-request resolution model, extending
-`resolve_active_variant` rather than replacing it:
+Time and pins are currently the only match axes. Further dimensions are planned as
+additional keys of the variant context, extending `document_variant_pick` rather
+than replacing it:
 
 - **A/B testing**: serving variants by traffic split.
 - **Locales**: serving variants by requested language.

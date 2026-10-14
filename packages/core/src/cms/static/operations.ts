@@ -7,32 +7,43 @@ export const FetchedVariantFragment = graphql(`
     displayName
     startAt
     endAt
-    publishedMetadata
   }
 `)
 
 export const FetchPublishedPageBySlugQuery = graphql(`
-  query FetchPublishedPageBySlug($slugPath: String!, $at: Datetime) {
-    resolvePublishedPage(slugPath: $slugPath, at: $at) {
+  query FetchPublishedPageBySlug(
+    $slugPath: String!
+    $context: DocumentVariantContextInput
+  ) {
+    resolvePublishedPage(slugPath: $slugPath) {
       __typename
-      resolvedDocument(at: $at)
-      inlinedSymbolIds(at: $at)
-      activeVariant(at: $at) {
-        ...FetchedVariant
+      resolvedDocument(context: $context)
+      inlinedSymbolIds(context: $context)
+      document {
+        resolvedVariant(pContext: $context) {
+          ...FetchedVariant
+          metadata: publishedMetadata
+        }
       }
     }
   }
 `)
 
 export const FetchDraftPageBySlugQuery = graphql(`
-  query FetchDraftPageBySlug($slugPath: String!, $variantId: UUID) {
-    resolvePage(slugPath: $slugPath, variantId: $variantId) {
+  query FetchDraftPageBySlug(
+    $slugPath: String!
+    $context: DocumentVariantContextInput
+  ) {
+    resolvePage(slugPath: $slugPath) {
       __typename
       ... on PageNode {
-        resolvedDocument(variantId: $variantId)
-        inlinedSymbolIds(variantId: $variantId)
-        activeVariant(variantId: $variantId) {
-          ...FetchedVariant
+        resolvedDocument(context: $context, published: false)
+        inlinedSymbolIds(context: $context, published: false)
+        document {
+          resolvedVariant(pContext: $context, pPublished: false) {
+            ...FetchedVariant
+            metadata: draftMetadata
+          }
         }
       }
     }
@@ -40,14 +51,20 @@ export const FetchDraftPageBySlugQuery = graphql(`
 `)
 
 export const FetchPublishedSymbolBySlugQuery = graphql(`
-  query FetchPublishedSymbolBySlug($slugPath: String!, $at: Datetime) {
-    resolvePublishedSymbol(slugPath: $slugPath, at: $at) {
+  query FetchPublishedSymbolBySlug(
+    $slugPath: String!
+    $context: DocumentVariantContextInput
+  ) {
+    resolvePublishedSymbol(slugPath: $slugPath) {
       __typename
       ... on Symbol {
-        resolvedDocument(at: $at)
-        inlinedSymbolIds(at: $at)
-        activeVariant(at: $at) {
-          ...FetchedVariant
+        resolvedDocument(context: $context)
+        inlinedSymbolIds(context: $context)
+        document {
+          resolvedVariant(pContext: $context) {
+            ...FetchedVariant
+            metadata: publishedMetadata
+          }
         }
       }
     }
@@ -55,14 +72,20 @@ export const FetchPublishedSymbolBySlugQuery = graphql(`
 `)
 
 export const FetchDraftSymbolBySlugQuery = graphql(`
-  query FetchDraftSymbolBySlug($slugPath: String!, $variantId: UUID) {
-    resolveSymbol(slugPath: $slugPath, variantId: $variantId) {
+  query FetchDraftSymbolBySlug(
+    $slugPath: String!
+    $context: DocumentVariantContextInput
+  ) {
+    resolveSymbol(slugPath: $slugPath) {
       __typename
       ... on Symbol {
-        resolvedDocument(variantId: $variantId)
-        inlinedSymbolIds(variantId: $variantId)
-        activeVariant(variantId: $variantId) {
-          ...FetchedVariant
+        resolvedDocument(context: $context, published: false)
+        inlinedSymbolIds(context: $context, published: false)
+        document {
+          resolvedVariant(pContext: $context, pPublished: false) {
+            ...FetchedVariant
+            metadata: draftMetadata
+          }
         }
       }
     }

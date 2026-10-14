@@ -1,55 +1,60 @@
+import type { PreviewSnapshotRead } from '#cms/preview'
 import type { PreviewSource } from '#ui/preview'
 
 export interface PreviewResolution {
   source: PreviewSource
   at: string | null
   selectedVariantId: string | null
-  renderVariantId: string | null
+  /** Null while there is nothing to read. */
+  read: PreviewSnapshotRead | null
+  /** The variant shown while locked: the live one, or the draft a simulated date picks. */
   resolvedVariantId: string | null
   activeAtDateId: string | null
-  publishedRoot: boolean
-  publishedSymbols: boolean
-  resolving: boolean
 }
 
-export interface PreviewResolutionInputs {
+export interface PreviewTarget {
   source: PreviewSource
   at: string | null
   /** Templates never publish themselves; live renders their draft root with published symbols. */
   template: boolean
   selectedVariantId: string | null
-  activeAtDateId: string | null
-  defaultVariantId: string | null
-  defaultVariantLoading: boolean
 }
 
-function renderVariantFor({
+/** What a preview reads: live content, the draft a simulated date picks, or the selected draft pinned. */
+export function previewRead({
   source,
   at,
   template,
   selectedVariantId,
-  defaultVariantId,
-}: PreviewResolutionInputs) {
-  if (source === 'live') return template ? selectedVariantId : null
-  return at == null ? selectedVariantId : defaultVariantId
+}: PreviewTarget): PreviewSnapshotRead | null {
+  if (source === 'live' && !template) {
+    return { context: { at }, published: true, publishedSymbols: false }
+  }
+  if (source === 'draft' && at != null) {
+    return { context: { at }, published: false, publishedSymbols: false }
+  }
+  return selectedVariantId
+    ? {
+        context: { at, variants: [selectedVariantId] },
+        published: false,
+        publishedSymbols: source === 'live',
+      }
+    : null
 }
 
 export function resolvePreview(
-  inputs: PreviewResolutionInputs,
+  target: PreviewTarget & {
+    activeAtDateId: string | null
+    draftAtDateId: string | null
+  },
 ): PreviewResolution {
-  const { source, at, template, selectedVariantId } = inputs
-  const { activeAtDateId, defaultVariantId, defaultVariantLoading } = inputs
-  const live = source === 'live'
-  const dateLocked = !live && at != null
   return {
-    source,
-    at,
-    selectedVariantId,
-    renderVariantId: renderVariantFor(inputs),
-    resolvedVariantId: live ? activeAtDateId : defaultVariantId,
-    activeAtDateId,
-    publishedRoot: live && !template,
-    publishedSymbols: live && template,
-    resolving: dateLocked && defaultVariantLoading,
+    source: target.source,
+    at: target.at,
+    selectedVariantId: target.selectedVariantId,
+    read: previewRead(target),
+    resolvedVariantId:
+      target.source === 'live' ? target.activeAtDateId : target.draftAtDateId,
+    activeAtDateId: target.activeAtDateId,
   }
 }

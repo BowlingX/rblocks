@@ -315,8 +315,9 @@ const liveSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
           __typename: 'Document' as const,
           rowId: String(variables.documentId),
           resolvedDocument:
-            variables.variantId == null
-              ? {
+            variables.published === false
+              ? storyDocument
+              : {
                   root: [
                     {
                       id: 'n1',
@@ -325,8 +326,7 @@ const liveSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
                       children: [],
                     },
                   ],
-                }
-              : storyDocument,
+                },
         },
       },
     }),
@@ -367,23 +367,38 @@ const noLiveSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
     }),
 )
 
-export const LiveNotPublished = meta.story({
-  beforeEach({ msw }) {
-    msw.use(noLiveSnapshotHandler)
-  },
-  render: () => (
-    <StoryHarness
-      entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}&source=live`}
-    >
-      <PreviewOverlay />
-    </StoryHarness>
-  ),
-  play: async () => {
-    const body = within(document.body)
-    await body.findByText('Nothing is published yet')
-    expect(body.getByRole('button', { name: 'Exit preview' })).toBeVisible()
-  },
-})
+function emptySnapshotStory(search: string, message: string) {
+  return {
+    beforeEach({
+      msw,
+    }: {
+      msw: { use: (handler: typeof noLiveSnapshotHandler) => void }
+    }) {
+      msw.use(noLiveSnapshotHandler)
+    },
+    render: () => (
+      <StoryHarness
+        entry={`/documents/${TREE_ID}/preview?v=${DOC_ID}&${search}`}
+      >
+        <PreviewOverlay />
+      </StoryHarness>
+    ),
+    play: async () => {
+      const body = within(document.body)
+      await body.findByText(message)
+      expect(body.getByRole('button', { name: 'Exit preview' })).toBeVisible()
+    },
+  }
+}
+
+export const LiveNotPublished = meta.story(
+  emptySnapshotStory('source=live', 'Nothing is published yet'),
+)
+
+/** A simulated date at which no variant is scheduled. */
+export const DateWithoutVariant = meta.story(
+  emptySnapshotStory('at=2031-12-15T12:00:00.000Z', 'No variant at this time'),
+)
 
 const resolveSpy = fn(
   resolveActionFrom({
@@ -488,7 +503,7 @@ const sourceSnapshotHandler = mockFetchPreviewSnapshotQueryBlocks(
                 id: 'n1',
                 type: 'banner',
                 props: {
-                  text: `${variables.variantId == null ? 'Live' : 'Draft'} banner`,
+                  text: `${variables.published === false ? 'Draft' : 'Live'} banner`,
                 },
                 children: [],
               },

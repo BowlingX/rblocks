@@ -8,7 +8,7 @@ import {
 
 import { serializeFromBinary } from '#lib/serialize.js'
 
-import { isDraft, type VariantStrategy } from './strategy.js'
+import type { VariantStrategy } from './strategy.js'
 
 interface ResolvedVariantRow {
   document_id: string
@@ -34,44 +34,28 @@ export async function resolvePathId(
   return (rows[0]?.['id'] as string) ?? null
 }
 
+const DRAFT_COLUMNS = `v.current_content,
+  case when v.current_content is null then v.data end as data,
+  case when v.current_content is null then v.published_data end as published_data`
+
 async function loadVariantsForDocs(
   client: PgClient,
   docIds: string[],
   strategy: VariantStrategy,
 ) {
   if (docIds.length === 0) return []
-  if (!isDraft(strategy)) {
-    const { rows } = await client.query<ResolvedVariantRow>({
-      text: `select v.document_id, v.published_data
-             from unnest($1::uuid[]) as doc_id,
-                  lateral app_public.resolve_active_variant(doc_id, $2) as v
-             where v.published_data is not null`,
-      values: [docIds, strategy.at],
-    })
-    return rows
-  }
-  // The requested variantId only matches its own document; symbol children
-  // fall through to the variant active at `at` to simulate scheduled takeovers.
   const { rows } = await client.query<ResolvedVariantRow>({
-    text: `with requested as (
-             select doc_id,
-               coalesce(
-                 (select id from app_public.document_variant
-                  where id = $2 and document_id = doc_id),
-                 app_private.resolve_default_variant_id(doc_id, $3)
-               ) as variant_id
-             from unnest($1::uuid[]) as doc_id
-           )
-           select v.document_id, v.data, v.current_content, v.published_data
-           from requested r
-           join app_public.document_variant v on v.id = r.variant_id`,
-    values: [docIds, strategy.draftVariantId, strategy.at],
+    text: `select v.document_id, ${strategy.published ? 'v.published_data' : DRAFT_COLUMNS}
+           from jsonb_populate_record(null::app_public.document_variant_context, $2::jsonb) as c,
+             unnest($1::uuid[]) as d(id)
+           cross join lateral app_private.document_variant_pick(d.id, ${strategy.published}, c.at, c.variants) as v`,
+    values: [docIds, JSON.stringify(strategy.context)],
   })
   return rows
 }
 
 function rowToStaticDoc(row: ResolvedVariantRow, strategy: VariantStrategy) {
-  if (!isDraft(strategy)) {
+  if (strategy.published) {
     return (row.published_data as StaticDocument | null) ?? null
   }
   if (row.current_content) return row.current_content as StaticDocument
@@ -126,7 +110,7 @@ export async function resolveDocumentJson(
   }
 
   const symbolStrategy: VariantStrategy = strategy.publishedSymbols
-    ? { at: strategy.at }
+    ? { ...strategy, published: true, publishedSymbols: false }
     : strategy
   const symbolMap = await fetchSymbolsRecursive(
     client,

@@ -75,6 +75,10 @@ begin
   end if;
 
   perform app_public.create_document_with_content(p_row_id, v_data);
+  update app_public.document_variant d
+  set current_content = t.current_content, current_metadata = t.current_metadata
+  from app_public.document_variant t
+  where d.id = p_row_id and t.id = v_baseline and d.current_content is null;
   perform app_private.copy_draft_refs(v_baseline, p_row_id);
 
   v_result.document_id := p_row_id;
@@ -83,6 +87,6 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_from_template(uuid, uuid) is 'Creates a document by copying the baseline content of an existing template, returning the new document id and the template''s page type.';
+comment on function app_public.create_document_from_template(uuid, uuid) is 'Creates a document by copying the baseline content and draft meta of an existing template, returning the new document id and the template''s page type.';
 
 grant execute on function app_public.create_document_from_template(uuid, uuid) to ":DB_ROLE_USER";

@@ -1,7 +1,7 @@
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import { NODE_TYPE_SLOT } from '@rblocks/core/cms'
-import { resolvePreview } from '@rblocks/core/internal/app/routes/preview/preview-resolution.js'
+import { previewRead } from '@rblocks/core/internal/app/routes/preview/preview-resolution.js'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { TreeKind } from '#tools/tree-kind.js'
@@ -31,35 +31,21 @@ interface DocumentRenderTarget {
   nodeId?: string
 }
 
-/** The same resolution the editor's preview uses, with the model's `published` spelled `live`. */
+/** The same read the editor's preview makes, with the model's `published` spelled `live`. */
 export function documentSnapshotArgs(
   target: DocumentRenderTarget,
 ): DocumentSnapshotArgs {
-  const { renderVariantId, publishedSymbols } = resolvePreview({
+  const read = previewRead({
     source: target.source === 'published' ? 'live' : 'draft',
     at: target.at,
     template: target.tree === 'template',
     selectedVariantId: target.variantId,
-    defaultVariantId: target.variantId,
-    activeAtDateId: null,
-    defaultVariantLoading: false,
-  })
+  })!
   return {
     kind: 'document',
     documentId: target.documentId,
-    variantId: renderVariantId,
-    at: target.at,
-    publishedSymbols,
+    ...read,
     nodeId: target.nodeId,
-  }
-}
-
-function snapshotVariables(args: DocumentSnapshotArgs) {
-  return {
-    documentId: args.documentId,
-    variantId: args.variantId,
-    at: args.at,
-    publishedSymbols: args.publishedSymbols ?? null,
   }
 }
 
@@ -78,15 +64,16 @@ export async function readDocumentSnapshot(
   gql: GraphQLClient,
   args: DocumentSnapshotArgs,
 ): Promise<SnapshotResult> {
-  const data = await gql(RenderSnapshotQuery, snapshotVariables(args))
+  const { kind: _kind, nodeId, ...variables } = args
+  const data = await gql(RenderSnapshotQuery, variables)
   const document = staticContentOf(data.document?.resolvedDocument)
   if (!document) {
-    throw args.variantId === null
+    throw args.published
       ? new ToolError(NOTHING_PUBLISHED, ToolErrorCode.NothingPublished)
       : new ToolError(DOCUMENT_UNREADABLE, ToolErrorCode.DocumentUnreadable)
   }
   return {
-    document: args.nodeId ? subtreeOf(document, args.nodeId) : document,
+    document: nodeId ? subtreeOf(document, nodeId) : document,
     deleted: data.document?.deletedAt != null,
   }
 }

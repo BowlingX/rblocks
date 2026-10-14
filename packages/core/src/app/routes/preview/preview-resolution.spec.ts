@@ -2,68 +2,52 @@ import { describe, expect, it } from 'vitest'
 
 import { resolvePreview } from './preview-resolution.js'
 
+const AT = '2031-12-15T12:00:00.000Z'
+
 const BASE = {
   at: null,
   template: false,
   selectedVariantId: 'selected',
   activeAtDateId: 'active',
-  defaultVariantId: null,
-  defaultVariantLoading: false,
+  draftAtDateId: 'scheduled',
 }
 
 describe('resolvePreview', () => {
-  it('renders the selected draft variant while unlocked', () => {
+  it('reads the selected draft variant, pinned, while unlocked', () => {
     const result = resolvePreview({ ...BASE, source: 'draft' })
-    expect(result.publishedRoot).toBe(false)
-    expect(result.renderVariantId).toBe('selected')
-    expect(result.resolving).toBe(false)
-  })
-
-  it('locks to the date-resolved variant in draft mode', () => {
-    const result = resolvePreview({
-      ...BASE,
-      source: 'draft',
-      at: '2031-12-15T12:00:00.000Z',
-      defaultVariantId: 'christmas',
+    expect(result.read).toEqual({
+      context: { at: null, variants: ['selected'] },
+      published: false,
+      publishedSymbols: false,
     })
-    expect(result.renderVariantId).toBe('christmas')
-    expect(result.resolvedVariantId).toBe('christmas')
   })
 
-  it('reports resolving while the draft date lookup is in flight', () => {
-    const result = resolvePreview({
-      ...BASE,
-      source: 'draft',
-      at: '2031-12-15T12:00:00.000Z',
-      defaultVariantLoading: true,
+  it('lets the draft rule pick at a simulated date, without pins', () => {
+    const result = resolvePreview({ ...BASE, source: 'draft', at: AT })
+    expect(result.read).toEqual({
+      context: { at: AT },
+      published: false,
+      publishedSymbols: false,
     })
-    expect(result.resolving).toBe(true)
-    expect(result.renderVariantId).toBeNull()
+    expect(result.resolvedVariantId).toBe('scheduled')
   })
 
-  it('renders the draft root with published symbols for templates in live mode', () => {
+  it('reads the draft root with published symbols for templates in live mode', () => {
     const result = resolvePreview({ ...BASE, source: 'live', template: true })
-    expect(result.renderVariantId).toBe('selected')
-    expect(result.publishedRoot).toBe(false)
-    expect(result.publishedSymbols).toBe(true)
-  })
-
-  it('keeps draft symbols for templates in draft mode', () => {
-    const result = resolvePreview({ ...BASE, source: 'draft', template: true })
-    expect(result.renderVariantId).toBe('selected')
-    expect(result.publishedSymbols).toBe(false)
-  })
-
-  it('locks live mode to the server-resolved active variant', () => {
-    const result = resolvePreview({
-      ...BASE,
-      source: 'live',
-      at: '2031-12-15T12:00:00.000Z',
-      defaultVariantLoading: true,
+    expect(result.read).toEqual({
+      context: { at: null, variants: ['selected'] },
+      published: false,
+      publishedSymbols: true,
     })
-    expect(result.renderVariantId).toBeNull()
-    expect(result.publishedRoot).toBe(true)
+  })
+
+  it('reads live content at the simulated date in live mode', () => {
+    const result = resolvePreview({ ...BASE, source: 'live', at: AT })
+    expect(result.read).toEqual({
+      context: { at: AT },
+      published: true,
+      publishedSymbols: false,
+    })
     expect(result.resolvedVariantId).toBe('active')
-    expect(result.resolving).toBe(false)
   })
 })
