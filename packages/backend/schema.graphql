@@ -6596,6 +6596,11 @@ type AssetTreeChangedPayload {
   row: AssetTree
 }
 
+type DocumentIndexChangedPayload {
+  """`reindex` after document meta was reindexed."""
+  event: String!
+}
+
 type CollectionChangedPayload {
   """`changed` after writes, `reindex` after the collection was reindexed."""
   event: String!
@@ -7127,7 +7132,7 @@ type Query implements Node {
   ): CollectionConnection
 
   """
-  One page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document's), `$updatedAt` and `$publishedAt` (the variant's; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt` or `$publishedAt` (never-published drafts last ascending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page.
+  One page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document's), `$updatedAt` and `$publishedAt` (the variant's; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. With a single `$type` at the top level (a value or `eq`), the indexed meta fields of that type take the same conditions; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does, and reference fields take `within`. Meta conditions see stored values, not schema defaults. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt`, `$publishedAt` (never-published drafts last ascending) or, with a single `$type`, an indexed single-valued non-boolean meta field (pages without a value last ascending, first descending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page.
   """
   documentItemsList(pPublished: Boolean, pContext: DocumentVariantContextInput, pFilter: JSON, pSort: String, pDesc: Boolean, pAfter: UUID, pFirst: Int, pOffset: Int, pFields: [String]): [DocumentItem]
 
@@ -9618,6 +9623,11 @@ type Subscription {
   Changes of a collection, one event per write statement: every write of a collection without a publish flow, and draft writes of a publishable collection that queue no publish operation (its live changes come through `publishChanged`). `collection` is null for collections the session may not read.
   """
   collectionChanged: CollectionChangedPayload
+
+  """
+  Signal that document meta was reindexed after the indexed meta fields changed, so reads filtering or sorting by meta may have changed.
+  """
+  documentIndexChanged: DocumentIndexChangedPayload
 }
 
 input InvitationInput {

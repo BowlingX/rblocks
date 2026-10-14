@@ -17,13 +17,13 @@ comment on function app_private.readable_collection(text, boolean) is 'The colle
 grant execute on function app_private.readable_collection(text, boolean) to ":DB_ROLE_USER";
 
 
-create or replace function app_private.indexed_field(p_collection_id uuid, p_key text) returns app_private.collection_field
+create or replace function app_private.indexed_field(p_collection_id uuid, p_key text) returns app_private.index_field
 language plpgsql stable as $$
 declare
-  v_field app_private.collection_field;
+  v_field app_private.index_field;
 begin
   select * into v_field
-  from app_private.collection_field
+  from app_private.index_field
   where collection_id = p_collection_id and key = p_key and retired_at is null;
   if not found then
     raise exception 'Field % is not indexed', p_key using errcode = 'BL013';
@@ -134,46 +134,8 @@ $$;
 comment on function app_private.collection_subtrees_sql(text, jsonb, boolean) is 'SQL selecting items `p_alias` at or below item `p_anchors`, or below any of a list of up to 50; see `collection_subtree_sql`.';
 
 
-create or replace function app_private.collection_value_row_sql(
-  p_field app_private.collection_field,
-  p_live boolean,
-  p_alias text
-) returns text
-language sql immutable as $$
-  select format('%1$I.field_id = %2$s and %1$I.%3$I', p_alias, p_field.id, case when p_live then 'in_published' else 'in_draft' end)
-$$;
-
-comment on function app_private.collection_value_row_sql(app_private.collection_field, boolean, text) is 'SQL selecting the draft or, with `p_live`, live value rows `p_alias` of `p_field`.';
-
-
--- Single-valued fields join so the planner can drive the scan from the value index.
-create or replace function app_private.collection_value_sql(
-  p_field app_private.collection_field,
-  p_live boolean,
-  p_alias text,
-  p_test text,
-  p_negated boolean default false,
-  out o_join text,
-  out o_condition text
-)
-language sql immutable as $$
-  select
-    case when v.joins then format(
-      ' join app_private.collection_item_value %1$I on %1$I.item_id = i.id and %2$s and %3$s', p_alias, v.rows, p_test) end,
-    case when not v.joins then format(
-      '%4$s (select 1 from app_private.collection_item_value %1$I where %1$I.item_id = i.id and %2$s and %3$s)',
-      p_alias, v.rows, p_test, case when p_negated then 'not exists' else 'exists' end) end
-  from (
-    select app_private.collection_value_row_sql(p_field, p_live, p_alias) as rows,
-      not p_negated and not p_field.multiple as joins
-  ) v
-$$;
-
-comment on function app_private.collection_value_sql(app_private.collection_field, boolean, text, text, boolean) is 'Join or `[not] exists` condition testing the draft or live value rows `p_alias` of `p_field` with `p_test`; single-valued fields join unless `p_negated`. The other output is null.';
-
-
 create or replace function app_private.collection_within_split(
-  p_field app_private.collection_field,
+  p_field app_private.index_field,
   p_published boolean,
   p_condition jsonb,
   p_column text,
@@ -191,7 +153,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_within_split(app_private.collection_field, boolean, jsonb, text) is 'Takes `within` out of a reference condition: the rest of the condition and a test that `p_column` points at or below one of its items.';
+comment on function app_private.collection_within_split(app_private.index_field, boolean, jsonb, text) is 'Takes `within` out of a reference condition: the rest of the condition and a test that `p_column` points at or below one of its items.';
 
 
 create or replace function app_private.collection_key_sql(
@@ -207,7 +169,7 @@ language plpgsql stable as $$
 declare
   v_live boolean := p_published and p_collection.publishable;
   v_column text;
-  v_field app_private.collection_field;
+  v_field app_private.index_field;
   v_alias text;
   v_split record;
 begin
@@ -229,7 +191,7 @@ begin
     v_column := format('%I.%I', v_alias, app_private.index_value_column(v_field.kind));
     v_split := app_private.collection_within_split(v_field, p_published, p_condition, v_column);
     if v_field.multiple then
-      select string_agg((app_private.collection_value_sql(v_field, v_live, v_alias, t.test, t.negated)).o_condition, ' and ')
+      select string_agg((app_private.value_sql('app_private.collection_item_value', 'item_id = i.id', v_field, v_live, v_alias, t.test, t.negated)).o_condition, ' and ')
       into o_test
       from app_private.filter_list_tests(v_field.key, v_field.kind, v_split.o_condition, v_column, v_split.o_within) as t;
       return;
@@ -237,11 +199,11 @@ begin
     o_test := app_private.filter_condition_sql(v_field.key, v_field.kind, v_split.o_condition, v_column,
       app_private.empty_index_row_sql(v_alias), v_split.o_within);
     if p_join then
-      o_join := (app_private.collection_value_sql(v_field, v_live, v_alias, o_test)).o_join;
+      o_join := (app_private.value_sql('app_private.collection_item_value', 'item_id = i.id', v_field, v_live, v_alias, o_test)).o_join;
       o_test := null;
     else
       o_join := format(' left join app_private.collection_item_value %1$I on %1$I.item_id = i.id and %2$s',
-        v_alias, app_private.collection_value_row_sql(v_field, v_live, v_alias));
+        v_alias, app_private.value_row_sql(v_field, v_live, v_alias));
     end if;
   end if;
 end;
@@ -251,7 +213,7 @@ comment on function app_private.collection_key_sql(app_public.collection, boolea
 
 
 create or replace function app_private.collection_sort_field_test(
-  p_field app_private.collection_field,
+  p_field app_private.index_field,
   p_published boolean,
   p_condition jsonb,
   out o_test text,
@@ -269,7 +231,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_sort_field_test(app_private.collection_field, boolean, jsonb) is 'A condition on sort field `p_field` as a test on value row `s`, with the kinds of its tests (see `filter_tests`).';
+comment on function app_private.collection_sort_field_test(app_private.index_field, boolean, jsonb) is 'A condition on sort field `p_field` as a test on value row `s`, with the kinds of its tests (see `filter_tests`).';
 
 
 create or replace function app_private.collection_sort_pushdown(
@@ -284,7 +246,7 @@ create or replace function app_private.collection_sort_pushdown(
 )
 language plpgsql stable as $$
 declare
-  v_field app_private.collection_field;
+  v_field app_private.index_field;
   v_negated jsonb := case when jsonb_typeof(p_filter -> '$not') = 'object' then p_filter -> '$not' end;
   v_part record;
 begin
@@ -374,8 +336,8 @@ declare
   v_live boolean := p_published and p_collection.publishable;
   v_direction text := case when p_desc then 'desc' else 'asc' end;
   v_compare text := case when p_desc then '<' else '>' end;
-  v_field app_private.collection_field := app_private.indexed_field(p_collection.id, p_sort);
-  v_rows text := app_private.collection_value_row_sql(v_field, v_live, 's');
+  v_field app_private.index_field := app_private.indexed_field(p_collection.id, p_sort);
+  v_rows text := app_private.value_row_sql(v_field, v_live, 's');
   v_anchor_empty boolean;
   v_anchor text;
 begin

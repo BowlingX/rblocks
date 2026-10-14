@@ -10,6 +10,7 @@ import type {
   FieldConditions,
   FieldSortKeys,
   IdCondition,
+  IsSingle,
   Subtrees,
   TimeCondition,
   WhereGroups,
@@ -136,14 +137,6 @@ type TargetAt<C extends CollectionSchema, K extends string> = Extract<
       ? C
       : never
   : never
-
-type IsSingle<T, U = T> = [T] extends [never]
-  ? false
-  : T extends unknown
-    ? [U] extends [T]
-      ? true
-      : false
-    : never
 
 type WithTarget<
   C extends CollectionSchema,

@@ -33,6 +33,7 @@ export const reindexSearch: Task<'reindexSearch'> = async (
 ) => {
   if (!collectionId) {
     const batches = await reindexInBatches(helpers, DOCUMENTS_BATCH, [])
+    await helpers.query('select app_private.finish_document_reindex()')
     helpers.logger.info(`reindexSearch: documents done in ${batches} batches`)
     return
   }

@@ -301,7 +301,7 @@ grant execute on function app_public.collection_item_ancestors(app_public.collec
 create or replace function app_private.collection_referrers_page_sql(
   p_collection app_public.collection,
   p_live boolean,
-  p_field app_private.collection_field,
+  p_field app_private.index_field,
   p_reference text,
   p_sort text,
   p_desc boolean,
@@ -309,7 +309,7 @@ create or replace function app_private.collection_referrers_page_sql(
 ) returns text
 language plpgsql stable as $$
 declare
-  v_value record := app_private.collection_value_sql(p_field, p_live, 'f' || p_field.id, format('%I.ref_value %s', 'f' || p_field.id, p_reference));
+  v_value record := app_private.value_sql('app_private.collection_item_value', 'item_id = i.id', p_field, p_live, 'f' || p_field.id, format('%I.ref_value %s', 'f' || p_field.id, p_reference));
 begin
   return app_private.collection_sort_sql(
     p_collection, p_live,
@@ -320,7 +320,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_referrers_page_sql(app_public.collection, boolean, app_private.collection_field, text, text, boolean, integer) is 'SQL for one page of `p_collection` items whose reference field `p_field` matches the comparison `p_reference` (e.g. `= t.target`), sorted like `collection_items`; `p_first` up to 50, default 10.';
+comment on function app_private.collection_referrers_page_sql(app_public.collection, boolean, app_private.index_field, text, text, boolean, integer) is 'SQL for one page of `p_collection` items whose reference field `p_field` matches the comparison `p_reference` (e.g. `= t.target`), sorted like `collection_items`; `p_first` up to 50, default 10.';
 
 
 -- One statement per read for all targets. Subtrees up to 200 items drive the value index with
@@ -340,7 +340,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public se
 declare
   v_collection app_public.collection := app_private.readable_collection(p_collection, p_published);
   v_live boolean := p_published and v_collection.publishable;
-  v_field app_private.collection_field := app_private.indexed_field(v_collection.id, p_field);
+  v_field app_private.index_field := app_private.indexed_field(v_collection.id, p_field);
   v_page text := 'select t.target, page.id, page.k from unnest(%s::uuid[]) t(target)
     cross join lateral (select p.id, row_number() over () as k from (%s) p) page';
   v_target app_public.collection;

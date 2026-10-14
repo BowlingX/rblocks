@@ -325,3 +325,43 @@ language sql immutable as $$
 $$;
 
 comment on function app_private.sort_path_range_sql(text, text) is 'SQL selecting the rows whose sort path `p_column` lies at or below sort path `p_sort_path`; both are SQL expressions.';
+
+
+create or replace function app_private.value_row_sql(
+  p_field app_private.index_field,
+  p_live boolean,
+  p_alias text
+) returns text
+language sql immutable as $$
+  select format('%1$I.field_id = %2$s and %1$I.%3$I', p_alias, p_field.id, case when p_live then 'in_published' else 'in_draft' end)
+$$;
+
+comment on function app_private.value_row_sql(app_private.index_field, boolean, text) is 'SQL selecting the draft or, with `p_live`, live value rows `p_alias` of `p_field`.';
+
+
+-- Single-valued fields join so the planner can drive the scan from the value index.
+create or replace function app_private.value_sql(
+  p_table text,
+  p_owner text,
+  p_field app_private.index_field,
+  p_live boolean,
+  p_alias text,
+  p_test text,
+  p_negated boolean default false,
+  out o_join text,
+  out o_condition text
+)
+language sql immutable as $$
+  select
+    case when v.joins then format(
+      ' join %4$s %1$I on %1$I.%5$s and %2$s and %3$s', p_alias, v.rows, p_test, p_table, p_owner) end,
+    case when not v.joins then format(
+      '%6$s (select 1 from %4$s %1$I where %1$I.%5$s and %2$s and %3$s)',
+      p_alias, v.rows, p_test, p_table, p_owner, case when p_negated then 'not exists' else 'exists' end) end
+  from (
+    select app_private.value_row_sql(p_field, p_live, p_alias) as rows,
+      not p_negated and not p_field.multiple as joins
+  ) v
+$$;
+
+comment on function app_private.value_sql(text, text, app_private.index_field, boolean, text, text, boolean) is 'Join or `[not] exists` condition testing the draft or live rows `p_alias` of `p_field` in value table `p_table`, whose owner matches `p_owner` (e.g. `item_id = i.id`), with `p_test`; single-valued fields join unless `p_negated`. The other output is null.';

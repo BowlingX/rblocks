@@ -14,11 +14,11 @@ Fields carry two markers: `search` (fulltext) and, in collections, `index` (filt
 
 The spec lives in the database: markers in the stored JSON would cost bytes on every object, go stale with schema changes, and would have to sit inside each Y.Doc, since the collaboration server has no schema. A sync queues a `reindexSearch` job for the types whose entries changed.
 
-| Table                          | Holds                                                                                                                                                                                  |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app_private.search_spec`      | `(owner_kind, owner_name)` → `search_entry[]` (path, weight, richtext) for every type.                                                                                                 |
-| `app_public.collection`        | One row per collection: title field, `publishable`, `public_read`, `sortable`; rows are only ever retired.                                                                             |
-| `app_private.collection_field` | One row per indexed field: key, kind, JSONPaths, `multiple`, `is_unique`. A changed definition retires the row and adds a new one; the reindex deletes retired rows with their values. |
+| Table                     | Holds                                                                                                                                                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_private.search_spec` | `(owner_kind, owner_name)` → `search_entry[]` (path, weight, richtext) for every type.                                                                                                                                              |
+| `app_public.collection`   | One row per collection: title field, `publishable`, `public_read`, `sortable`; rows are only ever retired.                                                                                                                          |
+| `app_private.index_field` | One row per indexed field of a collection or of a document type's meta: key, kind, JSONPaths, `multiple`, `is_unique`. A changed definition retires the row and adds a new one; the reindex deletes retired rows with their values. |
 
 Richtext entries take two steps: the lax path finds the ProseMirror roots, then a strict `.**` collects their text nodes (a lax `.**` returns every text twice).
 

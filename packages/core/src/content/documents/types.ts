@@ -7,7 +7,10 @@ import type { MetaPropsOf } from '#schema/type-utils.js'
 
 import type {
   FieldCondition,
+  FieldConditions,
+  FieldSortKeys,
   IdCondition,
+  IsSingle,
   Subtrees,
   TimeCondition,
   WhereGroups,
@@ -99,7 +102,7 @@ type DocumentWhereFields<M extends DocumentMetas, T extends string> = {
   readonly $updatedAt?: TimeCondition
   /** When the variant shown was last published; never-published drafts have none. */
   readonly $publishedAt?: FieldCondition<string | Date>
-}
+} & (IsSingle<T> extends true ? FieldConditions<M[T]> : unknown)
 
 /** Conditions on pages that must all hold, with `$or` and `$not` one level deep. */
 export type DocumentWhere<
@@ -107,13 +110,17 @@ export type DocumentWhere<
   T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
 > = WhereGroups<DocumentWhereFields<M, T>>
 
-/** `$tree` is depth-first; on large sites, timestamp orders read best narrowed by `$type` or `$within`. */
-export type DocumentSortKey =
+/** `$tree` is depth-first; on large sites, timestamp orders read best narrowed by `$type` or `$within`. Indexed meta fields need a single `$type`. */
+export type DocumentSortKey<
+  M extends DocumentMetas,
+  T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
+> =
   | '$tree'
   | '$name'
   | '$createdAt'
   | '$updatedAt'
   | '$publishedAt'
+  | (IsSingle<T> extends true ? FieldSortKeys<M[T]> : never)
 
 export interface DocumentFindArgs<
   M extends DocumentMetas,
@@ -128,7 +135,7 @@ export interface DocumentFindArgs<
   /** `$ancestors` reads the pages above each page, topmost first, like the page itself. */
   expand?: readonly E[]
   /** Defaults to `$tree`; never-published drafts come last ascending by `$publishedAt`. */
-  orderBy?: DocumentSortKey
+  orderBy?: DocumentSortKey<M, T>
   direction?: 'asc' | 'desc'
   /** Page size, at most 500. Defaults to 50. */
   first?: number
@@ -166,8 +173,9 @@ export type DocumentFind<
 export interface DocumentCountArgs<
   M extends DocumentMetas,
   X extends VariantContext = VariantContext,
+  T extends DocumentTypeKey<M> = DocumentTypeKey<M>,
 > {
-  where?: DocumentWhere<M>
+  where?: DocumentWhere<M, T>
   context?: X
   /** Counting stops above this many matches. Defaults to 10,000. */
   cap?: number

@@ -3232,6 +3232,12 @@ export type DocumentFolderChildDocumentTreesArgs = {
   orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>;
 };
 
+export type DocumentIndexChangedPayload = {
+  __typename?: 'DocumentIndexChangedPayload';
+  /** `reindex` after document meta was reindexed. */
+  event: Scalars['String']['output'];
+};
+
 /** An input for mutations affecting `Document` */
 export type DocumentInput = {
   createdAt?: InputMaybe<Scalars['Datetime']['input']>;
@@ -6599,7 +6605,7 @@ export type Query = Node & {
   documentItemsBatch: Array<DocumentItemsBatchEntry>;
   /** How many pages `documentItemsList` would match, counting up to `pCap` + 1; a result above `pCap` means "more than". */
   documentItemsCount?: Maybe<Scalars['Int']['output']>;
-  /** One page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document's), `$updatedAt` and `$publishedAt` (the variant's; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt` or `$publishedAt` (never-published drafts last ascending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page. */
+  /** One page of pages from the draft tree (needs `content_read`) or with `pPublished` the live one, each showing the variant `pContext` picks; pages without one are left out, folders always. `pFilter` maps `$id`, `$type`, `$slugPath` (e.g. `about/team`, slashes around it ignored), `$createdAt` (the document's), `$updatedAt` and `$publishedAt` (the variant's; never-published drafts have none) to a value or a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the value; `ne` and `notIn` also match pages without one; `exists` tests for one, as `null` does for its absence. With a single `$type` at the top level (a value or `eq`), the indexed meta fields of that type take the same conditions; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does, and reference fields take `within`. Meta conditions see stored values, not schema defaults. `$parent` takes the document id of the page directly above, `in` with several, or null for the top level. `$within` and `$notWithin` take a document id or up to 50, matching those pages and everything below them. `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the pages its conditions do not. `pSort` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt`, `$publishedAt` (never-published drafts last ascending) or, with a single `$type`, an indexed single-valued non-boolean meta field (pages without a value last ascending, first descending); `pAfter` continues after that document, `pOffset` instead skips up to 10,000 pages. `pFields` narrows `data` to those top-level meta fields. At most 500 pages per page. */
   documentItemsList?: Maybe<Array<Maybe<DocumentItem>>>;
   /** Reads a single `DocumentLinkReference` using its globally unique `ID`. */
   documentLinkReferenceById?: Maybe<DocumentLinkReference>;
@@ -8899,6 +8905,8 @@ export type Subscription = {
   collectionChanged?: Maybe<CollectionChangedPayload>;
   /** Signal that a content restore landed for a document. */
   documentContentRestored?: Maybe<DocumentContentRestoredPayload>;
+  /** Signal that document meta was reindexed after the indexed meta fields changed, so reads filtering or sorting by meta may have changed. */
+  documentIndexChanged?: Maybe<DocumentIndexChangedPayload>;
   /** Event stream for document_tree rows (insert/update/delete). */
   documentTreeChanged?: Maybe<DocumentTreeChangedPayload>;
   /**
@@ -11651,6 +11659,11 @@ export type ContentDocumentItemsCountQueryVariables = Exact<{
 
 
 export type ContentDocumentItemsCountQuery = { __typename?: 'Query', documentItemsCount?: number | null };
+
+export type ContentDocumentIndexChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ContentDocumentIndexChangedSubscription = { __typename?: 'Subscription', documentIndexChanged?: { __typename?: 'DocumentIndexChangedPayload', event: string } | null };
 
 type AssetFieldEnrichment_FileAsset_Fragment = { __typename?: 'FileAsset', rowId: string, contentType: string, altText?: string | null, caption?: string | null, watermark: boolean, watermarkPosition?: AssetAnchor | null, customMetadata: unknown, updatedAt: string };
 
@@ -14636,6 +14649,7 @@ export const mockContentDocumentItemsCountQueryBlocks = (resolver: GraphQLRespon
     resolver,
     options
   )
+
 
 /**
  * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))

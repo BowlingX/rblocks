@@ -51,6 +51,12 @@ export const subscriptionsTypeDefs = gql`
     id: UUID
     row: AssetTree
   }
+  type DocumentIndexChangedPayload {
+    """
+    \`reindex\` after document meta was reindexed.
+    """
+    event: String!
+  }
   type CollectionChangedPayload {
     """
     \`changed\` after writes, \`reindex\` after the collection was reindexed.
@@ -129,5 +135,10 @@ export const subscriptionsTypeDefs = gql`
     Changes of a collection, one event per write statement: every write of a collection without a publish flow, and draft writes of a publishable collection that queue no publish operation (its live changes come through \`publishChanged\`). \`collection\` is null for collections the session may not read.
     """
     collectionChanged: CollectionChangedPayload
+
+    """
+    Signal that document meta was reindexed after the indexed meta fields changed, so reads filtering or sorting by meta may have changed.
+    """
+    documentIndexChanged: DocumentIndexChangedPayload
   }
 `

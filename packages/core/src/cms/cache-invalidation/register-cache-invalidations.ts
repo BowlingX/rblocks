@@ -8,6 +8,7 @@ import type {
 } from '#gql/graphql.js'
 
 import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/collections/operations.js'
+import { ContentDocumentIndexChangedSubscription as DocumentIndexDoc } from '#content/documents/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
 
 import {
@@ -107,6 +108,11 @@ export function registerCacheInvalidations(
     }),
     listen(AssetDoc, 'assetChanged', (data) => {
       if (data.assetChanged) assetQueue.add(data.assetChanged)
+    }),
+    listen(DocumentIndexDoc, 'documentIndexChanged', () => {
+      invalidateTags([documentsCacheTag()]).catch((err: unknown) => {
+        console.error('[rblocks] failed to revalidate document listings:', err)
+      })
     }),
     listen(CollectionDoc, 'collectionChanged', (data) => {
       const payload = data.collectionChanged
