@@ -22,7 +22,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en', {
 export const formatPostDate = (date: string) =>
   DATE_FORMAT.format(new Date(date))
 
-export const postHref = (slug: string) => `/blog/${slug}`
+export const postHref = (slug: string) => `/blog/${encodeURIComponent(slug)}`
 
 export const TEASER_READ = {
   fields: ['title', 'slug', 'date', 'category', 'author', 'cover'],

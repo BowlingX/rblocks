@@ -245,8 +245,8 @@ async function BlogArticle({ slug }: { slug: string }) {
 }
 ```
 
-Next.js passes route segments URL-encoded, so decode one before looking up a free-form field such
-as `slug`, which may hold umlauts: `blogPost(decodeURIComponent((await params).slug))`.
+Route params arrive URL-encoded: encode a slug when building its link and decode it before the
+lookup, `blogPost(decodeURIComponent((await params).slug))`.
 
 A resolver that fails leaves its field in the `error` state and reports the read as degraded, like
 a page. For richtext without assets, `renderStaticRichText(value, path, fieldSchema)` from

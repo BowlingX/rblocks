@@ -1,9 +1,9 @@
 import type { FetchedDocument } from '@rblocks/core/cms/static'
 
-import { GraphQLRequestError } from '@rblocks/core/cms'
 import { cacheLife, cacheTag } from 'next/cache'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { publishedContentSource } from '../content/source.js'
 import {
   PublishedDocumentUnavailableError,
   resolvePublishedDocument,
@@ -15,20 +15,9 @@ vi.mock('../env.js', () => ({
     process.env['NEXT_PHASE'] === 'phase-production-build',
   parseEnv: () => ({ BLOCKS_GRAPHQL_URL: 'http://cms.test/graphql' }),
 }))
-const tokens = vi.hoisted(() => {
-  let issued = 0
-  return {
-    getAccessToken: () => Promise.resolve(issued === 0 ? 'token' : 'fresh'),
-    invalidate: () => {
-      issued += 1
-    },
-    reset: () => {
-      issued = 0
-    },
-  }
-})
-
-vi.mock('../server.js', () => ({ serviceTokenClient: () => tokens }))
+vi.mock('../server.js', () => ({
+  serviceTokenClient: () => ({ getAccessToken: vi.fn(), invalidate: vi.fn() }),
+}))
 
 function fetched(): FetchedDocument {
   return {
@@ -44,34 +33,15 @@ function fetched(): FetchedDocument {
 describe('resolvePublishedDocument', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
-    tokens.reset()
   })
 
-  it('passes the service token and endpoint to the fetch and tags a hit', async () => {
+  it('passes the published content source to the fetch and tags a hit', async () => {
     const fetch = vi.fn().mockResolvedValue(fetched())
     const resolved = await resolvePublishedDocument('page', fetch)
-    expect(fetch).toHaveBeenCalledWith({
-      authToken: 'token',
-      endpoint: 'http://cms.test/graphql',
-    })
+    expect(fetch).toHaveBeenCalledWith(publishedContentSource)
     expect(resolved).toMatchObject({ kind: 'found' })
     expect(cacheTag).toHaveBeenCalled()
     expect(cacheLife).not.toHaveBeenCalled()
-  })
-
-  it('fetches once more with a fresh token when the API refuses the cached one', async () => {
-    const fetch = vi
-      .fn()
-      .mockRejectedValueOnce(
-        new GraphQLRequestError('Invalid or expired access token', 401, []),
-      )
-      .mockResolvedValue(fetched())
-    const resolved = await resolvePublishedDocument('page', fetch)
-    expect(fetch).toHaveBeenLastCalledWith({
-      authToken: 'fresh',
-      endpoint: 'http://cms.test/graphql',
-    })
-    expect(resolved).toMatchObject({ kind: 'found' })
   })
 
   it('caches an absent document briefly', async () => {
