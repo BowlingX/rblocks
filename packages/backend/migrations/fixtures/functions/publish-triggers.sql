@@ -24,7 +24,11 @@ begin
     -- the baseline variant (target_id semantics: publish_content target = variant.id).
     -- A never-synced variant queues it from the room sync instead (content_hash null->hash).
     if NEW.node_type = 'document' and NEW.document_id is not null then
-      v_baseline_variant_id := app_private.synced_baseline_variant_id(NEW.document_id);
+      -- Waits for an in-flight first room sync, whose trigger cannot see this uncommitted node.
+      select case when current_content is not null then id end into v_baseline_variant_id
+      from app_public.document_variant
+      where id = app_private.baseline_variant_id(NEW.document_id)
+      for share;
       if v_baseline_variant_id is not null then
         perform app_private.append_to_current_publish(
           v_tree, 'publish_content', v_baseline_variant_id, '{}'::jsonb, null
@@ -93,6 +97,19 @@ begin
   return NEW;
 end;
 $$;
+
+create or replace function app_private.tg__lock_draft_publish() returns trigger
+security definer language plpgsql as $$
+begin
+  perform app_private.get_or_create_current_publish();
+  return null;
+end;
+$$;
+
+-- Covers writes that skip lock_tree, such as name and metadata updates.
+create trigger _000_lock_draft_publish
+  before insert or update or delete on app_public.document_tree
+  for each statement execute function app_private.tg__lock_draft_publish();
 
 create trigger document_tree_publish_op
   after insert or update or delete on app_public.document_tree
@@ -211,6 +228,10 @@ begin
   return NEW;
 end;
 $$;
+
+create trigger _000_lock_draft_publish
+  before insert or update or delete on app_public.symbol_tree
+  for each statement execute function app_private.tg__lock_draft_publish();
 
 create trigger symbol_tree_publish_op
   after insert or update or delete on app_public.symbol_tree

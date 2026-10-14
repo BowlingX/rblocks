@@ -63,6 +63,24 @@ async function delegatedToken(
   })
 }
 
+interface ClientToken {
+  clientId: string
+  token: string
+}
+
+async function expectRefusedOnceClientsAreGone(
+  disabled: ClientToken,
+  deleted: ClientToken,
+) {
+  await setOauthClientDisabled(getAuthPool(), disabled.clientId, true)
+  await getAuthPool().query(`delete from "oauthClient" where "clientId" = $1`, [
+    deleted.clientId,
+  ])
+  for (const { token } of [disabled, deleted]) {
+    await expect(settingsFor(token)).rejects.toThrow(INVALID_BEARER_MESSAGE)
+  }
+}
+
 async function newUser(role?: string) {
   const user = await createTestUser(
     `${uniqueId('bearer')}@example.com`,
@@ -130,22 +148,19 @@ describe('machine tokens', () => {
   })
 
   test('are refused once the client is disabled or deleted', async () => {
-    const disabled = await createTestOAuthClient()
-    const deleted = await createTestOAuthClient()
-    const tokens = await Promise.all(
-      [disabled, deleted].map((client) =>
-        fetchClientCredentialsToken(getTestApp(), client),
-      ),
-    )
-    await setOauthClientDisabled(getAuthPool(), disabled.clientId, true)
-    await getAuthPool().query(
-      `delete from "oauthClient" where "clientId" = $1`,
-      [deleted.clientId],
-    )
-
-    for (const { access_token: token } of tokens) {
-      await expect(settingsFor(token)).rejects.toThrow(INVALID_BEARER_MESSAGE)
+    const machineToken = async () => {
+      const client = await createTestOAuthClient()
+      const { access_token: token } = await fetchClientCredentialsToken(
+        getTestApp(),
+        client,
+      )
+      return { clientId: client.clientId, token }
     }
+    const [disabled, deleted] = await Promise.all([
+      machineToken(),
+      machineToken(),
+    ])
+    await expectRefusedOnceClientsAreGone(disabled, deleted)
   })
 
   test('keep their permissions while second factor enforcement is on', async () => {
@@ -288,6 +303,18 @@ describe('delegated tokens', () => {
     await expect(settingsFor(accessToken)).rejects.toThrow(
       'Invalid or expired access token',
     )
+  })
+
+  test('are rejected once the client is disabled or deleted', async () => {
+    const user = await newUser()
+    const userToken = async () => {
+      const { clientId, accessToken } = await delegatedToken(
+        user.id,
+        SCOPE_BY_PERMISSION.content_read,
+      )
+      return { clientId, token: accessToken }
+    }
+    await expectRefusedOnceClientsAreGone(await userToken(), await userToken())
   })
 
   test('are accepted again once a temporary ban has expired', async () => {

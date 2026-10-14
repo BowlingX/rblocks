@@ -6,6 +6,7 @@ import {
   expectPgError,
   readAdminAudit,
   seedPasskey,
+  seedProvider,
   seedSession,
   seedUser,
 } from '../helpers/admin.js'
@@ -14,6 +15,7 @@ import { becomeUser, withRootDb } from '../helpers/pg-session.js'
 async function seedFixture(client: import('pg').PoolClient) {
   await seedUser(client, 'invited', { inviteExpiresAt: '2999-01-01' })
   await seedUser(client, 'expired', { inviteExpiresAt: '2000-01-01' })
+  await seedProvider(client, 'okta')
   await seedUser(client, 'active', { withPassword: true, providers: ['okta'] })
   await seedUser(client, 'blocked', { withPassword: true, banned: true })
   await seedUser(client, 'lapsed', {
@@ -150,7 +152,7 @@ describe('set_user_role', () => {
         detail: Record<string, string>
         user_id: string
       }>(client, () => becomeAdmin(client))
-      expect(audit).toEqual([
+      expect(audit.filter((row) => row.target_user_id === 'active')).toEqual([
         expect.objectContaining({
           action: 'USER_ROLE_CHANGED',
           target_user_id: 'active',
@@ -277,11 +279,12 @@ describe('revoke_invite and delete_user', () => {
       )
       expect(rows[0]?.ok).toBe(true)
 
-      const audit = await readAdminAudit<{ action: string; detail: unknown }>(
-        client,
-        () => becomeAdmin(client),
-      )
-      expect(audit).toEqual([
+      const audit = await readAdminAudit<{
+        action: string
+        target_user_id: string | null
+        detail: unknown
+      }>(client, () => becomeAdmin(client))
+      expect(audit.filter((row) => row.target_user_id === 'active')).toEqual([
         expect.objectContaining({
           action: 'USER_DELETED',
           target_user_id: 'active',

@@ -36,7 +36,7 @@ create or replace function app_private.assert_admin_stays(p_user_id text) return
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
   -- Serialises concurrent demotions so two of them cannot both see "another admin remains".
-  perform 1 from app_auth."user" where role = 'admin' for update;
+  perform 1 from app_auth."user" where role = 'admin' for no key update;
   if (select role from app_auth."user" where id = p_user_id) = 'admin' and not exists (
     select 1 from app_auth."user" u
     where u.role = 'admin' and u.id <> p_user_id
@@ -65,6 +65,9 @@ language plpgsql volatile security definer set search_path = pg_catalog, public 
 declare
   v_count int;
 begin
+  perform 1 from app_auth."user" where id = p_user_id for update;
+  insert into app_private.user_access_revocation (user_id, revoked_at) values (p_user_id, now())
+  on conflict (user_id) do update set revoked_at = excluded.revoked_at;
   delete from app_auth."session" where "userId" = p_user_id;
   get diagnostics v_count = row_count;
   update app_auth."oauthRefreshToken" set revoked = now() where "userId" = p_user_id and revoked is null;
@@ -238,6 +241,8 @@ create or replace function app_public.revoke_invite(p_user_id text) returns bool
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
   perform app_private.assert_permission('user_manage');
+  -- Conflicts with the key share lock of an account or passkey the invitee is adding meanwhile.
+  perform 1 from app_auth."user" where id = p_user_id for update;
   if (select status from app_public.managed_user where id = p_user_id) not in ('invited', 'invite_expired') then
     raise exception 'Only pending invitations can be revoked' using errcode = 'BL009';
   end if;

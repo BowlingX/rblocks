@@ -18,6 +18,41 @@ $$;
 comment on function app_private.writable_collection(text) is 'The active collection `p_name` after the `content_write` check; raises for unknown or retired collections.';
 
 
+create or replace function app_private.begin_collection_write(
+  p_collection_id uuid,
+  p_delete boolean default false
+) returns app_public.collection
+language plpgsql volatile as $$
+declare
+  v_collection app_public.collection;
+  v_rule_target boolean;
+begin
+  perform app_private.lock_index_spec(p_shared => true);
+  select * into v_collection from app_public.collection where id = p_collection_id;
+  v_rule_target := p_delete and app_private.is_delete_rule_target(v_collection.name);
+  if v_rule_target then
+    perform pg_advisory_xact_lock(hashtext('app_private.apply_delete_rules'));
+  end if;
+  if v_collection.publishable or v_rule_target then
+    perform app_private.get_or_create_current_publish();
+  end if;
+  return v_collection;
+end;
+$$;
+
+comment on function app_private.begin_collection_write(uuid, boolean) is 'Takes the locks an item write needs before its tree and item locks, in one order for every writer, and returns the collection as read under them: the shared index spec lock, deletes in a collection that delete rules target one after the other, then the draft publish, created when missing, when the write can append to it.';
+
+
+create or replace function app_private.begin_item_write(p_id uuid, p_delete boolean default false)
+returns app_public.collection
+language sql volatile as $$
+  select app_private.begin_collection_write(i.collection_id, p_delete)
+  from app_public.collection_item i where i.id = p_id
+$$;
+
+comment on function app_private.begin_item_write(uuid, boolean) is 'Runs `begin_collection_write` for the collection of item `p_id`; null for an unknown item.';
+
+
 create or replace function app_private.collection_write_schema(p_collection text, p_item uuid)
 returns table (name text, hash text, data_schema jsonb)
 language sql stable security definer set search_path = pg_catalog, public as $$
@@ -39,7 +74,7 @@ declare
   v_item app_public.collection_item;
 begin
   perform app_private.assert_content_write();
-  select * into v_item from app_public.collection_item where id = p_id for update;
+  select * into v_item from app_public.collection_item where id = p_id for no key update;
   if not found then
     raise exception 'Collection item % does not exist', p_id using errcode = 'P0002';
   end if;
@@ -67,6 +102,7 @@ declare
   v_collection app_public.collection := app_private.writable_collection(p_collection);
   v_id uuid;
 begin
+  v_collection := app_private.begin_collection_write(v_collection.id);
   if v_collection.parent_field is not null or (v_collection.sortable and p_order_index is null) then
     perform app_private.lock_collection_tree(v_collection.id);
   end if;
@@ -100,16 +136,19 @@ create or replace function app_public.update_collection_item(
 ) returns app_public.collection_item
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
+  v_collection app_public.collection;
   v_tree_id uuid;
   v_item app_public.collection_item;
 begin
   perform app_private.assert_content_write();
-  select c.id into v_tree_id
+  v_collection := app_private.begin_item_write(p_id);
+  select v_collection.id into v_tree_id
   from app_public.collection_item i
-  join app_public.collection c on c.id = i.collection_id
   where i.id = p_id and (
-    i.data -> c.parent_field is distinct from p_data -> c.parent_field
-    or i.data -> c.slug_field is distinct from p_data -> c.slug_field
+    i.data -> v_collection.parent_field is distinct from p_data -> v_collection.parent_field
+    or i.data -> v_collection.slug_field is distinct from p_data -> v_collection.slug_field
+    -- Without a revision a concurrent move is not caught below, so trees always lock.
+    or (p_revision is null and v_collection.parent_field is not null)
   );
   if v_tree_id is not null then
     perform app_private.lock_collection_tree(v_tree_id);
@@ -151,6 +190,7 @@ create or replace function app_private.set_collection_item_deleted(
 ) returns app_public.collection_item
 language plpgsql volatile as $$
 declare
+  v_collection app_public.collection;
   v_tree app_public.collection;
   v_item app_public.collection_item;
   v_ids uuid[];
@@ -158,11 +198,9 @@ declare
   v_parent uuid;
 begin
   perform app_private.assert_content_write();
-  select c.* into v_tree
-  from app_public.collection_item i
-  join app_public.collection c on c.id = i.collection_id
-  where i.id = p_id and c.parent_field is not null;
-  if v_tree.id is not null then
+  v_collection := app_private.begin_item_write(p_id, p_deleted);
+  if v_collection.parent_field is not null then
+    v_tree := v_collection;
     perform app_private.lock_collection_tree(v_tree.id);
   end if;
   v_item := app_private.lock_collection_item(p_id, p_revision);
@@ -293,19 +331,18 @@ create or replace function app_public.move_collection_item(p_id uuid, p_order_in
 returns app_public.collection_item
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
+  v_collection app_public.collection;
   v_tree_id uuid;
   v_item app_public.collection_item;
 begin
   perform app_private.assert_content_write();
-  select c.id into v_tree_id
-  from app_public.collection_item i
-  join app_public.collection c on c.id = i.collection_id and c.parent_field is not null
-  where i.id = p_id;
-  if v_tree_id is not null then
+  v_collection := app_private.begin_item_write(p_id);
+  if v_collection.parent_field is not null then
+    v_tree_id := v_collection.id;
     perform app_private.lock_collection_tree(v_tree_id);
   end if;
   v_item := app_private.lock_collection_item(p_id, null);
-  if not (select sortable from app_public.collection where id = v_item.collection_id) then
+  if not v_collection.sortable then
     raise exception 'Items of this collection keep no manual order' using errcode = 'BL013';
   end if;
   update app_public.collection_item
@@ -332,6 +369,7 @@ declare
   v_ids uuid[];
   v_keys text[];
 begin
+  v_collection := app_private.begin_collection_write(v_collection.id);
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 10000 then
     raise exception 'An import takes an array of at most 10000 items' using errcode = 'BL013';
   end if;

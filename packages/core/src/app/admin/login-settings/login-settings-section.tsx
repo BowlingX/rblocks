@@ -5,7 +5,7 @@ import { useCallback, useId, useMemo } from 'react'
 import type { IChangeEvent } from '@rjsf/core'
 
 import { useMutation, useQuery } from '@apollo/client/react'
-import { isEqual } from 'es-toolkit'
+import { isEqual, pickBy } from 'es-toolkit'
 import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
 import type {
@@ -80,7 +80,8 @@ export type LoginSettingsValues = PropsOf<
 export interface LoginSettingsFormProps {
   settings: AuthSettingsRowFragment
   saving: boolean
-  onSave: (values: LoginSettingsValues) => Promise<void>
+  /** Receives only the settings that differ from the saved ones. */
+  onSave: (values: Partial<LoginSettingsValues>) => Promise<void>
 }
 
 function settingsValues(
@@ -116,9 +117,11 @@ export function LoginSettingsForm({
   const handleSubmit = useCallback(
     (event: IChangeEvent<LoginSettingsValues>) => {
       if (!event.formData) return
-      return onSave(event.formData)
+      return onSave(
+        pickBy(event.formData, (value, key) => value !== initial[key]),
+      )
     },
-    [onSave],
+    [onSave, initial],
   )
 
   return (
@@ -181,7 +184,7 @@ export function LoginSettingsSection() {
   })
 
   const save = useCallback(
-    (values: LoginSettingsValues) =>
+    (values: Partial<LoginSettingsValues>) =>
       run(
         () =>
           update({

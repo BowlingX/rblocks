@@ -21,6 +21,9 @@ begin
     return OLD;
   end if;
 
+  -- Waits for a concurrent link of the asset (its foreign key check holds a key share lock), so
+  -- the check below sees it; parallel deletes of its last nodes run one after the other.
+  perform 1 from app_public.asset where id = OLD.asset_id for update;
   if exists (select 1 from app_public.asset_tree where asset_id = OLD.asset_id) then
     return OLD;
   end if;

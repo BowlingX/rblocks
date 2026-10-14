@@ -101,6 +101,7 @@ declare
 begin
   perform app_private.assert_permission(v_permission);
 
+  perform app_private.lock_tree(v_table, p_shared => true);
   execute format('select exists(select 1 from %s where id = $1)', v_table)
     into v_exists using p_node_id;
   if v_exists then

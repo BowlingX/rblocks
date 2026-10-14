@@ -2,16 +2,16 @@ create or replace function app_private.draft_publish_for_update(p_created_by tex
 declare
   v_publish_id uuid;
 begin
-  select id into v_publish_id from app_public.publish where status = 'draft' for update;
-  if v_publish_id is null then
-    -- Without a draft there is no row to lock, so parallel first edits race on the insert.
+  -- Without a draft there is no row to lock, so parallel first edits race on the insert; the
+  -- loop also covers a draft created by another session and submitted before it could be locked.
+  loop
+    select id into v_publish_id from app_public.publish where status = 'draft' for update;
+    exit when found;
     insert into app_public.publish (status, created_by) values ('draft', p_created_by)
     on conflict ((true)) where status = 'draft' do nothing
     returning id into v_publish_id;
-  end if;
-  if v_publish_id is null then
-    select id into v_publish_id from app_public.publish where status = 'draft' for update;
-  end if;
+    exit when v_publish_id is not null;
+  end loop;
   return v_publish_id;
 end;
 $$ language plpgsql volatile;

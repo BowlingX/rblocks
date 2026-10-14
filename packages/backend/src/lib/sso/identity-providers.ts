@@ -1,4 +1,5 @@
-import type { Pool } from 'pg'
+import type { OIDCConfig } from '@better-auth/sso'
+import type { Pool, PoolClient } from 'pg'
 
 import { randomUUID } from 'node:crypto'
 
@@ -76,19 +77,39 @@ export async function readProviderRow(pool: Pool, providerId: string) {
   return rows[0] ?? null
 }
 
+function keepsDiscovery(
+  input: IdentityProviderSpec,
+  stored: OidcConfig | null,
+) {
+  return (
+    stored?.['issuer'] === input.issuer &&
+    (input.discoveryEndpoint ?? null) === (stored['discoveryEndpoint'] ?? null)
+  )
+}
+
 /** An unchanged issuer keeps its discovered endpoints, an omitted secret the stored one. */
 async function providerConfig(
   input: IdentityProviderSpec,
   stored: OidcConfig | null,
+  discovered: OIDCConfig | null,
 ) {
-  const sameIssuer =
-    stored?.['issuer'] === input.issuer &&
-    (input.discoveryEndpoint ?? null) === (stored['discoveryEndpoint'] ?? null)
-  const config = sameIssuer
+  const config = keepsDiscovery(input, stored)
     ? { ...stored, ...clientOidcSettings(input) }
-    : await buildOidcConfig(input)
+    : (discovered ?? (await buildOidcConfig(input)))
   const clientSecret = input.clientSecret ?? stored?.['clientSecret']
   return JSON.stringify(clientSecret ? { ...config, clientSecret } : config)
+}
+
+async function lockedProviderConfig(
+  client: PoolClient,
+  input: IdentityProviderSpec,
+  discovered: OIDCConfig | null,
+) {
+  const { rows } = await client.query<Pick<ProviderRow, 'cfg'>>(
+    `select "oidcConfig"::jsonb as cfg from app_auth."ssoProvider" where "providerId" = $1 for no key update`,
+    [input.providerId],
+  )
+  return providerConfig(input, rows[0]?.cfg ?? null, discovered)
 }
 
 /**
@@ -104,27 +125,29 @@ export async function upsertIdentityProvider(
     actor = null,
   }: { replace?: boolean; actor?: Actor | null } = {},
 ) {
+  const discovered = keepsDiscovery(input, stored?.cfg ?? null)
+    ? null
+    : await buildOidcConfig(input)
   const domains = input.allowedDomains ?? []
-  const config = await providerConfig(input, stored?.cfg ?? null)
-  const { rows } = await withActor(pool, actor, (client) =>
+  const values = [
+    input.providerId,
+    input.displayName,
+    input.issuer,
+    domains[0] ?? URL.parse(input.issuer)?.hostname ?? input.providerId,
+    domains,
+    input.roleMapping ? JSON.stringify(input.roleMapping) : null,
+    input.enabled ?? true,
+    randomUUID(),
+    actor?.userId ?? null,
+  ]
+  const { rows } = await withActor(pool, actor, async (client) =>
     client.query<ProviderRow & { created: boolean }>(
       `insert into app_auth."ssoProvider"
          (id, "providerId", "displayName", issuer, domain, "oidcConfig", "allowedDomains", "roleMapping", enabled, "createdBy")
-       values ($9, $1, $2, $3, $4, $5, to_jsonb($6::text[]), $7, $8, $10)
+       values ($8, $1, $2, $3, $4, $10, to_jsonb($5::text[]), $6, $7, $9)
        on conflict ("providerId") ${replace ? ON_CONFLICT_REPLACE : 'do nothing'}
        returning (xmax = 0) as created, ${PROVIDER_COLUMNS}`,
-      [
-        input.providerId,
-        input.displayName,
-        input.issuer,
-        domains[0] ?? URL.parse(input.issuer)?.hostname ?? input.providerId,
-        config,
-        domains,
-        input.roleMapping ? JSON.stringify(input.roleMapping) : null,
-        input.enabled ?? true,
-        randomUUID(),
-        actor?.userId ?? null,
-      ],
+      [...values, await lockedProviderConfig(client, input, discovered)],
     ),
   )
   const row = rows[0]

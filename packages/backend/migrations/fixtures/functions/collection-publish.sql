@@ -87,9 +87,12 @@ create or replace function app_public.queue_collection_item_unpublish(p_id uuid)
 returns app_public.publish_operation
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
-  v_item app_public.collection_item := app_private.lock_collection_item(p_id, null);
-  v_publish_id uuid := app_private.collection_items_written(v_item.collection_id, array[p_id], true, false);
+  v_item app_public.collection_item;
+  v_publish_id uuid;
 begin
+  perform app_private.begin_item_write(p_id);
+  v_item := app_private.lock_collection_item(p_id, null);
+  v_publish_id := app_private.collection_items_written(v_item.collection_id, array[p_id], true, false);
   return (
     select po from app_public.publish_operation po
     where po.publish_id = v_publish_id and po.tree = 'collection' and po.target_id = p_id
@@ -111,7 +114,7 @@ begin
       published_order_index = case when p_live then order_index end,
       published_at = case when p_live then now() end
   where id = any (p_ids)
-    and case when p_live then status <> 'published' else published_data is not null end;
+    and case when p_live then status <> 'published' and deleted_at is null else published_data is not null end;
 
   update app_private.collection_item_search
   set published_search_text = case when p_live then search_text end
@@ -158,6 +161,11 @@ begin
     where po.id = any (v_op_ids)
   )
   order by c.id;
+  -- After the tree locks, as user writes do: a delete committing meanwhile is then seen below.
+  perform 1 from app_public.collection_item
+  where id in (select target_id from app_public.publish_operation where id = any (v_op_ids))
+  order by id
+  for no key update;
   loop
     begin
       with ops as (

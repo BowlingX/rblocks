@@ -11,6 +11,7 @@ grant execute on function app_public.managed_oauth_client_owner(app_public.manag
 create or replace function app_private.set_oauth_client_disabled_row(p_client_id text, p_disabled boolean) returns boolean
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
+  perform 1 from app_auth."oauthClient" where "clientId" = p_client_id for update;
   update app_auth."oauthClient" set disabled = p_disabled, "updatedAt" = now() where "clientId" = p_client_id;
   if not found then
     return false;
@@ -84,3 +85,34 @@ end;
 $$;
 
 comment on function app_private.tg__audit_client_secret() is 'Records a replaced client secret, whether an administrator or the ops CLI rotated it.';
+
+create or replace function app_private.tg__refuse_disabled_client_token() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform 1 from app_auth."oauthClient" c
+  where c."clientId" = new."clientId" and not coalesce(c.disabled, false)
+  for key share;
+  if not found then
+    raise exception 'OAuth client is disabled' using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end;
+$$;
+
+comment on function app_private.tg__refuse_disabled_client_token() is 'Refuses tokens of a disabled client. Disabling locks the client row first, so a token issued meanwhile is either revoked by it or refused here.';
+
+create or replace function app_private.tg__refuse_revoked_sign_in() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform 1 from app_auth."user" where id = new."userId" for key share;
+  if exists (
+    select 1 from app_private.user_access_revocation r
+    where r.user_id = new."userId" and r.revoked_at > coalesce(new."authTime", new."createdAt")
+  ) then
+    raise exception 'Access was revoked after this sign-in' using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end;
+$$;
+
+comment on function app_private.tg__refuse_revoked_sign_in() is 'Refuses refresh tokens from a sign-in before the user''s access was revoked. Revoking locks the user row first, so a token issued meanwhile is either revoked by it or refused here.';

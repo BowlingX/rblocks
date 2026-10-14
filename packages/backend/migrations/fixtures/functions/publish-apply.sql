@@ -142,7 +142,9 @@ begin
       slug_path = case when s.node_type = 'folder' then null else s.accum end,
       updated_at = now()
   from subtree s
-  where pt.id = s.id;
+  where pt.id = s.id
+    and (pt.path, pt.sort_path, pt.slug_path)
+      is distinct from (s.np, s.nsp, case when s.node_type = 'folder' then null else s.accum end);
 end;
 $$ language plpgsql volatile security definer;
 
@@ -546,6 +548,7 @@ declare
   );
   v_op_id uuid;
 begin
+  perform app_private.lock_tree('app_public.published_tree');
   begin
     set constraints app_public.published_tree_slug_path_unique deferred;
     foreach v_op_id in array v_op_ids loop
@@ -750,6 +753,8 @@ begin
       published_at = excluded.published_at,
       published_by = excluded.published_by,
       updated_at = now();
+    -- A changed slug moves the URLs of the page's published children too.
+    perform app_private.recompute_published_subtree(v_tree_row.id);
   end loop;
 end;
 $$ language plpgsql volatile security definer;

@@ -306,9 +306,9 @@ export const AdminAuthSettingsQuery = graphql(`
 
 export const UpdateAuthSettingsMutation = graphql(`
   mutation UpdateAuthSettings(
-    $passwordSignIn: Boolean!
-    $secondFactor: Boolean!
-    $passkeySignIn: Boolean!
+    $passwordSignIn: Boolean
+    $secondFactor: Boolean
+    $passkeySignIn: Boolean
   ) {
     updateAuthSettings(
       input: {

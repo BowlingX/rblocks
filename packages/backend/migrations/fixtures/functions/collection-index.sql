@@ -15,6 +15,7 @@ comment on function app_private.collection_search_vector(uuid, jsonb) is 'Search
 create or replace function app_private.tg__collection_item_search_insert() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
+  perform app_private.lock_index_spec(p_shared => true);
   insert into app_private.collection_item_search (item_id, collection_id, search_text)
   select n.id, n.collection_id, app_private.collection_search_vector(n.collection_id, n.data)
   from inserted n;
@@ -28,6 +29,7 @@ comment on function app_private.tg__collection_item_search_insert() is 'Adds the
 create or replace function app_private.tg__collection_item_search_update() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
+  perform app_private.lock_index_spec(p_shared => true);
   update app_private.collection_item_search
   set search_text = app_private.collection_search_vector(new.collection_id, new.data)
   where item_id = new.id;
@@ -150,7 +152,8 @@ comment on function app_private.unique_conflicts(uuid[], boolean) is 'Up to 50 u
 
 
 -- A row loses its last flag by deletion: the state check forbids a row with neither.
--- Without `p_claim_unique` (reindex) the oldest item claims a duplicated value, so the job never fails.
+-- Without `p_claim_unique` (reindex) the oldest item claims a duplicated value; a conflict with a
+-- write still in flight raises, and the worker retries the batch.
 create or replace function app_private.index_collection_items(
   p_ids uuid[],
   p_published boolean,
@@ -158,6 +161,7 @@ create or replace function app_private.index_collection_items(
 ) returns void
 language plpgsql volatile set jit = off as $$
 begin
+  perform app_private.lock_index_spec(p_shared => true);
   with fresh as (
     select i.id as item_id, r.*
     from app_public.collection_item i
@@ -216,6 +220,8 @@ begin
       and v.uniq = c.claims
       and case when p_published then v.in_published else v.in_draft end
   )
+  -- One order across writers, so overlapping unique values end in BL015 rather than a deadlock.
+  order by c.field_id, c.text_value, c.ref_value, c.item_id
   on conflict (item_id, field_id, text_value, num_value, time_value, bool_value, ref_value)
   do update set
     uniq = excluded.uniq,
@@ -385,15 +391,21 @@ comment on function app_private.sync_collections(jsonb) is 'Upserts the synced c
 create or replace function app_private.reindex_collection_batch(p_collection_id uuid, p_after uuid, p_limit int) returns uuid
 language plpgsql volatile set jit = off as $$
 declare
+  v_sortable boolean := (select sortable from app_public.collection where id = p_collection_id);
   v_ids uuid[];
 begin
+  -- The tree lock first, as for writers, serializes the order key appends below; `nowait` keeps
+  -- the batch out of deadlocks with writers that lock several items, and the worker retries it.
+  if v_sortable then
+    perform app_private.lock_collection_tree(p_collection_id);
+  end if;
   select array_agg(id order by id) into v_ids
   from (
     select id from app_public.collection_item
     where collection_id = p_collection_id and (p_after is null or id > p_after)
     order by id
     limit p_limit
-    for share
+    for share nowait
   ) as batch;
   if v_ids is null then
     return null;
@@ -430,7 +442,7 @@ begin
   perform app_private.index_collection_items(v_ids, false, false);
   perform app_private.index_collection_items(v_ids, true, false);
 
-  if (select sortable from app_public.collection where id = p_collection_id) then
+  if v_sortable then
     perform app_private.append_order_keys(p_collection_id, array(
       select id from app_public.collection_item where id = any (v_ids) and order_index is null order by id
     ));

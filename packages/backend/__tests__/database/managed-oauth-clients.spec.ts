@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'vitest'
 
-import { becomeAdmin, readAdminAudit, seedUser } from '../helpers/admin.js'
-import { becomeUser, withRootDb } from '../helpers/pg-session.js'
+import {
+  becomeAdmin,
+  expectPgError,
+  readAdminAudit,
+  seedUser,
+} from '../helpers/admin.js'
+import { becomeOwner, becomeUser, withRootDb } from '../helpers/pg-session.js'
 
 async function seedClient(
   client: import('pg').PoolClient,
@@ -127,5 +132,32 @@ describe('managed_oauth_client', () => {
         `select 1 from app_public.managed_oauth_client where client_id = 'agent'`,
       )
       expect(left.rowCount).toBe(0)
+    }))
+
+  test('refuses tokens of a disabled client and refresh tokens from a sign-in before a revoke', () =>
+    withRootDb(async (client) => {
+      await seedFixture(client)
+      await becomeAdmin(client)
+      await client.query(
+        `select app_public.set_oauth_client_disabled('agent', true)`,
+      )
+      await client.query(`select app_public.revoke_user_sessions('registrant')`)
+      await becomeOwner(client)
+      const insertToken = `insert into app_auth."oauthRefreshToken" (id, token, "clientId", "userId", "expiresAt", scopes, "authTime")
+        values ($1, $1, $2, 'registrant', now() + interval '1 day', '[]'::jsonb, now() + $3::interval)`
+
+      await expectPgError(
+        client,
+        insertToken,
+        ['rt-disabled', 'agent', '1 second'],
+        '42501',
+      )
+      await expectPgError(
+        client,
+        insertToken,
+        ['rt-before', 'app', '-1 minute'],
+        '42501',
+      )
+      await client.query(insertToken, ['rt-after', 'app', '1 second'])
     }))
 })
