@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.15.0] - 2026-10-14
+
+### 🚀 Features
+
+- Put the add button of top-level records in their header like arrays; fields read the submitted flag from its own context so error list changes no longer re-render every field, and the object templates drop memo wrappers that never skipped a render
+- Add field.record with themed key and value rows, a no-items hint as tall as one row, blank new entries and a docs page; draw the external refresh button on radio inputs, give every union option its own uiSchema, anchor the external input on its meta carrier, and share the object entries block
+- Render external fields without editor input, such as fixed collection and document lists, collapsed by default with a "Configured by schema" hint
+- Announce draft meta changes of document variants through a documentMetaChanged subscription and refresh the editor's document lists on it and on applied publishes, so meta edits show in lists once saved
+- List pages in components with documentQuery, typed per listed document type, with an editor-picked parent and optional pages below it, per-type filters on indexed meta fields and orders, resolved live through the app and in the editor from drafts with the open variant pinned, in the preview as the preview reads, refreshed on tree and variant changes, checked against the document types in defineApp, sharing list controls, labels, the resolver skeleton, burst scheduling and batch settling with collectionQuery, plus a Subpages example block (#191)
+- Index document meta fields like collection fields, with index_field holding collection and document type fields, per-variant draft and live value rows kept by a trigger and the reindex, meta filters and sorts on documentItemsList for a single $type whose sorts walk the value index and whose selective values narrow the documents through it, a documentIndexChanged subscription expiring document listings after reindexes, and typed meta conditions and sort keys in the document client (#190)
+- Announce variant window flips from keyed graphile-worker jobs scheduled in bulk per statement, report documentsChanged and live content paths in publish targets, tag document listings with documents, coalesce variant event revalidations, and read published pages in Next through content.documents with page-level tags for identifying reads, shared read helpers and page meta shaped through the documents read path (#188, #189, #135)
+- Read pages like collection items through documentItemsList, documentItemsCount and documentItemsBatch, live or draft, each showing the variant its context picks, with folders left out, structural filters, tree, name and timestamp orders, cursor and offset pages and context-bound ancestors, typed per document type in createDocumentClient, sharing paging, batch, permission and count helpers with collections (#187)
+- Resolve variants through one rule for live, draft and preview reads, taking a variant context of a date and pinned variants, with draft reads seeing every variant and no baseline fallback, expose Document.resolvedVariant and DocumentVariant.draftMetadata, seed new variants with the baseline draft content and meta, and show a no-variant state in the preview at dates without a matching variant (#113)
+- Tag single-item collection reads by the items they found, expanded and sit below, name changed items in publish targets and collection notifications, and invalidate item tags on publishes, writes, reindexes and asset changes (#185)
+- Expand references nested in objects, lists and union branches with per-entry fields, typed down to the fields each entry reads, and resolve props along nested paths (#177, #183)
+- Collection queries filter by item timestamps and page by offset (#179), combine conditions with ne, notIn, exists, all, $or and $not through a shared owner-agnostic filter layer (#178), walk field-sorted pages in index order with conditions on the sort field pushed into the walk so broad filters stop early, and expand nested reference paths with per-entry fields over the wire (backend part of #177, #183)
+
+### 🐛 Bug Fixes
+
+- Close database races found in the concurrency review
+- Refetch only mounted collection list queries after a change, so Apollo no longer warns about the unmounted DeletedCollectionItems query
+- Fetch published pages once more with a fresh service token when the API refuses the cached one, through a withFreshToken helper shared with content requests
+- Let the Yjs sync see a prebuilt richtext doc once at mount with its write muted, so clearing all text as the first edit reaches the stored value
+- Render the inline add entry button only when an entry can be added, so the last section of a form inside a panel shares the frame's bottom edge again
+- Scroll popover content within the available height, anchor form popovers to their trigger when the form leaves no room beside it so reopened long popovers stay in view, keep dragged array rows inside their list so a scrolling popover cannot grow endlessly, and defer virtualizer resize handling to animation frames
+- Stack field labels in array rows narrower than 16rem through a container query, and line up the drag handle and item actions with the control there
+- Hide the key label of object and array record values, whose key input already names them, and add a records story for them
+- Name collection items in the publish dialog and the audit log by their collection label in the editor's language
+- Show the refresh button and load errors of external fields with array, union or record inputs in the header those fields draw, and keep record inputs open
+- Place the label of multiple links at the side again
+- Build the form schema of optional external fields instead of overflowing the stack
+- Treat external fields with a discriminated union input, such as multi-type document lists, as external so they show the refresh button and load errors
+- Refresh document lists that read ancestors on any draft meta change, and check select-all only when every selectable row present is selected
+- Hide a tab panel while Base UI ends it, so switching tabs never shows two panels for a frame, and drop selected ids of rows that left a data grid's data, so select-all clears after deleting the selected rows
+- Review findings on the documents content API: tag document reads that use within on meta references with the referenced collection, type within on meta tree references, keep nested $or/$not $type from narrowing reads, accept a one-element $type in as a single type, default published to false on the batch fields, lock variants while indexing their meta and while flipping their window, queue window flips behind publishes, count injected conditions and check fixed orders, filters and index markers of documentQuery fields at startup, memoize the preview read and list live pages in the live preview of templates
+- List the top-level pages, or every page with pages below, when a documentQuery has no parent picked instead of answering with an error, and show external field errors in a popover with the message and copyable details (#191)
+- Name live tree items a publish moves in its targets, keep collection tags for within referrers and oversized item-tagged reads, reject empty list conditions, check filter limits before the sort pushdown, dedupe filter joins exactly, and type deep reference keys and always-present timestamps correctly (#177, #178, #185)
+
+### 🚜 Refactor
+
+- Split executeGraphQL's request into building the request and reading its data
+- Replace a refused token once inside executeGraphQL through a tokens option, clear only the refused token from the cache, pass the published content source straight to page fetches, and encode blog post links
+- Prime y-tiptap through its own mutex, let ObjectPreview read its header suffix and label position, share the dropdown collision avoidance and pointer story fixtures, name the side popup room parts, cap popups by the available width, and use tokens and clamp in the row layout and drag modifier
+- Share the header actions and the add entry button, size the no-items hint with the shared empty state and the record row with the field grid, drop leftover memos, the default wrapper and unused submit state; fix: give record values their uiSchema, an empty record default and a schema path, and hide the key label of union and radio record values
+- Simplify the documents content API and list fields: derive the select-all state from the rows present instead of pruning selections, share list field builders, order config, input checks and props shaping, share field value and list field SQL between collections and documents, split the documents reindex into search and meta parts locked per batch, evaluate value field lookups once per row, read collection lists like the preview, key list resolves on read values, refresh document lists per changed type and on collection trees they filter within, and share listing tags in Next
+
+### ⚙️ Miscellaneous Tasks
+
+- Remove comments that restate the code or its rationale across the content API work, and trim the remaining public API docs to one clause
 ## [0.14.0] - 2026-10-13
 
 ### 🚀 Features

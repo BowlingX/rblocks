@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.15.0] - 2026-10-14
+
+### 🚀 Features
+
+- Announce draft meta changes of document variants through a documentMetaChanged subscription and refresh the editor's document lists on it and on applied publishes, so meta edits show in lists once saved
+- Index document meta fields like collection fields, with index_field holding collection and document type fields, per-variant draft and live value rows kept by a trigger and the reindex, meta filters and sorts on documentItemsList for a single $type whose sorts walk the value index and whose selective values narrow the documents through it, a documentIndexChanged subscription expiring document listings after reindexes, and typed meta conditions and sort keys in the document client (#190)
+- Announce variant window flips from keyed graphile-worker jobs scheduled in bulk per statement, report documentsChanged and live content paths in publish targets, tag document listings with documents, coalesce variant event revalidations, and read published pages in Next through content.documents with page-level tags for identifying reads, shared read helpers and page meta shaped through the documents read path (#188, #189, #135)
+- Read pages like collection items through documentItemsList, documentItemsCount and documentItemsBatch, live or draft, each showing the variant its context picks, with folders left out, structural filters, tree, name and timestamp orders, cursor and offset pages and context-bound ancestors, typed per document type in createDocumentClient, sharing paging, batch, permission and count helpers with collections (#187)
+- Resolve variants through one rule for live, draft and preview reads, taking a variant context of a date and pinned variants, with draft reads seeing every variant and no baseline fallback, expose Document.resolvedVariant and DocumentVariant.draftMetadata, seed new variants with the baseline draft content and meta, and show a no-variant state in the preview at dates without a matching variant (#113)
+- Tag single-item collection reads by the items they found, expanded and sit below, name changed items in publish targets and collection notifications, and invalidate item tags on publishes, writes, reindexes and asset changes (#185)
+- Collection queries filter by item timestamps and page by offset (#179), combine conditions with ne, notIn, exists, all, $or and $not through a shared owner-agnostic filter layer (#178), walk field-sorted pages in index order with conditions on the sort field pushed into the walk so broad filters stop early, and expand nested reference paths with per-entry fields over the wire (backend part of #177, #183)
+
+### 🐛 Bug Fixes
+
+- Close database races found in the concurrency review
+- Create the draft publish race-free, so parallel first edits such as deleting several collection items at once share one draft instead of failing on publish_only_one_draft
+- Review findings on the documents content API: tag document reads that use within on meta references with the referenced collection, type within on meta tree references, keep nested $or/$not $type from narrowing reads, accept a one-element $type in as a single type, default published to false on the batch fields, lock variants while indexing their meta and while flipping their window, queue window flips behind publishes, count injected conditions and check fixed orders, filters and index markers of documentQuery fields at startup, memoize the preview read and list live pages in the live preview of templates
+- Name live tree items a publish moves in its targets, keep collection tags for within referrers and oversized item-tagged reads, reject empty list conditions, check filter limits before the sort pushdown, dedupe filter joins exactly, and type deep reference keys and always-present timestamps correctly (#177, #178, #185)
+
+### 🚜 Refactor
+
+- Simplify the documents content API and list fields: derive the select-all state from the rows present instead of pruning selections, share list field builders, order config, input checks and props shaping, share field value and list field SQL between collections and documents, split the documents reindex into search and meta parts locked per batch, evaluate value field lookups once per row, read collection lists like the preview, key list resolves on read values, refresh document lists per changed type and on collection trees they filter within, and share listing tags in Next
+
+### ⚙️ Miscellaneous Tasks
+
+- Remove comments that restate the code or its rationale across the content API work, and trim the remaining public API docs to one clause
 ## [0.14.0] - 2026-10-13
 
 ### 🚀 Features
