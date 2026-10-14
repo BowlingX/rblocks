@@ -239,15 +239,7 @@ begin
     return NEW;
   end if;
 
-  -- Find-or-create the global draft. Concurrent worker / trigger interleavings
-  -- are serialised by the FOR UPDATE on the (at most one) draft row.
-  select id into v_draft_id
-  from app_public.publish where status = 'draft' for update;
-  if v_draft_id is null then
-    insert into app_public.publish (status, created_by)
-    values ('draft', NEW.created_by)
-    returning id into v_draft_id;
-  end if;
+  v_draft_id := app_private.draft_publish_for_update(NEW.created_by);
 
   -- Carry each just-failed op into the draft as pending, with attempt_count
   -- bumped. ON CONFLICT DO NOTHING handles the edge case where the draft
