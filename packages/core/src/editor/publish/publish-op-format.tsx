@@ -2,6 +2,7 @@ import type { IntlShape } from 'react-intl'
 
 import type { PublishOp } from '#cms/publish'
 import type { TreeKind } from '#gql/graphql.js'
+import type { CollectionRegistry } from '#schema/collection.js'
 
 import { messages } from './publish-op-format.lang.js'
 
@@ -54,9 +55,15 @@ function sourceOf(op: PublishOp) {
   return 'documentSource' in op ? (op.documentSource ?? op.symbolSource) : null
 }
 
-export function sourceLabel(op: PublishOp, intl: IntlShape) {
+/** The op's target; collection items name their collection by its label in the editor's language. */
+export function sourceLabel(
+  op: PublishOp,
+  intl: IntlShape,
+  collections?: CollectionRegistry,
+) {
   if ('collectionName' in op && op.collectionName) {
-    return `${op.collectionName}: ${nodeLabel({ name: op.itemTitle ?? '' }, intl)}`
+    const collection = collections?.[op.collectionName]?.label
+    return `${collection ?? op.collectionName}: ${nodeLabel({ name: op.itemTitle ?? '' }, intl)}`
   }
   const source = sourceOf(op)
   return source

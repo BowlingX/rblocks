@@ -2,6 +2,7 @@ import { createIntl } from 'react-intl'
 import { describe, expect, it } from 'vitest'
 
 import type { PublishOp } from '#cms/publish'
+import type { CollectionRegistry } from '#schema/collection.js'
 
 import { detailLabel, sourceLabel, variantSuffix } from './publish-op-format.js'
 
@@ -48,6 +49,19 @@ describe('sourceLabel', () => {
       deletedNode: { name: 'Winter', slug: 'winter' },
     })
     expect(sourceLabel(deleted, intl)).toBe('Winter')
+  })
+
+  it('names a collection item by its collection label, else its name', () => {
+    const item = op({
+      tree: 'collection',
+      collectionName: 'authors',
+      itemTitle: 'David',
+    })
+    const collections = {
+      authors: { label: 'Autoren' },
+    } as unknown as CollectionRegistry
+    expect(sourceLabel(item, intl, collections)).toBe('Autoren: David')
+    expect(sourceLabel(item, intl)).toBe('authors: David')
   })
 
   it('shows the tree and a short target id without any source', () => {
