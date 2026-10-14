@@ -357,6 +357,51 @@ export const RowSelection = meta.story({
   },
 })
 
+/** Deleting selected rows drops them from the selection, so select-all clears. */
+export const SelectionAfterDelete = meta.story({
+  render: function Render() {
+    const [rows, setRows] = useState(() => makeRows(5))
+    const [selection, setSelection] = useState<RowSelectionState>({})
+    const deleteSelected = () =>
+      setRows((current) => current.filter((row) => !selection[getRowId(row)]))
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <button type="button" onClick={deleteSelected}>
+          Delete selected ({Object.keys(selection).length})
+        </button>
+        <GridFrame>
+          <DataGrid.Root<DemoRow>
+            aria-label="People"
+            columns={columns}
+            data={rows}
+            getRowId={getRowId}
+            enableRowSelection
+            rowSelection={selection}
+            onRowSelectionChange={setSelection}
+          />
+        </GridFrame>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const selectAll = await canvas.findByRole('checkbox', {
+      name: /select all rows/iu,
+    })
+
+    await userEvent.click(selectAll)
+    await userEvent.click(
+      canvas.getByRole('button', { name: /delete selected/iu }),
+    )
+
+    await waitFor(() => expect(selectAll).not.toBePartiallyChecked())
+    expect(selectAll).not.toBeChecked()
+    expect(
+      canvas.getByRole('button', { name: 'Delete selected (0)' }),
+    ).toBeInTheDocument()
+  },
+})
+
 /**
  * Sortable headers. Clicking a header cycles ascending → descending and sets
  * `aria-sort`. Defaults to client-side sorting.
