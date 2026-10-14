@@ -104,29 +104,26 @@ export async function executeGraphQL<TData, TVars>(
   }
 }
 
-async function sendGraphQL<TData, TVars>(
-  document: TypedDocumentNode<TData, TVars>,
-  variables: TVars,
-  options: ExecuteGraphQLOptions | undefined,
+function requestInit(
+  query: string,
+  variables: unknown,
+  fetchInit: RequestInit | undefined,
   authToken: string | undefined,
-) {
-  const headers: Record<string, string> = {
-    'content-type': 'application/json',
-    accept: 'application/json',
-  }
-  if (authToken) {
-    headers['authorization'] = `Bearer ${authToken}`
-  }
-  const init: RequestInit = {
-    ...options?.fetchInit,
+): RequestInit {
+  return {
+    ...fetchInit,
     method: 'POST',
     headers: {
-      ...headers,
-      ...(options?.fetchInit?.headers as Record<string, string> | undefined),
+      'content-type': 'application/json',
+      accept: 'application/json',
+      ...(authToken && { authorization: `Bearer ${authToken}` }),
+      ...(fetchInit?.headers as Record<string, string> | undefined),
     },
-    body: JSON.stringify({ query: printDocument(document), variables }),
+    body: JSON.stringify({ query, variables }),
   }
-  const response = await (options?.fetchFn ?? fetch)(endpointOf(options), init)
+}
+
+async function dataOf<TData>(response: Response) {
   if (!response.ok) {
     throw new GraphQLRequestError(
       `GraphQL request failed: ${response.status}`,
@@ -152,4 +149,20 @@ async function sendGraphQL<TData, TVars>(
     throw new Error('GraphQL response missing data')
   }
   return json.data
+}
+
+async function sendGraphQL<TData, TVars>(
+  document: TypedDocumentNode<TData, TVars>,
+  variables: TVars,
+  options: ExecuteGraphQLOptions | undefined,
+  authToken: string | undefined,
+) {
+  const init = requestInit(
+    printDocument(document),
+    variables,
+    options?.fetchInit,
+    authToken,
+  )
+  const response = await (options?.fetchFn ?? fetch)(endpointOf(options), init)
+  return dataOf<TData>(response)
 }
