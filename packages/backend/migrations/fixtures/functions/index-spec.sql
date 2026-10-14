@@ -48,6 +48,20 @@ $$;
 comment on function app_private.leaves_search_vector(app_private.search_leaf[]) is 'One weighted search vector from selected values; each weight''s text is capped at 100,000 characters.';
 
 
+create or replace function app_private.lock_index_spec(p_shared boolean default false) returns void
+language plpgsql volatile as $$
+begin
+  if p_shared then
+    perform pg_advisory_xact_lock_shared(hashtext('app_private.sync_index_spec'));
+  else
+    perform pg_advisory_xact_lock(hashtext('app_private.sync_index_spec'));
+  end if;
+end;
+$$;
+
+comment on function app_private.lock_index_spec(boolean) is 'Transaction lock on the index spec: `sync_index_spec` holds it exclusively, writers share it before reading the spec, so no write indexes against fields a sync retires.';
+
+
 create or replace function app_private.sync_index_spec(p_spec jsonb) returns integer
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
@@ -56,7 +70,7 @@ declare
   v_fields_changed boolean;
 begin
   perform app_private.assert_permission('schema_sync');
-  perform pg_advisory_xact_lock(hashtext('app_private.sync_index_spec'));
+  perform app_private.lock_index_spec();
 
   with incoming as (
     select owner.kind, entry.key as name, entry.value -> 'search' as search

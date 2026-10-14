@@ -12,6 +12,23 @@ $$;
 comment on function app_private.slugify(text) is 'URL-safe slug of a display name: accents stripped, lowercased, runs of other characters collapsed to `-`. Empty when nothing URL-safe is left.';
 
 
+create or replace function app_private.lock_tree(p_table regclass, p_shared boolean default false) returns void
+language plpgsql volatile as $$
+begin
+  if p_table in ('app_public.document_tree'::regclass, 'app_public.symbol_tree'::regclass) then
+    perform app_private.get_or_create_current_publish();
+  end if;
+  if p_shared then
+    perform pg_advisory_xact_lock_shared(hashtext('app_private.tree'), p_table::oid::int);
+  else
+    perform pg_advisory_xact_lock(hashtext('app_private.tree'), p_table::oid::int);
+  end if;
+end;
+$$;
+
+comment on function app_private.lock_tree(regclass, boolean) is 'Transaction lock serializing path rewrites of a tree, taken before its rows are read: inserts share it, rewrites hold it exclusively, and no transaction upgrades a shared hold. Publishable trees take the draft publish first, creating it when missing, in the order collection writes take it.';
+
+
 create or replace function app_private.add_tree_node_impl(
   p_table regclass,
   p_parent_id uuid,
@@ -58,6 +75,7 @@ declare
 begin
   perform app_private.assert_permission(p_permission);
 
+  perform app_private.lock_tree(p_table, p_shared => true);
   if p_node_type = 'folder' and coalesce(p_slug, '') = '' then
     p_slug := coalesce(nullif(app_private.slugify(p_name), ''), substr(md5(random()::text), 1, 8));
   end if;
@@ -129,6 +147,7 @@ declare
 begin
   perform app_private.assert_permission(p_permission);
 
+  perform app_private.lock_tree(p_table);
   execute format(
     'select path, sort_path, slug, order_index from %s where id = $1',
     p_table
@@ -220,6 +239,7 @@ declare
 begin
   perform app_private.assert_permission(p_permission);
 
+  perform app_private.lock_tree(p_table);
   execute format(
     'select dt.sort_path, p.sort_path, dt.path
      from %1$s dt left join %1$s p on p.id = dt.parent_id
@@ -267,6 +287,7 @@ declare
 begin
   perform app_private.assert_permission(p_permission);
 
+  perform app_private.lock_tree(p_table);
   execute format(
     'select dt.path, p.slug_path
      from %1$s dt left join %1$s p on p.id = dt.parent_id
@@ -321,6 +342,7 @@ declare
 begin
   perform app_private.assert_permission(p_permission);
 
+  perform app_private.lock_tree(p_table);
   execute format('delete from %s where id = $1 returning id', p_table)
   into deleted_id using p_node_id;
   return deleted_id;
@@ -387,6 +409,7 @@ declare
 begin
   perform app_private.assert_content_write();
 
+  perform app_private.lock_tree(p_table);
   execute format(
     'select parent_id, slug, name, icon, document_id, node_type::text from %s where id = $1',
     p_table

@@ -154,7 +154,7 @@ create index "oauthAccessToken_clientId_idx" on app_auth."oauthAccessToken" ("cl
 create index "oauthAccessToken_sessionId_idx" on app_auth."oauthAccessToken" ("sessionId");
 create index "oauthAccessToken_userId_idx" on app_auth."oauthAccessToken" ("userId");
 create index "oauthAccessToken_refreshId_idx" on app_auth."oauthAccessToken" ("refreshId");
-create index "oauthConsent_clientId_idx" on app_auth."oauthConsent" ("clientId");
+create unique index "oauthConsent_clientId_userId_referenceId_uidx" on app_auth."oauthConsent" ("clientId", "userId", "referenceId") nulls not distinct;
 create index "oauthConsent_userId_idx" on app_auth."oauthConsent" ("userId");
 create index "oauthRefreshToken_authorizationCodeId_idx" on app_auth."oauthRefreshToken" ("authorizationCodeId");
 create index "oauthAccessToken_authorizationCodeId_idx" on app_auth."oauthAccessToken" ("authorizationCodeId");

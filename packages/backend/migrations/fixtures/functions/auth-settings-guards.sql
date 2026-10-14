@@ -40,6 +40,8 @@ $$;
 create or replace function app_private.tg__assert_password_sign_in_safe() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
+  -- Guarded changes queue on the settings row, so each check sees the changes committed before it.
+  perform 1 from app_private.auth_settings for update;
   perform app_private.assert_password_sign_in_safe();
   return null;
 end;

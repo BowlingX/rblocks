@@ -37,6 +37,7 @@ begin
      and new.content_hash is not distinct from old.content_hash then
     return new;
   end if;
+  perform app_private.lock_index_spec(p_shared => true);
   new.search_text := app_private.document_search_vector(new.current_content, new.current_metadata);
   return new;
 end;
@@ -45,7 +46,8 @@ $$;
 comment on function app_private.tg__document_variant_search_text() is 'Recomputes a variant''s search vector when its draft content or metadata changes.';
 
 
--- The share lock makes a concurrent meta write wait for, or win against, the batch's value rows.
+-- The share lock makes a concurrent meta write wait for, or win against, the batch's value rows;
+-- `nowait` keeps the batch out of deadlocks with writers that lock several variants, and the worker retries it.
 create or replace function app_private.reindex_documents_batch(p_after uuid, p_limit int, p_part text default null) returns uuid
 language plpgsql volatile set jit = off as $$
 declare
@@ -57,7 +59,7 @@ begin
     where p_after is null or id > p_after
     order by id
     limit p_limit
-    for share
+    for share nowait
   ) as batch;
   if v_ids is null then
     return null;

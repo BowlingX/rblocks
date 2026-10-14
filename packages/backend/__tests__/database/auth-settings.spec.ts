@@ -106,6 +106,19 @@ describe('auth settings', () => {
       expect(anonymous.rows[0]?.password_sign_in_enabled).toBe(false)
     }))
 
+  test('leaves the settings it is not given unchanged', () =>
+    withRootDb(async (client) => {
+      await becomeAdmin(client)
+      await client.query(
+        `select app_public.update_auth_settings(p_passkey_sign_in_enabled => false)`,
+      )
+      expect(await readSettings(client)).toMatchObject({
+        password_sign_in_enabled: true,
+        second_factor_required: false,
+        passkey_sign_in_enabled: false,
+      })
+    }))
+
   test('with password sign-in off, removing the last admin provider path is refused', () =>
     withRootDb(async (client) => {
       await seedProvider(client, 'okta')
@@ -176,7 +189,7 @@ describe('auth settings', () => {
 })
 
 describe('second factor enforcement', () => {
-  test('requires the acting admin to have a factor first', () =>
+  test('requires the acting admin to have a factor first and to keep it', () =>
     withRootDb(async (client) => {
       await becomeAdmin(client)
       const before = await readSettings(client)
@@ -196,6 +209,12 @@ describe('second factor enforcement', () => {
         `select app_public.update_auth_settings(true, true, true)`,
       )
       expect((await readSettings(client)).second_factor_required).toBe(true)
+      await expectPgError(
+        client,
+        `select app_public.update_auth_settings(p_passkey_sign_in_enabled => false)`,
+        [],
+        'BL006',
+      )
 
       const audit = await readAdminAudit<{ action: string; detail: unknown }>(
         client,

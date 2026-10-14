@@ -8,12 +8,15 @@ export interface UserIdentity {
   name: string
   /** Enforcement blocks this user until they enrol a second factor. */
   secondFactorPending: boolean
-  /** Scopes of the delegating client; null without one or once it is deleted. */
+  /** Scopes of the delegating client; null without one. */
   clientScopes: string[] | null
 }
 
-// Null when the user no longer exists or a ban is in force; an expired
-// temporary ban must not keep rejecting tokens.
+/**
+ * Null when the user no longer exists, a ban is in force or the delegating
+ * client is disabled or deleted; an expired temporary ban must not keep
+ * rejecting tokens.
+ */
 export async function currentUserIdentity(
   pool: Pool,
   userId: string,
@@ -27,13 +30,14 @@ export async function currentUserIdentity(
     second_factor_pending: boolean
     client_scopes: string[] | null
   }>(
-    `select role, email, name,
-            app_private.user_is_banned(banned, "banExpires") as banned,
-            app_private.second_factor_pending(id) as second_factor_pending,
-            (select c.scopes from app_auth."oauthClient" c
-              where c."clientId" = $2) as client_scopes
-       from app_auth."user"
-      where id = $1`,
+    `select u.role, u.email, u.name,
+            app_private.user_is_banned(u.banned, u."banExpires") as banned,
+            app_private.second_factor_pending(u.id) as second_factor_pending,
+            c.scopes as client_scopes
+       from app_auth."user" u
+       left join app_auth."oauthClient" c on c."clientId" = $2
+      where u.id = $1
+        and ($2::text is null or (c."clientId" is not null and not coalesce(c.disabled, false)))`,
     [userId, clientId],
   )
   const row = rows[0]

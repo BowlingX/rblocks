@@ -17,7 +17,7 @@ begin
 
   -- Lock the parent so a concurrent create/delete can't move the baseline
   -- between the guard below and the insert.
-  perform 1 from app_public.document where id = p_document_id for update;
+  perform 1 from app_public.document where id = p_document_id for no key update;
 
   -- Seed the new variant from the document's baseline variant's binary so the
   -- Yjs editor opens with that state instead of a blank document.
@@ -65,6 +65,14 @@ create or replace function app_public.update_document_variant_settings(
 declare
   v_variant app_public.document_variant;
 begin
+  -- A reorder can move the baseline, so it takes the document lock create_document_variant relies on.
+  if p_order_index is not null then
+    perform 1 from app_public.document d
+    join app_public.document_variant v on v.document_id = d.id
+    where v.id = p_variant_id
+    for no key update of d;
+  end if;
+
   select * into v_variant
   from app_public.document_variant
   where id = p_variant_id
@@ -127,7 +135,7 @@ begin
   end if;
 
   -- lock the parent so concurrent deletes can't both pass the survivor check
-  perform 1 from app_public.document where id = v_doc_id for update;
+  perform 1 from app_public.document where id = v_doc_id for no key update;
 
   if not exists (
     select 1 from app_public.document_variant

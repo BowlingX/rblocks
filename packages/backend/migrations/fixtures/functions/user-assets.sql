@@ -72,6 +72,8 @@ declare
   v_user_id text := app_private.profile_owner_id();
   v_kind app_public.user_asset_kind;
 begin
+  -- Parallel finishes of one user run one after the other, so each sees the other's ready row.
+  perform 1 from app_auth."user" where id = v_user_id for no key update;
   select kind into v_kind
   from app_public.user_asset
   where id = p_id and user_id = v_user_id and state = 'pending'

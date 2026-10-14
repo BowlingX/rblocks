@@ -10104,9 +10104,9 @@ export type AdminAuthSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 export type AdminAuthSettingsQuery = { __typename?: 'Query', currentAuthSettings?: { __typename?: 'AuthSetting', passwordSignInEnabled?: boolean | null, passwordSignInBlockers?: Array<PasswordSignInBlocker | null> | null, secondFactorRequired?: boolean | null, canRequireSecondFactor?: boolean | null, passkeySignInEnabled?: boolean | null } | null };
 
 export type UpdateAuthSettingsMutationVariables = Exact<{
-  passwordSignIn: Scalars['Boolean']['input'];
-  secondFactor: Scalars['Boolean']['input'];
-  passkeySignIn: Scalars['Boolean']['input'];
+  passwordSignIn?: InputMaybe<Scalars['Boolean']['input']>;
+  secondFactor?: InputMaybe<Scalars['Boolean']['input']>;
+  passkeySignIn?: InputMaybe<Scalars['Boolean']['input']>;
 }>;
 
 

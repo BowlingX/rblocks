@@ -50,4 +50,12 @@ create trigger _900_audit
   after insert or update or delete on app_auth."ssoProvider"
   for each row execute function app_private.tg__audit_identity_provider();
 
+-- A foreign key through a generated column, since password accounts have no provider row.
+alter table app_auth."account"
+  add column "ssoProviderId" text
+    generated always as (nullif("providerId", 'credential')) stored
+    references app_auth."ssoProvider" ("providerId") on delete cascade;
+
+create index "account_ssoProviderId_idx" on app_auth."account" ("ssoProviderId");
+
 

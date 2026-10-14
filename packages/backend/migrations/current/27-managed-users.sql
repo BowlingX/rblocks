@@ -73,6 +73,13 @@ create type app_public.managed_user_sort as enum ('name', 'email', 'role', 'stat
 
 comment on type app_public.managed_user_sort is 'Sort field for the user administration listing.';
 
+create table app_private.user_access_revocation (
+  user_id    text primary key references app_auth."user" ("id") on delete cascade,
+  revoked_at timestamptz not null
+);
+
+comment on table app_private.user_access_revocation is 'When an admin last ended every session of a user; OAuth refresh tokens from an earlier sign-in are refused.';
+
 --!include functions/managed-users.sql
 
 create view app_public.managed_session as

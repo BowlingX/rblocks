@@ -21,17 +21,11 @@ grant execute on function app_public.set_identity_provider_enabled(text, boolean
 
 create or replace function app_public.delete_identity_provider(p_id text) returns boolean
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
-declare
-  v_provider_id text;
 begin
   perform app_private.assert_permission('user_manage');
 
-  delete from app_auth."ssoProvider" where id = p_id returning "providerId" into v_provider_id;
-  if not found then
-    return false;
-  end if;
-  delete from app_auth."account" where "providerId" = v_provider_id;
-  return true;
+  delete from app_auth."ssoProvider" where id = p_id;
+  return found;
 end;
 $$;
 

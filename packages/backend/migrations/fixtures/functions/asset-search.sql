@@ -18,6 +18,8 @@ comment on function app_private.asset_search_text(uuid, text, text, text[]) is '
 
 create or replace function app_private.refresh_asset_search_text(p_asset_id uuid) returns void as $$
 begin
+  -- Locked first, so the update below reads node names committed while it waited.
+  perform 1 from app_public.asset where id = p_asset_id for no key update;
   update app_public.asset
   set search_text = app_private.asset_search_text(id, original_filename, alt_text, tags)
   where id = p_asset_id;

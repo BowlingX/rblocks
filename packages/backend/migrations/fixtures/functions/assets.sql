@@ -20,6 +20,8 @@ declare
 begin
   perform app_private.assert_permission('asset_write');
 
+  -- Parallel begins of one user would each count only committed uploads.
+  perform pg_advisory_xact_lock(hashtext('app_public.begin_asset_upload'), hashtext(v_user_id));
   select count(*) into v_pending_count
   from app_public.asset
   where created_by = v_user_id and state = 'pending';

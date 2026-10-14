@@ -40,16 +40,23 @@ comment on function app_private.resolve_ref_targets(uuid[], app_public.reference
 
 
 create or replace function app_private.sync_item_refs(p_ids uuid[], p_live boolean default false) returns void
-language sql volatile set jit = off as $$
-  with targets as (
-    select array_agg(i.id) as sources, array_agg(t.kind) as kinds, array_agg(t.target_id) as ids
-    from app_public.collection_item i
-    cross join lateral app_private.item_ref_targets(i.data) t
-    where i.id = any (p_ids) and i.deleted_at is null
-  ),
-  next as (
-    select r.*
-    from targets, app_private.resolve_ref_targets(targets.sources, targets.kinds, targets.ids) r
+language plpgsql volatile set jit = off as $$
+declare
+  v_sources uuid[];
+  v_kinds app_public.reference_kind[];
+  v_targets uuid[];
+begin
+  select array_agg(i.id), array_agg(t.kind), array_agg(t.target_id)
+  into v_sources, v_kinds, v_targets
+  from app_public.collection_item i
+  cross join lateral app_private.item_ref_targets(i.data) t
+  where i.id = any (p_ids) and i.deleted_at is null;
+  -- A purge of a referenced item waits for this store, so its cascade removes the new reference.
+  perform 1 from app_public.collection_item target
+  where target.id in (select n.id from unnest(v_kinds, v_targets) n(kind, id) where n.kind = 'item')
+  for key share;
+  with next as (
+    select r.* from app_private.resolve_ref_targets(v_sources, v_kinds, v_targets) r
   ),
   stale as (
     select r.id, r.in_published
@@ -76,6 +83,7 @@ language sql volatile set jit = off as $$
   on conflict on constraint content_ref_unique
     do update set in_draft = true, in_published = app_public.content_ref.in_published or excluded.in_published
     where not app_public.content_ref.in_draft or excluded.in_published > app_public.content_ref.in_published;
+end;
 $$;
 
 comment on function app_private.sync_item_refs(uuid[], boolean) is 'Syncs the draft references of the given items with their draft data, writing only the difference; with `p_live` they are live too. Deleted drafts hold none.';

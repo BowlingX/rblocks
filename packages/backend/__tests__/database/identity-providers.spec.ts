@@ -82,4 +82,11 @@ describe('identity_provider', () => {
         has_password: true,
       })
     }))
+
+  test('links an external account only to an existing provider', () =>
+    withRootDb(async (client) => {
+      await expect(
+        seedUser(client, 'unlinked', { providers: ['deleted-idp'] }),
+      ).rejects.toMatchObject({ code: '23503' })
+    }))
 })

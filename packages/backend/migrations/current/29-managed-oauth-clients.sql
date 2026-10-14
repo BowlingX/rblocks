@@ -79,3 +79,15 @@ create trigger _100_refuse_service_sign_in
 create trigger _100_refuse_service_sign_in
   before insert on app_auth."passkey"
   for each row execute function app_private.tg__refuse_service_sign_in();
+
+create trigger _200_refuse_disabled_client
+  before insert on app_auth."oauthRefreshToken"
+  for each row execute function app_private.tg__refuse_disabled_client_token();
+
+create trigger _200_refuse_disabled_client
+  before insert on app_auth."oauthAccessToken"
+  for each row execute function app_private.tg__refuse_disabled_client_token();
+
+create trigger _200_refuse_revoked_sign_in
+  before insert on app_auth."oauthRefreshToken"
+  for each row execute function app_private.tg__refuse_revoked_sign_in();

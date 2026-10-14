@@ -91,12 +91,13 @@ create table app_auth."passkey"
 create index "session_userId_idx" on app_auth."session" ("userId");
 create index "session_expiresAt_idx" on app_auth."session" ("expiresAt");
 create index "account_userId_idx" on app_auth."account" ("userId");
+create unique index "account_providerId_accountId_uidx" on app_auth."account" ("providerId", "accountId");
 create index "verification_identifier_idx" on app_auth."verification" ("identifier");
 -- findVerificationValue sweeps expired rows on every call, including the
 -- unauthenticated forget-password path.
 create index "verification_expiresAt_idx" on app_auth."verification" ("expiresAt");
 create index "twoFactor_secret_idx" on app_auth."twoFactor" ("secret");
-create index "twoFactor_userId_idx" on app_auth."twoFactor" ("userId");
+create unique index "twoFactor_userId_uidx" on app_auth."twoFactor" ("userId");
 create index "passkey_userId_idx" on app_auth."passkey" ("userId");
 create index "passkey_credentialID_idx" on app_auth."passkey" ("credentialID");
 

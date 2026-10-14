@@ -17,7 +17,7 @@ const meta = preview.meta({
   },
 })
 
-/** Password sign-in can be switched off once a provider and a linked admin exist. */
+/** Password sign-in can be switched off once a provider and a linked admin exist; saving sends only the changed setting. */
 export const Enabled = meta.story({
   args: { settings: SAMPLE_SETTINGS },
   play: async ({ canvasElement }) => {
@@ -29,11 +29,7 @@ export const Enabled = meta.story({
     await userEvent.click(toggle)
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({
-        passwordSignInEnabled: false,
-        passkeySignInEnabled: true,
-        secondFactorRequired: false,
-      }),
+      expect(onSave).toHaveBeenCalledWith({ passwordSignInEnabled: false }),
     )
   },
 })
@@ -65,11 +61,7 @@ export const Blocked = meta.story({
     await userEvent.click(secondFactor)
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({
-        passwordSignInEnabled: true,
-        passkeySignInEnabled: true,
-        secondFactorRequired: true,
-      }),
+      expect(onSave).toHaveBeenCalledWith({ secondFactorRequired: true }),
     )
   },
 })

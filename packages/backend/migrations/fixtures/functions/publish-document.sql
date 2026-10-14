@@ -14,6 +14,7 @@ declare
   v_op_error text;
 begin
   perform app_private.assert_publisher();
+  perform app_private.lock_tree('app_public.published_tree');
 
   select published_data, published_metadata
     into v_before, v_before_metadata

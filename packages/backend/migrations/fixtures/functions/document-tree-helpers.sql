@@ -99,6 +99,7 @@ declare
 begin
   perform app_private.assert_content_write();
 
+  perform app_private.lock_tree('app_public.document_tree', p_shared => true);
   if p_parent_id is not null then
     select path, sort_path
     into strict parent_path, parent_sort_path
@@ -145,6 +146,7 @@ declare
 begin
   perform app_private.assert_content_write();
 
+  perform app_private.lock_tree('app_public.document_tree');
   select path, order_index
   into strict old_path, final_order_index
   from app_public.document_tree where id = p_node_id;
@@ -233,6 +235,7 @@ declare
 begin
   perform app_private.assert_content_write();
 
+  perform app_private.lock_tree('app_public.document_tree');
   select parent_id, node_type
   into strict node_parent_id, node_node_type
   from app_public.document_tree where id = p_node_id;

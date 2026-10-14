@@ -38,6 +38,18 @@ $$;
 comment on function app_private.without_item_refs(jsonb, text[], uuid[], text) is 'Item data without references to items `p_ids` of `p_collection` in fields `p_fields`: single references become null, list entries are dropped.';
 
 
+create or replace function app_private.is_delete_rule_target(p_collection_name text) returns boolean
+language sql stable as $$
+  select exists (
+    select 1 from app_public.collection
+    where retired_at is null
+      and delete_rules @> jsonb_build_array(jsonb_build_object('target', p_collection_name))
+  )
+$$;
+
+comment on function app_private.is_delete_rule_target(text) is 'Whether a delete rule of an active collection targets collection `p_collection_name`.';
+
+
 -- The cap bounds the transaction: 1k publishable referrers 94 ms, 10k 0.9 s (mostly reindex and publish queueing).
 create or replace function app_private.apply_delete_rules(p_collection_id uuid, p_ids uuid[]) returns void
 language plpgsql volatile set jit = off as $$
@@ -50,9 +62,7 @@ declare
   v_changed uuid[];
   v_group record;
 begin
-  if not exists (
-    select 1 from app_public.collection where retired_at is null and delete_rules @> v_rule
-  ) then
+  if not app_private.is_delete_rule_target(v_target) then
     return;
   end if;
 
@@ -73,7 +83,7 @@ begin
   with targets as (
     select ref.source_item_id as id, array_agg(ref.item_id) as ids
     from app_public.content_ref ref
-    where ref.item_id = any (p_ids) and ref.in_draft
+    where ref.item_id = any (p_ids) and ref.in_draft and ref.source_item_id = any (v_referrers)
     group by ref.source_item_id
   ),
   rewritten as (
