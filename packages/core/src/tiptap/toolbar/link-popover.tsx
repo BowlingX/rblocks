@@ -20,6 +20,7 @@ import {
   useBubbleMenuPortalProps,
   useBubbleMenuPositionerProps,
 } from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
+import { DROPDOWN_COLLISION_AVOIDANCE } from '#ui/form/popup-surface.js'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
 import { LazyFallback } from '#ui/surface'
@@ -38,7 +39,7 @@ const POSITIONER_PROPS = {
   side: 'bottom',
   align: 'center',
   sideOffset: 8,
-  collisionAvoidance: { fallbackAxisSide: 'none' },
+  collisionAvoidance: DROPDOWN_COLLISION_AVOIDANCE,
 } as const
 
 export interface LinkPopoverProps {

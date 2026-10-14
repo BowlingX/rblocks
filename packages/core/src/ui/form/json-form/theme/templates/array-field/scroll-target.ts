@@ -21,7 +21,7 @@ export function isWindowTarget(target: ScrollTarget): target is Window {
   return target === (target as Window).window
 }
 
-function findScrollParent(node: HTMLElement): ScrollTarget {
+export function findScrollParent(node: HTMLElement): ScrollTarget {
   let current: HTMLElement | null = node.parentElement
   while (current) {
     const { overflowY } = getComputedStyle(current)

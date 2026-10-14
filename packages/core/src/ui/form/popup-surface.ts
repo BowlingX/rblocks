@@ -16,3 +16,8 @@ export const popupList = cva({ base: styles['items'] })
 
 /** Positioner wrapper for list-style popups. */
 export const popupPositioner = cva({ base: styles['positioner'] })
+
+/** Keeps a popup below or above its anchor, so a height-capped popup scrolls within the available space. */
+export const DROPDOWN_COLLISION_AVOIDANCE = {
+  fallbackAxisSide: 'none',
+} as const

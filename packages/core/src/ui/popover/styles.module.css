@@ -39,8 +39,8 @@
     gap: var(--blocks-spacing-xs);
     min-height: 0;
     overflow: clip auto;
-    padding: 4px;
-    margin: -4px;
+    padding: var(--blocks-spacing-xs);
+    margin: calc(-1 * var(--blocks-spacing-xs));
 
     border-radius: var(--blocks-radius-md);
 
@@ -55,7 +55,7 @@
     flex-direction: column;
     gap: var(--blocks-spacing-md);
     min-width: 16rem;
-    max-width: min(calc(100vw - 2rem), 24rem);
+    max-width: min(calc(100vw - 2rem), 24rem, var(--available-width));
     max-height: var(--available-height);
     padding: var(--blocks-spacing-md);
   }

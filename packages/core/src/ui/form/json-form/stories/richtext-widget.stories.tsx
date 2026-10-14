@@ -104,6 +104,12 @@ async function expectTexts(canvasElement: HTMLElement, ...texts: RegExp[]) {
 
 let editableFragment: Y.XmlFragment | undefined
 
+function renderEditable(json: object) {
+  const setup = createTestSetup(json)
+  editableFragment = setup.fragment
+  return <YjsRichText setup={setup} />
+}
+
 export const Default = meta.story({
   render: () => (
     <YjsRichText
@@ -147,11 +153,7 @@ export const EmptyContent = meta.story({
 })
 
 export const EditableInteraction = meta.story({
-  render: () => {
-    const setup = createTestSetup(pm.doc(pm.p('Click here and type...')))
-    editableFragment = setup.fragment
-    return <YjsRichText setup={setup} />
-  },
+  render: () => renderEditable(pm.doc(pm.p('Click here and type...'))),
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
     const editor = await findEditor(canvasElement)
@@ -162,15 +164,9 @@ export const EditableInteraction = meta.story({
   },
 })
 
-let clearedFragment: Y.XmlFragment | undefined
-
 /** Selecting everything and deleting it as the first edit clears the stored text too. */
 export const ClearAllAsFirstEdit = meta.story({
-  render: () => {
-    const setup = createTestSetup(pm.doc(pm.p('Remove me')))
-    clearedFragment = setup.fragment
-    return <YjsRichText setup={setup} />
-  },
+  render: () => renderEditable(pm.doc(pm.p('Remove me'))),
   play: async ({ canvasElement }) => {
     const editor = await findEditor(canvasElement)
     await userEvent.click(editor)
@@ -180,7 +176,7 @@ export const ClearAllAsFirstEdit = meta.story({
     await userEvent.keyboard('{Backspace}')
 
     await waitFor(() =>
-      expect(clearedFragment?.toString()).toBe('<paragraph></paragraph>'),
+      expect(editableFragment?.toString()).toBe('<paragraph></paragraph>'),
     )
   },
 })

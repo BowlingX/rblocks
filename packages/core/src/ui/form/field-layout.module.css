@@ -27,6 +27,10 @@
       grid-template-columns: 1fr;
       gap: var(--blocks-spacing-xs);
     }
+
+    .multilineSide > label {
+      min-height: auto;
+    }
   }
 
   /** Control column. Consumers add their own child rules. */
