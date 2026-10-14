@@ -146,7 +146,10 @@ function applyExternalWidget(
   })
 
   const unwrappedField = unwrapZodSchema(innerField)
-  if ('shape' in unwrappedField && unwrappedField.shape) {
+  if (
+    unwrappedField instanceof z.ZodObject ||
+    unwrappedField instanceof z.ZodDiscriminatedUnion
+  ) {
     uiSchema['ui:field'] = 'ExternalField'
   }
 }
