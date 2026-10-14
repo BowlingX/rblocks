@@ -1,10 +1,4 @@
-import React, {
-  type ComponentProps,
-  type ReactNode,
-  memo,
-  useMemo,
-  useRef,
-} from 'react'
+import React, { type ComponentProps, type ReactNode, useRef } from 'react'
 
 import {
   type ObjectFieldTemplatePropertyType,
@@ -90,19 +84,19 @@ function groupProperties<
 ) {
   const primitiveProperties: ObjectFieldTemplatePropertyType[] = []
   const collapsibleProperties: ObjectFieldTemplatePropertyType[] = []
-  const arrayProperties: ObjectFieldTemplatePropertyType[] = []
+  const framedProperties: ObjectFieldTemplatePropertyType[] = []
 
   for (const prop of properties) {
     const kind = classifyProperty(
       schemaProperties[prop.name],
       uiSchema?.[prop.name],
     )
-    if (kind === 'array') arrayProperties.push(prop)
+    if (kind === 'framed') framedProperties.push(prop)
     else if (kind === 'primitive') primitiveProperties.push(prop)
     else collapsibleProperties.push(prop)
   }
 
-  return { primitiveProperties, collapsibleProperties, arrayProperties }
+  return { primitiveProperties, collapsibleProperties, framedProperties }
 }
 
 function CollapsibleProperty({
@@ -286,21 +280,18 @@ function AddPropertyButton<
 
 /**
  * Component for rendering root-level objects (depth 0).
- * Primitives are rendered in a Panel, objects in Collapsibles, arrays directly
- * (since ArrayFieldTemplate already renders them as collapsibles).
+ * Primitives are rendered in a Panel, objects in Collapsibles, arrays and records
+ * directly (since they render their own collapsibles).
  */
-function RootObjectComponent<
+export function RootObject<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >(props: RootObjectProps<T, S, F>) {
   const { properties, schemaProperties, uiSchema, fieldPathId, registry } =
     props
-  const { primitiveProperties, collapsibleProperties, arrayProperties } =
-    useMemo(
-      () => groupProperties(properties, schemaProperties, uiSchema),
-      [properties, schemaProperties, uiSchema],
-    )
+  const { primitiveProperties, collapsibleProperties, framedProperties } =
+    groupProperties(properties, schemaProperties, uiSchema)
   const rootRef = useRef<HTMLDivElement>(null)
 
   return (
@@ -325,7 +316,7 @@ function RootObjectComponent<
           />
         ))}
 
-        {arrayProperties.map((prop) => (
+        {framedProperties.map((prop) => (
           <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
         ))}
 
@@ -334,7 +325,3 @@ function RootObjectComponent<
     </FormAnchorProvider>
   )
 }
-
-export const RootObject = memo(
-  RootObjectComponent,
-) as typeof RootObjectComponent

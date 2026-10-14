@@ -1,4 +1,4 @@
-import { type ComponentProps, memo } from 'react'
+import type { ComponentProps } from 'react'
 
 import {
   type RJSFSchema,
@@ -41,7 +41,7 @@ type DeepNestedObjectProps<
  * Component for rendering deeply nested objects (depth 2+).
  * Renders as a popover with a preview input.
  */
-function DeepNestedObjectComponent<
+export function DeepNestedObject<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
@@ -91,7 +91,3 @@ function DeepNestedObjectComponent<
     </ObjectPreview>
   )
 }
-
-export const DeepNestedObject = memo(
-  DeepNestedObjectComponent,
-) as typeof DeepNestedObjectComponent

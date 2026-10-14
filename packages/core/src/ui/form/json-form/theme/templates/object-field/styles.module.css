@@ -72,6 +72,12 @@
     display: none;
   }
 
+  .headerActions {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+  }
+
   .addButtonWrapper {
     margin-top: var(--blocks-spacing-lg);
     display: flex;

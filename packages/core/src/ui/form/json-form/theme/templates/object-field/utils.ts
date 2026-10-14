@@ -1,6 +1,8 @@
 import {
   type FieldPathId,
+  type FormContextType,
   type RJSFSchema,
+  type StrictRJSFSchema,
   type UiSchema,
   getUiOptions,
   isCustomWidget,
@@ -16,7 +18,21 @@ export function fieldPathOf(fieldPathId: FieldPathId) {
   return fieldPathId.path.join('.')
 }
 
-type PropertyKind = 'primitive' | 'collapsible' | 'array'
+type PropertyKind = 'primitive' | 'collapsible' | 'framed'
+
+/** An object with free-form keys, e.g. from `field.record`. */
+export const takesEntries = (schema: StrictRJSFSchema | null | undefined) =>
+  schema?.type === 'object' && !!schema.additionalProperties
+
+/** A top-level object drawing its own collapsible, so its header can hold the button adding an entry. */
+export function framesItself<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>(schema: S, uiSchema?: UiSchema<T, S, F>) {
+  const { plain } = getUiOptions<T, S, F>(uiSchema)
+  return takesEntries(schema) && !plain
+}
 
 export function classifyProperty(
   propSchema: unknown,
@@ -29,6 +45,9 @@ export function classifyProperty(
     propSchema && typeof propSchema === 'object'
       ? (propSchema as RJSFSchema)
       : null
+  if (schema && framesItself(schema, uiSchema)) return 'framed'
   if (schema?.type === 'object') return plain ? 'primitive' : 'collapsible'
-  return schema?.type === 'array' && !schema.uniqueItems ? 'array' : 'primitive'
+  return schema?.type === 'array' && !schema.uniqueItems
+    ? 'framed'
+    : 'primitive'
 }
