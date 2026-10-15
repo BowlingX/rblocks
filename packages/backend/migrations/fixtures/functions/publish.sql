@@ -254,7 +254,7 @@ grant execute on function app_private.append_to_current_publish(app_public.publi
 
 
 create or replace function app_public.draft_publish() returns app_public.publish
-stable security definer
+stable
 begin atomic
   select * from app_public.publish where status = 'draft' limit 1;
 end;
@@ -264,7 +264,7 @@ grant execute on function app_public.draft_publish() to ":DB_ROLE_USER";
 
 
 create or replace function app_public.latest_submitted_publish() returns app_public.publish
-stable security definer
+stable
 begin atomic
   select * from app_public.publish
   where submitted_at is not null

@@ -97,6 +97,21 @@ const API_REACHABLE = [
   'write_publish_audit',
 ]
 
+/** Every `app_public` routine an anonymous session may call. */
+const ANON_REACHABLE = [
+  'current_actor_kind',
+  'current_client_id',
+  'current_user_email',
+  'current_user_id',
+  'current_user_name',
+  'current_user_permissions',
+  'current_user_role',
+  'has_permission',
+  'is_authenticated',
+  'login_options',
+  'public_identity_providers',
+]
+
 interface RoutineRow {
   name: string
   reachable: boolean
@@ -137,6 +152,22 @@ test('nothing in app_private is left on the public execute default', () =>
     const { rows } = await readRoutines(client)
 
     expect(rows.filter((row) => row.public).map((row) => row.name)).toEqual([])
+  }))
+
+test('only the allowlisted app_public routines are reachable anonymously', () =>
+  withRootDb(async (client) => {
+    const { rows } = await client.query<{ name: string }>(
+      `select p.proname as name
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'app_public'
+          and has_function_privilege($1, p.oid, 'execute')`,
+      [config.DB_ROLE_ANON],
+    )
+
+    expect(rows.map((row) => row.name).toSorted()).toEqual(
+      ANON_REACHABLE.toSorted(),
+    )
   }))
 
 const SRC = join(import.meta.dirname, '../../src')

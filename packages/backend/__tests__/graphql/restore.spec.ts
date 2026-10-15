@@ -173,8 +173,8 @@ describe('restore GraphQL surface', () => {
     expect(res.errors).toBeDefined()
   })
 
-  test('orphanedDocuments returns nothing without a content session', async () => {
+  test('anonymous orphanedDocuments is refused', async () => {
     const res = await runAnonymousGraphQLQuery(OrphanedDocuments)
-    expect(res.data?.orphanedDocuments?.nodes.length).toBe(0)
+    expect(res.errors).toBeDefined()
   })
 })

@@ -14,6 +14,7 @@ import {
 import { publishVariant, withPublisher } from '../helpers/publish.js'
 import {
   createDocumentWithContent,
+  insertBareDocument,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
 
@@ -166,11 +167,7 @@ describe('document_variant CRUD', () => {
 
     test('rejects creating a variant for a document with no baseline variant', () =>
       withUser(async (client) => {
-        const orphanId = (
-          await client.query<{ id: string }>(
-            `insert into app_public.document default values returning id`,
-          )
-        ).rows[0]!.id
+        const orphanId = await insertBareDocument(client)
         await expect(
           client.query(
             `select app_public.create_document_variant($1, 'Foo', null, null, null)`,

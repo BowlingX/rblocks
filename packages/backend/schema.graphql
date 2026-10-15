@@ -6264,159 +6264,6 @@ input UpdateAssetMetadataInput {
   pWatermarkPosition: AssetAnchor
 }
 
-"""The output of our create `Document` mutation."""
-type CreateDocumentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `Document` that was created by this mutation."""
-  document: Document
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `Document`. May be used by Relay 1."""
-  documentEdge(
-    """The method to use when ordering `Document`."""
-    orderBy: [DocumentOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentEdge
-}
-
-"""All input for the create `Document` mutation."""
-input CreateDocumentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """The `Document` to be created by this mutation."""
-  document: DocumentInput!
-}
-
-"""An input for mutations affecting `Document`"""
-input DocumentInput {
-  rowId: UUID
-  createdAt: Datetime
-}
-
-"""The output of our update `Document` mutation."""
-type UpdateDocumentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `Document` that was updated by this mutation."""
-  document: Document
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `Document`. May be used by Relay 1."""
-  documentEdge(
-    """The method to use when ordering `Document`."""
-    orderBy: [DocumentOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentEdge
-}
-
-"""All input for the `updateDocumentById` mutation."""
-input UpdateDocumentByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Document` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `Document` being updated.
-  """
-  patch: DocumentPatch!
-}
-
-"""
-Represents an update to a `Document`. Fields that are set will be updated.
-"""
-input DocumentPatch {
-  updatedAt: Datetime
-}
-
-"""All input for the `updateDocument` mutation."""
-input UpdateDocumentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `Document` being updated.
-  """
-  patch: DocumentPatch!
-}
-
-"""The output of our delete `Document` mutation."""
-type DeleteDocumentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `Document` that was deleted by this mutation."""
-  document: Document
-  deletedDocumentId: ID
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `Document`. May be used by Relay 1."""
-  documentEdge(
-    """The method to use when ordering `Document`."""
-    orderBy: [DocumentOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentEdge
-}
-
-"""All input for the `deleteDocumentById` mutation."""
-input DeleteDocumentByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Document` to be deleted.
-  """
-  id: ID!
-}
-
-"""All input for the `deleteDocument` mutation."""
-input DeleteDocumentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-}
-
 input SyncContentIndexSpecInput {
   """The spec `buildContentIndexSpec` derives from the app's schemas."""
   spec: JSON!
@@ -8844,7 +8691,7 @@ type Mutation {
   ): PublishDocumentPayload
 
   """
-  Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission.
+  Saves the login settings; null leaves a setting unchanged. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission.
   """
   updateAuthSettings(
     """
@@ -9398,46 +9245,6 @@ type Mutation {
     """
     input: UpdateAssetMetadataInput!
   ): UpdateAssetMetadataPayload
-
-  """Creates a single `Document`."""
-  createDocument(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateDocumentInput!
-  ): CreateDocumentPayload
-
-  """Updates a single `Document` using its globally unique id and a patch."""
-  updateDocumentById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateDocumentByIdInput!
-  ): UpdateDocumentPayload
-
-  """Updates a single `Document` using a unique key and a patch."""
-  updateDocument(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateDocumentInput!
-  ): UpdateDocumentPayload
-
-  """Deletes a single `Document` using its globally unique id."""
-  deleteDocumentById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteDocumentByIdInput!
-  ): DeleteDocumentPayload
-
-  """Deletes a single `Document` using a unique key."""
-  deleteDocument(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteDocumentInput!
-  ): DeleteDocumentPayload
 
   """
   Stores the searchable and indexed paths of an app's schemas. Needs the `schema:sync` scope, which only machine clients hold.

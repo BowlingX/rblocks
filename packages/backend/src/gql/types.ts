@@ -2555,39 +2555,6 @@ export type CreateDocumentFromTemplatePayload = {
   result?: Maybe<CreateFromTemplateResult>;
 };
 
-/** All input for the create `Document` mutation. */
-export type CreateDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The `Document` to be created by this mutation. */
-  document: DocumentInput;
-};
-
-/** The output of our create `Document` mutation. */
-export type CreateDocumentPayload = {
-  __typename?: 'CreateDocumentPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** The `Document` that was created by this mutation. */
-  document?: Maybe<Document>;
-  /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our create `Document` mutation. */
-export type CreateDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>;
-};
-
 /** All input for the `createDocumentVariant` mutation. */
 export type CreateDocumentVariantInput = {
   /**
@@ -2781,50 +2748,6 @@ export type DeleteCollectionItemPayload = {
 /** The output of our `deleteCollectionItem` mutation. */
 export type DeleteCollectionItemPayloadCollectionItemEdgeArgs = {
   orderBy?: Array<CollectionItemOrderBy>;
-};
-
-/** All input for the `deleteDocumentById` mutation. */
-export type DeleteDocumentByIdInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The globally unique `ID` which will identify a single `Document` to be deleted. */
-  id: Scalars['ID']['input'];
-};
-
-/** All input for the `deleteDocument` mutation. */
-export type DeleteDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  rowId: Scalars['UUID']['input'];
-};
-
-/** The output of our delete `Document` mutation. */
-export type DeleteDocumentPayload = {
-  __typename?: 'DeleteDocumentPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  deletedDocumentId?: Maybe<Scalars['ID']['output']>;
-  /** The `Document` that was deleted by this mutation. */
-  document?: Maybe<Document>;
-  /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our delete `Document` mutation. */
-export type DeleteDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>;
 };
 
 /** All input for the `deleteDocumentVariant` mutation. */
@@ -3237,12 +3160,6 @@ export type DocumentIndexChangedPayload = {
   event: Scalars['String']['output'];
 };
 
-/** An input for mutations affecting `Document` */
-export type DocumentInput = {
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
-  rowId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
 /** A page as document reads list it: its place in the page tree and the variant the read shows, with that variant's meta fields. */
 export type DocumentItem = {
   __typename?: 'DocumentItem';
@@ -3357,11 +3274,6 @@ export type DocumentOrderBy =
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
-
-/** Represents an update to a `Document`. Fields that are set will be updated. */
-export type DocumentPatch = {
-  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
-};
 
 /** History of publish operations for documents, with the published content and metadata snapshot per publish. */
 export type DocumentPublishHistory = Node & {
@@ -4757,8 +4669,6 @@ export type Mutation = {
   createAvatarUpload?: Maybe<CreateAvatarUploadPayload>;
   /** Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`. */
   createCollectionItem?: Maybe<CreateCollectionItemPayload>;
-  /** Creates a single `Document`. */
-  createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content and draft meta of an existing template, returning the new document id and the template's page type. */
   createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
   /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document's existing variants. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. */
@@ -4777,10 +4687,6 @@ export type Mutation = {
   deleteAssetNode?: Maybe<DeleteAssetNodePayload>;
   /** Deletes an item's draft if still at `pRevision`, in trees with its descendants. Publishable items stay live until the deletion is published. Needs `content_write`. */
   deleteCollectionItem?: Maybe<DeleteCollectionItemPayload>;
-  /** Deletes a single `Document` using a unique key. */
-  deleteDocument?: Maybe<DeleteDocumentPayload>;
-  /** Deletes a single `Document` using its globally unique id. */
-  deleteDocumentById?: Maybe<DeleteDocumentPayload>;
   /** Deletes a variant; refuses to remove a document's last remaining variant. */
   deleteDocumentVariant?: Maybe<DeleteDocumentVariantPayload>;
   /** Removes a provider and unlinks every account that used it. Refused when password sign-in is off and this was the last provider an admin can use. Requires the `user_manage` permission. */
@@ -4908,14 +4814,10 @@ export type Mutation = {
   unbanUser?: Maybe<UnbanUserPayload>;
   /** Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). */
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
-  /** Saves the login settings. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
+  /** Saves the login settings; null leaves a setting unchanged. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
   /** Replaces an item's draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item's subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). Needs `content_write`. */
   updateCollectionItem?: Maybe<UpdateCollectionItemPayload>;
-  /** Updates a single `Document` using a unique key and a patch. */
-  updateDocument?: Maybe<UpdateDocumentPayload>;
-  /** Updates a single `Document` using its globally unique id and a patch. */
-  updateDocumentById?: Maybe<UpdateDocumentPayload>;
   /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
   /** Rewrites a provider's configuration. Requires the `user_manage` permission. */
@@ -5000,12 +4902,6 @@ export type MutationCreateCollectionItemArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateDocumentArgs = {
-  input: CreateDocumentInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentFromTemplateArgs = {
   input: CreateDocumentFromTemplateInput;
 };
@@ -5056,18 +4952,6 @@ export type MutationDeleteAssetNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteCollectionItemArgs = {
   input: DeleteCollectionItemInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentArgs = {
-  input: DeleteDocumentInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentByIdArgs = {
-  input: DeleteDocumentByIdInput;
 };
 
 
@@ -5436,18 +5320,6 @@ export type MutationUpdateAuthSettingsArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationUpdateCollectionItemArgs = {
   input: UpdateCollectionItemInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdateDocumentArgs = {
-  input: UpdateDocumentInput;
-};
-
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdateDocumentByIdArgs = {
-  input: UpdateDocumentByIdInput;
 };
 
 
@@ -9624,53 +9496,6 @@ export type UpdateCollectionItemPayload = {
 /** The output of our `updateCollectionItem` mutation. */
 export type UpdateCollectionItemPayloadCollectionItemEdgeArgs = {
   orderBy?: Array<CollectionItemOrderBy>;
-};
-
-/** All input for the `updateDocumentById` mutation. */
-export type UpdateDocumentByIdInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** The globally unique `ID` which will identify a single `Document` to be updated. */
-  id: Scalars['ID']['input'];
-  /** An object where the defined keys will be set on the `Document` being updated. */
-  patch: DocumentPatch;
-};
-
-/** All input for the `updateDocument` mutation. */
-export type UpdateDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  /** An object where the defined keys will be set on the `Document` being updated. */
-  patch: DocumentPatch;
-  rowId: Scalars['UUID']['input'];
-};
-
-/** The output of our update `Document` mutation. */
-export type UpdateDocumentPayload = {
-  __typename?: 'UpdateDocumentPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** The `Document` that was updated by this mutation. */
-  document?: Maybe<Document>;
-  /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-};
-
-
-/** The output of our update `Document` mutation. */
-export type UpdateDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>;
 };
 
 /** All input for the `updateDocumentVariantSettings` mutation. */

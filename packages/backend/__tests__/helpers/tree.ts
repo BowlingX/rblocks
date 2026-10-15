@@ -1,5 +1,7 @@
 import type { PoolClient, QueryResultRow } from 'pg'
 
+import { config } from '#config.js'
+
 export interface TreeNodeRow extends QueryResultRow {
   id: string
   parent_id: string | null
@@ -90,6 +92,19 @@ export async function createSyncedVariant(
     [variantId, `hash-${variantId}`],
   )
   return variantId
+}
+
+/** A document row without variants; only the owner may insert one directly. */
+export async function insertBareDocument(client: PoolClient) {
+  await client.query('set local role rblocks_backend_owner')
+  const { id } = await querySingle<{ id: string }>(
+    client,
+    `insert into app_public.document default values returning id`,
+  )
+  await client.query(`select set_config('role', $1, true)`, [
+    config.DB_ROLE_USER,
+  ])
+  return id
 }
 
 async function createDocument(client: PoolClient): Promise<string> {
