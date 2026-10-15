@@ -80,6 +80,7 @@ function createAvatarUploadPlan(executor: PgExecutor) {
         const presigned = await getStorage().presignUpload(
           row.storage_key,
           storageUploadContentType(contentType),
+          sizeBytes,
         )
         return {
           userAssetId: row.id,

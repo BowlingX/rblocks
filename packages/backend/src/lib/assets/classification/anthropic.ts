@@ -29,7 +29,8 @@ export class AnthropicClassifier implements AssetClassifier {
     apiKey: string,
     readonly model: string,
   ) {
-    this.client = new Anthropic({ apiKey, timeout: 60000 })
+    // The classify job retries on its own; SDK retries would multiply paid calls.
+    this.client = new Anthropic({ apiKey, timeout: 60000, maxRetries: 0 })
   }
 
   async classifyImage(image: {

@@ -18,6 +18,12 @@ export interface StorageObjectStream {
   etag: string | null
 }
 
+/** What a worker read must still find: the finalized object, no larger than it was. */
+export interface ExpectedObject {
+  etag: string | null
+  maxBytes: number
+}
+
 export interface MultipartPart {
   partNumber: number
   size: number
@@ -37,7 +43,11 @@ export interface StorageConfig {
 }
 
 export interface StorageAdapter {
-  presignUpload(key: string, contentType: string): Promise<PresignedRequest>
+  presignUpload(
+    key: string,
+    contentType: string,
+    sizeBytes: number,
+  ): Promise<PresignedRequest>
   createMultipartUpload(
     key: string,
     contentType: string,
@@ -58,6 +68,7 @@ export interface StorageAdapter {
   getObjectStream(
     key: string,
     range?: { start: number; endInclusive: number },
+    expected?: ExpectedObject,
   ): Promise<StorageObjectStream | null>
   getReadUrl(key: string, opts?: { expiresInSeconds?: number }): Promise<string>
   getRangeBytes(
@@ -65,6 +76,6 @@ export interface StorageAdapter {
     start: number,
     endInclusive: number,
   ): Promise<Uint8Array>
-  getBytes(key: string): Promise<Uint8Array>
+  getBytes(key: string, expected?: ExpectedObject): Promise<Uint8Array>
   deleteObjects(keys: string[]): Promise<void>
 }

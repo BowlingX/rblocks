@@ -10,7 +10,11 @@ const PART_SIZE = 5 * 1024 * 1024
 async function putFixtureObject() {
   const key = `test/${randomUUID()}.png`
   const bytes = await fixtureBytes('tiny.png')
-  const presigned = await getStorage().presignUpload(key, 'image/png')
+  const presigned = await getStorage().presignUpload(
+    key,
+    'image/png',
+    bytes.length,
+  )
   await fetch(presigned.url, {
     method: 'PUT',
     headers: presigned.headers,
@@ -27,7 +31,11 @@ describe('S3 storage adapter against MinIO', () => {
   test('presigned PUT uploads with the signed content type and head() sees it', async () => {
     const key = `test/${randomUUID()}.png`
     const bytes = await fixtureBytes('tiny.png')
-    const presigned = await getStorage().presignUpload(key, 'image/png')
+    const presigned = await getStorage().presignUpload(
+      key,
+      'image/png',
+      bytes.length,
+    )
     expect(presigned.method).toBe('PUT')
     expect(presigned.headers['content-type']).toBe('image/png')
 
@@ -48,7 +56,11 @@ describe('S3 storage adapter against MinIO', () => {
   test('a PUT with a different content type than signed is rejected', async () => {
     const key = `test/${randomUUID()}.png`
     const bytes = await fixtureBytes('tiny.png')
-    const presigned = await getStorage().presignUpload(key, 'image/png')
+    const presigned = await getStorage().presignUpload(
+      key,
+      'image/png',
+      bytes.length,
+    )
 
     const response = await fetch(presigned.url, {
       method: 'PUT',
@@ -57,6 +69,47 @@ describe('S3 storage adapter against MinIO', () => {
     })
     expect(response.status).toBe(403)
     expect(await getStorage().head(key)).toBeNull()
+  })
+
+  test('a presigned PUT cannot replace the object it created', async () => {
+    const key = `test/${randomUUID()}.png`
+    const bytes = await fixtureBytes('tiny.png')
+    const presigned = await getStorage().presignUpload(
+      key,
+      'image/png',
+      bytes.length,
+    )
+    const put = () =>
+      fetch(presigned.url, {
+        method: 'PUT',
+        headers: presigned.headers,
+        body: new Uint8Array(bytes),
+      })
+    expect((await put()).ok).toBe(true)
+    expect((await put()).status).toBe(412)
+  })
+
+  test('a presigned PUT refuses a body larger than declared', async () => {
+    const key = `test/${randomUUID()}.png`
+    const bytes = await fixtureBytes('tiny.png')
+    const presigned = await getStorage().presignUpload(
+      key,
+      'image/png',
+      bytes.length - 1,
+    )
+    const response = await fetch(presigned.url, {
+      method: 'PUT',
+      headers: presigned.headers,
+      body: new Uint8Array(bytes),
+    })
+    expect(response.status).toBe(403)
+  })
+
+  test('getBytes refuses an object larger than finalized', async () => {
+    const { key, bytes } = await putFixtureObject()
+    await expect(
+      getStorage().getBytes(key, { etag: null, maxBytes: bytes.length - 1 }),
+    ).rejects.toThrow(/larger than/u)
   })
 
   test('head() returns null for missing objects', async () => {

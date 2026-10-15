@@ -1,6 +1,6 @@
 import { config } from '#config.js'
 
-import type { StorageAdapter, StorageConfig } from './types.js'
+import type { ExpectedObject, StorageAdapter, StorageConfig } from './types.js'
 
 import { S3StorageAdapter } from './s3.js'
 
@@ -20,6 +20,20 @@ export {
 export { S3StorageAdapter } from './s3.js'
 
 let adapter: StorageAdapter | undefined
+
+/** The object a finalized asset row recorded; reads refuse anything swapped in since. */
+export function finalizedObject(row: {
+  etag: string | null
+  size_bytes: string | null
+}): ExpectedObject {
+  return {
+    etag: row.etag,
+    maxBytes:
+      row.size_bytes === null
+        ? Number.POSITIVE_INFINITY
+        : Number(row.size_bytes),
+  }
+}
 
 export function createStorageAdapter(
   storageConfig: StorageConfig,

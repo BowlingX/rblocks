@@ -1,5 +1,6 @@
 import {
   AbortMultipartUploadCommand,
+  type GetObjectCommandOutput,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectsCommand,
@@ -13,6 +14,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 import type {
+  ExpectedObject,
   MultipartPart,
   PresignedRequest,
   StorageAdapter,
@@ -35,6 +37,43 @@ function isNotFound(error: unknown): boolean {
     name === 'NoSuchUpload' ||
     $metadata?.httpStatusCode === 404
   )
+}
+
+async function refuseOversized(
+  result: GetObjectCommandOutput,
+  expected: ExpectedObject | undefined,
+) {
+  if (!expected || (result.ContentLength ?? 0) <= expected.maxBytes) return
+  await result.Body?.transformToWebStream().cancel()
+  throw new Error(
+    `Object is ${result.ContentLength} bytes, larger than the ${expected.maxBytes} it was finalized with`,
+  )
+}
+
+function getObject(
+  bucket: string,
+  key: string,
+  expected?: ExpectedObject,
+  range?: { start: number; endInclusive: number },
+) {
+  return new GetObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    Range: range && `bytes=${range.start}-${range.endInclusive}`,
+    IfMatch: expected?.etag ?? undefined,
+  })
+}
+
+function toObjectStream(
+  body: NonNullable<GetObjectCommandOutput['Body']>,
+  result: GetObjectCommandOutput,
+): StorageObjectStream {
+  return {
+    body: body.transformToWebStream(),
+    contentLength: result.ContentLength ?? null,
+    contentType: result.ContentType ?? null,
+    etag: result.ETag ?? null,
+  }
 }
 
 export class S3StorageAdapter implements StorageAdapter {
@@ -60,9 +99,11 @@ export class S3StorageAdapter implements StorageAdapter {
     return new Date(Date.now() + ttlSeconds * 1000)
   }
 
+  /** One-shot and exactly the declared size: the URL cannot replace the object once it exists. */
   async presignUpload(
     key: string,
     contentType: string,
+    sizeBytes: number,
   ): Promise<PresignedRequest> {
     const ttl = this.config.uploadUrlTtlSeconds
     const url = await getSignedUrl(
@@ -71,13 +112,22 @@ export class S3StorageAdapter implements StorageAdapter {
         Bucket: this.bucket,
         Key: key,
         ContentType: contentType,
+        ContentLength: sizeBytes,
+        IfNoneMatch: '*',
       }),
-      { expiresIn: ttl, signableHeaders: new Set(['content-type']) },
+      {
+        expiresIn: ttl,
+        signableHeaders: new Set([
+          'content-type',
+          'content-length',
+          'if-none-match',
+        ]),
+      },
     )
     return {
       url,
       method: 'PUT',
-      headers: { 'content-type': contentType },
+      headers: { 'content-type': contentType, 'if-none-match': '*' },
       expiresAt: this.expiry(ttl),
     }
   }
@@ -200,22 +250,15 @@ export class S3StorageAdapter implements StorageAdapter {
   async getObjectStream(
     key: string,
     range?: { start: number; endInclusive: number },
+    expected?: ExpectedObject,
   ): Promise<StorageObjectStream | null> {
     try {
       const result = await this.client.send(
-        new GetObjectCommand({
-          Bucket: this.bucket,
-          Key: key,
-          Range: range && `bytes=${range.start}-${range.endInclusive}`,
-        }),
+        getObject(this.bucket, key, expected, range),
       )
       if (!result.Body) return null
-      return {
-        body: result.Body.transformToWebStream(),
-        contentLength: result.ContentLength ?? null,
-        contentType: result.ContentType ?? null,
-        etag: result.ETag ?? null,
-      }
+      await refuseOversized(result, expected)
+      return toObjectStream(result.Body, result)
     } catch (error) {
       if (isNotFound(error)) return null
       throw error
@@ -256,11 +299,10 @@ export class S3StorageAdapter implements StorageAdapter {
     return result.Body.transformToByteArray()
   }
 
-  async getBytes(key: string): Promise<Uint8Array> {
-    const result = await this.client.send(
-      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
-    )
+  async getBytes(key: string, expected?: ExpectedObject): Promise<Uint8Array> {
+    const result = await this.client.send(getObject(this.bucket, key, expected))
     if (!result.Body) return new Uint8Array(0)
+    await refuseOversized(result, expected)
     return result.Body.transformToByteArray()
   }
 
