@@ -119,6 +119,7 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
   const documentTree = resources['document_tree']
   const symbolTree = resources['symbol_tree']
   const publishedTree = resources['published_tree']
+  const publishedSymbolTree = resources['published_symbol_tree']
   const executor = documentTree!.executor
   const treePlans = documentPlans(executor, 'document_id')
 
@@ -141,9 +142,9 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
           ),
           resolvePublishedSymbol: resolveBySlugPath(
             executor,
-            symbolTree,
+            publishedSymbolTree,
             'resolvePublishedSymbol',
-            'app_public.resolve_symbol_path',
+            'app_public.resolve_published_symbol_path',
           ),
           resolveSymbol: resolveBySlugPath(
             executor,
@@ -157,6 +158,7 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
       PageNode: { plans: treePlans },
       Symbol: { plans: treePlans },
       PublishedTree: { plans: treePlans },
+      PublishedSymbolTree: { plans: treePlans },
     },
   }
 }, 'ResolveDocumentPlugin')

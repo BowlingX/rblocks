@@ -177,11 +177,9 @@ function readResolved<T extends { resolvedDocument?: unknown }>(
 const ResolvePublishedSymbolQuery = graphql(`
   query SymResPublishedSymbol($slugPath: String!) {
     resolvePublishedSymbol(slugPath: $slugPath) {
-      ... on Symbol {
-        rowId
-        slug
-        resolvedDocument
-      }
+      rowId
+      slug
+      resolvedDocument
     }
   }
 `)
@@ -363,10 +361,9 @@ describe('resolve symbols e2e', () => {
 
     const docId = await createDocumentRecord(publisherHeaders, binary)
     trackCleanup('document', docId)
-    await publishAndProcess(publisherHeaders, docId)
-
     const { rowId } = await addSymbolNode(slug, docId, parentId)
     trackCleanup('symbol_tree', rowId)
+    await publishAndProcess(publisherHeaders, docId)
 
     return docId
   }
@@ -444,6 +441,7 @@ describe('resolve symbols e2e', () => {
       const folderId = await addSymbolFolder('resolve-nav')
       if (folderId) {
         trackCleanup('symbol_tree', folderId)
+        trackCleanup('published_symbol_tree', folderId)
       }
 
       symbolDocId = await createAndPublishSymbol(
@@ -473,9 +471,6 @@ describe('resolve symbols e2e', () => {
     })
 
     test('resolves for the published-only service token', async () => {
-      // Symbols have no published mirror; slug resolution reads the draft
-      // symbol_tree, whose select policy admits content_read_published so the
-      // public renderer can fetch layout symbols by slug.
       const result = await runAuthenticatedGraphQLQuery(
         ResolvePublishedSymbolQuery,
         serviceHeaders,
@@ -626,13 +621,12 @@ describe('resolve symbols e2e', () => {
         Y.encodeStateAsUpdate(outerYdoc),
       )
       trackCleanup('document', outerDocId)
-      await publishAndProcess(publisherHeaders, outerDocId)
-
       const { rowId: outerNodeId } = await addSymbolNode(
         'sym-nested-outer',
         outerDocId,
       )
       trackCleanup('symbol_tree', outerNodeId)
+      await publishAndProcess(publisherHeaders, outerDocId)
     })
 
     test('resolvePublishedSymbol inlines nested refs', async () => {

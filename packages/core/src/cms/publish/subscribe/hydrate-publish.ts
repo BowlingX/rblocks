@@ -16,7 +16,7 @@ export interface HydratedPublish {
   affectedVariantIds: string[]
   /** Distinct symbol `document.id`s the publish touched. */
   affectedSymbolIds: string[]
-  /** Current symbol-tree slug paths of the touched symbols. */
+  /** Live slug paths of the touched symbols, old and new, including every symbol below a moved or renamed folder. */
   affectedSymbolSlugs: string[]
   /** Names of the collections whose items were published, unpublished or deleted. */
   affectedCollections: string[]

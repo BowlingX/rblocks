@@ -111,6 +111,6 @@ export function fetchSymbolBySlug(slugPath: string, options?: FetchOptions) {
       node?.__typename === 'Symbol' ? node : null,
     published: PublishedSymbolDoc,
     readPublished: ({ resolvePublishedSymbol: node }) =>
-      node?.__typename === 'Symbol' ? node : null,
+      node?.__typename === 'PublishedSymbolTree' ? node : null,
   })
 }

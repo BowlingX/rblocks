@@ -57,7 +57,7 @@ export const FetchPublishedSymbolBySlugQuery = graphql(`
   ) {
     resolvePublishedSymbol(slugPath: $slugPath) {
       __typename
-      ... on Symbol {
+      ... on PublishedSymbolTree {
         resolvedDocument(context: $context)
         inlinedSymbolIds(context: $context)
         document {

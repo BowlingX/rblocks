@@ -62,4 +62,43 @@ create policy document_tree_select on app_public.document_tree
   );
 
 
+create table app_public.published_symbol_tree (
+  id           uuid primary key not null,
+  parent_id    uuid references app_public.published_symbol_tree(id) on delete cascade,
+  document_id  uuid references app_public.document(id) on delete cascade,
+  slug         text not null,
+  slug_path    text not null,
+  order_index  text collate "C" not null default 'a0',
+  name         text not null default '',
+  node_type    app_public.symbol_tree_node_type not null default 'folder',
+  icon         text,
+  published_at timestamptz not null default now(),
+  published_by text references app_auth."user"(id) on delete set null,
+  updated_at   timestamptz not null default now(),
+
+  -- Deferrable so one publish can swap or reuse paths; checked once after all its tree ops.
+  constraint published_symbol_tree_slug_path_unique unique (slug_path) deferrable initially immediate,
+  constraint published_symbol_tree_shape_check check (
+    (node_type = 'folder' and document_id is null) or
+    (node_type = 'symbol' and document_id is not null)
+  )
+);
+
+comment on table app_public.published_symbol_tree is 'The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published.';
+comment on column app_public.published_symbol_tree.id is 'Matches the `rowId` of the corresponding `SymbolTree` node (1:1).';
+comment on column app_public.published_symbol_tree.slug_path is 'The live slug path, folder slugs included (e.g. `navigation/header`).';
+
+comment on constraint published_symbol_tree_slug_path_unique on app_public.published_symbol_tree is E'@behavior -single';
+
+create index published_symbol_tree_parent_id_idx on app_public.published_symbol_tree (parent_id);
+create unique index published_symbol_tree_document_id_unique on app_public.published_symbol_tree (document_id);
+
+alter table app_public.published_symbol_tree enable row level security;
+
+create policy published_symbol_tree_select on app_public.published_symbol_tree
+  for select using ((select app_private.can_read_content()));
+
+grant select on app_public.published_symbol_tree to ":DB_ROLE_USER";
+
+
 --!include functions/published-tree.sql

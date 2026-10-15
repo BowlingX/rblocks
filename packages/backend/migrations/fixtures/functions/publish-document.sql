@@ -57,6 +57,7 @@ begin
   end if;
 
   perform app_private.upsert_published_tree_for_document(p_document_id);
+  perform app_private.upsert_published_symbol_for_document(p_document_id);
 
   update app_public.publish set status = 'applied', applied_at = now() where id = publish_id;
 

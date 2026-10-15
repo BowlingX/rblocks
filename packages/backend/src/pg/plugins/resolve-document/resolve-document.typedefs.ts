@@ -31,12 +31,11 @@ export const resolveDocumentTypeDefs = gql`
     resolvePage(slugPath: String!): DocumentTree
 
     """
-    Resolves a symbol by its path (e.g. \`navigation/header\`). Symbols have no
-    published tree mirror, so the row is read from the draft symbol tree;
-    readable with \`content_read\` or \`content_read_published\` so the public
-    renderer can resolve layout symbols by slug.
+    Resolves a symbol by its live path (e.g. \`navigation/header\`) to its
+    published mirror row, so draft renames, moves and deletes apply only once
+    published. Readable with \`content_read\` or \`content_read_published\`.
     """
-    resolvePublishedSymbol(slugPath: String!): SymbolTree
+    resolvePublishedSymbol(slugPath: String!): PublishedSymbolTree
 
     """
     Resolves a symbol by its path. Requires authentication.
@@ -86,6 +85,20 @@ export const resolveDocumentTypeDefs = gql`
     """
     Document IDs of every symbol embedded transitively in this symbol's
     resolved content. Tag-equivalent of PageNode.inlinedSymbolIds.
+    """
+    inlinedSymbolIds(${RESOLVE_ARGS}): [UUID!]!
+  }
+
+  extend type PublishedSymbolTree {
+    """
+    Resolved symbol content for the published row. Returns null for folder
+    rows (no document_id).
+    """
+    resolvedDocument(${RESOLVE_ARGS}): JSON
+
+    """
+    Document IDs of every symbol embedded transitively in this symbol's
+    resolved content. Empty for folder rows.
     """
     inlinedSymbolIds(${RESOLVE_ARGS}): [UUID!]!
   }

@@ -151,6 +151,140 @@ $$ language plpgsql volatile security definer;
 grant execute on function app_private.recompute_published_subtree(uuid) to ":DB_ROLE_USER";
 
 
+create or replace function app_private.ensure_published_symbol_ancestors(
+  p_draft_id uuid
+) returns void as $$
+  with recursive chain as (
+    select st.id, st.parent_id, st.document_id, st.slug, st.order_index,
+           st.name, st.node_type, st.icon, 1 as depth
+    from app_public.symbol_tree st
+    where st.id = (select parent_id from app_public.symbol_tree where id = p_draft_id)
+      and not exists (select 1 from app_public.published_symbol_tree ps where ps.id = st.id)
+    union all
+    select st.id, st.parent_id, st.document_id, st.slug, st.order_index,
+           st.name, st.node_type, st.icon, c.depth + 1
+    from app_public.symbol_tree st
+    inner join chain c on c.parent_id = st.id
+    where not exists (select 1 from app_public.published_symbol_tree ps where ps.id = st.id)
+  ),
+  base as (
+    select (
+      select ps.slug_path from app_public.published_symbol_tree ps
+      where ps.id = (select c.parent_id from chain c order by c.depth desc limit 1)
+    ) as prefix
+  )
+  insert into app_public.published_symbol_tree
+    (id, parent_id, document_id, slug, slug_path, order_index, name, node_type, icon, published_by)
+  select
+    c.id, c.parent_id, c.document_id, c.slug,
+    concat_ws('/', b.prefix, (
+      select string_agg(a.slug, '/' order by a.depth desc) from chain a where a.depth >= c.depth
+    )),
+    c.order_index, c.name, c.node_type, c.icon, app_public.current_user_id()
+  from chain c cross join base b
+  on conflict (id) do nothing;
+$$ language sql volatile security definer;
+
+comment on function app_private.ensure_published_symbol_ancestors(uuid) is 'Mirrors the draft ancestors of a symbol tree node that were never published, so a published node always hangs below published folders.';
+
+
+create or replace function app_private.recompute_published_symbol_subtree(
+  p_root_id uuid
+) returns void as $$
+  with recursive subtree as (
+    select ps.id, concat_ws('/', parent.slug_path, ps.slug) as slug_path
+    from app_public.published_symbol_tree ps
+    left join app_public.published_symbol_tree parent on parent.id = ps.parent_id
+    where ps.id = p_root_id
+    union all
+    select c.id, s.slug_path || '/' || c.slug
+    from app_public.published_symbol_tree c
+    inner join subtree s on c.parent_id = s.id
+  )
+  update app_public.published_symbol_tree ps
+  set slug_path = s.slug_path, updated_at = now()
+  from subtree s
+  where ps.id = s.id and ps.slug_path is distinct from s.slug_path;
+$$ language sql volatile security definer;
+
+
+create or replace function app_private.upsert_published_symbol_node(
+  p_id uuid
+) returns void as $$
+declare
+  v_st app_public.symbol_tree;
+begin
+  select * into v_st from app_public.symbol_tree where id = p_id;
+  if v_st.id is null then
+    raise exception 'apply_op_add: source row % not found in draft', p_id;
+  end if;
+
+  perform app_private.ensure_published_symbol_ancestors(v_st.id);
+
+  insert into app_public.published_symbol_tree
+    (id, parent_id, document_id, slug, slug_path, order_index, name, node_type, icon, published_by)
+  values
+    (v_st.id, v_st.parent_id, v_st.document_id, v_st.slug,
+     concat_ws('/', (
+       select ps.slug_path from app_public.published_symbol_tree ps where ps.id = v_st.parent_id
+     ), v_st.slug),
+     v_st.order_index, v_st.name, v_st.node_type, v_st.icon, app_public.current_user_id())
+  on conflict (id) do update set
+    parent_id = excluded.parent_id,
+    document_id = excluded.document_id,
+    slug = excluded.slug,
+    order_index = excluded.order_index,
+    name = excluded.name,
+    node_type = excluded.node_type,
+    icon = excluded.icon,
+    published_at = now(),
+    published_by = excluded.published_by,
+    updated_at = now();
+
+  perform app_private.recompute_published_symbol_subtree(v_st.id);
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_private.upsert_published_symbol_node(uuid) is 'Mirrors a draft symbol tree node, and the unpublished folders above it, into the live symbol tree; its published subtree follows a changed slug.';
+
+
+create or replace function app_private.apply_symbol_op_change(
+  p_op app_public.publish_operation
+) returns void as $$
+declare
+  v_new_parent_id uuid := nullif(p_op.payload->>'new_parent_id', '')::uuid;
+begin
+  if not exists (select 1 from app_public.published_symbol_tree where id = p_op.target_id) then
+    return;
+  end if;
+
+  if p_op.operation = 'move' then
+    if v_new_parent_id is not null
+       and not exists (select 1 from app_public.published_symbol_tree where id = v_new_parent_id) then
+      raise exception 'apply_op_move: new parent % not in published symbol tree', v_new_parent_id;
+    end if;
+    update app_public.published_symbol_tree
+    set parent_id = v_new_parent_id,
+        order_index = p_op.payload->>'new_order_index',
+        updated_at = now()
+    where id = p_op.target_id;
+  elsif p_op.operation = 'rename_slug' then
+    update app_public.published_symbol_tree
+    set slug = p_op.payload->>'new_slug', updated_at = now()
+    where id = p_op.target_id;
+  else
+    update app_public.published_symbol_tree
+    set name = coalesce(p_op.payload->>'name', name),
+        icon = case when p_op.payload ? 'icon' then p_op.payload->>'icon' else icon end,
+        updated_at = now()
+    where id = p_op.target_id;
+  end if;
+
+  perform app_private.recompute_published_symbol_subtree(p_op.target_id);
+end;
+$$ language plpgsql volatile security definer;
+
+
 create or replace function app_private.apply_op_add(
   p_op app_public.publish_operation
 ) returns void as $$
@@ -160,12 +294,8 @@ declare
   v_sort_path text collate "C";
   v_slug_path text;
 begin
-  -- Symbol-tree adds carry no URL/path semantics; the live "published"
-  -- shape of a symbol is its variant's `published_data`, not a row in
-  -- `published_tree` (which is page-only per `published_tree_shape_check`).
-  -- Treat the symbol-tree mutation as a no-op for the publish-tree mirror;
-  -- the corresponding `publish_content` op is what actually goes live.
   if p_op.tree = 'symbol' then
+    perform app_private.upsert_published_symbol_node(p_op.target_id);
     return;
   end if;
 
@@ -228,9 +358,8 @@ declare
   v_new_path ltree;
   v_new_sort_path text collate "C";
 begin
-  -- Symbol-tree moves don't surface in `published_tree` (symbols have no
-  -- URL path). The library reorder is a draft-only concern.
   if p_op.tree = 'symbol' then
+    perform app_private.apply_symbol_op_change(p_op);
     return;
   end if;
   if not exists (select 1 from app_public.published_tree where id = p_op.target_id) then
@@ -271,6 +400,7 @@ declare
   v_new_slug text := p_op.payload->>'new_slug';
 begin
   if p_op.tree = 'symbol' then
+    perform app_private.apply_symbol_op_change(p_op);
     return;
   end if;
   if not exists (select 1 from app_public.published_tree where id = p_op.target_id) then
@@ -291,6 +421,7 @@ create or replace function app_private.apply_op_update_metadata(
 ) returns void as $$
 begin
   if p_op.tree = 'symbol' then
+    perform app_private.apply_symbol_op_change(p_op);
     return;
   end if;
   if not exists (select 1 from app_public.published_tree where id = p_op.target_id) then
@@ -355,9 +486,9 @@ declare
   v_snapshot jsonb;
 begin
   if p_op.tree = 'symbol' then
-    -- Symbols don't have a published_tree mirror, but the symbol's document
-    -- variants still carry published_data that's now stale. Clear it so the
-    -- public renderer no longer inlines the deleted symbol's content.
+    delete from app_public.published_symbol_tree where id = p_op.target_id;
+    -- The symbol's document variants still carry published_data that's now
+    -- stale. Clear it so the public renderer no longer inlines its content.
     if v_document_id is not null then
       update app_public.document_variant
       set published_data        = null,
@@ -469,26 +600,25 @@ declare
   v_expected jsonb := p_op.expected_prior_state;
   v_current_slug text;
   v_current_parent uuid;
+  v_published boolean := false;
 begin
   if v_expected is null then return true; end if;
+  if p_op.operation not in ('rename_slug', 'move') then return true; end if;
+
+  if p_op.tree = 'symbol' then
+    select slug, parent_id, true into v_current_slug, v_current_parent, v_published
+    from app_public.published_symbol_tree where id = p_op.target_id;
+  else
+    select slug, parent_id, true into v_current_slug, v_current_parent, v_published
+    from app_public.published_tree where id = p_op.target_id;
+  end if;
+  if not coalesce(v_published, false) then return true; end if;
 
   if p_op.operation = 'rename_slug' then
-    select slug into v_current_slug
-    from app_public.published_tree where id = p_op.target_id;
     if v_current_slug is null then return true; end if;
     return v_current_slug is not distinct from (v_expected->>'slug');
   end if;
-
-  if p_op.operation = 'move' then
-    select parent_id into v_current_parent
-    from app_public.published_tree where id = p_op.target_id;
-    if not exists (select 1 from app_public.published_tree where id = p_op.target_id) then
-      return true;
-    end if;
-    return v_current_parent is not distinct from nullif(v_expected->>'parent_id', '')::uuid;
-  end if;
-
-  return true;
+  return v_current_parent is not distinct from nullif(v_expected->>'parent_id', '')::uuid;
 end;
 $$ language plpgsql stable security definer;
 
@@ -550,13 +680,16 @@ declare
 begin
   perform app_private.lock_tree('app_public.published_tree');
   begin
-    set constraints app_public.published_tree_slug_path_unique deferred;
+    set constraints app_public.published_tree_slug_path_unique,
+      app_public.published_symbol_tree_slug_path_unique deferred;
     foreach v_op_id in array v_op_ids loop
       perform app_private.apply_tree_op(v_op_id);
     end loop;
-    set constraints app_public.published_tree_slug_path_unique immediate;
+    set constraints app_public.published_tree_slug_path_unique,
+      app_public.published_symbol_tree_slug_path_unique immediate;
   exception when unique_violation then
-    set constraints app_public.published_tree_slug_path_unique immediate;
+    set constraints app_public.published_tree_slug_path_unique,
+      app_public.published_symbol_tree_slug_path_unique immediate;
     foreach v_op_id in array v_op_ids loop
       perform app_private.apply_tree_op(v_op_id);
     end loop;
@@ -641,6 +774,24 @@ begin
     and op.operation in ('move', 'rename_slug', 'update_metadata', 'delete')
     and op.before_tree_state is null
     and pt.id = op.target_id;
+
+  update app_public.publish_operation op
+  set before_tree_state = jsonb_build_object(
+    'parent_id',   ps.parent_id,
+    'order_index', ps.order_index,
+    'slug',        ps.slug,
+    'slug_path',   ps.slug_path,
+    'name',        ps.name,
+    'icon',        ps.icon,
+    'node_type',   ps.node_type,
+    'document_id', ps.document_id
+  )
+  from app_public.published_symbol_tree ps
+  where op.publish_id = p_publish_id
+    and op.tree = 'symbol'
+    and op.operation in ('move', 'rename_slug', 'update_metadata', 'delete')
+    and op.before_tree_state is null
+    and ps.id = op.target_id;
 
   return result;
 end;
@@ -760,6 +911,15 @@ end;
 $$ language plpgsql volatile security definer;
 
 grant execute on function app_private.upsert_published_tree_for_document(uuid) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.upsert_published_symbol_for_document(
+  p_document_id uuid
+) returns void as $$
+  select app_private.upsert_published_symbol_node(st.id)
+  from app_public.symbol_tree st
+  where st.document_id = p_document_id;
+$$ language sql volatile security definer;
 
 
 create or replace function app_private.apply_publish_content(

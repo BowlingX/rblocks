@@ -160,18 +160,42 @@ language sql stable security definer as $$
     from ops o
     left join app_public.symbol_tree st on st.id = o.target_id
     where o.tree = 'symbol' and o.operation not in ('publish_content', 'unpublish')
+  ),
+  -- A moved or renamed node changes the live path of every symbol below it.
+  symbol_tree_ops as (
+    select o.target_id, o.before_tree_state->>'slug_path' as previous_path
+    from ops o
+    where o.tree = 'symbol' and o.operation in ('move', 'rename_slug', 'delete')
+  ),
+  moved_symbols as (
+    select t.previous_path, r.slug_path as root_path, d.slug_path
+    from symbol_tree_ops t
+    join app_public.published_symbol_tree r on r.id = t.target_id
+    join app_public.published_symbol_tree d
+      on d.node_type = 'symbol' and starts_with(d.slug_path || '/', r.slug_path || '/')
+  ),
+  symbol_paths as (
+    select ps.slug_path as path
+    from app_public.published_symbol_tree ps
+    join symbols s on s.document_id = ps.document_id
+    union
+    select m.slug_path from moved_symbols m
+    union
+    select m.previous_path || substr(m.slug_path, length(m.root_path) + 1)
+    from moved_symbols m
+    where m.previous_path is not null
+    union
+    select t.previous_path
+    from symbol_tree_ops t
+    where t.previous_path is not null
+      and not exists (select from app_public.published_symbol_tree r where r.id = t.target_id)
   )
   select
     (select array_agg(distinct path order by path) from page_paths),
     (select array_agg(distinct path order by path) from page_paths where subtree),
     (select array_agg(distinct variant_id order by variant_id) from content),
     (select array_agg(document_id order by document_id) from symbols where document_id is not null),
-    (
-      select array_agg(distinct st.slug_path order by st.slug_path)
-      from app_public.symbol_tree st
-      join symbols s on s.document_id = st.document_id
-      where st.slug_path is not null
-    ),
+    (select array_agg(path order by path) from symbol_paths),
     (select array_agg(c.name order by c.name) from collection_counts c),
     (
       select array_agg(distinct ci.id order by ci.id)

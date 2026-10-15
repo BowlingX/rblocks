@@ -3009,6 +3009,8 @@ export type Document = Node & {
   inlinedSymbolIds: Array<Scalars['UUID']['output']>;
   /** Reads a single `DocumentLocation` that is related to this `Document`. */
   location?: Maybe<DocumentLocation>;
+  /** Reads and enables pagination through a set of `PublishedSymbolTree`. */
+  publishedSymbolTrees: PublishedSymbolTreeConnection;
   /** Reads and enables pagination through a set of `PublishedTree`. */
   publishedTrees: PublishedTreeConnection;
   /**
@@ -3072,6 +3074,18 @@ export type DocumentInlinedSymbolIdsArgs = {
   context?: InputMaybe<DocumentVariantContextInput>;
   published?: InputMaybe<Scalars['Boolean']['input']>;
   publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
+export type DocumentPublishedSymbolTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedSymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedSymbolTreeOrderBy>>;
 };
 
 
@@ -5812,7 +5826,7 @@ export type PublishAffectedTarget = {
   subtreeSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Symbol documents touched by content or symbol-tree operations. */
   symbolIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
-  /** Current symbol-tree slug paths of the touched symbols. */
+  /** Live slug paths of the touched symbols, including the old path of moved, renamed or deleted ones and of every symbol below a moved or renamed folder. */
   symbolSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Variants whose content was published or unpublished. */
   variantIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
@@ -6244,6 +6258,122 @@ export type PublishTreeKind =
   | 'collection'
   | 'document'
   | 'symbol';
+
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTree = Node & {
+  __typename?: 'PublishedSymbolTree';
+  /** Reads and enables pagination through a set of `PublishedSymbolTree`. */
+  childPublishedSymbolTrees: PublishedSymbolTreeConnection;
+  /** Reads a single `Document` that is related to this `PublishedSymbolTree`. */
+  document?: Maybe<Document>;
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  icon?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /**
+   * Document IDs of every symbol embedded transitively in this symbol's
+   * resolved content. Empty for folder rows.
+   */
+  inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  name: Scalars['String']['output'];
+  nodeType: SymbolTreeNodeType;
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `PublishedSymbolTree` that is related to this `PublishedSymbolTree`. */
+  parent?: Maybe<PublishedSymbolTree>;
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  publishedAt: Scalars['Datetime']['output'];
+  publishedBy?: Maybe<Scalars['String']['output']>;
+  /**
+   * Resolved symbol content for the published row. Returns null for folder
+   * rows (no document_id).
+   */
+  resolvedDocument?: Maybe<Scalars['JSON']['output']>;
+  /** Matches the `rowId` of the corresponding `SymbolTree` node (1:1). */
+  rowId: Scalars['UUID']['output'];
+  slug: Scalars['String']['output'];
+  /** The live slug path, folder slugs included (e.g. `navigation/header`). */
+  slugPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+};
+
+
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTreeChildPublishedSymbolTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedSymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedSymbolTreeOrderBy>>;
+};
+
+
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTreeInlinedSymbolIdsArgs = {
+  context?: InputMaybe<DocumentVariantContextInput>;
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTreeResolvedDocumentArgs = {
+  context?: InputMaybe<DocumentVariantContextInput>;
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/**
+ * A condition to be used against `PublishedSymbolTree` object types. All fields
+ * are tested for equality and combined with a logical ‘and.’
+ */
+export type PublishedSymbolTreeCondition = {
+  /** Checks for equality with the object’s `documentId` field. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `parentId` field. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `slugPath` field. */
+  slugPath?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `PublishedSymbolTree` values. */
+export type PublishedSymbolTreeConnection = {
+  __typename?: 'PublishedSymbolTreeConnection';
+  /** A list of edges which contains the `PublishedSymbolTree` and cursor to aid in pagination. */
+  edges: Array<Maybe<PublishedSymbolTreeEdge>>;
+  /** A list of `PublishedSymbolTree` objects. */
+  nodes: Array<Maybe<PublishedSymbolTree>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `PublishedSymbolTree` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `PublishedSymbolTree` edge in the connection. */
+export type PublishedSymbolTreeEdge = {
+  __typename?: 'PublishedSymbolTreeEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `PublishedSymbolTree` at the end of the edge. */
+  node?: Maybe<PublishedSymbolTree>;
+};
+
+/** Methods to use when ordering `PublishedSymbolTree`. */
+export type PublishedSymbolTreeOrderBy =
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC';
 
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTree = Node & {
@@ -6692,6 +6822,12 @@ export type Query = Node & {
   publishOperations?: Maybe<PublishOperationConnection>;
   /** References from content the publish makes live to content not live after it: collection items, unpublished or unreachable linked pages, and symbols without published content. Takes the selection of `submitPublish`. Requires `publish_read`. */
   publishReferenceWarnings?: Maybe<ContentRefConnection>;
+  /** Get a single `PublishedSymbolTree`. */
+  publishedSymbolTree?: Maybe<PublishedSymbolTree>;
+  /** Reads a single `PublishedSymbolTree` using its globally unique `ID`. */
+  publishedSymbolTreeById?: Maybe<PublishedSymbolTree>;
+  /** Reads and enables pagination through a set of `PublishedSymbolTree`. */
+  publishedSymbolTrees?: Maybe<PublishedSymbolTreeConnection>;
   /** Get a single `PublishedTree`. */
   publishedTree?: Maybe<PublishedTree>;
   /** Reads a single `PublishedTree` using its globally unique `ID`. */
@@ -6721,12 +6857,13 @@ export type Query = Node & {
   /** Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text). */
   resolvePublishedPath?: Maybe<PublishedTree>;
   /**
-   * Resolves a symbol by its path (e.g. `navigation/header`). Symbols have no
-   * published tree mirror, so the row is read from the draft symbol tree;
-   * readable with `content_read` or `content_read_published` so the public
-   * renderer can resolve layout symbols by slug.
+   * Resolves a symbol by its live path (e.g. `navigation/header`) to its
+   * published mirror row, so draft renames, moves and deletes apply only once
+   * published. Readable with `content_read` or `content_read_published`.
    */
-  resolvePublishedSymbol?: Maybe<SymbolTree>;
+  resolvePublishedSymbol?: Maybe<PublishedSymbolTree>;
+  /** Resolves a symbol path (e.g. `/navigation/header`) against the live (published) symbol tree. Leading and trailing slashes are stripped. */
+  resolvePublishedSymbolPath?: Maybe<PublishedSymbolTree>;
   /** Resolves a symbol by its path. Requires authentication. */
   resolveSymbol?: Maybe<SymbolTree>;
   /** Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped. */
@@ -7653,6 +7790,30 @@ export type QueryPublishReferenceWarningsArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryPublishedSymbolTreeArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishedSymbolTreeByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishedSymbolTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedSymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedSymbolTreeOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryPublishedTreeArgs = {
   rowId: Scalars['UUID']['input'];
 };
@@ -7722,6 +7883,12 @@ export type QueryResolvePublishedPathArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryResolvePublishedSymbolArgs = {
   slugPath: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryResolvePublishedSymbolPathArgs = {
+  pUrlPath: Scalars['String']['input'];
 };
 
 

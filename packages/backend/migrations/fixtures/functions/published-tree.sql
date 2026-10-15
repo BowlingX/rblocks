@@ -12,6 +12,20 @@ comment on function app_public.resolve_published_path(text) is 'Resolves a URL p
 
 grant execute on function app_public.resolve_published_path(text) to ":DB_ROLE_USER";
 
+create or replace function app_public.resolve_published_symbol_path(
+  p_url_path text
+) returns app_public.published_symbol_tree
+stable parallel safe strict
+begin atomic
+  select ps.*
+  from app_public.published_symbol_tree ps
+  where ps.slug_path = trim(both '/' from p_url_path) and ps.node_type = 'symbol';
+end;
+
+comment on function app_public.resolve_published_symbol_path(text) is 'Resolves a symbol path (e.g. `/navigation/header`) against the live (published) symbol tree. Leading and trailing slashes are stripped.';
+
+grant execute on function app_public.resolve_published_symbol_path(text) to ":DB_ROLE_USER";
+
 create or replace function app_public.published_tree_breadcrumb(
   p_row app_public.published_tree
 ) returns setof app_public.published_tree
