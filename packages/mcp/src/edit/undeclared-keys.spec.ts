@@ -22,6 +22,12 @@ describe('droppedKeyPaths', () => {
     ).toEqual(['items.1.nope'])
   })
 
+  it('reports an own __proto__ key the parse dropped', () => {
+    expect(
+      droppedKeyPaths(JSON.parse('{"sku":"A","__proto__":{}}'), { sku: 'A' }),
+    ).toEqual(['__proto__'])
+  })
+
   it('reports nothing when the parse kept everything', () => {
     const value = { a: 1, nested: { b: [{ c: 2 }] } }
     expect(droppedKeyPaths(value, structuredClone(value))).toEqual([])

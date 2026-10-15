@@ -23,7 +23,7 @@ function walk(
 
   for (const key of Object.keys(written)) {
     trail.push(key)
-    if (key in parsed) walk(written[key], parsed[key], trail, out)
+    if (Object.hasOwn(parsed, key)) walk(written[key], parsed[key], trail, out)
     else out.push(trail.join('.'))
     trail.pop()
   }

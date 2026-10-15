@@ -5,14 +5,17 @@ import type {
   EditingTarget,
 } from '@rblocks/core/sync/awareness'
 
-import { NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
+import { createPageDocument, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
+import { failureMessage } from '@rblocks/core/internal/utils/failure-message.js'
+import * as Y from 'yjs'
 import * as z from 'zod'
 
 import type { RuntimeCheckContext } from '#edit/check-context.js'
 import type { OpProblem } from '#edit/ops.js'
 import type { GraphQLClient } from '#graphql/client.js'
 
-import { applyOp } from '#edit/apply.js'
+import { type ApplyContext, applyOp } from '#edit/apply.js'
+import { problems as opProblems } from '#edit/check-context.js'
 import { editingTargetsOf } from '#edit/editing-targets.js'
 import { fetchLookupResolutions } from '#edit/lookup-values.js'
 import { EditOp, writtenValuesOf } from '#edit/ops.js'
@@ -135,13 +138,58 @@ export async function resolveEditInputs(ctx: EditContext, ops: EditOp[]) {
     fetchLookupResolutions(ctx.lookup, ops, ctx.components, ctx.documentTypes),
   ])
   return {
-    problems: [...symbols.problems, ...lookups.problems],
+    problems: symbols.problems,
     resolutions: {
       symbols: symbols.resolutions,
       assets,
       links,
-      lookups: lookups.resolutions,
+      lookups,
     },
+  }
+}
+
+/**
+ * `Y.transact` cannot roll back, so the batch runs on a copy first: an op that throws there,
+ * or targets a node an earlier op removed, refuses the batch before the live document changes.
+ */
+function dryRunProblems(
+  doc: PageDocument<SchemaRegistry>,
+  ctx: EditContext,
+  ops: EditOp[],
+  applyCtx: Omit<ApplyContext, 'refs'>,
+): OpProblem[] {
+  const ydoc = new Y.Doc()
+  Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(doc.ydoc))
+  const copy = createPageDocument({
+    ydoc,
+    registry: doc.registry,
+    documentId: doc.documentId,
+    documentTypeRegistry: ctx.documentTypeRegistry,
+  })
+  const refs = new Map<string, string>()
+  try {
+    for (const [index, op] of ops.entries()) {
+      if ('node' in op && !copy.getNodeType(op.node)) {
+        return opProblems(
+          index,
+          op.op,
+          `"${op.node}" is removed by an earlier op in this batch`,
+        )
+      }
+      try {
+        const id = applyOp(copy, op, index, { ...applyCtx, refs })
+        if (id && op.op === 'add_component' && op.ref) refs.set(op.ref, id)
+      } catch (error) {
+        return opProblems(
+          index,
+          op.op,
+          `fails after the earlier ops in this batch: ${failureMessage(error)}`,
+        )
+      }
+    }
+    return []
+  } finally {
+    ydoc.destroy()
   }
 }
 
@@ -168,6 +216,13 @@ export function applyBatch(
     ...prepared.problems,
   ]
   if (problems.length > 0) return { problems, created: [], richtext: [] }
+  const dryRun = dryRunProblems(doc, ctx, ops, {
+    symbols: resolutions.symbols,
+    richtext: prepared.targets,
+  })
+  if (dryRun.length > 0) {
+    return { problems: dryRun, created: [], richtext: [] }
+  }
 
   const created: CreatedNode[] = []
   const refs = new Map<string, string>()

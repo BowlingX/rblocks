@@ -45,6 +45,15 @@ it('still rejects a doc whose blocks do not fit the field', () => {
   )
 })
 
+it.each([
+  { type: 'paragraph' },
+  { type: 'paragraph', content: [{ type: 'text', text: 'x' }] },
+])('rejects a root that is not a doc: %j', (value) => {
+  expect(richTextProblems(value, AUTO).join(' ')).toContain(
+    'expects a ProseMirror document',
+  )
+})
+
 it('rejects a value that is not ProseMirror JSON', () => {
   expect(richTextProblems('just a string', AUTO)).toHaveLength(1)
 })

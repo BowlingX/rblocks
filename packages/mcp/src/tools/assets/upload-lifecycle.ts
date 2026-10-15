@@ -127,6 +127,14 @@ export async function readAssetState(
 
 const POLL_DELAYS_MS = [250, 500, 1000, 1500, 2000, 3000, 3000, 3000]
 
+const SETTLED_STATES = new Set<AssetState['state']>([
+  'ready',
+  'failed',
+  'expired',
+])
+
+export const isSettled = (asset: AssetState) => SETTLED_STATES.has(asset.state)
+
 /** Bounded: processing is a worker job that can outlast any sensible wait. */
 export async function waitForReady(
   gql: GraphQLClient,
@@ -136,7 +144,7 @@ export async function waitForReady(
 ): Promise<AssetState> {
   const current = await readAssetState(gql, assetId)
   const delay = POLL_DELAYS_MS[attempt]
-  if (current.ready || current.state === 'failed' || delay === undefined) {
+  if (isSettled(current) || delay === undefined) {
     return current
   }
   onProgress?.(`processing (${current.state})`)

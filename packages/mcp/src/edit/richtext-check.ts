@@ -1,3 +1,4 @@
+import { isProseMirrorJson } from '@rblocks/core/cms'
 import { assetNodePlacementSchema } from '@rblocks/core/fields'
 import {
   ASSET_NODE_NAME,
@@ -143,8 +144,10 @@ export function richTextProblems(
   value: unknown,
   constraint: RichTextSchemaConstraint,
 ) {
-  if (typeof value !== 'object' || value === null) {
-    return ['richtext expects a ProseMirror JSON document']
+  if (!isProseMirrorJson(value)) {
+    return [
+      'richtext expects a ProseMirror document: {"type":"doc","content":[...]}',
+    ]
   }
   const json = value as JsonNode
   const problems = nodeProblems(json, constraint)

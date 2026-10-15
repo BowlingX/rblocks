@@ -9,6 +9,7 @@ import { applyAssetResolutions } from './resolve-assets.js'
 import { applyLinkResolutions } from './resolve-links.js'
 import { richTextProblems } from './richtext-check.js'
 import { richTextTargets } from './richtext-targets.js'
+import { writeBelowField } from './value-paths.js'
 
 /** Resolves before validating: the schema describes the resolved marker, not what a caller writes. */
 export function resolvedRichTextProblems(
@@ -36,6 +37,14 @@ function richTextBagProblems(
   const messages: string[] = []
 
   for (const [path, value] of Object.entries(bag)) {
+    for (const constraint of descriptor?.richText ?? []) {
+      const below = writeBelowField(constraint.path, path)
+      if (below) {
+        messages.push(
+          `"${path}" writes inside the rich-text field "${below.fieldPath}". Write the whole document there or use edit_richtext.`,
+        )
+      }
+    }
     for (const target of richTextTargets(descriptor, path, value)) {
       const found = resolvedRichTextProblems(
         [target.value],

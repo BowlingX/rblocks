@@ -13,7 +13,7 @@ import {
   TemplateChildOrdersQuery,
   TreeChildOrdersQuery,
 } from '#graphql/operations.js'
-import { mapNodes } from '#tools/paging.js'
+import { mapNodes, pageOf } from '#tools/paging.js'
 import { STAMP_SHAPE, stampOf } from '#tools/stamps.js'
 
 import {
@@ -106,15 +106,23 @@ type Doc<TData, TVars> = TypedDocumentNode<TData, TVars>
 /** The page tree's variables stand in for all four: each tree's document declares the same ones, and a drift fails to typecheck in `TREES`. */
 interface TreeDocuments {
   subtree: Doc<
-    { subtree?: { nodes: readonly (RawRow | null)[] } | null },
-    { rootId: string | null }
+    {
+      subtree?: {
+        nodes: readonly (RawRow | null)[]
+        pageInfo: { hasNextPage: boolean; endCursor?: string | null }
+      } | null
+    },
+    { rootId: string | null; after?: string | null }
   >
   children: Doc<
     { children?: { nodes: readonly ({ orderIndex: string } | null)[] } | null },
     { parentId: string | null }
   >
   move: Doc<unknown, VariablesOf<typeof MoveDocumentNodeMutation>>
-  rename: Doc<unknown, VariablesOf<typeof RenameDocumentNodeMutation>>
+  rename: Doc<
+    { renamed?: { result?: { rowId: string } | null } | null },
+    VariablesOf<typeof RenameDocumentNodeMutation>
+  >
   reslug: Doc<unknown, VariablesOf<typeof ReslugDocumentNodeMutation>>
   remove: Doc<unknown, VariablesOf<typeof DeleteDocumentNodeMutation>>
   addFolder: Doc<
@@ -144,10 +152,11 @@ interface TreeDescriptor {
     gql: GraphQLClient,
     args: VariablesOf<typeof MoveDocumentNodeMutation>,
   ) => Promise<unknown>
+  /** The renamed row's id; null when no node matched. */
   rename: (
     gql: GraphQLClient,
     args: VariablesOf<typeof RenameDocumentNodeMutation>,
-  ) => Promise<unknown>
+  ) => Promise<string | null>
   reslug: (
     gql: GraphQLClient,
     args: VariablesOf<typeof ReslugDocumentNodeMutation>,
@@ -174,6 +183,23 @@ interface TreeDescriptor {
 
 const orderIndexOf = (node: { orderIndex: string }) => node.orderIndex
 
+async function subtreeRows(
+  gql: GraphQLClient,
+  query: TreeDocuments['subtree'],
+  rootId: string | null,
+  after: string | null = null,
+): Promise<RawRow[]> {
+  const page = pageOf(
+    (await gql(query, { rootId, after })).subtree,
+    (row) => row,
+  )
+  if (!page.nextCursor) return page.items
+  return [
+    ...page.items,
+    ...(await subtreeRows(gql, query, rootId, page.nextCursor)),
+  ]
+}
+
 function defineTree(
   scope: TreeDescriptor['scope'],
   folderSlug: TreeDescriptor['folderSlug'],
@@ -183,15 +209,15 @@ function defineTree(
   return {
     scope,
     folderSlug,
-    subtree: async (gql, rootId) =>
-      (await gql(docs.subtree, { rootId })).subtree?.nodes ?? [],
+    subtree: (gql, rootId) => subtreeRows(gql, docs.subtree, rootId),
     childOrders: async (gql, parentId) =>
       mapNodes(
         (await gql(docs.children, { parentId })).children?.nodes,
         orderIndexOf,
       ),
     move: (gql, args) => gql(docs.move, args),
-    rename: (gql, args) => gql(docs.rename, args),
+    rename: async (gql, args) =>
+      (await gql(docs.rename, args)).renamed?.result?.rowId ?? null,
     reslug: (gql, args) => gql(docs.reslug, args),
     remove: (gql, args) => gql(docs.remove, args),
     addFolder: async (gql, args) =>

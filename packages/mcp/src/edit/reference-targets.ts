@@ -1,4 +1,3 @@
-import { matchesWildcardPath } from '@rblocks/core/cms'
 import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
 import { setPath } from '@rblocks/core/utils/set-path'
@@ -6,7 +5,7 @@ import { setPath } from '@rblocks/core/utils/set-path'
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 
-import { fieldTargets, replacerAt } from './value-paths.js'
+import { fieldTargets, replacerAt, writeBelowField } from './value-paths.js'
 
 export interface ReferenceTarget {
   /** Concrete path of the reference field, for the problem message. */
@@ -38,17 +37,14 @@ function insideWrites(
   constraints: readonly ReferenceFieldConstraint[],
   path: string,
 ) {
-  const written = path.split('.')
   return constraints.flatMap((constraint) => {
-    const declared = constraint.path.split('.')
-    if (declared.length >= written.length) return []
-    const prefix = written.slice(0, declared.length)
-    if (!matchesWildcardPath(prefix, declared)) return []
-    const rest = written.slice(declared.length)
+    const below = writeBelowField(constraint.path, path)
+    if (!below) return []
+    const { fieldPath, rest } = below
     const inside =
       constraint.multiple && /^\d+$/u.test(rest[0] ?? '') ? rest[1] : rest[0]
     if (inside && AUTHORED_SUBPATHS[constraint.kind].includes(inside)) return []
-    return [{ path, referencePath: prefix.join('.'), constraint }]
+    return [{ path, referencePath: fieldPath, constraint }]
   })
 }
 

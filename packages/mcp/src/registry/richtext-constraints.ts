@@ -131,7 +131,7 @@ function assetKinds(
   meta: RichTextFieldMeta,
 ): RichTextConstraint['assetKinds'] | undefined {
   if (!meta.assets) return undefined
-  return meta.assets.accept ?? 'any'
+  return meta.assets.accept?.length ? meta.assets.accept : 'any'
 }
 
 function assetConstraints(meta: RichTextFieldMeta) {

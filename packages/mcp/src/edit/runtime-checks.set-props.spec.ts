@@ -43,14 +43,16 @@ it('refuses a list index that would leave a gap', () => {
   expect(problems[0]?.message).toContain('without gaps')
 })
 
+const EMPTY_DOC = { type: 'doc' }
+
 it('counts list items an earlier op in the batch appends', () => {
   const doc = makeDoc()
   const list = doc.addNode('root', 'list', { items: [{ body: {} }] })
   expect(
     check(
       doc,
-      { op: 'set_props', node: list, patch: { 'items.1.body': {} } },
-      { op: 'set_props', node: list, patch: { 'items.2.body': {} } },
+      { op: 'set_props', node: list, patch: { 'items.1.body': EMPTY_DOC } },
+      { op: 'set_props', node: list, patch: { 'items.2.body': EMPTY_DOC } },
     ),
   ).toEqual([])
 })
@@ -96,6 +98,43 @@ it('validates richtext nested in an array prop', () => {
     },
   })
   expect(problems[0]?.message).toContain('"items.0.body"')
+})
+
+it.each(['items.0.body.content', 'items.0.body.type'])(
+  'refuses %s, a write inside a rich-text field',
+  (path) => {
+    const doc = makeDoc()
+    const list = doc.addNode('root', 'list', { items: [{ body: EMPTY_DOC }] })
+    const problems = check(doc, {
+      op: 'set_props',
+      node: list,
+      patch: { [path]: [] },
+    })
+    expect(problems[0]?.message).toContain(
+      'inside the rich-text field "items.0.body"',
+    )
+  },
+)
+
+it('leaves an absent optional rich-text field below the write alone', () => {
+  const doc = makeDoc()
+  const card = doc.addNode('root', 'card')
+  expect(
+    check(doc, { op: 'set_props', node: card, patch: { seo: { title: 'x' } } }),
+  ).toEqual([])
+})
+
+it('refuses a rich-text inside write in a new component', () => {
+  const doc = makeDoc()
+  const problems = check(doc, {
+    op: 'add_component',
+    parent: 'root',
+    type: 'list',
+    props: { items: [], 'items.0.body.content': [] },
+  })
+  expect(problems.map((problem) => problem.message)).toContainEqual(
+    expect.stringContaining('inside the rich-text field "items.0.body"'),
+  )
 })
 
 it('rewrites a document link in richtext to the stored marker', () => {

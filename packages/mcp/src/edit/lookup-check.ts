@@ -1,3 +1,5 @@
+import type { LookupOption } from '@rblocks/core/schema'
+
 import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { lookupValueKey } from '@rblocks/core/cms/lookups'
 import { get } from 'es-toolkit/compat'
@@ -40,12 +42,22 @@ function valueProblem(
   resolutions: LookupResolutions,
 ) {
   const key = lookupValueKey(value)
-  const found = lookups.flatMap((lookup) => {
-    const option = resolutions.get(lookup)?.get(key)
-    return option ? [option] : []
-  })
+  const found: LookupOption[] = []
+  const failures: string[] = []
+  for (const lookup of lookups) {
+    const resolution = resolutions.get(lookup)
+    if (typeof resolution === 'string') {
+      failures.push(
+        `lookup "${lookup}" could not check the written values: ${resolution}`,
+      )
+    } else {
+      const option = resolution?.get(key)
+      if (option) found.push(option)
+    }
+  }
   const shown = JSON.stringify(value)
   const names = lookups.map((lookup) => `"${lookup}"`).join(' or ')
+  if (found.length === 0 && failures.length > 0) return failures.join('; ')
   if (found.length === 0) {
     return `${shown} is not a known ${names} value; search_lookup {"lookup":"${lookups[0]}"} lists valid values, write an option \`value\` exactly as returned`
   }

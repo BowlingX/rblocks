@@ -8,6 +8,7 @@ import type { HostBridge } from '../bridge/host-bridge.js'
 
 import { callToolSafely, messageOf } from '../bridge/host-bridge.js'
 import { useHostLink } from '../bridge/host-provider.js'
+import { textOfToolResult } from '../bridge/tool-result-target.js'
 
 const SUBMIT_TIMEOUT_MS = 30_000
 
@@ -20,18 +21,20 @@ async function captureAndSubmit(
   captureId: string,
   node: HTMLElement,
 ) {
-  const args = await loadCaptureDom()
+  const submit = (args: Record<string, unknown>) =>
+    callToolSafely(bridge, 'submit_preview_screenshot', args, SUBMIT_TIMEOUT_MS)
+  const outcome = await loadCaptureDom()
     .then(({ captureNode }) => captureNode(node))
     .then(
-      (image) => ({ captureId, image }),
-      (error: unknown) => ({ captureId, error: messageOf(error) }),
+      (image) => submit({ captureId, image }),
+      (error: unknown) => submit({ captureId, error: messageOf(error) }),
     )
-  await callToolSafely(
-    bridge,
-    'submit_preview_screenshot',
-    args,
-    SUBMIT_TIMEOUT_MS,
-  )
+  if (outcome.isError) {
+    await submit({
+      captureId,
+      error: textOfToolResult(outcome) ?? 'The screenshot was not accepted.',
+    })
+  }
 }
 
 function submitOnce(

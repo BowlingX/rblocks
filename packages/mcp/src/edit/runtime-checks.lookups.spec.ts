@@ -50,6 +50,10 @@ const registry = {
     type: 'plain',
     props: field.object({ title: field.string().optional() }),
   }),
+  note: defineComponent({
+    type: 'note',
+    props: field.object({ hotel: field.string().optional() }),
+  }),
 }
 
 const documentTypeRegistry = {
@@ -74,7 +78,7 @@ const lookups: LookupResolutions = new Map([
   ],
 ])
 
-const ctx: RuntimeCheckContext = {
+const ctx = {
   components: projectSchemaRegistry(registry),
   schemaRegistry: registry,
   documentTypes: projectDocumentTypeRegistry(documentTypeRegistry),
@@ -83,18 +87,28 @@ const ctx: RuntimeCheckContext = {
   assets: new Map(),
   links: new Map(),
   lookups,
-}
+} satisfies RuntimeCheckContext
 
 function problemsOf(...ops: EditOp[]) {
+  return problemsOn('offer', lookups, ...ops)
+}
+
+function problemsOn(
+  type: keyof typeof registry,
+  resolutions: LookupResolutions,
+  ...ops: EditOp[]
+) {
   const doc = createPageDocument({
     ydoc: new Y.Doc(),
     registry,
     type: 'page',
     documentTypeRegistry,
   })
-  const offer = doc.addNode('root', 'offer')
-  for (const op of ops) if (op.op === 'set_props') op.node = offer
-  return runtimeOpProblems(doc, ops, ctx).map((problem) => problem.message)
+  const node = doc.addNode('root', type)
+  for (const op of ops) if (op.op === 'set_props') op.node = node
+  return runtimeOpProblems(doc, ops, { ...ctx, lookups: resolutions }).map(
+    (problem) => problem.message,
+  )
 }
 
 const setProps = (patch: Record<string, unknown>): EditOp => ({
@@ -191,25 +205,24 @@ describe('fetchLookupResolutions', () => {
           : [],
       complete: false,
     }))
-    const { resolutions, problems } = await fetchLookupResolutions(
+    const resolutions = await fetchLookupResolutions(
       transport,
       ops,
       ctx.components,
       ctx.documentTypes,
     )
-    expect(problems).toEqual([])
     expect(transport).toHaveBeenCalledTimes(1)
     expect(transport.mock.calls[0]?.[0]).toEqual({
       op: 'resolve',
       lookup: 'hotels',
       values: ['caldera', 'blue', 'palazzo'],
     })
-    expect([...resolutions.get('hotels')!.keys()]).toEqual([
-      lookupValueKey('caldera'),
-    ])
+    expect([
+      ...(resolutions.get('hotels') as Map<string, unknown>).keys(),
+    ]).toEqual([lookupValueKey('caldera')])
   })
 
-  it('refuses on the first op that wrote a lookup it cannot check', async () => {
+  it('keeps the reason a lookup could not be asked', async () => {
     const failing = vi.fn<LookupTransport>(() =>
       Promise.reject(new Error('catalog down')),
     )
@@ -223,14 +236,23 @@ describe('fetchLookupResolutions', () => {
         ),
       ),
     )
-    for (const { problems } of outcomes) {
-      expect(problems).toEqual([
-        {
-          index: 1,
-          op: 'add_component',
-          message: expect.stringContaining('lookup "hotels" could not check'),
-        },
-      ])
-    }
+    expect(outcomes.map((resolutions) => resolutions.get('hotels'))).toEqual([
+      'catalog down',
+      'this server has no lookups configured',
+    ])
+  })
+
+  it('reports a failed lookup only on a node that uses it', async () => {
+    const write = (): EditOp => setProps({ hotel: 'caldera' })
+    const resolutions = await fetchLookupResolutions(
+      undefined,
+      [write()],
+      ctx.components,
+      ctx.documentTypes,
+    )
+    expect(problemsOn('note', resolutions, write())).toEqual([])
+    expect(problemsOn('offer', resolutions, write())).toEqual([
+      expect.stringContaining('lookup "hotels" could not check'),
+    ])
   })
 })
