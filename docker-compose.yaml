@@ -71,8 +71,11 @@ services:
     ports:
       - '9020:8080'
   dex:
-    image: ghcr.io/dexidp/dex:v2.45.1@sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462
+    image: ghcr.io/dexidp/dex:v2.46.0@sha256:933fcd3f523338c847b88ef84a7145fb2fcb7b9917f08418612afeaaa2001777
     command: ['dex', 'serve', '/etc/dex/rblocks.yaml']
+    environment:
+      # Browser sessions: prompt=login, max_age and the auth_time claim SSO step-up relies on.
+      DEX_SESSIONS_ENABLED: 'true'
     ports:
       - '5557:5556'
     volumes:
