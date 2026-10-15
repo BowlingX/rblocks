@@ -29,7 +29,9 @@ const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
 function headingProblem(attrs: Record<string, unknown>) {
   const level = attrs['level']
   if (level === undefined) return null
-  if (ALLOWED_HEADING_LEVELS.has(Number(level))) return null
+  if (typeof level === 'number' && ALLOWED_HEADING_LEVELS.has(level)) {
+    return null
+  }
   return `heading level ${String(level)} is out of range; use ${HEADING_LEVELS.join(', ')}`
 }
 

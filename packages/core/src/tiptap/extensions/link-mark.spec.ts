@@ -194,6 +194,22 @@ describe('LinkMark', () => {
     )
   })
 
+  it('renders no href for a stored unsafe external link', () => {
+    const html = generateHTML(
+      linkedDoc({ kind: 'external', href: 'javascript:alert(1)' }),
+      buildExtensions(),
+    )
+    expect(html).not.toContain('javascript:')
+  })
+
+  it('drops an unsafe href from pasted HTML', () => {
+    const json = generateJSON(
+      '<p><a data-link="external" href="javascript:alert(1)">x</a></p>',
+      buildExtensions(),
+    )
+    expect(markOf(json)?.attrs?.['href']).toBeNull()
+  })
+
   it('survives the Yjs fragment round-trip used by static serialization', () => {
     const ydoc = new Y.Doc()
     const fragment = ydoc.getXmlFragment('t')

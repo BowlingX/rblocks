@@ -16,6 +16,7 @@ import type { EditOp, OpProblem } from './ops.js'
 import { resolvedBagProblems } from './bag-checks.js'
 import { blankStringProblems } from './blank-strings.js'
 import { problems } from './check-context.js'
+import { indexBoundProblems } from './index-bounds.js'
 import { isTouchedIssue, mergedProps } from './merged-props.js'
 import {
   droppedKeyPaths,
@@ -100,6 +101,11 @@ export function propProblems(
   const resolved = resolvePropsTarget(doc, op.node, ctx)
   if (typeof resolved === 'string') return problems(index, op.op, resolved)
   const { type, schema, descriptor } = resolved
+  const bounds = indexBoundProblems(
+    doc.getNodeProps(op.node),
+    Object.keys(op.patch),
+  )
+  if (bounds.length > 0) return problems(index, op.op, ...bounds)
   const bag = resolvedBagProblems(op.patch, descriptor, ctx)
   if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 

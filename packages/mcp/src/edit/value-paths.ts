@@ -1,4 +1,5 @@
 import { expandWildcardPaths, matchesWildcardPath } from '@rblocks/core/cms'
+import { hasPrototypeKey } from '@rblocks/core/schema/meta'
 import { get, set } from 'es-toolkit/compat'
 
 /** Null when nothing holds that path, rather than growing a container the schema never described. */
@@ -8,7 +9,12 @@ export function replacerAt(
 ): ((next: unknown) => void) | null {
   const parent: unknown =
     segments.length > 1 ? get(root, segments.slice(0, -1)) : root
-  if (segments.length === 0 || parent === null || typeof parent !== 'object') {
+  if (
+    segments.length === 0 ||
+    hasPrototypeKey(segments) ||
+    parent === null ||
+    typeof parent !== 'object'
+  ) {
     return null
   }
   return (next) => {

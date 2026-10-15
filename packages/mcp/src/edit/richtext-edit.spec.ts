@@ -250,6 +250,19 @@ it('edits a richtext field inside a list item', () => {
   expect(blockTexts(doc, id, 'items.0.body')).toEqual(['Alpha', 'Gamma'])
 })
 
+it('refuses a list index past the end of the list', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'list', {
+    items: [{ body: paragraphs('Alpha') }],
+  })
+  const op = edit(
+    id,
+    [{ action: 'append', content: paragraph('x') }],
+    'items.100000000.body',
+  )
+  expect(problemsFor(doc, op).join(' ')).toContain('without gaps')
+})
+
 it('preserves a concurrent human edit in an unaddressed block', () => {
   const doc = makeDoc()
   const id = doc.addNode('root', 'article', {

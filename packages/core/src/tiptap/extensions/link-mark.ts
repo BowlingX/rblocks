@@ -83,13 +83,18 @@ function toTarget(value: unknown): LinkTarget {
   return value === '_blank' ? '_blank' : '_self'
 }
 
+function toHref(value: unknown) {
+  const href = toText(value)?.trim()
+  return href && isAllowedHref(href) ? href : null
+}
+
 /** `Node.fromJSON` and Yjs bypass `parseHTML`, so nothing else normalises. */
 export function readLinkMarkAttrs(raw: Record<string, unknown>): LinkMarkAttrs {
   return {
     kind: toLinkKind(raw['kind']),
     document: toLinkValue(raw['document']),
     asset: toAssetValue(raw['asset']),
-    href: toText(raw['href']),
+    href: toHref(raw['href']),
     target: toTarget(raw['target']),
     query: toText(raw['query']),
     anchor: toText(raw['anchor']),
@@ -128,7 +133,10 @@ export const LinkMark = Link.extend<LinkMarkOptions>({
       },
       document: jsonAttribute('document', 'data-link-document', toLinkValue),
       asset: jsonAttribute('asset', 'data-link-asset', toAssetValue),
-      href: { default: null },
+      href: {
+        default: null,
+        parseHTML: (element) => toHref(element.getAttribute('href')),
+      },
       target: {
         default: '_self' as LinkTarget,
         parseHTML: (element) => toTarget(element.getAttribute('target')),

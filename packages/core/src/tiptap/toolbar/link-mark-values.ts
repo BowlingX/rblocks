@@ -11,6 +11,7 @@ import { assetDownloadUrl } from '#cms/assets/proxy-url.js'
 import { documentHref } from '#fields/link/helpers.js'
 import {
   composeHref,
+  isAllowedHref,
   linkMarkAttrsFrom,
   resolveLinkHref,
 } from '#tiptap/extensions'
@@ -104,7 +105,9 @@ export function previewHref(
   { proxyBase, resolveDocumentHref }: PreviewHrefOptions = {},
 ) {
   const value = toLinkAttrs(values)
-  if (!value) return null
+  if (!value || (value.kind === 'external' && !isAllowedHref(value.href))) {
+    return null
+  }
   const attrs = linkMarkAttrsFrom(value)
   const base = resolveLinkHref(attrs, {
     asset: (asset) => assetDownloadUrl(asset.id, proxyBase),

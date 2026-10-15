@@ -1,5 +1,6 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { hasPrototypeKey } from '@rblocks/core/schema/meta'
 import { serializeWithFragments } from '@rblocks/core/yjs'
 import { set } from 'es-toolkit/compat'
 
@@ -9,8 +10,12 @@ export function mergedProps(
   nodeId: string,
   patch: Record<string, unknown>,
 ) {
+  const entries = Object.entries(patch).filter(
+    ([path]) => !hasPrototypeKey(path),
+  )
   const heads = new Set(
-    Object.keys(patch)
+    entries
+      .map(([path]) => path)
       .filter((path) => path.includes('.'))
       .map((path) => path.split('.')[0]!),
   )
@@ -25,7 +30,7 @@ export function mergedProps(
     }
     const touched: string[][] = []
 
-    for (const [path, value] of Object.entries(patch)) {
+    for (const [path, value] of entries) {
       const segments = path.split('.')
       if (segments[0] !== head) continue
       set(draft, segments, value)

@@ -58,6 +58,15 @@ it('rejects a heading level outside 1 to 6', () => {
   expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
 })
 
+it('rejects a heading level that only coerces to 1 to 6', () => {
+  const value = doc({
+    type: 'heading',
+    attrs: { level: '1 ' },
+    content: [{ type: 'text', text: 'x' }],
+  })
+  expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+})
+
 it('accepts a heading that omits the level, which the schema defaults to 1', () => {
   const value = doc({
     type: 'heading',
