@@ -451,6 +451,11 @@ begin
 
   perform app_public.queue_variant_publish_content(v_target_variant);
 
+  insert into app_private.pending_content_restore (variant_id, history_id)
+  values (v_target_variant, v_hist.id)
+  on conflict (variant_id) do update
+    set history_id = excluded.history_id, created_at = now();
+
   perform graphile_worker.add_job(
     'forceReloadRoom',
     json_build_object(

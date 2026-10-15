@@ -74,6 +74,11 @@ export function createForceReloadRoom(
       await applyRestoredContent(hocuspocus, variantId, data, actor, helpers)
     }
 
+    await helpers.query(
+      `delete from app_private.pending_content_restore
+       where variant_id = $1 and history_id = $2`,
+      [variantId, historyId],
+    )
     await helpers.query('select pg_notify($1, $2)', [
       `content_restored:doc:${documentId}`,
       JSON.stringify({ event: 'restored', id: variantId }),

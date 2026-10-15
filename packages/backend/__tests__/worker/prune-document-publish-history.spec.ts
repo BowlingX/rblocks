@@ -96,4 +96,40 @@ describe('pruneDocumentPublishHistory', () => {
     )
     expect(remaining[0]!.n).toBeLessThanOrEqual(20)
   })
+
+  test('keeps a snapshot a queued restore still has to load', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    await becomeOwner(handle.client)
+    const docId = await makeDoc(handle.client)
+    cleanup.push(docId)
+    await handle.client.query(
+      `insert into app_public.document_variant (id, document_id, display_name, data, order_index)
+       values ($1, $1, 'Default', '\\x00'::bytea, 'a0')`,
+      [docId],
+    )
+    await seedHistoryRows(
+      handle.client,
+      docId,
+      Array.from({ length: 25 }, (_, i) => ({ daysAgo: 400 + i })),
+    )
+    const { rows: oldest } = await handle.client.query<{ id: string }>(
+      `select id from app_public.document_publish_history
+       where document_id = $1 order by created_at limit 1`,
+      [docId],
+    )
+    await handle.client.query(
+      `insert into app_private.pending_content_restore (variant_id, history_id)
+       values ($1, $2)`,
+      [docId, oldest[0]!.id],
+    )
+
+    await pruneDocumentPublishHistory({}, buildPoolHelpers(pool))
+
+    const { rows: kept } = await handle.client.query(
+      `select 1 from app_public.document_publish_history where id = $1`,
+      [oldest[0]!.id],
+    )
+    expect(kept).toHaveLength(1)
+  })
 })

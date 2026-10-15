@@ -24,10 +24,7 @@ export const pruneDocumentPublishHistory: Task<
        where recency_rank > $1
          and id not in (select id from month_keep)
          and id not in (
-           select (j.payload->>'historyId')::uuid
-           from graphile_worker._private_jobs j
-           join graphile_worker._private_tasks t on t.id = j.task_id
-           where t.identifier = 'forceReloadRoom'
+           select history_id from app_private.pending_content_restore
          )
      )
      delete from app_public.document_publish_history
