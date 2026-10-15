@@ -29,10 +29,13 @@ describe('resolveScopes', () => {
     expect(() => resolveScopes('bogus:scope')).toThrow('bogus:scope')
   })
 
-  test('refuses user management for machine clients', () => {
+  test('grants user management to app clients only', () => {
     expect(() => resolveScopes(SCOPE_BY_PERMISSION.user_manage)).toThrow(
       UsageError,
     )
+    expect(resolveScopes(SCOPE_BY_PERMISSION.user_manage, 'app')).toEqual([
+      SCOPE_BY_PERMISSION.user_manage,
+    ])
   })
 })
 

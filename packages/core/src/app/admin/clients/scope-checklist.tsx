@@ -22,7 +22,7 @@ function ScopeChecklist({
   disabled,
   readOnly,
   options,
-  // `app` offers the identity and refresh scopes on top of the machine set.
+  // `app` offers what a user can delegate, plus the identity and refresh scopes.
 }: CustomControlProps<string[], { app: boolean }>) {
   const intl = useIntl()
   const offered = options?.app ? APP_CLIENT_SCOPES : MACHINE_CLIENT_SCOPES
