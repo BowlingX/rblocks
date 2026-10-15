@@ -3,7 +3,10 @@ import { isReferenceMarker } from '#cms/reference-marker.js'
 import type { LinkFieldValue } from './types.js'
 
 export function isLinkValue(value: unknown): value is LinkFieldValue {
-  return isReferenceMarker(value, '$link')
+  return (
+    isReferenceMarker(value, '$link') &&
+    typeof (value as { slugPath?: unknown }).slugPath === 'string'
+  )
 }
 
 export function linkMarker(

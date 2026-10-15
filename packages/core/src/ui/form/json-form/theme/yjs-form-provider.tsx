@@ -23,6 +23,7 @@ export interface YjsFormProviderProps<
    * e.g. while invalid form state is pending and must not reach Yjs.
    */
   deferStructural?: boolean
+  registerFieldPath?: YjsFormContextValue['registerFieldPath']
 }
 
 /**
@@ -33,6 +34,7 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
   children,
   proxy,
   deferStructural = false,
+  registerFieldPath,
 }: YjsFormProviderProps<T>) {
   const contextValue: YjsFormContextValue = useMemo(
     () => ({
@@ -55,8 +57,9 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
         return null
       },
       deferStructural,
+      registerFieldPath,
     }),
-    [proxy, deferStructural],
+    [proxy, deferStructural, registerFieldPath],
   )
 
   return (

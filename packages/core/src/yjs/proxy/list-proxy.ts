@@ -12,15 +12,17 @@ import { registerProxyTarget } from './unwrap.js'
 
 const proxyCache = new WeakMap<Y.Map<unknown>, unknown[]>()
 
-const ITERATION_METHODS = [
-  'map',
-  'filter',
-  'find',
-  'findIndex',
-  'forEach',
-  'some',
-  'every',
-] as const
+const IN_PLACE_METHODS = new Set(['sort', 'reverse', 'fill', 'copyWithin'])
+
+/** Array methods that leave the array alone run on a materialized copy. */
+function isCopyingArrayMethod(prop: string | symbol): prop is string {
+  return (
+    typeof prop === 'string' &&
+    prop !== 'constructor' &&
+    !IN_PLACE_METHODS.has(prop) &&
+    typeof Array.prototype[prop as keyof unknown[]] === 'function'
+  )
+}
 
 function toIndex(prop: string | symbol): number | null {
   if (typeof prop !== 'string') return null
@@ -40,13 +42,19 @@ export function createListProxy<T>(
   const cached = proxyCache.get(container)
   if (cached) return cached as YArrayProxy<T>
 
-  const { itemAt, members } = listMembers<T>(container, config)
+  const { itemAt, all, members } = listMembers<T>(container, config)
   const proxy = new Proxy([] as unknown as YArrayProxy<T>, {
     get(_, prop) {
       if (prop === 'length') return listLength(container)
       if (Object.hasOwn(members, prop)) return members[prop]
       const index = toIndex(prop)
-      return index === null ? undefined : itemAt(index)
+      if (index !== null) return itemAt(index)
+      if (isCopyingArrayMethod(prop)) {
+        const method = Array.prototype[prop as keyof unknown[]] as (
+          ...args: unknown[]
+        ) => unknown
+        return (...args: unknown[]) => Reflect.apply(method, all(), args)
+      }
     },
 
     set(_, prop, value) {
@@ -60,7 +68,7 @@ export function createListProxy<T>(
     has(_, prop) {
       if (prop === 'length' || Object.hasOwn(members, prop)) return true
       if (typeof prop === 'symbol') return false
-      return indexIn(container, prop) !== null || prop in Array.prototype
+      return indexIn(container, prop) !== null || isCopyingArrayMethod(prop)
     },
 
     ownKeys: () => [
@@ -92,11 +100,15 @@ function listMembers<T>(container: Y.Map<unknown>, config: MaterializeContext) {
     const key = listOrder(container).get(index)
     return key === undefined ? undefined : wrap(key)
   }
+  const all = () => {
+    const items = listItems(container)
+    return listKeys(container).map((key) => wrap(key, items))
+  }
   const members: Record<string | symbol, unknown> = {
     ...listMutators(container, config, itemAt),
     ...listReaders(container, wrap),
   }
-  return { itemAt, members }
+  return { itemAt, all, members }
 }
 
 function insertItems(
@@ -148,11 +160,22 @@ function setLength(
   config: MaterializeContext,
 ) {
   const newLength = Number(value)
-  if (Number.isNaN(newLength) || newLength < 0) return false
-  config.doc.transact(() => {
-    const len = listLength(container)
-    if (newLength < len) removeAt(container, newLength, len - newLength)
-  })
+  if (
+    !Number.isInteger(newLength) ||
+    newLength < 0 ||
+    newLength > 2 ** 32 - 1
+  ) {
+    return false
+  }
+  const length = listLength(container)
+  if (newLength < length) {
+    config.doc.transact(() =>
+      removeAt(container, newLength, length - newLength),
+    )
+  } else if (newLength > length) {
+    const padding = Array.from({ length: newLength - length }, () => null)
+    insertItems(container, length, padding, config)
+  }
   return true
 }
 
@@ -227,24 +250,12 @@ function listReaders<T>(
   container: Y.Map<unknown>,
   wrap: (key: string, items: Y.Map<unknown>) => T,
 ) {
-  const all = () => {
-    const items = listItems(container)
-    return listKeys(container).map((key) => wrap(key, items))
-  }
-  const readers: Record<string | symbol, unknown> = {
+  return {
     toJSON: () => listContainerToJSON(container),
-    toString: () => all().join(','),
-    indexOf: (searchElement: T, fromIndex?: number) =>
-      all().indexOf(searchElement, fromIndex),
     [Symbol.toStringTag]: 'YArrayProxy',
     *[Symbol.iterator]() {
       const items = listItems(container)
       for (const key of listKeys(container)) yield wrap(key, items)
     },
   }
-  for (const name of ITERATION_METHODS) {
-    readers[name] = (fn: (item: T, index: number, array: T[]) => unknown) =>
-      Reflect.apply(Array.prototype[name], all(), [fn])
-  }
-  return readers
 }

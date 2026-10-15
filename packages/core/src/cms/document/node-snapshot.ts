@@ -61,12 +61,15 @@ function fitsRegistry(
 ) {
   const type = nodeMapType(node)
   if (type === NODE_TYPE_SYMBOL_REF) return true
-  if (type !== NODE_TYPE_SLOT) return type in registry
+  if (type !== NODE_TYPE_SLOT) return Object.hasOwn(registry, type)
   const owner = snapshot.values.get(snapshot.tree.getNodeParentFromKey(id)!)
   const slotName = nodeMapSlotName(node)
-  return Boolean(
-    owner && slotName && registry[nodeMapType(owner)]?.slots?.[slotName],
-  )
+  const ownerType = owner && nodeMapType(owner)
+  const slots =
+    ownerType && Object.hasOwn(registry, ownerType)
+      ? registry[ownerType]!.slots
+      : undefined
+  return Boolean(slotName && slots && Object.hasOwn(slots, slotName))
 }
 
 /**

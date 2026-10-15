@@ -236,6 +236,14 @@ describe('YTree', () => {
       }).toThrow('Node nonexistent does not exist')
     })
 
+    it('should throw when the new parent does not exist', () => {
+      tree.createNode('root', 'node', { name: 'Node' })
+
+      expect(() => {
+        tree.moveChildToParent('node', 'missing')
+      }).toThrow('Parent missing does not exist')
+    })
+
     it('should prevent cycle - moving node into its own descendant', () => {
       tree.createNode('root', 'parent', { name: 'Parent' })
       tree.createNode('parent', 'child', { name: 'Child' })

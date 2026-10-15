@@ -71,6 +71,7 @@ export class Ytree<T = unknown> {
       for (const parentKey of affectedParents) {
         this.#sortedChildrenCache.delete(parentKey)
       }
+      this.#repairCycles(affectedParents)
 
       notifyAll(this.#structureObservers)
 
@@ -85,6 +86,8 @@ export class Ytree<T = unknown> {
         notifyAll(this.#nodeObservers.get(nodeId))
       }
     })
+
+    this.#repairCycles(this.#structure.keys())
   }
 
   #processStructureEvents(events: StructureEvent[]) {
@@ -150,6 +153,33 @@ export class Ytree<T = unknown> {
       affected.add(newParent)
     } else {
       this.#parentCache.delete(nodeKey)
+    }
+  }
+
+  *#lineage(key: string): Generator<string> {
+    const seen = new Set<string>()
+    for (
+      let current: string | null = key;
+      current !== null && !seen.has(current);
+      current = this.getNodeParentFromKey(current)
+    ) {
+      seen.add(current)
+      yield current
+    }
+  }
+
+  /**
+   * Opposing concurrent moves merge into a parent cycle. Every peer re-attaches the cycle's
+   * lowest key to the root, so their repairs converge.
+   */
+  #repairCycles(keys: Iterable<string>) {
+    for (const key of keys) {
+      const lineage = [...this.#lineage(key)]
+      const top = this.getNodeParentFromKey(lineage.at(-1)!)
+      const start = top === null ? -1 : lineage.indexOf(top)
+      if (start === -1) continue
+      const [lowest] = lineage.slice(start).toSorted()
+      this.#structure.get(lowest!)?.set('parentKey', this.#rootId)
     }
   }
 
@@ -241,13 +271,17 @@ export class Ytree<T = unknown> {
     return parentKey && parentKey !== '' ? parentKey : null
   }
 
-  getAllDescendants(key: string, result: string[] = []) {
-    const children = this.getNodeChildrenFromKey(key)
-    for (const childKey of children) {
-      result.push(childKey)
-      this.getAllDescendants(childKey, result)
+  *#descendants(key: string, seen: Set<string>): Generator<string> {
+    for (const childKey of this.getNodeChildrenFromKey(key)) {
+      if (seen.has(childKey)) continue
+      seen.add(childKey)
+      yield childKey
+      yield* this.#descendants(childKey, seen)
     }
-    return result
+  }
+
+  getAllDescendants(key: string) {
+    return [...this.#descendants(key, new Set([key]))]
   }
 
   sortChildrenByOrder(childKeys: string[], parentKey: string) {
@@ -360,13 +394,12 @@ export class Ytree<T = unknown> {
     if (!childYMap) {
       throw new Error(`Node ${childKey} does not exist`)
     }
+    if (newParentKey !== this.#rootId && !this.#structure.has(newParentKey)) {
+      throw new Error(`Parent ${newParentKey} does not exist`)
+    }
 
-    for (
-      let current: string | null = newParentKey;
-      current;
-      current = this.getNodeParentFromKey(current)
-    ) {
-      if (current === childKey) {
+    for (const ancestor of this.#lineage(newParentKey)) {
+      if (ancestor === childKey) {
         throw new Error('Cannot move node into its own descendant')
       }
     }

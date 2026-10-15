@@ -200,11 +200,8 @@ function requireNodeType({ values }: Context, nodeId: string) {
   return nodeMapType(nodeMap)
 }
 
-export function deleteSubtree({ ydoc, tree, values }: Context, nodeId: string) {
+export function deleteSubtree({ ydoc, tree }: Context, nodeId: string) {
   ydoc.transact(() => {
-    for (const id of [nodeId, ...tree.getAllDescendants(nodeId)]) {
-      values.delete(id)
-    }
     tree.deleteNodeAndDescendants(nodeId)
   })
 }

@@ -36,7 +36,7 @@ export function mergeIntoYMap(
   ctx: ConversionContext,
 ) {
   for (const key of existingMap.keys()) {
-    if (!(key in newValue)) {
+    if (!Object.hasOwn(newValue, key)) {
       existingMap.delete(key)
     }
   }

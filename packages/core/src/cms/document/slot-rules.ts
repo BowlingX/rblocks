@@ -98,11 +98,26 @@ export function createSlotRules(
       return targetId
     }
 
-    const schema = registry[targetType]
+    return existingSlotId(targetId, targetType, slotName)
+  }
+
+  function existingSlotId(
+    targetId: string,
+    targetType: string,
+    slotName: string | undefined,
+  ) {
+    const schema = Object.hasOwn(registry, targetType)
+      ? registry[targetType]
+      : undefined
     if (!schema) throw new Error(`Schema not found for type "${targetType}"`)
 
     const validSlots = schema.slots ? Object.keys(schema.slots) : []
-    return `${targetId}:${effectiveSlotName(targetType, validSlots, slotName)}`
+    const slotId = `${targetId}:${effectiveSlotName(targetType, validSlots, slotName)}`
+    const slotNode = values.get(slotId)
+    if (!slotNode || nodeMapType(slotNode) !== NODE_TYPE_SLOT) {
+      throw new Error(`Slot "${slotId}" does not exist`)
+    }
+    return slotId
   }
 
   return { isChildTypeAllowed, validateAllowedType, resolveInsideMoveTarget }

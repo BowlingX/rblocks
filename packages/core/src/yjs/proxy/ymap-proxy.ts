@@ -34,8 +34,10 @@ export function createYMap<T extends Record<string, unknown>>(
 
   const proxy = new Proxy({} as YMapProxy<T>, {
     get(_, prop) {
-      if (Object.hasOwn(members, prop)) return members[prop]
-      if (typeof prop === 'string') return config.materialize(ymap.get(prop))
+      if (typeof prop === 'string' && prop !== ITEM_ID_KEY && ymap.has(prop)) {
+        return config.materialize(ymap.get(prop))
+      }
+      return Object.hasOwn(members, prop) ? members[prop] : undefined
     },
 
     set(_, prop: string, value: unknown) {

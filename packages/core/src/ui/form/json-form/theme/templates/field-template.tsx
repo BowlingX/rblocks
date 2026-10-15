@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import {
   ADDITIONAL_PROPERTY_FLAG,
+  type FieldPathId,
   type FieldTemplateProps,
   type FormContextType,
   type RJSFSchema,
@@ -18,10 +19,19 @@ import { useFormSubmitted } from '#ui/form/json-form/theme/errors-context.jsx'
 import { FieldHeaderContext } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
+import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.js'
 
 import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
+
+function useRegisteredFieldPath(fieldPathId: FieldPathId) {
+  const register = useYjsFormContext()?.registerFieldPath
+  useEffect(
+    () => register?.(fieldPathId.$id, fieldPathId.path),
+    [register, fieldPathId],
+  )
+}
 
 function rendersOwnLabel<
   T,
@@ -123,6 +133,7 @@ export function FieldTemplate<
     registry,
   } = props
   const errorVisibility = useFieldErrorVisibility()
+  useRegisteredFieldPath(props.fieldPathId)
   const uiOptions = getUiOptions(uiSchema)
   const WrapIfAdditionalTemplate = getTemplate(
     'WrapIfAdditionalTemplate',

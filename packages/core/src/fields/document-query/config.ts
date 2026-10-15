@@ -8,7 +8,9 @@ const NO_EDITABLE = { where: [], orderBy: [] }
 
 /** The filters and orders editors may change for one listed type. */
 export const editableOf = (config: DocumentListConfig, type: string) =>
-  config.editable.types[type] ?? NO_EDITABLE
+  Object.hasOwn(config.editable.types, type)
+    ? config.editable.types[type]!
+    : NO_EDITABLE
 
 /** Names of the tree collections a list's `within` conditions on meta references depend on, fixed or editable. */
 export function listedCollections(

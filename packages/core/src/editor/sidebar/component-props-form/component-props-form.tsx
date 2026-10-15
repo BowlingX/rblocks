@@ -120,12 +120,12 @@ function useNodeFormData(node: NodeData | null, nodeId: string | null) {
     () => (node?.props as Record<string, unknown> | undefined) ?? null,
     [node?.props],
   )
-  const { pendingFormData, setPendingFormData, handleChange } =
+  const { pendingFormData, clearPending, registerFieldPath, handleChange } =
     useYjsFormBinding(getProxy)
 
   useEffect(() => {
-    setPendingFormData(null)
-  }, [nodeId, setPendingFormData])
+    clearPending()
+  }, [nodeId, clearPending])
 
   const currentPropsJson = useMemo(
     () => (node?.props ? getFormSnapshot(node.props) : undefined),
@@ -136,6 +136,7 @@ function useNodeFormData(node: NodeData | null, nodeId: string | null) {
     currentPropsJson,
     formData: pendingFormData ?? currentPropsJson,
     deferStructural: pendingFormData !== null,
+    registerFieldPath,
     handleChange,
   }
 }
@@ -174,8 +175,13 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     externalDataStore,
     selectedNodeId,
   )
-  const { currentPropsJson, formData, deferStructural, handleChange } =
-    useNodeFormData(node, selectedNodeId)
+  const {
+    currentPropsJson,
+    formData,
+    deferStructural,
+    registerFieldPath,
+    handleChange,
+  } = useNodeFormData(node, selectedNodeId)
 
   const hasExternalFields = useMemo(
     () => hasExternalFieldsInScope(registry, node?.type, currentPropsJson),
@@ -193,6 +199,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
         <YjsFormProvider
           proxy={node?.props ?? null}
           deferStructural={deferStructural}
+          registerFieldPath={registerFieldPath}
         >
           <JsonForm
             idPrefix="root"

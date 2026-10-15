@@ -252,10 +252,12 @@ export function filterSizeProblems(
   fixed: Record<string, unknown> | null,
   editable: number,
 ) {
+  const [, ...nested] = whereGroups(fixed)
   const conditions = whereGroups(fixed)
     .flatMap((group) => Object.keys(group))
     .filter((key) => key !== '$or' && key !== '$not')
   return Object.keys(fixed ?? {}).length + editable > 8 ||
+    nested.some((group) => Object.keys(group).length > 8) ||
     conditions.length + editable > 16
     ? [
         'where and editable.where take at most 8 conditions per object and 16 in all.',

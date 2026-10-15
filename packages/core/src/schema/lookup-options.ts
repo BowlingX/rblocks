@@ -90,5 +90,13 @@ export function assertLookupList(
       `Lookup "${name}" listed ${options.length} options; ${mode} mode allows ${LOOKUP_LIST_MAX}, use search mode for larger catalogs.`,
     )
   }
+  const keys = new Set<string>()
+  for (const option of options) {
+    const key = lookupValueKey(option.value)
+    if (keys.has(key)) {
+      throw new Error(`Lookup "${name}": duplicate option ${key}.`)
+    }
+    keys.add(key)
+  }
   if (mode === 'tree') assertTree(name, options)
 }

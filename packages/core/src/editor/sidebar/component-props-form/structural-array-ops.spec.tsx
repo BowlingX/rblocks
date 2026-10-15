@@ -92,7 +92,8 @@ function Harness() {
     () => proxy as unknown as Record<string, unknown>,
     [],
   )
-  const { pendingFormData, handleChange } = useYjsFormBinding(getProxy)
+  const { pendingFormData, registerFieldPath, handleChange } =
+    useYjsFormBinding(getProxy)
   const currentJson = useMemo(() => {
     void version
     return getFormSnapshot(proxy)
@@ -104,6 +105,7 @@ function Harness() {
         <YjsFormProvider
           proxy={proxy}
           deferStructural={pendingFormData !== null}
+          registerFieldPath={registerFieldPath}
         >
           <JsonForm
             formData={pendingFormData ?? currentJson}

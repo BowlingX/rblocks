@@ -110,6 +110,21 @@ describe('defineLookupResolver', () => {
     await expect(cycle.search('', context)).rejects.toThrow(/cycle/u)
   })
 
+  it('refuses an option listed twice', async () => {
+    const lookup = defineLookup({
+      name: 'rooms',
+      value: z.number(),
+      mode: 'tree',
+    })
+    const twice = defineLookupResolver(lookup, {
+      list: async () => [
+        { value: 1, label: 'A' },
+        { value: 1, label: 'B', parent: 1 },
+      ],
+    })
+    await expect(twice.search('', context)).rejects.toThrow(/duplicate option/u)
+  })
+
   it('types the implementation by mode', () => {
     const list = defineLookup({ name: 'l', value: z.string(), mode: 'list' })
     const search = defineLookup({ name: 's', value: z.string() })

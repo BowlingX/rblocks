@@ -95,11 +95,11 @@ function addSymbolRef(
       throw new Error('Cannot reference a symbol within itself')
     }
     slotRules.validateAllowedType(parentId, NODE_TYPE_SYMBOL_REF)
+    const nodeId = tree.generateNodeKey()
+    tree.createNode(parentId, nodeId, null)
     if (!symbols.has(symbolId)) {
       symbols.set(symbolId, new Y.Doc({ guid: symbolId }))
     }
-    const nodeId = tree.generateNodeKey()
-    tree.createNode(parentId, nodeId, null)
     const nodeMap = createSymbolRefNodeMap(symbolId)
     values.set(nodeId, nodeMap)
     if (name) nodeMapMeta(nodeMap).set('name', name)
