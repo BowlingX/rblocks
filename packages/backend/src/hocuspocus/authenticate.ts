@@ -4,7 +4,7 @@ import type { Pool } from 'pg'
 import type { AuthApi } from '../lib/auth.js'
 import type { CollabContext } from './context.js'
 
-import { DEFAULT_ROLE } from '../lib/permissions.js'
+import { banInForce, DEFAULT_ROLE } from '../lib/permissions.js'
 import {
   resolveBearerIdentity,
   verifiedBearerClaims,
@@ -17,7 +17,7 @@ export interface CollabAuthDeps {
 
 async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
   const session = await deps.auth.api.getSession({ headers })
-  if (!session) return null
+  if (!session || banInForce(session.user)) return null
   return {
     userId: session.user.id,
     email: session.user.email,

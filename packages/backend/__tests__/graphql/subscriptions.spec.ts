@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
@@ -12,9 +12,11 @@ import {
 import {
   expectPublishCreateEvent,
   openWsSubscriber,
+  revokeSessionsAndRevalidate,
   startWsServer,
   SUBSCRIPTION_DEADLINE_MS,
   triggerUntilMessage,
+  upgradeOutcome,
   type SubscriptionMessage,
   type WsTestServer,
 } from '../helpers/ws.js'
@@ -131,6 +133,34 @@ describe('GraphQL subscriptions end-to-end', () => {
     )
     await serverHandle[Symbol.asyncDispose]()
   }, 30_000)
+
+  test('closes a subscription socket once its session is revoked', async () => {
+    const user = await createTestUser('subs-revoked@test.com')
+    const cookie = (await loginTestUser(user.id)).headers.get('cookie')
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      await using subscriber = await openWsSubscriber(serverHandle.port, {
+        Cookie: cookie ?? '',
+      })
+      const next = subscriber
+        .subscribe(`subscription { publishChanged { event } }`)
+        .next()
+      await revokeSessionsAndRevalidate(user.id)
+      await expect(next).rejects.toMatchObject({ code: 4403 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('refuses a cookie upgrade from an untrusted origin', async () => {
+    expect(
+      await upgradeOutcome(
+        serverHandle.port,
+        { cookie: userCookie, origin: 'https://evil.example' },
+        '/api/graphql',
+      ),
+    ).toContain('403')
+  })
 
   test('publishChanged delivers events with a non-null publish field for authed subscribers', async () => {
     const { message } = await expectPublishCreateEvent(

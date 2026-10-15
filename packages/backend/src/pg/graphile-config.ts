@@ -9,6 +9,7 @@ import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
 import type { AppAuthInstance } from '../lib/auth.js'
+import type { WatchedSocket } from '../lib/socket-revalidation.js'
 
 import { config } from '../config.js'
 import { resolveAllowedOrigin } from '../lib/allowed-host.js'
@@ -19,9 +20,11 @@ import {
   UNAUTHENTICATED_MESSAGE,
   UnauthenticatedError,
 } from '../lib/graphql-errors.js'
+import { revalidateSocket } from '../lib/socket-revalidation.js'
 import {
   anonPgSettings,
   bearerPgSettings,
+  livePermissions,
   hasSessionCookie,
   INVALID_BEARER_MESSAGE,
   sessionPgSettings,
@@ -179,6 +182,20 @@ export function createPreset(
   authDbPool: Pool,
 ): GraphileConfig.Preset {
   const admin = { auth: authInstance, authPool: authDbPool }
+  const watchedSockets = new WeakSet<object>()
+  const watchSubscriptionSocket = (
+    socket: WatchedSocket | undefined,
+    headers: Headers,
+    settings: { 'jwt.claims.permissions': string },
+  ) => {
+    if (!socket || watchedSockets.has(socket)) return
+    watchedSockets.add(socket)
+    revalidateSocket(
+      socket,
+      settings['jwt.claims.permissions'].split(' '),
+      () => livePermissions(headers, authInstance, pgPool),
+    )
+  }
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
     plugins,
@@ -205,9 +222,12 @@ export function createPreset(
         const requestOrigin = getRequestOrigin(requestContext, headers)
         const basePg = args.contextValue?.pgSettings
         const settings =
-          (await sessionPgSettings(headers, authInstance, basePg)) ??
-          (await bearerPgSettings(headers, authInstance, basePg, pgPool))
-        if (settings) return { pgSettings: settings, requestOrigin, ...admin }
+          (await bearerPgSettings(headers, authInstance, basePg, pgPool)) ??
+          (await sessionPgSettings(headers, authInstance, basePg))
+        if (settings) {
+          watchSubscriptionSocket(requestContext.ws?.socket, headers, settings)
+          return { pgSettings: settings, requestOrigin, ...admin }
+        }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()
         return { pgSettings: anonPgSettings(basePg), requestOrigin, ...admin }

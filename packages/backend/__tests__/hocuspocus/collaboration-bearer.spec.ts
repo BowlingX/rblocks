@@ -4,7 +4,6 @@ import {
 } from '@rblocks/core/auth-actions'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
-import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
 
 import { config } from '#config.js'
@@ -34,7 +33,11 @@ import {
   setup,
   setUserRole,
 } from '../helpers/utils.js'
-import { startWsServer, type WsTestServer } from '../helpers/ws.js'
+import {
+  startWsServer,
+  upgradeOutcome,
+  type WsTestServer,
+} from '../helpers/ws.js'
 
 setup()
 
@@ -280,24 +283,19 @@ describe('collaboration bearer auth', () => {
     ).toContain('401')
   })
 
+  test('refuses a cookie upgrade from an untrusted origin', async () => {
+    const { headers } = await loginTestUser(writerId)
+    const cookie = headers.get('cookie')
+    if (!cookie) throw new Error('login did not return cookie')
+    expect(
+      await upgradeOutcome(server.port, {
+        cookie,
+        origin: 'https://evil.example',
+      }),
+    ).toContain('403')
+  })
+
   test('still rejects the upgrade with no credential at all', async () => {
     expect(await upgradeOutcome(server.port, {})).toContain('401')
   })
 })
-
-function upgradeOutcome(
-  port: number,
-  headers: Record<string, string>,
-): Promise<string> {
-  return new Promise<string>((resolve) => {
-    const socket = new NodeWebSocket(
-      `ws://127.0.0.1:${port}/api/collaboration`,
-      { headers },
-    )
-    socket.on('error', (error) => resolve(error.message))
-    socket.on('open', () => {
-      socket.close()
-      resolve('open')
-    })
-  })
-}

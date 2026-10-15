@@ -4,7 +4,7 @@ import { serve, upgradeWebSocket } from '@hono/node-server'
 import { createClient } from 'graphql-ws'
 import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { expect } from 'vitest'
+import { expect, vi } from 'vitest'
 import { WebSocket as NodeWebSocket, WebSocketServer } from 'ws'
 
 import type { Collaboration } from '#hocuspocus/instance.js'
@@ -86,6 +86,34 @@ export async function startWsServer(): Promise<WsTestServer> {
     hocuspocus,
     [Symbol.asyncDispose]: () => owned.disposeAsync(),
   }
+}
+
+/** Revokes every session of `userId`, then runs the server's socket revalidation (needs fake intervals). */
+export async function revokeSessionsAndRevalidate(userId: string) {
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+  await using owner = await openOwnerClient()
+  await owner.client.query(`delete from app_auth.session where "userId" = $1`, [
+    userId,
+  ])
+  await vi.advanceTimersByTimeAsync(60_000)
+}
+
+/** `open`, or the handshake error, which names the refusing HTTP status. */
+export function upgradeOutcome(
+  port: number,
+  headers: Record<string, string>,
+  path = '/api/collaboration',
+): Promise<string> {
+  return new Promise<string>((resolve) => {
+    const socket = new NodeWebSocket(`ws://127.0.0.1:${port}${path}`, {
+      headers,
+    })
+    socket.on('error', (error) => resolve(error.message))
+    socket.on('open', () => {
+      socket.close()
+      resolve('open')
+    })
+  })
 }
 
 export interface WsSubscriber extends AsyncDisposable {

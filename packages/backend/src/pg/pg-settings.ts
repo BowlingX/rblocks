@@ -4,6 +4,7 @@ import type { Pool } from 'pg'
 
 import { scopesForPermissions } from '@rblocks/core/auth-actions'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
+import { decodeJwt } from 'jose'
 
 import type { AuthApi } from '../lib/auth.js'
 import type { AppPgSettings, SessionRole } from './types.js'
@@ -181,6 +182,26 @@ export function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
   return clientId
     ? resolveMachineIdentity(clientId, claims, pool)
     : Promise.resolve(null)
+}
+
+/**
+ * What the credential behind an open socket holds now; null once it lapsed. The bearer was
+ * verified at the handshake and its `exp` is not re-applied: only the identity behind it counts.
+ */
+export async function livePermissions(
+  headers: Headers,
+  authInstance: { api: Pick<AuthApi, 'getSession'> },
+  pool: Pool,
+) {
+  const bearer = extractBearerToken(headers)
+  if (bearer) {
+    const identity = await resolveBearerIdentity(decodeJwt(bearer), pool)
+    return identity && !identity.secondFactorPending
+      ? identity.permissions
+      : null
+  }
+  const session = await authInstance.api.getSession({ headers })
+  return session && !banInForce(session.user) ? session.permissions : null
 }
 
 export async function bearerPgSettings(

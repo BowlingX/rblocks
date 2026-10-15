@@ -108,6 +108,7 @@ describe('startProviderReauth', () => {
       .$fetch.mock.calls[0]![1].body
     expect(body.callbackURL).toBe(body.errorCallbackURL)
     expect(body.providerId).toBe('google')
+    expect(body.additionalParams).toEqual({ prompt: 'login', max_age: '0' })
 
     postFromPopup(popup, nonceFrom(client as never))
     await pending

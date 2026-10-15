@@ -1,6 +1,8 @@
 import { SsoSignInError } from '@rblocks/core/auth-actions'
 import { describe, expect, test } from 'vitest'
 
+import { config } from '#config.js'
+
 import {
   FAKE_CLIENT_ID,
   FAKE_CLIENT_SECRET,
@@ -106,6 +108,23 @@ describe('sign-in through an identity provider', () => {
     expect(await accountRows(user.id)).toEqual([
       { providerId, accountId: 'ada-1' },
     ])
+  })
+
+  test('opens a stale session when the ID token proves no recent authentication', async () => {
+    const providerId = await seedProvider(uniqueId('okta'))
+    const email = `${uniqueId('silent')}@example.com`
+    await getTestAuth().api.createUser({ body: { email, name: 'Silent' } })
+
+    const result = await signInWithSso(
+      getTestApp(),
+      providerId,
+      issuer.issueCode({ sub: 'silent-1', email }),
+    )
+    const session = await getTestAuth().api.getSession({
+      headers: new Headers({ cookie: result.cookies }),
+    })
+    const age = Date.now() - new Date(session!.session.createdAt).getTime()
+    expect(age).toBeGreaterThanOrEqual(config.SESSION_FRESH_AGE * 1000)
   })
 
   test('linking an identity voids a pending invitation link', async () => {

@@ -15,6 +15,7 @@ import {
   createAuthMiddleware,
   getSessionFromCtx,
 } from 'better-auth/api'
+import { decodeJwt } from 'jose'
 
 import { config } from '../config.js'
 import { readAuthSettings } from './auth-settings.js'
@@ -322,6 +323,26 @@ async function assertSameUser(ctx: GenericEndpointContext, userId: string) {
   })
 }
 
+/**
+ * A provider that signs in silently from its own session proves no recent authentication,
+ * so the session starts stale unless the ID token's `auth_time` falls within `freshAge`.
+ */
+async function providerAuthenticatedAt(
+  ctx: GenericEndpointContext,
+  userId: string,
+) {
+  const { freshAge } = ctx.context.sessionConfig
+  if (freshAge === 0) return null
+  const accounts = await ctx.context.internalAdapter.findAccounts(userId)
+  const idToken = accounts.find(
+    (account) => account.providerId === ctx.params?.['providerId'],
+  )?.idToken
+  const authTime = idToken ? decodeJwt(idToken)['auth_time'] : undefined
+  const freshSince = Date.now() - freshAge * 1000
+  if (typeof authTime !== 'number') return new Date(freshSince)
+  return authTime * 1000 < freshSince ? new Date(authTime * 1000) : null
+}
+
 export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
   return {
     user: {
@@ -333,6 +354,8 @@ export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
         before: async (session, ctx) => {
           if (!ctx?.path?.startsWith(SSO_PUBLIC_PATH_PREFIX)) return
           await assertSameUser(ctx, session.userId)
+          const createdAt = await providerAuthenticatedAt(ctx, session.userId)
+          return createdAt ? { data: { createdAt } } : undefined
         },
       },
     },
