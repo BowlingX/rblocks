@@ -13,6 +13,7 @@ import {
   createEditorAssetPreview,
   createEditorAssetResolver,
   type FetchAssetDelivery,
+  withoutWatermarkOverrides,
 } from './resolver.js'
 
 const record: AssetRecord = {
@@ -143,6 +144,17 @@ describe('createAssetResolver', () => {
       { signal: new AbortController().signal },
     )
     expect(fetchDelivery).toHaveBeenCalledTimes(2)
+  })
+
+  it('refuses more distinct configs than a page declares', async () => {
+    const resolver = createAssetResolver(deliveryStub())
+    const inputs = Array.from({ length: 33 }, (_, i) => ({
+      value: marker('a'),
+      config: { image: { widths: [100 + i] } },
+    }))
+    await expect(
+      resolver(inputs, { signal: new AbortController().signal }),
+    ).rejects.toThrow(/delivery configs/u)
   })
 
   it('keeps rows from different configs apart for the same asset id', async () => {
@@ -362,5 +374,20 @@ describe('createEditorAssetPreview', () => {
       height: 3024,
     })
     expect(unknown).toMatchObject({ altText: null, customMetadata: null })
+  })
+})
+
+describe('withoutWatermarkOverrides', () => {
+  it('drops the watermark overrides of markers and the shared transform', () => {
+    const lifted = { ...marker('a'), watermark: false, watermarkPosition: 'nw' }
+    expect(
+      withoutWatermarkOverrides({
+        value: [lifted as AssetFieldValue],
+        config: { image: { transform: 'q:80/wmp:off/rot:90' } },
+      }),
+    ).toEqual({
+      value: [marker('a')],
+      config: { image: { transform: 'q:80/rot:90' } },
+    })
   })
 })

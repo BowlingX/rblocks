@@ -33,7 +33,10 @@ import { AdminPlugin } from './plugins/admin/index.js'
 import { AssetDeliveryPlugin } from './plugins/assets/delivery.js'
 import { AssetExifPlugin } from './plugins/assets/exif.js'
 import { AssetsPlugin } from './plugins/assets/index.js'
-import { AssetResolveDeliveryPlugin } from './plugins/assets/resolve-delivery.js'
+import {
+  AssetResolveDeliveryPlugin,
+  deliveryBudget,
+} from './plugins/assets/resolve-delivery.js'
 import { AuditEventInterfacePlugin } from './plugins/audit-event-interface.js'
 import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
 import { CollectionNestingPlugin } from './plugins/collection-nesting.js'
@@ -226,7 +229,12 @@ export function createPreset(
           (await sessionPgSettings(headers, authInstance, basePg))
         if (settings) {
           watchSubscriptionSocket(requestContext.ws?.socket, headers, settings)
-          return { pgSettings: settings, requestOrigin, ...admin }
+          return {
+            pgSettings: settings,
+            requestOrigin,
+            deliveryBudget: deliveryBudget(),
+            ...admin,
+          }
         }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()

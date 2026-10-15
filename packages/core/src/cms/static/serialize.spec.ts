@@ -42,4 +42,21 @@ describe('inlineSymbols', () => {
     expect(result).toHaveLength(1)
     expect(chainDepth(result[0])).toBeLessThan(10)
   })
+
+  it('refuses a page whose symbols expand past the node budget', () => {
+    const fanOut = (id: string, next: string | null) =>
+      Array.from({ length: 10 }, (_, i) =>
+        next
+          ? ref(`${id}-${i}`, next)
+          : { id: `${id}-${i}`, type: 'text', props: {}, children: [] },
+      )
+    const map = new Map<string, StaticDocument>(
+      ['S1', 'S2', 'S3', 'S4', 'S5'].map((id, i, ids) => [
+        id,
+        { root: fanOut(id, ids[i + 1] ?? null) },
+      ]),
+    )
+
+    expect(() => inlineSymbols([ref('root', 'S1')], map)).toThrow(/more than/u)
+  })
 })

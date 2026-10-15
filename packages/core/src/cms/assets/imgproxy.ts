@@ -7,7 +7,7 @@ import type { WatermarkPlacement } from './watermark.js'
 import { anchorSchema } from './anchor-schema.js'
 import { toAnchor } from './anchor.js'
 
-const MAX_DIMENSION = 5000
+export const MAX_DIMENSION = 5000
 
 const RESIZE_TYPE = z.enum(['fit', 'fill', 'fill-down', 'force', 'auto'])
 

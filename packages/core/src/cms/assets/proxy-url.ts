@@ -3,7 +3,13 @@ import { withQuery } from '#utils/url'
 import type { ImageDeliveryConfig } from './delivery-config.js'
 
 import { DEFAULT_IMAGE_DELIVERY_WIDTHS } from './delivery-config.js'
-import { format, imgproxyTransform, resize, width } from './imgproxy.js'
+import {
+  format,
+  imgproxyTransform,
+  MAX_DIMENSION,
+  resize,
+  width,
+} from './imgproxy.js'
 
 /** Base path of the auth-gated proxy route. Overridable per workspace. */
 export const DEFAULT_ASSET_PROXY_BASE = '/api/assets'
@@ -78,7 +84,9 @@ export function resolveDeliveryWidths(image: ImageDeliveryConfig = {}) {
   const requested = image.widths?.length
     ? image.widths
     : DEFAULT_IMAGE_DELIVERY_WIDTHS
-  const valid = requested.filter((w) => Number.isFinite(w) && w > 0)
+  const valid = requested.filter(
+    (w) => Number.isInteger(w) && w > 0 && w <= MAX_DIMENSION,
+  )
   return [...new Set(valid)].toSorted((a, b) => a - b)
 }
 

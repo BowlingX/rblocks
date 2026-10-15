@@ -1,3 +1,5 @@
+import { omit } from 'es-toolkit'
+
 import type { ExternalPreview, ExternalResolver } from '#cms'
 import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
 import type { AssetDeliveryConfig } from '#cms/assets/delivery-config.js'
@@ -17,6 +19,39 @@ import {
 export interface AssetResolverInput {
   value: AssetFieldValue | AssetFieldValue[] | null
   config?: AssetDeliveryConfig
+}
+
+const WATERMARK_KEYS = ['watermark', 'watermarkPosition'] as const
+
+function withoutWatermarkSegments(transform: string) {
+  return transform
+    .split('/')
+    .filter((segment) => segment.split(':')[0] !== 'wmp')
+    .join('/')
+}
+
+/** The input with every watermark override dropped, for a caller who may not lift or move the mark. */
+export function withoutWatermarkOverrides(
+  input: AssetResolverInput,
+): AssetResolverInput {
+  const { value, config } = input
+  const transform = config?.image?.transform
+  return {
+    value: Array.isArray(value)
+      ? value.map((marker) => omit(marker, WATERMARK_KEYS))
+      : value && omit(value, WATERMARK_KEYS),
+    ...(config && {
+      config: transform
+        ? {
+            ...config,
+            image: {
+              ...config.image,
+              transform: withoutWatermarkSegments(transform),
+            },
+          }
+        : config,
+    }),
+  }
 }
 
 /** The delivery config of a placement, `undefined` while it configures no image delivery. */
@@ -102,6 +137,9 @@ function shapeLike(
   return Array.isArray(value) ? raws : (raws[0] ?? null)
 }
 
+// Each distinct config is its own backend call; a page declares only a few.
+const MAX_DELIVERY_GROUPS = 32
+
 function groupKey(config: AssetDeliveryConfig | undefined) {
   return JSON.stringify(config?.image ?? null)
 }
@@ -150,6 +188,12 @@ export function createAssetResolver(
         const { request, key: variant } = assetVariantOf(marker)
         group.requests.set(variant, request)
       }
+    }
+
+    if (groups.size > MAX_DELIVERY_GROUPS) {
+      throw new Error(
+        `One asset resolve takes at most ${MAX_DELIVERY_GROUPS} delivery configs`,
+      )
     }
 
     const byConfig = new Map<string, Map<string, AssetDeliveryRaw>>()

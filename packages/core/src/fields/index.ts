@@ -42,10 +42,12 @@ export {
 } from './asset/helpers.js'
 export {
   type AssetDeliveryRequest,
+  type AssetResolverInput,
   type FetchAssetDelivery,
   createAssetResolver,
   createEditorAssetPreview,
   createEditorAssetResolver,
+  withoutWatermarkOverrides,
 } from './asset/resolver.js'
 export { assetNodePlacementSchema } from './asset/placement-schema.js'
 export {

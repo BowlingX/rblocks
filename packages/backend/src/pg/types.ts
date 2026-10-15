@@ -3,6 +3,7 @@ import type { Step } from 'postgraphile/grafast'
 
 import type { AppAuthInstance } from '#lib/auth.js'
 import type { RoleName, SERVICE_ROLE } from '#lib/permissions.js'
+import type { DeliveryBudget } from '#pg/plugins/assets/resolve-delivery.js'
 
 export type SessionRole = RoleName | typeof SERVICE_ROLE
 
@@ -29,6 +30,7 @@ declare global {
   namespace Grafast {
     interface Context {
       requestOrigin?: string | null
+      deliveryBudget?: DeliveryBudget
       auth: AppAuthInstance
       authPool: Pool
     }

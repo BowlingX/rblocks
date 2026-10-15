@@ -52,10 +52,36 @@ function buildSources(
   return { src: sources.at(-1)?.url ?? null, sources }
 }
 
+const MAX_DELIVERY_WIDTHS = 16
+
+// Aliases repeat the field, so the cap holds per operation rather than per call.
+const MAX_RENDITIONS_PER_OPERATION = 20_000
+
+export interface DeliveryBudget {
+  renditions: number
+}
+
+export function deliveryBudget(): DeliveryBudget {
+  return { renditions: MAX_RENDITIONS_PER_OPERATION }
+}
+
+function spendRenditions(budget: DeliveryBudget | undefined, count: number) {
+  if (!budget) return
+  budget.renditions -= count
+  if (budget.renditions < 0) {
+    throw new Error(
+      `assetDelivery signs at most ${MAX_RENDITIONS_PER_OPERATION} renditions per operation`,
+    )
+  }
+}
+
 function parseDeliveryInput(image: ImageDeliveryInput | null | undefined): {
   widths: number[]
   base: ImgproxyOptions
 } {
+  if ((image?.widths?.length ?? 0) > MAX_DELIVERY_WIDTHS) {
+    throw new Error(`assetDelivery takes at most ${MAX_DELIVERY_WIDTHS} widths`)
+  }
   const base = parseImgproxyOptions(image?.transform ?? '')
   if (!base) throw new Error('Invalid image transform options')
   return {
@@ -131,9 +157,11 @@ async function deliveryRowsFor(
   requests: readonly (AssetDeliveryRequest | null | undefined)[],
   image: ImageDeliveryInput | null | undefined,
   origin: string | null | undefined,
+  budget: DeliveryBudget | undefined,
 ) {
   const { widths, base } = parseDeliveryInput(image)
   const variants = deliveryVariants(requests)
+  spendRenditions(budget, variants.length * widths.length)
   const rows = await assetDeliveryRows(client, [
     ...new Set(variants.map((variant) => variant.id)),
   ])
@@ -191,11 +219,18 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
                 fieldArgs.getRaw('requests'),
                 fieldArgs.getRaw('image'),
                 context().get('requestOrigin'),
+                context().get('deliveryBudget'),
               ],
               (client, batch) =>
                 Promise.all(
-                  batch.map(([requests, image, origin]) =>
-                    deliveryRowsFor(client, requests ?? [], image, origin),
+                  batch.map(([requests, image, origin, budget]) =>
+                    deliveryRowsFor(
+                      client,
+                      requests ?? [],
+                      image,
+                      origin,
+                      budget,
+                    ),
                   ),
                 ),
             )
