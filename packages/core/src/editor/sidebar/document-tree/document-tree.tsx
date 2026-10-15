@@ -20,16 +20,13 @@ interface DocumentTreeProps {
   /** Currently-selected document-tree row ID (UUID), if any. */
   selectedId?: string | null
   onSelect?: (rowId: string | null) => void
-  /** Optional root node to scope the fetched subtree. */
-  rootId?: string
 }
 
 export const DocumentTree = memo(function DocumentTree({
   selectedId,
   onSelect,
-  rootId,
 }: DocumentTreeProps) {
-  const tree = useDocumentTree(rootId)
+  const tree = useDocumentTree()
   const getNodeIcon = useDocumentNodeIcon()
   return (
     <TreeBrowserScreen

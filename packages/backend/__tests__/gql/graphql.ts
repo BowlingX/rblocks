@@ -2631,6 +2631,44 @@ export type CreateFromTemplateResult = {
   type?: Maybe<Scalars['String']['output']>;
 };
 
+/** All input for the `createPageWithDocument` mutation. */
+export type CreatePageWithDocumentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+  pTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+  pType?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `createPageWithDocument` mutation. */
+export type CreatePageWithDocumentPayload = {
+  __typename?: 'CreatePageWithDocumentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentTree`. May be used by Relay 1. */
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
+
+/** The output of our `createPageWithDocument` mutation. */
+export type CreatePageWithDocumentPayloadDocumentTreeEdgeArgs = {
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
+
 /** All input for the `createSymbolWithDocument` mutation. */
 export type CreateSymbolWithDocumentInput = {
   /**
@@ -2665,6 +2703,42 @@ export type CreateSymbolWithDocumentPayload = {
 /** The output of our `createSymbolWithDocument` mutation. */
 export type CreateSymbolWithDocumentPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
+};
+
+/** All input for the `createTemplateWithDocument` mutation. */
+export type CreateTemplateWithDocumentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `createTemplateWithDocument` mutation. */
+export type CreateTemplateWithDocumentPayload = {
+  __typename?: 'CreateTemplateWithDocumentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
+  /** An edge for our `TemplateTree`. May be used by Relay 1. */
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
+
+/** The output of our `createTemplateWithDocument` mutation. */
+export type CreateTemplateWithDocumentPayloadTemplateTreeEdgeArgs = {
+  orderBy?: Array<TemplateTreeOrderBy>;
 };
 
 /** All input for the `currentDraftPublish` mutation. */
@@ -4681,8 +4755,12 @@ export type Mutation = {
   createIdentityProvider?: Maybe<IdentityProviderPayload>;
   /** Creates a machine or app OAuth client. Requires the `user_manage` permission. */
   createOauthClient?: Maybe<OauthClientSecretPayload>;
+  /** Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template's page type; otherwise from `pData` with `pType`. */
+  createPageWithDocument?: Maybe<CreatePageWithDocumentPayload>;
   /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
+  /** Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. */
+  createTemplateWithDocument?: Maybe<CreateTemplateWithDocumentPayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
@@ -4934,8 +5012,20 @@ export type MutationCreateOauthClientArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreatePageWithDocumentArgs = {
+  input: CreatePageWithDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateSymbolWithDocumentArgs = {
   input: CreateSymbolWithDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateTemplateWithDocumentArgs = {
+  input: CreateTemplateWithDocumentInput;
 };
 
 

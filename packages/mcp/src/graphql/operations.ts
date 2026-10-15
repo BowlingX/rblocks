@@ -285,48 +285,27 @@ export const BrowseAssetsQuery = graphql(`
   }
 `)
 
-export const CreateDocumentMutation = graphql(`
-  mutation McpCreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {
-    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
-      result {
-        documentId
-      }
-    }
-  }
-`)
-
-/** Copies the template's baseline content; the tree node is a separate step. */
-export const CreateDocumentFromTemplateMutation = graphql(`
-  mutation McpCreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {
-    createDocumentFromTemplate(
-      input: { pRowId: $rowId, pTemplateId: $templateId }
-    ) {
-      result {
-        documentId
-        type
-      }
-    }
-  }
-`)
-
-export const AddTreeNodeMutation = graphql(`
-  mutation McpAddTreeNode(
-    $parentId: UUID
-    $slug: String!
+export const CreatePageMutation = graphql(`
+  mutation McpCreatePage(
     $documentId: UUID!
-    $orderIndex: String!
+    $slug: String!
     $name: String!
+    $orderIndex: String!
+    $parentId: UUID
+    $data: Base64EncodedBinary
     $type: String
+    $templateId: UUID
   ) {
-    addTreeNode(
+    createPageWithDocument(
       input: {
-        pParentId: $parentId
-        pSlug: $slug
         pDocumentId: $documentId
-        pOrderIndex: $orderIndex
+        pSlug: $slug
         pName: $name
+        pOrderIndex: $orderIndex
+        pParentId: $parentId
+        pData: $data
         pType: $type
-        pNodeType: document
+        pTemplateId: $templateId
       }
     ) {
       result {
@@ -366,22 +345,23 @@ export const CreateSymbolMutation = graphql(`
   }
 `)
 
-export const AddTemplateNodeMutation = graphql(`
-  mutation McpAddTemplateNode(
-    $parentId: UUID
-    $slug: String!
+export const CreateTemplateMutation = graphql(`
+  mutation McpCreateTemplate(
     $documentId: UUID!
-    $orderIndex: String!
+    $data: Base64EncodedBinary!
+    $slug: String!
     $name: String!
+    $orderIndex: String!
+    $parentId: UUID
   ) {
-    addTemplateNode(
+    createTemplateWithDocument(
       input: {
-        pParentId: $parentId
-        pSlug: $slug
         pDocumentId: $documentId
-        pOrderIndex: $orderIndex
+        pData: $data
+        pSlug: $slug
         pName: $name
-        pNodeType: template
+        pOrderIndex: $orderIndex
+        pParentId: $parentId
       }
     ) {
       result {

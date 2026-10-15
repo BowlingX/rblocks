@@ -80,9 +80,12 @@ export function composeHref(
 ) {
   const search = query?.replace(/^\?/u, '').trim()
   const fragment = anchor?.replace(/^#/u, '').trim()
-  const separator = base.includes('?') ? '&' : '?'
-  return `${base}${search ? `${separator}${search}` : ''}${
-    fragment ? `#${fragment}` : ''
+  const hashAt = base.indexOf('#')
+  const path = hashAt === -1 ? base : base.slice(0, hashAt)
+  const hash = hashAt === -1 ? '' : base.slice(hashAt)
+  const separator = path.includes('?') ? '&' : '?'
+  return `${path}${search ? `${separator}${search}` : ''}${
+    fragment ? `#${fragment}` : hash
   }`
 }
 

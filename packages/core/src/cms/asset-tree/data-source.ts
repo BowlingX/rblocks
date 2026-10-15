@@ -26,8 +26,7 @@ function mapAssetRow(node: AssetTreeRow): AssetTreeNode {
 
 export function createAssetTreeDataSource(
   nodes: AssetTreeRow[],
-  rootId = 'root',
 ): TreeDataSource<AssetTreeNode> {
   const folders = nodes.filter((node) => node.nodeType === 'folder')
-  return createTreeDataSource(folders, mapAssetRow, rootId)
+  return createTreeDataSource(folders, mapAssetRow)
 }

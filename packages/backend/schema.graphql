@@ -5362,6 +5362,42 @@ input AddTemplateNodeInput {
   pName: String
 }
 
+"""The output of our `createTemplateWithDocument` mutation."""
+type CreateTemplateWithDocumentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: TemplateTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `TemplateTree`. May be used by Relay 1."""
+  templateTreeEdge(
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): TemplateTreeEdge
+}
+
+"""All input for the `createTemplateWithDocument` mutation."""
+input CreateTemplateWithDocumentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pDocumentId: UUID
+  pData: Base64EncodedBinary
+  pSlug: String
+  pName: String
+  pOrderIndex: String
+  pParentId: UUID
+}
+
 """The output of our `createDocumentWithContent` mutation."""
 type CreateDocumentWithContentPayload {
   """
@@ -6101,6 +6137,44 @@ input AddTreeNodeInput {
   pName: String
   pType: String
   pNodeType: DocumentTreeNodeType
+}
+
+"""The output of our `createPageWithDocument` mutation."""
+type CreatePageWithDocumentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentTree`. May be used by Relay 1."""
+  documentTreeEdge(
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentTreeEdge
+}
+
+"""All input for the `createPageWithDocument` mutation."""
+input CreatePageWithDocumentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pDocumentId: UUID
+  pSlug: String
+  pName: String
+  pOrderIndex: String
+  pParentId: UUID
+  pData: Base64EncodedBinary
+  pType: String
+  pTemplateId: UUID
 }
 
 """The output of our `queueCollectionItemUnpublish` mutation."""
@@ -8979,6 +9053,16 @@ type Mutation {
   ): AddTemplateNodePayload
 
   """
+  Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind.
+  """
+  createTemplateWithDocument(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateTemplateWithDocumentInput!
+  ): CreateTemplateWithDocumentPayload
+
+  """
   Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not.
   """
   createDocumentWithContent(
@@ -9195,6 +9279,16 @@ type Mutation {
     """
     input: AddTreeNodeInput!
   ): AddTreeNodePayload
+
+  """
+  Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template's page type; otherwise from `pData` with `pType`.
+  """
+  createPageWithDocument(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreatePageWithDocumentInput!
+  ): CreatePageWithDocumentPayload
 
   """
   Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`.

@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react'
 import {
   createTemplateTreeDataSource,
   getTemplateNodeIcon,
+  type TemplateTreeNode,
   templateTreeDescriptor,
 } from '#cms/template-tree'
 import { useTreeData } from '#cms/tree-core'
@@ -15,6 +16,9 @@ import {
   defineCustomControls,
 } from '#ui/form/json-form'
 import { TreeSelect } from '#ui/form/tree-select'
+
+const isTemplate = (node: TemplateTreeNode) =>
+  node.nodeType === 'template' && !!node.documentId
 
 function TemplateTreeSelectControl({
   value,
@@ -28,11 +32,10 @@ function TemplateTreeSelectControl({
 }: CustomControlProps<string>) {
   const { dataSource, allNodes } = useTreeData(
     templateTreeDescriptor,
-    undefined,
     'cache-first',
   )
   const resolvedDataSource = useMemo(
-    () => dataSource ?? createTemplateTreeDataSource([], 'root'),
+    () => dataSource ?? createTemplateTreeDataSource([]),
     [dataSource],
   )
   const getNodeLabel = useTreeNodeLabel()
@@ -65,6 +68,7 @@ function TemplateTreeSelectControl({
       dataSource={resolvedDataSource}
       getNodeLabel={getNodeLabel}
       getNodeIcon={getTemplateNodeIcon}
+      isNodeSelectable={isTemplate}
       value={selectedRowId}
       onValueChange={handleValueChange}
       placeholder={placeholder}

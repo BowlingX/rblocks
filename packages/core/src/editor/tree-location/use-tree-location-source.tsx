@@ -36,26 +36,19 @@ export function useTreeLocationSource(
   tree: TreeKind | null,
   childNodeType: string,
 ): TreeLocationState {
-  const document = useDocumentTreeData(
-    undefined,
-    'cache-first',
-    tree !== 'document',
-  )
+  const document = useDocumentTreeData('cache-first', tree !== 'document')
   const symbol = useTreeData(
     symbolTreeDescriptor,
-    undefined,
     'cache-first',
     tree !== 'symbol',
   )
   const template = useTreeData(
     templateTreeDescriptor,
-    undefined,
     'cache-first',
     tree !== 'template',
   )
   const asset = useTreeData(
     assetTreeDescriptor,
-    undefined,
     'cache-first',
     tree !== 'asset',
   )

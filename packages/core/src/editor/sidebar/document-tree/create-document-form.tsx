@@ -38,14 +38,13 @@ export interface CreateDocumentResult {
 }
 
 function useHomepageExists() {
-  const { allNodes } = useDocumentTreeData(undefined, 'cache-first')
+  const { allNodes } = useDocumentTreeData('cache-first')
   return useMemo(() => hasHomepage(allNodes), [allNodes])
 }
 
 function useHasTemplates() {
   const { allNodes, loading } = useTreeData(
     templateTreeDescriptor,
-    undefined,
     'cache-first',
   )
   const hasTemplates = allNodes.some((node) => node.nodeType === 'template')

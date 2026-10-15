@@ -18,10 +18,8 @@ import {
 } from '../link/helpers.js'
 
 export function useLinkTree(options: LinkControlOptions | undefined) {
-  const { dataSource, allNodes, loading, error } = useDocumentTreeData(
-    undefined,
-    'cache-first',
-  )
+  const { dataSource, allNodes, loading, error } =
+    useDocumentTreeData('cache-first')
   const pending = loading || error !== undefined
   const resolvedDataSource = useMemo(
     () => dataSource ?? createDocumentTreeDataSource([]),

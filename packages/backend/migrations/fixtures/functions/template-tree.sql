@@ -22,6 +22,26 @@ comment on function app_public.add_template_node(uuid, text, app_public.template
 
 grant execute on function app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, text) to ":DB_ROLE_USER";
 
+create or replace function app_public.create_template_with_document(
+  p_document_id uuid,
+  p_data bytea,
+  p_slug text,
+  p_name text,
+  p_order_index text,
+  p_parent_id uuid default null
+) returns app_public.template_tree as $$
+begin
+  perform app_public.create_document_with_content(p_document_id, p_data);
+  return app_public.add_template_node(
+    p_parent_id, p_slug, 'template', p_document_id, p_order_index, p_name
+  );
+end;
+$$ language plpgsql volatile;
+
+comment on function app_public.create_template_with_document(uuid, bytea, text, text, text, uuid) is 'Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind.';
+
+grant execute on function app_public.create_template_with_document(uuid, bytea, text, text, text, uuid) to ":DB_ROLE_USER";
+
 
 create or replace function app_public.move_template_node(
   p_node_id uuid,

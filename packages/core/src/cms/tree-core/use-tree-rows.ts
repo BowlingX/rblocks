@@ -8,17 +8,18 @@ import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
 import type { TreeDescriptor, TreeOperations, TreeRowLike } from './types.js'
 
+import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
+
 export function useTreeRows<
   TOps extends TreeOperations,
   TRow extends TreeRowLike,
   TNode extends TreeNode,
 >(
   descriptor: TreeDescriptor<TOps, TRow, TNode>,
-  rootId?: string,
   fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network',
   skip = false,
 ) {
-  const queryVars = useMemo(() => ({ rootId: rootId ?? null }), [rootId])
+  const queryVars = ROOT_SUBTREE_VARS
 
   const { data, loading, error, refetch } = useQuery(
     descriptor.operations.fetchSubtree,

@@ -15,8 +15,7 @@ import { ErrorCode } from '#errors'
 
 import { templateTreeDescriptor } from './descriptor.js'
 import {
-  AddTemplateNodeMutation,
-  CreateTemplateDocumentMutation,
+  CreateTemplateWithDocumentMutation,
   FetchTemplateSubtreeQuery,
 } from './operations.js'
 
@@ -34,8 +33,9 @@ interface CreateTemplateResult {
 }
 
 export function useCreateTemplate() {
-  const [createDocumentMutation] = useMutation(CreateTemplateDocumentMutation)
-  const [addTemplateNodeMutation] = useMutation(AddTemplateNodeMutation)
+  const [createTemplateMutation] = useMutation(
+    CreateTemplateWithDocumentMutation,
+  )
   const nextOrderIndex = useNextOrderIndex(templateTreeDescriptor)
 
   return useCallback(
@@ -43,20 +43,13 @@ export function useCreateTemplate() {
       const documentId = crypto.randomUUID()
       const parentId = input.parentId ?? null
 
-      await createDocumentMutation({
+      const result = await createTemplateMutation({
         variables: {
-          rowId: documentId,
-          data: encodeBlankDocBase64(input.type ?? null),
-        },
-      })
-
-      const result = await addTemplateNodeMutation({
-        variables: {
+          documentId,
           parentId,
+          data: encodeBlankDocBase64(input.type ?? null),
           slug: input.slug,
           name: input.name,
-          documentId,
-          nodeType: 'template',
           orderIndex: nextOrderIndex(parentId),
         },
         refetchQueries: [
@@ -74,13 +67,15 @@ export function useCreateTemplate() {
         | { rowId?: string; slug?: string }
         | null
         | undefined
-      if (!row?.rowId) throw new Error('addTemplateNode returned no result')
+      if (!row?.rowId) {
+        throw new Error('createTemplateWithDocument returned no result')
+      }
       return {
         templateTreeRowId: row.rowId,
         documentId,
         slug: row.slug ?? input.slug,
       }
     },
-    [createDocumentMutation, addTemplateNodeMutation, nextOrderIndex],
+    [createTemplateMutation, nextOrderIndex],
   )
 }

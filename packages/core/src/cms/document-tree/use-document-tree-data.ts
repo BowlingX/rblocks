@@ -7,6 +7,8 @@ import { useQuery } from '@apollo/client/react'
 import type { FragmentType } from '#gql/fragment-masking.js'
 import type { DocumentTreeRowFragment as DocumentTreeRow } from '#gql/graphql.js'
 
+import { ROOT_SUBTREE_VARS } from '#cms/tree-core/root-subtree-vars.js'
+
 import { createDocumentTreeDataSource } from './data-source.js'
 import { DocumentTreeRowFragment, FetchSubtreeQuery } from './operations.js'
 
@@ -20,14 +22,11 @@ export function unmaskRows(
 }
 
 export function useDocumentTreeData(
-  rootId?: string,
   fetchPolicy?: WatchQueryFetchPolicy,
   skip = false,
 ) {
-  const queryVars = useMemo(() => ({ rootId: rootId ?? null }), [rootId])
-
   const { data, loading, error } = useQuery(FetchSubtreeQuery, {
-    variables: queryVars,
+    variables: ROOT_SUBTREE_VARS,
     fetchPolicy,
     skip,
   })
@@ -42,5 +41,11 @@ export function useDocumentTreeData(
     return createDocumentTreeDataSource(allNodes)
   }, [data, allNodes])
 
-  return { queryVars, loading, error, allNodes, dataSource }
+  return {
+    queryVars: ROOT_SUBTREE_VARS,
+    loading,
+    error,
+    allNodes,
+    dataSource,
+  }
 }

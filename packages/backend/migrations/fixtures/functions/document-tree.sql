@@ -23,6 +23,36 @@ comment on function app_public.add_tree_node(uuid, text, uuid, text, text, text,
 
 grant execute on function app_public.add_tree_node(uuid, text, uuid, text, text, text, app_public.document_tree_node_type) to ":DB_ROLE_USER";
 
+create or replace function app_public.create_page_with_document(
+  p_document_id uuid,
+  p_slug text,
+  p_name text,
+  p_order_index text,
+  p_parent_id uuid default null,
+  p_data bytea default null,
+  p_type text default null,
+  p_template_id uuid default null
+) returns app_public.document_tree as $$
+declare
+  v_type text := p_type;
+begin
+  if p_template_id is not null then
+    v_type := (app_public.create_document_from_template(p_document_id, p_template_id)).type;
+  elsif p_data is null then
+    raise exception 'pData is required without pTemplateId' using errcode = 'null_value_not_allowed';
+  else
+    perform app_public.create_document_with_content(p_document_id, p_data);
+  end if;
+  return app_public.add_tree_node(
+    p_parent_id, p_slug, p_document_id, p_order_index, p_name, v_type
+  );
+end;
+$$ language plpgsql volatile;
+
+comment on function app_public.create_page_with_document(uuid, text, text, text, uuid, bytea, text, uuid) is 'Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template''s page type; otherwise from `pData` with `pType`.';
+
+grant execute on function app_public.create_page_with_document(uuid, text, text, text, uuid, bytea, text, uuid) to ":DB_ROLE_USER";
+
 
 create or replace function app_public.move_tree_node(
   p_node_id uuid,

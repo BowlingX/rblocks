@@ -28,7 +28,6 @@ function mapSymbolRow(node: SymbolTreeRow): SymbolTreeNode {
 
 export function createSymbolTreeDataSource(
   nodes: SymbolTreeRow[],
-  rootId = 'root',
 ): TreeDataSource<SymbolTreeNode> {
-  return createTreeDataSource(nodes, mapSymbolRow, rootId)
+  return createTreeDataSource(nodes, mapSymbolRow)
 }

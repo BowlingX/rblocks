@@ -149,11 +149,27 @@ export const TemplateTreeChangedSubscription = graphql(`
   }
 `)
 
-export const CreateTemplateDocumentMutation = graphql(`
-  mutation CreateTemplateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {
-    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
+export const CreateTemplateWithDocumentMutation = graphql(`
+  mutation CreateTemplateWithDocument(
+    $documentId: UUID!
+    $data: Base64EncodedBinary!
+    $slug: String!
+    $name: String!
+    $orderIndex: String!
+    $parentId: UUID
+  ) {
+    created: createTemplateWithDocument(
+      input: {
+        pDocumentId: $documentId
+        pData: $data
+        pSlug: $slug
+        pName: $name
+        pOrderIndex: $orderIndex
+        pParentId: $parentId
+      }
+    ) {
       result {
-        documentId
+        ...TemplateTreeRow
       }
     }
   }

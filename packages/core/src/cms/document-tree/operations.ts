@@ -127,24 +127,31 @@ export const DeleteTreeNodeMutation = graphql(`
   }
 `)
 
-export const CreateDocumentMutation = graphql(`
-  mutation CreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {
-    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
-      result {
-        documentId
+export const CreatePageWithDocumentMutation = graphql(`
+  mutation CreatePageWithDocument(
+    $documentId: UUID!
+    $slug: String!
+    $name: String!
+    $orderIndex: String!
+    $parentId: UUID
+    $data: Base64EncodedBinary
+    $type: String
+    $templateId: UUID
+  ) {
+    created: createPageWithDocument(
+      input: {
+        pDocumentId: $documentId
+        pSlug: $slug
+        pName: $name
+        pOrderIndex: $orderIndex
+        pParentId: $parentId
+        pData: $data
+        pType: $type
+        pTemplateId: $templateId
       }
-    }
-  }
-`)
-
-export const CreateDocumentFromTemplateMutation = graphql(`
-  mutation CreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {
-    createDocumentFromTemplate(
-      input: { pRowId: $rowId, pTemplateId: $templateId }
     ) {
       result {
-        documentId
-        type
+        ...DocumentTreeRow
       }
     }
   }

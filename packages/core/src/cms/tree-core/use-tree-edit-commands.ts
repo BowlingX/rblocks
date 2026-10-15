@@ -78,17 +78,17 @@ export function useTreeEditCommands<
         variables: descriptor.buildDeleteVariables(nodeId),
         optimisticResponse: descriptor.buildDeleteOptimistic(nodeId),
         update(cache) {
-          const removedIds = collectBranchIds(nodesRef.current, nodeId)
-          updateSubtreeRows(cache, descriptor, queryVars, (rows) =>
-            rows.filter((n) => !removedIds.has(n.rowId)),
-          )
+          updateSubtreeRows(cache, descriptor, queryVars, (rows) => {
+            const removedIds = collectBranchIds(rows, nodeId)
+            return rows.filter((n) => !removedIds.has(n.rowId))
+          })
         },
         onError() {
           notifyError(descriptor.messages.deleteFailed)
         },
       })
     },
-    [deleteMutation, descriptor, queryVars, nodesRef, pending, notifyError],
+    [deleteMutation, descriptor, queryVars, pending, notifyError],
   )
 
   const setNodeName = useCallback(

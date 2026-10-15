@@ -29,7 +29,6 @@ function mapTemplateRow(node: TemplateTreeRow): TemplateTreeNode {
 
 export function createTemplateTreeDataSource(
   nodes: TemplateTreeRow[],
-  rootId = 'root',
 ): TreeDataSource<TemplateTreeNode> {
-  return createTreeDataSource(nodes, mapTemplateRow, rootId)
+  return createTreeDataSource(nodes, mapTemplateRow)
 }

@@ -98,7 +98,7 @@ export interface TreeDescriptor<
   TNode extends TreeNode,
 > {
   operations: TOps
-  createDataSource: (nodes: TRow[], rootId?: string) => TreeDataSource<TNode>
+  createDataSource: (nodes: TRow[]) => TreeDataSource<TNode>
   readSubtreeRows: (
     data: ResultOf<TOps['fetchSubtree']> | null | undefined,
   ) => TRow[] | undefined

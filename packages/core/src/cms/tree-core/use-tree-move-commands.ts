@@ -38,13 +38,10 @@ export function useTreeMoveCommands<
 
       const nodes = nodesRef.current
       const currentNode = findNode(nodes, nodeId)
-      const isCrossParent = (currentNode?.parentId ?? null) !== newParentId
       const orderIndex =
         newOrderIndex ?? nextOrderIndex(getSiblings(nodes, newParentId))
-      const settle = () => {
-        if (isCrossParent) pending.remove(nodeId)
-      }
-      if (isCrossParent) pending.add(nodeId)
+      const settle = () => pending.remove(nodeId)
+      pending.add(nodeId)
 
       moveMutation({
         variables: descriptor.buildMoveVariables(
@@ -76,12 +73,16 @@ export function useTreeMoveCommands<
   const reorderNode = useCallback(
     (nodeId: string, newOrderIndex: string) => {
       if (pending.ids.has(nodeId)) return
+      const settle = () => pending.remove(nodeId)
+      pending.add(nodeId)
       reorderMutation({
         variables: descriptor.buildReorderVariables(nodeId, newOrderIndex),
         refetchQueries: [
           { query: descriptor.operations.fetchSubtree, variables: queryVars },
         ],
+        onCompleted: settle,
         onError() {
+          settle()
           notifyError(descriptor.messages.reorderFailed)
         },
       })

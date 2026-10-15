@@ -62,7 +62,7 @@ export const assetTreeDescriptor = defineTreeDescriptor<
   AssetTreeNode
 >({
   operations,
-  createDataSource: (nodes, rootId) => createAssetTreeDataSource(nodes, rootId),
+  createDataSource: (nodes) => createAssetTreeDataSource(nodes),
   ...treeRowAccess<AssetTreeRow>(),
   readChange: (data) => {
     const change = data?.assetTreeChanged

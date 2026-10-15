@@ -4,8 +4,7 @@ import { useMutation } from '@apollo/client/react'
 
 import type { FragmentType } from '#gql/fragment-masking.js'
 import type {
-  AddTreeNodeMutation as AddTreeNodeMutationResult,
-  CreateDocumentFromTemplateMutation as CreateDocumentFromTemplateResult,
+  CreatePageWithDocumentMutation as CreatePageResult,
   DocumentTreeRowFragment as DocumentTreeRow,
 } from '#gql/graphql.js'
 
@@ -19,9 +18,7 @@ import {
 
 import { documentTreeDescriptor } from './descriptor.js'
 import {
-  AddTreeNodeMutation,
-  CreateDocumentFromTemplateMutation,
-  CreateDocumentMutation,
+  CreatePageWithDocumentMutation,
   DocumentTreeRowFragment,
   FetchSubtreeQuery,
 } from './operations.js'
@@ -51,53 +48,37 @@ function rethrowAsSlugConflict(error: unknown, slug: string): never {
   throw error
 }
 
+/** A template seeds the content and the page type; otherwise a blank document of `type`. */
+function seedVariables(input: CreateDocumentInput) {
+  if (input.templateId) return { templateId: input.templateId }
+  const type = input.type ?? null
+  return { data: encodeBlankDocBase64(type), type }
+}
+
 /**
- * Creates a Yjs document row plus a document-tree node pointing at it. The
- * client mints the UUID up front so the Hocuspocus room name is known before
- * either mutation resolves. Throws `SlugConflictError` when the slug collides
+ * Creates a Yjs document row plus a document-tree node pointing at it in one
+ * mutation. The client mints the UUID up front so the Hocuspocus room name is
+ * known before it resolves. Throws `SlugConflictError` when the slug collides
  * with a sibling.
  */
 export function useCreateDocument() {
-  const [createDocumentMutation] = useMutation(CreateDocumentMutation)
-  const [createFromTemplateMutation] = useMutation(
-    CreateDocumentFromTemplateMutation,
-  )
-  const [addTreeNodeMutation] = useMutation(AddTreeNodeMutation)
+  const [createPageMutation] = useMutation(CreatePageWithDocumentMutation)
   const nextOrderIndex = useNextOrderIndex(documentTreeDescriptor)
-
-  const seedBaseline = useCallback(
-    async (documentId: string, input: CreateDocumentInput) => {
-      const fallbackType = input.type ?? null
-      if (!input.templateId) {
-        await createDocumentMutation({
-          variables: {
-            rowId: documentId,
-            data: encodeBlankDocBase64(fallbackType),
-          },
-        })
-        return fallbackType
-      }
-      const created = await createFromTemplateMutation({
-        variables: { rowId: documentId, templateId: input.templateId },
-      })
-      return readTemplateType(created)
-    },
-    [createDocumentMutation, createFromTemplateMutation],
-  )
 
   return useCallback(
     async (input: CreateDocumentInput): Promise<CreateDocumentResult> => {
       const documentId = crypto.randomUUID()
-      const treeParentId = input.parentId ?? null
-      const type = await seedBaseline(documentId, input)
+      const parentId = input.parentId ?? null
 
-      const result = await addTreeNodeMutation({
-        variables: buildAddTreeNodeVariables(
-          { ...input, type },
+      const result = await createPageMutation({
+        variables: {
           documentId,
-          treeParentId,
-          nextOrderIndex(treeParentId),
-        ),
+          parentId,
+          slug: input.slug,
+          name: input.name,
+          orderIndex: nextOrderIndex(parentId),
+          ...seedVariables(input),
+        },
         refetchQueries: [
           { query: FetchSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
@@ -111,36 +92,14 @@ export function useCreateDocument() {
         slug: row.slug ?? input.slug,
       }
     },
-    [seedBaseline, addTreeNodeMutation, nextOrderIndex],
+    [createPageMutation, nextOrderIndex],
   )
 }
 
-function readTemplateType(result: {
-  data?: CreateDocumentFromTemplateResult | null
-}): string | null {
-  return result.data?.createDocumentFromTemplate?.result?.type ?? null
-}
-
-function buildAddTreeNodeVariables(
-  input: CreateDocumentInput,
-  documentId: string,
-  treeParentId: string | null,
-  orderIndex: string,
-) {
-  return {
-    parentId: treeParentId,
-    slug: input.slug,
-    orderIndex,
-    documentId,
-    name: input.name,
-    type: input.type ?? null,
-  }
-}
-
 function readCreatedRow(result: {
-  data?: AddTreeNodeMutationResult | null
+  data?: CreatePageResult | null
 }): DocumentTreeRow {
   const ref = result.data?.created?.result
-  if (!ref) throw new Error('addTreeNode returned no result')
+  if (!ref) throw new Error('createPageWithDocument returned no result')
   return unmaskRow(ref)
 }

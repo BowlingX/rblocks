@@ -22,16 +22,13 @@ interface TemplateTreeProps {
   /** Currently-selected template-tree row ID (UUID), if any. */
   selectedId?: string | null
   onSelect?: (rowId: string | null) => void
-  /** Optional root node to scope the fetched subtree. */
-  rootId?: string
 }
 
 export const TemplateTree = memo(function TemplateTree({
   selectedId,
   onSelect,
-  rootId,
 }: TemplateTreeProps) {
-  const tree = useTemplateTree(rootId)
+  const tree = useTemplateTree()
   return (
     <TreeBrowserScreen
       tree={tree}

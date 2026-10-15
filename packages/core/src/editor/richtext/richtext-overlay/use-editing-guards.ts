@@ -34,6 +34,7 @@ function watchFragmentGone(
     }
   }
   ydoc.on('afterTransaction', check)
+  check()
   return () => ydoc.off('afterTransaction', check)
 }
 
