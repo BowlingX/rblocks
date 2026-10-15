@@ -90,14 +90,15 @@ function complete(input: CliInput, available: Feature[]) {
 function preflight(options: ResolvedOptions) {
   const cwd = process.cwd()
   ensureDockerCompose(runCommand, cwd)
-  if (stopLeftoverStack(runCommand, cwd, options.appName)) {
+  const target = { project: options.appName, dir: options.dir }
+  if (stopLeftoverStack(runCommand, cwd, target)) {
     log(
       `Stopped the earlier stack named ${options.appName}; its volumes are kept`,
     )
   }
   log(`Checking access to ${options.backendImage}`)
   ensureBackendImage(runCommand, cwd, options.backendImage)
-  const volumes = leftoverVolumes(runCommand, cwd, options.appName)
+  const volumes = leftoverVolumes(runCommand, cwd, target)
   if (volumes.length > 0) {
     log(
       `Reusing the Docker volumes of an earlier stack named ${options.appName} (${volumes.join(', ')}); their content is kept, but users with two-factor authentication must re-enrol it. For a clean slate, run "docker compose -p ${options.appName} down -v" first.`,

@@ -164,4 +164,37 @@ describe('reapAssetUploads task', () => {
     )
     expect(rows[0]?.attempts).toBe(0)
   })
+
+  test('re-enqueues stuck assets whose job holds a stale lock', async () => {
+    const id = randomUUID()
+    const key = `process-asset:${id}`
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id,
+      state: 'processing',
+      storageKey: `test/${id}.png`,
+      contentType: 'image/png',
+      sizeBytes: 10,
+      updatedAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    })
+    await owner.client.query(
+      `select graphile_worker.add_job('processAsset', json_build_object('assetId', $1::text),
+         job_key => $2, max_attempts => 3)`,
+      [id, key],
+    )
+    await owner.client.query(
+      `update graphile_worker._private_jobs
+       set locked_at = now() - interval '5 hours', locked_by = 'killed-worker', attempts = 1
+       where key = $1`,
+      [key],
+    )
+
+    await reapAssetUploads({}, buildPoolHelpers(getDbPool()))
+
+    const { rows } = await owner.client.query<{ attempts: number }>(
+      `select attempts from graphile_worker.jobs where key = $1`,
+      [key],
+    )
+    expect(rows[0]?.attempts).toBe(0)
+  })
 })

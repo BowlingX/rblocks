@@ -215,7 +215,9 @@ begin
       'actor', app_private.current_actor_json()
     ),
     job_key := 'cleanup-symbol-refs:' || OLD.document_id,
-    job_key_mode := 'replace'
+    job_key_mode := 'replace',
+    -- An undo or restore within the minute lands before any draft is stripped.
+    run_at := now() + interval '1 minute'
   );
 
   return OLD;

@@ -67,7 +67,9 @@ export function createForceReloadRoom(
       'select data from app_public.document_publish_history where id = $1',
       [historyId],
     )
-    const data = rows[0]?.data
+    const [row] = rows
+    if (!row) throw new Error(`Publish history ${historyId} is gone`)
+    const data = row.data
     if (data) {
       await applyRestoredContent(hocuspocus, variantId, data, actor, helpers)
     }

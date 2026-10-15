@@ -6454,7 +6454,7 @@ export type Query = Node & {
   assetPreviews: Array<Asset>;
   /** Reads a single `AssetReference` using its globally unique `ID`. */
   assetReferenceById?: Maybe<AssetReference>;
-  /** Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission. */
+  /** Finds usable asset nodes anywhere in the tree whose filename, node name, alt text or tags match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission. */
   assetSearchNodes?: Maybe<AssetTreeConnection>;
   /** Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission. */
   assetSubtreeNodes?: Maybe<AssetTreeConnection>;

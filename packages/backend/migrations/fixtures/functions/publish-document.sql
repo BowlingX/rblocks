@@ -10,19 +10,24 @@ declare
   v_variant_id uuid := coalesce(p_variant_id, app_private.baseline_variant_id(p_document_id));
   v_before jsonb;
   v_before_metadata jsonb;
+  v_variant_document_id uuid;
   v_op_status text;
   v_op_error text;
 begin
   perform app_private.assert_publisher();
   perform app_private.lock_tree('app_public.published_tree');
 
-  select published_data, published_metadata
-    into v_before, v_before_metadata
+  select published_data, published_metadata, document_id
+    into v_before, v_before_metadata, v_variant_document_id
   from app_public.document_variant
   where id = v_variant_id;
 
   if v_variant_id is null then
     raise exception 'document % has no variants', p_document_id;
+  end if;
+  if v_variant_document_id is distinct from p_document_id then
+    raise exception 'Variant % does not belong to document %', v_variant_id, p_document_id
+      using errcode = 'object_not_in_prerequisite_state';
   end if;
 
   insert into app_public.publish (status, created_by, submitted_by, submitted_via, submitted_at, contributors)
@@ -33,7 +38,8 @@ begin
     (publish_id, tree, operation, target_id, status, created_by,
      before_published_content, before_published_metadata)
   values
-    (publish_id, 'document', 'publish_content', v_variant_id, 'pending', user_id,
+    (publish_id, coalesce(app_private.tree_kind_for_document(p_document_id), 'document'),
+     'publish_content', v_variant_id, 'pending', user_id,
      v_before, v_before_metadata)
   returning id into op_id;
 

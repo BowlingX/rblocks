@@ -2,6 +2,8 @@ import type { Task } from 'graphile-worker'
 
 import { getStorage } from '#lib/storage/index.js'
 
+import { LIVE_JOB } from './live-job.js'
+
 const STUCK_THRESHOLD = '15 minutes'
 
 interface StaleUploadRow {
@@ -48,9 +50,6 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
     )
   }
 
-  // A job row whose attempts are exhausted keeps its key forever; treating it
-  // as "live" would blind this check, so only locked or still-retryable jobs
-  // count. Re-enqueueing by jobKey resets such dead rows (replace semantics).
   const { rows: stuck } = await helpers.query<{ id: string }>(
     `select a.id
      from app_public.asset a
@@ -60,7 +59,7 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
          select 1 from graphile_worker.jobs j
          where j.task_identifier = 'processAsset'
            and j.key = 'process-asset:' || a.id::text
-           and (j.locked_at is not null or j.attempts < j.max_attempts)
+           and ${LIVE_JOB}
        )`,
   )
 

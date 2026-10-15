@@ -100,7 +100,12 @@ declare
     from app_public.document_variant v
     where v.status in ('published', 'changed') and v.published_data is not null
       and (v.start_at > now() or v.end_at > now())
-      and not exists (select from graphile_worker.jobs j where j.key = 'variant-window:' || v.id)
+      and not exists (
+        select from graphile_worker.jobs j
+        where j.key = 'variant-window:' || v.id
+          -- An exhausted row or a stale lock is a dead job that still holds the key.
+          and (j.locked_at > now() - interval '4 hours' or (j.locked_at is null and j.attempts < j.max_attempts))
+      )
   );
 begin
   perform app_private.schedule_variant_windows(v_ids);

@@ -20,6 +20,14 @@ language sql stable security definer set search_path = pg_catalog, public as $$
       join app_auth."account" a on a."userId" = u.id
       join app_auth."ssoProvider" p on p."providerId" = a."providerId" and p.enabled
       where u.role = 'admin' and not app_private.user_is_banned(u.banned, u."banExpires")
+        -- Sign-in takes the domain after the last '@' and refuses one the provider does not list.
+        and (
+          jsonb_array_length(p."allowedDomains") = 0
+          or exists (
+            select 1 from jsonb_array_elements_text(p."allowedDomains") d
+            where lower(d) = lower(substring(u.email::text from '[^@]*$'))
+          )
+        )
     ) then 'no_admin_with_external_account'::app_public.password_sign_in_blocker end
   ], null);
 $$;

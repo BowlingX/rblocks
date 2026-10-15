@@ -3,7 +3,7 @@ import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Tags } from 'lucide-react'
 
 import { offerCardDefaults, offerCardSchema } from './offer-card.schema'
-import { heading, inline, paragraph } from './richtext-defaults'
+import { heading, inline, NO_LINKS, paragraph } from './richtext-defaults'
 import { paddingProps, paddingSpacing } from './spacing'
 
 const base = offerCardDefaults()
@@ -80,6 +80,7 @@ export const offersStripSchema = defineComponent({
     ctaLabel: field.richtext({
       label: 'CTA label',
       singleBlock: { tag: 'inline' },
+      features: NO_LINKS,
     }),
     ctaLink: link({ label: 'CTA page' }),
   }),

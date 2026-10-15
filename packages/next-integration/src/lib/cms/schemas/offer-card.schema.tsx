@@ -16,7 +16,7 @@ import {
   roomsLookup,
   seasonsLookup,
 } from '../lookups/offer.lookups'
-import { heading, inline, paragraph } from './richtext-defaults'
+import { heading, inline, NO_LINKS, paragraph } from './richtext-defaults'
 
 export const offerInput = defineResolverInput<OfferQuote>()({
   name: 'offerDetails',
@@ -77,10 +77,15 @@ export const offerCardSchema = defineComponent({
       },
     }),
     badge: field.string({ label: 'Badge' }),
-    scope: field.richtext({ label: 'Scope', singleBlock: { tag: 'inline' } }),
+    scope: field.richtext({
+      label: 'Scope',
+      singleBlock: { tag: 'inline' },
+      features: NO_LINKS,
+    }),
     title: field.richtext({
       label: 'Title',
       singleBlock: { tag: 'heading' },
+      features: NO_LINKS,
       nodeClasses: {
         heading: 'font-display text-2xl leading-[1.2] text-navy',
       },
@@ -88,6 +93,7 @@ export const offerCardSchema = defineComponent({
     meta: field.richtext({
       label: 'Description',
       singleBlock: { tag: 'paragraph' },
+      features: NO_LINKS,
       nodeClasses: {
         paragraph: 'text-[13.5px] font-medium leading-[1.6] text-slate-muted',
       },
@@ -98,6 +104,7 @@ export const offerCardSchema = defineComponent({
     ctaLabel: field.richtext({
       label: 'CTA label',
       singleBlock: { tag: 'inline' },
+      features: NO_LINKS,
     }),
     link: link({ label: 'Link' }),
   }),

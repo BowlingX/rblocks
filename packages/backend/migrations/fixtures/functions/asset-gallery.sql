@@ -122,7 +122,7 @@ begin
 end;
 $$;
 
-comment on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.';
+comment on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Finds usable asset nodes anywhere in the tree whose filename, node name, alt text or tags match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.';
 
 grant execute on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
 

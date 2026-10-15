@@ -6,6 +6,9 @@ import { INFRA_SERVICES } from './stack.ts'
 const projectFilter = (project: string) =>
   `label=com.docker.compose.project=${project}`
 
+/** The template labels every container and volume with the directory it was created for. */
+const targetFilter = (dir: string) => `label=dev.rblocks.target=${dir}`
+
 export function ensureDockerCompose(run: Runner, cwd: string) {
   const result = run('docker', ['compose', 'version'], { cwd, capture: true })
   if (result.status !== 0) {
@@ -47,24 +50,50 @@ function ids(run: Runner, cwd: string, args: string[]) {
   return result.stdout.split('\n').filter((line) => line !== '')
 }
 
-export function stopLeftoverStack(run: Runner, cwd: string, project: string) {
-  const containers = ids(run, cwd, [
-    'ps',
-    '-aq',
+/** Every resource of the project must carry this target's label; a same-named stack of another directory is never touched. */
+function ownedResources(
+  run: Runner,
+  cwd: string,
+  list: string[],
+  { project, dir }: { project: string; dir: string },
+) {
+  const found = ids(run, cwd, [...list, '--filter', projectFilter(project)])
+  if (found.length === 0) return found
+  const owned = ids(run, cwd, [
+    ...list,
     '--filter',
     projectFilter(project),
+    '--filter',
+    targetFilter(dir),
   ])
+  if (owned.length < found.length) {
+    throw new Error(
+      `Docker already has a Compose project named ${project} that was not created for ${dir}. Choose another app name, or remove it with "docker compose -p ${project} down -v" if it is yours.`,
+    )
+  }
+  return found
+}
+
+export function stopLeftoverStack(
+  run: Runner,
+  cwd: string,
+  target: { project: string; dir: string },
+) {
+  const containers = ownedResources(run, cwd, ['ps', '-aq'], target)
   if (containers.length === 0) return false
-  runChecked(run, 'docker', ['compose', '-p', project, 'down'], { cwd })
+  runChecked(
+    run,
+    'docker',
+    ['compose', '-p', target.project, 'down', '--remove-orphans'],
+    { cwd },
+  )
   return true
 }
 
-export function leftoverVolumes(run: Runner, cwd: string, project: string) {
-  return ids(run, cwd, [
-    'volume',
-    'ls',
-    '-q',
-    '--filter',
-    projectFilter(project),
-  ])
+export function leftoverVolumes(
+  run: Runner,
+  cwd: string,
+  target: { project: string; dir: string },
+) {
+  return ownedResources(run, cwd, ['volume', 'ls', '-q'], target)
 }

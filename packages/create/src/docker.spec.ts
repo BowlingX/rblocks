@@ -60,29 +60,51 @@ test('pullImages pulls the infra services', () => {
   )
 })
 
-test('stopLeftoverStack takes down the containers of an earlier stack with the same name', () => {
-  const running = runner({}, 'abc123\n')
-  expect(stopLeftoverStack(running.run, '/app', 'my-site')).toBe(true)
-  expect(running.calls).toEqual([
-    'ps -aq --filter label=com.docker.compose.project=my-site',
-    'compose -p my-site down',
-  ])
-  const idle = runner({})
-  expect(stopLeftoverStack(idle.run, '/app', 'my-site')).toBe(false)
+function listing(byFilter: Record<string, string>) {
+  const calls: string[] = []
+  const run: Runner = (_command, args) => {
+    const call = args.join(' ')
+    calls.push(call)
+    const stdout =
+      Object.entries(byFilter).find(([suffix]) => call.endsWith(suffix))?.[1] ??
+      ''
+    return { status: 0, stdout, stderr: '' }
+  }
+  return { calls, run }
+}
+
+const target = { project: 'my-site', dir: '/work/my-site' }
+const ownFilter = 'label=dev.rblocks.target=/work/my-site'
+
+test('stopLeftoverStack takes down an earlier stack created for the same directory', () => {
+  const running = listing({
+    'project=my-site': 'abc123\n',
+    [ownFilter]: 'abc123\n',
+  })
+  expect(stopLeftoverStack(running.run, '/app', target)).toBe(true)
+  expect(running.calls.at(-1)).toBe('compose -p my-site down --remove-orphans')
+  const idle = listing({})
+  expect(stopLeftoverStack(idle.run, '/app', target)).toBe(false)
   expect(idle.calls).toHaveLength(1)
 })
 
-test('leftoverVolumes lists the volumes of an earlier stack with the same name', () => {
-  const { calls, run } = runner(
-    {},
-    'my-site_postgres-data\nmy-site_rustfs-data\n',
+test('a same-named stack of another directory is neither stopped nor reused', () => {
+  const foreign = listing({ 'project=my-site': 'abc123\n' })
+  expect(() => stopLeftoverStack(foreign.run, '/app', target)).toThrow(
+    'was not created for /work/my-site',
   )
-  expect(leftoverVolumes(run, '/app', 'my-site')).toEqual([
+  expect(foreign.calls.some((call) => call.startsWith('compose'))).toBe(false)
+  expect(() => leftoverVolumes(foreign.run, '/app', target)).toThrow(
+    'Choose another app name',
+  )
+})
+
+test('leftoverVolumes lists the volumes of an earlier stack for the same directory', () => {
+  const volumes = 'my-site_postgres-data\nmy-site_rustfs-data\n'
+  const { run } = listing({ 'project=my-site': volumes, [ownFilter]: volumes })
+  expect(leftoverVolumes(run, '/app', target)).toEqual([
     'my-site_postgres-data',
     'my-site_rustfs-data',
   ])
-  expect(calls).toEqual([
-    'volume ls -q --filter label=com.docker.compose.project=my-site',
-  ])
-  expect(leftoverVolumes(runner({}).run, '/app', 'my-site')).toEqual([])
+  expect(leftoverVolumes(listing({}).run, '/app', target)).toEqual([])
 })

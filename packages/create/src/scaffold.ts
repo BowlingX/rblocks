@@ -154,6 +154,7 @@ export function scaffold(options: ScaffoldOptions) {
   )
   replaceInFiles(dir, {
     '{{APP_NAME}}': options.appName,
+    '{{TARGET_DIR}}': options.dir.replaceAll("'", "''"),
     '{{ADMIN_EMAIL}}': options.admin?.email ?? 'admin@example.com',
     '{{OAUTH_CLIENT_ID}}': options.oauthClientId,
     '{{CORE_VERSION}}': options.versions.core,

@@ -96,6 +96,19 @@ describe('publishing', () => {
         expect(variant.status).toBe('published')
       }))
 
+    test('refuses a variant of another document', () =>
+      withPublisher(async (client) => {
+        const doc = await seedReadyDoc(client)
+        const other = await seedReadyDoc(client)
+        const { id: otherVariant } = await readVariant(client, other.id)
+        await expect(
+          client.query(`select * from app_public.publish_document($1, $2)`, [
+            doc.id,
+            otherVariant,
+          ]),
+        ).rejects.toThrow('does not belong to document')
+      }))
+
     test('regular user cannot publish', () =>
       withUser(async (client) => {
         const doc = await seedReadyDoc(client)

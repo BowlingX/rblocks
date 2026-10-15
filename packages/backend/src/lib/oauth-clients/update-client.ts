@@ -32,6 +32,18 @@ export function updateOauthClient(
   )
 }
 
+function assertNoAppFields(input: OauthClientUpdate) {
+  if (input.redirectUris) {
+    throw new ClientFieldError(
+      'redirectUris',
+      'Machine clients have no redirect URIs',
+    )
+  }
+  if (input.skipConsent != null) {
+    throw new ClientFieldError('skipConsent', 'Machine clients have no consent')
+  }
+}
+
 function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
   const isMachine = (existing.grant_types ?? []).includes('client_credentials')
   if (input.scopes) {
@@ -40,8 +52,8 @@ function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
       isMachine ? MACHINE_CLIENT_SCOPES : APP_CLIENT_SCOPES,
     )
   }
-  // A machine client has no redirect URIs, so unvalidated ones are never stored.
-  const redirectUris = isMachine ? undefined : input.redirectUris
+  if (isMachine) assertNoAppFields(input)
+  const redirectUris = input.redirectUris
   if (redirectUris) {
     validateRedirectUris(
       redirectUris,
@@ -76,7 +88,8 @@ async function updateClientRow(
        array(select jsonb_array_elements_text("grantTypes"))::text[] as grant_types,
        "applicationType" as application_type,
        "tokenEndpointAuthMethod" as auth_method
-     from app_auth."oauthClient" where "clientId" = $1`,
+     from app_auth."oauthClient" where "clientId" = $1
+     for no key update`,
     [clientId],
   )
   const existing = rows[0]

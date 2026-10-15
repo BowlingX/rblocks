@@ -1,7 +1,11 @@
 name: '{{APP_NAME}}'
 
+x-target-labels: &target-labels
+  dev.rblocks.target: '{{TARGET_DIR}}'
+
 services:
   pod:
+    labels: *target-labels
     image: registry.k8s.io/pause:3.10@sha256:ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a
     ports:
       - '127.0.0.1:${RBLOCKS_BACKEND_PORT}:${RBLOCKS_BACKEND_PORT}'
@@ -10,6 +14,7 @@ services:
     restart: unless-stopped
 
   postgres:
+    labels: *target-labels
     image: postgres:18.6-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2
     shm_size: 128MB
     environment:
@@ -28,6 +33,7 @@ services:
     restart: unless-stopped
 
   rustfs:
+    labels: *target-labels
     image: rustfs/rustfs:1.0.1@sha256:1803faef57627e2d9c2e7d89d655d712ddded5389040054987163043fecb6a3c
     network_mode: service:pod
     environment:
@@ -42,6 +48,7 @@ services:
     restart: unless-stopped
 
   rustfs-init:
+    labels: *target-labels
     image: amazon/aws-cli:2.36.35@sha256:914ea4d4cc484eeae38810210a4b14fb54974273d00ae525646eb1940b61f7c3
     depends_on:
       - rustfs
@@ -58,6 +65,7 @@ services:
     restart: 'no'
 
   imgproxy:
+    labels: *target-labels
     image: darthsim/imgproxy:v3.31.4@sha256:73c5dda13199745b0d2d00e4149d4a589c5b2e205dbf335ca05eca8276b54712
     network_mode: service:pod
     depends_on:
@@ -82,12 +90,14 @@ services:
     restart: unless-stopped
 
   mailcrab:
+    labels: *target-labels
     image: marlonb/mailcrab:v1.9.0@sha256:fbe35c063cb4c8c169e32f4d91e09ee44459843a005a567cfd3dc9876779e194
     ports:
       - '127.0.0.1:${RBLOCKS_MAIL_PORT}:1080'
     restart: unless-stopped
 
   backend:
+    labels: *target-labels
     image: ${RBLOCKS_BACKEND_IMAGE}
     network_mode: service:pod
     depends_on:
@@ -132,4 +142,6 @@ services:
 
 volumes:
   postgres-data:
+    labels: *target-labels
   rustfs-data:
+    labels: *target-labels
