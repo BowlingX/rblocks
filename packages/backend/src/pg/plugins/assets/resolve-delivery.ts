@@ -73,15 +73,13 @@ function parseDeliveryInput(image: ImageDeliveryInput | null | undefined): {
   widths: number[]
   base: ImgproxyOptions
 } {
-  if ((image?.widths?.length ?? 0) > MAX_DELIVERY_WIDTHS) {
+  const widths = resolveDeliveryWidths({ widths: image?.widths ?? undefined })
+  if (widths.length > MAX_DELIVERY_WIDTHS) {
     throw new Error(`assetDelivery takes at most ${MAX_DELIVERY_WIDTHS} widths`)
   }
   const base = parseImgproxyOptions(image?.transform ?? '')
   if (!base) throw new Error('Invalid image transform options')
-  return {
-    widths: resolveDeliveryWidths({ widths: image?.widths ?? undefined }),
-    base,
-  }
+  return { widths, base }
 }
 
 /** One asset plus one edit chain: the unit a rendition set is built for. */

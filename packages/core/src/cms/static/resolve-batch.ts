@@ -6,9 +6,39 @@ import type {
 import { responseDataAt } from '#cms/external-data/entry.js'
 import { failureMessage } from '#utils/failure-message.js'
 
+import {
+  MAX_RESOLVE_INPUTS,
+  MAX_RESOLVE_REQUESTS,
+} from './create-resolve-action.js'
+
 interface PendingCall {
   input: unknown
   settle: (response: ResolveResponse | undefined, index: number) => void
+}
+
+type ResolverBatch = [resolver: string, calls: PendingCall[]]
+
+/** Splits a flush into calls the resolve action accepts, so a large list never trips its caps. */
+function withinCaps(batches: ResolverBatch[]) {
+  const calls: ResolverBatch[][] = [[]]
+  let inputs = 0
+  for (const [resolver, pending] of batches) {
+    for (let start = 0; start < pending.length; start += MAX_RESOLVE_INPUTS) {
+      const chunk = pending.slice(start, start + MAX_RESOLVE_INPUTS)
+      const call = calls.at(-1)!
+      if (
+        call.length === MAX_RESOLVE_REQUESTS ||
+        inputs + chunk.length > MAX_RESOLVE_INPUTS
+      ) {
+        calls.push([[resolver, chunk]])
+        inputs = chunk.length
+      } else {
+        call.push([resolver, chunk])
+        inputs += chunk.length
+      }
+    }
+  }
+  return calls.filter((call) => call.length > 0)
 }
 
 function settleBatch(
@@ -35,11 +65,7 @@ export function createResolveBatcher(
   let queued = new Map<string, PendingCall[]>()
   let scheduled = false
 
-  function flush() {
-    const batches = [...queued]
-    queued = new Map()
-    scheduled = false
-
+  function send(batches: ResolverBatch[]) {
     resolve(
       batches.map(([resolver, calls]) => ({
         resolver,
@@ -55,6 +81,13 @@ export function createResolveBatcher(
         for (const [, calls] of batches) settleBatch(calls, { error: message })
       },
     )
+  }
+
+  function flush() {
+    const batches = [...queued]
+    queued = new Map()
+    scheduled = false
+    for (const call of withinCaps(batches)) send(call)
   }
 
   function enqueue(resolverName: string, input: unknown): Promise<unknown> {

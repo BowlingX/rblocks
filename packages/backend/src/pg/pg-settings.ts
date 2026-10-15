@@ -201,11 +201,11 @@ export async function activeBearerIdentity(claims: JWTPayload, pool: Pool) {
 }
 
 async function currentPermissions(
+  bearer: string | null,
   headers: Headers,
   authInstance: { api: Pick<AuthApi, 'getSession'> },
   pool: Pool,
 ) {
-  const bearer = extractBearerToken(headers)
   const holder = bearer
     ? await activeBearerIdentity(decodeJwt(bearer), pool)
     : await activeSession(headers, authInstance, { disableRefresh: true })
@@ -225,12 +225,17 @@ export function livePermissions(
   authInstance: { api: Pick<AuthApi, 'getSession'> },
   pool: Pool,
 ) {
-  const credential = headers.get('authorization') ?? headers.get('cookie') ?? ''
+  const bearer = extractBearerToken(headers)
+  const credential = bearer
+    ? `bearer:${bearer}`
+    : `cookie:${headers.get('cookie') ?? ''}`
   const shared = sharedChecks.get(credential)
   if (shared) return shared
-  const check = currentPermissions(headers, authInstance, pool)
+  const check = currentPermissions(bearer, headers, authInstance, pool)
+  const forget = () => sharedChecks.delete(credential)
   sharedChecks.set(credential, check)
-  setTimeout(() => sharedChecks.delete(credential), SHARED_CHECK_MS).unref()
+  check.catch(forget)
+  setTimeout(forget, SHARED_CHECK_MS).unref()
   return check
 }
 

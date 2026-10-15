@@ -97,6 +97,7 @@ export function propProblems(
   op: Extract<EditOp, { op: 'set_props' }>,
   index: number,
   ctx: RuntimeCheckContext,
+  earlier: readonly string[] = [],
 ): OpProblem[] {
   const resolved = resolvePropsTarget(doc, op.node, ctx)
   if (typeof resolved === 'string') return problems(index, op.op, resolved)
@@ -104,6 +105,7 @@ export function propProblems(
   const bounds = indexBoundProblems(
     doc.getNodeProps(op.node),
     Object.keys(op.patch),
+    earlier,
   )
   if (bounds.length > 0) return problems(index, op.op, ...bounds)
   const bag = resolvedBagProblems(op.patch, descriptor, ctx)

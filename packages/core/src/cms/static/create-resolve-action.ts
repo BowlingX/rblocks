@@ -13,12 +13,14 @@ export interface ResolveActionOptions {
 }
 
 // A page batches one request per resolver; the action is public, so its size is bounded.
-const MAX_REQUESTS = 64
-const MAX_INPUTS = 2_000
+export const MAX_RESOLVE_REQUESTS = 64
+export const MAX_RESOLVE_INPUTS = 2_000
 
 function assertWithinLimits(requests: readonly ResolveRequest[]) {
-  if (requests.length > MAX_REQUESTS) {
-    throw new Error(`A resolve call takes at most ${MAX_REQUESTS} requests`)
+  if (requests.length > MAX_RESOLVE_REQUESTS) {
+    throw new Error(
+      `A resolve call takes at most ${MAX_RESOLVE_REQUESTS} requests`,
+    )
   }
   let inputs = 0
   for (const request of requests) {
@@ -27,8 +29,8 @@ function assertWithinLimits(requests: readonly ResolveRequest[]) {
     }
     inputs += request.inputs.length
   }
-  if (inputs > MAX_INPUTS) {
-    throw new Error(`A resolve call takes at most ${MAX_INPUTS} inputs`)
+  if (inputs > MAX_RESOLVE_INPUTS) {
+    throw new Error(`A resolve call takes at most ${MAX_RESOLVE_INPUTS} inputs`)
   }
 }
 

@@ -154,7 +154,7 @@ export function createFieldOps<TRegistry extends SchemaRegistry>(
     setNodeField(nodeId: string, fieldPath: string, value: unknown) {
       const props = nodePropsProxy(ctx, nodeId)
       if (!props) return
-      setPath(props, fieldPath, value)
+      setPath(props, fieldPath.split('.'), value)
     },
 
     getNodeFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {

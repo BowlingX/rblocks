@@ -11,7 +11,8 @@ const watched = new WeakSet<WatchedSocket>()
 /**
  * A socket otherwise keeps the authorization of its handshake for as long as it
  * stays open. Closes it once the credential lapsed or lost a permission it was
- * opened with; the client reconnects with what it holds now. Watches each socket once.
+ * opened with; the client reconnects with what it holds now. A failed lookup keeps the
+ * socket and retries on the next tick. Watches each socket once.
  */
 export function revalidateSocket(
   socket: WatchedSocket,
@@ -28,8 +29,14 @@ export function revalidateSocket(
     }
     if (checking) return
     checking = true
-    const now = await current().catch(() => null)
-    checking = false
+    let now: readonly string[] | null
+    try {
+      now = await current()
+    } catch {
+      return
+    } finally {
+      checking = false
+    }
     if (now && granted.every((permission) => now.includes(permission))) return
     clearInterval(timer)
     socket.close(4403, 'Authorization changed')

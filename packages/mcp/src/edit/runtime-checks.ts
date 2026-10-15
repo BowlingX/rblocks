@@ -7,6 +7,7 @@ import type { EditOp, OpProblem } from './ops.js'
 import type { SymbolResolutions } from './resolve-symbols.js'
 
 import { problems } from './check-context.js'
+import { pathsWrittenBefore } from './index-bounds.js'
 import { metaProblems } from './meta-checks.js'
 import {
   disallowedChildMessage,
@@ -112,7 +113,13 @@ export function runtimeOpProblems(
       case 'add_symbol_ref':
         return symbolRefProblems(doc, op, index, ctx.symbols)
       case 'set_props':
-        return propProblems(doc, op, index, ctx)
+        return propProblems(
+          doc,
+          op,
+          index,
+          ctx,
+          pathsWrittenBefore(ops, index, op.node),
+        )
       case 'set_document_meta':
         return metaProblems(doc, op, index, ctx)
       case 'set_node_name':
