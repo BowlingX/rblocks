@@ -200,7 +200,10 @@ export async function livePermissions(
       ? identity.permissions
       : null
   }
-  const session = await authInstance.api.getSession({ headers })
+  const session = await authInstance.api.getSession({
+    headers,
+    query: { disableRefresh: true },
+  })
   return session && !banInForce(session.user) ? session.permissions : null
 }
 
