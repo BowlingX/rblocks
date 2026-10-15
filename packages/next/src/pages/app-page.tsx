@@ -3,7 +3,6 @@ import { Suspense } from 'react'
 
 import type { ServiceWorkerOptions } from '@rblocks/core/app'
 import type { NamedResolver, ResolveAction } from '@rblocks/core/cms'
-import type { AssetResolverInput } from '@rblocks/core/fields'
 import type { Metadata } from 'next'
 
 import { ReauthPopupCallback } from '@rblocks/core/app/auth/sso/reauth-popup-callback.js'
@@ -73,16 +72,7 @@ function mcpAppResolve(resolve: ResolveAction): ResolveAction {
   return async (requests) => {
     'use server'
     return await resolve(
-      requests.map((request) =>
-        request.resolver === ASSET_RESOLVER_NAME
-          ? {
-              ...request,
-              inputs: request.inputs.map((input) =>
-                withoutWatermarkOverrides(input as AssetResolverInput),
-              ),
-            }
-          : request,
-      ),
+      requests.map((request) => withoutWatermarkOverrides(request)),
     )
   }
 }

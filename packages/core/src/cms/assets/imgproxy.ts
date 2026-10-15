@@ -7,7 +7,7 @@ import type { WatermarkPlacement } from './watermark.js'
 import { anchorSchema } from './anchor-schema.js'
 import { toAnchor } from './anchor.js'
 
-export const MAX_DIMENSION = 5000
+const MAX_DIMENSION = 5000
 
 const RESIZE_TYPE = z.enum(['fit', 'fill', 'fill-down', 'force', 'auto'])
 
@@ -99,6 +99,11 @@ export function resize(options: ImgproxyResizeOptions) {
 }
 
 /** Overrides the width of an earlier resize while keeping its type and height. */
+/** A width the `w` modifier signs; anything else would fail the whole rendition set. */
+export function isRenditionWidth(value: number) {
+  return MODIFIERS.w.safeParse([value]).success
+}
+
 export function width(value: number) {
   return segment('w', [value])
 }

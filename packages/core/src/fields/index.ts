@@ -42,7 +42,6 @@ export {
 } from './asset/helpers.js'
 export {
   type AssetDeliveryRequest,
-  type AssetResolverInput,
   type FetchAssetDelivery,
   createAssetResolver,
   createEditorAssetPreview,

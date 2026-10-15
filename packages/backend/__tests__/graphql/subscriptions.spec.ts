@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
@@ -8,6 +8,7 @@ import {
   serviceBearerHeaders,
   setUserRole,
   setup,
+  signedInUser,
 } from '../helpers/utils.js'
 import {
   expectPublishCreateEvent,
@@ -17,6 +18,7 @@ import {
   SUBSCRIPTION_DEADLINE_MS,
   triggerUntilMessage,
   upgradeOutcome,
+  useFakeIntervals,
   type SubscriptionMessage,
   type WsTestServer,
 } from '../helpers/ws.js'
@@ -135,21 +137,16 @@ describe('GraphQL subscriptions end-to-end', () => {
   }, 30_000)
 
   test('closes a subscription socket once its session is revoked', async () => {
-    const user = await createTestUser('subs-revoked@test.com')
-    const cookie = (await loginTestUser(user.id)).headers.get('cookie')
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    try {
-      await using subscriber = await openWsSubscriber(serverHandle.port, {
-        Cookie: cookie ?? '',
-      })
-      const next = subscriber
-        .subscribe(`subscription { publishChanged { event } }`)
-        .next()
-      await revokeSessionsAndRevalidate(user.id)
-      await expect(next).rejects.toMatchObject({ code: 4403 })
-    } finally {
-      vi.useRealTimers()
-    }
+    const revoked = await signedInUser('subs-revoked')
+    useFakeIntervals()
+    await using subscriber = await openWsSubscriber(serverHandle.port, {
+      Cookie: revoked.headers.get('cookie') ?? '',
+    })
+    const next = subscriber
+      .subscribe(`subscription { publishChanged { event } }`)
+      .next()
+    await revokeSessionsAndRevalidate(revoked.userId)
+    await expect(next).rejects.toMatchObject({ code: 4403 })
   })
 
   test('refuses a cookie upgrade from an untrusted origin', async () => {

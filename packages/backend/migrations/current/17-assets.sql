@@ -101,6 +101,8 @@ comment on column app_public.asset.created_at is E'@behavior +attribute:orderBy\
 
 create index asset_active_state_idx on app_public.asset (state) where state <> 'ready';
 create index asset_created_at_idx on app_public.asset (created_at desc);
+create index asset_classified_recently_idx on app_public.asset (created_at) include (created_by)
+  where state = 'ready' and classification_status <> 'skipped';
 -- No GIN index on `tags`: nothing queries the array. search_text answers word
 -- lookups but not exact-tag containment, which a tag facet would need.
 create index asset_search_text_gin_idx on app_public.asset using gin (search_text);

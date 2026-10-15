@@ -8,6 +8,7 @@ import { NO_ASSET_RECORDS } from '#cms/assets/asset-records-context.js'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
+import { ASSET_RESOLVER_NAME } from './control-names.js'
 import {
   createAssetResolver,
   createEditorAssetPreview,
@@ -382,12 +383,16 @@ describe('withoutWatermarkOverrides', () => {
     const lifted = { ...marker('a'), watermark: false, watermarkPosition: 'nw' }
     expect(
       withoutWatermarkOverrides({
-        value: [lifted as AssetFieldValue],
-        config: { image: { transform: 'q:80/wmp:off/rot:90' } },
-      }),
-    ).toEqual({
-      value: [marker('a')],
-      config: { image: { transform: 'q:80/rot:90' } },
-    })
+        resolver: ASSET_RESOLVER_NAME,
+        inputs: [
+          {
+            value: [lifted as AssetFieldValue],
+            config: { image: { transform: 'q:80/wmp:off/rot:90' } },
+          },
+        ],
+      }).inputs,
+    ).toEqual([
+      { value: [marker('a')], config: { image: { transform: 'q:80/rot:90' } } },
+    ])
   })
 })

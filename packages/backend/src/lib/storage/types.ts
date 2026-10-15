@@ -18,10 +18,10 @@ export interface StorageObjectStream {
   etag: string | null
 }
 
-/** What a worker read must still find: the finalized object, no larger than it was. */
-export interface ExpectedObject {
-  etag: string | null
-  maxBytes: number
+export interface ObjectReadOptions {
+  range?: { start: number; endInclusive: number } | undefined
+  /** The finalized object's etag; a read refuses any object swapped in since. */
+  ifMatch?: string | null | undefined
 }
 
 export interface MultipartPart {
@@ -67,8 +67,7 @@ export interface StorageAdapter {
   head(key: string): Promise<StorageObjectStat | null>
   getObjectStream(
     key: string,
-    range?: { start: number; endInclusive: number },
-    expected?: ExpectedObject,
+    options?: ObjectReadOptions,
   ): Promise<StorageObjectStream | null>
   getReadUrl(key: string, opts?: { expiresInSeconds?: number }): Promise<string>
   getRangeBytes(
@@ -76,6 +75,6 @@ export interface StorageAdapter {
     start: number,
     endInclusive: number,
   ): Promise<Uint8Array>
-  getBytes(key: string, expected?: ExpectedObject): Promise<Uint8Array>
+  getBytes(key: string, ifMatch?: string | null): Promise<Uint8Array>
   deleteObjects(keys: string[]): Promise<void>
 }

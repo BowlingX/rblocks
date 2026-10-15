@@ -6,7 +6,7 @@ import { DEFAULT_IMAGE_DELIVERY_WIDTHS } from './delivery-config.js'
 import {
   format,
   imgproxyTransform,
-  MAX_DIMENSION,
+  isRenditionWidth,
   resize,
   width,
 } from './imgproxy.js'
@@ -84,9 +84,7 @@ export function resolveDeliveryWidths(image: ImageDeliveryConfig = {}) {
   const requested = image.widths?.length
     ? image.widths
     : DEFAULT_IMAGE_DELIVERY_WIDTHS
-  const valid = requested.filter(
-    (w) => Number.isInteger(w) && w > 0 && w <= MAX_DIMENSION,
-  )
+  const valid = requested.filter((w) => isRenditionWidth(w))
   return [...new Set(valid)].toSorted((a, b) => a - b)
 }
 

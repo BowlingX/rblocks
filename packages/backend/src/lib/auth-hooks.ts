@@ -146,14 +146,18 @@ async function assertFreshWhenSignedIn(ctx: GenericEndpointContext) {
   if (session?.session) assertSessionFresh(ctx, session.session)
 }
 
+/** Sessions created at or before this moment are no longer fresh; null while freshness is off. */
+function freshSince(ctx: GenericEndpointContext) {
+  const { freshAge } = ctx.context.sessionConfig
+  return freshAge === 0 ? null : Date.now() - freshAge * 1000
+}
+
 function assertSessionFresh(
   ctx: GenericEndpointContext,
   session: { createdAt: Date | string },
 ) {
-  const { freshAge } = ctx.context.sessionConfig
-  if (freshAge === 0) return
-  const createdAt = new Date(session.createdAt).getTime()
-  if (Date.now() - createdAt >= freshAge * 1000) {
+  const since = freshSince(ctx)
+  if (since !== null && new Date(session.createdAt).getTime() <= since) {
     throw APIError.from('FORBIDDEN', BASE_ERROR_CODES.SESSION_NOT_FRESH)
   }
 }
@@ -331,16 +335,15 @@ async function providerAuthenticatedAt(
   ctx: GenericEndpointContext,
   userId: string,
 ) {
-  const { freshAge } = ctx.context.sessionConfig
-  if (freshAge === 0) return null
+  const since = freshSince(ctx)
+  if (since === null) return null
   const accounts = await ctx.context.internalAdapter.findAccounts(userId)
   const idToken = accounts.find(
     (account) => account.providerId === ctx.params?.['providerId'],
   )?.idToken
   const authTime = idToken ? decodeJwt(idToken)['auth_time'] : undefined
-  const freshSince = Date.now() - freshAge * 1000
-  if (typeof authTime !== 'number') return new Date(freshSince)
-  return authTime * 1000 < freshSince ? new Date(authTime * 1000) : null
+  if (typeof authTime !== 'number') return new Date(since)
+  return authTime * 1000 <= since ? new Date(authTime * 1000) : null
 }
 
 export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {

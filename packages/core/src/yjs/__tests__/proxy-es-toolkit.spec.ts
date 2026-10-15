@@ -1,3 +1,4 @@
+// oxlint-disable-next-line no-restricted-imports -- exercises es-toolkit itself against the proxies
 import { get, set } from 'es-toolkit/compat'
 import { expect, test } from 'vitest'
 

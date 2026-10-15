@@ -1,5 +1,4 @@
 import { escapeRegExp } from 'es-toolkit'
-import { set } from 'es-toolkit/compat'
 import * as z from 'zod'
 
 import type { CollectionSchema } from '#schema/collection.js'
@@ -11,6 +10,7 @@ import {
   unwrapZodSchema,
   unwrappedDef,
 } from '#schema/schema-utils.js'
+import { setPath } from '#utils/set-path'
 
 import type { CollectionClient } from './client.js'
 import type {
@@ -188,9 +188,9 @@ function recordOf(
     const cell = cells[column] ?? ''
     if (!coerce || cell.trim() === '') return
     try {
-      set(record, path, coerce(cell))
+      setPath(record, path, coerce(cell))
     } catch {
-      set(record, path, cell)
+      setPath(record, path, cell)
     }
   })
   return record

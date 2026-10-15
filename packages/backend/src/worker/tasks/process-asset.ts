@@ -12,17 +12,13 @@ import { extractImageMetadata } from '#lib/assets/metadata/image.js'
 import { createTempFileFromStream } from '#lib/assets/metadata/temp-file.js'
 import { extractVideoMetadata } from '#lib/assets/metadata/video.js'
 import { zipContainerMime } from '#lib/assets/zip-entries.js'
-import {
-  finalizedObject,
-  getStorage,
-  isAcceptedAssetMime,
-} from '#lib/storage/index.js'
+import { getStorage, isAcceptedAssetMime } from '#lib/storage/index.js'
 
 interface AssetProcessingRow {
   storage_key: string
   content_type: string
   etag: string | null
-  size_bytes: string | null
+  created_by: string | null
 }
 
 const SNIFF_BYTES = 4096
@@ -59,11 +55,9 @@ async function processVideoContent(
   )
   const contentType = await sniffContentType(head, asset.content_type)
   if (!contentType) return null
-  const object = await getStorage().getObjectStream(
-    asset.storage_key,
-    undefined,
-    finalizedObject(asset),
-  )
+  const object = await getStorage().getObjectStream(asset.storage_key, {
+    ifMatch: asset.etag,
+  })
   if (!object) {
     throw new Error(`asset object disappeared: ${asset.storage_key}`)
   }
@@ -85,10 +79,7 @@ async function processContent(
     return processVideoContent(asset, extension)
   }
 
-  const bytes = await getStorage().getBytes(
-    asset.storage_key,
-    finalizedObject(asset),
-  )
+  const bytes = await getStorage().getBytes(asset.storage_key, asset.etag)
   let contentType = declaredMime
   // Non-sniffable types (svg) skip magic-byte detection; the metadata
   // extraction itself rejects content sharp cannot parse as the type.
@@ -108,23 +99,22 @@ async function processContent(
 /** Paid classification stops for the day once the uploader or the deployment spent its share. */
 async function withinClassificationBudget(
   helpers: JobHelpers,
-  assetId: string,
+  uploader: string | null,
 ) {
   const { rows } = await helpers.query<{ allowed: boolean }>(
-    `select count(*) filter (where a.created_by is not distinct from own.created_by) < $2
+    `select count(*) filter (where created_by is not distinct from $1) < $2
             and count(*) < $3 as allowed
-       from app_public.asset a,
-            (select created_by from app_public.asset where id = $1) own
-      where a.created_at > now() - interval '1 day'
-        and a.state = 'ready'
-        and a.classification_status <> 'skipped'`,
+       from app_public.asset
+      where created_at > now() - interval '1 day'
+        and state = 'ready'
+        and classification_status <> 'skipped'`,
     [
-      assetId,
+      uploader,
       config.ASSET_CLASSIFICATION_DAILY_LIMIT_PER_USER,
       config.ASSET_CLASSIFICATION_DAILY_LIMIT,
     ],
   )
-  return rows[0]?.allowed ?? false
+  return rows[0]!.allowed
 }
 
 export const processAsset: Task<'processAsset'> = async (
@@ -141,7 +131,7 @@ export const processAsset: Task<'processAsset'> = async (
   }
 
   const { rows } = await helpers.query<AssetProcessingRow>(
-    `select storage_key, content_type, etag, size_bytes from app_public.asset
+    `select storage_key, content_type, etag, created_by from app_public.asset
      where id = $1 and state = 'processing'`,
     [assetId],
   )
@@ -165,7 +155,7 @@ export const processAsset: Task<'processAsset'> = async (
     const classify =
       metadata.kind === 'image' &&
       getClassifier() != null &&
-      (await withinClassificationBudget(helpers, assetId))
+      (await withinClassificationBudget(helpers, asset.created_by))
     const { rows: finished } = await helpers.query<{ id: string | null }>(
       `select id from app_private.finish_asset_processing($1, $2, $3, $4, $5, $6, $7, $8, $9) as asset
        where asset.id is not null`,

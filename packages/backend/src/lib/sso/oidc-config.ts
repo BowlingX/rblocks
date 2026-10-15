@@ -23,13 +23,18 @@ export interface OidcConfigInput {
   pkce?: boolean | null
 }
 
+/** Only the operator's list may skip the library's DNS check: a public-looking name can resolve inward. */
+function isOperatorTrusted(url: string) {
+  const parsed = URL.parse(url)
+  return parsed !== null && config.TRUSTED_ORIGINS.includes(parsed.origin)
+}
+
 /** Public hosts pass; private ones only when the operator listed the origin in TRUSTED_ORIGINS. */
 export function isAllowedProviderOrigin(url: string) {
   const parsed = URL.parse(url)
-  if (!parsed) return false
   return (
-    isPublicRoutableHost(parsed.hostname) ||
-    config.TRUSTED_ORIGINS.includes(parsed.origin)
+    parsed !== null &&
+    (isPublicRoutableHost(parsed.hostname) || isOperatorTrusted(url))
   )
 }
 
@@ -44,12 +49,6 @@ function clientSettings(input: OidcConfigInput) {
 }
 
 const DISCOVERY_TIMEOUT_MS = 10_000
-
-/** Only the operator's list may skip the library's DNS check: a public-looking name can resolve inward. */
-function isOperatorTrusted(url: string) {
-  const parsed = URL.parse(url)
-  return parsed !== null && config.TRUSTED_ORIGINS.includes(parsed.origin)
-}
 
 /** Reads the issuer's discovery document so sign-in never has to. */
 export async function buildOidcConfig(

@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { get, set } from 'es-toolkit/compat'
+import { get } from 'es-toolkit/compat'
+
+import { setPath } from '#utils/set-path'
 
 /**
  * RJSF IDs follow the pattern: "<idPrefix>_fieldName_nestedField_0_arrayItemField",
@@ -57,7 +59,7 @@ export function useYjsFormBinding(
       const path = rjsfIdToPath(id)
       if (path.length === 0) return
       const newValue = get(data.formData, path)
-      set(proxy, path, newValue)
+      setPath(proxy, path, newValue)
     },
     [getProxy, pendingFormData],
   )

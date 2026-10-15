@@ -6,12 +6,11 @@ import {
   getClassifier,
   isPermanentClassificationError,
 } from '#lib/assets/classification/index.js'
-import { finalizedObject, getStorage } from '#lib/storage/index.js'
+import { getStorage } from '#lib/storage/index.js'
 
 interface ClassifiableAssetRow {
   storage_key: string
   etag: string | null
-  size_bytes: string | null
 }
 
 const CLASSIFIER_MAX_EDGE = 1568
@@ -21,7 +20,7 @@ export const classifyAsset: Task<'classifyAsset'> = async (
   helpers,
 ) => {
   const { rows } = await helpers.query<ClassifiableAssetRow>(
-    `select storage_key, etag, size_bytes from app_public.asset
+    `select storage_key, etag from app_public.asset
      where id = $1 and state = 'ready' and classification_status = 'pending'`,
     [assetId],
   )
@@ -43,10 +42,7 @@ export const classifyAsset: Task<'classifyAsset'> = async (
   }
 
   try {
-    const bytes = await getStorage().getBytes(
-      asset.storage_key,
-      finalizedObject(asset),
-    )
+    const bytes = await getStorage().getBytes(asset.storage_key, asset.etag)
     const downscaled = await sharp(bytes)
       .rotate()
       .resize(CLASSIFIER_MAX_EDGE, CLASSIFIER_MAX_EDGE, {

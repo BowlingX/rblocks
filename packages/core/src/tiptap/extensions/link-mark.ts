@@ -25,6 +25,7 @@ import {
 } from './asset-attrs.js'
 import {
   composeHref,
+  externalHrefSchema,
   isAllowedHref,
   linkRel,
   resolveLinkHref,
@@ -83,18 +84,13 @@ function toTarget(value: unknown): LinkTarget {
   return value === '_blank' ? '_blank' : '_self'
 }
 
-function toHref(value: unknown) {
-  const href = toText(value)?.trim()
-  return href && isAllowedHref(href) ? href : null
-}
-
 /** `Node.fromJSON` and Yjs bypass `parseHTML`, so nothing else normalises. */
 export function readLinkMarkAttrs(raw: Record<string, unknown>): LinkMarkAttrs {
   return {
     kind: toLinkKind(raw['kind']),
     document: toLinkValue(raw['document']),
     asset: toAssetValue(raw['asset']),
-    href: toHref(raw['href']),
+    href: toText(raw['href']),
     target: toTarget(raw['target']),
     query: toText(raw['query']),
     anchor: toText(raw['anchor']),
@@ -135,7 +131,9 @@ export const LinkMark = Link.extend<LinkMarkOptions>({
       asset: jsonAttribute('asset', 'data-link-asset', toAssetValue),
       href: {
         default: null,
-        parseHTML: (element) => toHref(element.getAttribute('href')),
+        parseHTML: (element) =>
+          externalHrefSchema.safeParse(element.getAttribute('href')).data ??
+          null,
       },
       target: {
         default: '_self' as LinkTarget,

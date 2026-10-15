@@ -1,12 +1,12 @@
-import type { JWTPayload } from 'jose'
 import type { Pool } from 'pg'
 
 import type { AuthApi } from '../lib/auth.js'
 import type { CollabContext } from './context.js'
 
-import { banInForce, DEFAULT_ROLE } from '../lib/permissions.js'
+import { DEFAULT_ROLE } from '../lib/permissions.js'
 import {
-  resolveBearerIdentity,
+  activeBearerIdentity,
+  activeSession,
   verifiedBearerClaims,
 } from '../pg/pg-settings.js'
 
@@ -16,8 +16,8 @@ export interface CollabAuthDeps {
 }
 
 async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
-  const session = await deps.auth.api.getSession({ headers })
-  if (!session || banInForce(session.user)) return null
+  const session = await activeSession(headers, deps.auth)
+  if (!session) return null
   return {
     userId: session.user.id,
     email: session.user.email,
@@ -26,11 +26,6 @@ async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
     permissions: session.permissions,
     clientId: null,
   }
-}
-
-async function contextFromBearer(claims: JWTPayload, deps: CollabAuthDeps) {
-  const identity = await resolveBearerIdentity(claims, deps.pool)
-  return identity && !identity.secondFactorPending ? identity : null
 }
 
 /**
@@ -44,7 +39,7 @@ export async function resolveCollabContext(
 ) {
   const claims = await verifiedBearerClaims(headers, deps.auth)
   const context = claims
-    ? await contextFromBearer(claims, deps)
+    ? await activeBearerIdentity(claims, deps.pool)
     : await contextFromSession(headers, deps)
   if (!context) return null
 

@@ -1,49 +1,65 @@
-const INDEX_SEGMENT = /^\d+$/u
+import { parseIndexSegment } from '@rblocks/core/internal/utils/index-segment.js'
 
-interface ListWrites {
-  length: number
-  indices: Set<number>
+type ListAppends = Map<string, { length: number; indices: Set<number> }>
+
+function recordAppend(
+  appends: ListAppends,
+  prefix: string,
+  length: number,
+  index: number,
+) {
+  if (index < length) return
+  const entry = appends.get(prefix) ?? { length, indices: new Set() }
+  entry.indices.add(index)
+  appends.set(prefix, entry)
 }
 
-function listWritesOf(root: unknown, paths: readonly string[]) {
-  const lists = new Map<string, ListWrites>()
-  const misaddressed = new Set<string>()
-  const record = (prefix: string, length: number, index: number) => {
-    const entry = lists.get(prefix) ?? { length, indices: new Set<number>() }
-    entry.indices.add(index)
-    lists.set(prefix, entry)
+/** True when `segment` names a list item by anything but an index; records indices past a list's end. */
+function misaddresses(
+  current: unknown,
+  segment: string,
+  prefix: string,
+  appends: ListAppends,
+) {
+  const index = parseIndexSegment(segment)
+  const isList = Array.isArray(current)
+  if (index === undefined) return isList
+  if (isList || current == null) {
+    recordAppend(
+      appends,
+      prefix,
+      isList ? (current as unknown[]).length : 0,
+      index,
+    )
   }
+  return false
+}
 
-  for (const path of paths) {
-    let current = root
-    const segments = path.split('.')
-    for (const [position, segment] of segments.entries()) {
-      const prefix = segments.slice(0, position).join('.')
-      const isIndex = INDEX_SEGMENT.test(segment)
-      if (Array.isArray(current)) {
-        if (!isIndex) {
-          misaddressed.add(prefix)
-          break
-        }
-        record(prefix, current.length, Number(segment))
-      } else if (current == null && isIndex) {
-        record(prefix, 0, Number(segment))
-      }
-      current = (current as Record<string, unknown> | null)?.[segment]
-    }
+/** The list `path` addresses by name, if any. */
+function walkPath(root: unknown, path: string, appends: ListAppends) {
+  let current = root
+  const segments = path.split('.')
+  for (const [position, segment] of segments.entries()) {
+    const prefix = segments.slice(0, position).join('.')
+    if (misaddresses(current, segment, prefix, appends)) return prefix
+    current = (current as Record<string, unknown> | null)?.[segment]
   }
-  return { lists, misaddressed }
+  return null
 }
 
 /** `set` pads a list up to any index it is given, so new items must continue it without a gap. */
 export function indexBoundProblems(root: unknown, paths: readonly string[]) {
-  const { lists, misaddressed } = listWritesOf(root, paths)
+  const appends: ListAppends = new Map()
+  const misaddressed = new Set<string>()
+  for (const path of paths) {
+    const list = walkPath(root, path, appends)
+    if (list !== null) misaddressed.add(list)
+  }
   const problems = [...misaddressed].map(
     (prefix) => `"${prefix}" is a list; address its items by index`,
   )
-  for (const [prefix, { length, indices }] of lists) {
-    const added = [...indices].filter((index) => index >= length)
-    if (added.length > 0 && Math.max(...added) >= length + added.length) {
+  for (const [prefix, { length, indices }] of appends) {
+    if (Math.max(...indices) >= length + indices.size) {
       problems.push(
         `"${prefix}" holds ${length} item(s); new items continue at index ${length} without gaps`,
       )

@@ -9,7 +9,6 @@ import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
 import type { AppAuthInstance } from '../lib/auth.js'
-import type { WatchedSocket } from '../lib/socket-revalidation.js'
 
 import { config } from '../config.js'
 import { resolveAllowedOrigin } from '../lib/allowed-host.js'
@@ -33,10 +32,7 @@ import { AdminPlugin } from './plugins/admin/index.js'
 import { AssetDeliveryPlugin } from './plugins/assets/delivery.js'
 import { AssetExifPlugin } from './plugins/assets/exif.js'
 import { AssetsPlugin } from './plugins/assets/index.js'
-import {
-  AssetResolveDeliveryPlugin,
-  deliveryBudget,
-} from './plugins/assets/resolve-delivery.js'
+import { AssetResolveDeliveryPlugin } from './plugins/assets/resolve-delivery.js'
 import { AuditEventInterfacePlugin } from './plugins/audit-event-interface.js'
 import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
 import { CollectionNestingPlugin } from './plugins/collection-nesting.js'
@@ -185,20 +181,6 @@ export function createPreset(
   authDbPool: Pool,
 ): GraphileConfig.Preset {
   const admin = { auth: authInstance, authPool: authDbPool }
-  const watchedSockets = new WeakSet<object>()
-  const watchSubscriptionSocket = (
-    socket: WatchedSocket | undefined,
-    headers: Headers,
-    settings: { 'jwt.claims.permissions': string },
-  ) => {
-    if (!socket || watchedSockets.has(socket)) return
-    watchedSockets.add(socket)
-    revalidateSocket(
-      socket,
-      settings['jwt.claims.permissions'].split(' '),
-      () => livePermissions(headers, authInstance, pgPool),
-    )
-  }
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
     plugins,
@@ -221,20 +203,22 @@ export function createPreset(
       explain: config.GRAPHILE_ENV === 'development',
       async context(requestContext, args) {
         const headers = getHeaders(requestContext)
-        if (!headers) return admin
+        if (!headers) return { ...admin }
         const requestOrigin = getRequestOrigin(requestContext, headers)
         const basePg = args.contextValue?.pgSettings
         const settings =
           (await bearerPgSettings(headers, authInstance, basePg, pgPool)) ??
           (await sessionPgSettings(headers, authInstance, basePg))
         if (settings) {
-          watchSubscriptionSocket(requestContext.ws?.socket, headers, settings)
-          return {
-            pgSettings: settings,
-            requestOrigin,
-            deliveryBudget: deliveryBudget(),
-            ...admin,
+          const socket = requestContext.ws?.socket
+          if (socket) {
+            revalidateSocket(
+              socket,
+              settings['jwt.claims.permissions'].split(' ').filter(Boolean),
+              () => livePermissions(headers, authInstance, pgPool),
+            )
           }
+          return { pgSettings: settings, requestOrigin, ...admin }
         }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()

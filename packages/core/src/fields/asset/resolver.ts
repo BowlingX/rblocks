@@ -3,12 +3,15 @@ import { omit } from 'es-toolkit'
 import type { ExternalPreview, ExternalResolver } from '#cms'
 import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
 import type { AssetDeliveryConfig } from '#cms/assets/delivery-config.js'
+import type { ResolveRequest } from '#cms/external-data/types.js'
 import type { RichTextAssetsMeta } from '#schema'
 
+import { parseImgproxyOptions } from '#cms/assets/imgproxy.js'
 import { assetDownloadUrl, imageProxySources } from '#cms/assets/proxy-url.js'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
+import { ASSET_RESOLVER_NAME } from './control-names.js'
 import {
   markerVariantKey,
   placementEditChain,
@@ -23,34 +26,44 @@ export interface AssetResolverInput {
 
 const WATERMARK_KEYS = ['watermark', 'watermarkPosition'] as const
 
-function withoutWatermarkSegments(transform: string) {
-  return transform
-    .split('/')
-    .filter((segment) => segment.split(':')[0] !== 'wmp')
-    .join('/')
+function withoutWatermarkSegment(transform: string) {
+  const options = parseImgproxyOptions(transform)
+  if (!options) return transform
+  options.delete('wmp')
+  return [...options.values()].join('/')
 }
 
-/** The input with every watermark override dropped, for a caller who may not lift or move the mark. */
-export function withoutWatermarkOverrides(
-  input: AssetResolverInput,
-): AssetResolverInput {
-  const { value, config } = input
+function withoutInputOverrides({
+  value,
+  config,
+}: AssetResolverInput): AssetResolverInput {
   const transform = config?.image?.transform
   return {
     value: Array.isArray(value)
       ? value.map((marker) => omit(marker, WATERMARK_KEYS))
       : value && omit(value, WATERMARK_KEYS),
-    ...(config && {
-      config: transform
-        ? {
-            ...config,
-            image: {
-              ...config.image,
-              transform: withoutWatermarkSegments(transform),
-            },
-          }
-        : config,
-    }),
+    config: transform
+      ? {
+          ...config,
+          image: {
+            ...config.image,
+            transform: withoutWatermarkSegment(transform),
+          },
+        }
+      : config,
+  }
+}
+
+/** The request with every watermark override dropped, for a caller who may not lift or move the mark. */
+export function withoutWatermarkOverrides(
+  request: ResolveRequest,
+): ResolveRequest {
+  if (request.resolver !== ASSET_RESOLVER_NAME) return request
+  return {
+    ...request,
+    inputs: request.inputs.map((input) =>
+      withoutInputOverrides(input as AssetResolverInput),
+    ),
   }
 }
 

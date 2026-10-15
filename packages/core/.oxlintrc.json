@@ -4,10 +4,31 @@
     "../../.oxlintrc.react.json",
     "../../.oxlintrc.intl.json"
   ],
-  "settings": { "react-doctor": { "portedRuleMode": "curated" } },
+  "settings": {
+    "react-doctor": {
+      "portedRuleMode": "curated"
+    }
+  },
   "ignorePatterns": ["src/gql/**", "src/cms/static/__mocks__/**"],
   "rules": {
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "es-toolkit/compat",
+            "importNames": ["set"],
+            "message": "set follows constructor.prototype onto Object.prototype; use setPath from #utils/set-path (@rblocks/core/utils/set-path outside core)."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
@@ -52,6 +73,11 @@
               {
                 "name": "#app",
                 "message": "The app shell is editor-only; the static graph must not reach it."
+              },
+              {
+                "name": "es-toolkit/compat",
+                "importNames": ["set"],
+                "message": "set follows constructor.prototype onto Object.prototype; use setPath from #utils/set-path (@rblocks/core/utils/set-path outside core)."
               }
             ]
           }
@@ -85,6 +111,11 @@
                 "name": "#app/intl",
                 "message": "The intl barrel pulls the language switcher and its select UI into the editor's initial bundle; deep-import the module you need (e.g. #app/intl/session-language-provider.jsx).",
                 "allowTypeImports": true
+              },
+              {
+                "name": "es-toolkit/compat",
+                "importNames": ["set"],
+                "message": "set follows constructor.prototype onto Object.prototype; use setPath from #utils/set-path (@rblocks/core/utils/set-path outside core)."
               }
             ]
           }
@@ -110,6 +141,11 @@
                 "name": "zod",
                 "allowTypeImports": true,
                 "message": "Public client components deep-import this module; keep zod in a sibling *-schema.ts (e.g. anchor-schema.ts)."
+              },
+              {
+                "name": "es-toolkit/compat",
+                "importNames": ["set"],
+                "message": "set follows constructor.prototype onto Object.prototype; use setPath from #utils/set-path (@rblocks/core/utils/set-path outside core)."
               }
             ]
           }

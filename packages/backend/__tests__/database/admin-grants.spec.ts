@@ -115,6 +115,7 @@ const ANON_REACHABLE = [
 interface RoutineRow {
   name: string
   reachable: boolean
+  anonymous: boolean
   public: boolean
 }
 
@@ -126,13 +127,21 @@ const ROUTINES = `select
      p.proname as name,
      has_function_privilege($1, p.oid, 'execute')
        or has_function_privilege($2, p.oid, 'execute') as reachable,
+     has_function_privilege($2, p.oid, 'execute') as anonymous,
      has_function_privilege('public', p.oid, 'execute') as public
    from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'app_private'`
+   where n.nspname = $3`
 
-const readRoutines = (client: import('pg').PoolClient) =>
-  client.query<RoutineRow>(ROUTINES, [config.DB_ROLE_USER, config.DB_ROLE_ANON])
+const readRoutines = (
+  client: import('pg').PoolClient,
+  schema = 'app_private',
+) =>
+  client.query<RoutineRow>(ROUTINES, [
+    config.DB_ROLE_USER,
+    config.DB_ROLE_ANON,
+    schema,
+  ])
 
 test('only the allowlisted app_private routines are reachable from an API session', () =>
   withRootDb(async (client) => {
@@ -156,18 +165,14 @@ test('nothing in app_private is left on the public execute default', () =>
 
 test('only the allowlisted app_public routines are reachable anonymously', () =>
   withRootDb(async (client) => {
-    const { rows } = await client.query<{ name: string }>(
-      `select p.proname as name
-         from pg_proc p
-         join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'app_public'
-          and has_function_privilege($1, p.oid, 'execute')`,
-      [config.DB_ROLE_ANON],
-    )
+    const { rows } = await readRoutines(client, 'app_public')
 
-    expect(rows.map((row) => row.name).toSorted()).toEqual(
-      ANON_REACHABLE.toSorted(),
-    )
+    expect(
+      rows
+        .filter((row) => row.anonymous)
+        .map((row) => row.name)
+        .toSorted(),
+    ).toEqual(ANON_REACHABLE.toSorted())
   }))
 
 const SRC = join(import.meta.dirname, '../../src')

@@ -19,7 +19,6 @@ export {
   getFieldMeta,
   getFieldMetaAtPath,
   getSchemaAtPath,
-  hasPrototypeKey,
   resolveStructuralDefaults,
   unwrapZodSchema,
   walkZodWrappers,

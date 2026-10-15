@@ -1,8 +1,7 @@
 import { matchesWildcardPath } from '@rblocks/core/cms'
 import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
-import { hasPrototypeKey } from '@rblocks/core/schema/meta'
-import { set } from 'es-toolkit/compat'
+import { setPath } from '@rblocks/core/utils/set-path'
 
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
@@ -101,7 +100,7 @@ export function propsFrom(
 ): Record<string, unknown> {
   const props: Record<string, unknown> = {}
   for (const [path, value] of Object.entries(bag)) {
-    if (!hasPrototypeKey(path)) set(props, path.split('.'), value)
+    setPath(props, path.split('.'), value)
   }
   return props
 }

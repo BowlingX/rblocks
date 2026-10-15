@@ -4,6 +4,24 @@
     "../../.oxlintrc.react.json",
     "../../.oxlintrc.intl.json"
   ],
-  "settings": { "react-doctor": { "portedRuleMode": "curated" } },
-  "ignorePatterns": ["dist", "src/gql/**"]
+  "settings": {
+    "react-doctor": {
+      "portedRuleMode": "curated"
+    }
+  },
+  "ignorePatterns": ["dist", "src/gql/**"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "es-toolkit/compat",
+            "importNames": ["set"],
+            "message": "set follows constructor.prototype onto Object.prototype; use setPath from #utils/set-path (@rblocks/core/utils/set-path outside core)."
+          }
+        ]
+      }
+    ]
+  }
 }

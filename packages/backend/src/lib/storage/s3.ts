@@ -1,6 +1,5 @@
 import {
   AbortMultipartUploadCommand,
-  type GetObjectCommandOutput,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectsCommand,
@@ -14,8 +13,8 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 import type {
-  ExpectedObject,
   MultipartPart,
+  ObjectReadOptions,
   PresignedRequest,
   StorageAdapter,
   StorageConfig,
@@ -39,41 +38,17 @@ function isNotFound(error: unknown): boolean {
   )
 }
 
-async function refuseOversized(
-  result: GetObjectCommandOutput,
-  expected: ExpectedObject | undefined,
-) {
-  if (!expected || (result.ContentLength ?? 0) <= expected.maxBytes) return
-  await result.Body?.transformToWebStream().cancel()
-  throw new Error(
-    `Object is ${result.ContentLength} bytes, larger than the ${expected.maxBytes} it was finalized with`,
-  )
-}
-
 function getObject(
   bucket: string,
   key: string,
-  expected?: ExpectedObject,
-  range?: { start: number; endInclusive: number },
+  { range, ifMatch }: ObjectReadOptions = {},
 ) {
   return new GetObjectCommand({
     Bucket: bucket,
     Key: key,
     Range: range && `bytes=${range.start}-${range.endInclusive}`,
-    IfMatch: expected?.etag ?? undefined,
+    IfMatch: ifMatch ?? undefined,
   })
-}
-
-function toObjectStream(
-  body: NonNullable<GetObjectCommandOutput['Body']>,
-  result: GetObjectCommandOutput,
-): StorageObjectStream {
-  return {
-    body: body.transformToWebStream(),
-    contentLength: result.ContentLength ?? null,
-    contentType: result.ContentType ?? null,
-    etag: result.ETag ?? null,
-  }
 }
 
 export class S3StorageAdapter implements StorageAdapter {
@@ -249,16 +224,19 @@ export class S3StorageAdapter implements StorageAdapter {
 
   async getObjectStream(
     key: string,
-    range?: { start: number; endInclusive: number },
-    expected?: ExpectedObject,
+    options?: ObjectReadOptions,
   ): Promise<StorageObjectStream | null> {
     try {
       const result = await this.client.send(
-        getObject(this.bucket, key, expected, range),
+        getObject(this.bucket, key, options),
       )
       if (!result.Body) return null
-      await refuseOversized(result, expected)
-      return toObjectStream(result.Body, result)
+      return {
+        body: result.Body.transformToWebStream(),
+        contentLength: result.ContentLength ?? null,
+        contentType: result.ContentType ?? null,
+        etag: result.ETag ?? null,
+      }
     } catch (error) {
       if (isNotFound(error)) return null
       throw error
@@ -289,20 +267,17 @@ export class S3StorageAdapter implements StorageAdapter {
     endInclusive: number,
   ): Promise<Uint8Array> {
     const result = await this.client.send(
-      new GetObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-        Range: `bytes=${start}-${endInclusive}`,
-      }),
+      getObject(this.bucket, key, { range: { start, endInclusive } }),
     )
     if (!result.Body) return new Uint8Array(0)
     return result.Body.transformToByteArray()
   }
 
-  async getBytes(key: string, expected?: ExpectedObject): Promise<Uint8Array> {
-    const result = await this.client.send(getObject(this.bucket, key, expected))
+  async getBytes(key: string, ifMatch?: string | null): Promise<Uint8Array> {
+    const result = await this.client.send(
+      getObject(this.bucket, key, { ifMatch }),
+    )
     if (!result.Body) return new Uint8Array(0)
-    await refuseOversized(result, expected)
     return result.Body.transformToByteArray()
   }
 

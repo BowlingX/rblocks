@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
 import { isIndexSegment } from '#utils/index-segment.js'
+import { isPrototypeKey } from '#utils/set-path'
 
 import type { CMSFieldMeta } from './types.js'
 
@@ -100,16 +101,8 @@ function shapeChild(object: { shape?: unknown }, part: string) {
   return Object.hasOwn(shape, part) ? shape[part]! : null
 }
 
-const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-
-/** `es-toolkit`'s `set` skips only `__proto__`, so `constructor.prototype` would reach `Object.prototype`. */
-export function hasPrototypeKey(path: string | readonly string[]) {
-  const parts = typeof path === 'string' ? path.split('.') : path
-  return parts.some((part) => PROTOTYPE_KEYS.has(part))
-}
-
 function recordChild(record: z.ZodRecord, part: string) {
-  return PROTOTYPE_KEYS.has(part) ? null : (record.valueType as z.ZodType)
+  return isPrototypeKey(part) ? null : (record.valueType as z.ZodType)
 }
 
 function childSchemaFor(unwrapped: z.ZodType, part: string) {
