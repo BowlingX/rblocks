@@ -1,60 +1,59 @@
 import { useCallback, useMemo } from 'react'
 
-import type {
-  EnumOptionsType,
-  FormContextType,
-  RJSFSchema,
-  StrictRJSFSchema,
-  WidgetProps,
+import {
+  type FormContextType,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  type WidgetProps,
+  enumOptionsIndexForValue,
+  enumOptionsValueForIndex,
 } from '@rjsf/utils'
 
 import { Field } from '#ui/form/field'
 import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
-import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
+import {
+  buildEnumItems,
+  resolveEmptyValue,
+} from '#ui/form/json-form/theme/widget-utils.js'
 import {
   FIELD_ITEM_LABEL_ELEMENT,
   RadioSegmentButtons,
 } from '#ui/form/radio-segment-buttons'
-
-function selectedOptionValue<S extends StrictRJSFSchema>(
-  enumOptions: EnumOptionsType<S>[] | undefined,
-  value: unknown,
-) {
-  if (value == null) return null
-  return enumOptions?.some((opt) => opt.value === value) ? String(value) : null
-}
 
 function useRadioSelection<
   T,
   S extends StrictRJSFSchema,
   F extends FormContextType,
 >({ options, value, onChange }: WidgetProps<T, S, F>) {
-  const { enumOptions } = options
+  const { enumOptions, enumDisabled } = options
   const emptyValue = resolveEmptyValue(options['emptyValue'])
 
   const items = useMemo(
     () =>
-      enumOptions?.map(({ value: v, label: l }) => ({
-        value: String(v),
-        label: l,
-      })) || [],
-    [enumOptions],
+      buildEnumItems<S>(enumOptions, enumDisabled, false).map(
+        ({ label, disabled }, index) => ({
+          value: String(index),
+          label,
+          disabled,
+        }),
+      ),
+    [enumOptions, enumDisabled],
   )
 
   const handleChange = useCallback(
-    (selectedValue: string) => {
-      // Find the option by comparing stringified values to handle type coercion correctly
-      const option = enumOptions?.find(
-        (opt) => String(opt.value) === selectedValue,
+    (selectedIndex: string) => {
+      onChange(
+        enumOptionsValueForIndex<S>(selectedIndex, enumOptions, emptyValue),
       )
-      onChange(option?.value ?? emptyValue)
     },
     [enumOptions, emptyValue, onChange],
   )
 
   const currentValue = useMemo(
-    () => selectedOptionValue(enumOptions, value),
+    () =>
+      (enumOptionsIndexForValue<S>(value, enumOptions) as string | undefined) ??
+      null,
     [enumOptions, value],
   )
 

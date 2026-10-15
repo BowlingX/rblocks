@@ -62,12 +62,28 @@ create or replace function app_public.update_asset_metadata(
   p_custom_metadata jsonb,
   p_caption text default null,
   p_watermark boolean default false,
-  p_watermark_position app_public.asset_anchor default null
+  p_watermark_position app_public.asset_anchor default null,
+  p_revision integer default null
 ) returns app_public.asset as $$
 declare
+  v_revision integer;
   result app_public.asset;
 begin
   perform app_private.assert_permission('asset_write');
+
+  select revision into v_revision
+  from app_public.asset
+  where id = p_asset_id
+  for update;
+
+  if not found then
+    raise exception 'Asset % does not exist', p_asset_id
+      using errcode = 'BL002';
+  end if;
+  if p_revision is not null and v_revision <> p_revision then
+    raise exception 'Asset % changed since revision %', p_asset_id, p_revision
+      using errcode = 'BL021', detail = v_revision::text;
+  end if;
 
   update app_public.asset
   set alt_text = p_alt_text,
@@ -79,18 +95,13 @@ begin
   where id = p_asset_id
   returning * into result;
 
-  if not found then
-    raise exception 'Asset % does not exist', p_asset_id
-      using errcode = 'BL002';
-  end if;
-
   return result;
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.update_asset_metadata(uuid, text, text[], jsonb, text, boolean, app_public.asset_anchor) is 'Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position).';
+comment on function app_public.update_asset_metadata(uuid, text, text[], jsonb, text, boolean, app_public.asset_anchor, integer) is 'Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). Fails with `BL021` (current revision in the detail) when the asset moved past `pRevision`; a null revision skips that check.';
 
-grant execute on function app_public.update_asset_metadata(uuid, text, text[], jsonb, text, boolean, app_public.asset_anchor) to ":DB_ROLE_USER";
+grant execute on function app_public.update_asset_metadata(uuid, text, text[], jsonb, text, boolean, app_public.asset_anchor, integer) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.assert_asset_linkable(

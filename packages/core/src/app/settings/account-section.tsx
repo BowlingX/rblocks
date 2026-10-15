@@ -78,6 +78,7 @@ export function AccountSection({
             <LinkedAccountsSection
               providers={providers}
               passwordSignInEnabled={passwordSignInEnabled}
+              passkeySignIn={passkeySignInEnabled && (passkeyCount ?? 0) > 0}
               accounts={accounts}
               failed={failed}
             />

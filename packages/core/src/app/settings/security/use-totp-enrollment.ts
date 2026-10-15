@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  startTransition,
   useCallback,
   useEffect,
   useRef,
@@ -35,8 +36,10 @@ export function useTotpEnrollment(open: boolean, withPassword: boolean | null) {
   const authClient = useAuthClient()
   const [step, setStep] = useState<TwoFactorStep>({ id: 'loading' })
   const started = useRef(false)
+  const generation = useRef(0)
 
   useLayoutEffect(() => {
+    generation.current += 1
     if (!open) return
     setStep({ id: 'loading' })
     started.current = false
@@ -47,16 +50,20 @@ export function useTotpEnrollment(open: boolean, withPassword: boolean | null) {
   }, [])
 
   const startWithoutPassword = useCallback(async () => {
+    const attempt = generation.current
     setStep({ id: 'starting' })
     const result = await withFreshSession(() =>
       authClient.twoFactor.enable({ method: 'totp' }),
     )
+    if (generation.current !== attempt) return
     const data = result.data
-    if (result.error || data?.method !== 'totp') {
-      setStep({ id: 'error' })
-      return
-    }
-    enrolled({ totpURI: data.totpURI, backupCodes: data.backupCodes })
+    startTransition(() => {
+      if (result.error || data?.method !== 'totp') {
+        setStep({ id: 'error' })
+        return
+      }
+      enrolled({ totpURI: data.totpURI, backupCodes: data.backupCodes })
+    })
   }, [authClient, enrolled])
 
   useEffect(() => {

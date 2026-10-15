@@ -244,6 +244,8 @@ export type Asset = {
   originalFilename: Scalars['String']['output'];
   /** Signed rendition URL sized for detail previews (WebP). Null unless the asset is a ready image and image delivery is configured. */
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Byte size verified at finalize. Null until verified. */
@@ -3797,6 +3799,8 @@ export type FileAsset = Asset & Node & {
   /** Original client filename, for display and downloads only. */
   originalFilename: Scalars['String']['output'];
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Hex SHA-256 of the content. Null before processing. */
@@ -4036,6 +4040,8 @@ export type ImageAsset = Asset & Node & {
   /** Original client filename, for display and downloads only. */
   originalFilename: Scalars['String']['output'];
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Hex SHA-256 of the content. Null before processing. */
@@ -4892,7 +4898,7 @@ export type Mutation = {
   syncContentIndexSpec?: Maybe<SyncContentIndexSpecPayload>;
   /** Lifts a ban. Requires the `user_manage` permission. */
   unbanUser?: Maybe<UnbanUserPayload>;
-  /** Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). */
+  /** Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). Fails with `BL021` (current revision in the detail) when the asset moved past `pRevision`; a null revision skips that check. */
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Saves the login settings; null leaves a setting unchanged. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
@@ -9506,6 +9512,7 @@ export type UpdateAssetMetadataInput = {
   pAssetId?: InputMaybe<Scalars['UUID']['input']>;
   pCaption?: InputMaybe<Scalars['String']['input']>;
   pCustomMetadata?: InputMaybe<Scalars['JSON']['input']>;
+  pRevision?: InputMaybe<Scalars['Int']['input']>;
   pTags?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   pWatermark?: InputMaybe<Scalars['Boolean']['input']>;
   pWatermarkPosition?: InputMaybe<AssetAnchor>;
@@ -9811,6 +9818,8 @@ export type VideoAsset = Asset & Node & {
   /** Original client filename, for display and downloads only. */
   originalFilename: Scalars['String']['output'];
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Byte size verified at finalize. Null until verified. */

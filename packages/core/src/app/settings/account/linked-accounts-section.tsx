@@ -38,6 +38,8 @@ export interface LinkedAccountsSectionProps {
   providers: readonly PublicProvider[]
   /** Off means a stored password is no way to sign in, so it does not keep a provider removable */
   passwordSignInEnabled: boolean
+  /** A registered passkey the user can sign in with, which keeps a provider removable */
+  passkeySignIn: boolean
   accounts: readonly AccountRow[] | null
   /** Failed to load the accounts */
   failed: boolean
@@ -47,6 +49,7 @@ export interface LinkedAccountsSectionProps {
 export function LinkedAccountsSection({
   providers,
   passwordSignInEnabled,
+  passkeySignIn,
   accounts,
   failed,
 }: LinkedAccountsSectionProps) {
@@ -55,8 +58,12 @@ export function LinkedAccountsSection({
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const rows = useMemo(
-    () => linkedAccountRows(providers, accounts ?? [], passwordSignInEnabled),
-    [providers, accounts, passwordSignInEnabled],
+    () =>
+      linkedAccountRows(providers, accounts ?? [], {
+        passwordSignIn: passwordSignInEnabled,
+        passkeySignIn,
+      }),
+    [providers, accounts, passwordSignInEnabled, passkeySignIn],
   )
 
   const connect = useCallback(

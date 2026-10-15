@@ -147,6 +147,21 @@ describe('createAssetResolver', () => {
     expect(fetchDelivery).toHaveBeenCalledTimes(2)
   })
 
+  it('splits one config into backend-sized chunks and merges their rows', async () => {
+    const fetchDelivery = deliveryStub()
+    const resolver = createAssetResolver(fetchDelivery)
+    const ids = Array.from({ length: 501 }, (_, i) => `asset-${i}`)
+
+    const [rows] = await resolver([{ value: ids.map((id) => marker(id)) }], {
+      signal: new AbortController().signal,
+    })
+
+    expect(
+      fetchDelivery.mock.calls.map(([requests]) => requests.length),
+    ).toEqual([500, 1])
+    expect((rows as AssetDeliveryRaw[]).at(-1)?.id).toBe('asset-500')
+  })
+
   it('refuses more distinct configs than a page declares', async () => {
     const resolver = createAssetResolver(deliveryStub())
     const inputs = Array.from({ length: 33 }, (_, i) => ({

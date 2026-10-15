@@ -7,6 +7,7 @@ import { Folder, Images } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { UsageConfirm } from '#cms/references'
+import { useTreeNodeLabel } from '#editor/sidebar/tree-browser/use-tree-node-label.js'
 import { type ConfirmCopy, useConfirmAction } from '#ui/dialog'
 import { acceptAssetMoveDrag, DRAG_TYPE_ASSET_MOVE } from '#ui/dnd-constants'
 import { flushDivider } from '#ui/shared/flush-divider.js'
@@ -58,25 +59,28 @@ type GalleryTree = ReturnType<typeof useAssetGalleryTree>
 
 function useFolderLabel() {
   const intl = useIntl()
+  const nodeLabel = useTreeNodeLabel()
   return useCallback(
     (node: GalleryTreeNode) =>
       node.nodeType === 'root'
         ? intl.formatMessage(messages.uncategorized)
-        : node.name,
-    [intl],
+        : nodeLabel(node),
+    [intl, nodeLabel],
   )
 }
 
 function useDeleteFolderConfirm({ dataSource, deleteNode }: GalleryTree) {
+  const label = useFolderLabel()
   const deleteConfirmed = useCallback(
     async (nodeId: string) => {
       await deleteNode(nodeId)
     },
     [deleteNode],
   )
-  return useConfirmAction(DELETE_COPY, deleteConfirmed, (nodeId) => ({
-    name: dataSource?.getNode(nodeId)?.name,
-  }))
+  return useConfirmAction(DELETE_COPY, deleteConfirmed, (nodeId) => {
+    const node = dataSource?.getNode(nodeId)
+    return { name: node ? label(node) : undefined }
+  })
 }
 
 function useFolderSelection(

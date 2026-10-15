@@ -135,6 +135,7 @@ function withFreeSlug<TResult>(
 function createUploadStarter(
   uppy: AssetUppy,
   { getParentId, getSeedOrderIndex }: CreateAssetUppyOptions,
+  abortAsset: AbortAsset,
 ) {
   const usedSlugs = new Set<string>()
   let lastOrderIndex: string | null = null
@@ -155,6 +156,7 @@ function createUploadStarter(
       input: CreateAssetUploadInput,
     ) => Promise<TResult | null | undefined>,
   ) {
+    await abortAsset(uppy.getFile(file.id)?.meta.assetId)
     const orderIndex = claimOrderIndex()
     const parentId = getParentId?.() ?? null
     const result = await withFreeSlug(usedSlugs, file, (slug) =>
@@ -287,12 +289,14 @@ function fileSizeGuard(config: AssetUploadConfigValue, intl: IntlShape) {
   }
 }
 
+type AbortAsset = (assetId: string | undefined) => Promise<void>
+
 function bindUploadLifecycle(uppy: AssetUppy, client: ApolloClient) {
   const handledAssetIds = new Set<string>()
-  function abortAsset(assetId: string | undefined) {
+  const abortAsset: AbortAsset = async (assetId) => {
     if (!assetId || handledAssetIds.has(assetId)) return
     handledAssetIds.add(assetId)
-    client
+    await client
       .mutate({ mutation: AbortAssetUploadMutation, variables: { assetId } })
       .catch(() => {})
   }
@@ -336,14 +340,13 @@ export function createAssetUppy(options: CreateAssetUppyOptions) {
     },
     onBeforeFileAdded: fileSizeGuard(config, intl),
   })
-  const startUpload = createUploadStarter(uppy, options)
+  const abortAsset = bindUploadLifecycle(uppy, client)
+  const startUpload = createUploadStarter(uppy, options, abortAsset)
 
   uppy.use(ThumbnailGenerator, {
     thumbnailWidth: 320,
     waitForThumbnailsBeforeUpload: false,
   })
-
-  const abortAsset = bindUploadLifecycle(uppy, client)
 
   uppy.use(AwsS3, {
     shouldUseMultipart: (file) => (file.size ?? 0) > 100 * 1024 * 1024,

@@ -34,10 +34,18 @@ interface NodesConnection {
 
 const CURSOR_ARGS = new Set(['first', 'after', 'last', 'before'])
 
-/** Pages of a cursor connection merge per filter set; every argument but the cursor ones keys the cache. */
+/** Every top-level argument but the cursor ones keys the cache; a filter may use the same names. */
+const keyArgsWithout =
+  (cursorArgs: ReadonlySet<string>) => (args: Record<string, unknown> | null) =>
+    canonicalJson(
+      Object.fromEntries(
+        Object.entries(args ?? {}).filter(([key]) => !cursorArgs.has(key)),
+      ),
+    )
+
+/** Pages of a cursor connection merge per filter set. */
 const cursorConnection = {
-  keyArgs: (args: Record<string, unknown> | null) =>
-    canonicalJson(args ?? {}, CURSOR_ARGS),
+  keyArgs: keyArgsWithout(CURSOR_ARGS),
   merge: mergeNodesConnection,
 }
 
@@ -64,8 +72,7 @@ function mergeNodesConnection(
 const LIST_CURSOR_ARGS = new Set(['pFirst', 'pAfter'])
 
 const keysetList = {
-  keyArgs: (args: Record<string, unknown> | null) =>
-    canonicalJson(args ?? {}, LIST_CURSOR_ARGS),
+  keyArgs: keyArgsWithout(LIST_CURSOR_ARGS),
   merge: (
     existing: readonly unknown[] | undefined,
     incoming: unknown[],
@@ -144,6 +151,10 @@ export function createCmsCache() {
       Collection: { keyFields: ['rowId'] },
       CollectionItem: { keyFields: ['rowId'] },
       OrphanedDocument: { keyFields: ['nodeId'] },
+      AssetReference: { keyFields: ['rowId'] },
+      SymbolReference: { keyFields: ['rowId'] },
+      DocumentLinkReference: { keyFields: ['rowId'] },
+      ItemReference: { keyFields: ['rowId'] },
       Publish: {
         ...publishTypePolicy,
         fields: {

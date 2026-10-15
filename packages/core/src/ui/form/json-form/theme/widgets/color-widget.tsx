@@ -10,6 +10,7 @@ import type {
 import {
   ColorPickerInput,
   type ColorLikeValue,
+  type ColorPickerInputProps,
   type ColorPreset,
 } from '#ui/form/color-picker'
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
@@ -36,6 +37,7 @@ export function ColorWidget<
     presetsOnly = true,
   } = options
   const emptyValue = resolveEmptyValue(emptyValueDescriptor)
+  const format = options['format'] as ColorPickerInputProps['format']
 
   const clearable = 'emptyValue' in options
   const presets = useMemo<ColorPreset[]>(
@@ -69,6 +71,7 @@ export function ColorWidget<
       value={value ?? ''}
       presets={presets}
       presetsOnly={presetsOnly}
+      format={format}
       clearable={clearable}
       disabled={disabled}
       readOnly={readonly}

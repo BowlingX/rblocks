@@ -89,45 +89,47 @@ export function registerCacheInvalidations(
     tokenClient,
     invalidateTags,
   }
-  const assetQueue = createAssetChangeQueue((assetIds) =>
-    handleAssetsChanged(assetIds, ctx),
+  const tagQueue = createRetryQueue(invalidateTags, 'revalidate tags')
+  const assetQueue = createRetryQueue(
+    (assetIds) => handleAssetsChanged(assetIds, ctx),
+    'revalidate changed assets',
   )
-  const variantQueue = createTagQueue(invalidateTags)
+  const publishQueue = createRetryQueue(
+    async (publishIds) => {
+      await Promise.all(publishIds.map((id) => handlePublishApplied(id, ctx)))
+    },
+    'revalidate publishes',
+    PUBLISH_BATCH_SIZE,
+  )
+  const queued = { invalidateTags: queueInvalidation(tagQueue) }
 
   const stops = [
     listen(PublishDoc, 'publishChanged', (data) => {
       const publish = data.publishChanged?.publish
-      if (!publish || !isFinishedPublish(publish.status)) return
-      void handlePublishApplied(publish.rowId, ctx)
+      if (publish && isFinishedPublish(publish.status)) {
+        publishQueue.add([publish.rowId])
+      }
     }),
     listen(VariantDoc, 'documentVariantChanged', (data) => {
       const payload = data.documentVariantChanged
-      if (payload) {
-        void handleVariantChanged(payload, { invalidateTags: variantQueue.add })
-      }
+      if (payload) void handleVariantChanged(payload, queued)
     }),
     listen(AssetDoc, 'assetChanged', (data) => {
-      if (data.assetChanged) assetQueue.add(data.assetChanged)
+      if (data.assetChanged) assetQueue.add(changedAssetIds(data.assetChanged))
     }),
     listen(DocumentIndexDoc, 'documentIndexChanged', () => {
-      invalidateTags([documentsCacheTag()]).catch((err: unknown) => {
-        console.error('[rblocks] failed to revalidate document listings:', err)
-      })
+      tagQueue.add([documentsCacheTag()])
     }),
     listen(CollectionDoc, 'collectionChanged', (data) => {
       const payload = data.collectionChanged
-      if (!payload) return
-      handleCollectionChanged(payload, ctx).catch((err: unknown) => {
-        console.error('[rblocks] failed to revalidate a collection:', err)
-      })
+      if (payload) void handleCollectionChanged(payload, queued)
     }),
   ]
 
   return {
     async [Symbol.asyncDispose]() {
       for (const stop of stops) stop()
-      assetQueue.stop()
-      variantQueue.stop()
+      for (const queue of [tagQueue, assetQueue, publishQueue]) queue.stop()
       await subscriber[Symbol.asyncDispose]()
     },
   }
@@ -190,75 +192,93 @@ export async function handleVariantChanged(
   }
 }
 
-const ASSET_CHANGE_WINDOW_MS = 250
+const CHANGE_WINDOW_MS = 250
+const RETRY_MS = 5000
+const RETRIES = 3
+const BATCH_SIZE = 500
+const PUBLISH_BATCH_SIZE = 8
 
-export function createTagQueue(invalidate: (tags: string[]) => Promise<void>) {
-  const pending = new Set<string>()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const flush = () => {
-    timer = undefined
-    const tags = [...pending]
-    pending.clear()
-    invalidate(tags).catch((err: unknown) => {
-      console.error('[rblocks] failed to revalidate variant changes:', err)
-    })
+/** A revalidate response the route will answer the same way on every retry. */
+export class RevalidateError extends Error {
+  constructor(readonly status: number) {
+    super(`revalidate POST failed with HTTP ${status}`)
+    this.name = 'RevalidateError'
   }
-  return {
-    add: (tags: readonly string[]) => {
-      for (const tag of tags) pending.add(tag)
-      timer ??= setTimeout(flush, ASSET_CHANGE_WINDOW_MS)
-      return Promise.resolve()
-    },
-    stop: () => {
-      clearTimeout(timer)
-    },
+
+  get permanent() {
+    return this.status >= 400 && this.status < 500 && this.status !== 429
   }
 }
 
-const ASSET_RETRY_MS = 5000
-const ASSET_RETRIES = 3
-const ASSET_BATCH_SIZE = 500
-
-export function createAssetChangeQueue(
-  flush: (assetIds: string[]) => Promise<void>,
+/**
+ * Collects keys for `flush` within one window. A failed batch is retried a few times, so a
+ * restarting web server does not leave pages stale; a permanent failure is logged and dropped.
+ */
+export function createRetryQueue(
+  flush: (keys: string[]) => Promise<void>,
+  label: string,
+  batchSize = BATCH_SIZE,
 ) {
-  const failuresById = new Map<string, number>()
+  const failuresByKey = new Map<string, number>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopped = false
 
   function schedule(delay: number) {
-    if (!stopped && failuresById.size > 0) timer ??= setTimeout(run, delay)
+    if (!stopped && failuresByKey.size > 0) timer ??= setTimeout(run, delay)
+  }
+
+  function retry(batch: [string, number][], err: unknown) {
+    if (err instanceof RevalidateError && err.permanent) {
+      console.error(`[rblocks] failed to ${label}, giving up:`, err)
+      schedule(CHANGE_WINDOW_MS)
+      return
+    }
+    console.error(`[rblocks] failed to ${label}:`, err)
+    for (const [key, failures] of batch) {
+      if (failures < RETRIES && !failuresByKey.has(key)) {
+        failuresByKey.set(key, failures + 1)
+      }
+    }
+    schedule(RETRY_MS)
   }
 
   async function run() {
     timer = undefined
-    const batch = [...failuresById].slice(0, ASSET_BATCH_SIZE)
-    for (const [id] of batch) failuresById.delete(id)
+    const batch = [...failuresByKey].slice(0, batchSize)
+    for (const [key] of batch) failuresByKey.delete(key)
     try {
-      await flush(batch.map(([id]) => id))
-      schedule(ASSET_CHANGE_WINDOW_MS)
+      await flush(batch.map(([key]) => key))
+      schedule(CHANGE_WINDOW_MS)
     } catch (err) {
-      console.error('[rblocks] failed to revalidate changed assets:', err)
-      for (const [id, failures] of batch) {
-        if (failures < ASSET_RETRIES && !failuresById.has(id)) {
-          failuresById.set(id, failures + 1)
-        }
-      }
-      schedule(ASSET_RETRY_MS)
+      retry(batch, err)
     }
   }
 
   return {
-    add(change: { event?: string | null; id?: string | null }) {
-      if (!change.id || change.event === 'create') return
-      failuresById.set(change.id, 0)
-      schedule(ASSET_CHANGE_WINDOW_MS)
+    add(keys: readonly string[]) {
+      for (const key of keys) failuresByKey.set(key, 0)
+      schedule(CHANGE_WINDOW_MS)
     },
     stop() {
       stopped = true
       clearTimeout(timer)
     },
   }
+}
+
+function queueInvalidation(queue: ReturnType<typeof createRetryQueue>) {
+  return (tags: string[]) => {
+    queue.add(tags)
+    return Promise.resolve()
+  }
+}
+
+/** A newly created asset is in no published content yet. */
+export function changedAssetIds(change: {
+  event?: string | null
+  id?: string | null
+}) {
+  return change.id && change.event !== 'create' ? [change.id] : []
 }
 
 async function fetchPublishingContent(
@@ -306,21 +326,17 @@ export interface HandleContext {
   publishingContent?: typeof fetchPublishingContent
 }
 
+/** Rejects when hydration or the POST fails, so the queue can retry the publish. */
 export async function handlePublishApplied(
   publishId: string,
   ctx: HandleContext,
 ): Promise<void> {
-  try {
-    const token = await ctx.tokenClient.getAccessToken()
-    const hydrated = await (ctx.hydrate ?? hydratePublish)(publishId, {
-      endpoint: ctx.graphqlUrl,
-      accessToken: token,
-    })
-    if (!hydrated) return
-    await ctx.invalidateTags(publishTags(hydrated))
-  } catch (err) {
-    console.error('[rblocks] failed to hydrate publish', publishId, err)
-  }
+  const token = await ctx.tokenClient.getAccessToken()
+  const hydrated = await (ctx.hydrate ?? hydratePublish)(publishId, {
+    endpoint: ctx.graphqlUrl,
+    accessToken: token,
+  })
+  if (hydrated) await ctx.invalidateTags(publishTags(hydrated))
 }
 
 function publishTags(hydrated: HydratedPublish) {
@@ -357,13 +373,7 @@ export function makePostInvalidator(
       },
       body: JSON.stringify({ tags }),
     })
-    if (!res.ok) {
-      console.error(
-        '[rblocks] revalidate POST failed',
-        res.status,
-        await res.text().catch(() => ''),
-      )
-    }
+    if (!res.ok) throw new RevalidateError(res.status)
   }
   return async (tags) => {
     await Promise.all(

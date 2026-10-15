@@ -11,7 +11,11 @@ import {
 import type { AspectPresetId } from './aspect-presets.js'
 import type { FocalMode, ImageTransform, PixelSize } from './image-transform.js'
 
-import { ratioForPreset, transposePreset } from './aspect-presets.js'
+import {
+  fallbackPreset,
+  ratioForPreset,
+  transposePreset,
+} from './aspect-presets.js'
 import { fitRectToRatio, normalizedRatio } from './crop-geometry.js'
 import {
   DEFAULT_IMAGE_TRANSFORM,
@@ -97,7 +101,7 @@ export function useTransformActions({
   )
 
   const reset = useCallback(() => {
-    setPreset('free')
+    setPreset(fallbackPreset(latest.current.presets))
     emit(DEFAULT_IMAGE_TRANSFORM)
   }, [emit, setPreset])
 

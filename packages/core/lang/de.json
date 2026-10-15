@@ -3583,5 +3583,11 @@
   },
   "EcglP9": {
     "defaultMessage": "Schlüssel"
+  },
+  "EaEzuw": {
+    "defaultMessage": "Dieses Asset wurde geändert, seit du es geöffnet hast. Lade es neu und wiederhole deine Änderung."
+  },
+  "UnXoeg": {
+    "defaultMessage": "{count, plural, one {# Eintrag importiert} other {# Einträge importiert}}, dann ist Zeile {row} fehlgeschlagen"
   }
 }

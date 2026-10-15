@@ -73,11 +73,10 @@ describe('hydratePublish', () => {
 
   test('sends the access token as a Bearer header', async () => {
     const { fetchFn } = await hydrate(json(nullPublishPayload()), 'my-token')
-    expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      expect.objectContaining({
-        headers: expect.objectContaining({ authorization: 'Bearer my-token' }),
-      }),
+    expect(fetchFn).toHaveBeenCalledOnce()
+    const [, init] = fetchFn.mock.calls[0] as unknown as [unknown, RequestInit]
+    expect(new Headers(init?.headers).get('authorization')).toBe(
+      'Bearer my-token',
     )
   })
 

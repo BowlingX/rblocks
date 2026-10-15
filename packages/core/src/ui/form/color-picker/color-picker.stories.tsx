@@ -87,6 +87,23 @@ export const CssVariablePresets = meta.story({
   },
 })
 
+/** A preset's `swatch` overrides the color shown for its value. */
+export const TransparentSwatch = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  args: {
+    defaultValue: 'inherit',
+    presets: [
+      { value: 'inherit', label: 'Inherit', swatch: 'transparent' },
+      { value: '#000000', label: 'Black' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('Inherit'),
+    ).toBeInTheDocument()
+  },
+})
+
 const controlledPresets: ColorPreset[] = [
   { value: 'var(--blocks-primary)', label: 'Accent' },
   { value: '#ef4444', label: 'Red' },
@@ -268,5 +285,10 @@ export const Readonly = meta.story({
   args: {
     value: '#3b82f6',
     readOnly: true,
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('combobox'))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByPlaceholderText('#000000')).toBeDisabled()
   },
 })

@@ -6,7 +6,7 @@ import type { Batches, ExternalFieldEntry, NodeDataMap } from '../types.js'
 import type { LoadingEntryBuilder } from './entry-builders.js'
 import type { NodeFieldIndex } from './node-field-index.js'
 
-import { appendBatchItem, inputCacheKey } from '../entry.js'
+import { appendBatchItem, inputCacheKey, toPlainInput } from '../entry.js'
 import { getInputAtPath } from '../scope.js'
 
 type SkipPredicate = (
@@ -36,7 +36,9 @@ export function createBatchCollector(deps: {
         props,
       } of index.inScopeFieldPaths(nodeId)) {
         if (!include(descriptor)) continue
-        const input = getInputAtPath(props, path, descriptor.inputSchema)
+        const input = toPlainInput(
+          getInputAtPath(props, path, descriptor.inputSchema),
+        )
         if (input == null) continue
         const existing = data.get(nodeId)?.[fieldPath]
         if (shouldSkip(existing, input, descriptor)) continue

@@ -14,7 +14,7 @@ export interface ExternalDataProviderProps {
   children: ReactNode
   externalData: NodeExternalData | undefined
   onRefreshField: (fieldPath: string) => void
-  staleFields: string[]
+  staleFields: readonly string[]
   hasExternalFields: boolean
   onRefreshNode: () => void
 }

@@ -162,6 +162,7 @@ describe('createAssetRecords', () => {
       rowId: 'a',
       state: 'ready' as const,
       classificationStatus: 'completed' as const,
+      revision: 1,
       category: 'image' as const,
       contentType: 'image/png',
       originalFilename: 'cat.png',

@@ -255,10 +255,18 @@ function TreeSelectControl<TNode extends TreeNode>({
     onFocus,
     onBlur,
   } = props
-  const { open, handleOpenChange, closePopup } = useOpenState(onOpenChange)
+  const {
+    open: requestedOpen,
+    handleOpenChange,
+    closePopup,
+  } = useOpenState(onOpenChange)
+  const open = requestedOpen && !field.disabled
   const triggerRef = useRef<HTMLDivElement>(null)
   const positionerRef = useRef<HTMLDivElement>(null)
-  const { selection, tree } = useTreeSelectTree(props, closePopup)
+  const { selection, tree } = useTreeSelectTree(
+    { ...props, readOnly: readOnly || field.disabled },
+    closePopup,
+  )
   const labels = useTreeSelectLabels(placeholder)
   const { handleFocus, handleBlur } = useFieldFocus({
     field,

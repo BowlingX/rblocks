@@ -64,21 +64,26 @@ export function createResolveBatcher(
   let scheduled = false
 
   function send(batches: ResolverBatch[]) {
-    resolve(
-      batches.map(([resolver, calls]) => ({
-        resolver,
-        inputs: calls.map((call) => call.input),
-      })),
-    ).then(
-      (responses) =>
-        batches.forEach(([, calls], index) => {
-          settleBatch(calls, responses[index])
-        }),
-      (error: unknown) => {
-        const message = failureMessage(error)
-        for (const [, calls] of batches) settleBatch(calls, { error: message })
-      },
-    )
+    Promise.resolve()
+      .then(() =>
+        resolve(
+          batches.map(([resolver, calls]) => ({
+            resolver,
+            inputs: calls.map((call) => call.input),
+          })),
+        ),
+      )
+      .then(
+        (responses) =>
+          batches.forEach(([, calls], index) => {
+            settleBatch(calls, responses[index])
+          }),
+        (error: unknown) => {
+          const message = failureMessage(error)
+          for (const [, calls] of batches)
+            settleBatch(calls, { error: message })
+        },
+      )
   }
 
   function flush() {

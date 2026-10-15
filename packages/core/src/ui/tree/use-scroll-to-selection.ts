@@ -31,10 +31,13 @@ export function useScrollToSelection({
   const initialScrollDoneRef = useRef(false)
 
   useEffect(() => {
-    if (
-      controlledSelectedId &&
-      controlledSelectedId !== lastScrolledToIdRef.current
-    ) {
+    if (!controlledSelectedId) {
+      if (lastScrolledToIdRef.current === null) return
+      lastScrolledToIdRef.current = null
+      internalSelectionRef.current = null
+      return
+    }
+    if (controlledSelectedId !== lastScrolledToIdRef.current) {
       const wasInternalSelection =
         internalSelectionRef.current === controlledSelectedId
 

@@ -18,7 +18,9 @@ create view app_public.managed_user as
     u.image,
     case when u.role in ('user', 'publisher', 'admin') then u.role::app_public.user_role end as role,
     app_private.user_is_banned(u.banned, u."banExpires") as banned,
-    u."banReason" as ban_reason,
+    case
+      when app_private.user_is_banned(u.banned, u."banExpires") then u."banReason"
+    end as ban_reason,
     u."banExpires" as ban_expires,
     u."emailVerified" as email_verified,
     u."createdAt" as created_at,

@@ -22,6 +22,19 @@ interface Props {
   children: ReactNode
 }
 
+/** The open target survives a reload or a failed node query; a failure with nothing to show reaches the route error boundary. */
+function useHeldTarget(
+  current: DocumentTarget | null,
+  unsettled: boolean,
+  error: Error | undefined,
+) {
+  const [heldTarget, setHeldTarget] = useState<DocumentTarget | null>(null)
+  const target = current ?? (unsettled ? heldTarget : null)
+  if (target !== heldTarget) setHeldTarget(target)
+  if (error && !target) throw error
+  return target
+}
+
 export function EditorWorkspaceProvider({
   treeRowId,
   kind,
@@ -29,11 +42,12 @@ export function EditorWorkspaceProvider({
   children,
 }: Props) {
   const config = useWorkspaceConfig()
-  const { meta, loading } = useTreeNodeMeta(treeRowId, kind)
+  const { meta, loading, error } = useTreeNodeMeta(treeRowId, kind)
   const documentId = meta?.documentId ?? null
+  const unsettled = loading || error !== undefined
 
   useTreeNodeExistsGuard(treeRowId, kind)
-  useWorkspaceNotFoundGuard(treeRowId, kind, documentId, loading)
+  useWorkspaceNotFoundGuard(treeRowId, kind, documentId, unsettled)
   const effectiveVariantId = useResolvedVariantId({
     documentId,
     variantId,
@@ -52,9 +66,7 @@ export function EditorWorkspaceProvider({
         : null,
     [treeRowId, kind, documentId, effectiveVariantId],
   )
-  const [heldTarget, setHeldTarget] = useState<DocumentTarget | null>(null)
-  const target = current ?? (loading ? heldTarget : null)
-  if (target !== heldTarget) setHeldTarget(target)
+  const target = useHeldTarget(current, unsettled, error)
 
   return (
     <DocumentVariants documentId={documentId}>

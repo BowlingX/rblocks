@@ -33,7 +33,7 @@ function tryParseColor(value: string | null | undefined) {
   }
 }
 
-function toHsb(value: string | null | undefined) {
+export function toHsb(value: string | null | undefined) {
   return tryParseColor(value)?.toFormat('hsb')
 }
 

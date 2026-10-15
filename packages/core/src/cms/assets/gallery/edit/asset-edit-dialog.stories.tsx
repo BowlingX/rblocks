@@ -16,6 +16,7 @@ import {
 import { createCmsCache } from '#cms/apollo'
 import {
   mockAssetWatermarkConfigQueryBlocks,
+  mockReloadAssetGalleryAssetQueryBlocks,
   mockRenameAssetNodeMutationBlocks,
   mockUpdateAssetMetadataMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
@@ -43,6 +44,7 @@ const baseAsset = {
   rowId: 'asset-1',
   state: 'ready' as const,
   classificationStatus: 'completed' as const,
+  revision: 1,
   category: 'image' as const,
   contentType: 'image/jpeg',
   originalFilename: 'sunset.jpg',
@@ -324,6 +326,7 @@ export const EditAndSave = meta.story({
     await waitFor(() =>
       expect(updateSpy).toHaveBeenCalledWith({
         assetId: 'asset-1',
+        revision: 1,
         altText: 'Golden hour over the bay',
         caption: null,
         watermark: false,
@@ -402,6 +405,7 @@ export const CustomSchema = meta.story({
     await waitFor(() =>
       expect(updateSpy).toHaveBeenCalledWith({
         assetId: 'asset-1',
+        revision: 1,
         altText: null,
         caption: null,
         watermark: false,
@@ -678,5 +682,51 @@ export const SaveFailure = meta.story({
 
     await body.findByText('Saving the asset metadata failed.')
     await expect(save).toBeEnabled()
+  },
+})
+
+/** A save that lost to someone else's change offers a reload, which re-seeds the form from the stored asset. */
+export const ConflictReload = meta.story({
+  render: () => <DialogHost />,
+  async beforeEach({ msw }) {
+    msw.use(
+      mockUpdateAssetMetadataMutationBlocks(() =>
+        HttpResponse.json({
+          errors: [
+            {
+              message: 'This asset changed since you opened it.',
+              extensions: { code: 'ASSET_CONFLICT' },
+            },
+          ],
+        }),
+      ),
+      mockReloadAssetGalleryAssetQueryBlocks(() =>
+        HttpResponse.json({
+          data: {
+            assets: {
+              __typename: 'AssetConnection' as const,
+              nodes: [{ ...baseAsset, altText: 'Their alt', revision: 2 }],
+            },
+          },
+        }),
+      ),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const { body, save } = await awaitSaveForm(canvasElement)
+
+    await userEvent.type(
+      body.getByRole('textbox', { name: 'Alternative text' }),
+      'My alt',
+    )
+    await userEvent.click(save)
+    await userEvent.click(await body.findByRole('button', { name: 'Reload' }))
+
+    await waitFor(() =>
+      expect(
+        body.getByRole('textbox', { name: 'Alternative text' }),
+      ).toHaveValue('Their alt'),
+    )
+    await expect(body.getByRole('button', { name: 'Save' })).toBeDisabled()
   },
 })

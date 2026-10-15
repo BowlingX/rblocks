@@ -85,8 +85,9 @@ export function createAssetDeliveryFetcher(
 
     // Acquiring a token is idempotent and cheap, so any acquisition failure
     // gets one repeat; the query itself is retried only below.
+    let token: string | undefined
     const attempt = async () => {
-      const token = await options.tokenClient
+      token = await options.tokenClient
         .getAccessToken()
         .catch(() => options.tokenClient.getAccessToken())
       return fetchDelivery(requests, config, token, signal)
@@ -97,7 +98,7 @@ export function createAssetDeliveryFetcher(
       // issuer restarted, or the grant was revoked.
       if (isUnauthenticatedError(error)) {
         if (!options.tokenClient.invalidate) throw error
-        options.tokenClient.invalidate()
+        options.tokenClient.invalidate(token)
       } else if (!isTransientRequestError(error)) {
         throw error
       }

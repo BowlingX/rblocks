@@ -147,11 +147,14 @@ function PlainRootShell<
 >({
   title,
   prefix,
+  suffix,
   registry,
   rootErrors,
   properties,
+  bodyEnd,
 }: RootShellProps<T, S, F>) {
-  const showBody = rootErrors.length > 0 || properties.length > 0
+  const showBody =
+    rootErrors.length > 0 || properties.length > 0 || bodyEnd != null
   return (
     <>
       <div className={styles['plainHeader']}>
@@ -159,10 +162,12 @@ function PlainRootShell<
         {title != null && <div className={styles['plainTitle']}>{title}</div>}
         <NodeStaleIndicator />
         <ErrorsPopoverTrigger registry={registry} />
+        {suffix}
       </div>
       {showBody && (
         <div className={styles['fields']}>
           <RootFields rootErrors={rootErrors} properties={properties} />
+          {bodyEnd}
         </div>
       )}
     </>

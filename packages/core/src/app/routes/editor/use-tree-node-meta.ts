@@ -25,6 +25,8 @@ export interface TreeNodeMeta {
 interface MetaResult {
   meta: TreeNodeMeta | null
   loading: boolean
+  /** The node query failed; `meta` is then unknown, never missing. */
+  error: Error | undefined
 }
 
 interface MetaRow {
@@ -55,24 +57,32 @@ function useDocumentNodeMeta(
   active: boolean,
 ): MetaResult {
   const skip = !active || !rowId
-  const { data, loading } = useQuery(FetchDocumentTreeNodeQuery, {
+  const { data, loading, error } = useQuery(FetchDocumentTreeNodeQuery, {
     variables: { rowId: rowId ?? '' },
     skip,
   })
   const node = data?.documentTrees?.nodes?.[0]
   const row = useFragment(DocumentTreeRowFragment, node)
-  return { meta: skip ? null : nodeMeta(row, node, 'PageNode'), loading }
+  return {
+    meta: skip ? null : nodeMeta(row, node, 'PageNode'),
+    loading,
+    error: skip ? undefined : error,
+  }
 }
 
 function useSymbolNodeMeta(rowId: string | null, active: boolean): MetaResult {
   const skip = !active || !rowId
-  const { data, loading } = useQuery(FetchSymbolTreeNodeQuery, {
+  const { data, loading, error } = useQuery(FetchSymbolTreeNodeQuery, {
     variables: { rowId: rowId ?? '' },
     skip,
   })
   const node = data?.symbolTrees?.nodes?.[0]
   const row = useFragment(SymbolTreeRowFragment, node)
-  return { meta: skip ? null : nodeMeta(row, node, 'Symbol'), loading }
+  return {
+    meta: skip ? null : nodeMeta(row, node, 'Symbol'),
+    loading,
+    error: skip ? undefined : error,
+  }
 }
 
 function useTemplateNodeMeta(
@@ -80,13 +90,17 @@ function useTemplateNodeMeta(
   active: boolean,
 ): MetaResult {
   const skip = !active || !rowId
-  const { data, loading } = useQuery(FetchTemplateTreeNodeQuery, {
+  const { data, loading, error } = useQuery(FetchTemplateTreeNodeQuery, {
     variables: { rowId: rowId ?? '' },
     skip,
   })
   const node = data?.templateTrees?.nodes?.[0]
   const row = useFragment(TemplateTreeRowFragment, node)
-  return { meta: skip ? null : nodeMeta(row, node, 'Template'), loading }
+  return {
+    meta: skip ? null : nodeMeta(row, node, 'Template'),
+    loading,
+    error: skip ? undefined : error,
+  }
 }
 
 export function useTreeNodeMeta(

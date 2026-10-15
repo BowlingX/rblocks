@@ -15,13 +15,14 @@ import {
 import type { HandleContext } from '../register-cache-invalidations.js'
 
 import {
-  createAssetChangeQueue,
-  createTagQueue,
+  changedAssetIds,
+  createRetryQueue,
   handleAssetsChanged,
   handleCollectionChanged,
   handlePublishApplied,
   handleVariantChanged,
   makePostInvalidator,
+  RevalidateError,
 } from '../register-cache-invalidations.js'
 import { MAX_REVALIDATE_TAGS } from '../revalidate-route.js'
 
@@ -122,17 +123,15 @@ describe('handlePublishApplied', () => {
     expect(invalidateTags).not.toHaveBeenCalled()
   })
 
-  test('swallows hydration errors without throwing', async () => {
+  test('rejects a hydration error so the queue can retry it', async () => {
     const invalidateTags = vi.fn(async () => {})
     const hydrate = vi.fn(async () => {
       throw new Error('boom')
     })
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     await expect(
       handlePublishApplied('pub-4', ctx({ invalidateTags, hydrate })),
-    ).resolves.toBeUndefined()
+    ).rejects.toThrow('boom')
     expect(invalidateTags).not.toHaveBeenCalled()
-    spy.mockRestore()
   })
 })
 
@@ -236,22 +235,14 @@ describe('handleVariantChanged', () => {
   })
 })
 
-describe('createTagQueue', () => {
+describe('createRetryQueue', () => {
   test('invalidates the tags of every event in one window once, without duplicates', async () => {
     vi.useFakeTimers()
     const invalidate = vi.fn(async (_tags: string[]) => {})
-    const queue = createTagQueue(invalidate)
+    const queue = createRetryQueue(invalidate, 'revalidate tags')
 
-    await queue.add([
-      variantCacheTag('a'),
-      pageCacheTag('x'),
-      documentsCacheTag(),
-    ])
-    await queue.add([
-      variantCacheTag('b'),
-      pageCacheTag('y'),
-      documentsCacheTag(),
-    ])
+    queue.add([variantCacheTag('a'), pageCacheTag('x'), documentsCacheTag()])
+    queue.add([variantCacheTag('b'), pageCacheTag('y'), documentsCacheTag()])
     await vi.advanceTimersByTimeAsync(250)
 
     expect(invalidate).toHaveBeenCalledExactlyOnceWith([
@@ -261,6 +252,25 @@ describe('createTagQueue', () => {
       variantCacheTag('b'),
       pageCacheTag('y'),
     ])
+    vi.useRealTimers()
+  })
+
+  test('retries a failed batch, and gives up on a permanent failure', async () => {
+    vi.useFakeTimers()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const flush = vi
+      .fn(async (_keys: string[]) => {})
+      .mockRejectedValueOnce(new Error('backend down'))
+      .mockRejectedValueOnce(new RevalidateError(401))
+    const queue = createRetryQueue(flush, 'revalidate tags')
+
+    queue.add(['a'])
+    await vi.advanceTimersByTimeAsync(250)
+    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(flush.mock.calls).toEqual([[['a']], [['a']]])
+    error.mockRestore()
     vi.useRealTimers()
   })
 })
@@ -297,40 +307,25 @@ describe('asset changes', () => {
     ])
   })
 
-  test('the queue drops creates and flushes each changed id once per window', async () => {
-    vi.useFakeTimers()
-    const flush = vi.fn(async (_assetIds: string[]) => {})
-    const queue = createAssetChangeQueue(flush)
-
-    queue.add({ event: 'create', id: 'new' })
-    queue.add({ event: 'update', id: 'a' })
-    queue.add({ event: 'update', id: 'a' })
-    queue.add({ event: 'delete', id: 'b' })
-    await vi.advanceTimersByTimeAsync(250)
-
-    expect(flush).toHaveBeenCalledExactlyOnceWith(['a', 'b'])
-    vi.useRealTimers()
-  })
-
-  test('the queue retries a failed flush', async () => {
-    vi.useFakeTimers()
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const flush = vi
-      .fn(async (_assetIds: string[]) => {})
-      .mockRejectedValueOnce(new Error('backend down'))
-    const queue = createAssetChangeQueue(flush)
-
-    queue.add({ event: 'update', id: 'a' })
-    await vi.advanceTimersByTimeAsync(250)
-    await vi.advanceTimersByTimeAsync(5000)
-
-    expect(flush.mock.calls).toEqual([[['a']], [['a']]])
-    error.mockRestore()
-    vi.useRealTimers()
+  test('a created asset is in no published content yet', () => {
+    expect(changedAssetIds({ event: 'create', id: 'new' })).toEqual([])
+    expect(changedAssetIds({ event: 'update', id: 'a' })).toEqual(['a'])
   })
 })
 
 describe('makePostInvalidator', () => {
+  test('rejects a failed POST so the queue can retry it', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 503 }))
+    const invalidate = makePostInvalidator('http://x/api/revalidate', 'secret')
+    await expect(invalidate([pageCacheTag(SLUG)])).rejects.toMatchObject({
+      status: 503,
+      permanent: false,
+    })
+    fetchSpy.mockRestore()
+  })
+
   test('skips the POST when there are no tags', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')

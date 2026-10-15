@@ -2205,6 +2205,12 @@
       "value": "Globe"
     }
   ],
+  "EaEzuw": [
+    {
+      "type": 0,
+      "value": "This asset changed since you opened it. Reload it and apply your edit again."
+    }
+  ],
   "EcglP9": [
     {
       "type": 0,
@@ -4315,6 +4321,58 @@
     {
       "type": 0,
       "value": "Only for apps you run yourself: people are signed in without being asked what the app may read."
+    }
+  ],
+  "UnXoeg": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Imported "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " item"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Imported "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": " before row "
+    },
+    {
+      "type": 1,
+      "value": "row"
+    },
+    {
+      "type": 0,
+      "value": " failed"
     }
   ],
   "Us5fkZ": [

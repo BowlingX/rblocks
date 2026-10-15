@@ -45,6 +45,7 @@ create table app_public.asset (
   watermark_position      app_public.asset_anchor,
   tags                    text[] not null default '{}',
   custom_metadata         jsonb not null default '{}'::jsonb,
+  revision                int not null default 1,
   classification_status   app_public.asset_classification_status not null default 'pending',
   classification_provider text,
   classification_model    text,
@@ -87,6 +88,7 @@ comment on column app_public.asset.caption is 'Caption shown with the asset wher
 comment on column app_public.asset.watermark is 'Whether delivered renditions of this image carry the watermark unless a placement switches it; the public download and the library previews always follow it. Ignored for videos and files.';
 comment on column app_public.asset.watermark_position is 'Where the watermark sits. Null uses the configured default position; a position the server does not allow falls back to it as well.';
 comment on column app_public.asset.custom_metadata is 'App-defined metadata as JSON, stored verbatim (max 64 KiB).';
+comment on column app_public.asset.revision is 'Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on.';
 comment on column app_public.asset.classification_status is E'@behavior -insert -update\nProgress of the automatic alt-text/tag classification.';
 comment on column app_public.asset.classification_provider is 'Classifier provider (e.g. `anthropic`). Null when not classified.';
 comment on column app_public.asset.classification_model is 'Classifier model. Null when not classified.';

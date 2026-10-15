@@ -32,6 +32,7 @@ export const ErrorCode = {
   AssetMimeForbidden: 'ASSET_MIME_FORBIDDEN',
   AssetTooLarge: 'ASSET_TOO_LARGE',
   AssetMetadataTooLarge: 'ASSET_METADATA_TOO_LARGE',
+  AssetConflict: 'ASSET_CONFLICT',
   StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
   TooManyIds: 'TOO_MANY_IDS',
   AdminLockout: 'ADMIN_LOCKOUT',
@@ -260,6 +261,12 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     sqlstate: 'BL019',
     code: ErrorCode.CollectionCascadeTooLarge,
     message: 'Deleting this item would change more than 10,000 items at once.',
+  },
+  {
+    sqlstate: 'BL021',
+    code: ErrorCode.AssetConflict,
+    message:
+      'This asset changed since you opened it. Reload it and apply your edit again.',
   },
   {
     sqlstate: 'BL020',

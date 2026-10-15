@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useId, useMemo } from 'react'
+import { startTransition, useCallback, useId, useMemo, useState } from 'react'
 
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
@@ -10,10 +11,12 @@ import { FormActions } from '#app/ui/form-actions'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useAssetWatermarkConfig } from '#cms/assets/use-asset-watermark-config.js'
 import { Alert } from '#ui/alert'
+import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { FormPane } from '#ui/form/form-pane'
 import { useJsonFormState } from '#ui/form/json-form'
 
+import { ReloadAssetGalleryAssetQuery } from '../operations.js'
 import { messages } from './asset-edit-dialog.lang.js'
 import { AssetMetadataFormShell } from './asset-metadata-form-shell.js'
 import {
@@ -35,12 +38,59 @@ export interface AssetEditFormProps {
  * watermark) and the workspace's `assetMetadataSchema`. A save renames the tree node and updates the
  * metadata, each only when it changed; unknown keys round-trip through `customMetadata`.
  */
-export function AssetEditForm({
+export function AssetEditForm(props: AssetEditFormProps) {
+  const client = useApolloClient()
+  const [generation, setGeneration] = useState(0)
+  const assetId = props.asset.rowId
+  const reload = useCallback(() => {
+    void client
+      .query({
+        query: ReloadAssetGalleryAssetQuery,
+        variables: { id: assetId },
+        fetchPolicy: 'network-only',
+      })
+      .then(
+        () => startTransition(() => setGeneration((current) => current + 1)),
+        () => {},
+      )
+  }, [client, assetId])
+  return <AssetEditFormBody key={generation} {...props} onReload={reload} />
+}
+
+function SubmitErrorAlert({
+  error,
+  onReload,
+}: {
+  error: { message: string; conflict: boolean }
+  onReload: () => void
+}) {
+  const intl = useIntl()
+  return (
+    <Dialog.Above>
+      <Alert
+        variant="destructive"
+        title={intl.formatMessage(messages.saveFailed)}
+        action={
+          error.conflict ? (
+            <Button size="sm" variant="secondary" onClick={onReload}>
+              {intl.formatMessage(messages.reload)}
+            </Button>
+          ) : undefined
+        }
+      >
+        {error.message}
+      </Alert>
+    </Dialog.Above>
+  )
+}
+
+function AssetEditFormBody({
   nodeId,
   name,
   asset,
   readOnly,
-}: AssetEditFormProps) {
+  onReload,
+}: AssetEditFormProps & { onReload: () => void }) {
   const intl = useIntl()
   const formId = useId()
   const { assetMetadataSchema } = useWorkspaceConfig()
@@ -56,11 +106,14 @@ export function AssetEditForm({
     [assetMetadataSchema, intl, watermarkConfig],
   )
   const initialData = useMemo(() => seedFormData(asset, name), [asset, name])
+  const [revision, setRevision] = useState(asset.revision)
 
   const submitState = useAssetEditSubmit({
     nodeId,
     assetId: asset.rowId,
     saved: initialData,
+    revision,
+    onSaved: setRevision,
   })
   const { formData, handleChange, reset, formKey } = useJsonFormState(
     initialData,
@@ -69,8 +122,10 @@ export function AssetEditForm({
   const { clearState } = submitState
   const handleReset = useCallback(() => {
     reset()
+    setRevision(asset.revision)
     clearState()
-  }, [reset, clearState])
+  }, [reset, asset.revision, clearState])
+  const { submitError } = submitState
 
   return (
     <FormPane.Root>
@@ -86,21 +141,14 @@ export function AssetEditForm({
             schemaProps={schemaProps}
             formData={formData}
             extraErrors={submitState.extraErrors}
-            readOnly={readOnly}
+            readOnly={readOnly || submitState.submitting}
             onChange={handleChange}
             onSubmit={submitState.handleSubmit}
           />
         )}
       </FormPane.Body>
-      {submitState.submitError && (
-        <Dialog.Above>
-          <Alert
-            variant="destructive"
-            title={intl.formatMessage(messages.saveFailed)}
-          >
-            {submitState.submitError}
-          </Alert>
-        </Dialog.Above>
+      {submitError && (
+        <SubmitErrorAlert error={submitError} onReload={onReload} />
       )}
       <FormActions
         panel

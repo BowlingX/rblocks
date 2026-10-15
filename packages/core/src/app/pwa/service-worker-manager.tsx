@@ -29,6 +29,20 @@ const isInstalledApp = () =>
   ('standalone' in window.navigator &&
     (window.navigator as { standalone?: boolean }).standalone === true)
 
+/** `getRegistration` returns the closest covering scope, which can be a host app's own worker. */
+function isOwnRegistration(
+  registration: ServiceWorkerRegistration,
+  url: string,
+  scope: string,
+) {
+  const worker =
+    registration.active ?? registration.waiting ?? registration.installing
+  return (
+    registration.scope === new URL(scope, location.href).href &&
+    worker?.scriptURL === new URL(url, location.href).href
+  )
+}
+
 export function ServiceWorkerManager({
   url,
   scope,
@@ -46,7 +60,11 @@ export function ServiceWorkerManager({
     if (!enabled) {
       void navigator.serviceWorker
         .getRegistration(scope)
-        .then((registration) => registration?.unregister())
+        .then((registration) =>
+          registration && isOwnRegistration(registration, url, scope)
+            ? registration.unregister()
+            : false,
+        )
         .catch(() => {})
       return
     }

@@ -31,6 +31,7 @@ const galleryNodes = [
       rowId: 'asset-sunset',
       state: 'ready' as const,
       classificationStatus: 'completed' as const,
+      revision: 1,
       category: 'image' as const,
       contentType: 'image/jpeg',
       originalFilename: 'sunset.jpg',

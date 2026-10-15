@@ -501,6 +501,7 @@ export const AssetMetadataQuery = graphql(`
         watermarkPosition
         tags
         customMetadata
+        revision
       }
     }
   }
@@ -515,10 +516,12 @@ export const UpdateAssetMetadataMutation = graphql(`
     $caption: String
     $watermark: Boolean
     $watermarkPosition: AssetAnchor
+    $revision: Int
   ) {
     updateAssetMetadata(
       input: {
         pAssetId: $assetId
+        pRevision: $revision
         pAltText: $altText
         pTags: $tags
         pCustomMetadata: $customMetadata

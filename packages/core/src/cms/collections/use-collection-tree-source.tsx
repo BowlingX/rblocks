@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  startTransition,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 
@@ -75,6 +69,37 @@ function treeSource(rows: readonly TreeRow[]): TreeDataSource<ItemTreeNode> {
   }
 }
 
+/** Where auto-loading stopped: the cursor that returned a short page, or failed with `error`. */
+interface PageStop {
+  collection: string
+  after: string
+  error?: Error
+}
+
+const NOT_STOPPED = { after: null, error: undefined }
+
+const canPageOn = (
+  rows: readonly TreeRow[],
+  last: string | null,
+  stoppedAfter: string | null,
+) => last !== null && last !== stoppedAfter && rows.length % PAGE_MAX === 0
+
+function pagingState(
+  rows: readonly TreeRow[],
+  stopped: { after: string | null; error?: Error | undefined },
+  loaded: boolean,
+) {
+  const last = rows.at(-1)?.rowId ?? null
+  const hasNextPage = canPageOn(rows, last, stopped.after)
+  const pageError = stopped.after === last ? stopped.error : undefined
+  return {
+    last,
+    hasNextPage,
+    pageError,
+    complete: loaded && !hasNextPage && !pageError,
+  }
+}
+
 function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
   const variables = useMemo(
     () => ({ collection, first: PAGE_MAX }),
@@ -84,22 +109,32 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
     CollectionTreeNodesQuery,
     { variables, skip },
   )
-  useRefetchOnCollectionChange(collection, refetch, skip || paused)
+  const [stop, setStop] = useState<PageStop | null>(null)
+  const refetchAll = useCallback(() => {
+    setStop(null)
+    return refetch()
+  }, [refetch])
+  useRefetchOnCollectionChange(collection, refetchAll, skip || paused)
   const rows = useCompactNodes(data?.collectionItemsList)
-  const last = rows.at(-1)?.rowId ?? null
-  const [endedAfter, setEndedAfter] = useState<string | null>(null)
   const fetchAfter = useCallback(
     async (after: string) => {
-      const page = await fetchMore({ variables: { ...variables, after } })
-      const read = page.data?.collectionItemsList?.length ?? 0
-      if (read < PAGE_MAX) {
-        startTransition(() => setEndedAfter(after))
+      try {
+        const page = await fetchMore({ variables: { ...variables, after } })
+        const read = page.data?.collectionItemsList?.length ?? 0
+        if (read < PAGE_MAX) setStop({ collection, after })
+      } catch (failure) {
+        const pageError =
+          failure instanceof Error ? failure : new Error(String(failure))
+        setStop({ collection, after, error: pageError })
       }
     },
-    [fetchMore, variables],
+    [fetchMore, variables, collection],
   )
-  const hasNextPage =
-    last !== null && last !== endedAfter && rows.length % PAGE_MAX === 0
+  const { last, hasNextPage, pageError, complete } = pagingState(
+    rows,
+    stop?.collection === collection ? stop : NOT_STOPPED,
+    Boolean(data),
+  )
   const { loadMore, loadingMore } = useConnectionPagination(
     { pageInfo: { hasNextPage, endCursor: last } },
     fetchAfter,
@@ -107,7 +142,7 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
   useEffect(() => {
     if (hasNextPage && !loadingMore) void loadMore()
   }, [hasNextPage, loadingMore, loadMore])
-  return { rows, complete: Boolean(data) && !hasNextPage, error }
+  return { rows, complete, error: error ?? pageError }
 }
 
 function useLastSource(

@@ -9,9 +9,9 @@ interface TrackerDeps {
   index: NodeFieldIndex
 }
 
-const emptyStaleFields: string[] = []
+const emptyStaleFields: readonly string[] = Object.freeze([])
 
-const sameFields = (a: string[], b: string[]) =>
+const sameFields = (a: readonly string[], b: readonly string[]) =>
   a === b || (a.length === b.length && a.every((field, i) => field === b[i]))
 
 function differsFromLiveInput(
@@ -85,7 +85,7 @@ function dropOutOfScopeEntries({ data, index }: TrackerDeps, nodeId: string) {
 }
 
 export function createStaleTracker(deps: TrackerDeps) {
-  const staleFieldsCache = new Map<string, string[]>()
+  const staleFieldsCache = new Map<string, readonly string[]>()
 
   function update(nodeId: string) {
     const newStale = computeStaleFields(deps, nodeId)

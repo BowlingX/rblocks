@@ -1,3 +1,5 @@
+import { GraphQLRequestError } from '@rblocks/core/cms'
+import { ErrorCode } from '@rblocks/core/errors'
 import { beforeEach, expect, it } from 'vitest'
 import * as z from 'zod'
 
@@ -8,6 +10,7 @@ import {
 import {
   answer,
   callTool,
+  failure,
   recordingClient,
 } from '#tools/__fixtures__/tool-harness.js'
 import { RenameAssetNodeMutation } from '#tools/trees/operations.js'
@@ -28,19 +31,20 @@ function updateAsset(
   )
 }
 
-function existing() {
+function existing(revision = 4, altText = 'Old alt') {
   return answer(AssetMetadataQuery, {
     assets: {
       nodes: [
         {
           rowId: 'a1',
           state: 'ready',
-          altText: 'Old alt',
+          altText,
           caption: 'Old caption',
           watermark: true,
           watermarkPosition: 'se',
           tags: ['hero', 'winter'],
           customMetadata: { credit: 'Ada', licence: 'CC0' },
+          revision,
         },
       ],
     },
@@ -84,6 +88,23 @@ it('keeps every other column when only alt text is set', async () => {
     watermarkPosition: 'se',
     tags: ['hero', 'winter'],
     customMetadata: { credit: 'Ada', licence: 'CC0' },
+  })
+})
+
+it('writes at the revision it read, and re-applies the patch once after a concurrent change', async () => {
+  const conflict = failure(
+    new GraphQLRequestError('GraphQL errors: changed', 200, [
+      { message: 'changed', code: ErrorCode.AssetConflict },
+    ]),
+  )
+  client.queue(existing(4), conflict, existing(5, 'Their alt'), written)
+
+  await updateAsset({ assetId: 'a1', addTags: ['sale'] })
+
+  expect(writtenVariables()).toMatchObject({
+    revision: 5,
+    altText: 'Their alt',
+    tags: ['hero', 'winter', 'sale'],
   })
 })
 

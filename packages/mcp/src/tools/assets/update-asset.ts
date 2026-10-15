@@ -1,4 +1,8 @@
+import type { ResultOf } from '@graphql-typed-document-node/core'
+
+import { GraphQLRequestError } from '@rblocks/core/cms'
 import { anchorSchema } from '@rblocks/core/cms/assets'
+import { ErrorCode } from '@rblocks/core/errors'
 import { pick } from 'es-toolkit'
 import * as z from 'zod'
 
@@ -164,6 +168,29 @@ function metadataWrite(current: CurrentAsset, input: UpdateAssetInput) {
       current.customMetadata,
       input.customMetadata,
     ),
+    revision: current.revision,
+  }
+}
+
+const isAssetConflict = (error: unknown) =>
+  error instanceof GraphQLRequestError &&
+  error.errors.some((entry) => entry.code === ErrorCode.AssetConflict)
+
+/** The patch is applied to what it read; a concurrent write in between re-reads and applies it once more. */
+async function writeMetadata(
+  gql: GraphQLClient,
+  input: UpdateAssetInput,
+  retried = false,
+): Promise<{
+  write: ReturnType<typeof metadataWrite>
+  data: ResultOf<typeof UpdateAssetMetadataMutation>
+}> {
+  const write = metadataWrite(await readCurrent(gql, input.assetId), input)
+  try {
+    return { write, data: await gql(UpdateAssetMetadataMutation, write) }
+  } catch (error) {
+    if (retried || !isAssetConflict(error)) throw error
+    return writeMetadata(gql, input, true)
   }
 }
 
@@ -213,9 +240,7 @@ async function runUpdate(
     )
   }
 
-  const current = await readCurrent(gql, input.assetId)
-  const write = metadataWrite(current, input)
-  const data = await gql(UpdateAssetMetadataMutation, write)
+  const { write, data } = await writeMetadata(gql, input)
 
   if (input.nodeRowId && input.name !== undefined) {
     await gql(RenameAssetNodeMutation, {

@@ -2209,6 +2209,12 @@
       "value": "Globus"
     }
   ],
+  "EaEzuw": [
+    {
+      "type": 0,
+      "value": "Dieses Asset wurde geändert, seit du es geöffnet hast. Lade es neu und wiederhole deine Änderung."
+    }
+  ],
   "EcglP9": [
     {
       "type": 0,
@@ -4315,6 +4321,50 @@
     {
       "type": 0,
       "value": "Nur für Anwendungen, die Sie selbst betreiben: Personen werden angemeldet, ohne gefragt zu werden, was die Anwendung lesen darf."
+    }
+  ],
+  "UnXoeg": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Eintrag importiert"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge importiert"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": ", dann ist Zeile "
+    },
+    {
+      "type": 1,
+      "value": "row"
+    },
+    {
+      "type": 0,
+      "value": " fehlgeschlagen"
     }
   ],
   "Us5fkZ": [

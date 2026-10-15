@@ -80,11 +80,12 @@ function StatusCell({ row }: Cell) {
   const intl = useIntl()
   const { status, banReason } = row.original
   if (!status) return null
+  const banned = status === 'banned'
   return (
     <Badge
       variant={statusVariants[status]}
-      solid={status === 'banned'}
-      title={banReason ?? undefined}
+      solid={banned}
+      title={(banned && banReason) || undefined}
     >
       {intl.formatMessage(statusMessages[status])}
     </Badge>

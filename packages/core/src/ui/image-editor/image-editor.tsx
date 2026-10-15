@@ -6,7 +6,7 @@ import { useIntl } from 'react-intl'
 import type { AspectPresetId } from './aspect-presets.js'
 import type { ImageTransform, PixelSize } from './image-transform.js'
 
-import { ASPECT_PRESET_IDS } from './aspect-presets.js'
+import { ASPECT_PRESET_IDS, fallbackPreset } from './aspect-presets.js'
 import { ImageEditorControls } from './image-editor-controls.js'
 import { ImageEditorToolbar } from './image-editor-toolbar.js'
 import { messages } from './image-editor.lang.js'
@@ -31,7 +31,7 @@ export interface ImageEditorProps {
   onValueCommit?: (value: ImageTransform) => void
   /** Aspect presets offered in the toolbar. */
   aspectPresets?: readonly AspectPresetId[]
-  /** Preset selected on mount. */
+  /** Preset selected on mount; defaults to `free`, else the first offered preset. */
   defaultAspectPreset?: AspectPresetId
   /** Hides the focal point marker and its controls. */
   hideFocalPoint?: boolean
@@ -56,7 +56,7 @@ export function ImageEditor({
   onValueChange,
   onValueCommit,
   aspectPresets = ASPECT_PRESET_IDS,
-  defaultAspectPreset = 'free',
+  defaultAspectPreset = fallbackPreset(aspectPresets),
   hideFocalPoint,
   defaultGuides = false,
   minCropSize = DEFAULT_MIN_CROP_SIZE,

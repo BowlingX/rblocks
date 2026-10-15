@@ -127,6 +127,37 @@ interface HydrateContext {
   fetchFn: typeof fetch
 }
 
+const emptyPublishSets = (): Omit<HydratedPublish, 'publishId'> => ({
+  affectedSlugs: [],
+  affectedSubtreeSlugs: [],
+  affectedVariantIds: [],
+  affectedSymbolIds: [],
+  affectedSymbolSlugs: [],
+  affectedCollections: [],
+  affectedCollectionItemIds: [],
+  affectedBulkCollections: [],
+  documentsChanged: false,
+})
+
+async function hydrated(
+  publishId: PublishId,
+  status: PublishStatus,
+  ctx: HydrateContext,
+) {
+  if (!isFinishedPublish(status)) return { publishId, ...emptyPublishSets() }
+  try {
+    const token = await ctx.tokenClient.getAccessToken()
+    return await hydratePublish(publishId, {
+      endpoint: ctx.graphqlUrl,
+      accessToken: token,
+      fetchFn: ctx.fetchFn,
+    })
+  } catch (err) {
+    console.error('[rblocks] failed to hydrate publish', publishId, err)
+    return null
+  }
+}
+
 async function handlePublishChanged(
   callback: PublishCallback,
   publishId: PublishId,
@@ -134,33 +165,11 @@ async function handlePublishChanged(
   event: string,
   ctx: HydrateContext,
 ) {
-  if (!isFinishedPublish(status)) {
-    await callback({
-      publishId,
-      status,
-      event,
-      affectedSlugs: [],
-      affectedSubtreeSlugs: [],
-      affectedVariantIds: [],
-      affectedSymbolIds: [],
-      affectedSymbolSlugs: [],
-      affectedCollections: [],
-      affectedCollectionItemIds: [],
-      affectedBulkCollections: [],
-      documentsChanged: false,
-    })
-    return
-  }
+  const publish = await hydrated(publishId, status, ctx)
+  if (!publish) return
   try {
-    const token = await ctx.tokenClient.getAccessToken()
-    const hydrated = await hydratePublish(publishId, {
-      endpoint: ctx.graphqlUrl,
-      accessToken: token,
-      fetchFn: ctx.fetchFn,
-    })
-    if (!hydrated) return
-    await callback({ ...hydrated, status, event })
+    await callback({ ...publish, status, event })
   } catch (err) {
-    console.error('[rblocks] failed to hydrate publish', publishId, err)
+    console.error('[rblocks] publish callback failed', publishId, err)
   }
 }

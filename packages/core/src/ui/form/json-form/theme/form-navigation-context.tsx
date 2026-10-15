@@ -37,7 +37,7 @@ function focusTarget(element: HTMLElement) {
 }
 
 function focusField(fieldId: string) {
-  const element = document.querySelector(`#${fieldId}`)
+  const element = document.querySelector(`#${CSS.escape(fieldId)}`)
   element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   if (element instanceof HTMLElement) focusTarget(element)?.focus()
 }

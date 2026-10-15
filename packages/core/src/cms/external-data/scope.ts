@@ -28,7 +28,7 @@ export function isDescriptorInScope(
     ...descriptor.scope.unionPath,
     fieldKey,
   ])
-  return concretePaths.length > 0
+  return concretePaths.some((path) => get(props, path) != null)
 }
 
 export interface ScopedFieldPath {

@@ -27,6 +27,9 @@ export interface AssetDeliveryConfig {
 
 export const DEFAULT_IMAGE_DELIVERY_WIDTHS = [640, 1280, 1920]
 
+/** Asset delivery requests the backend serves in one `assetDelivery` call. */
+export const MAX_ASSET_DELIVERY_REQUESTS = 500
+
 export function serializeImageTransform(
   transform: ImageTransformInput | undefined,
 ) {

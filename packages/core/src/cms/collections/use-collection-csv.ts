@@ -8,7 +8,12 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import { useEditorContentSource } from '#app/apollo'
 import { createCollectionClient } from '#content/collections/client.js'
-import { exportCsv, importCsv } from '#content/collections/csv.js'
+import {
+  CsvImportError,
+  exportCsv,
+  importCsv,
+} from '#content/collections/csv.js'
+import { useErrorMessage } from '#errors/use-error-message.js'
 import { useFailureToast } from '#errors/use-failure-toast.js'
 import { useToast } from '#ui/toast'
 
@@ -31,6 +36,7 @@ export function useCollectionCsv(collection: CollectionSchema) {
   const toast = useToast()
   const source = useEditorContentSource()
   const importFailed = useFailureToast(messages.importFailed)
+  const describeError = useErrorMessage()
   const exportFailed = useFailureToast(messages.exportFailed)
   const [busy, setBusy] = useState(false)
   const client = useMemo(
@@ -79,12 +85,23 @@ export function useCollectionCsv(collection: CollectionSchema) {
               : undefined,
         })
       } catch (error) {
-        importFailed(error)
+        if (error instanceof CsvImportError && error.result.imported > 0) {
+          toast.add({
+            type: 'error',
+            title: intl.formatMessage(messages.importStopped, {
+              count: error.result.imported,
+              row: error.failedAtRow,
+            }),
+            description: describeError(error.cause),
+          })
+        } else {
+          importFailed(error instanceof CsvImportError ? error.cause : error)
+        }
       } finally {
         startTransition(() => setBusy(false))
       }
     },
-    [client, toast, intl, importFailed],
+    [client, toast, intl, importFailed, describeError],
   )
 
   return { busy, exportFile, importFile }

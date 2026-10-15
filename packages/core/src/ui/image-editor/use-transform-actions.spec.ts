@@ -9,14 +9,14 @@ import { useTransformActions } from './use-transform-actions.js'
 
 const FRAME = { width: 4000, height: 3000 }
 
-function setup(onValueChange = vi.fn()) {
+function setup(onValueChange = vi.fn(), presets = ASPECT_PRESET_IDS) {
   const setPreset = vi.fn()
   const { result, rerender } = renderHook(
     ({ value }: { value: ImageTransform }) =>
       useTransformActions({
         value,
         frame: FRAME,
-        presets: ASPECT_PRESET_IDS,
+        presets,
         onValueChange,
         setPreset,
       }),
@@ -67,5 +67,13 @@ describe('useTransformActions', () => {
     const next = onValueChange.mock.calls.at(-1)?.[0] as ImageTransform
     expect(next.rotate).toBe(90)
     expect(next.crop).toEqual(MOVED.crop)
+  })
+
+  it('resets to the first offered preset when free is not offered', () => {
+    const { result, setPreset } = setup(vi.fn(), ['16:9', '1:1'])
+
+    result.current.reset()
+
+    expect(setPreset).toHaveBeenCalledWith('16:9')
   })
 })

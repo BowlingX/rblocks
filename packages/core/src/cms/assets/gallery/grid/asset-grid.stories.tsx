@@ -30,6 +30,7 @@ const TINY_IMAGE =
 
 const baseAsset = {
   classificationStatus: 'completed' as const,
+  revision: 1,
   altText: null,
   tags: [],
   customMetadata: {},

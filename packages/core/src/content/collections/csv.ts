@@ -247,6 +247,22 @@ export interface CsvImportResult {
   unknownColumns: string[]
 }
 
+/** A batch failed to import; `result.imported` items were committed before it, so re-importing the file adds them again. */
+export class CsvImportError extends Error {
+  constructor(
+    readonly result: CsvImportResult,
+    /** The first row of the batch that failed. */
+    readonly failedAtRow: number,
+    options: { cause: unknown },
+  ) {
+    super(
+      `CSV import failed at row ${failedAtRow} after importing ${result.imported} items`,
+      options,
+    )
+    this.name = 'CsvImportError'
+  }
+}
+
 /** Streams CSV into a collection in batches, reporting invalid rows. */
 export async function importCsv<C extends CollectionSchema>(
   client: CollectionClient<C>,
@@ -262,9 +278,14 @@ export async function importCsv<C extends CollectionSchema>(
     unknownColumns: [],
   }
   let batch: CollectionInput<C>[] = []
+  let batchStart = 1
   const flush = async () => {
     if (!dryRun && batch.length > 0) {
-      result.imported += await client.import(batch)
+      try {
+        result.imported += await client.import(batch)
+      } catch (error) {
+        throw new CsvImportError({ ...result }, batchStart, { cause: error })
+      }
     }
     batch = []
   }
@@ -280,6 +301,7 @@ export async function importCsv<C extends CollectionSchema>(
       if (result.errors.length < maxErrors) result.errors.push(entry)
       continue
     }
+    if (batch.length === 0) batchStart = entry.row
     batch.push(entry.item as CollectionInput<C>)
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
     if (batch.length >= batchSize) await flush()

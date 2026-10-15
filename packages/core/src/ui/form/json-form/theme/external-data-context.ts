@@ -5,7 +5,7 @@ import type { ExternalFieldEntry } from '#cms'
 export interface ExternalDataContextValue {
   getFieldEntry: (fieldPath: string) => ExternalFieldEntry | undefined
   refreshField: (fieldPath: string) => void
-  staleFields: string[]
+  staleFields: readonly string[]
   isLoading: boolean
   hasExternalFields: boolean
   refreshNode: () => void

@@ -102,6 +102,7 @@ export {
   type ImageTransformInput,
   serializeImageDeliveryConfig,
   serializeImageTransform,
+  MAX_ASSET_DELIVERY_REQUESTS,
 } from './delivery-config.js'
 export { assetVariantKey, imageEditOptions } from './image-edit.js'
 export {
