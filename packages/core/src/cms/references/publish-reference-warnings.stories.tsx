@@ -48,7 +48,7 @@ export const TrashedSymbol = meta.story({
       publishWarningsHandler([
         trashedDocumentUsage(
           { name: 'Homepage', slugPath: '' },
-          { name: 'Header', slugPath: 'header', tree: 'symbol' },
+          'Header',
           'symbol',
         ),
       ]),
