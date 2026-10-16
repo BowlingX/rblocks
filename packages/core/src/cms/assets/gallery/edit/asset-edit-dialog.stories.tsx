@@ -227,6 +227,15 @@ const meta = preview.meta({
 
 type Body = ReturnType<typeof within>
 
+async function awaitSaved(body: Body, save: HTMLElement) {
+  await waitFor(() => {
+    expect(save).toBeDisabled()
+    expect(body.getByRole('textbox', { name: 'Name' })).not.toHaveAttribute(
+      'readonly',
+    )
+  })
+}
+
 async function awaitDialog(canvasElement: HTMLElement) {
   const body = within(canvasElement.ownerDocument.body)
   await waitFor(
@@ -335,7 +344,7 @@ export const EditAndSave = meta.story({
         customMetadata: { credit: 'Jane' },
       }),
     )
-    await waitFor(() => expect(save).toBeDisabled())
+    await awaitSaved(body, save)
     await expect(renameSpy).not.toHaveBeenCalled()
   },
 })
@@ -583,7 +592,7 @@ export const RenameOnSave = meta.story({
     await typeName(body, ' Sunset over the bay ')
     await expect(renameSpy).not.toHaveBeenCalled()
     await userEvent.click(save)
-    await waitFor(() => expect(save).toBeDisabled())
+    await awaitSaved(body, save)
     await expect(renameSpy).toHaveBeenCalledOnce()
     await expect(renameSpy).toHaveBeenCalledWith({
       rowId: 'node-1',
@@ -652,7 +661,7 @@ export const RenameFailure = meta.story({
       expect(body.queryByText(RENAME_ERROR)).not.toBeInTheDocument(),
     )
     await userEvent.click(save)
-    await waitFor(() => expect(save).toBeDisabled())
+    await awaitSaved(body, save)
     await expect(renameSpy).toHaveBeenLastCalledWith({
       rowId: 'node-1',
       name: 'Free',
