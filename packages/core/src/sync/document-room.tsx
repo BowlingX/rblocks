@@ -31,7 +31,7 @@ import {
   type AwarenessUser,
 } from './awareness-user.js'
 import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
-import { MAX_ROOMS_PER_SOCKET } from './room-limit.js'
+import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
 import { SessionExpiryBridge } from './session-expiry-bridge.js'
 
 type Props = PropsWithChildren<{

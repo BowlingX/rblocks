@@ -1,6 +1,6 @@
 import type { Pool } from 'pg'
 
-import { MAX_ROOMS_PER_SOCKET } from '@rblocks/core/internal/sync/room-limit.js'
+import { MAX_ROOMS_PER_SOCKET } from '@rblocks/core/sync/room-limit'
 import { expect, test } from 'vitest'
 
 import { collabContextFromActor } from '#hocuspocus/context.js'

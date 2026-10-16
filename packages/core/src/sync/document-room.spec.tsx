@@ -14,7 +14,7 @@ import {
 } from './__tests__/collaboration-test-utils.js'
 import { ANONYMOUS_AWARENESS_USER } from './awareness-user.js'
 import { DocumentRoom } from './document-room.js'
-import { MAX_ROOMS_PER_SOCKET } from './room-limit.js'
+import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
 
 vi.mock(
   '#app/auth/client.jsx',
