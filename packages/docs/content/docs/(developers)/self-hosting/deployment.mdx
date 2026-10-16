@@ -19,6 +19,7 @@ The Backend is a self-contained application, that can be hosted on any docker co
 The same applies to [imgproxy](https://imgproxy.net/).
 Set `IMGPROXY_MAX_ANIMATION_FRAMES` above 1 (the compose file uses 100) so animated GIFs and WebPs, including profile pictures, keep their animation; imgproxy's default renders only the first frame.
 Set `IMGPROXY_MAX_SRC_FILE_SIZE` to the image upload limit (`ASSET_MAX_BYTES_IMAGE`, 50 MiB by default) so imgproxy never downloads a larger source.
+Set `IMGPROXY_S3_ALLOWED_BUCKETS` to the backend's `S3_BUCKET` so imgproxy reads from no other bucket.
 
 The backend optionally uses `redis` for [scaling](https://tiptap.dev/docs/hocuspocus/server/extensions/redis) the `hocuspocus` server (via `@hocuspocus/extension-redis`).
 If you want to horizontally scale the backend, you have to configure redis.
