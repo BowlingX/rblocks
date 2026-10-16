@@ -84,30 +84,9 @@ function SubmitErrorAlert({
   )
 }
 
-function AssetEditFormBody({
-  nodeId,
-  name,
-  asset,
-  readOnly,
-  onReload,
-}: AssetEditFormProps & { onReload: () => void }) {
-  const intl = useIntl()
-  const formId = useId()
-  const { assetMetadataSchema } = useWorkspaceConfig()
-  const image = asset.category === 'image'
-  const { config: watermarkConfig, loading } = useAssetWatermarkConfig(!image)
-
-  const schemaProps = useMemo(
-    () =>
-      buildAssetMetadataFormSchema(intl, {
-        userSchema: assetMetadataSchema,
-        watermarkConfig,
-      }),
-    [assetMetadataSchema, intl, watermarkConfig],
-  )
+function useAssetEditState({ nodeId, name, asset }: AssetEditFormProps) {
   const initialData = useMemo(() => seedFormData(asset, name), [asset, name])
   const [revision, setRevision] = useState(asset.revision)
-
   const submitState = useAssetEditSubmit({
     nodeId,
     assetId: asset.rowId,
@@ -125,7 +104,28 @@ function AssetEditFormBody({
     setRevision(asset.revision)
     clearState()
   }, [reset, asset.revision, clearState])
-  const { submitError } = submitState
+  return { ...submitState, formData, handleChange, formKey, handleReset }
+}
+
+function AssetEditFormBody(
+  props: AssetEditFormProps & { onReload: () => void },
+) {
+  const { asset, readOnly } = props
+  const intl = useIntl()
+  const formId = useId()
+  const { assetMetadataSchema } = useWorkspaceConfig()
+  const image = asset.category === 'image'
+  const { config: watermarkConfig, loading } = useAssetWatermarkConfig(!image)
+
+  const schemaProps = useMemo(
+    () =>
+      buildAssetMetadataFormSchema(intl, {
+        userSchema: assetMetadataSchema,
+        watermarkConfig,
+      }),
+    [assetMetadataSchema, intl, watermarkConfig],
+  )
+  const state = useAssetEditState(props)
 
   return (
     <FormPane.Root>
@@ -134,32 +134,32 @@ function AssetEditFormBody({
           <FormPane.Skeleton />
         ) : (
           <AssetMetadataFormShell
-            key={formKey}
+            key={state.formKey}
             id={formId}
             aria-label={intl.formatMessage(messages.formLabel)}
             title={intl.formatMessage(messages.generalTitle)}
             schemaProps={schemaProps}
-            formData={formData}
-            extraErrors={submitState.extraErrors}
-            readOnly={readOnly || submitState.submitting}
-            onChange={handleChange}
-            onSubmit={submitState.handleSubmit}
+            formData={state.formData}
+            extraErrors={state.extraErrors}
+            readOnly={readOnly || state.submitting}
+            onChange={state.handleChange}
+            onSubmit={state.handleSubmit}
           />
         )}
       </FormPane.Body>
-      {submitError && (
-        <SubmitErrorAlert error={submitError} onReload={onReload} />
+      {state.submitError && (
+        <SubmitErrorAlert error={state.submitError} onReload={props.onReload} />
       )}
       <FormActions
         panel
         form={formId}
         label={intl.formatMessage(messages.save)}
         submittingLabel={intl.formatMessage(messages.saving)}
-        submitting={submitState.submitting}
-        disabled={!submitState.dirty || readOnly}
+        submitting={state.submitting}
+        disabled={!state.dirty || readOnly}
         cancelLabel={intl.formatMessage(messages.reset)}
-        cancelDisabled={!submitState.dirty}
-        onCancel={handleReset}
+        cancelDisabled={!state.dirty}
+        onCancel={state.handleReset}
       />
     </FormPane.Root>
   )

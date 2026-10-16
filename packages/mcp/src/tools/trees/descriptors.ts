@@ -4,6 +4,7 @@ import type {
   VariablesOf,
 } from '@graphql-typed-document-node/core'
 
+import { iteratePages } from '@rblocks/core/internal/content/page.js'
 import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -183,23 +184,6 @@ interface TreeDescriptor {
 
 const orderIndexOf = (node: { orderIndex: string }) => node.orderIndex
 
-async function subtreeRows(
-  gql: GraphQLClient,
-  query: TreeDocuments['subtree'],
-  rootId: string | null,
-  after: string | null = null,
-): Promise<RawRow[]> {
-  const page = pageOf(
-    (await gql(query, { rootId, after })).subtree,
-    (row) => row,
-  )
-  if (!page.nextCursor) return page.items
-  return [
-    ...page.items,
-    ...(await subtreeRows(gql, query, rootId, page.nextCursor)),
-  ]
-}
-
 function defineTree(
   scope: TreeDescriptor['scope'],
   folderSlug: TreeDescriptor['folderSlug'],
@@ -209,7 +193,15 @@ function defineTree(
   return {
     scope,
     folderSlug,
-    subtree: (gql, rootId) => subtreeRows(gql, docs.subtree, rootId),
+    subtree: (gql, rootId) =>
+      Array.fromAsync(
+        iteratePages(async (after) =>
+          pageOf(
+            (await gql(docs.subtree, { rootId, after })).subtree,
+            (row) => row,
+          ),
+        ),
+      ),
     childOrders: async (gql, parentId) =>
       mapNodes(
         (await gql(docs.children, { parentId })).children?.nodes,

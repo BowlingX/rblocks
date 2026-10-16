@@ -30,6 +30,7 @@ export { isRefAddress, parseRefAddress, type RefAddress } from './node-ref.js'
 export {
   executeGraphQL,
   GraphQLRequestError,
+  hasErrorCode,
   isForbiddenError,
   isTransientRequestError,
   isUnauthenticatedError,

@@ -67,7 +67,7 @@ export const symbolTreeDescriptor: CommandTreeDescriptor<
   SymbolTreeNode
 > = {
   operations,
-  createDataSource: (nodes) => createSymbolTreeDataSource(nodes),
+  createDataSource: createSymbolTreeDataSource,
   ...treeRowAccess<SymbolTreeRow>(),
   readChange: (data) => {
     const change = data?.symbolTreeChanged

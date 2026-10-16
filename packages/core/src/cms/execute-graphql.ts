@@ -30,6 +30,10 @@ export class GraphQLRequestError extends Error {
   }
 }
 
+export function hasErrorCode(error: unknown, code: string) {
+  return error instanceof GraphQLRequestError && error.codes.includes(code)
+}
+
 export function isUnauthenticatedError(error: unknown) {
   if (!(error instanceof GraphQLRequestError)) return false
   return error.status === 401 || error.codes.includes(UNAUTHENTICATED_CODE)

@@ -31,45 +31,34 @@ export function useScrollToSelection({
   const initialScrollDoneRef = useRef(false)
 
   useEffect(() => {
+    if ((controlledSelectedId || null) === lastScrolledToIdRef.current) return
     if (!controlledSelectedId) {
-      if (lastScrolledToIdRef.current === null) return
       lastScrolledToIdRef.current = null
       internalSelectionRef.current = null
       return
     }
-    if (controlledSelectedId !== lastScrolledToIdRef.current) {
-      const wasInternalSelection =
-        internalSelectionRef.current === controlledSelectedId
-
-      internalSelectionRef.current = null
-
-      if (wasInternalSelection) {
-        lastScrolledToIdRef.current = controlledSelectedId
-        return
-      }
-
-      const index = getNodeIndex(controlledSelectedId)
-
-      if (index === -1) {
-        const ancestors = getAncestorIds(controlledSelectedId)
-        if (ancestors.length > 0) {
-          store.getState().expandAncestors(ancestors)
-        }
-        return
-      }
-
+    const wasInternalSelection =
+      internalSelectionRef.current === controlledSelectedId
+    internalSelectionRef.current = null
+    if (wasInternalSelection) {
       lastScrolledToIdRef.current = controlledSelectedId
-      requestAnimationFrame(() => {
-        virtualizer.scrollToIndex(index, {
-          align: 'center',
-          behavior: 'auto',
-        })
-      })
+      return
+    }
 
-      if (!initialScrollDoneRef.current) {
-        store.getState().setFocusedId(controlledSelectedId)
-        initialScrollDoneRef.current = true
-      }
+    const index = getNodeIndex(controlledSelectedId)
+    if (index === -1) {
+      const ancestors = getAncestorIds(controlledSelectedId)
+      if (ancestors.length > 0) store.getState().expandAncestors(ancestors)
+      return
+    }
+
+    lastScrolledToIdRef.current = controlledSelectedId
+    requestAnimationFrame(() => {
+      virtualizer.scrollToIndex(index, { align: 'center', behavior: 'auto' })
+    })
+    if (!initialScrollDoneRef.current) {
+      store.getState().setFocusedId(controlledSelectedId)
+      initialScrollDoneRef.current = true
     }
   }, [
     controlledSelectedId,

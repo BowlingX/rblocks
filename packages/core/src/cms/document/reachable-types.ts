@@ -1,14 +1,17 @@
 import type { DocumentTypeRegistry } from '#schema'
 
+import { ownValue } from '#utils/own-value.js'
+
 import type { SchemaRegistry } from './types.js'
+
+import { slotsOf } from './slot-rules.js'
 
 /** Root `allowedTypes` of a document type as type strings. Null when the type is unknown or unrestricted. */
 export function resolveRootAllowedTypes(
   registry: DocumentTypeRegistry | undefined,
   docType: string | null,
 ) {
-  if (!docType) return null
-  const allowed = registry?.[docType]?.allowedTypes
+  const allowed = ownValue(registry, docType)?.allowedTypes
   if (!allowed || allowed.length === 0) return null
   return allowed.map((t) => t.type)
 }
@@ -28,7 +31,7 @@ export function reachableComponentTypes(
   const queue: string[] = []
 
   const enqueue = (type: string) => {
-    if (!registry[type] || reachable.has(type)) return
+    if (!ownValue(registry, type) || reachable.has(type)) return
     reachable.add(type)
     queue.push(type)
   }
@@ -36,8 +39,7 @@ export function reachableComponentTypes(
   for (const type of rootAllowedTypes) enqueue(type)
 
   while (queue.length > 0) {
-    const slots = registry[queue.pop()!]!.slots
-    for (const slot of Object.values(slots ?? {})) {
+    for (const slot of Object.values(slotsOf(registry, queue.pop()!))) {
       if (!slot.allowedTypes || slot.allowedTypes.length === 0) {
         return new Set(Object.keys(registry))
       }

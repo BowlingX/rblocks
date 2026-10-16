@@ -10,6 +10,7 @@ import {
   getFieldTitle,
   literalValues,
 } from '#schema/schema-utils.js'
+import { ownValue } from '#utils/own-value.js'
 
 function optionLabel(schema: z.ZodType, option: string) {
   const names = (getFieldMeta(schema) as EnumFieldMeta | undefined)?.enumNames
@@ -22,16 +23,12 @@ function fieldText(
   field: string,
   option: string | undefined,
 ) {
-  const schema =
-    shape && Object.hasOwn(shape, field) ? (shape[field] as z.ZodType) : null
+  const schema = ownValue(shape, field) as z.ZodType | undefined
   if (!schema) return null
   return option === undefined
     ? getFieldTitle(schema)
     : optionLabel(schema, option)
 }
-
-const entry = <T>(registry: Readonly<Record<string, T>>, key: string) =>
-  Object.hasOwn(registry, key) ? registry[key] : undefined
 
 /** Reads the labels generated list controls copy from the collections and document types the editor resolved in its language. */
 export function fieldLabelResolver({
@@ -44,12 +41,12 @@ export function fieldLabelResolver({
   return (label: SchemaFieldLabel) => {
     if ('collection' in label) {
       return fieldText(
-        entry(collections, label.collection)?.fields.shape,
+        ownValue(collections, label.collection)?.fields.shape,
         label.field,
         label.option,
       )
     }
-    const documentType = entry(documentTypes, label.documentType)
+    const documentType = ownValue(documentTypes, label.documentType)
     if (label.field === undefined) return documentType?.displayLabel ?? null
     return fieldText(documentType?.meta.shape, label.field, label.option)
   }

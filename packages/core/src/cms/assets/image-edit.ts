@@ -29,8 +29,7 @@ export function imageEditOptions(options?: AssetImageOptions | null) {
   return segments.join('/')
 }
 
-/** Identity of one delivered rendition set: an asset plus its edit chain. */
-/** Postgres returns ids lowercased, so a stored uppercase id keys the same row. */
+/** Identity of one delivered rendition set: an asset plus its edit chain, with the id lowercased as Postgres returns it. */
 export function assetVariantKey(id: string, transform?: string | null) {
   const key = id.toLowerCase()
   return transform ? `${key}|${transform}` : key

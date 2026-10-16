@@ -1,18 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
-import { Ytree } from './ytree.js'
-
-type NodeValue = { name: string } | null
-
-function createPeer(clientId: number) {
-  const doc = new Y.Doc()
-  doc.clientID = clientId
-  const structure = doc.getMap('structure') as Y.Map<Y.Map<string>>
-  const values = doc.getMap('values') as Y.Map<NodeValue>
-  const tree = new Ytree<{ name: string }>(structure, values)
-  return { doc, structure, values, tree }
-}
+import { createPeer } from './__tests__/peers.js'
 
 function transactionUpdate(doc: Y.Doc, write: () => void) {
   const before = Y.encodeStateVector(doc)

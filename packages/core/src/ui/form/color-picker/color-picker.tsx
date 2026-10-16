@@ -97,10 +97,7 @@ function useColorPickerState<TPreset extends ColorPreset>(
   }, [rawValue, presets])
 
   const swatch = matchedPreset?.swatch
-  const swatchPickerColor = useMemo(
-    () => (swatch ? (toHsb(swatch) ?? null) : null),
-    [swatch],
-  )
+  const swatchPickerColor = useMemo(() => toHsb(swatch) ?? null, [swatch])
 
   const handlePresetChange = useCallback(
     (presetValue: string | null) => {

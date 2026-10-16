@@ -227,10 +227,9 @@ function fieldRefreshes(ctx: StoreContext, resolve: ResolveAction) {
       if (!found) return undefined
       const { ext, path, descriptor } = found
 
-      const input = toPlainInput(
-        inputOverride ??
-          getInputAtPath(ext.props, path, descriptor.inputSchema),
-      )
+      const input =
+        toPlainInput(inputOverride) ??
+        getInputAtPath(ext.props, path, descriptor.inputSchema)
       if (input == null) return undefined
 
       const batches = new Map([

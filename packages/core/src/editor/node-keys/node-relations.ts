@@ -1,6 +1,5 @@
-import type { SlotDef } from '#schema'
-
 import { NODE_TYPE_SLOT, type PageDocument, type SchemaRegistry } from '#cms'
+import { slotsOf } from '#cms/document/slot-rules.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -8,14 +7,6 @@ type Doc = PageDocument<SchemaRegistry>
 export function isSelectableNode(doc: Doc, nodeId: string) {
   const type = doc.getNodeType(nodeId)
   return type != null && type !== NODE_TYPE_SLOT
-}
-
-/** The slots components of `type` declare; none for unknown types, slots and symbol references. */
-export function slotsOf(
-  registry: SchemaRegistry,
-  type: string | null,
-): Readonly<Record<string, SlotDef>> {
-  return (type && registry[type]?.slots) || {}
 }
 
 /** Whether `draggedType` (any type when unknown) can go inside `node`; slot-less types are ruled out up front. */

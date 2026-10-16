@@ -1,6 +1,7 @@
 import type { StoreObject } from '@apollo/client'
 
 import { InMemoryCache, isReference } from '@apollo/client'
+import { omit } from 'es-toolkit'
 
 import { publishTypePolicy } from '#cms/publish/publish-cache-policy.js'
 import { canonicalJson } from '#utils/canonical-json'
@@ -32,16 +33,12 @@ interface NodesConnection {
   nodes?: unknown[]
 }
 
-const CURSOR_ARGS = new Set(['first', 'after', 'last', 'before'])
+const CURSOR_ARGS = ['first', 'after', 'last', 'before']
 
 /** Every top-level argument but the cursor ones keys the cache; a filter may use the same names. */
 const keyArgsWithout =
-  (cursorArgs: ReadonlySet<string>) => (args: Record<string, unknown> | null) =>
-    canonicalJson(
-      Object.fromEntries(
-        Object.entries(args ?? {}).filter(([key]) => !cursorArgs.has(key)),
-      ),
-    )
+  (cursorArgs: readonly string[]) => (args: Record<string, unknown> | null) =>
+    canonicalJson(omit(args ?? {}, cursorArgs))
 
 /** Pages of a cursor connection merge per filter set. */
 const cursorConnection = {
@@ -69,7 +66,7 @@ function mergeNodesConnection(
   }
 }
 
-const LIST_CURSOR_ARGS = new Set(['pFirst', 'pAfter'])
+const LIST_CURSOR_ARGS = ['pFirst', 'pAfter']
 
 const keysetList = {
   keyArgs: keyArgsWithout(LIST_CURSOR_ARGS),
@@ -83,6 +80,53 @@ const keysetList = {
       : incoming,
 }
 
+const POSSIBLE_TYPES = {
+  DocumentTree: ['DocumentFolder', 'PageNode'],
+  SymbolTree: ['SymbolFolder', 'Symbol'],
+  TemplateTree: ['TemplateFolder', 'Template'],
+  AuditLog: [
+    'AuditPublishDetail',
+    'AuditTemplateDetail',
+    'AuditAssetDetail',
+    'AuditAdminDetail',
+    'AuditVariantDetail',
+  ],
+  PublishOperation: [...PUBLISH_OP_VARIANTS],
+  AuditEvent: [
+    'AuditPageEvent',
+    'AuditSymbolEvent',
+    'AuditCollectionItemEvent',
+    'AuditVariantEvent',
+    'AuditTemplateEvent',
+    'AuditAssetEvent',
+    'AuditPublishEvent',
+    'AuditUserEvent',
+    'AuditOauthClientEvent',
+    'AuditIdentityProviderEvent',
+    'AuditAuthSettingsEvent',
+  ],
+  Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
+  AssetTree: ['AssetFolder', 'AssetNode'],
+  ContentRef: [
+    'AssetReference',
+    'SymbolReference',
+    'DocumentLinkReference',
+    'ItemReference',
+  ],
+}
+
+const ROW_ID_TYPES = [
+  ...POSSIBLE_TYPES.DocumentTree,
+  ...POSSIBLE_TYPES.SymbolTree,
+  ...POSSIBLE_TYPES.TemplateTree,
+  ...POSSIBLE_TYPES.AssetTree,
+  ...POSSIBLE_TYPES.ContentRef,
+  ...PUBLISH_OP_VARIANTS,
+  'DocumentPublishHistory',
+  'Collection',
+  'CollectionItem',
+]
+
 /**
  * The canonical Apollo cache for the CMS GraphQL schema: interface/union
  * `possibleTypes`, `rowId`-keyed identity for tree and asset types, publish
@@ -92,52 +136,14 @@ const keysetList = {
  */
 export function createCmsCache() {
   return new InMemoryCache({
-    possibleTypes: {
-      DocumentTree: ['DocumentFolder', 'PageNode'],
-      SymbolTree: ['SymbolFolder', 'Symbol'],
-      TemplateTree: ['TemplateFolder', 'Template'],
-      AuditLog: [
-        'AuditPublishDetail',
-        'AuditTemplateDetail',
-        'AuditAssetDetail',
-        'AuditAdminDetail',
-        'AuditVariantDetail',
-      ],
-      PublishOperation: [...PUBLISH_OP_VARIANTS],
-      AuditEvent: [
-        'AuditPageEvent',
-        'AuditSymbolEvent',
-        'AuditCollectionItemEvent',
-        'AuditVariantEvent',
-        'AuditTemplateEvent',
-        'AuditAssetEvent',
-        'AuditPublishEvent',
-        'AuditUserEvent',
-        'AuditOauthClientEvent',
-        'AuditIdentityProviderEvent',
-        'AuditAuthSettingsEvent',
-      ],
-      Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
-      AssetTree: ['AssetFolder', 'AssetNode'],
-      ContentRef: [
-        'AssetReference',
-        'SymbolReference',
-        'DocumentLinkReference',
-        'ItemReference',
-      ],
-    },
+    possibleTypes: POSSIBLE_TYPES,
     typePolicies: {
-      ImageAsset: assetKeyFields,
-      VideoAsset: assetKeyFields,
-      FileAsset: assetKeyFields,
-      AssetFolder: { keyFields: ['rowId'] },
-      AssetNode: { keyFields: ['rowId'] },
-      DocumentFolder: { keyFields: ['rowId'] },
-      PageNode: { keyFields: ['rowId'] },
-      SymbolFolder: { keyFields: ['rowId'] },
-      Symbol: { keyFields: ['rowId'] },
-      TemplateFolder: { keyFields: ['rowId'] },
-      Template: { keyFields: ['rowId'] },
+      ...Object.fromEntries(
+        ROW_ID_TYPES.map((type) => [type, { keyFields: ['rowId'] }]),
+      ),
+      ...Object.fromEntries(
+        POSSIBLE_TYPES.Asset.map((type) => [type, assetKeyFields]),
+      ),
       Document: {
         keyFields: ['rowId'],
         fields: {
@@ -147,14 +153,7 @@ export function createCmsCache() {
           },
         },
       },
-      DocumentPublishHistory: { keyFields: ['rowId'] },
-      Collection: { keyFields: ['rowId'] },
-      CollectionItem: { keyFields: ['rowId'] },
       OrphanedDocument: { keyFields: ['nodeId'] },
-      AssetReference: { keyFields: ['rowId'] },
-      SymbolReference: { keyFields: ['rowId'] },
-      DocumentLinkReference: { keyFields: ['rowId'] },
-      ItemReference: { keyFields: ['rowId'] },
       Publish: {
         ...publishTypePolicy,
         fields: {
@@ -175,9 +174,6 @@ export function createCmsCache() {
           collectionItemsList: keysetList,
         },
       },
-      ...Object.fromEntries(
-        PUBLISH_OP_VARIANTS.map((t) => [t, { keyFields: ['rowId'] }]),
-      ),
     },
   })
 }

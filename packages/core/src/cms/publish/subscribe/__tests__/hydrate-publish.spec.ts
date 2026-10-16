@@ -11,7 +11,7 @@ async function hydrate(respond: () => Response, accessToken = 't') {
   const fetchFn = vi.fn(async () => respond())
   const result = await hydratePublish('pub-1', {
     endpoint: 'http://x/api/graphql',
-    accessToken,
+    tokens: { getAccessToken: async () => accessToken, invalidate() {} },
     fetchFn: fetchFn as unknown as typeof fetch,
   })
   return { result, fetchFn }

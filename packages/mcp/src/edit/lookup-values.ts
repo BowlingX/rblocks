@@ -5,6 +5,7 @@ import {
   lookupValueKey,
   type LookupTransport,
 } from '@rblocks/core/cms/lookups'
+import { failureMessage } from '@rblocks/core/internal/utils/failure-message.js'
 import { chunk } from 'es-toolkit'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
@@ -85,10 +86,7 @@ export async function fetchLookupResolutions(
           await resolveWritten(transport, lookup, [...values.values()], signal),
         )
       } catch (error) {
-        resolutions.set(
-          lookup,
-          error instanceof Error ? error.message : String(error),
-        )
+        resolutions.set(lookup, failureMessage(error))
       }
     }),
   )

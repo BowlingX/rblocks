@@ -202,11 +202,11 @@ function pivotOf(
   }
   const reference = input.before ?? input.after
   if (reference === undefined) return null
-  const pivot = findRow(rows, reference)
-  if (pivot.nodeId === movedId) {
+  const row = findRow(rows, reference)
+  if (row.nodeId === movedId) {
     throw new ToolError('A node cannot be placed next to itself.')
   }
-  return pivot
+  return { row, before: input.before !== undefined, reference }
 }
 
 /** Nearest strictly-greater/lesser sibling, so shared keys cannot collapse the range. */
@@ -263,26 +263,21 @@ async function runMove(
   const parentId = resolveParent(
     rows,
     input.parent,
-    pivot?.parentId ?? target.parentId,
+    pivot?.row.parentId ?? target.parentId,
   )
   if (parentId === target.nodeId) {
     throw new ToolError('A node cannot be moved into itself.')
   }
-  if (pivot && pivot.parentId !== parentId) {
+  if (pivot && pivot.row.parentId !== parentId) {
     throw new ToolError(
-      `"${input.before ?? input.after}" is not in the destination folder; name a sibling there or omit \`parent\`.`,
+      `"${pivot.reference}" is not in the destination folder; name a sibling there or omit \`parent\`.`,
     )
   }
 
   await TREES[tree].move(gql, {
     nodeId: target.nodeId,
     parentId,
-    orderIndex: placementIndex(
-      rows,
-      parentId,
-      target.nodeId,
-      pivot && { row: pivot, before: input.before !== undefined },
-    ),
+    orderIndex: placementIndex(rows, parentId, target.nodeId, pivot),
   })
   return { tree, action: 'move', nodeId: target.nodeId, parentId }
 }

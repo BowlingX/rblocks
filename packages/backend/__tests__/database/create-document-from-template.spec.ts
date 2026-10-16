@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
 import { withAnonymous, withUser } from '../helpers/pg-session.js'
@@ -5,11 +6,6 @@ import {
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
-
-async function freshId(client: Parameters<typeof primeDefaultVariantCache>[0]) {
-  return (await client.query<{ id: string }>(`select uuidv7() as id`)).rows[0]!
-    .id
-}
 
 describe('app_public.create_document_from_template', () => {
   test('copies the template baseline content and draft meta and returns the template type', () =>
@@ -22,7 +18,7 @@ describe('app_public.create_document_from_template', () => {
         metadata: { type: 'landingPage' },
       })
 
-      const newId = await freshId(client)
+      const newId = randomUUID()
       const { rows } = await client.query<{
         document_id: string
         type: string | null
@@ -53,7 +49,7 @@ describe('app_public.create_document_from_template', () => {
         client,
         'template-data',
       )
-      const newId = await freshId(client)
+      const newId = randomUUID()
 
       const { rows } = await client.query<{ type: string | null }>(
         `select type
@@ -65,8 +61,8 @@ describe('app_public.create_document_from_template', () => {
 
   test('raises when the template does not exist', () =>
     withUser(async (client) => {
-      const newId = await freshId(client)
-      const missingId = await freshId(client)
+      const newId = randomUUID()
+      const missingId = randomUUID()
 
       await expect(
         client.query(

@@ -19,12 +19,10 @@ export function useTreeRows<
   fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network',
   skip = false,
 ) {
-  const queryVars = ROOT_SUBTREE_VARS
-
   const { data, loading, error, refetch } = useQuery(
     descriptor.operations.fetchSubtree,
     {
-      variables: queryVars,
+      variables: ROOT_SUBTREE_VARS,
       fetchPolicy,
       skip,
     },
@@ -37,5 +35,5 @@ export function useTreeRows<
 
   const allNodes = useMemo<TRow[]>(() => rows ?? [], [rows])
 
-  return { queryVars, loading, error, rows, refetch, allNodes }
+  return { loading, error, rows, refetch, allNodes }
 }

@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-
 import type { IChangeEvent } from '@rjsf/core'
 
 import {
@@ -11,17 +9,15 @@ import {
   waitFor,
 } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { IntlProvider } from 'react-intl'
 import { afterEach, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { getFormSnapshot } from '#cms'
 import { defineComponent, field } from '#schema'
-import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
-import { ThemeProvider } from '#ui/theme'
 import { createYMapProxy } from '#yjs'
 
+import { YjsFormHarness } from './__tests__/yjs-form-harness.js'
 import { useYjsFormBinding } from './yjs-form-binding.js'
 
 afterEach(() => {
@@ -75,59 +71,23 @@ it('keeps edits made elsewhere while the form was invalid', () => {
   })
 })
 
-const snakeComponent = defineComponent({
-  type: 'snake',
-  props: field.object({
-    hero_title: field.string({ label: 'Hero title' }).optional(),
-    seo: field
-      .object({ meta_title: field.string({ label: 'Meta title' }).optional() })
-      .optional(),
+const snakeFormProps = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'snake',
+    props: field.object({
+      hero_title: field.string({ label: 'Hero title' }).optional(),
+      seo: field
+        .object({
+          meta_title: field.string({ label: 'Meta title' }).optional(),
+        })
+        .optional(),
+    }),
   }),
-})
-
-function SnakeForm({ ymap, proxy }: ReturnType<typeof proxyOf>) {
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    const handler = () => setVersion((v) => v + 1)
-    ymap.observeDeep(handler)
-    return () => ymap.unobserveDeep(handler)
-  }, [ymap])
-  const getProxy = useCallback(() => proxy, [proxy])
-  const { pendingFormData, registerFieldPath, handleChange } =
-    useYjsFormBinding(getProxy)
-  const formProps = useMemo(
-    () => componentSchemaToFormSchemaProps(snakeComponent),
-    [],
-  )
-  const formData = useMemo(() => {
-    void version
-    return getFormSnapshot(proxy)
-  }, [proxy, version])
-
-  return (
-    <IntlProvider locale="en" defaultLocale="en">
-      <ThemeProvider>
-        <YjsFormProvider
-          proxy={proxy}
-          deferStructural={pendingFormData !== null}
-          registerFieldPath={registerFieldPath}
-        >
-          <JsonForm
-            formData={pendingFormData ?? formData}
-            schema={formProps.jsonSchema}
-            uiSchema={formProps.uiSchema}
-            validator={formProps.validator}
-            onChange={handleChange}
-          />
-        </YjsFormProvider>
-      </ThemeProvider>
-    </IntlProvider>
-  )
-}
+)
 
 it('writes fields whose keys contain underscores to their own path', async () => {
   const doc = proxyOf({ seo: {} })
-  render(<SnakeForm {...doc} />)
+  render(<YjsFormHarness {...doc} formProps={snakeFormProps} />)
 
   await userEvent.type(await screen.findByLabelText('Hero title'), 'Hi')
   await userEvent.type(await screen.findByLabelText('Meta title'), 'Meta')

@@ -8,9 +8,9 @@ import type { TreeKind } from '#gql/graphql.js'
 
 import { assetTreeDescriptor } from '#cms/asset-tree'
 import {
+  documentTreeDescriptor,
   isHomepage,
   useDocumentNodeIcon,
-  useDocumentTreeData,
 } from '#cms/document-tree'
 import { getSymbolNodeIcon, symbolTreeDescriptor } from '#cms/symbol-tree'
 import { getTemplateNodeIcon, templateTreeDescriptor } from '#cms/template-tree'
@@ -36,7 +36,11 @@ export function useTreeLocationSource(
   tree: TreeKind | null,
   childNodeType: string,
 ): TreeLocationState {
-  const document = useDocumentTreeData('cache-first', tree !== 'document')
+  const document = useTreeData(
+    documentTreeDescriptor,
+    'cache-first',
+    tree !== 'document',
+  )
   const symbol = useTreeData(
     symbolTreeDescriptor,
     'cache-first',

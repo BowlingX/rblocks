@@ -40,23 +40,11 @@ export interface UseTransformActionsArgs {
  * Toolbar actions with a stable identity, so a crop drag rewriting `value`
  * every frame cannot invalidate the memoized toolbar.
  */
-export function useTransformActions({
-  value,
-  frame,
-  presets,
-  onValueChange,
-  onValueCommit,
-  setPreset,
-}: UseTransformActionsArgs) {
-  const latest = useRef({
-    value,
-    frame,
-    presets,
-    onValueChange,
-    onValueCommit,
-  })
+export function useTransformActions(args: UseTransformActionsArgs) {
+  const { setPreset } = args
+  const latest = useRef(args)
   useEffect(() => {
-    latest.current = { value, frame, presets, onValueChange, onValueCommit }
+    latest.current = args
   })
 
   const emit = useCallback((next: ImageTransform) => {

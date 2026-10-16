@@ -1,3 +1,5 @@
+import type { PoolClient } from 'pg'
+
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, test } from 'vitest'
 
@@ -11,7 +13,12 @@ import {
   seedAssetRow,
 } from '../helpers/storage.js'
 import { setup } from '../helpers/utils.js'
-import { buildPoolHelpers } from '../helpers/worker-helpers.js'
+import {
+  buildPoolHelpers,
+  DEAD_JOB_STATES,
+  jobAttempts,
+  seedDeadJob,
+} from '../helpers/worker-helpers.js'
 
 setup()
 
@@ -41,6 +48,19 @@ async function seedPendingUpload(params: {
     [nodeId, id, nodeId.replaceAll('-', '_'), `reap-${id.slice(0, 8)}.mp4`],
   )
   return { id, storageKey }
+}
+
+async function seedStuckAsset(client: PoolClient) {
+  const id = randomUUID()
+  await seedAssetRow(client, {
+    id,
+    state: 'processing',
+    storageKey: `test/${id}.png`,
+    contentType: 'image/png',
+    sizeBytes: 10,
+    updatedAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+  })
+  return id
 }
 
 async function readState(id: string) {
@@ -112,16 +132,8 @@ describe('reapAssetUploads task', () => {
   })
 
   test('re-enqueues stuck processing assets without a live job', async () => {
-    const id = randomUUID()
     await using owner = await openOwnerClient()
-    await seedAssetRow(owner.client, {
-      id,
-      state: 'processing',
-      storageKey: `test/${id}.png`,
-      contentType: 'image/png',
-      sizeBytes: 10,
-      updatedAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    })
+    const id = await seedStuckAsset(owner.client)
 
     await reapAssetUploads({}, buildPoolHelpers(getDbPool()))
 
@@ -133,68 +145,16 @@ describe('reapAssetUploads task', () => {
     expect(rows).toHaveLength(1)
   })
 
-  test('re-enqueues stuck assets whose previous job permanently failed', async () => {
-    const id = randomUUID()
-    await using owner = await openOwnerClient()
-    await seedAssetRow(owner.client, {
-      id,
-      state: 'processing',
-      storageKey: `test/${id}.png`,
-      contentType: 'image/png',
-      sizeBytes: 10,
-      updatedAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    })
-    await owner.client.query(
-      `select graphile_worker.add_job('processAsset', json_build_object('assetId', $1::text),
-         job_key => $2, max_attempts => 3)`,
-      [id, `process-asset:${id}`],
-    )
-    await owner.client.query(
-      `update graphile_worker._private_jobs set attempts = max_attempts
-       where key = $1`,
-      [`process-asset:${id}`],
-    )
+  test.each(DEAD_JOB_STATES)(
+    're-enqueues stuck assets whose job %s',
+    async (_state, deadState) => {
+      await using owner = await openOwnerClient()
+      const key = `process-asset:${await seedStuckAsset(owner.client)}`
+      await seedDeadJob(owner.client, 'processAsset', key, deadState)
 
-    await reapAssetUploads({}, buildPoolHelpers(getDbPool()))
+      await reapAssetUploads({}, buildPoolHelpers(getDbPool()))
 
-    const { rows } = await owner.client.query<{ attempts: number }>(
-      `select attempts from graphile_worker.jobs
-       where task_identifier = 'processAsset' and key = $1`,
-      [`process-asset:${id}`],
-    )
-    expect(rows[0]?.attempts).toBe(0)
-  })
-
-  test('re-enqueues stuck assets whose job holds a stale lock', async () => {
-    const id = randomUUID()
-    const key = `process-asset:${id}`
-    await using owner = await openOwnerClient()
-    await seedAssetRow(owner.client, {
-      id,
-      state: 'processing',
-      storageKey: `test/${id}.png`,
-      contentType: 'image/png',
-      sizeBytes: 10,
-      updatedAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    })
-    await owner.client.query(
-      `select graphile_worker.add_job('processAsset', json_build_object('assetId', $1::text),
-         job_key => $2, max_attempts => 3)`,
-      [id, key],
-    )
-    await owner.client.query(
-      `update graphile_worker._private_jobs
-       set locked_at = now() - interval '5 hours', locked_by = 'killed-worker', attempts = 1
-       where key = $1`,
-      [key],
-    )
-
-    await reapAssetUploads({}, buildPoolHelpers(getDbPool()))
-
-    const { rows } = await owner.client.query<{ attempts: number }>(
-      `select attempts from graphile_worker.jobs where key = $1`,
-      [key],
-    )
-    expect(rows[0]?.attempts).toBe(0)
-  })
+      expect(await jobAttempts(owner.client, key)).toBe(0)
+    },
+  )
 })

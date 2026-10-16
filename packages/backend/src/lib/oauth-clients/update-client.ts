@@ -53,14 +53,13 @@ function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
     )
   }
   if (isMachine) assertNoAppFields(input)
-  const redirectUris = input.redirectUris
-  if (redirectUris) {
+  if (input.redirectUris) {
     validateRedirectUris(
-      redirectUris,
+      input.redirectUris,
       (existing.application_type as ApplicationType | null) ?? 'web',
     )
   }
-  return { isMachine, redirectUris, keys: checkedKeys(existing, input) }
+  return { isMachine, keys: checkedKeys(existing, input) }
 }
 
 function checkedKeys(existing: ClientRow, input: OauthClientUpdate) {
@@ -94,7 +93,7 @@ async function updateClientRow(
   )
   const existing = rows[0]
   if (!existing) return false
-  const { isMachine, redirectUris, keys } = checkedChanges(existing, input)
+  const { isMachine, keys } = checkedChanges(existing, input)
 
   await db.query(
     `update app_auth."oauthClient"
@@ -114,7 +113,7 @@ async function updateClientRow(
       input.name ?? null,
       jsonOrNull(input.scopes),
       isMachine,
-      jsonOrNull(redirectUris),
+      jsonOrNull(input.redirectUris),
       input.skipConsent ?? null,
       keys !== null,
       keys?.jwks ?? null,

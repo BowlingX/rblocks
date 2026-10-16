@@ -6,7 +6,7 @@ import { useApolloClient } from '@apollo/client/react'
 
 import type { SymbolTreeRowFragment } from '#gql/graphql.js'
 
-import { useTreeRows } from '#cms/tree-core'
+import { ROOT_SUBTREE_VARS, useTreeRows } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 
@@ -26,7 +26,7 @@ export function useSymbolStackFallback(
   onMissing: () => void,
 ) {
   const client = useApolloClient()
-  const { rows, refetch, queryVars } = useTreeRows(
+  const { rows, refetch } = useTreeRows(
     symbolTreeDescriptor,
     'cache-only',
     symbolStack.length === 0,
@@ -60,7 +60,7 @@ export function useSymbolStackFallback(
         const fresh = symbolTreeDescriptor.readSubtreeRows(
           client.readQuery({
             query: symbolTreeDescriptor.operations.fetchSubtree,
-            variables: queryVars,
+            variables: ROOT_SUBTREE_VARS,
           }),
         )
         if (!fresh) {
@@ -78,5 +78,5 @@ export function useSymbolStackFallback(
       }
     }
     void verify()
-  }, [symbolStack, existing, refetch, client, queryVars])
+  }, [symbolStack, existing, refetch, client])
 }

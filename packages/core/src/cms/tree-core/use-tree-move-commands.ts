@@ -16,23 +16,16 @@ import {
   getSiblings,
 } from './compute-drop-target.js'
 import { optimisticMoveFields } from './optimistic-fields.js'
+import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
 
-/** Move, reorder and drag-and-drop commands for a tree. */
-export function useTreeMoveCommands<
+function useMoveNode<
   TOps extends TreeOperations,
   TRow extends TreeRowLike,
   TNode extends TreeNode,
->({
-  descriptor,
-  queryVars,
-  nodesRef,
-  pending,
-  notifyError,
-}: TreeCommandContext<TOps, TRow, TNode>) {
+>(context: TreeCommandContext<TOps, TRow, TNode>) {
+  const { descriptor, nodesRef, pending, notifyError } = context
   const [moveMutation] = useMutation(descriptor.operations.move)
-  const [reorderMutation] = useMutation(descriptor.operations.reorder)
-
-  const moveNode = useCallback(
+  return useCallback(
     (nodeId: string, newParentId: string | null, newOrderIndex?: string) => {
       if (pending.ids.has(nodeId)) return
 
@@ -40,8 +33,9 @@ export function useTreeMoveCommands<
       const currentNode = findNode(nodes, nodeId)
       const orderIndex =
         newOrderIndex ?? nextOrderIndex(getSiblings(nodes, newParentId))
-      const settle = () => pending.remove(nodeId)
-      pending.add(nodeId)
+      const settle = pending.track(nodeId, () =>
+        notifyError(descriptor.messages.moveFailed),
+      )
 
       moveMutation({
         variables: descriptor.buildMoveVariables(
@@ -60,34 +54,41 @@ export function useTreeMoveCommands<
               descriptor.computeOptimisticSlugPath,
             ),
           ),
-        onCompleted: settle,
-        onError() {
-          settle()
-          notifyError(descriptor.messages.moveFailed)
-        },
+        ...settle,
       })
     },
     [moveMutation, descriptor, nodesRef, pending, notifyError],
   )
+}
+
+/** Move, reorder and drag-and-drop commands for a tree. */
+export function useTreeMoveCommands<
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends TreeNode,
+>(context: TreeCommandContext<TOps, TRow, TNode>) {
+  const { descriptor, nodesRef, pending, notifyError } = context
+  const moveNode = useMoveNode(context)
+  const [reorderMutation] = useMutation(descriptor.operations.reorder)
 
   const reorderNode = useCallback(
     (nodeId: string, newOrderIndex: string) => {
       if (pending.ids.has(nodeId)) return
-      const settle = () => pending.remove(nodeId)
-      pending.add(nodeId)
+      const settle = pending.track(nodeId, () =>
+        notifyError(descriptor.messages.reorderFailed),
+      )
       reorderMutation({
         variables: descriptor.buildReorderVariables(nodeId, newOrderIndex),
         refetchQueries: [
-          { query: descriptor.operations.fetchSubtree, variables: queryVars },
+          {
+            query: descriptor.operations.fetchSubtree,
+            variables: ROOT_SUBTREE_VARS,
+          },
         ],
-        onCompleted: settle,
-        onError() {
-          settle()
-          notifyError(descriptor.messages.reorderFailed)
-        },
+        ...settle,
       })
     },
-    [reorderMutation, descriptor, queryVars, pending, notifyError],
+    [reorderMutation, descriptor, pending, notifyError],
   )
 
   const handleDrop = useCallback(

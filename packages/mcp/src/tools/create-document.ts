@@ -122,15 +122,18 @@ async function seedVariables(gql: GraphQLClient, input: ArgsOf<'page'>) {
 
 async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
   const parentId = input.parentId ?? null
-  const orderIndex = nextOrderIndex(await TREES.page.childOrders(gql, parentId))
+  const [siblingOrders, seed] = await Promise.all([
+    TREES.page.childOrders(gql, parentId),
+    seedVariables(gql, input),
+  ])
   const documentId = crypto.randomUUID()
   const data = await gql(CreatePageMutation, {
     documentId,
     parentId,
     slug: input.slug,
     name: input.name,
-    orderIndex,
-    ...(await seedVariables(gql, input)),
+    orderIndex: nextOrderIndex(siblingOrders),
+    ...seed,
   })
   return { documentId, node: data.createPageWithDocument?.result }
 }

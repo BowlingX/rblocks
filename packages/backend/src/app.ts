@@ -51,10 +51,23 @@ export interface AppDeps {
   upgradeWebSocket?: UpgradeWebSocket
 }
 
-export function createApp(
-  app: Hono,
-  { pgl, auth, pool, upgradeWebSocket }: AppDeps,
-) {
+function registerGraphqlRoute(app: Hono, { pgl, upgradeWebSocket }: AppDeps) {
+  const serv = pgl.createServ((servConfig) => {
+    if (!upgradeWebSocket) {
+      servConfig.preset!.grafserv!.websockets = false
+    }
+    return grafserv(servConfig, upgradeWebSocket)
+  })
+  app.use('/api/graphql', refuseUntrustedUpgrade)
+  const ready = serv.addTo(app).catch((e) => {
+    console.error(e)
+    process.exit(1)
+  })
+  return { serv, ready }
+}
+
+export function createApp(app: Hono, deps: AppDeps) {
+  const { auth, pool } = deps
   app.get('/healthz', (c) => c.json({ status: 'ok', version: RBLOCKS_VERSION }))
 
   const publicCors = cors({ origin: '*' })
@@ -100,18 +113,5 @@ export function createApp(
   registerAssetProxyRoute(app, auth, withAppPgClient)
   registerAvatarRoute(app, pool)
 
-  const serv = pgl.createServ((servConfig) => {
-    if (!upgradeWebSocket) {
-      servConfig.preset!.grafserv!.websockets = false
-    }
-    return grafserv(servConfig, upgradeWebSocket)
-  })
-
-  app.use('/api/graphql', refuseUntrustedUpgrade)
-  const ready = serv.addTo(app).catch((e) => {
-    console.error(e)
-    process.exit(1)
-  })
-
-  return { serv, ready }
+  return registerGraphqlRoute(app, deps)
 }

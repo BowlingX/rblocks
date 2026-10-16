@@ -18,7 +18,12 @@ import { IconButton } from '#ui/icon-button'
 import { Toolbar } from '#ui/toolbar'
 
 import { messages } from './edit-image-button.lang.js'
-import { type EditTarget, editTarget, writeEdit } from './edit-image-target.js'
+import {
+  type EditTarget,
+  editTarget,
+  selectedImageId,
+  writeEdit,
+} from './edit-image-target.js'
 import { liveEditor } from './live-editor.js'
 import { ToolbarTooltip } from './toolbar-tooltip.js'
 
@@ -29,20 +34,10 @@ interface EditImageButtonProps {
   assets?: RichTextAssetsMeta | null
 }
 
-export const EditImageButton = memo(function EditImageButton({
-  editor,
-  assets,
-}: EditImageButtonProps) {
-  const intl = useIntl()
+function useEditImageDialog(editor: Editor | null) {
   const [target, setTarget] = useState<EditTarget | null>(null)
   const [open, setOpen] = useState(false)
   const [session, setSession] = useState(0)
-
-  const imageId = useEditorState({
-    editor,
-    selector: ({ editor: ed }) => editTarget(ed)?.id ?? null,
-  })
-  const gone = useAssetGone(imageId)
 
   const openDialog = useCallback(() => {
     const next = editTarget(editor)
@@ -59,6 +54,20 @@ export const EditImageButton = memo(function EditImageButton({
     },
     [editor, target],
   )
+  return { target, open, setOpen, session, openDialog, handleApply }
+}
+
+export const EditImageButton = memo(function EditImageButton({
+  editor,
+  assets,
+}: EditImageButtonProps) {
+  const intl = useIntl()
+  const dialog = useEditImageDialog(editor)
+  const imageId = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => selectedImageId(ed),
+  })
+  const gone = useAssetGone(imageId)
 
   return (
     <>
@@ -72,7 +81,7 @@ export const EditImageButton = memo(function EditImageButton({
                   size="md"
                   disabled={gone}
                   aria-label={intl.formatMessage(messages.editImage)}
-                  onClick={openDialog}
+                  onClick={dialog.openDialog}
                 >
                   {CROP_ICON}
                 </IconButton>
@@ -82,12 +91,12 @@ export const EditImageButton = memo(function EditImageButton({
         />
       )}
       <ImageEditDialog
-        assetId={target?.id ?? null}
-        value={target?.value ?? EMPTY_IMAGE_EDIT}
-        onApply={handleApply}
-        open={open}
-        onOpenChange={setOpen}
-        session={session}
+        assetId={dialog.target?.id ?? null}
+        value={dialog.target?.value ?? EMPTY_IMAGE_EDIT}
+        onApply={dialog.handleApply}
+        open={dialog.open}
+        onOpenChange={dialog.setOpen}
+        session={dialog.session}
         {...richTextEditFeatures(assets)}
       />
     </>

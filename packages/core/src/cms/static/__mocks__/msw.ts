@@ -11332,7 +11332,7 @@ export type FetchPublishedSymbolBySlugQueryVariables = Exact<{
 }>;
 
 
-export type FetchPublishedSymbolBySlugQuery = { __typename?: 'Query', resolvePublishedSymbol?: { __typename: 'PublishedSymbolTree', resolvedDocument?: unknown | null, inlinedSymbolIds: Array<string>, document?: { __typename?: 'Document', resolvedVariant?: { __typename?: 'DocumentVariant', rowId: string, documentId: string, displayName: string, startAt?: string | null, endAt?: string | null, metadata?: unknown | null } | null } | null } | null };
+export type FetchPublishedSymbolBySlugQuery = { __typename?: 'Query', resolvePublishedSymbol?: { __typename?: 'PublishedSymbolTree', resolvedDocument?: unknown | null, inlinedSymbolIds: Array<string>, document?: { __typename?: 'Document', resolvedVariant?: { __typename?: 'DocumentVariant', rowId: string, documentId: string, displayName: string, startAt?: string | null, endAt?: string | null, metadata?: unknown | null } | null } | null } | null };
 
 export type FetchDraftSymbolBySlugQueryVariables = Exact<{
   slugPath: Scalars['String']['input'];

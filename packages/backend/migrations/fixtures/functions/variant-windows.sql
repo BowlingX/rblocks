@@ -103,8 +103,7 @@ declare
       and not exists (
         select from graphile_worker.jobs j
         where j.key = 'variant-window:' || v.id
-          -- An exhausted row or a stale lock is a dead job that still holds the key.
-          and (j.locked_at > now() - interval '4 hours' or (j.locked_at is null and j.attempts < j.max_attempts))
+          and app_private.job_is_live(j.locked_at, j.attempts, j.max_attempts)
       )
   );
 begin

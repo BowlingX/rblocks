@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 
-import { useIntl } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import type { PublicProvider } from '#app/auth/sso/use-public-login-options.js'
 import type { AccountRow } from '#app/auth/use-linked-accounts.js'
@@ -45,27 +45,11 @@ export interface LinkedAccountsSectionProps {
   failed: boolean
 }
 
-/** Connects and disconnects identity providers for the signed-in user. */
-export function LinkedAccountsSection({
-  providers,
-  passwordSignInEnabled,
-  passkeySignIn,
-  accounts,
-  failed,
-}: LinkedAccountsSectionProps) {
+function useLinkedAccountActions() {
   const intl = useIntl()
   const authClient = useAuthClient()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
-  const rows = useMemo(
-    () =>
-      linkedAccountRows(providers, accounts ?? [], {
-        passwordSignIn: passwordSignInEnabled,
-        passkeySignIn,
-      }),
-    [providers, accounts, passwordSignInEnabled, passkeySignIn],
-  )
-
   const connect = useCallback(
     (providerId: string) => {
       const start = async () => {
@@ -89,7 +73,6 @@ export function LinkedAccountsSection({
     },
     [authClient, intl, toast],
   )
-
   const runDisconnect = useActionToast(messages.disconnectFailed)
   const disconnect = useCallback(
     async ({ accountId }: LinkedAccountRow) => {
@@ -113,11 +96,31 @@ export function LinkedAccountsSection({
     disconnect,
     disconnectValues,
   )
+  return { busy, connect, disconnectConfirm }
+}
+
+/** Connects and disconnects identity providers for the signed-in user. */
+export function LinkedAccountsSection({
+  providers,
+  passwordSignInEnabled,
+  passkeySignIn,
+  accounts,
+  failed,
+}: LinkedAccountsSectionProps) {
+  const rows = useMemo(
+    () =>
+      linkedAccountRows(providers, accounts ?? [], {
+        passwordSignIn: passwordSignInEnabled,
+        passkeySignIn,
+      }),
+    [providers, accounts, passwordSignInEnabled, passkeySignIn],
+  )
+  const { busy, connect, disconnectConfirm } = useLinkedAccountActions()
 
   if (failed) {
     return (
       <Alert variant="destructive">
-        {intl.formatMessage(messages.loadFailed)}
+        <FormattedMessage {...messages.loadFailed} />
       </Alert>
     )
   }

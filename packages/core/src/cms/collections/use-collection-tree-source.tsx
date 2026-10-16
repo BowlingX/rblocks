@@ -71,27 +71,20 @@ function treeSource(rows: readonly TreeRow[]): TreeDataSource<ItemTreeNode> {
 
 /** Where auto-loading stopped: the cursor that returned a short page, or failed with `error`. */
 interface PageStop {
-  collection: string
   after: string
   error?: Error
 }
 
-const NOT_STOPPED = { after: null, error: undefined }
-
-const canPageOn = (
-  rows: readonly TreeRow[],
-  last: string | null,
-  stoppedAfter: string | null,
-) => last !== null && last !== stoppedAfter && rows.length % PAGE_MAX === 0
-
 function pagingState(
   rows: readonly TreeRow[],
-  stopped: { after: string | null; error?: Error | undefined },
+  stop: PageStop | null,
   loaded: boolean,
 ) {
   const last = rows.at(-1)?.rowId ?? null
-  const hasNextPage = canPageOn(rows, last, stopped.after)
-  const pageError = stopped.after === last ? stopped.error : undefined
+  const stoppedHere = stop?.after === last
+  const hasNextPage =
+    last !== null && !stoppedHere && rows.length % PAGE_MAX === 0
+  const pageError = stoppedHere ? stop.error : undefined
   return {
     last,
     hasNextPage,
@@ -121,18 +114,18 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
       try {
         const page = await fetchMore({ variables: { ...variables, after } })
         const read = page.data?.collectionItemsList?.length ?? 0
-        if (read < PAGE_MAX) setStop({ collection, after })
+        if (read < PAGE_MAX) setStop({ after })
       } catch (failure) {
         const pageError =
           failure instanceof Error ? failure : new Error(String(failure))
-        setStop({ collection, after, error: pageError })
+        setStop({ after, error: pageError })
       }
     },
-    [fetchMore, variables, collection],
+    [fetchMore, variables],
   )
   const { last, hasNextPage, pageError, complete } = pagingState(
     rows,
-    stop?.collection === collection ? stop : NOT_STOPPED,
+    stop,
     Boolean(data),
   )
   const { loadMore, loadingMore } = useConnectionPagination(

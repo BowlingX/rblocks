@@ -14,16 +14,9 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   select exists (
       select 1
       from app_auth."account" a
-      join app_auth."ssoProvider" p on p."providerId" = a."providerId" and p."enabled"
+      join app_auth."user" u on u.id = a."userId"
       where a."userId" = p_user_id and a."id" <> p_unlinked_account_id
-    )
-    or (
-      (select password_sign_in_enabled from app_private.auth_settings)
-      and exists (
-        select 1 from app_auth."account" a
-        where a."userId" = p_user_id and a."providerId" = 'credential'
-          and a."id" <> p_unlinked_account_id
-      )
+        and app_private.account_signs_in(a."providerId", u.email)
     )
     or (
       (select passkey_sign_in_enabled from app_private.auth_settings)
@@ -31,7 +24,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     );
 $$;
 
-comment on function app_private.keeps_sign_in_method(text, text) is 'Whether the user can still sign in without the given account: through an enabled identity provider, a password while password sign-in is on, or a passkey while passkey sign-in is on.';
+comment on function app_private.keeps_sign_in_method(text, text) is 'Whether the user can still sign in without the given account: through an enabled identity provider that allows their email domain, a password while password sign-in is on, or a passkey while passkey sign-in is on.';
 
 grant execute on function app_private.keeps_sign_in_method(text, text) to ":DB_ROLE_USER";
 

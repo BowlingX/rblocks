@@ -1,13 +1,8 @@
-import type { ReactNode } from 'react'
-
-import { ApolloClient } from '@apollo/client'
-import { ApolloProvider } from '@apollo/client/react'
-import { MockLink } from '@apollo/client/testing'
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { createCmsCache } from '#cms/apollo'
 import { FetchDocumentTreeNodeQuery } from '#cms/document-tree'
+import { createHarness } from '#cms/symbol-tree/__tests__/apollo-harness.jsx'
 
 import { nodeMeta, useTreeNodeMeta } from './use-tree-node-meta.js'
 
@@ -45,21 +40,15 @@ describe('nodeMeta', () => {
 
 describe('useTreeNodeMeta', () => {
   it('reports a failed node query instead of a missing node', async () => {
-    const client = new ApolloClient({
-      cache: createCmsCache(),
-      link: new MockLink([
-        {
-          request: {
-            query: FetchDocumentTreeNodeQuery,
-            variables: { rowId: 'row-1' },
-          },
-          error: new Error('offline'),
+    const { wrapper } = createHarness([
+      {
+        request: {
+          query: FetchDocumentTreeNodeQuery,
+          variables: { rowId: 'row-1' },
         },
-      ]),
-    })
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <ApolloProvider client={client}>{children}</ApolloProvider>
-    )
+        error: new Error('offline'),
+      },
+    ])
 
     const { result } = renderHook(() => useTreeNodeMeta('row-1', 'document'), {
       wrapper,

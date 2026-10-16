@@ -45,15 +45,19 @@ function elementOf(editor: Editor, pos: number) {
   return null
 }
 
-export function editTarget(editor: Editor | null): EditTarget | null {
+export function selectedImageId(editor: Editor | null) {
   const selected = selectedAssetNode(editor)
-  if (!editor || selected?.attrs.kind !== 'image' || !selected.attrs.id) {
-    return null
-  }
+  return (selected?.attrs.kind === 'image' && selected.attrs.id) || null
+}
+
+export function editTarget(editor: Editor | null): EditTarget | null {
+  const id = selectedImageId(editor)
+  const selected = selectedAssetNode(editor)
+  if (!editor || !id || !selected) return null
   return {
     pos: selected.pos,
     element: elementOf(editor, selected.pos),
-    id: selected.attrs.id,
+    id,
     value: toImageEditValue(selected.attrs),
   }
 }

@@ -9,6 +9,7 @@ import {
   hydratePublish,
   isFinishedPublish,
   type HydratedPublish,
+  type HydratePublishOptions,
   type PublishId,
 } from './hydrate-publish.js'
 import {
@@ -123,7 +124,7 @@ export function onPublish(
 
 interface HydrateContext {
   graphqlUrl: string
-  tokenClient: { getAccessToken(): Promise<string> }
+  tokenClient: HydratePublishOptions['tokens']
   fetchFn: typeof fetch
 }
 
@@ -146,10 +147,9 @@ async function hydrated(
 ) {
   if (!isFinishedPublish(status)) return { publishId, ...emptyPublishSets() }
   try {
-    const token = await ctx.tokenClient.getAccessToken()
     return await hydratePublish(publishId, {
       endpoint: ctx.graphqlUrl,
-      accessToken: token,
+      tokens: ctx.tokenClient,
       fetchFn: ctx.fetchFn,
     })
   } catch (err) {

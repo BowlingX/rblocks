@@ -56,15 +56,12 @@ export const FetchPublishedSymbolBySlugQuery = graphql(`
     $context: DocumentVariantContextInput
   ) {
     resolvePublishedSymbol(slugPath: $slugPath) {
-      __typename
-      ... on PublishedSymbolTree {
-        resolvedDocument(context: $context)
-        inlinedSymbolIds(context: $context)
-        document {
-          resolvedVariant(pContext: $context) {
-            ...FetchedVariant
-            metadata: publishedMetadata
-          }
+      resolvedDocument(context: $context)
+      inlinedSymbolIds(context: $context)
+      document {
+        resolvedVariant(pContext: $context) {
+          ...FetchedVariant
+          metadata: publishedMetadata
         }
       }
     }

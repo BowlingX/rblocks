@@ -1,5 +1,6 @@
 import * as Y from 'yjs'
 
+import { ownValue } from '#utils/own-value.js'
 import { makeYDoc } from '#yjs'
 
 import {
@@ -11,6 +12,7 @@ import {
   symbolRefId,
 } from './node-map.js'
 import { openNodeTree, writeSubtreeDoc } from './remap-subtree.js'
+import { slotsOf } from './slot-rules.js'
 import {
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
@@ -63,13 +65,8 @@ function fitsRegistry(
   if (type === NODE_TYPE_SYMBOL_REF) return true
   if (type !== NODE_TYPE_SLOT) return Object.hasOwn(registry, type)
   const owner = snapshot.values.get(snapshot.tree.getNodeParentFromKey(id)!)
-  const slotName = nodeMapSlotName(node)
-  const ownerType = owner && nodeMapType(owner)
-  const slots =
-    ownerType && Object.hasOwn(registry, ownerType)
-      ? registry[ownerType]!.slots
-      : undefined
-  return Boolean(slotName && slots && Object.hasOwn(slots, slotName))
+  const slots = slotsOf(registry, owner ? nodeMapType(owner) : null)
+  return ownValue(slots, nodeMapSlotName(node)) !== undefined
 }
 
 /**

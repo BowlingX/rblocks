@@ -33,26 +33,37 @@ interface SubmitError {
   conflict: boolean
 }
 
-function submitErrorOf(
-  reason: unknown,
-  describe: (error: unknown) => string,
-): SubmitError {
-  return {
-    message: describe(reason),
-    conflict: extractErrorCode(reason) === ErrorCode.AssetConflict,
-  }
-}
-
-export function useAssetEditSubmit({
+function useSaveChanges({
   nodeId,
   assetId,
   saved,
   revision,
   onSaved,
 }: AssetEditTarget) {
-  const describeError = useErrorMessage()
   const [rename] = useMutation(RenameAssetNodeMutation)
   const [updateMetadata] = useMutation(UpdateAssetMetadataMutation)
+  return useCallback(
+    (formData: AssetMetadataFormValues) => {
+      const { name, metadata } = pendingChanges(formData, saved)
+      return Promise.allSettled([
+        name !== null && rename({ variables: { rowId: nodeId, name } }),
+        metadata !== null &&
+          updateMetadata({
+            variables: { assetId, revision, ...metadata },
+          }).then(({ data }) => {
+            const result = data?.updateAssetMetadata?.result
+            if (result) onSaved(result.revision)
+            return result
+          }),
+      ])
+    },
+    [saved, nodeId, assetId, revision, onSaved, rename, updateMetadata],
+  )
+}
+
+export function useAssetEditSubmit(target: AssetEditTarget) {
+  const describeError = useErrorMessage()
+  const save = useSaveChanges(target)
   const {
     extraErrors,
     setExtraErrors,
@@ -77,20 +88,9 @@ export function useAssetEditSubmit({
   const handleSubmit = useCallback(
     async (event: IChangeEvent<AssetMetadataFormValues>) => {
       if (!event.formData) return
-      const { name, metadata } = pendingChanges(event.formData, saved)
       setSubmitError(null)
       setSubmitting(true)
-      const [renamed, updated] = await Promise.allSettled([
-        name !== null && rename({ variables: { rowId: nodeId, name } }),
-        metadata !== null &&
-          updateMetadata({
-            variables: { assetId, revision, ...metadata },
-          }).then(({ data }) => {
-            const result = data?.updateAssetMetadata?.result
-            if (result) onSaved(result.revision)
-            return result
-          }),
-      ])
+      const [renamed, updated] = await save(event.formData)
       setSubmitting(false)
       if (renamed.status === 'rejected') {
         setExtraErrors(
@@ -98,22 +98,15 @@ export function useAssetEditSubmit({
         )
       }
       if (updated.status === 'rejected') {
-        setSubmitError(submitErrorOf(updated.reason, describeError))
+        setSubmitError({
+          message: describeError(updated.reason),
+          conflict:
+            extractErrorCode(updated.reason) === ErrorCode.AssetConflict,
+        })
       }
       setDirty(renamed.status === 'rejected' || updated.status === 'rejected')
     },
-    [
-      saved,
-      nodeId,
-      assetId,
-      revision,
-      onSaved,
-      rename,
-      updateMetadata,
-      describeError,
-      setExtraErrors,
-      setSubmitting,
-    ],
+    [save, describeError, setExtraErrors, setSubmitting],
   )
 
   return {

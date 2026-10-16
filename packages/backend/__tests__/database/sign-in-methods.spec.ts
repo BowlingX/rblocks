@@ -28,3 +28,13 @@ test('a disabled provider is no way to sign in, an enabled passkey is', () =>
     await seedPasskey(client, 'ada')
     expect(await keeps(client, 'ada', 'ada-okta')).toBe(true)
   }))
+
+test('a provider that does not allow the email domain is no way to sign in', () =>
+  withRootDb(async (client) => {
+    await seedProvider(client, 'okta')
+    await seedProvider(client, 'corp', { allowedDomains: ['example.com'] })
+    await seedUser(client, 'bob', { providers: ['okta', 'corp'] })
+    await becomeOwner(client)
+
+    expect(await keeps(client, 'bob', 'bob-okta')).toBe(false)
+  }))

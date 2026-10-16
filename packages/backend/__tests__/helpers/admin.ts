@@ -157,8 +157,11 @@ export async function expectPgError(
   sql: string,
   params: unknown[],
   code: string,
+  detail?: string,
 ) {
   await client.query('savepoint expected_error')
-  await expect(client.query(sql, params)).rejects.toMatchObject({ code })
+  await expect(client.query(sql, params)).rejects.toMatchObject(
+    detail === undefined ? { code } : { code, detail },
+  )
   await client.query('rollback to savepoint expected_error')
 }

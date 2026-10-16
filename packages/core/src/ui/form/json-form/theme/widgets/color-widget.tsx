@@ -16,6 +16,23 @@ import {
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 
+function colorPresets({
+  presets,
+  enumOptions,
+}: {
+  presets?: unknown
+  enumOptions?: { value: unknown; label: string }[]
+}) {
+  return (
+    (presets as ColorPreset[] | undefined) ??
+    enumOptions?.map(({ value, label }) => ({
+      value: String(value) as ColorLikeValue,
+      label: String(label),
+    })) ??
+    []
+  )
+}
+
 export function ColorWidget<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -31,25 +48,11 @@ export function ColorWidget<
   onFocus,
   placeholder,
 }: WidgetProps<T, S, F>) {
-  const {
-    enumOptions,
-    emptyValue: emptyValueDescriptor,
-    presetsOnly = true,
-  } = options
-  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
+  const { presetsOnly = true } = options
+  const emptyValue = resolveEmptyValue(options.emptyValue)
   const format = options['format'] as ColorPickerInputProps['format']
-
   const clearable = 'emptyValue' in options
-  const presets = useMemo<ColorPreset[]>(
-    () =>
-      (options['presets'] as ColorPreset[] | undefined) ??
-      enumOptions?.map(({ value: v, label: l }) => ({
-        value: String(v) as ColorLikeValue,
-        label: String(l),
-      })) ??
-      [],
-    [options, enumOptions],
-  )
+  const presets = useMemo(() => colorPresets(options), [options])
 
   const handleValueChange = useCallback(
     (color: string) => {

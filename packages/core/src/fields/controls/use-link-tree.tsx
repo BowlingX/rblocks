@@ -2,11 +2,12 @@
 
 import { useCallback, useMemo } from 'react'
 
-import { useDocumentNodeIcon, useDocumentTreeData } from '#cms/document-tree'
+import { documentTreeDescriptor, useDocumentNodeIcon } from '#cms/document-tree'
 import {
   type DocumentTreeNode,
   createDocumentTreeDataSource,
 } from '#cms/document-tree/data-source.js'
+import { useTreeData } from '#cms/tree-core'
 import { useTreeNodeLabel } from '#editor/sidebar/tree-browser'
 
 import type { LinkFieldValue } from '../link/types.js'
@@ -18,8 +19,10 @@ import {
 } from '../link/helpers.js'
 
 export function useLinkTree(options: LinkControlOptions | undefined) {
-  const { dataSource, allNodes, loading, error } =
-    useDocumentTreeData('cache-first')
+  const { dataSource, allNodes, loading, error } = useTreeData(
+    documentTreeDescriptor,
+    'cache-first',
+  )
   const pending = loading || error !== undefined
   const resolvedDataSource = useMemo(
     () => dataSource ?? createDocumentTreeDataSource([]),

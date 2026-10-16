@@ -97,7 +97,7 @@ export const documentTreeDescriptor: CommandTreeDescriptor<
   DocumentTreeNode
 > = {
   operations,
-  createDataSource: (nodes) => createDocumentTreeDataSource(nodes),
+  createDataSource: createDocumentTreeDataSource,
   ...treeRowAccess<DocumentTreeRow>(),
   readChange: (data) => {
     const change = data?.documentTreeChanged

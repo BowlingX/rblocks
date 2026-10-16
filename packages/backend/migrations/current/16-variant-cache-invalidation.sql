@@ -1,4 +1,5 @@
 --!include functions/variant-cache-invalidation.sql
+--!include functions/worker-jobs.sql
 --!include functions/variant-windows.sql
 
 create trigger _800_collect_variant_window_insert

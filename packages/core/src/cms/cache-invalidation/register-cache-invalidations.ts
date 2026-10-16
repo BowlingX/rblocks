@@ -15,7 +15,11 @@ import {
   DocumentVariantChangedSubscription as VariantDoc,
   ContentPublishingAssetsQuery as PublishingDoc,
 } from '../document-variants/operations.js'
-import { executeGraphQL } from '../execute-graphql.js'
+import {
+  executeGraphQL,
+  GraphQLRequestError,
+  isTransientRequestError,
+} from '../execute-graphql.js'
 import { PublishChangedSubscription as PublishDoc } from '../publish/operations.js'
 import {
   createServiceTokenClient,
@@ -24,6 +28,8 @@ import {
   hydratePublish,
   isFinishedPublish,
   type HydratedPublish,
+  type HydratePublishOptions,
+  type Subscriber,
 } from '../publish/subscribe/index.js'
 import {
   ancestorSlugPaths,
@@ -54,75 +60,39 @@ export interface CacheInvalidationOptions {
 export function registerCacheInvalidations(
   options: CacheInvalidationOptions,
 ): AsyncDisposable {
-  const invalidateTags = makePostInvalidator(
-    options.revalidateUrl,
-    options.revalidateSecret,
-  )
-
-  const tokenClient = createServiceTokenClient({
-    authUrl: options.authUrl,
-    graphqlUrl: options.graphqlUrl,
-    clientId: options.clientId,
-    clientSecret: options.clientSecret,
-    resource: options.resource,
-  })
-
+  const tokenClient = createServiceTokenClient(options)
   const subscriber = createSubscriber({
     wsEndpoint: deriveWsEndpoint(options.graphqlUrl),
     tokenClient,
     name: 'cache-invalidation',
   })
-  const listen = <TData, TVars>(
-    document: TypedDocumentNode<TData, TVars>,
-    label: string,
-    next: (data: TData) => void,
-  ) =>
-    subscriber.subscribe(document, {} as TVars, {
-      next,
-      error: (err) => {
-        console.error(`[rblocks] ${label} subscription error:`, err)
-      },
-    })
-
-  const ctx: HandleContext = {
+  const { tagQueue, assetQueue, publishQueue } = createInvalidationQueues({
     graphqlUrl: options.graphqlUrl,
     tokenClient,
-    invalidateTags,
-  }
-  const tagQueue = createRetryQueue(invalidateTags, 'revalidate tags')
-  const assetQueue = createRetryQueue(
-    (assetIds) => handleAssetsChanged(assetIds, ctx),
-    'revalidate changed assets',
-  )
-  const publishQueue = createRetryQueue(
-    async (publishIds) => {
-      await Promise.all(publishIds.map((id) => handlePublishApplied(id, ctx)))
-    },
-    'revalidate publishes',
-    PUBLISH_BATCH_SIZE,
-  )
-  const queued = { invalidateTags: queueInvalidation(tagQueue) }
+    invalidateTags: makePostInvalidator(
+      options.revalidateUrl,
+      options.revalidateSecret,
+    ),
+  })
 
   const stops = [
-    listen(PublishDoc, 'publishChanged', (data) => {
+    listen(subscriber, PublishDoc, 'publishChanged', (data) => {
       const publish = data.publishChanged?.publish
       if (publish && isFinishedPublish(publish.status)) {
         publishQueue.add([publish.rowId])
       }
     }),
-    listen(VariantDoc, 'documentVariantChanged', (data) => {
-      const payload = data.documentVariantChanged
-      if (payload) void handleVariantChanged(payload, queued)
+    listen(subscriber, VariantDoc, 'documentVariantChanged', (data) => {
+      tagQueue.add(variantChangedTags(data.documentVariantChanged))
     }),
-    listen(AssetDoc, 'assetChanged', (data) => {
+    listen(subscriber, AssetDoc, 'assetChanged', (data) => {
       if (data.assetChanged) assetQueue.add(changedAssetIds(data.assetChanged))
     }),
-    listen(DocumentIndexDoc, 'documentIndexChanged', () => {
+    listen(subscriber, DocumentIndexDoc, 'documentIndexChanged', () => {
       tagQueue.add([documentsCacheTag()])
     }),
-    listen(CollectionDoc, 'collectionChanged', (data) => {
-      const payload = data.collectionChanged
-      if (payload) void handleCollectionChanged(payload, queued)
+    listen(subscriber, CollectionDoc, 'collectionChanged', (data) => {
+      tagQueue.add(collectionChangedTags(data.collectionChanged))
     }),
   ]
 
@@ -135,7 +105,52 @@ export function registerCacheInvalidations(
   }
 }
 
-function collectionChangedTags(
+function listen<TData, TVars>(
+  subscriber: Subscriber,
+  document: TypedDocumentNode<TData, TVars>,
+  label: string,
+  next: (data: TData) => void,
+) {
+  return subscriber.subscribe(document, {} as TVars, {
+    next,
+    error: (err) => {
+      console.error(`[rblocks] ${label} subscription error:`, err)
+    },
+  })
+}
+
+interface InvalidationContext {
+  graphqlUrl: string
+  tokenClient: HydratePublishOptions['tokens']
+  invalidateTags: (tags: string[]) => Promise<void>
+  hydrate?: typeof hydratePublish
+  publishingContent?: typeof fetchPublishingContent
+}
+
+/** Publishes and asset changes turn into tags in their own queues; only the tag queue POSTs them. */
+export function createInvalidationQueues(ctx: InvalidationContext) {
+  const tagQueue = createRetryQueue(ctx.invalidateTags, 'revalidate tags', {
+    groupSize: MAX_REVALIDATE_TAGS,
+  })
+  return {
+    tagQueue,
+    assetQueue: createRetryQueue(async (assetIds) => {
+      tagQueue.add(await assetsChangedTags(assetIds, ctx))
+    }, 'look up changed assets'),
+    publishQueue: createRetryQueue(
+      async (publishIds) => {
+        const tags = await Promise.all(
+          publishIds.map((id) => publishAppliedTags(id, ctx)),
+        )
+        tagQueue.add(tags.flat())
+      },
+      'hydrate publishes',
+      { batchSize: PUBLISH_BATCH_SIZE, groupSize: 1 },
+    ),
+  }
+}
+
+function collectionTags(
   name: string,
   itemIds: readonly string[] | null | undefined,
 ) {
@@ -147,21 +162,18 @@ function collectionChangedTags(
   ]
 }
 
-export async function handleCollectionChanged(
-  payload: NonNullable<CollectionChangedSubscription['collectionChanged']>,
-  ctx: Pick<HandleContext, 'invalidateTags'>,
+export function collectionChangedTags(
+  payload: CollectionChangedSubscription['collectionChanged'],
 ) {
-  const name = payload.collection?.name
-  if (name)
-    await ctx.invalidateTags(collectionChangedTags(name, payload.itemIds))
+  const name = payload?.collection?.name
+  return name ? collectionTags(name, payload?.itemIds) : []
 }
 
+type VariantChange =
+  DocumentVariantChangedSubscription['documentVariantChanged']
+
 type TaggedVariant = Pick<
-  NonNullable<
-    NonNullable<
-      DocumentVariantChangedSubscription['documentVariantChanged']
-    >['variant']
-  >,
+  NonNullable<NonNullable<VariantChange>['variant']>,
   'rowId' | 'affectedSlugPaths' | 'affectedSymbolId'
 >
 
@@ -179,17 +191,9 @@ function variantTags(variant: TaggedVariant) {
   ]
 }
 
-export async function handleVariantChanged(
-  payload: NonNullable<
-    DocumentVariantChangedSubscription['documentVariantChanged']
-  >,
-  ctx: Pick<HandleContext, 'invalidateTags'>,
-): Promise<void> {
-  if (payload.variant) {
-    await ctx.invalidateTags(variantTags(payload.variant))
-  } else if (payload.id) {
-    await ctx.invalidateTags([variantCacheTag(payload.id), documentsCacheTag()])
-  }
+export function variantChangedTags(payload: VariantChange) {
+  if (payload?.variant) return variantTags(payload.variant)
+  return payload?.id ? [variantCacheTag(payload.id), documentsCacheTag()] : []
 }
 
 const CHANGE_WINDOW_MS = 250
@@ -198,26 +202,36 @@ const RETRIES = 3
 const BATCH_SIZE = 500
 const PUBLISH_BATCH_SIZE = 8
 
-/** A revalidate response the route will answer the same way on every retry. */
 export class RevalidateError extends Error {
   constructor(readonly status: number) {
     super(`revalidate POST failed with HTTP ${status}`)
     this.name = 'RevalidateError'
   }
+}
 
-  get permanent() {
-    return this.status >= 400 && this.status < 500 && this.status !== 429
+/** Whether a retry would fail the same way: a 4xx POST other than 429, or a GraphQL answer other than a 5xx. */
+function isPermanentFailure(err: unknown) {
+  if (err instanceof RevalidateError) {
+    return err.status >= 400 && err.status < 500 && err.status !== 429
   }
+  return err instanceof GraphQLRequestError && !isTransientRequestError(err)
+}
+
+interface RetryQueueOptions {
+  /** Keys taken per run. */
+  batchSize?: number
+  /** Keys per `flush` call; a failed group is retried without the groups that went through. */
+  groupSize?: number
 }
 
 /**
- * Collects keys for `flush` within one window. A failed batch is retried a few times, so a
+ * Collects keys for `flush` within one window. A failed group is retried a few times, so a
  * restarting web server does not leave pages stale; a permanent failure is logged and dropped.
  */
 export function createRetryQueue(
   flush: (keys: string[]) => Promise<void>,
   label: string,
-  batchSize = BATCH_SIZE,
+  { batchSize = BATCH_SIZE, groupSize = batchSize }: RetryQueueOptions = {},
 ) {
   const failuresByKey = new Map<string, number>()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -227,31 +241,37 @@ export function createRetryQueue(
     if (!stopped && failuresByKey.size > 0) timer ??= setTimeout(run, delay)
   }
 
-  function retry(batch: [string, number][], err: unknown) {
-    if (err instanceof RevalidateError && err.permanent) {
+  function requeue(group: [string, number][], err: unknown) {
+    if (isPermanentFailure(err)) {
       console.error(`[rblocks] failed to ${label}, giving up:`, err)
-      schedule(CHANGE_WINDOW_MS)
-      return
+      return false
     }
     console.error(`[rblocks] failed to ${label}:`, err)
-    for (const [key, failures] of batch) {
+    for (const [key, failures] of group) {
       if (failures < RETRIES && !failuresByKey.has(key)) {
         failuresByKey.set(key, failures + 1)
       }
     }
-    schedule(RETRY_MS)
+    return true
+  }
+
+  async function flushGroup(group: [string, number][]) {
+    try {
+      await flush(group.map(([key]) => key))
+      return false
+    } catch (err) {
+      return requeue(group, err)
+    }
   }
 
   async function run() {
     timer = undefined
     const batch = [...failuresByKey].slice(0, batchSize)
     for (const [key] of batch) failuresByKey.delete(key)
-    try {
-      await flush(batch.map(([key]) => key))
-      schedule(CHANGE_WINDOW_MS)
-    } catch (err) {
-      retry(batch, err)
-    }
+    const requeued = await Promise.all(
+      chunk(batch, groupSize).map((group) => flushGroup(group)),
+    )
+    schedule(requeued.includes(true) ? RETRY_MS : CHANGE_WINDOW_MS)
   }
 
   return {
@@ -266,13 +286,6 @@ export function createRetryQueue(
   }
 }
 
-function queueInvalidation(queue: ReturnType<typeof createRetryQueue>) {
-  return (tags: string[]) => {
-    queue.add(tags)
-    return Promise.resolve()
-  }
-}
-
 /** A newly created asset is in no published content yet. */
 export function changedAssetIds(change: {
   event?: string | null
@@ -283,14 +296,10 @@ export function changedAssetIds(change: {
 
 async function fetchPublishingContent(
   assetIds: string[],
-  options: { endpoint: string; accessToken: string },
+  options: HydratePublishOptions,
 ): Promise<{ variants: TaggedVariant[]; collections: string[] }> {
   const { variantsPublishingAssets, collectionsPublishingAssets } =
-    await executeGraphQL(
-      PublishingDoc,
-      { assetIds },
-      { endpoint: options.endpoint, authToken: options.accessToken },
-    )
+    await executeGraphQL(PublishingDoc, { assetIds }, options)
   const variants = variantsPublishingAssets?.nodes
   const collections = collectionsPublishingAssets?.nodes
   if (!variants || !collections) {
@@ -302,44 +311,29 @@ async function fetchPublishingContent(
   }
 }
 
-/** Rejects when the lookup fails, so the queue can retry the batch. */
-export async function handleAssetsChanged(
-  assetIds: string[],
-  ctx: HandleContext,
-): Promise<void> {
-  const accessToken = await ctx.tokenClient.getAccessToken()
+function lookupOptions(ctx: InvalidationContext) {
+  return { endpoint: ctx.graphqlUrl, tokens: ctx.tokenClient }
+}
+
+async function assetsChangedTags(assetIds: string[], ctx: InvalidationContext) {
   const { variants, collections } = await (
     ctx.publishingContent ?? fetchPublishingContent
-  )(assetIds, { endpoint: ctx.graphqlUrl, accessToken })
-  const tags = [
+  )(assetIds, lookupOptions(ctx))
+  return [
     ...variants.flatMap((variant) => variantTags(variant)),
-    ...collections.flatMap((name) => collectionChangedTags(name, null)),
+    ...collections.flatMap((name) => collectionTags(name, null)),
   ]
-  await ctx.invalidateTags([...new Set(tags)])
 }
 
-export interface HandleContext {
-  graphqlUrl: string
-  tokenClient: { getAccessToken(): Promise<string> }
-  invalidateTags: (tags: string[]) => Promise<void>
-  hydrate?: typeof hydratePublish
-  publishingContent?: typeof fetchPublishingContent
+async function publishAppliedTags(publishId: string, ctx: InvalidationContext) {
+  const hydrated = await (ctx.hydrate ?? hydratePublish)(
+    publishId,
+    lookupOptions(ctx),
+  )
+  return hydrated ? publishTags(hydrated) : []
 }
 
-/** Rejects when hydration or the POST fails, so the queue can retry the publish. */
-export async function handlePublishApplied(
-  publishId: string,
-  ctx: HandleContext,
-): Promise<void> {
-  const token = await ctx.tokenClient.getAccessToken()
-  const hydrated = await (ctx.hydrate ?? hydratePublish)(publishId, {
-    endpoint: ctx.graphqlUrl,
-    accessToken: token,
-  })
-  if (hydrated) await ctx.invalidateTags(publishTags(hydrated))
-}
-
-function publishTags(hydrated: HydratedPublish) {
+export function publishTags(hydrated: HydratedPublish) {
   const subtrees = new Set(hydrated.affectedSubtreeSlugs)
   const outsideSubtrees = (slug: string) =>
     !ancestorSlugPaths(slug).some((path) => subtrees.has(path))
@@ -360,11 +354,8 @@ function publishTags(hydrated: HydratedPublish) {
   ]
 }
 
-export function makePostInvalidator(
-  url: string,
-  secret: string,
-): (tags: string[]) => Promise<void> {
-  async function post(tags: string[]) {
+export function makePostInvalidator(url: string, secret: string) {
+  return async (tags: string[]) => {
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -374,10 +365,5 @@ export function makePostInvalidator(
       body: JSON.stringify({ tags }),
     })
     if (!res.ok) throw new RevalidateError(res.status)
-  }
-  return async (tags) => {
-    await Promise.all(
-      chunk(tags, MAX_REVALIDATE_TAGS).map((batch) => post(batch)),
-    )
   }
 }

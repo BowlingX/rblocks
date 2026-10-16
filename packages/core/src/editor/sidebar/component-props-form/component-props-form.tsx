@@ -25,6 +25,7 @@ import {
   YjsFormProvider,
 } from '#ui/form/json-form'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { ownValue } from '#utils/own-value.js'
 
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
@@ -152,7 +153,7 @@ function useFormSchema<TRegistry extends SchemaRegistry>(
   type: string | undefined,
 ) {
   return useMemo(() => {
-    const entry = type && Object.hasOwn(registry, type) ? registry[type] : null
+    const entry = ownValue(registry, type)
     return entry ? componentSchemaToFormSchemaProps(entry.schema) : null
   }, [registry, type])
 }
@@ -162,7 +163,7 @@ function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(
   type: string | undefined,
   propsJson: Record<string, unknown> | undefined,
 ) {
-  const schema = type ? registry[type]?.schema : undefined
+  const schema = ownValue(registry, type)?.schema
   if (!schema || !propsJson) return false
   return schema.externalFields.some((descriptor) =>
     isDescriptorInScope(propsJson, descriptor),

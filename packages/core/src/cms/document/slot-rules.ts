@@ -1,5 +1,17 @@
+import type { SlotDef } from '#schema'
+
+import { ownValue } from '#utils/own-value.js'
+
 import { type NodeValues, nodeMapSlotName, nodeMapType } from './node-map.js'
 import { NODE_TYPE_SLOT, type SchemaRegistry } from './types.js'
+
+/** The slots components of `type` declare; none for unknown types, slots and symbol references. */
+export function slotsOf(
+  registry: SchemaRegistry,
+  type: string | null,
+): Readonly<Record<string, SlotDef>> {
+  return ownValue(registry, type)?.slots ?? {}
+}
 
 function effectiveSlotName(
   targetType: string,
@@ -32,6 +44,56 @@ export interface SlotRulesOptions {
   resolveRootConstraint?: () => TypeConstraint | null
 }
 
+function slotConstraint(
+  values: NodeValues,
+  registry: SchemaRegistry,
+  parentId: string,
+): TypeConstraint | null {
+  const parentNode = values.get(parentId)
+  if (!parentNode || nodeMapType(parentNode) !== NODE_TYPE_SLOT) return null
+
+  const parentSlotName = nodeMapSlotName(parentNode)
+  const ownerNode = values.get(parentId.slice(0, parentId.lastIndexOf(':')))
+  if (!parentSlotName || !ownerNode) return null
+
+  const ownerType = nodeMapType(ownerNode)
+  const slotDef = ownValue(slotsOf(registry, ownerType), parentSlotName)
+  if (!slotDef?.allowedTypes || slotDef.allowedTypes.length === 0) return null
+
+  return {
+    allowed: slotDef.allowedTypes.map((s) => s.type),
+    where: `in slot "${parentSlotName}" of "${ownerType}"`,
+  }
+}
+
+function nodeSlotTarget(
+  values: NodeValues,
+  registry: SchemaRegistry,
+  targetId: string,
+  slotName: string | undefined,
+) {
+  const targetNode = values.get(targetId)
+  if (!targetNode) throw new Error(`Target node "${targetId}" not found`)
+
+  const targetType = nodeMapType(targetNode)
+  if (targetType === NODE_TYPE_SLOT) {
+    if (slotName)
+      throw new Error(`Cannot specify slotName when target is a slot node`)
+    return targetId
+  }
+
+  const schema = ownValue(registry, targetType)
+  if (!schema) throw new Error(`Schema not found for type "${targetType}"`)
+
+  const validSlots = schema.slots ? Object.keys(schema.slots) : []
+  const slotId = `${targetId}:${effectiveSlotName(targetType, validSlots, slotName)}`
+  const slotNode = values.get(slotId)
+  if (!slotNode || nodeMapType(slotNode) !== NODE_TYPE_SLOT) {
+    throw new Error(`Slot "${slotId}" does not exist`)
+  }
+  return slotId
+}
+
 export function createSlotRules(
   values: NodeValues,
   registry: SchemaRegistry,
@@ -42,29 +104,7 @@ export function createSlotRules(
   function resolveConstraint(parentId: string) {
     return parentId === rootId
       ? (options.resolveRootConstraint?.() ?? null)
-      : slotConstraint(parentId)
-  }
-
-  function slotConstraint(parentId: string): TypeConstraint | null {
-    const parentNode = values.get(parentId)
-    if (!parentNode) return null
-    if (nodeMapType(parentNode) !== NODE_TYPE_SLOT) return null
-
-    const parentSlotName = nodeMapSlotName(parentNode)
-    if (!parentSlotName) return null
-
-    const ownerNodeId = parentId.slice(0, parentId.lastIndexOf(':'))
-    const ownerNode = values.get(ownerNodeId)
-    if (!ownerNode) return null
-
-    const ownerType = nodeMapType(ownerNode)
-    const slotDef = registry[ownerType]?.slots?.[parentSlotName]
-    if (!slotDef?.allowedTypes || slotDef.allowedTypes.length === 0) return null
-
-    return {
-      allowed: slotDef.allowedTypes.map((s) => s.type),
-      where: `in slot "${parentSlotName}" of "${ownerType}"`,
-    }
+      : slotConstraint(values, registry, parentId)
   }
 
   function isChildTypeAllowed(parentId: string, childType: string) {
@@ -88,36 +128,7 @@ export function createSlotRules(
       return rootId
     }
 
-    const targetNode = values.get(targetId)
-    if (!targetNode) throw new Error(`Target node "${targetId}" not found`)
-
-    const targetType = nodeMapType(targetNode)
-    if (targetType === NODE_TYPE_SLOT) {
-      if (slotName)
-        throw new Error(`Cannot specify slotName when target is a slot node`)
-      return targetId
-    }
-
-    return existingSlotId(targetId, targetType, slotName)
-  }
-
-  function existingSlotId(
-    targetId: string,
-    targetType: string,
-    slotName: string | undefined,
-  ) {
-    const schema = Object.hasOwn(registry, targetType)
-      ? registry[targetType]
-      : undefined
-    if (!schema) throw new Error(`Schema not found for type "${targetType}"`)
-
-    const validSlots = schema.slots ? Object.keys(schema.slots) : []
-    const slotId = `${targetId}:${effectiveSlotName(targetType, validSlots, slotName)}`
-    const slotNode = values.get(slotId)
-    if (!slotNode || nodeMapType(slotNode) !== NODE_TYPE_SLOT) {
-      throw new Error(`Slot "${slotId}" does not exist`)
-    }
-    return slotId
+    return nodeSlotTarget(values, registry, targetId, slotName)
   }
 
   return { isChildTypeAllowed, validateAllowedType, resolveInsideMoveTarget }

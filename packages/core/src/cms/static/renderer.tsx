@@ -10,6 +10,7 @@ import {
   NODE_TYPE_SYMBOL_REF,
   type SchemaRegistry,
 } from '#cms/document/types.js'
+import { ownValue } from '#utils/own-value.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
@@ -126,7 +127,7 @@ function NodeRenderer<TRegistry extends SchemaRegistry>({
     return <>{renderNodes(node.children, context)}</>
   }
 
-  const entry = context.registry[node.type]
+  const entry = ownValue(context.registry, node.type)
   return entry ? (
     <ComponentNodeRenderer node={node} entry={entry} context={context} />
   ) : null

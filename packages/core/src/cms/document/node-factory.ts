@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import { seededSlots } from '#schema'
 import { resolveStructuralDefaults } from '#schema/meta'
+import { ownValue } from '#utils/own-value.js'
 
 import type { SlotRules } from './slot-rules.js'
 import type { SchemaRegistry } from './types.js'
@@ -74,7 +75,7 @@ export function createNodeFactory(deps: {
   const { tree, values, registry, slotRules } = deps
 
   function getSchema(type: string) {
-    const schema = registry[type]
+    const schema = ownValue(registry, type)
     if (!schema) throw new Error(`Unknown component type: ${type}`)
     return schema
   }

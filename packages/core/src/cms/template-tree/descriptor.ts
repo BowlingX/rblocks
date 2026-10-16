@@ -67,7 +67,7 @@ export const templateTreeDescriptor: CommandTreeDescriptor<
   TemplateTreeNode
 > = {
   operations,
-  createDataSource: (nodes) => createTemplateTreeDataSource(nodes),
+  createDataSource: createTemplateTreeDataSource,
   ...treeRowAccess<TemplateTreeRow>(),
   readChange: (data) => {
     const change = data?.templateTreeChanged

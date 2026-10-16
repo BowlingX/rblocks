@@ -17,7 +17,7 @@ export function useTreeData<
   fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network',
   skip = false,
 ) {
-  const { queryVars, loading, error, rows, refetch, allNodes } = useTreeRows(
+  const { loading, error, rows, refetch, allNodes } = useTreeRows(
     descriptor,
     fetchPolicy,
     skip,
@@ -28,13 +28,5 @@ export function useTreeData<
     [rows, allNodes, descriptor],
   )
 
-  return {
-    queryVars,
-    loading,
-    error,
-    rows,
-    refetch,
-    allNodes,
-    dataSource,
-  }
+  return { loading, error, rows, refetch, allNodes, dataSource }
 }

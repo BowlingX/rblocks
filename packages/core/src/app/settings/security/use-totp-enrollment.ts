@@ -28,6 +28,15 @@ export type TwoFactorStep =
 
 const PASSWORD_STEP: TwoFactorStep = { id: 'password' }
 
+const toVerify = (current: TwoFactorStep): TwoFactorStep =>
+  current.id === 'scan' ? { ...current, id: 'verify' } : current
+const toScan = (current: TwoFactorStep): TwoFactorStep =>
+  current.id === 'verify' ? { ...current, id: 'scan' } : current
+const toDone = (current: TwoFactorStep): TwoFactorStep =>
+  current.id === 'verify'
+    ? { id: 'done', backupCodes: current.backupCodes }
+    : current
+
 /**
  * Drives the enrolment steps. An account with no credential row is asked for no
  * password, so a fresh session is the proof instead and setup starts on its own.
@@ -76,25 +85,9 @@ export function useTotpEnrollment(open: boolean, withPassword: boolean | null) {
     void startWithoutPassword()
   }, [startWithoutPassword])
 
-  const goToVerify = useCallback(() => {
-    setStep((current) =>
-      current.id === 'scan' ? { ...current, id: 'verify' } : current,
-    )
-  }, [])
-
-  const goToScan = useCallback(() => {
-    setStep((current) =>
-      current.id === 'verify' ? { ...current, id: 'scan' } : current,
-    )
-  }, [])
-
-  const finish = useCallback(() => {
-    setStep((current) =>
-      current.id === 'verify'
-        ? { id: 'done', backupCodes: current.backupCodes }
-        : current,
-    )
-  }, [])
+  const goToVerify = useCallback(() => setStep(toVerify), [])
+  const goToScan = useCallback(() => setStep(toScan), [])
+  const finish = useCallback(() => setStep(toDone), [])
 
   return {
     step: step.id === 'loading' && withPassword ? PASSWORD_STEP : step,

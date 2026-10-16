@@ -1,8 +1,6 @@
-import type { Task } from 'graphile-worker'
+import type { JobHelpers, Task } from 'graphile-worker'
 
 import { getStorage } from '#lib/storage/index.js'
-
-import { LIVE_JOB } from './live-job.js'
 
 const STUCK_THRESHOLD = '15 minutes'
 
@@ -10,6 +8,18 @@ interface StaleUploadRow {
   asset_id: string
   multipart_upload_id: string | null
   storage_key: string
+}
+
+async function expireUpload(helpers: JobHelpers, row: StaleUploadRow) {
+  if (row.multipart_upload_id) {
+    await getStorage().abortMultipartUpload(
+      row.storage_key,
+      row.multipart_upload_id,
+    )
+  }
+  await helpers.query(`select app_private.expire_asset_upload_internal($1)`, [
+    row.asset_id,
+  ])
 }
 
 export const reapAssetUploads: Task<'reapAssetUploads'> = async (
@@ -27,20 +37,7 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
      where u.expires_at < now() and a.state = 'pending'`,
   )
 
-  await Promise.all(
-    stale.map(async (row) => {
-      if (row.multipart_upload_id) {
-        await getStorage().abortMultipartUpload(
-          row.storage_key,
-          row.multipart_upload_id,
-        )
-      }
-      await helpers.query(
-        `select app_private.expire_asset_upload_internal($1)`,
-        [row.asset_id],
-      )
-    }),
-  )
+  await Promise.all(stale.map((row) => expireUpload(helpers, row)))
 
   if (stale.length > 0) {
     helpers.logger.warn(
@@ -59,7 +56,7 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
          select 1 from graphile_worker.jobs j
          where j.task_identifier = 'processAsset'
            and j.key = 'process-asset:' || a.id::text
-           and ${LIVE_JOB}
+           and app_private.job_is_live(j.locked_at, j.attempts, j.max_attempts)
        )`,
   )
 

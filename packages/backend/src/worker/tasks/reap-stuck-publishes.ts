@@ -1,7 +1,5 @@
 import type { Task } from 'graphile-worker'
 
-import { LIVE_JOB } from './live-job.js'
-
 const STUCK_THRESHOLD = '15 minutes'
 
 /**
@@ -21,7 +19,7 @@ export const reapStuckPublishes: Task<'reapStuckPublishes'> = async (
          select 1 from graphile_worker.jobs j
          where j.task_identifier = 'applyPublish'
            and j.key = 'apply-publish:' || p.id::text
-           and ${LIVE_JOB}
+           and app_private.job_is_live(j.locked_at, j.attempts, j.max_attempts)
        )`,
   )
 

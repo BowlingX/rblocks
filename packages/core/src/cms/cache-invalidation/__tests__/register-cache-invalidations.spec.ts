@@ -1,5 +1,8 @@
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import type { HydratedPublish } from '#cms/publish/subscribe/index.js'
+
+import { GraphQLRequestError } from '#cms/execute-graphql.js'
 import {
   collectionCacheTag,
   collectionItemCacheTag,
@@ -12,17 +15,15 @@ import {
   variantCacheTag,
 } from '#cms/static/cache.js'
 
-import type { HandleContext } from '../register-cache-invalidations.js'
-
 import {
   changedAssetIds,
+  collectionChangedTags,
+  createInvalidationQueues,
   createRetryQueue,
-  handleAssetsChanged,
-  handleCollectionChanged,
-  handlePublishApplied,
-  handleVariantChanged,
   makePostInvalidator,
+  publishTags,
   RevalidateError,
+  variantChangedTags,
 } from '../register-cache-invalidations.js'
 import { MAX_REVALIDATE_TAGS } from '../revalidate-route.js'
 
@@ -31,60 +32,51 @@ const VARIANT = '00000000-0000-7000-8000-00000000aaaa'
 const SYMBOL = '00000000-0000-7000-8000-0000000000bb'
 const ITEM = '00000000-0000-7000-8000-0000000000cc'
 
-function ctx(overrides: Partial<HandleContext>) {
+function hydrated(overrides: Partial<HydratedPublish>) {
   return {
-    graphqlUrl: 'http://x/api/graphql',
-    tokenClient: { getAccessToken: vi.fn(async () => 'token') },
-    invalidateTags: vi.fn(async () => {}),
+    publishId: 'pub',
+    affectedSlugs: [],
+    affectedSubtreeSlugs: [],
+    affectedVariantIds: [],
+    affectedSymbolIds: [],
+    affectedSymbolSlugs: [],
+    affectedCollections: [],
+    affectedCollectionItemIds: [],
+    affectedBulkCollections: [],
+    documentsChanged: false,
     ...overrides,
   }
 }
 
-describe('handlePublishApplied', () => {
-  test('posts variant, slug and listing tags for an unpublish-shaped hydration', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    const hydrate = vi.fn(async () => ({
-      publishId: 'pub-1',
-      affectedSlugs: [SLUG],
-      affectedSubtreeSlugs: [],
-      affectedVariantIds: [VARIANT],
-      affectedSymbolIds: [],
-      affectedSymbolSlugs: [],
-      affectedCollections: [],
-      affectedCollectionItemIds: [],
-      affectedBulkCollections: [],
-      documentsChanged: true,
-    }))
-    await handlePublishApplied('pub-1', ctx({ invalidateTags, hydrate }))
-
-    expect(hydrate).toHaveBeenCalledWith('pub-1', {
-      endpoint: 'http://x/api/graphql',
-      accessToken: 'token',
-    })
-    expect(invalidateTags).toHaveBeenCalledTimes(1)
-    expect(invalidateTags).toHaveBeenCalledWith([
+describe('publishTags', () => {
+  test('tags variant, slug and listings for an unpublish-shaped hydration', () => {
+    expect(
+      publishTags(
+        hydrated({
+          affectedSlugs: [SLUG],
+          affectedVariantIds: [VARIANT],
+          documentsChanged: true,
+        }),
+      ),
+    ).toEqual([
       pageCacheTag(SLUG),
       variantCacheTag(VARIANT),
       documentsCacheTag(),
     ])
   })
 
-  test('includes symbol, symbol slug, collection and collection item tags', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    const hydrate = vi.fn(async () => ({
-      publishId: 'pub-2',
-      affectedSlugs: [],
-      affectedSubtreeSlugs: [],
-      affectedVariantIds: [],
-      affectedSymbolIds: [SYMBOL],
-      affectedSymbolSlugs: ['layout/header'],
-      affectedCollections: ['redirects', 'products'],
-      affectedCollectionItemIds: [ITEM],
-      affectedBulkCollections: ['products'],
-      documentsChanged: false,
-    }))
-    await handlePublishApplied('pub-2', ctx({ invalidateTags, hydrate }))
-    expect(invalidateTags).toHaveBeenCalledWith([
+  test('includes symbol, symbol slug, collection and collection item tags', () => {
+    expect(
+      publishTags(
+        hydrated({
+          affectedSymbolIds: [SYMBOL],
+          affectedSymbolSlugs: ['layout/header'],
+          affectedCollections: ['redirects', 'products'],
+          affectedCollectionItemIds: [ITEM],
+          affectedBulkCollections: ['products'],
+        }),
+      ),
+    ).toEqual([
       symbolCacheTag(SYMBOL),
       symbolSlugCacheTag('layout/header'),
       collectionCacheTag('redirects'),
@@ -94,75 +86,39 @@ describe('handlePublishApplied', () => {
     ])
   })
 
-  test('drops tags inside an invalidated subtree', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    const hydrate = vi.fn(async () => ({
-      publishId: 'pub-6',
-      affectedSlugs: ['a', 'a/x', 'a/x/y', 'b'],
-      affectedSubtreeSlugs: ['a', 'a/x', 'a/x/y'],
-      affectedVariantIds: [],
-      affectedSymbolIds: [],
-      affectedSymbolSlugs: [],
-      affectedCollections: [],
-      affectedCollectionItemIds: [],
-      affectedBulkCollections: [],
-      documentsChanged: false,
-    }))
-    await handlePublishApplied('pub-6', ctx({ invalidateTags, hydrate }))
-    expect(invalidateTags).toHaveBeenCalledWith([
-      pageCacheTag('a'),
-      pageCacheTag('b'),
-      subtreeCacheTag('a'),
-    ])
-  })
-
-  test('does not invalidate when hydration returns null', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    const hydrate = vi.fn(async () => null)
-    await handlePublishApplied('pub-3', ctx({ invalidateTags, hydrate }))
-    expect(invalidateTags).not.toHaveBeenCalled()
-  })
-
-  test('rejects a hydration error so the queue can retry it', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    const hydrate = vi.fn(async () => {
-      throw new Error('boom')
-    })
-    await expect(
-      handlePublishApplied('pub-4', ctx({ invalidateTags, hydrate })),
-    ).rejects.toThrow('boom')
-    expect(invalidateTags).not.toHaveBeenCalled()
+  test('drops tags inside an invalidated subtree', () => {
+    expect(
+      publishTags(
+        hydrated({
+          affectedSlugs: ['a', 'a/x', 'a/x/y', 'b'],
+          affectedSubtreeSlugs: ['a', 'a/x', 'a/x/y'],
+        }),
+      ),
+    ).toEqual([pageCacheTag('a'), pageCacheTag('b'), subtreeCacheTag('a')])
   })
 })
 
-describe('handleCollectionChanged', () => {
-  test('posts the listings with the changed items, or every item-tagged read when they are unknown', async () => {
-    const invalidateTags = vi.fn(async () => {})
+describe('collectionChangedTags', () => {
+  test('tags the listings with the changed items, or every item-tagged read when they are unknown', () => {
     const collection = { rowId: 'c', name: 'notes' }
-    await handleCollectionChanged(
-      { collection, itemIds: [ITEM] },
-      { invalidateTags },
-    )
-    await handleCollectionChanged(
-      { collection, itemIds: null },
-      { invalidateTags },
-    )
-    await handleCollectionChanged(
-      { collection: null, itemIds: null },
-      { invalidateTags },
-    )
-    expect(invalidateTags.mock.calls).toEqual([
-      [[collectionCacheTag('notes'), collectionItemCacheTag(ITEM)]],
-      [[collectionCacheTag('notes'), collectionItemsCacheTag('notes')]],
+    expect(collectionChangedTags({ collection, itemIds: [ITEM] })).toEqual([
+      collectionCacheTag('notes'),
+      collectionItemCacheTag(ITEM),
     ])
+    expect(collectionChangedTags({ collection, itemIds: null })).toEqual([
+      collectionCacheTag('notes'),
+      collectionItemsCacheTag('notes'),
+    ])
+    expect(collectionChangedTags({ collection: null, itemIds: null })).toEqual(
+      [],
+    )
   })
 })
 
-describe('handleVariantChanged', () => {
-  test('posts variant, page and listing tags when a page variant window flips', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    await handleVariantChanged(
-      {
+describe('variantChangedTags', () => {
+  test('tags variant, page and listings when a page variant window flips', () => {
+    expect(
+      variantChangedTags({
         event: 'window',
         id: VARIANT,
         variant: {
@@ -170,20 +126,17 @@ describe('handleVariantChanged', () => {
           affectedSlugPaths: [SLUG],
           affectedSymbolId: null,
         },
-      },
-      { invalidateTags },
-    )
-    expect(invalidateTags).toHaveBeenCalledWith([
+      }),
+    ).toEqual([
       variantCacheTag(VARIANT),
       pageCacheTag(SLUG),
       documentsCacheTag(),
     ])
   })
 
-  test('posts variant + symbol tags for a symbol-variant settings event', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    await handleVariantChanged(
-      {
+  test('tags variant + symbol for a symbol-variant settings event', () => {
+    expect(
+      variantChangedTags({
         event: 'update',
         id: VARIANT,
         variant: {
@@ -191,31 +144,19 @@ describe('handleVariantChanged', () => {
           affectedSlugPaths: null,
           affectedSymbolId: SYMBOL,
         },
-      },
-      { invalidateTags },
-    )
-    expect(invalidateTags).toHaveBeenCalledWith([
-      variantCacheTag(VARIANT),
-      symbolCacheTag(SYMBOL),
-    ])
+      }),
+    ).toEqual([variantCacheTag(VARIANT), symbolCacheTag(SYMBOL)])
   })
 
-  test('falls back to the payload id and the listings when the row is hidden or deleted', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    await handleVariantChanged(
-      { event: 'delete', id: VARIANT, variant: null },
-      { invalidateTags },
-    )
-    expect(invalidateTags).toHaveBeenCalledWith([
-      variantCacheTag(VARIANT),
-      documentsCacheTag(),
-    ])
+  test('falls back to the payload id and the listings when the row is hidden or deleted', () => {
+    expect(
+      variantChangedTags({ event: 'delete', id: VARIANT, variant: null }),
+    ).toEqual([variantCacheTag(VARIANT), documentsCacheTag()])
   })
 
-  test('filters null slug entries and keeps the empty homepage slug', async () => {
-    const invalidateTags = vi.fn(async () => {})
-    await handleVariantChanged(
-      {
+  test('filters null slug entries and keeps the empty homepage slug', () => {
+    expect(
+      variantChangedTags({
         event: 'update',
         id: VARIANT,
         variant: {
@@ -223,10 +164,8 @@ describe('handleVariantChanged', () => {
           affectedSlugPaths: [null, '', SLUG],
           affectedSymbolId: null,
         },
-      },
-      { invalidateTags },
-    )
-    expect(invalidateTags).toHaveBeenCalledWith([
+      }),
+    ).toEqual([
       variantCacheTag(VARIANT),
       pageCacheTag(''),
       pageCacheTag(SLUG),
@@ -235,9 +174,33 @@ describe('handleVariantChanged', () => {
   })
 })
 
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+function respondWith(status: number) {
+  return vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response(null, { status }))
+}
+
+function postAnswering(status: number) {
+  respondWith(status)
+  return makePostInvalidator('http://x/api/revalidate', 'secret')
+}
+
+const failWith = (error: Error) => async () => {
+  throw error
+}
+
 describe('createRetryQueue', () => {
   test('invalidates the tags of every event in one window once, without duplicates', async () => {
-    vi.useFakeTimers()
     const invalidate = vi.fn(async (_tags: string[]) => {})
     const queue = createRetryQueue(invalidate, 'revalidate tags')
 
@@ -252,32 +215,41 @@ describe('createRetryQueue', () => {
       variantCacheTag('b'),
       pageCacheTag('y'),
     ])
-    vi.useRealTimers()
   })
 
-  test('retries a failed batch, and gives up on a permanent failure', async () => {
-    vi.useFakeTimers()
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const flush = vi
-      .fn(async (_keys: string[]) => {})
-      .mockRejectedValueOnce(new Error('backend down'))
-      .mockRejectedValueOnce(new RevalidateError(401))
-    const queue = createRetryQueue(flush, 'revalidate tags')
-
-    queue.add(['a'])
-    await vi.advanceTimersByTimeAsync(250)
-    await vi.advanceTimersByTimeAsync(5000)
-    await vi.advanceTimersByTimeAsync(5000)
-
-    expect(flush.mock.calls).toEqual([[['a']], [['a']]])
-    error.mockRestore()
-    vi.useRealTimers()
-  })
+  test.each([
+    ['a 401 revalidate POST', () => postAnswering(401), 1],
+    ['a 503 revalidate POST', () => postAnswering(503), 4],
+    [
+      'a GraphQL error answer',
+      () => failWith(new GraphQLRequestError('denied', 200, [])),
+      1,
+    ],
+    [
+      'a 502 GraphQL answer',
+      () => failWith(new GraphQLRequestError('down', 502, [])),
+      4,
+    ],
+  ])(
+    'retries only transient failures: %s',
+    async (_label, makeFlush, calls) => {
+      const flush = vi.fn(makeFlush())
+      createRetryQueue(flush, 'revalidate tags').add(['a'])
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(flush).toHaveBeenCalledTimes(calls)
+    },
+  )
 })
 
-describe('asset changes', () => {
-  test('changed assets invalidate the pages, symbols and collections publishing them in one lookup', async () => {
-    const invalidateTags = vi.fn(async () => {})
+const tokenClient = { getAccessToken: async () => 'token', invalidate() {} }
+
+describe('createInvalidationQueues', () => {
+  test('publishes and asset changes resolve into one tag POST, and a failed POST re-sends it without new lookups', async () => {
+    const hydrate = vi.fn(async (publishId: string) =>
+      publishId === 'pub-1'
+        ? hydrated({ affectedVariantIds: [VARIANT], documentsChanged: true })
+        : null,
+    )
     const publishingContent = vi.fn(async () => ({
       variants: [
         { rowId: VARIANT, affectedSlugPaths: [SLUG], affectedSymbolId: null },
@@ -285,89 +257,85 @@ describe('asset changes', () => {
       ],
       collections: ['posts'],
     }))
-    await handleAssetsChanged(
-      ['asset-1', 'asset-2'],
-      ctx({ invalidateTags, publishingContent }),
-    )
+    const invalidateTags = vi
+      .fn(async (_tags: string[]) => {})
+      .mockRejectedValueOnce(new RevalidateError(503))
+    const queues = createInvalidationQueues({
+      graphqlUrl: 'http://x/api/graphql',
+      tokenClient,
+      invalidateTags,
+      hydrate,
+      publishingContent,
+    })
 
+    queues.publishQueue.add(['pub-1', 'pub-2'])
+    queues.assetQueue.add(['asset-1', 'asset-2'])
+    await vi.advanceTimersByTimeAsync(500)
+    await vi.advanceTimersByTimeAsync(5000)
+
+    const options = { endpoint: 'http://x/api/graphql', tokens: tokenClient }
+    expect(hydrate.mock.calls).toEqual([
+      ['pub-1', options],
+      ['pub-2', options],
+    ])
     expect(publishingContent).toHaveBeenCalledExactlyOnceWith(
       ['asset-1', 'asset-2'],
-      {
-        endpoint: 'http://x/api/graphql',
-        accessToken: 'token',
-      },
+      options,
     )
-    expect(invalidateTags).toHaveBeenCalledWith([
+    const tags = [
       variantCacheTag(VARIANT),
-      pageCacheTag(SLUG),
       documentsCacheTag(),
+      pageCacheTag(SLUG),
       symbolCacheTag(SYMBOL),
       collectionCacheTag('posts'),
       collectionItemsCacheTag('posts'),
-    ])
+    ]
+    expect(invalidateTags.mock.calls).toEqual([[tags], [tags]])
   })
 
-  test('a created asset is in no published content yet', () => {
-    expect(changedAssetIds({ event: 'create', id: 'new' })).toEqual([])
-    expect(changedAssetIds({ event: 'update', id: 'a' })).toEqual(['a'])
+  test('POSTs tags in chunks the revalidate route accepts and re-sends only a failed chunk', async () => {
+    const invalidateTags = vi
+      .fn(async (_tags: string[]) => {})
+      .mockRejectedValueOnce(new RevalidateError(503))
+    const { tagQueue } = createInvalidationQueues({
+      graphqlUrl: 'http://x/api/graphql',
+      tokenClient,
+      invalidateTags,
+    })
+
+    tagQueue.add(
+      Array.from({ length: MAX_REVALIDATE_TAGS + 1 }, (_, i) => `page:${i}`),
+    )
+    await vi.advanceTimersByTimeAsync(250)
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(invalidateTags.mock.calls.map(([tags]) => tags.length)).toEqual([
+      MAX_REVALIDATE_TAGS,
+      1,
+      MAX_REVALIDATE_TAGS,
+    ])
   })
 })
 
-describe('makePostInvalidator', () => {
-  test('rejects a failed POST so the queue can retry it', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 503 }))
-    const invalidate = makePostInvalidator('http://x/api/revalidate', 'secret')
-    await expect(invalidate([pageCacheTag(SLUG)])).rejects.toMatchObject({
-      status: 503,
-      permanent: false,
-    })
-    fetchSpy.mockRestore()
-  })
+test('a created asset is in no published content yet', () => {
+  expect(changedAssetIds({ event: 'create', id: 'new' })).toEqual([])
+  expect(changedAssetIds({ event: 'update', id: 'a' })).toEqual(['a'])
+})
 
-  test('skips the POST when there are no tags', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 200 }))
-    const invalidate = makePostInvalidator('http://x/api/revalidate', 'secret')
-    await invalidate([])
-    expect(fetchSpy).not.toHaveBeenCalled()
-    fetchSpy.mockRestore()
-  })
+test('makePostInvalidator POSTs the tags with a bearer secret', async () => {
+  const fetchSpy = respondWith(200)
+  await makePostInvalidator(
+    'http://x/api/revalidate',
+    'secret',
+  )([pageCacheTag(SLUG)])
 
-  test('POSTs the tags with a bearer secret', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 200 }))
-    const invalidate = makePostInvalidator('http://x/api/revalidate', 'secret')
-    await invalidate([pageCacheTag(SLUG)])
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
-    const [url, init] = fetchSpy.mock.calls[0]!
-    const headers = init!.headers as Record<string, string>
-    expect(url).toBe('http://x/api/revalidate')
-    expect(init!.method).toBe('POST')
-    expect(headers['authorization']).toBe('Bearer secret')
-    expect(JSON.parse(init!.body as string)).toEqual({
-      tags: [pageCacheTag(SLUG)],
-    })
-    fetchSpy.mockRestore()
-  })
-
-  test('splits tags into batches the revalidate route accepts', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 200 }))
-    const invalidate = makePostInvalidator('http://x/api/revalidate', 'secret')
-    await invalidate(
-      Array.from({ length: MAX_REVALIDATE_TAGS + 1 }, (_, i) => `page:${i}`),
-    )
-
-    const sizes = fetchSpy.mock.calls.map(
-      ([, init]) => JSON.parse(init!.body as string).tags.length,
-    )
-    expect(sizes).toEqual([MAX_REVALIDATE_TAGS, 1])
-    fetchSpy.mockRestore()
+  expect(fetchSpy).toHaveBeenCalledTimes(1)
+  const [url, init] = fetchSpy.mock.calls[0]!
+  const headers = init!.headers as Record<string, string>
+  expect(url).toBe('http://x/api/revalidate')
+  expect(init!.method).toBe('POST')
+  expect(headers['authorization']).toBe('Bearer secret')
+  expect(JSON.parse(init!.body as string)).toEqual({
+    tags: [pageCacheTag(SLUG)],
   })
 })

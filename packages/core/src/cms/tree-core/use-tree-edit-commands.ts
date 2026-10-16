@@ -12,6 +12,7 @@ import type { AddNodeOpts, TreeOperations, TreeRowLike } from './types.js'
 import { collectBranchIds } from './compute-drop-target.js'
 import { isFolderNameConflict } from './folder-errors.js'
 import { optimisticAddFields } from './optimistic-fields.js'
+import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
 import { updateSubtreeRows } from './subtree-cache.js'
 
 function useAddNode<
@@ -19,7 +20,7 @@ function useAddNode<
   TRow extends TreeRowLike,
   TNode extends TreeNode,
 >(context: TreeCommandContext<TOps, TRow, TNode>) {
-  const { descriptor, queryVars, nodesRef, pending, notifyError } = context
+  const { descriptor, nodesRef, pending, notifyError } = context
   const [addMutation] = useMutation(descriptor.operations.add)
   return useCallback(
     (parentId: string | null, slug: string, opts?: AddNodeOpts) => {
@@ -31,7 +32,9 @@ function useAddNode<
         opts,
         descriptor.computeOptimisticSlugPath,
       )
-      pending.add(tempId)
+      const settle = pending.track(tempId, () =>
+        notifyError(descriptor.messages.addFailed),
+      )
 
       return addMutation({
         variables: descriptor.buildAddVariables(fields),
@@ -42,21 +45,15 @@ function useAddNode<
         update(cache, { data }) {
           const newRow = descriptor.readAddedRow(data)
           if (!newRow) return
-          updateSubtreeRows(cache, descriptor, queryVars, (rows) => [
+          updateSubtreeRows(cache, descriptor, ROOT_SUBTREE_VARS, (rows) => [
             ...rows,
             newRow,
           ])
         },
-        onCompleted() {
-          pending.remove(tempId)
-        },
-        onError() {
-          pending.remove(tempId)
-          notifyError(descriptor.messages.addFailed)
-        },
+        ...settle,
       })
     },
-    [addMutation, descriptor, queryVars, nodesRef, pending, notifyError],
+    [addMutation, descriptor, nodesRef, pending, notifyError],
   )
 }
 
@@ -66,7 +63,7 @@ export function useTreeEditCommands<
   TRow extends TreeRowLike,
   TNode extends TreeNode,
 >(context: TreeCommandContext<TOps, TRow, TNode>) {
-  const { descriptor, queryVars, nodesRef, pending, notifyError } = context
+  const { descriptor, nodesRef, pending, notifyError } = context
   const addNode = useAddNode(context)
   const [deleteMutation] = useMutation(descriptor.operations.remove)
   const [renameMutation] = useMutation(descriptor.operations.rename)
@@ -78,7 +75,7 @@ export function useTreeEditCommands<
         variables: descriptor.buildDeleteVariables(nodeId),
         optimisticResponse: descriptor.buildDeleteOptimistic(nodeId),
         update(cache) {
-          updateSubtreeRows(cache, descriptor, queryVars, (rows) => {
+          updateSubtreeRows(cache, descriptor, ROOT_SUBTREE_VARS, (rows) => {
             const removedIds = collectBranchIds(rows, nodeId)
             return rows.filter((n) => !removedIds.has(n.rowId))
           })
@@ -88,7 +85,7 @@ export function useTreeEditCommands<
         },
       })
     },
-    [deleteMutation, descriptor, queryVars, pending, notifyError],
+    [deleteMutation, descriptor, pending, notifyError],
   )
 
   const setNodeName = useCallback(

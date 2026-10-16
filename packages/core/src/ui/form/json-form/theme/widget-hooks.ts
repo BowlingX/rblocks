@@ -39,8 +39,10 @@ interface EnumSelectionParams<S extends StrictRJSFSchema = RJSFSchema> {
   enumDisabled: unknown[] | undefined
   options: Record<string, unknown>
   value: unknown
-  defaultValue: unknown
+  defaultValue?: unknown
   multiple: boolean | undefined
+  /** Gives a `null` option an index like any other, selected by a `null` value. */
+  indexNullOption?: boolean
   onChange: (value: unknown) => void
 }
 
@@ -53,6 +55,7 @@ export function useEnumSelectionWidget<
   value,
   defaultValue,
   multiple,
+  indexNullOption,
   onChange,
 }: EnumSelectionParams<S>) {
   const emptyValue = resolveEmptyValue(
@@ -65,8 +68,9 @@ export function useEnumSelectionWidget<
   }, [onChange, emptyValue])
 
   const items = useMemo(
-    () => buildEnumItems<S>(enumOptions, enumDisabled, multiple),
-    [enumOptions, enumDisabled, multiple],
+    () =>
+      buildEnumItems<S>(enumOptions, enumDisabled, multiple, indexNullOption),
+    [enumOptions, enumDisabled, multiple, indexNullOption],
   )
 
   const handleValueChange = useCallback(
@@ -87,7 +91,7 @@ export function useEnumSelectionWidget<
   const singleSelectedIndex = multiple
     ? null
     : (enumOptionsIndexForValue<S>(
-        value ?? defaultValue,
+        indexNullOption ? value : (value ?? defaultValue),
         enumOptions,
         multiple,
       ) ?? null)
