@@ -119,7 +119,13 @@ begin
         and po.status = 'pending';
     end if;
 
-    if v_has_prior_add then
+    -- A node can be live while its add is pending (a folder published along
+    -- with its child, a restored node); its delete still has to unpublish it.
+    if v_has_prior_add and not exists (
+      select from app_public.published_tree where p_tree = 'document' and id = p_target_id
+      union all
+      select from app_public.published_symbol_tree where p_tree = 'symbol' and id = p_target_id
+    ) then
       -- add+delete cancels; the deleted state, deleter and time live on the
       -- skipped add's payload for restore and the audit timeline.
       update app_public.publish_operation
@@ -181,7 +187,9 @@ begin
   on conflict (publish_id, tree, target_id, operation)
   do update set
     payload = excluded.payload,
-    expected_prior_state = coalesce(app_public.publish_operation.expected_prior_state, excluded.expected_prior_state),
+    -- A repeated delete (after a restore) carries the state to restore next time.
+    expected_prior_state = case when p_operation = 'delete' then excluded.expected_prior_state
+      else coalesce(app_public.publish_operation.expected_prior_state, excluded.expected_prior_state) end,
     status = excluded.status,
     error_reason = excluded.error_reason,
     created_by = excluded.created_by,

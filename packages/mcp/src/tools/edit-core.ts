@@ -164,9 +164,14 @@ function opRunner(
   }
 }
 
+function addressedNodeIds(op: EditOp) {
+  const ids = 'node' in op ? [op.node] : []
+  return op.op === 'move' ? [...ids, op.target] : ids
+}
+
 /**
  * `Y.transact` cannot roll back, so the batch runs on a copy first: an op that throws there,
- * or targets a node an earlier op removed, refuses the batch before the live document changes.
+ * or addresses a node an earlier op removed, refuses the batch before the live document changes.
  */
 function dryRunProblems(
   doc: PageDocument<SchemaRegistry>,
@@ -184,11 +189,12 @@ function dryRunProblems(
   })
   const run = opRunner(copy, applyCtx)
   for (const [index, op] of ops.entries()) {
-    if ('node' in op && !copy.getNodeType(op.node)) {
+    const removed = addressedNodeIds(op).find((id) => !copy.getNodeType(id))
+    if (removed) {
       return opProblems(
         index,
         op.op,
-        `"${op.node}" is removed by an earlier op in this batch`,
+        `"${removed}" is removed by an earlier op in this batch`,
       )
     }
     try {

@@ -16,6 +16,7 @@ import {
   withPublisher,
 } from '../helpers/publish.js'
 import {
+  addTreeFolder,
   addTreeNode,
   createDocumentWithContent,
   primeDefaultVariantCache,
@@ -94,6 +95,41 @@ describe('publishing', () => {
         const variant = await publishAndReadVariant(client, doc)
 
         expect(variant.status).toBe('published')
+      }))
+
+    test('publishes unpublished ancestor folders top-down', () =>
+      withPublisher(async (client) => {
+        const outer = await addTreeFolder(client, null, 'Outer', 'a3')
+        const inner = await addTreeFolder(client, outer.id, 'Inner', 'a1')
+        const doc = await seedReadyDoc(client)
+        const page = await addTreeNode(client, inner.id, 'nested', 'a2', doc.id)
+        await client.query(`select * from app_public.publish_document($1)`, [
+          doc.id,
+        ])
+
+        const { rows } = await client.query<{
+          id: string
+          path: string
+          sort_path: string
+        }>(
+          `select id, path::text, sort_path from app_public.published_tree
+           where id = any($1) order by nlevel(path)`,
+          [[outer.id, inner.id, page.id]],
+        )
+        const label = (id: string) => id.replaceAll('-', '_')
+        expect(rows).toEqual([
+          { id: outer.id, path: label(outer.id), sort_path: 'a3' },
+          {
+            id: inner.id,
+            path: `${label(outer.id)}.${label(inner.id)}`,
+            sort_path: 'a3/a1',
+          },
+          {
+            id: page.id,
+            path: `${label(outer.id)}.${label(inner.id)}.${label(page.id)}`,
+            sort_path: 'a3/a1/a2',
+          },
+        ])
       }))
 
     test('refuses a variant of another document', () =>

@@ -239,6 +239,23 @@ describe('createRetryQueue', () => {
       expect(flush).toHaveBeenCalledTimes(calls)
     },
   )
+
+  test('backs off a failed group when keys arrive during its flush', async () => {
+    const flush = vi.fn(async (keys: string[]) => {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      if (keys.includes('a')) throw new RevalidateError(503)
+    })
+    const queue = createRetryQueue(flush, 'revalidate tags')
+
+    queue.add(['a'])
+    await vi.advanceTimersByTimeAsync(300)
+    queue.add(['b'])
+    await vi.advanceTimersByTimeAsync(4900)
+    expect(flush).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(200)
+    expect(flush).toHaveBeenLastCalledWith(['b', 'a'])
+  })
 })
 
 const tokenClient = { getAccessToken: async () => 'token', invalidate() {} }

@@ -29,6 +29,7 @@ import {
   type PageDocumentTreeNode,
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
+import { ownValue } from '#utils/own-value.js'
 
 import { NodeActionsMenu } from '../tree-browser/node-actions-menu.js'
 import { TreeSkeleton } from '../tree-browser/tree-browser-panel.js'
@@ -56,7 +57,7 @@ function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
   if (node.type === NODE_TYPE_SLOT) {
     return slotIcon
   }
-  const schema = registry[node.type]
+  const schema = ownValue(registry, node.type)
   return schema?.treeIcon ?? defaultIcon
 }
 

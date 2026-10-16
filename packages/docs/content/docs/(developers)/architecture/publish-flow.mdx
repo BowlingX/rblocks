@@ -59,12 +59,12 @@ The Yjs binary `data` is never copied into a `published_*` column. It is written
 
 Contradictory ops on the same target are collapsed at trigger time in `append_to_current_publish`; `cleanup_publish_ops` re-sweeps A, B, and C (not D) at submit:
 
-| Rule | When                                                                    | Result                                                                                                                                                                                 |
-| ---- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A    | `delete` queued on a target with prior pending ops                      | Prior non-delete ops on the same `(tree, target)` are `skipped`. A pending `add` cancels the delete entirely, with the final pre-delete state folded onto the skipped add for restore. |
-| B    | `move`/`rename_slug`/`update_metadata` on a target with a pending `add` | Recorded but immediately `skipped`: `apply_op_add` re-reads the live row, so the final shape is already covered.                                                                       |
-| C    | `delete` of a leaf node (tree row with a `document_id`)                 | The pending `publish_content` op on **every variant** of the wrapped document is also skipped (Rule A misses them: different `target_id`).                                             |
-| D    | `publish_content` vs `unpublish` on the same variant                    | Mutually exclusive: appending one skips the pending other, so intent can be toggled within the draft.                                                                                  |
+| Rule | When                                                                    | Result                                                                                                                                                                                                                                                                                                                        |
+| ---- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A    | `delete` queued on a target with prior pending ops                      | Prior non-delete ops on the same `(tree, target)` are `skipped`. A pending `add` cancels the delete entirely, with the final pre-delete state folded onto the skipped add for restore, unless the node is already live (a folder published along with its child, a restored node): then the delete is queued to unpublish it. |
+| B    | `move`/`rename_slug`/`update_metadata` on a target with a pending `add` | Recorded but immediately `skipped`: `apply_op_add` re-reads the live row, so the final shape is already covered.                                                                                                                                                                                                              |
+| C    | `delete` of a leaf node (tree row with a `document_id`)                 | The pending `publish_content` op on **every variant** of the wrapped document is also skipped (Rule A misses them: different `target_id`).                                                                                                                                                                                    |
+| D    | `publish_content` vs `unpublish` on the same variant                    | Mutually exclusive: appending one skips the pending other, so intent can be toggled within the draft.                                                                                                                                                                                                                         |
 
 At apply time supersession crosses publish boundaries:
 
@@ -80,11 +80,12 @@ Since `skipped` is terminal and carry-on-failure only picks up `failed` ops, ski
 
 With `p_op_ids` null or covering every pending op, the draft transitions to `pending` in place. With a strict subset, a **new** publish row is inserted directly as `pending`, the selected ops are re-parented onto it, and the unselected ops stay in the draft, which `get_or_create_current_publish` keeps serving. Either way submit enqueues a graphile-worker job (`job_key 'apply-publish:<id>'`, replace mode, `max_attempts 3`, queue `publish`).
 
-Subset selection is safe for three reasons:
+Subset selection is safe for four reasons:
 
 - Supersession has already collapsed per-target contradictions.
 - Missing folder ancestors are created at apply time.
 - Residual ordering hazards (say an `add` at a slug still occupied because its `delete` was left behind) fail the op via the unique `slug_path` constraint raising in the apply exception handler (not the optimistic check) and reschedule through carry-on-failure rather than corrupting state.
+- A `move` under a node still live below the moved node (that node's own move stayed in the draft) fails instead of creating a live parent cycle.
 
 For one document there is a synchronous bypass: `publish_document(documentId, variantId)` (also `document_publish`) inserts a publish directly in `applying`, applies a single `publish_content` op inline, and upserts the document's `published_tree` rows in the same transaction. There is no synchronous unpublish: unpublishing is always a queued `unpublish` op.
 

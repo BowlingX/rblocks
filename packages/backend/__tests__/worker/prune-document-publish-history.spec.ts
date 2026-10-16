@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { pruneDocumentPublishHistory } from '#worker/tasks/prune-document-publish-history.js'
 
-import { becomeOwner, openTestClient } from '../helpers/pg-session.js'
+import {
+  becomeOwner,
+  openOwnerClient,
+  openTestClient,
+} from '../helpers/pg-session.js'
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 async function makeDoc(client: import('pg').PoolClient): Promise<string> {
@@ -54,6 +58,35 @@ async function seedHistoryRows(
   }
 }
 
+async function seedRestorableDoc(client: import('pg').PoolClient) {
+  const docId = await makeDoc(client)
+  cleanup.push(docId)
+  await client.query(
+    `insert into app_public.document_variant (id, document_id, display_name, data, order_index)
+     values ($1, $1, 'Default', '\\x00'::bytea, 'a0')`,
+    [docId],
+  )
+  await seedHistoryRows(
+    client,
+    docId,
+    Array.from({ length: 25 }, (_, i) => ({ daysAgo: 400 + i })),
+  )
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.document_publish_history
+     where document_id = $1 order by created_at limit 1`,
+    [docId],
+  )
+  return { docId, oldestId: rows[0]!.id }
+}
+
+async function historyExists(client: import('pg').PoolClient, id: string) {
+  const { rowCount } = await client.query(
+    `select from app_public.document_publish_history where id = $1`,
+    [id],
+  )
+  return rowCount === 1
+}
+
 describe('pruneDocumentPublishHistory', () => {
   test('runs without SQL error against the live schema', async () => {
     const pool = getDbPool()
@@ -101,35 +134,40 @@ describe('pruneDocumentPublishHistory', () => {
     const pool = getDbPool()
     await using handle = await openTestClient()
     await becomeOwner(handle.client)
-    const docId = await makeDoc(handle.client)
-    cleanup.push(docId)
-    await handle.client.query(
-      `insert into app_public.document_variant (id, document_id, display_name, data, order_index)
-       values ($1, $1, 'Default', '\\x00'::bytea, 'a0')`,
-      [docId],
-    )
-    await seedHistoryRows(
-      handle.client,
-      docId,
-      Array.from({ length: 25 }, (_, i) => ({ daysAgo: 400 + i })),
-    )
-    const { rows: oldest } = await handle.client.query<{ id: string }>(
-      `select id from app_public.document_publish_history
-       where document_id = $1 order by created_at limit 1`,
-      [docId],
-    )
+    const { docId, oldestId } = await seedRestorableDoc(handle.client)
     await handle.client.query(
       `insert into app_private.pending_content_restore (variant_id, history_id)
        values ($1, $2)`,
-      [docId, oldest[0]!.id],
+      [docId, oldestId],
     )
 
     await pruneDocumentPublishHistory({}, buildPoolHelpers(pool))
 
-    const { rows: kept } = await handle.client.query(
-      `select 1 from app_public.document_publish_history where id = $1`,
-      [oldest[0]!.id],
+    expect(await historyExists(handle.client, oldestId)).toBe(true)
+  })
+
+  test('keeps a snapshot a restore claims while the prune runs', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    await becomeOwner(handle.client)
+    const { docId, oldestId } = await seedRestorableDoc(handle.client)
+
+    await using restore = await openOwnerClient()
+    await restore.client.query('begin')
+    await restore.client.query(
+      `select from app_public.document_publish_history where id = $1 for key share`,
+      [oldestId],
     )
-    expect(kept).toHaveLength(1)
+    await restore.client.query(
+      `insert into app_private.pending_content_restore (variant_id, history_id)
+       values ($1, $2)`,
+      [docId, oldestId],
+    )
+    const pruned = pruneDocumentPublishHistory({}, buildPoolHelpers(pool))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await restore.client.query('commit')
+    await pruned
+
+    expect(await historyExists(handle.client, oldestId)).toBe(true)
   })
 })

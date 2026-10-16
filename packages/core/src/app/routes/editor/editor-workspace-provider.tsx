@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { DocumentVariants } from '#cms/document-variants'
@@ -12,27 +12,15 @@ import {
   useTreeNodeExistsGuard,
   useWorkspaceNotFoundGuard,
 } from './guards/index.js'
+import { useHeldTarget } from './use-held-target.js'
 import { useTreeNodeMeta } from './use-tree-node-meta.js'
-import { type DocumentTarget, type WorkspaceKind } from './workspace-path.js'
+import { type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
   treeRowId: string | null
   kind: WorkspaceKind | null
   variantId: string | null
   children: ReactNode
-}
-
-/** The open target survives a reload or a failed node query; a failure with nothing to show reaches the route error boundary. */
-function useHeldTarget(
-  current: DocumentTarget | null,
-  unsettled: boolean,
-  error: Error | undefined,
-) {
-  const [heldTarget, setHeldTarget] = useState<DocumentTarget | null>(null)
-  const target = current ?? (unsettled ? heldTarget : null)
-  if (target !== heldTarget) setHeldTarget(target)
-  if (error && !target) throw error
-  return target
 }
 
 export function EditorWorkspaceProvider({
@@ -66,7 +54,7 @@ export function EditorWorkspaceProvider({
         : null,
     [treeRowId, kind, documentId, effectiveVariantId],
   )
-  const target = useHeldTarget(current, unsettled, error)
+  const target = useHeldTarget(current, { treeRowId, kind, loading, error })
 
   return (
     <DocumentVariants documentId={documentId}>

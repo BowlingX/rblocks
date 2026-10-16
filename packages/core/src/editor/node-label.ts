@@ -7,6 +7,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { ownValue } from '#utils/own-value.js'
 
 import { messages } from './node-label.lang.js'
 
@@ -27,7 +28,7 @@ function symbolRefLabel(
 }
 
 function fallbackLabel(node: NodeData, registry: SchemaRegistry) {
-  return registry[node.type]?.displayLabel ?? node.type
+  return ownValue(registry, node.type)?.displayLabel ?? node.type
 }
 
 function typedLabel(

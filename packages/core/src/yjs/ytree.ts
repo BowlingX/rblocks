@@ -9,6 +9,8 @@ type TreeObserver = () => void
 type Edge = 'start' | 'end'
 type StructureEvent = Y.YEvent<Y.Map<Y.Map<string>>>
 
+const CYCLE_REPAIR_ORIGIN = Symbol('ytree-cycle-repair')
+
 function notifyAll(observers: Set<TreeObserver> | undefined) {
   if (!observers) return
   for (const observer of observers) observer()
@@ -168,18 +170,31 @@ export class Ytree<T = unknown> {
     }
   }
 
+  #cycleAbove(key: string) {
+    const lineage = [...this.#lineage(key)]
+    const top = this.getNodeParentFromKey(lineage.at(-1)!)
+    const start = top === null ? -1 : lineage.indexOf(top)
+    return start === -1 ? null : lineage.slice(start)
+  }
+
   /**
    * Opposing concurrent moves merge into a parent cycle. Every peer re-attaches the cycle's
-   * lowest key to the root, so their repairs converge.
+   * lowest key to the root (or detaches the root when the cycle runs through it), so their
+   * repairs converge. Repairs use their own origin and stay off undo stacks.
    */
   #repairCycles(keys: Iterable<string>) {
     for (const key of keys) {
-      const lineage = [...this.#lineage(key)]
-      const top = this.getNodeParentFromKey(lineage.at(-1)!)
-      const start = top === null ? -1 : lineage.indexOf(top)
-      if (start === -1) continue
-      const [lowest] = lineage.slice(start).toSorted()
-      this.#structure.get(lowest!)?.set('parentKey', this.#rootId)
+      const cycle = this.#cycleAbove(key)
+      if (!cycle) continue
+      const [nodeKey, parentKey] = cycle.includes(this.#rootId)
+        ? [this.#rootId, '']
+        : [cycle.toSorted()[0]!, this.#rootId]
+      const nodeMap = this.#structure.get(nodeKey)
+      if (!nodeMap || nodeMap.get('parentKey') === parentKey) continue
+      this.#structure.doc?.transact(
+        () => nodeMap.set('parentKey', parentKey),
+        CYCLE_REPAIR_ORIGIN,
+      )
     }
   }
 

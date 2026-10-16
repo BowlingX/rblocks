@@ -20,6 +20,7 @@ import {
   type ExternalFieldDescriptor,
   type MetaPropsOf,
 } from '#schema'
+import { ownValue } from '#utils/own-value.js'
 
 import {
   type CachedResolve,
@@ -265,7 +266,7 @@ export async function resolveDocumentItems<
   const byNode = new Map<PathNode, NodeItems>()
   for (const item of items) {
     if (item.type === null) continue
-    const meta = registry[item.type]?.meta
+    const meta = ownValue(registry, item.type)?.meta
     if (!meta) continue
     const node = nodes.get(item.type) ?? {
       fields: paths && [...paths],

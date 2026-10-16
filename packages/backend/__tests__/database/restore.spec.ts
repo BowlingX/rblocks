@@ -382,6 +382,22 @@ describe('restore after a published delete', () => {
     }))
 })
 
+describe('delete after a restore', () => {
+  test('unpublishes a restored live page', () =>
+    withPublisher(async (client) => {
+      const { nodeId } = await makePage(client, 'live-again')
+      await submitAndApplyDraft(client)
+
+      await deleteTreeNode(client, nodeId)
+      await client.query(`select app_public.restore_deleted_tree_node($1)`, [
+        nodeId,
+      ])
+      await deleteTreeNode(client, nodeId)
+      await submitAndApplyDraft(client)
+      expect(await publishedRow(client, nodeId)).toBeNull()
+    }))
+})
+
 describe('selective revert', () => {
   test('revert_publish_operation reverts an applied rename_slug to the prior slug', () =>
     withPublisher(async (client) => {
@@ -414,6 +430,37 @@ describe('selective revert', () => {
 
       const row = await treeRow(client, 'document_tree', nodeId)
       expect(row!.slug).toBe('orig-slug')
+    }))
+
+  test('revert_symbol_publish_operation restores the prior name and icon', () =>
+    withPublisher(async (client) => {
+      const { nodeId } = await makeSymbol(client, 'iconic', { name: 'Before' })
+      const update = (name: string | null, icon: string) =>
+        client.query(`select app_public.update_symbol_node($1, $2, null, $3)`, [
+          nodeId,
+          name,
+          icon,
+        ])
+      await update(null, 'star')
+      await submitAndApplyDraft(client)
+      await update('After', 'heart')
+      await submitAndApplyDraft(client)
+
+      const { rows: ops } = await client.query<{ id: string }>(
+        `select id from app_public.publish_operation
+         where target_id = $1 and operation = 'update_metadata' and status = 'applied'`,
+        [nodeId],
+      )
+      await client.query(
+        `select app_public.revert_symbol_publish_operation($1)`,
+        [ops[0]!.id],
+      )
+
+      const { rows } = await client.query(
+        `select name, icon from app_public.symbol_tree where id = $1`,
+        [nodeId],
+      )
+      expect(rows[0]).toEqual({ name: 'Before', icon: 'star' })
     }))
 
   test('restore_document_content rolls a variant back to a prior publish snapshot', () =>

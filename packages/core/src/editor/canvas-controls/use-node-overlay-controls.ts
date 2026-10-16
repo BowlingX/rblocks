@@ -16,6 +16,7 @@ import {
   type SchemaRegistry,
   useNode,
 } from '#cms'
+import { ownValue } from '#utils/own-value.js'
 
 import type {
   NodeOverlayAction,
@@ -41,7 +42,7 @@ function resolveSchema(
   ) {
     return undefined
   }
-  return doc?.registry[node.type]
+  return ownValue(doc?.registry, node.type)
 }
 
 function disabledSignatureFor(

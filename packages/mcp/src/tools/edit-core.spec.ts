@@ -38,3 +38,32 @@ it('refuses a batch whose later op fails after an earlier one, leaving the docum
   expect(Y.encodeStateVector(doc.ydoc)).toEqual(before)
   expect(doc.getNodeType(slider)).toBe('slider')
 })
+
+it('refuses a move whose target an earlier op removed', () => {
+  const { ctx } = editContext()
+  const doc = createPageDocument({
+    ydoc: new Y.Doc(),
+    registry: ctx.schemaRegistry,
+  })
+  const hero = doc.addNode('root', 'hero', {})
+  const slider = doc.addNode('root', 'slider', {})
+  const before = Y.encodeStateVector(doc.ydoc)
+
+  const outcome = applyBatch(
+    doc,
+    ctx,
+    [
+      { op: 'delete', node: slider },
+      { op: 'move', node: hero, target: slider, position: 'after' },
+    ],
+    NO_RESOLUTIONS,
+  )
+
+  expect(outcome.problems).toMatchObject([
+    {
+      index: 1,
+      message: `"${slider}" is removed by an earlier op in this batch`,
+    },
+  ])
+  expect(Y.encodeStateVector(doc.ydoc)).toEqual(before)
+})

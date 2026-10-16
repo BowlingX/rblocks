@@ -12,6 +12,7 @@ import {
 
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { CollectionsView } from '#cms/collections'
+import { ownValue } from '#utils/own-value.js'
 
 import { collectionPath } from './cms-path.js'
 
@@ -29,9 +30,7 @@ export function CollectionsRoute() {
   const trash = searchParams.has(TRASH)
   const registry = useWorkspaceConfig().collections
   const collections = useMemo(() => Object.values(registry ?? {}), [registry])
-  const collection = params['collection']
-    ? (registry?.[params['collection']] ?? null)
-    : null
+  const collection = ownValue(registry, params['collection']) ?? null
   const name = collection?.name
   const openItem = useCallback(
     (itemId: string | null) =>

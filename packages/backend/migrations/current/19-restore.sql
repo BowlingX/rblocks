@@ -1,6 +1,7 @@
 create table app_private.pending_content_restore (
   variant_id uuid primary key references app_public.document_variant(id) on delete cascade,
-  history_id uuid not null,
+  -- Deferred: a document delete reaches this row and its history on separate cascade paths.
+  history_id uuid not null references app_public.document_publish_history(id) deferrable initially deferred,
   created_at timestamptz not null default now()
 );
 

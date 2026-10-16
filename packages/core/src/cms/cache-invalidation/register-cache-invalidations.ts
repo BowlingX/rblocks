@@ -271,7 +271,13 @@ export function createRetryQueue(
     const requeued = await Promise.all(
       chunk(batch, groupSize).map((group) => flushGroup(group)),
     )
-    schedule(requeued.includes(true) ? RETRY_MS : CHANGE_WINDOW_MS)
+    if (requeued.includes(true)) {
+      clearTimeout(timer)
+      timer = undefined
+      schedule(RETRY_MS)
+    } else {
+      schedule(CHANGE_WINDOW_MS)
+    }
   }
 
   return {

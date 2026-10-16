@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
 import { parseIndexSegment } from '#utils/index-segment.js'
+import { ownValue } from '#utils/own-value.js'
 import { setPath } from '#utils/set-path'
 import { createYMapProxy, isListContainer, resolveListSegment } from '#yjs'
 
@@ -159,7 +160,9 @@ export function createFieldOps<TRegistry extends SchemaRegistry>(
 
     getNodeFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {
       const nodeMap = values.get(nodeId)
-      const schema = nodeMap ? registry[nodeMapType(nodeMap)] : undefined
+      const schema = nodeMap
+        ? ownValue(registry, nodeMapType(nodeMap))
+        : undefined
       return schema
         ? (getFieldMetaAtPath(schema.props, fieldPath) ?? null)
         : null

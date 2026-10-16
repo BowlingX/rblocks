@@ -65,40 +65,41 @@ create or replace function app_private.ensure_published_folder_ancestors(
   p_draft_id uuid
 ) returns void as $$
 declare
-  v_parent_id uuid;
+  v_folder record;
 begin
-  with recursive missing as (
-    select dt.id, dt.parent_id, dt.slug, dt.node_type, dt.order_index,
-           dt.name, dt.type, dt.icon
-    from app_public.document_tree dt
-    where dt.id = (
-      select parent_id from app_public.document_tree where id = p_draft_id
+  -- Top-down, one row at a time: each insert reads its parent's path from the row before it.
+  for v_folder in
+    with recursive missing as (
+      select dt.id, dt.parent_id, dt.node_type, dt.order_index, dt.name, dt.icon, 0 as depth
+      from app_public.document_tree dt
+      where dt.id = (
+        select parent_id from app_public.document_tree where id = p_draft_id
+      )
+      union all
+      select p.id, p.parent_id, p.node_type, p.order_index, p.name, p.icon, m.depth + 1
+      from app_public.document_tree p
+      inner join missing m on m.parent_id = p.id
     )
-    union all
-    select p.id, p.parent_id, p.slug, p.node_type, p.order_index, p.name, p.type, p.icon
-    from app_public.document_tree p
-    inner join missing m on m.parent_id = p.id
-  )
-  insert into app_public.published_tree
-    (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path,
-     name, type, node_type, icon, published_at, published_by)
-  select
-    m.id, m.parent_id, null,
-    coalesce(
-      (select path from app_public.published_tree where id = m.parent_id),
-      ''::ltree
-    ) operator(public.||) replace(m.id::text, '-', '_')::ltree,
-    null, null, m.order_index,
-    coalesce(
-      (select sort_path from app_public.published_tree where id = m.parent_id),
-      ''
-    ) || '/' || m.order_index,
-    m.name, null, 'folder', m.icon,
-    now(), app_public.current_user_id()
-  from missing m
-  where m.node_type = 'folder'
-    and not exists (select 1 from app_public.published_tree p where p.id = m.id)
-  on conflict (id) do nothing;
+    select * from missing m
+    where m.node_type = 'folder'
+      and not exists (select 1 from app_public.published_tree p where p.id = m.id)
+    order by m.depth desc
+  loop
+    insert into app_public.published_tree
+      (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path,
+       name, type, node_type, icon, published_at, published_by)
+    select
+      v_folder.id, v_folder.parent_id, null,
+      coalesce(parent.path, ''::ltree) operator(public.||)
+        replace(v_folder.id::text, '-', '_')::ltree,
+      null, null, v_folder.order_index,
+      coalesce(parent.sort_path || '/', '') || v_folder.order_index,
+      v_folder.name, null, 'folder', v_folder.icon,
+      now(), app_public.current_user_id()
+    from (select 1) as one
+    left join app_public.published_tree parent on parent.id = v_folder.parent_id
+    on conflict (id) do nothing;
+  end loop;
 end;
 $$ language plpgsql volatile security definer;
 
@@ -214,6 +215,32 @@ $$ language plpgsql volatile security definer;
 comment on function app_private.upsert_published_symbol_node(uuid) is 'Mirrors a draft symbol tree node, and the unpublished folders above it, into the live symbol tree; its published subtree follows a changed slug.';
 
 
+create or replace function app_private.assert_live_move_acyclic(
+  p_tree app_public.publish_tree_kind,
+  p_node_id uuid,
+  p_new_parent_id uuid
+) returns void as $$
+begin
+  if exists (
+    with recursive ancestors as (
+      select p_new_parent_id as id
+      union all
+      select coalesce(pt.parent_id, ps.parent_id)
+      from ancestors a
+      left join app_public.published_tree pt on p_tree = 'document' and pt.id = a.id
+      left join app_public.published_symbol_tree ps on p_tree = 'symbol' and ps.id = a.id
+      where coalesce(pt.parent_id, ps.parent_id) is not null
+    ) cycle id set is_cycle using trail
+    select from ancestors where id = p_node_id
+  ) then
+    raise exception 'apply_op_move: % cannot move into its own live subtree', p_node_id;
+  end if;
+end;
+$$ language plpgsql stable;
+
+comment on function app_private.assert_live_move_acyclic(app_public.publish_tree_kind, uuid, uuid) is 'Raises when moving a live node under `p_new_parent_id` would make it its own ancestor, which a partial publish of the draft moves can reach.';
+
+
 create or replace function app_private.apply_symbol_tree_op(
   p_op app_public.publish_operation
 ) returns void as $$
@@ -233,6 +260,7 @@ begin
          and not exists (select 1 from app_public.published_symbol_tree where id = v_new_parent_id) then
         raise exception 'apply_op_move: new parent % not in published symbol tree', v_new_parent_id;
       end if;
+      perform app_private.assert_live_move_acyclic(p_op.tree, p_op.target_id, v_new_parent_id);
       update app_public.published_symbol_tree
       set parent_id = v_new_parent_id,
           order_index = p_op.payload->>'new_order_index',
@@ -367,6 +395,7 @@ begin
     if not exists (select 1 from app_public.published_tree where id = v_new_parent_id) then
       raise exception 'apply_op_move: new parent % not in published tree', v_new_parent_id;
     end if;
+    perform app_private.assert_live_move_acyclic(p_op.tree, p_op.target_id, v_new_parent_id);
     select path, sort_path
     into v_new_parent_path, v_new_parent_sort_path
     from app_public.published_tree where id = v_new_parent_id;

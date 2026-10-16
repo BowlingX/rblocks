@@ -42,6 +42,18 @@ async function symbolSlugPaths(client: PoolClient, publishId: string) {
   return rows[0]?.symbol_slug_paths
 }
 
+async function isLive(client: PoolClient, id: string) {
+  const { rowCount } = await client.query(
+    `select from app_public.published_symbol_tree where id = $1`,
+    [id],
+  )
+  return rowCount === 1
+}
+
+async function deleteSymbol(client: PoolClient, id: string) {
+  await client.query(`select app_public.delete_symbol_node($1)`, [id])
+}
+
 async function publishedHeader(client: PoolClient) {
   const folder = await addSymbolNode(client, null, 'nav')
   const documentId = await createDocumentWithContent(client, 'header')
@@ -87,10 +99,41 @@ describe('published symbol routing', () => {
     withPublisher(async (client) => {
       const { symbol } = await publishedHeader(client)
 
-      await client.query(`select app_public.delete_symbol_node($1)`, [symbol])
+      await deleteSymbol(client, symbol)
       expect(await liveSymbolAt(client, 'nav/header')).toBe(symbol)
 
       await submitAndApplyDraft(client)
       expect(await liveSymbolAt(client, 'nav/header')).toBeNull()
+    }))
+
+  test('deleting a folder published ahead of its own add unpublishes it', () =>
+    withPublisher(async (client) => {
+      const folder = await addSymbolNode(client, null, 'nav')
+      const documentId = await createDocumentWithContent(client, 'header')
+      await addSymbolNode(client, folder, 'header', documentId)
+      const { rows } = await client.query<{ id: string }>(
+        `select id from app_public.publish_operation
+         where target_id = $1 and operation = 'add'`,
+        [folder],
+      )
+      await submitAndApplyDraft(client, { excludeOpIds: [rows[0]!.id] })
+      expect(await isLive(client, folder)).toBe(true)
+
+      await deleteSymbol(client, folder)
+      await submitAndApplyDraft(client)
+      expect(await isLive(client, folder)).toBe(false)
+    }))
+
+  test('deleting a restored live symbol unpublishes it', () =>
+    withPublisher(async (client) => {
+      const { symbol } = await publishedHeader(client)
+
+      await deleteSymbol(client, symbol)
+      await client.query(`select app_public.restore_deleted_symbol_node($1)`, [
+        symbol,
+      ])
+      await deleteSymbol(client, symbol)
+      await submitAndApplyDraft(client)
+      expect(await isLive(client, symbol)).toBe(false)
     }))
 })

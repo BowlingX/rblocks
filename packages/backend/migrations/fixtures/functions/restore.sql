@@ -389,7 +389,9 @@ begin
         v_op.target_id, nullif(v_before->>'parent_id', '')::uuid, v_before->>'order_index'
       );
     when 'update_metadata' then
-      perform app_public.rename_symbol_node_name(v_op.target_id, coalesce(v_before->>'name', ''));
+      perform app_public.update_symbol_node(
+        v_op.target_id, coalesce(v_before->>'name', ''), null, v_before->>'icon'
+      );
     else
       raise exception 'Operation % (%) cannot be reverted', p_op_id, v_op.operation;
   end case;
@@ -415,7 +417,7 @@ declare
 begin
   perform app_private.assert_content_write();
 
-  select * into v_hist from app_public.document_publish_history where id = p_history_id;
+  select * into v_hist from app_public.document_publish_history where id = p_history_id for key share;
   if v_hist.id is null then
     raise exception 'Publish history % not found', p_history_id using errcode = 'no_data_found';
   end if;

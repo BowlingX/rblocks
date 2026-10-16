@@ -6,6 +6,7 @@ import { File, Folder, House } from 'lucide-react'
 
 import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
 import { storedTreeIcon } from '#cms/tree-core'
+import { ownValue } from '#utils/own-value.js'
 
 import type { DocumentTreeNode } from './data-source.js'
 
@@ -19,7 +20,7 @@ export function useDocumentNodeIcon() {
       if (stored) return stored
       if (node.nodeType === 'folder') return <Folder />
       if (isHomepage(node)) return <House />
-      return (node.type ? registry?.[node.type]?.treeIcon : null) ?? <File />
+      return ownValue(registry, node.type)?.treeIcon ?? <File />
     },
     [registry],
   )
