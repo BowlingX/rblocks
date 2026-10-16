@@ -138,7 +138,12 @@ async function resolveUserIdentity(
   pool: Pool,
 ): Promise<BearerIdentity | null> {
   const clientId = readClaim(claims, 'azp')
-  const identity = await currentUserIdentity(pool, subject, clientId)
+  const identity = await currentUserIdentity(
+    pool,
+    subject,
+    clientId,
+    claims.iat ?? 0,
+  )
   if (!identity) return null
   const ceiling = appPermissionsForRole(identity.role)
   return {
@@ -182,8 +187,9 @@ async function resolveMachineIdentity(
 
 /**
  * The delegating user or machine client a bearer token acts as; null once that user
- * is removed or banned, or the client is disabled or deleted. Permissions come from
- * the live role or grant, so a demotion takes effect immediately.
+ * is removed or banned, the client is disabled or deleted, or the token predates a
+ * revocation of the user's access or of their grant to the client. Permissions come
+ * from the live role or grant, so a demotion takes effect immediately.
  */
 export function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
   const subject = delegatedSubject(claims)

@@ -80,7 +80,9 @@ create table app_private.user_access_revocation (
   revoked_at timestamptz not null
 );
 
-comment on table app_private.user_access_revocation is 'When an admin last ended every session of a user; OAuth refresh tokens from an earlier sign-in are refused.';
+comment on table app_private.user_access_revocation is 'When an admin last ended every session of a user; OAuth refresh tokens from an earlier sign-in and access tokens issued before it are refused.';
+
+grant select on app_private.user_access_revocation to ":DB_ROLE_CLIENT";
 
 --!include functions/managed-users.sql
 

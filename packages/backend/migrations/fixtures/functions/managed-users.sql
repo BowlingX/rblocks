@@ -72,6 +72,7 @@ begin
   get diagnostics v_count = row_count;
   update app_auth."oauthRefreshToken" set revoked = now() where "userId" = p_user_id and revoked is null;
   update app_auth."oauthAccessToken" set revoked = now() where "userId" = p_user_id and revoked is null;
+  perform app_private.notify_credential_revoked(p_user_id, null);
   return v_count;
 end;
 $$;

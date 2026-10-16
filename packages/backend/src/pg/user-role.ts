@@ -15,12 +15,14 @@ export interface UserIdentity {
 /**
  * Null when the user no longer exists, a ban is in force or the delegating
  * client is disabled or deleted; an expired temporary ban must not keep
- * rejecting tokens.
+ * rejecting tokens. With `issuedAt` (seconds), also null for a token issued
+ * no later than the user's access or this client's grant was revoked.
  */
 export async function currentUserIdentity(
   pool: Pool,
   userId: string,
   clientId: string | null = null,
+  issuedAt: number | null = null,
 ) {
   const { rows } = await pool.query<{
     role: string | null
@@ -37,8 +39,18 @@ export async function currentUserIdentity(
        from app_auth."user" u
        left join app_auth."oauthClient" c on c."clientId" = $2
       where u.id = $1
-        and ($2::text is null or (c."clientId" is not null and not coalesce(c.disabled, false)))`,
-    [userId, clientId],
+        and ($2::text is null or (c."clientId" is not null and not coalesce(c.disabled, false)))
+        and ($3::double precision is null or (
+          not exists (
+            select 1 from app_private.user_access_revocation r
+             where r.user_id = u.id and r.revoked_at >= to_timestamp($3)
+          )
+          and not exists (
+            select 1 from app_private.oauth_grant_revocation g
+             where g.user_id = u.id and g.client_id = $2 and g.revoked_at >= to_timestamp($3)
+          )
+        ))`,
+    [userId, clientId, issuedAt],
   )
   const row = rows[0]
   if (!row || row.banned) return null

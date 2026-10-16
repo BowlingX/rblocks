@@ -44,6 +44,17 @@ comment on column app_public.managed_oauth_client.created_at is E'@behavior +att
 
 grant select on app_public.managed_oauth_client to ":DB_ROLE_USER";
 
+create table app_private.oauth_grant_revocation (
+  user_id    text not null references app_auth."user" ("id") on delete cascade,
+  client_id  text not null references app_auth."oauthClient" ("clientId") on delete cascade,
+  revoked_at timestamptz not null,
+  primary key (user_id, client_id)
+);
+
+comment on table app_private.oauth_grant_revocation is 'When a user last revoked an application''s access; its tokens issued before then are refused.';
+
+grant select on app_private.oauth_grant_revocation to ":DB_ROLE_CLIENT";
+
 --!include functions/managed-oauth-clients.sql
 
 create trigger _900_audit
@@ -56,6 +67,10 @@ create trigger _900_audit_secret
   for each row when (new."clientSecret" is distinct from old."clientSecret")
   execute function app_private.tg__audit_client_secret();
 
+
+create trigger _200_revoke_grant
+  after delete on app_auth."oauthConsent"
+  for each row execute function app_private.tg__revoke_oauth_grant();
 
 create trigger _900_audit_consent
   after insert or update of scopes or delete on app_auth."oauthConsent"

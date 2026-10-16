@@ -185,17 +185,28 @@ async function assertSsoSignInAllowed(pool: Pool, body: unknown) {
   }
 }
 
+const CONSENT_PATHS = new Set([
+  '/oauth2/get-consent',
+  '/oauth2/get-consents',
+  '/oauth2/update-consent',
+  '/oauth2/delete-consent',
+])
+
 /**
  * Plugin routes the app never exposes over HTTP: the SSO plugin's per-user
- * provider CRUD and SAML, and the admin plugin's user endpoints (all user
- * administration runs through the audited GraphQL mutations). Server-side
- * `auth.api` calls carry no request and stay allowed.
+ * provider CRUD and SAML, the admin plugin's user endpoints (all user
+ * administration runs through the audited GraphQL mutations) and the consent
+ * endpoints (authorized apps are listed and revoked through GraphQL, which
+ * also ends the grant's tokens). Server-side `auth.api` calls carry no request
+ * and stay allowed.
  */
 function isHiddenRoute(path: string, overHttp: boolean) {
   if (path.startsWith(SSO_PATH_PREFIX)) {
     return !path.startsWith(SSO_PUBLIC_PATH_PREFIX)
   }
-  return overHttp && path.startsWith(ADMIN_PATH_PREFIX)
+  return (
+    overHttp && (path.startsWith(ADMIN_PATH_PREFIX) || CONSENT_PATHS.has(path))
+  )
 }
 
 const UNLINK_ACCOUNT_PATH = '/unlink-account'

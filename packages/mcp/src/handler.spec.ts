@@ -63,12 +63,14 @@ const VALID = 'valid-token'
 const READ = 'read-token'
 const NARROW = 'narrow-token'
 const ADMIN = 'admin-token'
+const REFUSED = 'refused-token'
 
 const verifier = stubVerifier({
   [VALID]: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE],
   [READ]: [...MCP_REQUIRED_SCOPES],
   [NARROW]: ['content:read_published'],
   [ADMIN]: [...MCP_REQUIRED_SCOPES, USER_MANAGE_SCOPE, AUDIT_READ_SCOPE],
+  [REFUSED]: [...MCP_REQUIRED_SCOPES],
 })
 
 const APP = {
@@ -180,6 +182,38 @@ it('authorization: asks for the write scope of the tree manage_tree changes, not
 
   const list = await manageTree({ tree: 'asset', action: 'list' })
   expect(list.status).toBe(200)
+})
+
+it('authorization: answers the next request of a token the backend refused with a 401, so the client re-authenticates', async () => {
+  const refused = () =>
+    Promise.resolve(
+      Response.json({
+        errors: [
+          {
+            message: 'Invalid or expired access token',
+            extensions: { code: 'UNAUTHENTICATED' },
+          },
+        ],
+      }),
+    )
+  const handler = createHandler({ fetchFn: refused })
+  const call = await post(handler, REFUSED, {
+    jsonrpc: '2.0',
+    id: 4,
+    method: 'tools/call',
+    params: {
+      name: 'manage_tree',
+      arguments: { tree: 'asset', action: 'list' },
+    },
+  })
+  expect(await call.text()).toContain('Re-authenticate')
+
+  const next = await post(handler, REFUSED)
+  expect(next.status).toBe(401)
+  expect(next.headers.get('www-authenticate')).toContain(
+    'error="invalid_token"',
+  )
+  expect((await post(handler, VALID)).status).toBe(200)
 })
 
 it('authorization: requires the scopes a deployment adds and builds the tool schemes on them', async () => {

@@ -2,9 +2,13 @@ import type { AuthInfo, BearerAuthOptions } from '@modelcontextprotocol/server'
 
 import {
   bearerAuthChallengeResponse,
+  OAuthError,
+  OAuthErrorCode,
   verifyBearerToken,
 } from '@modelcontextprotocol/server'
 import { createMiddleware } from 'hono/factory'
+
+import { isTokenRejected } from './rejected-token.js'
 
 export interface BearerAuthEnv {
   Variables: { authInfo: AuthInfo }
@@ -15,14 +19,22 @@ export function bearerAuth(
   challenge: Pick<BearerAuthOptions, 'requiredScopes' | 'resourceMetadataUrl'>,
 ) {
   return createMiddleware<BearerAuthEnv>(async (c, next) => {
+    let authInfo: AuthInfo
     try {
-      c.set(
-        'authInfo',
-        await verifyBearerToken(c.req.header('authorization'), verify),
-      )
+      authInfo = await verifyBearerToken(c.req.header('authorization'), verify)
     } catch (error) {
       return bearerAuthChallengeResponse(error, challenge)
     }
+    if (isTokenRejected(authInfo)) {
+      return bearerAuthChallengeResponse(
+        new OAuthError(
+          OAuthErrorCode.InvalidToken,
+          'The access token was revoked',
+        ),
+        challenge,
+      )
+    }
+    c.set('authInfo', authInfo)
     await next()
   })
 }
