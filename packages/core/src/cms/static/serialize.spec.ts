@@ -59,4 +59,20 @@ describe('inlineSymbols', () => {
 
     expect(() => inlineSymbols([ref('root', 'S1')], map)).toThrow(/more than/u)
   })
+
+  it('refuses a page whose symbols copy more props than the byte budget', () => {
+    const large = { text: 'x'.repeat(1024 * 1024) }
+    const map = new Map<string, StaticDocument>([
+      [
+        'big',
+        { root: [{ id: 'leaf', type: 'text', props: large, children: [] }] },
+      ],
+      [
+        'many',
+        { root: Array.from({ length: 20 }, (_, i) => ref(`r${i}`, 'big')) },
+      ],
+    ])
+
+    expect(() => inlineSymbols([ref('root', 'many')], map)).toThrow(/bytes/u)
+  })
 })

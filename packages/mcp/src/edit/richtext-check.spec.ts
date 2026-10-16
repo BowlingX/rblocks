@@ -84,6 +84,19 @@ it('still rejects an explicit null level, which stores a level-less heading', ()
   expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
 })
 
+it('rejects a code block language that is not a plain identifier', () => {
+  const block = (language: string) =>
+    doc({
+      type: 'codeBlock',
+      attrs: { language },
+      content: [{ type: 'text', text: 'x' }],
+    })
+  expect(richTextProblems(block('ts'), AUTO)).toEqual([])
+  expect(richTextProblems(block('x fixed inset-0'), AUTO).join(' ')).toContain(
+    'not a plain identifier',
+  )
+})
+
 it('rejects a plain image node, which bypasses the asset library', () => {
   const value = doc({ type: 'image', attrs: { src: 'https://x/y.png' } })
   expect(richTextProblems(value, AUTO).join(' ')).toContain('asset library')
