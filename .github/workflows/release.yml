@@ -72,7 +72,7 @@ jobs:
   backend-image:
     name: Backend image
     needs: release
-    if: needs.release.outputs.backend_version != ''
+    if: needs.release.outputs.released == 'true' && needs.release.outputs.backend_version != ''
     permissions:
       contents: read
       packages: write
