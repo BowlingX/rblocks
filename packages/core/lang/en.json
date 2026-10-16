@@ -278,6 +278,9 @@
   "2lSvG5": {
     "defaultMessage": "Callback URL to register at the provider"
   },
+  "2rUVsU": {
+    "defaultMessage": "App"
+  },
   "2vS6+U": {
     "defaultMessage": "Could not connect the account"
   },
@@ -1259,8 +1262,14 @@
   "KRxbPe": {
     "defaultMessage": "No matching items"
   },
+  "KUFMiM": {
+    "defaultMessage": "Revoke access"
+  },
   "KXFNZx": {
     "defaultMessage": "Require a second factor"
+  },
+  "Ka7HqU": {
+    "defaultMessage": "Revoke access for {app}?"
   },
   "Kau+zp": {
     "defaultMessage": "Layers"
@@ -1381,6 +1390,9 @@
   },
   "N7ZHMN": {
     "defaultMessage": "No tags yet. Start typing to add one."
+  },
+  "NAepnj": {
+    "defaultMessage": "Authorized"
   },
   "NDV5Mq": {
     "defaultMessage": "Options"
@@ -1660,6 +1672,9 @@
   },
   "S8VmMn": {
     "defaultMessage": "Create symbol"
+  },
+  "S8nFVq": {
+    "defaultMessage": "Revoking access failed"
   },
   "S8t8vu": {
     "defaultMessage": "Set up your account"
@@ -2612,6 +2627,9 @@
   "hyw/Cv": {
     "defaultMessage": "Trust this device"
   },
+  "hz20CM": {
+    "defaultMessage": "{count, plural, one {# app} other {# apps}}"
+  },
   "hzIXh+": {
     "defaultMessage": "Sign-in"
   },
@@ -2632,6 +2650,9 @@
   },
   "iO050q": {
     "defaultMessage": "Uncategorized"
+  },
+  "iQhFxR": {
+    "defaultMessage": "Last used"
   },
   "iUWb8L": {
     "defaultMessage": "Diff tools"
@@ -2704,6 +2725,9 @@
   },
   "jjKqbm": {
     "defaultMessage": "Invite expired"
+  },
+  "jlO2BR": {
+    "defaultMessage": "Authorized apps"
   },
   "jlcfS6": {
     "defaultMessage": "Please select an asset."
@@ -2869,6 +2893,9 @@
   },
   "miQtaX": {
     "defaultMessage": "Not published yet"
+  },
+  "mkaBi1": {
+    "defaultMessage": "Your authorized apps could not be loaded."
   },
   "mndpkb": {
     "defaultMessage": "Provider saved"
@@ -3290,6 +3317,9 @@
   "uH62QS": {
     "defaultMessage": "I saved these codes"
   },
+  "uKQgsK": {
+    "defaultMessage": "No apps can act on your behalf."
+  },
   "uMbKNQ": {
     "defaultMessage": "Focal length"
   },
@@ -3466,6 +3496,9 @@
   },
   "x4Lh+c": {
     "defaultMessage": "{position, select, left {Resize left sidebar} other {Resize right sidebar}}"
+  },
+  "x4dQVm": {
+    "defaultMessage": "It can no longer act on your behalf until you authorize it again."
   },
   "x72o1N": {
     "defaultMessage": "{count, plural, one {Delete # item permanently?} other {Delete # items permanently?}}"

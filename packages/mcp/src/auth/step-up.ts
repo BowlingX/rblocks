@@ -11,6 +11,8 @@ import { requiredScopes } from '#tool-scopes.js'
 import type { BearerAuthEnv } from './bearer-auth.js'
 
 import { withGrantableScopes } from './grantable-scopes.js'
+import { markTokenRejected } from './rejected-token.js'
+import { invalidToken } from './verifier.js'
 
 export interface StepUpEnv {
   Variables: BearerAuthEnv['Variables'] & { parsedBody: unknown }
@@ -32,10 +34,15 @@ function callScopes(messages: unknown[]) {
   )
 }
 
-/** Refuses an uncovered tool call with an HTTP 403 before the SDK turns it into a tool result, so the client steps up. */
+/**
+ * Refuses an uncovered tool call with an HTTP 403 before the SDK turns it into a tool result, so the client steps up,
+ * and a tool listing whose token the backend no longer accepts with an HTTP 401, so the client re-authenticates.
+ */
 export function stepUpGate(options: {
   resourceMetadataUrl: string
-  loadGrantableScopes: (token: string) => Promise<readonly string[] | null>
+  loadGrantableScopes: (
+    token: string,
+  ) => Promise<readonly string[] | 'refused' | null>
 }) {
   return createMiddleware<StepUpEnv>(async (c, next) => {
     const body = await bodyOf(c.req.raw)
@@ -57,13 +64,15 @@ export function stepUpGate(options: {
       )
     }
     if (messages.some((message) => isSpecType.ListToolsRequest(message))) {
-      c.set(
-        'authInfo',
-        withGrantableScopes(
-          authInfo,
-          await options.loadGrantableScopes(authInfo.token),
-        ),
-      )
+      const grantable = await options.loadGrantableScopes(authInfo.token)
+      if (grantable === 'refused') {
+        markTokenRejected(authInfo)
+        return bearerAuthChallengeResponse(
+          invalidToken('The access token was revoked'),
+          { resourceMetadataUrl: options.resourceMetadataUrl },
+        )
+      }
+      c.set('authInfo', withGrantableScopes(authInfo, grantable))
     }
     c.set('parsedBody', body)
     await next()

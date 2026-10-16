@@ -3595,5 +3595,38 @@
   },
   "H3dBey": {
     "defaultMessage": "Symbol zu groß zum Anzeigen"
+  },
+  "2rUVsU": {
+    "defaultMessage": "App"
+  },
+  "KUFMiM": {
+    "defaultMessage": "Zugriff entziehen"
+  },
+  "Ka7HqU": {
+    "defaultMessage": "Zugriff für {app} entziehen?"
+  },
+  "NAepnj": {
+    "defaultMessage": "Autorisiert"
+  },
+  "S8nFVq": {
+    "defaultMessage": "Zugriff entziehen fehlgeschlagen"
+  },
+  "hz20CM": {
+    "defaultMessage": "{count, plural, one {# App} other {# Apps}}"
+  },
+  "iQhFxR": {
+    "defaultMessage": "Zuletzt verwendet"
+  },
+  "jlO2BR": {
+    "defaultMessage": "Autorisierte Apps"
+  },
+  "mkaBi1": {
+    "defaultMessage": "Deine autorisierten Apps konnten nicht geladen werden."
+  },
+  "uKQgsK": {
+    "defaultMessage": "Keine App kann in deinem Namen handeln."
+  },
+  "x4dQVm": {
+    "defaultMessage": "Sie kann nicht mehr in deinem Namen handeln, bis du sie erneut autorisierst."
   }
 }

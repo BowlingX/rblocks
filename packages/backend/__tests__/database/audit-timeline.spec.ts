@@ -2,8 +2,14 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { ADMIN_ID, becomeAdmin, expectPgError } from '../helpers/admin.js'
 import {
+  ADMIN_ID,
+  becomeAdmin,
+  expectPgError,
+  seedOauthClient,
+} from '../helpers/admin.js'
+import {
+  actThrough,
   becomeAnonymous,
   becomeOwner,
   becomeUser,
@@ -82,12 +88,6 @@ async function seedUploadedAsset(client: PoolClient) {
   return assetId
 }
 
-async function actThrough(client: PoolClient, clientId: string) {
-  await client.query(`select set_config('jwt.claims.client_id', $1, true)`, [
-    clientId,
-  ])
-}
-
 async function addTemplateFolder(
   client: PoolClient,
   name: string,
@@ -96,20 +96,6 @@ async function addTemplateFolder(
   await client.query(
     `select app_public.add_template_node(null, $1, 'folder', null, $2, $1)`,
     [name, orderIndex],
-  )
-}
-
-async function seedOauthClient(
-  client: PoolClient,
-  clientId: string,
-  grantTypes: string[] = ['authorization_code'],
-) {
-  await becomeOwner(client)
-  await client.query(
-    `insert into app_auth."oauthClient"
-       (id, "clientId", name, "redirectUris", "grantTypes", scopes, metadata, "createdAt", "updatedAt")
-     values ($1, $1, $1, '[]'::jsonb, $2::jsonb, '[]'::jsonb, '{"provisioned": true}'::jsonb, now(), now())`,
-    [clientId, JSON.stringify(grantTypes)],
   )
 }
 

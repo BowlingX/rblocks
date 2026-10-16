@@ -44,7 +44,59 @@ comment on column app_public.managed_oauth_client.created_at is E'@behavior +att
 
 grant select on app_public.managed_oauth_client to ":DB_ROLE_USER";
 
+create table app_private.oauth_grant_revocation (
+  user_id    text not null references app_auth."user" ("id") on delete cascade,
+  client_id  text not null references app_auth."oauthClient" ("clientId") on delete cascade,
+  revoked_at timestamptz not null,
+  primary key (user_id, client_id)
+);
+
+comment on table app_private.oauth_grant_revocation is 'When a user last revoked an application''s access; its tokens issued before then are refused.';
+
+grant select on app_private.oauth_grant_revocation to ":DB_ROLE_CLIENT";
+
 --!include functions/managed-oauth-clients.sql
+
+--!include functions/authorized-apps.sql
+
+-- Rotation keeps the replaced token rows for weeks; lookups only ever want the live one.
+create index oauth_refresh_token_live_idx on app_auth."oauthRefreshToken" ("userId", "clientId")
+  where revoked is null;
+
+-- Apps that skip consent have no consent row, so their live refresh tokens stand in for it.
+create view app_public.authorized_app as
+  with me as (select app_private.own_session_user_id() as user_id),
+  consents as (
+    select c."clientId" as client_id, c.scopes, c."createdAt" as granted_at
+      from app_auth."oauthConsent" c, me
+     where c."userId" = me.user_id
+  ),
+  tokens as (
+    select t."clientId" as client_id,
+           (array_agg(t.scopes order by t."createdAt" desc))[1] as scopes,
+           min(t."createdAt") as first_at,
+           max(t."createdAt") as last_at
+      from app_auth."oauthRefreshToken" t, me
+     where t."userId" = me.user_id and t.revoked is null and t."expiresAt" > now()
+     group by t."clientId"
+  )
+  select
+    client_id,
+    cl.name,
+    array(select jsonb_array_elements_text(coalesce(c.scopes, t.scopes))) as scopes,
+    coalesce(c.granted_at, t.first_at) as granted_at,
+    t.last_at as last_used_at
+  from consents c
+  full join tokens t using (client_id)
+  join app_auth."oauthClient" cl on cl."clientId" = client_id;
+
+comment on view app_public.authorized_app is E'@primaryKey client_id\n@behavior -insert -update -delete\nAn application the signed-in user has authorized to act on their behalf. Requires a signed-in session (raises for delegated access tokens).';
+comment on column app_public.authorized_app.name is 'Display name. Chosen by the application itself for self-registered applications and not verified.';
+comment on column app_public.authorized_app.scopes is 'What the user granted the application.';
+comment on column app_public.authorized_app.granted_at is E'@behavior +attribute:orderBy\nWhen the user first authorized the application.';
+comment on column app_public.authorized_app.last_used_at is E'@behavior +attribute:orderBy\nWhen the application last obtained a token. Null once none of its tokens is live.';
+
+grant select on app_public.authorized_app to ":DB_ROLE_USER";
 
 create trigger _900_audit
   after insert on app_auth."oauthClient"
@@ -56,6 +108,10 @@ create trigger _900_audit_secret
   for each row when (new."clientSecret" is distinct from old."clientSecret")
   execute function app_private.tg__audit_client_secret();
 
+
+create trigger _200_revoke_grant
+  after delete on app_auth."oauthConsent"
+  for each row execute function app_private.tg__revoke_oauth_grant();
 
 create trigger _900_audit_consent
   after insert or update of scopes or delete on app_auth."oauthConsent"

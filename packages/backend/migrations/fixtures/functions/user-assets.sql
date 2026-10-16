@@ -15,21 +15,6 @@ $$;
 comment on function app_private.delete_user_asset_object() is 'Queues removal of the stored object once its user asset row is gone.';
 
 
-create or replace function app_private.profile_owner_id() returns text as $$
-declare
-  v_user_id text := app_public.current_user_id();
-begin
-  if v_user_id is null or app_public.current_client_id() is not null then
-    raise exception 'Only a person''s own session can change their profile picture'
-      using errcode = 'insufficient_privilege';
-  end if;
-  return v_user_id;
-end;
-$$ language plpgsql stable;
-
-comment on function app_private.profile_owner_id() is 'The signed-in person changing their own profile; raises for anonymous callers and OAuth tokens, delegated or not.';
-
-
 create or replace function app_private.begin_user_asset_upload(
   p_kind app_public.user_asset_kind,
   p_content_type text,
@@ -38,7 +23,7 @@ create or replace function app_private.begin_user_asset_upload(
   p_ttl_seconds int
 ) returns app_public.user_asset as $$
 declare
-  v_user_id text := app_private.profile_owner_id();
+  v_user_id text := app_private.own_session_user_id();
   result app_public.user_asset;
 begin
   delete from app_public.user_asset
@@ -69,7 +54,7 @@ create or replace function app_private.finish_user_asset_upload(
   p_size_bytes bigint
 ) returns void as $$
 declare
-  v_user_id text := app_private.profile_owner_id();
+  v_user_id text := app_private.own_session_user_id();
   v_kind app_public.user_asset_kind;
 begin
   -- Parallel finishes of one user run one after the other, so each sees the other's ready row.
@@ -104,7 +89,7 @@ grant execute on function app_private.finish_user_asset_upload(uuid, bigint) to 
 
 create or replace function app_public.remove_avatar() returns boolean as $$
 declare
-  v_user_id text := app_private.profile_owner_id();
+  v_user_id text := app_private.own_session_user_id();
 begin
   delete from app_public.user_asset
   where user_id = v_user_id and kind = 'avatar' and state = 'ready';

@@ -2066,6 +2066,73 @@ export type AuthSetting = {
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
 };
 
+/** An application the signed-in user has authorized to act on their behalf. Requires a signed-in session (raises for delegated access tokens). */
+export type AuthorizedApp = Node & {
+  __typename?: 'AuthorizedApp';
+  clientId: Scalars['String']['output'];
+  /** When the user first authorized the application. */
+  grantedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** When the application last obtained a token. Null once none of its tokens is live. */
+  lastUsedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Display name. Chosen by the application itself for self-registered applications and not verified. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** What the user granted the application. */
+  scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+};
+
+/**
+ * A condition to be used against `AuthorizedApp` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type AuthorizedAppCondition = {
+  /** Checks for equality with the object’s `clientId` field. */
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `grantedAt` field. */
+  grantedAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `lastUsedAt` field. */
+  lastUsedAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `name` field. */
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AuthorizedApp` values. */
+export type AuthorizedAppConnection = {
+  __typename?: 'AuthorizedAppConnection';
+  /** A list of edges which contains the `AuthorizedApp` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuthorizedAppEdge>>;
+  /** A list of `AuthorizedApp` objects. */
+  nodes: Array<Maybe<AuthorizedApp>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuthorizedApp` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuthorizedApp` edge in the connection. */
+export type AuthorizedAppEdge = {
+  __typename?: 'AuthorizedAppEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuthorizedApp` at the end of the edge. */
+  node?: Maybe<AuthorizedApp>;
+};
+
+/** Methods to use when ordering `AuthorizedApp`. */
+export type AuthorizedAppOrderBy =
+  | 'CLIENT_ID_ASC'
+  | 'CLIENT_ID_DESC'
+  | 'GRANTED_AT_ASC'
+  | 'GRANTED_AT_DESC'
+  | 'LAST_USED_AT_ASC'
+  | 'LAST_USED_AT_DESC'
+  | 'NAME_ASC'
+  | 'NAME_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC';
+
 export type AvatarUploadConfig = {
   __typename?: 'AvatarUploadConfig';
   acceptedTypes: Array<Scalars['String']['output']>;
@@ -4894,6 +4961,8 @@ export type Mutation = {
   revertPublishOperation?: Maybe<RevertPublishOperationPayload>;
   /** Reverts an applied symbol-tree operation, queuing the inverse operation into the draft. */
   revertSymbolPublishOperation?: Maybe<RevertSymbolPublishOperationPayload>;
+  /** Revokes an application's access for the signed-in user: ends its consent, its tokens and its pending authorization codes, and closes its open connections. False when the user has not authorized the application. Requires a signed-in session; a delegated access token cannot call it. */
+  revokeAppAccess?: Maybe<RevokeAppAccessPayload>;
   /** Withdraws a pending invitation by deleting the invited user. Refused once the user has signed in. Requires the `user_manage` permission. */
   revokeInvite?: Maybe<RevokeInvitePayload>;
   /** Ends every session of a user and revokes their delegated tokens; returns the number of sessions ended. Requires the `user_manage` permission. */
@@ -5354,6 +5423,12 @@ export type MutationRevertPublishOperationArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationRevertSymbolPublishOperationArgs = {
   input: RevertSymbolPublishOperationInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRevokeAppAccessArgs = {
+  input: RevokeAppAccessInput;
 };
 
 
@@ -6658,6 +6733,12 @@ export type Query = Node & {
   auditVariantDetails?: Maybe<AuditVariantDetailConnection>;
   /** Reads a single `AuditVariantEvent` using its globally unique `ID`. */
   auditVariantEventById?: Maybe<AuditVariantEvent>;
+  /** Get a single `AuthorizedApp`. */
+  authorizedApp?: Maybe<AuthorizedApp>;
+  /** Reads a single `AuthorizedApp` using its globally unique `ID`. */
+  authorizedAppById?: Maybe<AuthorizedApp>;
+  /** Reads and enables pagination through a set of `AuthorizedApp`. */
+  authorizedApps?: Maybe<AuthorizedAppConnection>;
   /** Whether profile pictures can be uploaded, and their limits. */
   avatarUploadConfig: AvatarUploadConfig;
   /** Get a single `Collection`. */
@@ -7252,6 +7333,30 @@ export type QueryAuditVariantDetailsArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditVariantEventByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuthorizedAppArgs = {
+  clientId: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuthorizedAppByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuthorizedAppsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuthorizedAppCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuthorizedAppOrderBy>>;
 };
 
 
@@ -8866,6 +8971,29 @@ export type RevertSymbolPublishOperationPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
 };
 
+/** All input for the `revokeAppAccess` mutation. */
+export type RevokeAppAccessInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pClientId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `revokeAppAccess` mutation. */
+export type RevokeAppAccessPayload = {
+  __typename?: 'RevokeAppAccessPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
+};
+
 /** All input for the `revokeInvite` mutation. */
 export type RevokeInviteInput = {
   /**
@@ -10394,6 +10522,18 @@ export type PublicLoginOptionsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type PublicLoginOptionsQuery = { __typename?: 'Query', loginOptions?: { __typename?: 'LoginOption', passwordSignInEnabled?: boolean | null, passkeySignInEnabled?: boolean | null } | null, publicIdentityProviders?: { __typename?: 'PublicIdentityProviderConnection', nodes: Array<{ __typename?: 'PublicIdentityProvider', providerId?: string | null, displayName?: string | null } | null> } | null };
+
+export type AuthorizedAppsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AuthorizedAppsQuery = { __typename?: 'Query', authorizedApps?: { __typename?: 'AuthorizedAppConnection', nodes: Array<{ __typename?: 'AuthorizedApp', clientId: string, name?: string | null, scopes?: Array<string | null> | null, grantedAt?: string | null, lastUsedAt?: string | null } | null> } | null };
+
+export type RevokeAppAccessMutationVariables = Exact<{
+  clientId: Scalars['String']['input'];
+}>;
+
+
+export type RevokeAppAccessMutation = { __typename?: 'Mutation', revokeAppAccess?: { __typename?: 'RevokeAppAccessPayload', result?: boolean | null } | null };
 
 export type AvatarUploadConfigQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -12432,6 +12572,8 @@ export const AdminAuditEventsCountDocument = {"kind":"Document","definitions":[{
 export const AdminActorOptionsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminActorOptions"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"query"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"searchActors"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pQuery"},"value":{"kind":"Variable","name":{"kind":"Name","value":"query"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}}]}}]}}]}}]} as unknown as DocumentNode<AdminActorOptionsQuery, AdminActorOptionsQueryVariables>;
 export const AuditPublishDetailDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AuditPublishDetail"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"auditId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"auditPublishDetail"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"auditId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"auditId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"comment"}},{"kind":"Field","name":{"kind":"Name","value":"opCount"}},{"kind":"Field","name":{"kind":"Name","value":"appliedCount"}},{"kind":"Field","name":{"kind":"Name","value":"failedCount"}},{"kind":"Field","name":{"kind":"Name","value":"skippedCount"}},{"kind":"Field","name":{"kind":"Name","value":"affectedDocs"}},{"kind":"Field","name":{"kind":"Name","value":"contributorProfiles"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"image"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"treeChangesDetail"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"add"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"move"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"renameSlug"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"newSlug"}}]}},{"kind":"Field","name":{"kind":"Name","value":"updateMetadata"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}},{"kind":"Field","name":{"kind":"Name","value":"delete"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"contentDiffsList"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"variantId"}},{"kind":"Field","name":{"kind":"Name","value":"variantName"}},{"kind":"Field","name":{"kind":"Name","value":"before"}},{"kind":"Field","name":{"kind":"Name","value":"after"}},{"kind":"Field","name":{"kind":"Name","value":"beforeMetadata"}},{"kind":"Field","name":{"kind":"Name","value":"afterMetadata"}}]}}]}}]}}]} as unknown as DocumentNode<AuditPublishDetailQuery, AuditPublishDetailQueryVariables>;
 export const PublicLoginOptionsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"PublicLoginOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"loginOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"passwordSignInEnabled"}},{"kind":"Field","name":{"kind":"Name","value":"passkeySignInEnabled"}}]}},{"kind":"Field","name":{"kind":"Name","value":"publicIdentityProviders"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"providerId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]} as unknown as DocumentNode<PublicLoginOptionsQuery, PublicLoginOptionsQueryVariables>;
+export const AuthorizedAppsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AuthorizedApps"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"authorizedApps"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"EnumValue","value":"GRANTED_AT_DESC"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"clientId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"scopes"}},{"kind":"Field","name":{"kind":"Name","value":"grantedAt"}},{"kind":"Field","name":{"kind":"Name","value":"lastUsedAt"}}]}}]}}]}}]} as unknown as DocumentNode<AuthorizedAppsQuery, AuthorizedAppsQueryVariables>;
+export const RevokeAppAccessDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RevokeAppAccess"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"clientId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"revokeAppAccess"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pClientId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"clientId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"}}]}}]}}]} as unknown as DocumentNode<RevokeAppAccessMutation, RevokeAppAccessMutationVariables>;
 export const AvatarUploadConfigDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AvatarUploadConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"avatarUploadConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"enabled"}},{"kind":"Field","name":{"kind":"Name","value":"maxBytes"}},{"kind":"Field","name":{"kind":"Name","value":"acceptedTypes"}}]}}]}}]} as unknown as DocumentNode<AvatarUploadConfigQuery, AvatarUploadConfigQueryVariables>;
 export const CreateAvatarUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateAvatarUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateAvatarUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createAvatarUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userAssetId"}},{"kind":"Field","name":{"kind":"Name","value":"method"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"headers"}}]}}]}}]} as unknown as DocumentNode<CreateAvatarUploadMutation, CreateAvatarUploadMutationVariables>;
 export const FinalizeAvatarUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"FinalizeAvatarUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"userAssetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"finalizeAvatarUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"userAssetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"userAssetId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"image"}}]}}]}}]} as unknown as DocumentNode<FinalizeAvatarUploadMutation, FinalizeAvatarUploadMutationVariables>;

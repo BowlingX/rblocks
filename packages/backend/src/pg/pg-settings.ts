@@ -138,7 +138,12 @@ async function resolveUserIdentity(
   pool: Pool,
 ): Promise<BearerIdentity | null> {
   const clientId = readClaim(claims, 'azp')
-  const identity = await currentUserIdentity(pool, subject, clientId)
+  const identity = await currentUserIdentity(
+    pool,
+    subject,
+    clientId,
+    claims.iat ?? 0,
+  )
   if (!identity) return null
   const ceiling = appPermissionsForRole(identity.role)
   return {
@@ -182,8 +187,9 @@ async function resolveMachineIdentity(
 
 /**
  * The delegating user or machine client a bearer token acts as; null once that user
- * is removed or banned, or the client is disabled or deleted. Permissions come from
- * the live role or grant, so a demotion takes effect immediately.
+ * is removed or banned, the client is disabled or deleted, or the token predates a
+ * revocation of the user's access or of their grant to the client. Permissions come
+ * from the live role or grant, so a demotion takes effect immediately.
  */
 export function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
   const subject = delegatedSubject(claims)
@@ -218,21 +224,25 @@ const sharedChecks = new Map<string, Promise<Permission[] | null>>()
 /**
  * What the credential behind an open socket holds now; null once it lapsed. The bearer
  * was verified at the handshake, so later checks follow the identity behind it. Sockets
- * on one credential (a session's tabs) share one lookup per window.
+ * on one credential (a session's tabs) share one lookup per window; `fresh` starts a new
+ * one, as after a revocation.
  */
 export function livePermissions(
   headers: Headers,
   authInstance: { api: Pick<AuthApi, 'getSession'> },
   pool: Pool,
+  fresh = false,
 ) {
   const bearer = extractBearerToken(headers)
   const credential = bearer
     ? `bearer:${bearer}`
     : `cookie:${headers.get('cookie') ?? ''}`
-  const shared = sharedChecks.get(credential)
+  const shared = fresh ? undefined : sharedChecks.get(credential)
   if (shared) return shared
   const check = currentPermissions(bearer, headers, authInstance, pool)
-  const forget = () => sharedChecks.delete(credential)
+  const forget = () => {
+    if (sharedChecks.get(credential) === check) sharedChecks.delete(credential)
+  }
   sharedChecks.set(credential, check)
   check.catch(forget)
   setTimeout(forget, SHARED_CHECK_MS).unref()

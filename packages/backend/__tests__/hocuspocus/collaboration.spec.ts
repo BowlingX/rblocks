@@ -23,7 +23,7 @@ import {
   signedInUser,
 } from '../helpers/utils.js'
 import {
-  revokeSessionsAndRevalidate,
+  banAndRevalidate,
   startWsServer,
   upgradeOutcome,
   useFakeIntervals,
@@ -114,7 +114,7 @@ describe('collaboration rooms', () => {
     expect(await upgradeOutcome(server.port, {})).toContain('401')
   })
 
-  test('closes the socket once its session is revoked', async () => {
+  test('closes the socket on its periodic check once its user is banned', async () => {
     const revoked = await signedInUser('collab-revoked')
     useFakeIntervals()
     const socket = new NodeWebSocket(
@@ -123,7 +123,7 @@ describe('collaboration rooms', () => {
     )
     await once(socket, 'open')
     const closed = once(socket, 'close')
-    await revokeSessionsAndRevalidate(revoked.userId)
+    await banAndRevalidate(revoked.userId)
     expect((await closed)[0]).toBe(4403)
   })
 

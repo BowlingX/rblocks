@@ -160,4 +160,59 @@ describe('managed_oauth_client', () => {
       )
       await client.query(insertToken, ['rt-after', 'app', '1 second'])
     }))
+
+  test("revoking a consent ends that grant and leaves the user's other apps alone", () =>
+    withRootDb(async (client) => {
+      await seedFixture(client)
+      await becomeOwner(client)
+      await client.query(
+        `insert into app_auth."oauthConsent" (id, "clientId", "userId", scopes)
+         values ('c-agent', 'agent', 'registrant', '[]'::jsonb), ('c-app', 'app', 'registrant', '[]'::jsonb)`,
+      )
+      await client.query(
+        `insert into app_auth."oauthRefreshToken" (id, token, "clientId", "userId", "expiresAt", scopes)
+         values ('rt-app', 'rt-app', 'app', 'registrant', now() + interval '1 day', '[]'::jsonb)`,
+      )
+      const code = (clientId: string) =>
+        JSON.stringify({
+          type: 'authorization_code',
+          query: { client_id: clientId },
+          userId: 'registrant',
+        })
+      await client.query(
+        `insert into app_auth."verification" (id, identifier, value, "expiresAt")
+         values ('code-agent', 'code-agent', $1, now() + interval '10 minutes'),
+                ('code-app', 'code-app', $2, now() + interval '10 minutes'),
+                ('reset', 'reset-password:x', 'registrant', now() + interval '1 hour')`,
+        [code('agent'), code('app')],
+      )
+
+      await client.query(
+        `delete from app_auth."oauthConsent" where id = 'c-agent'`,
+      )
+
+      const tokens = await client.query<{ id: string; revoked: boolean }>(
+        `select id, revoked is not null as revoked from app_auth."oauthRefreshToken"
+          where id in ('rt-1', 'rt-app') order by id`,
+      )
+      expect(tokens.rows).toEqual([
+        { id: 'rt-1', revoked: true },
+        { id: 'rt-app', revoked: false },
+      ])
+      const codes = await client.query<{ id: string }>(
+        `select id from app_auth."verification"
+          where id in ('code-agent', 'code-app', 'reset') order by id`,
+      )
+      expect(codes.rows.map((row) => row.id)).toEqual(['code-app', 'reset'])
+
+      const insertToken = `insert into app_auth."oauthRefreshToken" (id, token, "clientId", "userId", "expiresAt", scopes, "createdAt")
+        values ($1, $1, 'agent', 'registrant', now() + interval '1 day', '[]'::jsonb, now() + $2::interval)`
+      await expectPgError(
+        client,
+        insertToken,
+        ['rt-before', '0 seconds'],
+        '42501',
+      )
+      await client.query(insertToken, ['rt-after', '1 second'])
+    }))
 })

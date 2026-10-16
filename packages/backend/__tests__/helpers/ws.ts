@@ -13,7 +13,7 @@ import { closeListener } from '#lib/close-listener.js'
 
 import { openOwnerClient } from './pg-session.js'
 import { createTestRuntime } from './test-context.js'
-import { revokeUserSessions } from './utils.js'
+import { getAuthPool } from './utils.js'
 
 export interface SubscriptionMessage<T = unknown> {
   id?: string
@@ -97,10 +97,19 @@ export function useFakeIntervals() {
   })
 }
 
-/** Revokes every session of `userId`, then runs the server's socket revalidation. */
-export async function revokeSessionsAndRevalidate(userId: string) {
-  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
-  await revokeUserSessions(userId)
+/** Resolves once the server watches the open socket; a loaded runner can take seconds to run the first operation. */
+export async function untilRevalidating() {
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0), {
+    timeout: SUBSCRIPTION_DEADLINE_MS,
+  })
+}
+
+/** Bans `userId`, which announces nothing, then runs the server's periodic socket check. */
+export async function banAndRevalidate(userId: string) {
+  await untilRevalidating()
+  await getAuthPool().query(`update "user" set banned = true where id = $1`, [
+    userId,
+  ])
   await vi.runOnlyPendingTimersAsync()
 }
 

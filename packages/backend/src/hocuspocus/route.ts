@@ -1,6 +1,6 @@
 import type { WebSocketLike } from '@hono/node-server'
 import type { Hono } from 'hono'
-import type { UpgradeWebSocket } from 'hono/ws'
+import type { UpgradeWebSocket, WSEvents } from 'hono/ws'
 
 import type { CollabAuthDeps } from './authenticate.js'
 import type { CollabContext } from './context.js'
@@ -19,12 +19,58 @@ export interface CollaborationDeps extends CollabAuthDeps {
   hocuspocus: Collaboration
 }
 
+function socketEvents(
+  request: Request,
+  deps: CollaborationDeps,
+): WSEvents<WebSocketLike> {
+  const context = gatedContexts.get(request)
+  if (!context) {
+    throw new Error('collaboration upgrade without a gated context')
+  }
+  let clientConnection:
+    | ReturnType<Collaboration['handleConnection']>
+    | undefined
+  let stopRevalidating: (() => void) | undefined
+
+  return {
+    onOpen(_evt, ws) {
+      if (!ws.raw) return
+      clientConnection = deps.hocuspocus.handleConnection(
+        ws.raw,
+        request,
+        context,
+      )
+      stopRevalidating = revalidateSocket(
+        ws,
+        context.permissions,
+        (fresh) =>
+          livePermissions(request.headers, deps.auth, deps.pool, fresh),
+        context,
+      )
+    },
+    onMessage(evt) {
+      if (!clientConnection) return
+      const { data } = evt
+      if (data instanceof ArrayBuffer) {
+        clientConnection.handleMessage(new Uint8Array(data))
+      }
+    },
+    onClose(evt) {
+      stopRevalidating?.()
+      clientConnection?.handleClose({
+        code: evt.code,
+        reason: evt.reason,
+      })
+      clientConnection = undefined
+    },
+  }
+}
+
 export function registerCollaborationRoute(
   app: Hono,
   upgradeWebSocket: UpgradeWebSocket<WebSocketLike>,
   deps: CollaborationDeps,
 ) {
-  const { hocuspocus } = deps
   app.get(
     '/api/collaboration',
     refuseUntrustedUpgrade,
@@ -36,44 +82,6 @@ export function registerCollaborationRoute(
       gatedContexts.set(c.req.raw, context)
       await next()
     },
-    upgradeWebSocket((c) => {
-      const context = gatedContexts.get(c.req.raw)
-      if (!context) {
-        throw new Error('collaboration upgrade without a gated context')
-      }
-      let clientConnection:
-        | ReturnType<Collaboration['handleConnection']>
-        | undefined
-      let stopRevalidating: (() => void) | undefined
-
-      return {
-        onOpen(_evt, ws) {
-          if (!ws.raw) return
-          clientConnection = hocuspocus.handleConnection(
-            ws.raw,
-            c.req.raw,
-            context,
-          )
-          stopRevalidating = revalidateSocket(ws, context.permissions, () =>
-            livePermissions(c.req.raw.headers, deps.auth, deps.pool),
-          )
-        },
-        onMessage(evt) {
-          if (!clientConnection) return
-          const { data } = evt
-          if (data instanceof ArrayBuffer) {
-            clientConnection.handleMessage(new Uint8Array(data))
-          }
-        },
-        onClose(evt) {
-          stopRevalidating?.()
-          clientConnection?.handleClose({
-            code: evt.code,
-            reason: evt.reason,
-          })
-          clientConnection = undefined
-        },
-      }
-    }),
+    upgradeWebSocket((c) => socketEvents(c.req.raw, deps)),
   )
 }

@@ -17,6 +17,14 @@
     gap: var(--blocks-spacing-sm);
   }
 
+  .gridSection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+    flex: 1;
+    min-height: 0;
+  }
+
   .subsectionTitle {
     margin: 0;
     font-size: var(--blocks-font-size-sm);

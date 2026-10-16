@@ -9,6 +9,7 @@ import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
 import type { AppAuthInstance } from '../lib/auth.js'
+import type { AppPgSettings } from './types.js'
 
 import { config } from '../config.js'
 import { resolveAllowedOrigin } from '../lib/allowed-host.js'
@@ -78,6 +79,13 @@ function readPgErrorMeta(error: unknown): PgLikeError | null {
 
 function errorLocation({ nodes, source, positions, path }: GraphQLError) {
   return { nodes, source, positions, path }
+}
+
+function socketOwner(settings: AppPgSettings) {
+  return {
+    userId: settings['jwt.claims.user_id'] ?? '',
+    clientId: settings['jwt.claims.client_id'] ?? null,
+  }
 }
 
 // grafserv re-wraps context-callback errors as a bare `new
@@ -215,7 +223,8 @@ export function createPreset(
             revalidateSocket(
               socket,
               settings['jwt.claims.permissions'].split(' ').filter(Boolean),
-              () => livePermissions(headers, authInstance, pgPool),
+              (fresh) => livePermissions(headers, authInstance, pgPool, fresh),
+              socketOwner(settings),
             )
           }
           return { pgSettings: settings, requestOrigin, ...admin }

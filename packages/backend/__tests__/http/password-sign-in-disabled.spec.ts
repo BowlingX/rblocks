@@ -162,4 +162,9 @@ describe('identity provider sign-in guard', () => {
     })
     expect(response.status).toBe(404)
   })
+
+  test('hides the consent routes over HTTP', async () => {
+    const response = await post('/oauth2/delete-consent', { id: 'x' })
+    expect(response.status).toBe(404)
+  })
 })

@@ -136,6 +136,15 @@ export async function revokeUserSessions(userId: string) {
   await authPool.query(`delete from "session" where "userId" = $1`, [userId])
 }
 
+/** Revokes the consent the user gave `clientId`, as better-auth's delete-consent does. */
+export async function revokeConsent(userId: string, clientId: string) {
+  const { authPool } = getCtx()
+  await authPool.query(
+    `delete from "oauthConsent" where "userId" = $1 and "clientId" = $2`,
+    [userId, clientId],
+  )
+}
+
 export async function runGraphQLQuery<TData, TVariables>(args: {
   query: TypedDocumentNode<TData, TVariables>
   variables?: TVariables

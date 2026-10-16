@@ -47,6 +47,13 @@ export async function becomeOwner(client: PoolClient) {
   await client.query('SET ROLE TO rblocks_backend_owner')
 }
 
+/** Makes the current session a delegated access token of `clientId`. */
+export async function actThrough(client: PoolClient, clientId: string) {
+  await client.query(`select set_config('jwt.claims.client_id', $1, true)`, [
+    clientId,
+  ])
+}
+
 export async function becomeAnonymous(client: PoolClient) {
   await client.query(`SELECT set_config('role', $1::text, true)`, [
     DB_ROLE_ANON,

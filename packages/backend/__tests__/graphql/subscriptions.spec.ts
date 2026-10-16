@@ -5,18 +5,20 @@ import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
   loginTestUser,
+  revokeUserSessions,
   serviceBearerHeaders,
   setUserRole,
   setup,
   signedInUser,
 } from '../helpers/utils.js'
 import {
+  banAndRevalidate,
   expectPublishCreateEvent,
   openWsSubscriber,
-  revokeSessionsAndRevalidate,
   startWsServer,
   SUBSCRIPTION_DEADLINE_MS,
   triggerUntilMessage,
+  untilRevalidating,
   upgradeOutcome,
   useFakeIntervals,
   type SubscriptionMessage,
@@ -136,7 +138,7 @@ describe('GraphQL subscriptions end-to-end', () => {
     await serverHandle[Symbol.asyncDispose]()
   }, 30_000)
 
-  test('closes a subscription socket once its session is revoked', async () => {
+  test('closes a subscription socket on its periodic check once its user is banned', async () => {
     const revoked = await signedInUser('subs-revoked')
     useFakeIntervals()
     await using subscriber = await openWsSubscriber(serverHandle.port, {
@@ -145,7 +147,21 @@ describe('GraphQL subscriptions end-to-end', () => {
     const next = subscriber
       .subscribe(`subscription { publishChanged { event } }`)
       .next()
-    await revokeSessionsAndRevalidate(revoked.userId)
+    await banAndRevalidate(revoked.userId)
+    await expect(next).rejects.toMatchObject({ code: 4403 })
+  })
+
+  test('closes a subscription socket as soon as its session ends, before the next check', async () => {
+    const signedOut = await signedInUser('subs-signed-out')
+    useFakeIntervals()
+    await using subscriber = await openWsSubscriber(serverHandle.port, {
+      Cookie: signedOut.headers.get('cookie') ?? '',
+    })
+    const next = subscriber
+      .subscribe(`subscription { publishChanged { event } }`)
+      .next()
+    await untilRevalidating()
+    await revokeUserSessions(signedOut.userId)
     await expect(next).rejects.toMatchObject({ code: 4403 })
   })
 

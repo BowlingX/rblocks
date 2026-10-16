@@ -19,6 +19,7 @@ begin
   if p_disabled then
     update app_auth."oauthRefreshToken" set revoked = now() where "clientId" = p_client_id and revoked is null;
     update app_auth."oauthAccessToken" set revoked = now() where "clientId" = p_client_id and revoked is null;
+    perform app_private.notify_credential_revoked(null, p_client_id);
   end if;
 
   perform app_private.audit_admin('OAUTH_CLIENT_UPDATED', null, p_client_id, null,
@@ -55,6 +56,7 @@ begin
   if not found then
     return false;
   end if;
+  perform app_private.notify_credential_revoked(null, p_client_id);
 
   perform app_private.audit_admin('OAUTH_CLIENT_DELETED', null, p_client_id);
   return true;
@@ -108,6 +110,9 @@ begin
   if exists (
     select 1 from app_private.user_access_revocation r
     where r.user_id = new."userId" and r.revoked_at > coalesce(new."authTime", new."createdAt")
+  ) or exists (
+    select 1 from app_private.oauth_grant_revocation g
+    where g.user_id = new."userId" and g.client_id = new."clientId" and g.revoked_at >= new."createdAt"
   ) then
     raise exception 'Access was revoked after this sign-in' using errcode = 'insufficient_privilege';
   end if;
@@ -115,4 +120,43 @@ begin
 end;
 $$;
 
-comment on function app_private.tg__refuse_revoked_sign_in() is 'Refuses refresh tokens from a sign-in before the user''s access was revoked. Revoking locks the user row first, so a token issued meanwhile is either revoked by it or refused here.';
+comment on function app_private.tg__refuse_revoked_sign_in() is 'Refuses refresh tokens from a sign-in before the user''s access was revoked, and tokens an application obtained before the user revoked its access. Revoking locks the user row first, so a token issued meanwhile is either revoked by it or refused here.';
+
+create or replace function app_private.revoke_oauth_grant(p_user_id text, p_client_id text) returns void
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+begin
+  perform 1 from app_auth."user" where id = p_user_id for update;
+  insert into app_private.oauth_grant_revocation (user_id, client_id, revoked_at)
+  values (p_user_id, p_client_id, now())
+  on conflict (user_id, client_id) do update set revoked_at = excluded.revoked_at;
+  update app_auth."oauthRefreshToken" set revoked = now()
+   where "userId" = p_user_id and "clientId" = p_client_id and revoked is null;
+  update app_auth."oauthAccessToken" set revoked = now()
+   where "userId" = p_user_id and "clientId" = p_client_id and revoked is null;
+  -- Codes are JSON in a table shared with plain values; the case keeps those from being cast.
+  delete from app_auth."verification" v
+   where case when pg_input_is_valid(v.value, 'jsonb')
+     then v.value::jsonb @> jsonb_build_object('type', 'authorization_code',
+       'userId', p_user_id, 'query', jsonb_build_object('client_id', p_client_id))
+   end;
+  perform app_private.notify_credential_revoked(p_user_id, p_client_id);
+end;
+$$;
+
+comment on function app_private.revoke_oauth_grant(text, text) is 'Ends what a user granted an application: refuses its tokens issued until now, revokes its refresh tokens and drops its pending authorization codes.';
+
+create or replace function app_private.tg__revoke_oauth_grant() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if OLD."userId" is null
+    or not exists (select 1 from app_auth."user" u where u.id = OLD."userId")
+    or not exists (select 1 from app_auth."oauthClient" c where c."clientId" = OLD."clientId")
+  then
+    return OLD;
+  end if;
+  perform app_private.revoke_oauth_grant(OLD."userId", OLD."clientId");
+  return OLD;
+end;
+$$;
+
+comment on function app_private.tg__revoke_oauth_grant() is 'Revoking a consent ends the grant behind it. Skipped when the user or the application is being deleted.';

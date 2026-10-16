@@ -687,6 +687,12 @@
       "value": "Callback URL to register at the provider"
     }
   ],
+  "2rUVsU": [
+    {
+      "type": 0,
+      "value": "App"
+    }
+  ],
   "2vS6+U": [
     {
       "type": 0,
@@ -2986,10 +2992,30 @@
       "value": "No matching items"
     }
   ],
+  "KUFMiM": [
+    {
+      "type": 0,
+      "value": "Revoke access"
+    }
+  ],
   "KXFNZx": [
     {
       "type": 0,
       "value": "Require a second factor"
+    }
+  ],
+  "Ka7HqU": [
+    {
+      "type": 0,
+      "value": "Revoke access for "
+    },
+    {
+      "type": 1,
+      "value": "app"
+    },
+    {
+      "type": 0,
+      "value": "?"
     }
   ],
   "Kau+zp": [
@@ -3272,6 +3298,12 @@
     {
       "type": 0,
       "value": "No tags yet. Start typing to add one."
+    }
+  ],
+  "NAepnj": [
+    {
+      "type": 0,
+      "value": "Authorized"
     }
   ],
   "NDV5Mq": [
@@ -3941,6 +3973,12 @@
     {
       "type": 0,
       "value": "Create symbol"
+    }
+  ],
+  "S8nFVq": [
+    {
+      "type": 0,
+      "value": "Revoking access failed"
     }
   ],
   "S8t8vu": [
@@ -6264,6 +6302,38 @@
       "value": "Trust this device"
     }
   ],
+  "hz20CM": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " app"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " apps"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "hzIXh+": [
     {
       "type": 0,
@@ -6316,6 +6386,12 @@
     {
       "type": 0,
       "value": "Uncategorized"
+    }
+  ],
+  "iQhFxR": [
+    {
+      "type": 0,
+      "value": "Last used"
     }
   ],
   "iUWb8L": [
@@ -6498,6 +6574,12 @@
     {
       "type": 0,
       "value": "Invite expired"
+    }
+  ],
+  "jlO2BR": [
+    {
+      "type": 0,
+      "value": "Authorized apps"
     }
   ],
   "jlcfS6": [
@@ -6981,6 +7063,12 @@
     {
       "type": 0,
       "value": "Not published yet"
+    }
+  ],
+  "mkaBi1": [
+    {
+      "type": 0,
+      "value": "Your authorized apps could not be loaded."
     }
   ],
   "mndpkb": [
@@ -7942,6 +8030,12 @@
       "value": "I saved these codes"
     }
   ],
+  "uKQgsK": [
+    {
+      "type": 0,
+      "value": "No apps can act on your behalf."
+    }
+  ],
   "uMbKNQ": [
     {
       "type": 0,
@@ -8332,6 +8426,12 @@
           ]
         }
       }
+    }
+  ],
+  "x4dQVm": [
+    {
+      "type": 0,
+      "value": "It can no longer act on your behalf until you authorize it again."
     }
   ],
   "x72o1N": [

@@ -60,6 +60,24 @@ $$;
 
 comment on function app_private.assert_not_self(text) is 'Raises BL007 when the action targets the acting user. Never matches for the ops CLI, whose actor is not a user account.';
 
+create or replace function app_private.notify_credential_revoked(p_user_id text, p_client_id text) returns void
+language sql volatile set search_path = pg_catalog, public as $$
+  select pg_notify('credential_revoked', json_strip_nulls(json_build_object('userId', p_user_id, 'clientId', p_client_id))::text);
+$$;
+
+comment on function app_private.notify_credential_revoked(text, text) is 'Tells listeners to re-check the open sockets of a user, an application, or one user''s grant to it.';
+
+create or replace function app_private.tg__notify_sessions_ended() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform app_private.notify_credential_revoked("userId", null)
+     from ended where "expiresAt" > now();
+  return null;
+end;
+$$;
+
+comment on function app_private.tg__notify_sessions_ended() is 'Tells listeners which users lost a session, so sockets opened with it close at once.';
+
 create or replace function app_private.revoke_user_access(p_user_id text) returns int
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
@@ -72,6 +90,7 @@ begin
   get diagnostics v_count = row_count;
   update app_auth."oauthRefreshToken" set revoked = now() where "userId" = p_user_id and revoked is null;
   update app_auth."oauthAccessToken" set revoked = now() where "userId" = p_user_id and revoked is null;
+  perform app_private.notify_credential_revoked(p_user_id, null);
   return v_count;
 end;
 $$;

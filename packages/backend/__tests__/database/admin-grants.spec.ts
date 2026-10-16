@@ -69,6 +69,7 @@ const API_REACHABLE = [
   'move_document_node_impl',
   'move_tree_node_impl',
   'oauth_client_kind',
+  'own_session_user_id',
   'password_sign_in_blockers',
   'prefix_conjunction',
   'prefix_search_query',

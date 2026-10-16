@@ -19,6 +19,7 @@ import { registerAssetDownloadRoute } from './assets/download-route.js'
 import { registerAssetProxyRoute } from './assets/proxy-route.js'
 import { config } from './config.js'
 import { withClientIp } from './lib/client-ip.js'
+import { listenForRevocations } from './lib/revocation-listener.js'
 import { refuseUntrustedUpgrade } from './lib/trusted-origin.js'
 import { RBLOCKS_VERSION } from './version.js'
 
@@ -52,6 +53,7 @@ export interface AppDeps {
 }
 
 function registerGraphqlRoute(app: Hono, { pgl, upgradeWebSocket }: AppDeps) {
+  listenForRevocations(pgl)
   const serv = pgl.createServ((servConfig) => {
     if (!upgradeWebSocket) {
       servConfig.preset!.grafserv!.websockets = false

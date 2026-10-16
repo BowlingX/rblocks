@@ -27,6 +27,7 @@ import {
   getTestApp,
   getTestAuth,
   loginTestUser,
+  revokeConsent,
   setup,
   setUserRole,
   uniqueId,
@@ -332,6 +333,61 @@ describe('delegated tokens', () => {
     await expect(settingsFor(accessToken)).resolves.toMatchObject({
       'jwt.claims.user_id': user.id,
     })
+  })
+})
+
+describe('revoked access', () => {
+  test('refuses a token once the user revokes its app, and keeps their other apps working', async () => {
+    const user = await newUser()
+    const revoked = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
+    const kept = await delegatedToken(user.id, SCOPE_BY_PERMISSION.content_read)
+
+    await revokeConsent(user.id, revoked.clientId)
+
+    await expect(settingsFor(revoked.accessToken)).rejects.toThrow(
+      INVALID_BEARER_MESSAGE,
+    )
+    await expect(settingsFor(kept.accessToken)).resolves.toMatchObject({
+      'jwt.claims.user_id': user.id,
+    })
+  })
+
+  test('accepts a token issued after the revocation', async () => {
+    const user = await newUser()
+    const { clientId, accessToken } = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
+    await revokeConsent(user.id, clientId)
+    await getDbPool().query(
+      `update app_private.oauth_grant_revocation
+          set revoked_at = revoked_at - interval '2 seconds'
+        where user_id = $1`,
+      [user.id],
+    )
+
+    await expect(settingsFor(accessToken)).resolves.toMatchObject({
+      'jwt.claims.user_id': user.id,
+    })
+  })
+
+  test("refuses tokens issued before an admin ended the user's sessions", async () => {
+    const user = await newUser()
+    const { accessToken } = await delegatedToken(
+      user.id,
+      SCOPE_BY_PERMISSION.content_read,
+    )
+
+    await getDbPool().query('select app_private.revoke_user_access($1)', [
+      user.id,
+    ])
+
+    await expect(settingsFor(accessToken)).rejects.toThrow(
+      INVALID_BEARER_MESSAGE,
+    )
   })
 })
 

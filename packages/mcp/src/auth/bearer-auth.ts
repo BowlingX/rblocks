@@ -6,6 +6,8 @@ import {
 } from '@modelcontextprotocol/server'
 import { createMiddleware } from 'hono/factory'
 
+import { refusingRejected } from './rejected-token.js'
+
 export interface BearerAuthEnv {
   Variables: { authInfo: AuthInfo }
 }
@@ -18,7 +20,10 @@ export function bearerAuth(
     try {
       c.set(
         'authInfo',
-        await verifyBearerToken(c.req.header('authorization'), verify),
+        await verifyBearerToken(c.req.header('authorization'), {
+          ...verify,
+          verifier: refusingRejected(verify.verifier),
+        }),
       )
     } catch (error) {
       return bearerAuthChallengeResponse(error, challenge)

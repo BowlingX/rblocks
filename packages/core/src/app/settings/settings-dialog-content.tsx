@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 
 import { cx } from 'cva'
 import {
+  AppWindow,
   CircleUser,
   MonitorSmartphone,
   Palette,
@@ -16,6 +17,7 @@ import { Tabs } from '#ui/layout/tabs'
 
 import { AccountSection } from './account-section.js'
 import { AppearanceSection } from './appearance/appearance-section.js'
+import { AuthorizedAppsSection } from './apps/authorized-apps-section.js'
 import { PreferencesSection } from './preferences/preferences-section.js'
 import { PasskeySection } from './security/passkey-section.js'
 import { SecondFactorNotice } from './security/second-factor-notice.js'
@@ -27,6 +29,18 @@ import { SettingsSkeleton } from './settings-skeleton.js'
 import { useAccountTabData } from './use-account-tab-data.js'
 
 const SECURITY_TAB = 'security'
+
+function SecuritySections() {
+  return (
+    <>
+      <SecondFactorNotice />
+      <div className={cx(layout['tabContent'], layout['sections'])}>
+        <PasskeySection />
+        <TwoFactorSection />
+      </div>
+    </>
+  )
+}
 
 export function SettingsDialogContent() {
   const intl = useIntl()
@@ -48,11 +62,7 @@ export function SettingsDialogContent() {
         label={intl.formatMessage(messages.security)}
         icon={<ShieldCheck />}
       >
-        <SecondFactorNotice />
-        <div className={cx(layout['tabContent'], layout['sections'])}>
-          <PasskeySection />
-          <TwoFactorSection />
-        </div>
+        <SecuritySections />
       </Tabs.Item>
       <Tabs.Item
         value="preferences"
@@ -70,6 +80,14 @@ export function SettingsDialogContent() {
         fill
       >
         <SessionsSection />
+      </Tabs.Item>
+      <Tabs.Item
+        value="apps"
+        label={intl.formatMessage(messages.apps)}
+        icon={<AppWindow />}
+        fill
+      >
+        <AuthorizedAppsSection />
       </Tabs.Item>
       <Tabs.Item
         value="appearance"

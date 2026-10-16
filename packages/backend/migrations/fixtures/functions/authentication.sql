@@ -64,6 +64,23 @@ comment on function app_public.current_client_id() is 'Returns the OAuth client 
 grant execute on function app_public.current_client_id() to ":DB_ROLE_USER";
 grant execute on function app_public.current_client_id() to ":DB_ROLE_ANON";
 
+create or replace function app_private.own_session_user_id() returns text
+language plpgsql stable set search_path = pg_catalog, public as $$
+declare
+  v_user_id text := app_public.current_user_id();
+begin
+  if v_user_id is null or app_public.current_client_id() is not null then
+    raise exception 'Only a person''s own signed-in session can do this'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return v_user_id;
+end;
+$$;
+
+comment on function app_private.own_session_user_id() is 'The user of a first-party session. Raises for anonymous callers and for OAuth tokens, delegated or not, so an application cannot act on the account itself.';
+
+grant execute on function app_private.own_session_user_id() to ":DB_ROLE_USER";
+
 create or replace function app_public.current_grantable_scopes() returns text[]
 stable parallel safe
 begin atomic
