@@ -18,6 +18,20 @@ export function externalAccounts(accounts: readonly AccountRow[]) {
   )
 }
 
+/** Whether the accounts sign in without a passkey: a password while password sign-in is on, or an account of an enabled provider. */
+export function signsInWithoutPasskeys(
+  accounts: readonly AccountRow[],
+  enabledProviderIds: ReadonlySet<string>,
+  passwordSignIn: boolean,
+) {
+  return (
+    (passwordSignIn && hasCredentialAccount(accounts)) ||
+    externalAccounts(accounts).some((account) =>
+      enabledProviderIds.has(account.providerId),
+    )
+  )
+}
+
 /**
  * The signed-in user's accounts, from one shared atom: every caller reads the same
  * request, and linking or unlinking refetches it for all of them.

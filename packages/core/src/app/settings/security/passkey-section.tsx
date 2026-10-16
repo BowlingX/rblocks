@@ -21,7 +21,7 @@ import { SettingsGroup } from '../settings-group.js'
 import list from '../settings-item-list.module.css'
 import { messages } from './passkey-section.lang.js'
 import { PasskeyWizard } from './passkey-wizard.js'
-import { useSecondFactorLock } from './use-second-factor-lock.js'
+import { usePasskeyRemovalLock } from './use-passkey-removal-lock.js'
 
 interface PasskeyRef {
   id: string
@@ -37,7 +37,7 @@ const REMOVE_COPY: ConfirmCopy = {
 
 interface PasskeyItemProps extends PasskeyRef {
   createdAt: Date | string
-  /** The site requires a factor and this passkey is the last one. */
+  /** Removing it would leave no second factor the site requires, or no way to sign in. */
   locked: boolean
   onDelete: (passkey: PasskeyRef) => void
 }
@@ -84,7 +84,7 @@ export function PasskeySection() {
   const authClient = useAuthClient()
   const [wizardOpen, setWizardOpen] = useState(false)
   const { passkeySignInEnabled } = usePublicLoginOptions()
-  const { lastFactor } = useSecondFactorLock()
+  const locked = usePasskeyRemovalLock()
   const { data: passkeys, error: listError, refetch } = useListPasskeys()
 
   const openWizard = useCallback(() => setWizardOpen(true), [])
@@ -126,7 +126,7 @@ export function PasskeySection() {
               id={passkey.id}
               name={passkey.name}
               createdAt={passkey.createdAt}
-              locked={lastFactor}
+              locked={locked}
               onDelete={removeConfirm.request}
             />
           ))}

@@ -2,7 +2,13 @@ import { afterEach, describe, expect, test } from 'vitest'
 
 import { updateAuthSettings } from '#lib/auth-settings.js'
 
-import { getAuthPool, getTestApp, setup } from '../helpers/utils.js'
+import {
+  authedPost,
+  getAuthPool,
+  getTestApp,
+  setup,
+  signedInUser,
+} from '../helpers/utils.js'
 
 setup()
 
@@ -40,5 +46,38 @@ describe('passkey sign-in switched off', () => {
     await updateAuthSettings(getAuthPool(), { passkeySignInEnabled: false })
     await updateAuthSettings(getAuthPool(), { passkeySignInEnabled: true })
     expect((await generateOptions()).status).not.toBe(403)
+  })
+})
+
+describe('removing a passkey', () => {
+  async function passkeyUser(keepPassword: boolean) {
+    const { userId, headers } = await signedInUser('passkey-only')
+    if (!keepPassword) {
+      await getAuthPool().query(`delete from "account" where "userId" = $1`, [
+        userId,
+      ])
+    }
+    await getAuthPool().query(
+      `insert into "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp", "createdAt")
+       values ($1 || '-passkey', 'pk', $1, $1 || '-cred', 0, 'singleDevice', false, now())`,
+      [userId],
+    )
+    return () =>
+      authedPost(headers, '/api/auth/passkey/delete-passkey', {
+        id: `${userId}-passkey`,
+      })
+  }
+
+  test('refuses the last way to sign in', async () => {
+    const response = await (await passkeyUser(false))()
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      code: 'LAST_SIGN_IN_METHOD',
+    })
+  })
+
+  test('removes one while a password still signs in', async () => {
+    const response = await (await passkeyUser(true))()
+    expect(response.status).toBe(200)
   })
 })

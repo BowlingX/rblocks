@@ -3628,5 +3628,8 @@
   },
   "x4dQVm": {
     "defaultMessage": "Sie kann nicht mehr in deinem Namen handeln, bis du sie erneut autorisierst."
+  },
+  "YXoUrR": {
+    "defaultMessage": "Dieser Passkey ist deine letzte Möglichkeit, dich anzumelden."
   }
 }
