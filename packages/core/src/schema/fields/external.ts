@@ -6,7 +6,10 @@ import type { ExternalFieldMeta } from '../types.js'
 
 import { cms } from '../registry.js'
 
-type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
+type ExternalFieldOptions = Omit<
+  ExternalFieldMeta,
+  'widget' | 'resolver' | 'resolverConfig'
+>
 
 export function externalField<TInput extends z.ZodType, TData>(
   input: ResolverInput<TInput, TData>,

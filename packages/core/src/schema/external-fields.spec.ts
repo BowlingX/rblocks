@@ -12,6 +12,7 @@ import {
   field,
   mapWithConcurrency,
   resolveError,
+  resolveErrorOf,
   unwrapZodSchema,
 } from './index.js'
 
@@ -432,6 +433,24 @@ describe('defineResolver', () => {
     })
 
     expect(results).toEqual([{ price: '$3' }, { price: '$2' }])
+  })
+
+  it('hands load only parsed inputs and fails the invalid ones', async () => {
+    const input = defineResolverInput<{ sku: string }>()({
+      name: 'batch',
+      input: field.object({ sku: field.string() }),
+    })
+    const resolver = defineResolver(input, { load: async (inputs) => inputs })
+
+    const results = await resolver.adapter(
+      [{ sku: 'ABC', extra: 'x' }, { sku: 1 }],
+      { signal: AbortSignal.timeout(5000) },
+    )
+
+    expect(results[0]).toEqual({ sku: 'ABC' })
+    expect(resolveErrorOf(results[1])).toMatch(
+      /Invalid input for resolver "batch"/u,
+    )
   })
 
   it('forwards ctx from adapter context to resolve callback', async () => {

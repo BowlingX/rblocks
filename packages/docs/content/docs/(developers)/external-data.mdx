@@ -185,8 +185,9 @@ passes it as `createResolvers([...], { appId })`. Each resolver exposes an
 resolver uses `resolve` or `load`.
 
 A server action is a public endpoint: anyone can call your resolvers with
-inputs of their choosing, so validate inputs and never return what a visitor
-may not see.
+inputs of their choosing. `defineResolver` validates each input against the
+contract's `input` schema, and an invalid input fails only its field. Never
+return what a visitor may not see.
 
 ## In the component
 

@@ -1,4 +1,4 @@
-import type * as z from 'zod'
+import * as z from 'zod'
 
 import { failureMessage } from '#utils/failure-message.js'
 
@@ -34,8 +34,8 @@ export interface AdapterContext {
 /** A `signal` that aborts on request timeout, and whether this is an explicit `refresh`. */
 export type ResolveOptions = Pick<AdapterContext, 'signal' | 'refresh'>
 
-export type ResolverAdapter = (
-  inputs: unknown[],
+export type ResolverAdapter<TInput = unknown> = (
+  inputs: TInput[],
   context: AdapterContext,
 ) => Promise<unknown[]>
 
@@ -83,6 +83,29 @@ export function resolveErrorOf(value: unknown) {
   return value != null && typeof value === 'object' && RESOLVE_ERROR in value
     ? String((value as Record<string, unknown>)[RESOLVE_ERROR])
     : undefined
+}
+
+function withParsedInputs<TInput extends z.ZodType>(
+  { name, inputSchema }: ResolverInput<TInput>,
+  adapter: ResolverAdapter<z.infer<TInput>>,
+): ResolverAdapter {
+  return async (inputs, context) => {
+    const parsed = await Promise.all(
+      inputs.map((input) => inputSchema.safeParseAsync(input)),
+    )
+    const valid = parsed.flatMap((result) =>
+      result.success ? [result.data] : [],
+    )
+    const resolved = valid.length > 0 ? await adapter(valid, context) : []
+    let next = 0
+    return parsed.map((result) =>
+      result.success
+        ? resolved[next++]
+        : resolveError(
+            `Invalid input for resolver "${name}":\n\n${z.prettifyError(result.error)}`,
+          ),
+    )
+  }
 }
 
 export function defineResolver<
@@ -137,16 +160,16 @@ export function defineResolver<
 ): ResolverDefinition<TInput, TData> {
   const { load, resolve, concurrency: defaultConcurrency } = config
 
-  const adapter: ResolverAdapter = load
+  const adapter: ResolverAdapter<z.infer<TInput>> = load
     ? (inputs, { ctx, signal, refresh }) =>
-        load(inputs as z.infer<TInput>[], ctx as TContext, { signal, refresh })
+        load(inputs, ctx as TContext, { signal, refresh })
     : (inputs, { ctx, signal, refresh, concurrency }) => {
         const resolveFn = resolve as NonNullable<typeof resolve>
         const limit = concurrency ?? defaultConcurrency ?? inputs.length
         return mapWithConcurrency(
           inputs,
           (item) =>
-            resolveFn(item as z.infer<TInput>, ctx as TContext, {
+            resolveFn(item, ctx as TContext, {
               signal,
               refresh,
             }).catch((error: unknown) => resolveError(failureMessage(error))),
@@ -158,6 +181,6 @@ export function defineResolver<
     name: input.name,
     concurrency: defaultConcurrency,
     inputSchema: input.inputSchema,
-    adapter,
+    adapter: withParsedInputs(input, adapter),
   }
 }
