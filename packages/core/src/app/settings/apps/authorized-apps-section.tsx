@@ -12,7 +12,10 @@ import type { CellContext } from '#ui/data-grid'
 
 import { scopeLabel } from '#app/auth/authorize-app/scope-label.js'
 import { useQueryRefresh } from '#cms/apollo/use-query-refresh.js'
-import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
+import {
+  compactNodes,
+  useCompactNodes,
+} from '#cms/restore/use-compact-nodes.js'
 import { useActionToast } from '#errors/use-action-toast.js'
 import { Alert } from '#ui/alert'
 import { BadgeList } from '#ui/badge'
@@ -30,7 +33,7 @@ import layout from '../settings-layout.module.css'
 import { messages } from './authorized-apps-section.lang.js'
 import { AuthorizedAppsQuery, RevokeAppAccessMutation } from './operations.js'
 
-type AuthorizedApp = NonNullable<
+export type AuthorizedApp = NonNullable<
   NonNullable<AuthorizedAppsResult['authorizedApps']>['nodes'][number]
 >
 
@@ -47,9 +50,9 @@ const getRowId = (app: AuthorizedApp) => app.clientId
 
 function AccessCell({ row }: CellContext<AuthorizedApp, unknown>) {
   const intl = useIntl()
-  const scopes = useCompactNodes(row.original.scopes)
+  const { scopes } = row.original
   const labels = useMemo(
-    () => scopes.map((scope) => scopeLabel(intl, scope)),
+    () => compactNodes(scopes).map((scope) => scopeLabel(intl, scope)),
     [scopes, intl],
   )
   return <BadgeList values={labels} />

@@ -133,11 +133,11 @@ begin
    where "userId" = p_user_id and "clientId" = p_client_id and revoked is null;
   update app_auth."oauthAccessToken" set revoked = now()
    where "userId" = p_user_id and "clientId" = p_client_id and revoked is null;
-  -- Codes are JSON in a shared table; the case keeps other rows from being cast.
+  -- Codes are JSON in a table shared with plain values; the case keeps those from being cast.
   delete from app_auth."verification" v
-   where case when v.value like '{"type":"authorization_code"%'
-     then v.value::jsonb ->> 'userId' = p_user_id
-      and v.value::jsonb -> 'query' ->> 'client_id' = p_client_id
+   where case when pg_input_is_valid(v.value, 'jsonb')
+     then v.value::jsonb @> jsonb_build_object('type', 'authorization_code',
+       'userId', p_user_id, 'query', jsonb_build_object('client_id', p_client_id))
    end;
   perform app_private.notify_credential_revoked(p_user_id, p_client_id);
 end;

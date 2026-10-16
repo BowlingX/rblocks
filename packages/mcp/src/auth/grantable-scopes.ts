@@ -5,18 +5,23 @@ import { GrantableScopesQuery } from '#graphql/operations.js'
 
 const GRANTABLE_SCOPES = 'grantableScopes'
 
-/** The scopes the caller could obtain; null when the backend cannot tell. */
+/** The scopes the caller could obtain; null when the backend cannot tell, `refused` once it no longer accepts the token. */
 export function grantableScopesLoader(options: {
   graphqlEndpoint: string
   fetchFn?: typeof fetch
 }) {
   return async (token: string) => {
+    let refused = false
     const gql = createGraphQLClient({
       endpoint: options.graphqlEndpoint,
       token,
       fetchFn: options.fetchFn,
+      onRefused: () => {
+        refused = true
+      },
     })
     const data = await gql(GrantableScopesQuery, {}).catch(() => null)
+    if (refused) return 'refused' as const
     return (
       data?.currentGrantableScopes?.filter(
         (scope): scope is string => scope !== null,

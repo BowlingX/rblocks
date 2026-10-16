@@ -70,8 +70,8 @@ comment on function app_private.notify_credential_revoked(text, text) is 'Tells 
 create or replace function app_private.tg__notify_sessions_ended() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
-  perform app_private.notify_credential_revoked(e.user_id, null)
-     from (select distinct "userId" as user_id from ended) e;
+  perform app_private.notify_credential_revoked("userId", null)
+     from ended where "expiresAt" > now();
   return null;
 end;
 $$;

@@ -6,30 +6,24 @@ import {
   becomeAdmin,
   expectPgError,
   readAdminAudit,
+  seedOauthClient,
   seedUser,
 } from '../helpers/admin.js'
 import {
+  actThrough,
   becomeAnonymous,
+  becomeOwner,
   becomeUser,
   withRootDb,
 } from '../helpers/pg-session.js'
 
 const USER = 'apps-user'
 
-async function seedClient(client: PoolClient, clientId: string) {
-  await client.query(
-    `insert into app_auth."oauthClient"
-       (id, "clientId", name, "redirectUris", "grantTypes", scopes, metadata, "createdAt", "updatedAt")
-     values ($1, $1, $1, '[]'::jsonb, '["authorization_code"]'::jsonb, '[]'::jsonb, '{"provisioned":true}'::jsonb, now(), now())`,
-    [clientId],
-  )
-}
-
 async function seedGrants(client: PoolClient) {
   await seedUser(client, USER)
   await seedUser(client, 'apps-other')
   for (const clientId of ['consented', 'first-party', 'unrelated']) {
-    await seedClient(client, clientId)
+    await seedOauthClient(client, clientId)
   }
   await client.query(
     `insert into app_auth."oauthConsent" (id, "clientId", "userId", scopes)
@@ -50,7 +44,7 @@ const signIn = (client: PoolClient) =>
   becomeUser(client, USER, `${USER}@test.com`, USER, 'user')
 
 async function revokedTokens(client: PoolClient) {
-  await client.query('reset role')
+  await becomeOwner(client)
   const { rows } = await client.query<{ id: string }>(
     `select id from app_auth."oauthRefreshToken" where revoked is not null order by id`,
   )
@@ -84,9 +78,7 @@ describe('authorized_app', () => {
     withRootDb(async (client) => {
       await seedGrants(client)
       await signIn(client)
-      await client.query(
-        `select set_config('jwt.claims.client_id', 'consented', true)`,
-      )
+      await actThrough(client, 'consented')
       const list = 'select client_id from app_public.authorized_app'
       await expectPgError(client, list, [], '42501')
       await expectPgError(

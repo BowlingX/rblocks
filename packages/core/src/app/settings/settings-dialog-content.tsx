@@ -30,6 +30,18 @@ import { useAccountTabData } from './use-account-tab-data.js'
 
 const SECURITY_TAB = 'security'
 
+function SecuritySections() {
+  return (
+    <>
+      <SecondFactorNotice />
+      <div className={cx(layout['tabContent'], layout['sections'])}>
+        <PasskeySection />
+        <TwoFactorSection />
+      </div>
+    </>
+  )
+}
+
 export function SettingsDialogContent() {
   const intl = useIntl()
   const { ready, ...account } = useAccountTabData()
@@ -50,11 +62,7 @@ export function SettingsDialogContent() {
         label={intl.formatMessage(messages.security)}
         icon={<ShieldCheck />}
       >
-        <SecondFactorNotice />
-        <div className={cx(layout['tabContent'], layout['sections'])}>
-          <PasskeySection />
-          <TwoFactorSection />
-        </div>
+        <SecuritySections />
       </Tabs.Item>
       <Tabs.Item
         value="preferences"

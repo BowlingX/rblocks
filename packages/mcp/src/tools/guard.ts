@@ -9,9 +9,7 @@ import type {
 } from '@modelcontextprotocol/server'
 
 import { isCallToolResult } from '@modelcontextprotocol/server'
-import { isUnauthenticatedError } from '@rblocks/core/cms'
 
-import { markTokenRejected } from '#auth/rejected-token.js'
 import { MCP_REQUIRED_SCOPES } from '#scopes.js'
 import { coversTool, securitySchemesFor } from '#tool-scopes.js'
 
@@ -69,9 +67,6 @@ export function guardToolCallback(name: string, cb: AnyToolHandler) {
       return await invoke(cb, args)
     } catch (error) {
       console.error('[mcp]', name, error)
-      if (isUnauthenticatedError(error)) {
-        markTokenRejected((args.at(-1) as ServerContext).http?.authInfo)
-      }
       const { text, code } = toolFailure(name, error)
       return errorResult(text, code)
     }

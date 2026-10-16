@@ -27,6 +27,7 @@ import {
   getTestApp,
   getTestAuth,
   loginTestUser,
+  revokeConsent,
   setup,
   setUserRole,
   uniqueId,
@@ -344,10 +345,7 @@ describe('revoked access', () => {
     )
     const kept = await delegatedToken(user.id, SCOPE_BY_PERMISSION.content_read)
 
-    await getAuthPool().query(
-      `delete from "oauthConsent" where "userId" = $1 and "clientId" = $2`,
-      [user.id, revoked.clientId],
-    )
+    await revokeConsent(user.id, revoked.clientId)
 
     await expect(settingsFor(revoked.accessToken)).rejects.toThrow(
       INVALID_BEARER_MESSAGE,
@@ -363,10 +361,7 @@ describe('revoked access', () => {
       user.id,
       SCOPE_BY_PERMISSION.content_read,
     )
-    await getAuthPool().query(
-      `delete from "oauthConsent" where "userId" = $1 and "clientId" = $2`,
-      [user.id, clientId],
-    )
+    await revokeConsent(user.id, clientId)
     await getDbPool().query(
       `update app_private.oauth_grant_revocation
           set revoked_at = revoked_at - interval '2 seconds'

@@ -1,8 +1,6 @@
 import { HttpResponse } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import type { AuthorizedAppsQuery } from '#gql/graphql.js'
-
 import preview from '#.storybook/preview'
 import {
   adminStoryDecorators,
@@ -13,13 +11,12 @@ import {
   mockRevokeAppAccessMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
 
-import { AuthorizedAppsSection } from './authorized-apps-section.js'
+import {
+  type AuthorizedApp,
+  AuthorizedAppsSection,
+} from './authorized-apps-section.js'
 
-type App = NonNullable<
-  NonNullable<AuthorizedAppsQuery['authorizedApps']>['nodes'][number]
->
-
-const STORY_APPS: App[] = [
+const STORY_APPS: AuthorizedApp[] = [
   {
     __typename: 'AuthorizedApp',
     clientId: 'claude',
@@ -40,7 +37,7 @@ const STORY_APPS: App[] = [
 
 const revokedApps = fn()
 
-function serveApps(initial: App[]) {
+function serveApps(initial: AuthorizedApp[]) {
   let apps = initial
   return [
     mockAuthorizedAppsQueryBlocks(() =>

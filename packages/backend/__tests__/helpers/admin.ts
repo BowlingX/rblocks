@@ -82,6 +82,21 @@ export async function seedUser(
   }
 }
 
+/** A provisioned client that signs users in through the authorization code flow by default. */
+export async function seedOauthClient(
+  client: PoolClient,
+  clientId: string,
+  grantTypes: string[] = ['authorization_code'],
+) {
+  await becomeOwner(client)
+  await client.query(
+    `insert into app_auth."oauthClient"
+       (id, "clientId", name, "redirectUris", "grantTypes", scopes, metadata, "createdAt", "updatedAt")
+     values ($1, $1, $1, '[]'::jsonb, $2::jsonb, '[]'::jsonb, '{"provisioned": true}'::jsonb, now(), now())`,
+    [clientId, JSON.stringify(grantTypes)],
+  )
+}
+
 export async function seedSession(client: PoolClient, userId: string) {
   await becomeOwner(client)
   await client.query(

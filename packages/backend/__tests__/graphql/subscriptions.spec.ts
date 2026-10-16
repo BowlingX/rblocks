@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
@@ -12,12 +12,13 @@ import {
   signedInUser,
 } from '../helpers/utils.js'
 import {
+  banAndRevalidate,
   expectPublishCreateEvent,
   openWsSubscriber,
-  revokeSessionsAndRevalidate,
   startWsServer,
   SUBSCRIPTION_DEADLINE_MS,
   triggerUntilMessage,
+  untilRevalidating,
   upgradeOutcome,
   useFakeIntervals,
   type SubscriptionMessage,
@@ -137,7 +138,7 @@ describe('GraphQL subscriptions end-to-end', () => {
     await serverHandle[Symbol.asyncDispose]()
   }, 30_000)
 
-  test('closes a subscription socket once its session is revoked', async () => {
+  test('closes a subscription socket on its periodic check once its user is banned', async () => {
     const revoked = await signedInUser('subs-revoked')
     useFakeIntervals()
     await using subscriber = await openWsSubscriber(serverHandle.port, {
@@ -146,7 +147,7 @@ describe('GraphQL subscriptions end-to-end', () => {
     const next = subscriber
       .subscribe(`subscription { publishChanged { event } }`)
       .next()
-    await revokeSessionsAndRevalidate(revoked.userId)
+    await banAndRevalidate(revoked.userId)
     await expect(next).rejects.toMatchObject({ code: 4403 })
   })
 
@@ -159,7 +160,7 @@ describe('GraphQL subscriptions end-to-end', () => {
     const next = subscriber
       .subscribe(`subscription { publishChanged { event } }`)
       .next()
-    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+    await untilRevalidating()
     await revokeUserSessions(signedOut.userId)
     await expect(next).rejects.toMatchObject({ code: 4403 })
   })

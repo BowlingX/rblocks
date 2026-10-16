@@ -1,7 +1,4 @@
-import {
-  addToSetMap,
-  removeFromSetMap,
-} from '@rblocks/core/internal/utils/set-map.js'
+import type { Actor } from './pg-actor.js'
 
 const REVALIDATE_MS = 60_000
 const CLOSED = 3
@@ -11,32 +8,13 @@ export interface WatchedSocket {
   close(code?: number, reason?: string): void
 }
 
-/** Whose credential keeps the socket open: the user it acts as and the OAuth client it came through. */
-export interface SocketOwner {
-  userId: string
-  clientId: string | null
-}
-
 interface Watch {
-  owner: SocketOwner
-  check: () => Promise<void>
+  owner: Actor
+  check: (fresh: boolean) => Promise<void>
 }
 
 const watched = new WeakSet<WatchedSocket>()
-const byUser = new Map<string, Set<Watch>>()
-const byClient = new Map<string, Set<Watch>>()
-
-function index(watch: Watch) {
-  addToSetMap(byUser, watch.owner.userId, watch)
-  if (watch.owner.clientId) addToSetMap(byClient, watch.owner.clientId, watch)
-}
-
-function unindex(watch: Watch) {
-  removeFromSetMap(byUser, watch.owner.userId, watch)
-  if (watch.owner.clientId) {
-    removeFromSetMap(byClient, watch.owner.clientId, watch)
-  }
-}
+const watches = new Set<Watch>()
 
 /**
  * A socket otherwise keeps the authorization of its handshake for as long as it
@@ -48,24 +26,24 @@ function unindex(watch: Watch) {
 export function revalidateSocket(
   socket: WatchedSocket,
   granted: readonly string[],
-  current: () => Promise<readonly string[] | null>,
-  owner: SocketOwner,
+  current: (fresh: boolean) => Promise<readonly string[] | null>,
+  owner: Actor,
 ) {
   if (watched.has(socket)) return () => {}
   watched.add(socket)
   let checking = false
   let recheck = false
 
-  async function allowed() {
+  async function allowed(fresh: boolean) {
     try {
-      const now = await current()
+      const now = await current(fresh)
       return now !== null && granted.every((p) => now.includes(p))
     } catch {
       return true
     }
   }
 
-  async function check(): Promise<void> {
+  async function check(fresh: boolean): Promise<void> {
     if (socket.readyState === CLOSED) return stop()
     if (checking) {
       recheck = true
@@ -73,43 +51,33 @@ export function revalidateSocket(
     }
     checking = true
     recheck = false
-    const ok = await allowed()
+    const ok = await allowed(fresh)
     checking = false
     if (!ok) {
       stop()
       socket.close(4403, 'Authorization changed')
       return
     }
-    if (recheck) await check()
+    if (recheck) await check(true)
   }
 
   const watch = { owner, check }
-  const timer = setInterval(check, REVALIDATE_MS)
+  const timer = setInterval(() => void check(false), REVALIDATE_MS)
   timer.unref()
-  index(watch)
+  watches.add(watch)
 
   function stop() {
     clearInterval(timer)
-    unindex(watch)
+    watches.delete(watch)
   }
   return stop
 }
 
-/** Re-checks at once the sockets of a user, of a client, or of one user through one client. */
-export function revalidateOwners({
-  userId,
-  clientId,
-}: {
-  userId?: string | null
-  clientId?: string | null
-}) {
-  const watches = userId
-    ? byUser.get(userId)
-    : clientId
-      ? byClient.get(clientId)
-      : undefined
-  for (const watch of watches ?? []) {
-    if (userId && clientId && watch.owner.clientId !== clientId) continue
-    void watch.check()
+/** Re-checks at once, past the shared lookups, the sockets of a user, of a client, or of one user through one client. */
+export function revalidateOwners({ userId, clientId }: Partial<Actor>) {
+  for (const { owner, check } of watches) {
+    if (userId && owner.userId !== userId) continue
+    if (clientId && owner.clientId !== clientId) continue
+    void check(true)
   }
 }

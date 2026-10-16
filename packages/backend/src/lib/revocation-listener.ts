@@ -1,6 +1,5 @@
 import type { PostGraphileInstance } from 'postgraphile'
 
-import { forgetLiveChecks } from '../pg/pg-settings.js'
 import { revalidateOwners } from './socket-revalidation.js'
 
 const CHANNEL = 'credential_revoked'
@@ -23,9 +22,8 @@ export function listenForRevocations(pgl: PostGraphileInstance) {
   if (!subscriber) return
   void (async () => {
     for await (const payload of await subscriber.subscribe(CHANNEL)) {
-      const revoked = parse(String(payload))
+      const revoked = parse(payload)
       if (!revoked) continue
-      forgetLiveChecks()
       revalidateOwners(revoked)
     }
   })().catch((error: unknown) => {

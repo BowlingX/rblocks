@@ -1,20 +1,27 @@
-import type { AuthInfo } from '@modelcontextprotocol/server'
+import type { AuthInfo, OAuthTokenVerifier } from '@modelcontextprotocol/server'
 
-const rejected = new Map<string, number>()
+import { LRUMap } from '@rblocks/core/internal/utils/lru-map.js'
 
-const nowSeconds = () => Date.now() / 1000
+import { invalidToken } from './verifier.js'
 
-/** Remembers a token the backend refused (a revoked grant) until it expires, so its next request gets a 401 challenge. */
+/** Far above the tokens one instance sees refused within their few minutes of life. */
+const rejected = new LRUMap<string, true>(1024)
+
+/** Remembers a token the backend refused (a revoked grant), so its next request gets a 401 challenge. */
 export function markTokenRejected(authInfo: AuthInfo | undefined) {
-  if (!authInfo?.expiresAt) return
-  const now = nowSeconds()
-  for (const [token, expiresAt] of rejected) {
-    if (expiresAt <= now) rejected.delete(token)
-  }
-  rejected.set(authInfo.token, authInfo.expiresAt)
+  if (authInfo) rejected.set(authInfo.token, true)
 }
 
-export function isTokenRejected(authInfo: AuthInfo) {
-  const expiresAt = rejected.get(authInfo.token)
-  return expiresAt !== undefined && expiresAt > nowSeconds()
+/** Refuses a token the backend already refused; an expired one never gets this far. */
+export function refusingRejected(
+  verifier: OAuthTokenVerifier,
+): OAuthTokenVerifier {
+  return {
+    async verifyAccessToken(token) {
+      const authInfo = await verifier.verifyAccessToken(token)
+      if (rejected.has(token))
+        throw invalidToken('The access token was revoked')
+      return authInfo
+    },
+  }
 }

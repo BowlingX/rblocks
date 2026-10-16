@@ -4,15 +4,7 @@ import {
 } from '@rblocks/core/auth-actions'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { once } from 'node:events'
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  test,
-  vi,
-} from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
 
@@ -38,14 +30,15 @@ import {
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
-  getAuthPool,
   getTestApp,
   loginTestUser,
+  revokeConsent,
   setup,
   setUserRole,
 } from '../helpers/utils.js'
 import {
   startWsServer,
+  untilRevalidating,
   upgradeOutcome,
   useFakeIntervals,
   type WsTestServer,
@@ -164,12 +157,9 @@ describe('collaboration bearer auth', () => {
     )
     await once(socket, 'open')
     const closed = once(socket, 'close')
-    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+    await untilRevalidating()
 
-    await getAuthPool().query(
-      `delete from "oauthConsent" where "userId" = $1 and "clientId" = $2`,
-      [writerId, clientId],
-    )
+    await revokeConsent(writerId, clientId)
 
     expect((await closed)[0]).toBe(4403)
   })

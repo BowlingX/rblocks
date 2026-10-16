@@ -12,7 +12,7 @@ export interface JwksVerifierOptions {
   audience: string
 }
 
-function invalidToken(message: string): OAuthError {
+export function invalidToken(message: string): OAuthError {
   return new OAuthError(OAuthErrorCode.InvalidToken, message)
 }
 

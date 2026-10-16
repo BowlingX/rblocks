@@ -221,29 +221,28 @@ async function currentPermissions(
 const SHARED_CHECK_MS = 30_000
 const sharedChecks = new Map<string, Promise<Permission[] | null>>()
 
-/** Drops the shared lookups, so a re-check after a revocation reads the credential afresh. */
-export function forgetLiveChecks() {
-  sharedChecks.clear()
-}
-
 /**
  * What the credential behind an open socket holds now; null once it lapsed. The bearer
  * was verified at the handshake, so later checks follow the identity behind it. Sockets
- * on one credential (a session's tabs) share one lookup per window.
+ * on one credential (a session's tabs) share one lookup per window; `fresh` starts a new
+ * one, as after a revocation.
  */
 export function livePermissions(
   headers: Headers,
   authInstance: { api: Pick<AuthApi, 'getSession'> },
   pool: Pool,
+  fresh = false,
 ) {
   const bearer = extractBearerToken(headers)
   const credential = bearer
     ? `bearer:${bearer}`
     : `cookie:${headers.get('cookie') ?? ''}`
-  const shared = sharedChecks.get(credential)
+  const shared = fresh ? undefined : sharedChecks.get(credential)
   if (shared) return shared
   const check = currentPermissions(bearer, headers, authInstance, pool)
-  const forget = () => sharedChecks.delete(credential)
+  const forget = () => {
+    if (sharedChecks.get(credential) === check) sharedChecks.delete(credential)
+  }
   sharedChecks.set(credential, check)
   check.catch(forget)
   setTimeout(forget, SHARED_CHECK_MS).unref()

@@ -16,6 +16,7 @@ import type { McpAppOptions } from './tools/render/app-options.js'
 
 import packageJson from '../package.json' with { type: 'json' }
 import { listedScopes } from './auth/grantable-scopes.js'
+import { markTokenRejected } from './auth/rejected-token.js'
 import { BLOCKS_MCP_ICONS } from './brand.js'
 import { agentIdentity } from './collab/identity.js'
 import { createGraphQLClient } from './graphql/client.js'
@@ -196,6 +197,7 @@ export function buildMcpServerFactory(
         endpoint: options.graphqlEndpoint,
         token,
         ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
+        onRefused: () => markTokenRejected(auth),
       })
       registerReadTools(tools, options, gql, auth, preview, assetMetadata)
       registerWriteTools(tools, options, gql, token, createDocumentInput)

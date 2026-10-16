@@ -64,6 +64,7 @@ const READ = 'read-token'
 const NARROW = 'narrow-token'
 const ADMIN = 'admin-token'
 const REFUSED = 'refused-token'
+const REFUSED_LIST = 'refused-list-token'
 
 const verifier = stubVerifier({
   [VALID]: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE],
@@ -71,6 +72,7 @@ const verifier = stubVerifier({
   [NARROW]: ['content:read_published'],
   [ADMIN]: [...MCP_REQUIRED_SCOPES, USER_MANAGE_SCOPE, AUDIT_READ_SCOPE],
   [REFUSED]: [...MCP_REQUIRED_SCOPES],
+  [REFUSED_LIST]: [...MCP_REQUIRED_SCOPES],
 })
 
 const APP = {
@@ -82,6 +84,19 @@ const APP = {
 function grantableScopes(scopes: string[] | null) {
   return () =>
     Promise.resolve(Response.json({ data: { currentGrantableScopes: scopes } }))
+}
+
+function refused() {
+  return Promise.resolve(
+    Response.json({
+      errors: [
+        {
+          message: 'Invalid or expired access token',
+          extensions: { code: 'UNAUTHENTICATED' },
+        },
+      ],
+    }),
+  )
 }
 
 function createHandler(options: ConnectOptions = {}) {
@@ -185,17 +200,6 @@ it('authorization: asks for the write scope of the tree manage_tree changes, not
 })
 
 it('authorization: answers the next request of a token the backend refused with a 401, so the client re-authenticates', async () => {
-  const refused = () =>
-    Promise.resolve(
-      Response.json({
-        errors: [
-          {
-            message: 'Invalid or expired access token',
-            extensions: { code: 'UNAUTHENTICATED' },
-          },
-        ],
-      }),
-    )
   const handler = createHandler({ fetchFn: refused })
   const call = await post(handler, REFUSED, {
     jsonrpc: '2.0',
@@ -214,6 +218,22 @@ it('authorization: answers the next request of a token the backend refused with 
     'error="invalid_token"',
   )
   expect((await post(handler, VALID)).status).toBe(200)
+})
+
+it('authorization: answers a tool listing whose token the backend refused with a 401 at once', async () => {
+  const response = await post(
+    createHandler({ fetchFn: refused }),
+    REFUSED_LIST,
+    {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/list',
+    },
+  )
+  expect(response.status).toBe(401)
+  expect(response.headers.get('www-authenticate')).toContain(
+    'error="invalid_token"',
+  )
 })
 
 it('authorization: requires the scopes a deployment adds and builds the tool schemes on them', async () => {

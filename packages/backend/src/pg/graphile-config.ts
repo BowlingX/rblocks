@@ -81,8 +81,6 @@ function errorLocation({ nodes, source, positions, path }: GraphQLError) {
   return { nodes, source, positions, path }
 }
 
-// grafserv re-wraps context-callback errors as a bare `new
-// GraphQLError(e.message)`, so UnauthenticatedError is only recognisable by message here.
 function socketOwner(settings: AppPgSettings) {
   return {
     userId: settings['jwt.claims.user_id'] ?? '',
@@ -90,6 +88,8 @@ function socketOwner(settings: AppPgSettings) {
   }
 }
 
+// grafserv re-wraps context-callback errors as a bare `new
+// GraphQLError(e.message)`, so UnauthenticatedError is only recognisable by message here.
 function isUnauthenticated(error: GraphQLError) {
   return (
     error instanceof UnauthenticatedError ||
@@ -223,7 +223,7 @@ export function createPreset(
             revalidateSocket(
               socket,
               settings['jwt.claims.permissions'].split(' ').filter(Boolean),
-              () => livePermissions(headers, authInstance, pgPool),
+              (fresh) => livePermissions(headers, authInstance, pgPool, fresh),
               socketOwner(settings),
             )
           }
