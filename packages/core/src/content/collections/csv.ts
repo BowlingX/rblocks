@@ -5,8 +5,8 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import {
   getArrayElementSchema,
-  getFieldMeta,
   getSchemaAtPath,
+  isRichTextField,
   unwrapZodSchema,
   unwrappedDef,
 } from '#schema/schema-utils.js'
@@ -127,9 +127,6 @@ export function csvRows(options: { delimiter?: CsvDelimiter } = {}) {
   }
 }
 
-const isRichtext = (schema: z.ZodType) =>
-  getFieldMeta(schema)?.widget === 'richtext'
-
 type Coerce = (cell: string) => unknown
 
 function richtextDoc(text: string) {
@@ -169,7 +166,7 @@ const COERCERS: Record<string, (schema: z.ZodType) => Coerce> = {
 }
 
 function coercerFor(schema: z.ZodType): Coerce {
-  if (isRichtext(schema)) return jsonOr(richtextDoc)
+  if (isRichTextField(schema)) return jsonOr(richtextDoc)
   return COERCERS[unwrappedDef(schema).type]?.(schema) ?? asIs
 }
 
@@ -312,7 +309,7 @@ export async function importCsv<C extends CollectionSchema>(
 
 function leafColumns(schema: z.ZodType, prefix: string[]): Column[] {
   const unwrapped = unwrapZodSchema(schema)
-  if (!(unwrapped instanceof z.ZodObject) || isRichtext(schema)) {
+  if (!(unwrapped instanceof z.ZodObject) || isRichTextField(schema)) {
     return [{ key: prefix.join('.'), path: prefix, schema }]
   }
   return Object.entries(unwrapped.shape as Record<string, z.ZodType>).flatMap(
@@ -338,7 +335,7 @@ function cellOf(
   richtext: 'json' | 'text',
 ) {
   if (value === null || value === undefined) return ''
-  if (schema && isRichtext(schema) && richtext === 'text') {
+  if (schema && isRichTextField(schema) && richtext === 'text') {
     return richtextText(value).replace(/\n+$/u, '')
   }
   if (Array.isArray(value)) {

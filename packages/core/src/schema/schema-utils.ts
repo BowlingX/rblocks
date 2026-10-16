@@ -96,6 +96,10 @@ export function getFieldMeta(schema: z.ZodType) {
   return result
 }
 
+export function isRichTextField(schema: z.ZodType) {
+  return getFieldMeta(schema)?.widget === 'richtext'
+}
+
 function shapeChild(object: { shape?: unknown }, part: string) {
   const shape = object.shape as Record<string, z.ZodType>
   return Object.hasOwn(shape, part) ? shape[part]! : null

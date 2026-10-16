@@ -6,8 +6,7 @@ import * as z from 'zod'
 
 import { projectSchemaRegistry } from '#registry/project-schema.js'
 
-import type { RuntimeCheckContext } from './check-context.js'
-
+import { checkContext } from './__fixtures__/runtime-check-doc.js'
 import { runtimeOpProblems } from './runtime-checks.js'
 
 const registry = {
@@ -25,16 +24,10 @@ const registry = {
   }),
 }
 
-const ctx = {
+const ctx = checkContext({
   components: projectSchemaRegistry(registry),
   schemaRegistry: registry,
-  documentTypes: [],
-  documentTypeRegistry: {},
-  symbols: new Map(),
-  assets: new Map(),
-  links: new Map(),
-  lookups: new Map(),
-} satisfies RuntimeCheckContext
+})
 
 const richDoc = {
   type: 'doc',

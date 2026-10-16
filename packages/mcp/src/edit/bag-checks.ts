@@ -65,6 +65,15 @@ function richTextBagProblems(
   return messages
 }
 
+/** Only a field in a union branch needs the node's current props to know which branch a write lands in. */
+function hasUnionScope(descriptor: FieldConstraints | undefined) {
+  return [
+    ...(descriptor?.references ?? []),
+    ...(descriptor?.lookups ?? []),
+    ...(descriptor?.richText ?? []),
+  ].some((constraint) => constraint.scope)
+}
+
 /**
  * References first: they rewrite each value from the resolved row, so everything after validates
  * what will be stored. An unresolved id leaves the raw input in place, so nothing else is checked.
@@ -75,9 +84,9 @@ export function resolvedBagProblems(
   ctx: RuntimeCheckContext,
   current?: unknown,
 ) {
-  const references = referenceProblems(bag, descriptor, ctx)
+  const props = propsFrom(bag, hasUnionScope(descriptor) ? current : undefined)
+  const references = referenceProblems(bag, descriptor, ctx, props)
   if (references.unresolved) return references
-  const props = propsFrom(bag, current)
   return {
     unresolved: false,
     messages: [
