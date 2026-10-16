@@ -27,6 +27,7 @@ import {
   deriveWsEndpoint,
   hydratePublish,
   isFinishedPublish,
+  publishesFinishedSince,
   type HydratedPublish,
   type HydratePublishOptions,
   type Subscriber,
@@ -61,18 +62,23 @@ export function registerCacheInvalidations(
   options: CacheInvalidationOptions,
 ): AsyncDisposable {
   const tokenClient = createServiceTokenClient(options)
-  const subscriber = createSubscriber({
-    wsEndpoint: deriveWsEndpoint(options.graphqlUrl),
-    tokenClient,
-    name: 'cache-invalidation',
-  })
-  const { tagQueue, assetQueue, publishQueue } = createInvalidationQueues({
+  const queues = createInvalidationQueues({
     graphqlUrl: options.graphqlUrl,
     tokenClient,
     invalidateTags: makePostInvalidator(
       options.revalidateUrl,
       options.revalidateSecret,
     ),
+  })
+  const { tagQueue, assetQueue, publishQueue, replayQueue } = queues
+  const subscriber = createSubscriber({
+    wsEndpoint: deriveWsEndpoint(options.graphqlUrl),
+    tokenClient,
+    name: 'cache-invalidation',
+    onReconnect: (disconnectedAt) => {
+      const since = disconnectedAt.getTime() - CLOCK_SKEW_MS
+      replayQueue.add([new Date(since).toISOString()])
+    },
   })
 
   const stops = [
@@ -99,7 +105,7 @@ export function registerCacheInvalidations(
   return {
     async [Symbol.asyncDispose]() {
       for (const stop of stops) stop()
-      for (const queue of [tagQueue, assetQueue, publishQueue]) queue.stop()
+      for (const queue of Object.values(queues)) queue.stop()
       await subscriber[Symbol.asyncDispose]()
     },
   }
@@ -125,6 +131,7 @@ interface InvalidationContext {
   invalidateTags: (tags: string[]) => Promise<void>
   hydrate?: typeof hydratePublish
   publishingContent?: typeof fetchPublishingContent
+  finishedSince?: typeof publishesFinishedSince
 }
 
 /** Publishes and asset changes turn into tags in their own queues; only the tag queue POSTs them. */
@@ -132,21 +139,27 @@ export function createInvalidationQueues(ctx: InvalidationContext) {
   const tagQueue = createRetryQueue(ctx.invalidateTags, 'revalidate tags', {
     groupSize: MAX_REVALIDATE_TAGS,
   })
+  const publishQueue = createRetryQueue(
+    async (publishIds) => {
+      const tags = await Promise.all(
+        publishIds.map((id) => publishAppliedTags(id, ctx)),
+      )
+      tagQueue.add(tags.flat())
+    },
+    'hydrate publishes',
+    { batchSize: PUBLISH_BATCH_SIZE, groupSize: 1 },
+  )
   return {
     tagQueue,
     assetQueue: createRetryQueue(async (assetIds) => {
       tagQueue.add(await assetsChangedTags(assetIds, ctx))
     }, 'look up changed assets'),
-    publishQueue: createRetryQueue(
-      async (publishIds) => {
-        const tags = await Promise.all(
-          publishIds.map((id) => publishAppliedTags(id, ctx)),
-        )
-        tagQueue.add(tags.flat())
-      },
-      'hydrate publishes',
-      { batchSize: PUBLISH_BATCH_SIZE, groupSize: 1 },
-    ),
+    publishQueue,
+    replayQueue: createRetryQueue(async (sinces) => {
+      const since = new Date(sinces.toSorted()[0]!)
+      const finished = ctx.finishedSince ?? publishesFinishedSince
+      publishQueue.add(await finished(since, lookupOptions(ctx)))
+    }, 'replay missed publishes'),
   }
 }
 
@@ -201,6 +214,7 @@ const RETRY_MS = 5000
 const RETRIES = 3
 const BATCH_SIZE = 500
 const PUBLISH_BATCH_SIZE = 8
+const CLOCK_SKEW_MS = 60_000
 
 export class RevalidateError extends Error {
   constructor(readonly status: number) {

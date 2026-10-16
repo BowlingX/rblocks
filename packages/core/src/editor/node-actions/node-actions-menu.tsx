@@ -38,6 +38,7 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
   const nodeType = doc.getNodeType(nodeId)
   const isSlot = nodeType === NODE_TYPE_SLOT
   const isSymbolRef = nodeType === NODE_TYPE_SYMBOL_REF
+  const isTrashed = isSymbolRef && isTrashedSymbolRef(doc, nodeId)
 
   const removeNode = useRemoveNode(doc)
   const handleDelete = useCallback(() => {
@@ -89,14 +90,14 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
       <Menu.Separator />
       {isSymbolRef ? (
         <>
-          {navigation && !isTrashedSymbolRef(doc, nodeId) && (
+          {navigation && !isTrashed && (
             <Menu.Item onClick={handleEditSymbol}>
               <FormattedMessage defaultMessage="Edit Symbol" />
             </Menu.Item>
           )}
           <Menu.Item
             onClick={handleUnlinkSymbol}
-            disabled={!doc.canUnlinkSymbol(nodeId)}
+            disabled={isTrashed || !doc.canUnlinkSymbol(nodeId)}
           >
             <FormattedMessage defaultMessage="Unlink Symbol" />
           </Menu.Item>

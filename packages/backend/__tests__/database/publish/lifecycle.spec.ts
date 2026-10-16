@@ -3,7 +3,11 @@ import type { PoolClient } from 'pg'
 import { describe, expect, test } from 'vitest'
 
 import { becomeUser, withRootDb } from '../../helpers/pg-session.js'
-import { currentDraftId, withPublisher } from '../../helpers/publish.js'
+import {
+  currentDraftId,
+  submitAndApplyDraft,
+  withPublisher,
+} from '../../helpers/publish.js'
 import { addTreeNode } from '../../helpers/tree.js'
 
 async function pendingOpIds(
@@ -355,3 +359,21 @@ describe('publish lifecycle', () => {
       expect(pubRow.n).toBe(0)
     }))
 })
+
+test('publishes_finished_since lists finished publishes after the given time and no draft', () =>
+  withPublisher(async (client) => {
+    await addTreeNode(client, null, 'finished')
+    const { publishId } = await submitAndApplyDraft(client)
+    await addTreeNode(client, null, 'still-draft')
+
+    const since = async (offset: string) =>
+      (
+        await client.query<{ id: string }>(
+          `select id from app_public.publishes_finished_since(now() - $1::interval)`,
+          [offset],
+        )
+      ).rows.map((row) => row.id)
+
+    expect(await since('1 second')).toEqual([publishId])
+    expect(await since('0 seconds')).toEqual([])
+  }))

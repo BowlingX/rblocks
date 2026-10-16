@@ -20,6 +20,8 @@ export interface SubscriberOptions {
   name?: string
   /** Override for tests. */
   createWsClient?: CreateWsClient
+  /** Called when the socket connects again, with the time the connection was first lost; events in between were not delivered. */
+  onReconnect?: (disconnectedAt: Date) => void
 }
 
 /** The WebSocket URL of a GraphQL endpoint: `ws:` for `http:`, `wss:` for `https:`. */
@@ -77,6 +79,7 @@ function connectionLifecycle(options: SubscriberOptions) {
   let wasConnected = false
   let handshakeOk = false
   let renewingToken = false
+  let disconnectedAt: number | null = null
 
   return {
     on: {
@@ -89,8 +92,13 @@ function connectionLifecycle(options: SubscriberOptions) {
         wasConnected = true
         handshakeOk = true
         renewingToken = false
+        if (disconnectedAt !== null) {
+          options.onReconnect?.(new Date(disconnectedAt))
+          disconnectedAt = null
+        }
       },
       closed: (event) => {
+        if (wasConnected) disconnectedAt ??= Date.now()
         const code = (event as { code?: number }).code
         // A non-normal close before the handshake (e.g. 1006 from an
         // Authorization rejection at the HTTP upgrade, which can't surface as

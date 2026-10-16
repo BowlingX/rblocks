@@ -42,6 +42,7 @@ create unique index publish_only_one_draft
 
 create index publish_status_idx on app_public.publish (status);
 create index publish_created_by_idx on app_public.publish (created_by, created_at desc);
+create index publish_applied_at_idx on app_public.publish (applied_at) where applied_at is not null;
 
 
 create table app_public.publish_operation (

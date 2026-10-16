@@ -350,6 +350,14 @@ export const PublishChangedSubscription = graphql(`
   }
 `)
 
+export const PublishesFinishedSinceQuery = graphql(`
+  query PublishesFinishedSince($since: Datetime!) {
+    publishesFinishedSinceList(pSince: $since) {
+      rowId
+    }
+  }
+`)
+
 export const PublishOperationChangedSubscription = graphql(`
   subscription PublishOperationChanged {
     publishOperationChanged {

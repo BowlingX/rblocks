@@ -515,3 +515,14 @@ $$ language plpgsql volatile security definer;
 comment on function app_public.submit_publish(uuid, text, uuid[], uuid[]) is 'Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
 grant execute on function app_public.submit_publish(uuid, text, uuid[], uuid[]) to ":DB_ROLE_USER";
 
+
+create or replace function app_public.publishes_finished_since(p_since timestamptz)
+returns setof app_public.publish stable
+begin atomic
+  select p.* from app_public.publish p
+  where p.applied_at > p_since
+  order by p.applied_at, p.id;
+end;
+
+comment on function app_public.publishes_finished_since(timestamptz) is E'@behavior +queryField:resource:list -queryField:resource:connection\nPublishes that finished, applied or failed, after `since`, oldest first: what a subscriber missed while it was disconnected.';
+grant execute on function app_public.publishes_finished_since(timestamptz) to ":DB_ROLE_USER";

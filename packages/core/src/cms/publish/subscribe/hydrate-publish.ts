@@ -5,7 +5,10 @@ import {
   executeGraphQL,
 } from '#cms/execute-graphql.js'
 
-import { HydratePublishQuery as Doc } from '../operations.js'
+import {
+  HydratePublishQuery as Doc,
+  PublishesFinishedSinceQuery,
+} from '../operations.js'
 
 export type PublishId = Scalars['UUID']['output']
 
@@ -74,4 +77,19 @@ export async function hydratePublish(
 
 function present(values: readonly (string | null)[] | null | undefined) {
   return (values ?? []).filter((value) => value != null)
+}
+
+/** Publishes that finished after `since`, for a subscriber that missed their events while disconnected. */
+export async function publishesFinishedSince(
+  since: Date,
+  options: HydratePublishOptions,
+) {
+  const { publishesFinishedSinceList } = await executeGraphQL(
+    PublishesFinishedSinceQuery,
+    { since: since.toISOString() },
+    options,
+  )
+  return (publishesFinishedSinceList ?? []).flatMap((publish) =>
+    publish ? [publish.rowId] : [],
+  )
 }

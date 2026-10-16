@@ -7285,6 +7285,19 @@ type Query implements Node {
   latestSubmittedPublish: Publish
 
   """
+  Publishes that finished, applied or failed, after `since`, oldest first: what a subscriber missed while it was disconnected.
+  """
+  publishesFinishedSinceList(
+    pSince: Datetime
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Skip the first `n` values."""
+    offset: Int
+  ): [Publish]
+
+  """
   Resolves a symbol path (e.g. `/navigation/header`) against the live (published) symbol tree. Leading and trailing slashes are stripped.
   """
   resolvePublishedSymbolPath(pUrlPath: String!): PublishedSymbolTree

@@ -6837,6 +6837,8 @@ export type Query = Node & {
   publishedTrees?: Maybe<PublishedTreeConnection>;
   /** Reads and enables pagination through a set of `Publish`. */
   publishes?: Maybe<PublishConnection>;
+  /** Publishes that finished, applied or failed, after `since`, oldest first: what a subscriber missed while it was disconnected. */
+  publishesFinishedSinceList?: Maybe<Array<Maybe<Publish>>>;
   /**
    * Exposes the root query type nested one level down. This is helpful for Relay 1
    * which can only query top level fields if they are in a particular form.
@@ -7847,6 +7849,14 @@ export type QueryPublishesArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<PublishOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishesFinishedSinceListArgs = {
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pSince?: InputMaybe<Scalars['Datetime']['input']>;
 };
 
 
@@ -11107,6 +11117,13 @@ export type PublishChangedSubscriptionVariables = Exact<{ [key: string]: never; 
 
 export type PublishChangedSubscription = { __typename?: 'Subscription', publishChanged?: { __typename?: 'PublishChangedPayload', event: string, publish?: { __typename?: 'Publish', rowId: string, status: PublishStatus, errorReason?: string | null, submittedAt?: string | null } | null } | null };
 
+export type PublishesFinishedSinceQueryVariables = Exact<{
+  since: Scalars['Datetime']['input'];
+}>;
+
+
+export type PublishesFinishedSinceQuery = { __typename?: 'Query', publishesFinishedSinceList?: Array<{ __typename?: 'Publish', rowId: string } | null> | null };
+
 export type PublishOperationChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -13648,6 +13665,28 @@ export const mockLatestSubmittedPublishQueryBlocks = (resolver: GraphQLResponseR
     options
   )
 
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockPublishesFinishedSinceQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { since } = variables;
+ *     return HttpResponse.json({
+ *       data: { publishesFinishedSinceList }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockPublishesFinishedSinceQueryBlocks = (resolver: GraphQLResponseResolver<PublishesFinishedSinceQuery, PublishesFinishedSinceQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<PublishesFinishedSinceQuery, PublishesFinishedSinceQueryVariables>(
+    'PublishesFinishedSince',
+    resolver,
+    options
+  )
 
 
 /**

@@ -14,6 +14,7 @@ export {
 } from './subscriber.js'
 export {
   hydratePublish,
+  publishesFinishedSince,
   isFinishedPublish,
   type HydratedPublish,
   type HydratePublishOptions,

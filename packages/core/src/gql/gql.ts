@@ -118,6 +118,7 @@ type Documents = {
     "\n  mutation SubmitPublishUI(\n    $publishId: UUID!\n    $opIds: [UUID!]\n    $excludeOpIds: [UUID!]\n    $comment: String\n  ) {\n    submitPublish(\n      input: {\n        pPublishId: $publishId\n        pOpIds: $opIds\n        pExcludeOpIds: $excludeOpIds\n        pComment: $comment\n      }\n    ) {\n      result {\n        rowId\n        submittedAt\n        ...PublishSummary\n      }\n    }\n  }\n": typeof types.SubmitPublishUiDocument,
     "\n  query LatestSubmittedPublish {\n    latestSubmittedPublish {\n      rowId\n      status\n      errorReason\n      submittedAt\n    }\n  }\n": typeof types.LatestSubmittedPublishDocument,
     "\n  subscription PublishChanged {\n    publishChanged {\n      event\n      publish {\n        rowId\n        status\n        errorReason\n        submittedAt\n      }\n    }\n  }\n": typeof types.PublishChangedDocument,
+    "\n  query PublishesFinishedSince($since: Datetime!) {\n    publishesFinishedSinceList(pSince: $since) {\n      rowId\n    }\n  }\n": typeof types.PublishesFinishedSinceDocument,
     "\n  subscription PublishOperationChanged {\n    publishOperationChanged {\n      affectsVariantOps\n      affectedCollection\n    }\n  }\n": typeof types.PublishOperationChangedDocument,
     "\n  query HydratePublish($publishId: UUID!) {\n    publish(rowId: $publishId) {\n      rowId\n      affectedTargets {\n        slugPaths\n        subtreeSlugPaths\n        variantIds\n        symbolIds\n        symbolSlugPaths\n        collectionNames\n        collectionItemIds\n        bulkCollectionNames\n        documentsChanged\n      }\n    }\n  }\n": typeof types.HydratePublishDocument,
     "\n  fragment UsageDocument on Document {\n    rowId\n    location {\n      documentId\n      tree\n      nodeRowId\n      name\n      slugPath\n    }\n  }\n": typeof types.UsageDocumentFragmentDoc,
@@ -299,6 +300,7 @@ const documents: Documents = {
     "\n  mutation SubmitPublishUI(\n    $publishId: UUID!\n    $opIds: [UUID!]\n    $excludeOpIds: [UUID!]\n    $comment: String\n  ) {\n    submitPublish(\n      input: {\n        pPublishId: $publishId\n        pOpIds: $opIds\n        pExcludeOpIds: $excludeOpIds\n        pComment: $comment\n      }\n    ) {\n      result {\n        rowId\n        submittedAt\n        ...PublishSummary\n      }\n    }\n  }\n": types.SubmitPublishUiDocument,
     "\n  query LatestSubmittedPublish {\n    latestSubmittedPublish {\n      rowId\n      status\n      errorReason\n      submittedAt\n    }\n  }\n": types.LatestSubmittedPublishDocument,
     "\n  subscription PublishChanged {\n    publishChanged {\n      event\n      publish {\n        rowId\n        status\n        errorReason\n        submittedAt\n      }\n    }\n  }\n": types.PublishChangedDocument,
+    "\n  query PublishesFinishedSince($since: Datetime!) {\n    publishesFinishedSinceList(pSince: $since) {\n      rowId\n    }\n  }\n": types.PublishesFinishedSinceDocument,
     "\n  subscription PublishOperationChanged {\n    publishOperationChanged {\n      affectsVariantOps\n      affectedCollection\n    }\n  }\n": types.PublishOperationChangedDocument,
     "\n  query HydratePublish($publishId: UUID!) {\n    publish(rowId: $publishId) {\n      rowId\n      affectedTargets {\n        slugPaths\n        subtreeSlugPaths\n        variantIds\n        symbolIds\n        symbolSlugPaths\n        collectionNames\n        collectionItemIds\n        bulkCollectionNames\n        documentsChanged\n      }\n    }\n  }\n": types.HydratePublishDocument,
     "\n  fragment UsageDocument on Document {\n    rowId\n    location {\n      documentId\n      tree\n      nodeRowId\n      name\n      slugPath\n    }\n  }\n": types.UsageDocumentFragmentDoc,
@@ -806,6 +808,10 @@ export function graphql(source: "\n  query LatestSubmittedPublish {\n    latestS
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription PublishChanged {\n    publishChanged {\n      event\n      publish {\n        rowId\n        status\n        errorReason\n        submittedAt\n      }\n    }\n  }\n"): (typeof documents)["\n  subscription PublishChanged {\n    publishChanged {\n      event\n      publish {\n        rowId\n        status\n        errorReason\n        submittedAt\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PublishesFinishedSince($since: Datetime!) {\n    publishesFinishedSinceList(pSince: $since) {\n      rowId\n    }\n  }\n"): (typeof documents)["\n  query PublishesFinishedSince($since: Datetime!) {\n    publishesFinishedSinceList(pSince: $since) {\n      rowId\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
