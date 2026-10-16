@@ -84,9 +84,9 @@ export function partsSizeError() {
   )
 }
 
-export function tooLargeError(maxBytes: number) {
+export function tooLargeError(declaredBytes: number) {
   return new SafeError(
-    `The uploaded file exceeds the maximum size of ${maxBytes} bytes for this type.`,
+    `The uploaded file is larger than its declared size of ${declaredBytes} bytes.`,
     { code: ErrorCode.AssetTooLarge },
   )
 }

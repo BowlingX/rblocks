@@ -201,10 +201,14 @@ export class Ytree<T = unknown> {
   }
 
   #wasDeleted(key: string) {
-    return (
-      !this.#structure.has(key) &&
-      this.#structure._map.get(key)?.deleted === true
-    )
+    return this.#structure._map.get(key)?.deleted === true
+  }
+
+  #deleteKeys(keys: Iterable<string>) {
+    for (const key of keys) {
+      this.#structure.delete(key)
+      this.#values.delete(key)
+    }
   }
 
   /**
@@ -219,10 +223,7 @@ export class Ytree<T = unknown> {
     if (orphans.length === 0) return
     this.#structure.doc?.transact(() => {
       for (const key of orphans) {
-        for (const nodeKey of [key, ...this.getAllDescendants(key)]) {
-          this.#structure.delete(nodeKey)
-          this.#values.delete(nodeKey)
-        }
+        this.#deleteKeys([key, ...this.getAllDescendants(key)])
       }
     }, REPAIR_ORIGIN)
   }
@@ -420,13 +421,7 @@ export class Ytree<T = unknown> {
       notifyAll(this.#childrenObservers.get(parent))
     }
 
-    for (const descendant of descendants) {
-      this.#structure.delete(descendant)
-      this.#values.delete(descendant)
-    }
-
-    this.#structure.delete(key)
-    this.#values.delete(key)
+    this.#deleteKeys([...descendants, key])
   }
 
   moveChildToParent(childKey: string, newParentKey: string) {

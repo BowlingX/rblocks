@@ -4,8 +4,6 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import type { DocumentTarget } from '#app/routes/editor/workspace-path.js'
-
 import { useOpenTarget } from '#app/routes/editor/open-target.js'
 import { VariantsSettingsSection } from '#cms/document-variants'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
@@ -20,27 +18,6 @@ import { emptyState } from '#ui/shared/empty-state.js'
 import { messages } from './app-shell-right-panel.lang.js'
 
 type InspectorTab = 'selection' | 'document' | 'settings'
-
-function SettingsTabContent({ target }: { target: DocumentTarget | null }) {
-  return (
-    <>
-      {target && target.kind !== 'template' ? (
-        <DocumentAddressPanel
-          key={target.treeRowId}
-          kind={target.kind}
-          rowId={target.treeRowId}
-        />
-      ) : null}
-      {target ? (
-        <VariantsSettingsSection documentId={target.documentId} />
-      ) : (
-        <div className={emptyState()}>
-          <FormattedMessage defaultMessage="No document open." />
-        </div>
-      )}
-    </>
-  )
-}
 
 export const AppShellRightPanel = () => {
   const intl = useIntl()
@@ -100,12 +77,17 @@ export const AppShellRightPanel = () => {
             <DocumentMetaForm />
           </Tabs.Item>
         )}
-        {showVariants && (
+        {target && target.kind !== 'template' && (
           <Tabs.Item
             value="settings"
             label={intl.formatMessage(messages.settingsTab)}
           >
-            <SettingsTabContent target={target} />
+            <DocumentAddressPanel
+              key={target.treeRowId}
+              kind={target.kind}
+              rowId={target.treeRowId}
+            />
+            <VariantsSettingsSection documentId={target.documentId} />
           </Tabs.Item>
         )}
       </Tabs.Root>

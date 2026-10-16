@@ -28,11 +28,10 @@ function* orderEntries(order: Y.Array<string>): Generator<OrderEntry> {
 const precedes = (a: OrderEntry, b: OrderEntry) =>
   a.client === b.client ? a.clock < b.clock : a.client < b.client
 
-function surplusIndexes(container: Y.Map<unknown>) {
-  const items = listItems(container)
+function surplusIndexes(order: Y.Array<string>, items: Y.Map<unknown>) {
   const kept = new Map<string, OrderEntry>()
   const surplus: number[] = []
-  for (const entry of orderEntries(listOrder(container))) {
+  for (const entry of orderEntries(order)) {
     const other = kept.get(entry.key)
     if (!items.has(entry.key)) {
       surplus.push(entry.index)
@@ -46,11 +45,18 @@ function surplusIndexes(container: Y.Map<unknown>) {
   return surplus.toSorted((a, b) => b - a)
 }
 
+/** Lists whose order changed or that lost an item, the only changes that leave surplus entries. */
 function changedLists(transaction: Y.Transaction) {
   const lists = new Set<Y.Map<unknown>>()
-  for (const type of transaction.changed.keys()) {
+  for (const [type, keys] of transaction.changed) {
     const { parent } = type
-    if (parent instanceof Y.Map && isListContainer(parent)) lists.add(parent)
+    if (!isListContainer(parent)) continue
+    const items = listItems(parent)
+    const lostItem =
+      type instanceof Y.Map &&
+      type === items &&
+      [...keys].some((key) => key !== null && !items.has(key))
+    if (type === listOrder(parent) || lostItem) lists.add(parent)
   }
   return lists
 }
@@ -65,10 +71,10 @@ export function repairListsOf(doc: Y.Doc) {
   watchedDocs.add(doc)
   doc.on('afterTransaction', (transaction) => {
     if (transaction.origin === REPAIR_ORIGIN) return
-    const repairs = Array.from(changedLists(transaction), (container) => ({
-      order: listOrder(container),
-      surplus: surplusIndexes(container),
-    })).filter(({ surplus }) => surplus.length > 0)
+    const repairs = Array.from(changedLists(transaction), (container) => {
+      const order = listOrder(container)
+      return { order, surplus: surplusIndexes(order, listItems(container)) }
+    }).filter(({ surplus }) => surplus.length > 0)
     if (repairs.length === 0) return
     doc.transact(() => {
       for (const { order, surplus } of repairs) {

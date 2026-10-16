@@ -242,12 +242,8 @@ function completeAssetMultipartUploadPlan(executor: PgExecutor) {
         const storage = getStorage()
         const stored = await storage.listParts(info.storage_key, uploadId)
         const partNumbers = new Set(parts.map((part) => part.partNumber))
-        if (
-          completedBytes(stored, partNumbers) !==
-          Number(info.declared_size_bytes)
-        ) {
-          await storage.abortMultipartUpload(info.storage_key, uploadId)
-          await expireAssetUpload(client, assetId)
+        if (completedBytes(stored, partNumbers) !== info.declared_size_bytes) {
+          await expirePendingUpload(client, info, assetId)
           return { assetId, sizeMatches: false }
         }
         await storage.completeMultipartUpload(
@@ -268,6 +264,20 @@ function completeAssetMultipartUploadPlan(executor: PgExecutor) {
   }
 }
 
+async function expirePendingUpload(
+  client: PgClient,
+  info: AssetUploadInfo,
+  assetId: string,
+) {
+  if (info.multipart_upload_id) {
+    await getStorage().abortMultipartUpload(
+      info.storage_key,
+      info.multipart_upload_id,
+    )
+  }
+  return expireAssetUpload(client, assetId)
+}
+
 function abortAssetUploadPlan(executor: PgExecutor) {
   return (
     _$root: Step,
@@ -278,13 +288,7 @@ function abortAssetUploadPlan(executor: PgExecutor) {
       fieldArgs.getRaw('assetId'),
       async (client, info, assetId) => {
         if (!info || info.state !== 'pending') throw uploadStateError()
-        if (info.multipart_upload_id) {
-          await getStorage().abortMultipartUpload(
-            info.storage_key,
-            info.multipart_upload_id,
-          )
-        }
-        const row = await expireAssetUpload(client, assetId)
+        const row = await expirePendingUpload(client, info, assetId)
         return { assetId: row?.id ?? null }
       },
     )
@@ -298,19 +302,17 @@ async function finalizeUpload(
   if (!info) throw uploadStateError()
   if (info.state !== 'pending') {
     const row = await markAssetUploaded(client, assetId, null, null)
-    return { assetId: row.id, tooLargeMaxBytes: null }
+    return { assetId: row.id, tooLargeAbove: null }
   }
   const stat = await getStorage().head(info.storage_key)
-  const declaredBytes = Number(info.declared_size_bytes)
-  if (!stat || stat.size <= 0 || stat.size < declaredBytes) {
-    throw uploadStateError()
-  }
+  const declaredBytes = info.declared_size_bytes ?? 0
+  if (!stat || stat.size < declaredBytes) throw uploadStateError()
   if (stat.size > declaredBytes) {
     await failAssetUpload(client, assetId, 'too_large', true)
-    return { assetId, tooLargeMaxBytes: declaredBytes }
+    return { assetId, tooLargeAbove: declaredBytes }
   }
   const row = await markAssetUploaded(client, assetId, stat.size, stat.etag)
-  return { assetId: row.id, tooLargeMaxBytes: null }
+  return { assetId: row.id, tooLargeAbove: null }
 }
 
 function finalizeAssetUploadPlan(executor: PgExecutor) {
@@ -328,8 +330,8 @@ function finalizeAssetUploadPlan(executor: PgExecutor) {
       finalizeUpload,
     )
     return sideEffect($result, (result) => {
-      if (result.tooLargeMaxBytes != null) {
-        throw tooLargeError(result.tooLargeMaxBytes)
+      if (result.tooLargeAbove != null) {
+        throw tooLargeError(result.tooLargeAbove)
       }
       return result
     })

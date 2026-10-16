@@ -50,9 +50,8 @@ export function assetDeliveryRows(client: PgClient, ids: readonly string[]) {
 export interface AssetUploadInfo {
   storage_key: string
   state: string
-  content_type: string
   multipart_upload_id: string | null
-  declared_size_bytes: string | null
+  declared_size_bytes: number | null
 }
 
 export interface BeginAssetUploadParams {
@@ -104,7 +103,7 @@ export function beginAssetUpload(
 
 export async function getAssetUploadInfo(client: PgClient, assetId: string) {
   const { rows } = await client.query<AssetUploadInfo>({
-    text: `select storage_key, state, content_type, multipart_upload_id, declared_size_bytes
+    text: `select storage_key, state, multipart_upload_id, declared_size_bytes::float8 as declared_size_bytes
            from app_private.get_asset_upload_info($1)`,
     values: [assetId],
   })

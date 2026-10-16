@@ -934,8 +934,8 @@ begin
       where id = v_op.id;
       return;
     end if;
-    if v_op.expected_prior_state is not null
-       and v_variant.content_hash is distinct from v_op.expected_prior_state ->> 'content_hash' then
+    if v_op.expected_prior_state is not null and v_op.expected_prior_state
+       is distinct from app_private.publish_content_fingerprint(v_op.tree, v_op.target_id) then
       perform app_private.mark_op_failed(v_op.id, 'Changed after the publish was submitted');
       return;
     end if;
