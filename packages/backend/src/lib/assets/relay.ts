@@ -7,7 +7,13 @@ interface RelayOptions {
   headers?: Record<string, string>
 }
 
-/** Streams an imgproxy rendition under an ETag bound to the signed `target`, so a changed rendition never revalidates. */
+const SANDBOX_HEADERS = {
+  'content-security-policy':
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
+  'x-content-type-options': 'nosniff',
+}
+
+/** Streams a sandboxed imgproxy rendition under an ETag bound to the signed `target`, so a changed rendition never revalidates. */
 export async function relayImgproxy(
   target: string,
   { ifNoneMatch, cacheControl, fallbackContentType, headers }: RelayOptions,
@@ -42,6 +48,7 @@ export async function relayImgproxy(
     headers: {
       ...shared,
       ...headers,
+      ...SANDBOX_HEADERS,
       'content-type':
         upstream.headers.get('content-type') ?? fallbackContentType,
     },

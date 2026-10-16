@@ -78,6 +78,8 @@ describe('asset proxy route', () => {
     const res = await proxyRequest(imageId, authHeaders, '/w:200/f:webp')
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toMatch(/^image\//u)
+    expect(res.headers.get('content-security-policy')).toMatch(/sandbox/u)
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
     const body = await res.arrayBuffer()
     expect(body.byteLength).toBeGreaterThan(0)
   })
