@@ -38,17 +38,23 @@ const DRAFT_COLUMNS = `v.current_content,
   case when v.current_content is null then v.data end as data,
   case when v.current_content is null then v.published_data end as published_data`
 
+const SKIP_TRASHED = `where not exists (
+  select from app_public.document t where t.id = d.id and t.deleted_at is not null
+)`
+
 async function loadVariantsForDocs(
   client: PgClient,
   docIds: string[],
   strategy: VariantStrategy,
+  skipTrashed = false,
 ) {
   if (docIds.length === 0) return []
   const { rows } = await client.query<ResolvedVariantRow>({
     text: `select v.document_id, ${strategy.published ? 'v.published_data' : DRAFT_COLUMNS}
            from jsonb_populate_record(null::app_public.document_variant_context, $2::jsonb) as c,
              unnest($1::uuid[]) as d(id)
-           cross join lateral app_private.document_variant_pick(d.id, ${strategy.published}, c.at, c.variants) as v`,
+           cross join lateral app_private.document_variant_pick(d.id, ${strategy.published}, c.at, c.variants) as v
+           ${skipTrashed ? SKIP_TRASHED : ''}`,
     values: [docIds, JSON.stringify(strategy.context)],
   })
   return rows
@@ -78,7 +84,12 @@ async function fetchSymbolsRecursive(
   while (queue.length > 0) {
     for (const id of queue) visited.add(id)
     // oxlint-disable-next-line no-await-in-loop
-    const rows = await loadVariantsForDocs(client, queue, strategy)
+    const rows = await loadVariantsForDocs(
+      client,
+      queue,
+      strategy,
+      !strategy.published,
+    )
     const nextQueue: string[] = []
     for (const row of rows) {
       const symbolDoc = rowToStaticDoc(row, strategy)

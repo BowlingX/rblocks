@@ -46,11 +46,12 @@ export function subtreeData(rows: SymbolTreeRowFragment[]) {
 export function subtreeMock(
   rows: SymbolTreeRowFragment[],
   delay?: number,
+  rootId: string | null = null,
 ): MockLink.MockedResponse {
   return {
     request: {
       query: FetchSymbolSubtreeQuery,
-      variables: { rootId: null },
+      variables: { rootId },
     },
     result: { data: subtreeData(rows) },
     ...(delay === undefined ? {} : { delay }),

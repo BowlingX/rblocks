@@ -779,9 +779,6 @@
   "C81/uG": {
     "defaultMessage": "Abmelden"
   },
-  "QKR9Sm": {
-    "defaultMessage": "{affects, select, links {Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird.} embeds {Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt; eine Wiederherstellung aus dem Papierkorb bringt sie nicht zurück.} other {Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird. Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt und kehren mit einer Wiederherstellung nicht zurück.}}"
-  },
   "CFzWm9": {
     "defaultMessage": "Bitte bestätige zuerst deine E-Mail-Adresse."
   },
@@ -3589,5 +3586,11 @@
   },
   "UnXoeg": {
     "defaultMessage": "{count, plural, one {# Eintrag importiert} other {# Einträge importiert}}, dann ist Zeile {row} fehlgeschlagen"
+  },
+  "/RzImz": {
+    "defaultMessage": "Symbol im Papierkorb"
+  },
+  "E15HVp": {
+    "defaultMessage": "{affects, select, links {Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird.} embeds {Seiten, die es einbetten, zeigen an seiner Stelle nichts mehr, sobald das Löschen veröffentlicht ist. Eine Wiederherstellung aus dem Papierkorb bringt jede Platzierung zurück.} other {Links darauf funktionieren nicht mehr, und Seiten, die es einbetten, zeigen an seiner Stelle nichts mehr, sobald das Löschen veröffentlicht ist. Eine Wiederherstellung aus dem Papierkorb bringt alles zurück.}}"
   }
 }

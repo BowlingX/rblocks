@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useMemo } from 'react'
 
-import { Atom, Component } from 'lucide-react'
+import { Atom, Component, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -12,6 +12,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
 import { rememberView } from '#editor/canvas/editor-canvas-store.js'
 import { useEditorFrames } from '#editor/editor-frames-context.jsx'
@@ -45,6 +46,8 @@ const slotIcon = <Atom />
 /** Default fallback icon for unknown component types */
 const defaultIcon = <Component />
 
+const trashedSymbolIcon = <Trash2 />
+
 interface StructureTreeProps {
   doc: Doc
 }
@@ -70,9 +73,13 @@ function useNodePresentation(doc: Doc) {
     (node: PageDocumentTreeNode) => getNodeLabel(node.id, node.data, doc, intl),
     [doc, intl],
   )
+  const isTrashedSymbolRef = useIsTrashedSymbolRef()
   const getIcon = useCallback(
-    (node: PageDocumentTreeNode) => getNodeIcon(node.data, doc.registry),
-    [doc.registry],
+    (node: PageDocumentTreeNode) =>
+      isTrashedSymbolRef(doc, node.id)
+        ? trashedSymbolIcon
+        : getNodeIcon(node.data, doc.registry),
+    [doc, isTrashedSymbolRef],
   )
   const rename = useCallback(
     (nodeId: string, newLabel: string) => {

@@ -207,6 +207,12 @@
       "value": "Enter a display name."
     }
   ],
+  "/RzImz": [
+    {
+      "type": 0,
+      "value": "Symbol in Trash"
+    }
+  ],
   "/TJQCc": [
     {
       "type": 0,
@@ -2097,6 +2103,38 @@
       "value": "?"
     }
   ],
+  "E15HVp": [
+    {
+      "type": 5,
+      "value": "affects",
+      "options": {
+        "links": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links to it stop working until it is restored from the trash."
+            }
+          ]
+        },
+        "embeds": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Pages that embed it show nothing in its place once the deletion is published. Restoring it from the trash brings every placement back."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links to it stop working, and pages that embed it show nothing in its place once the deletion is published. Restoring it from the trash brings everything back."
+            }
+          ]
+        }
+      }
+    }
+  ],
   "E48Kyi": [
     {
       "type": 0,
@@ -3666,38 +3704,6 @@
     {
       "type": 0,
       "value": "Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app."
-    }
-  ],
-  "QKR9Sm": [
-    {
-      "type": 5,
-      "value": "affects",
-      "options": {
-        "links": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Links to it stop working until it is restored from the trash."
-            }
-          ]
-        },
-        "embeds": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Its symbol embeds are removed from these drafts, and restoring it from the trash does not bring them back."
-            }
-          ]
-        },
-        "other": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Links to it stop working until it is restored from the trash. Its symbol embeds are removed from these drafts and do not come back with a restore."
-            }
-          ]
-        }
-      }
     }
   ],
   "QWkEED": [

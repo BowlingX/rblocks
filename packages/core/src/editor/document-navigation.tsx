@@ -52,8 +52,6 @@ export interface DocumentNavigationProps {
   symbolStack?: string[]
   /** Called when the stack changes. Receives the new symbol-id list (after root). */
   onSymbolStackChange?: (symbolStack: string[]) => void
-  /** Called when a symbol on the active path is removed live; defaults to collapsing to the base. */
-  onActivePathSymbolRemoved?: () => void
   children: ReactNode
 }
 
@@ -104,13 +102,12 @@ function useSymbolStack({
     [setSymbolStack, symbolStack],
   )
 
-  return { symbolStack, setSymbolStack, pushSymbol, pop, popTo }
+  return { symbolStack, pushSymbol, pop, popTo }
 }
 
 function useSymbolDocStack(
-  { doc: rootDoc, onActivePathSymbolRemoved }: DocumentNavigationProps,
+  rootDoc: PageDocument<SchemaRegistry> | null,
   symbolStack: string[],
-  setSymbolStack: (next: string[]) => void,
 ) {
   const [symbolReadyVersion, setSymbolReadyVersion] = useState(0)
   const stack = useMemo(() => {
@@ -124,32 +121,20 @@ function useSymbolDocStack(
     const readyListener = (symbolId: string) => {
       if (stackSet.has(symbolId)) setSymbolReadyVersion((v) => v + 1)
     }
-    const removedListener = (symbolId: string) => {
-      if (!stackSet.has(symbolId)) return
-      if (onActivePathSymbolRemoved) onActivePathSymbolRemoved()
-      else setSymbolStack([])
-    }
     const docs = new Set([rootDoc, ...stack.map((entry) => entry.doc)])
-    for (const doc of docs) {
-      doc.onSymbolDocReady(readyListener)
-      doc.onSymbolRemoved(removedListener)
-    }
+    for (const doc of docs) doc.onSymbolDocReady(readyListener)
     return () => {
-      for (const doc of docs) {
-        doc.offSymbolDocReady(readyListener)
-        doc.offSymbolRemoved(removedListener)
-      }
+      for (const doc of docs) doc.offSymbolDocReady(readyListener)
     }
-  }, [rootDoc, symbolStack, stack, setSymbolStack, onActivePathSymbolRemoved])
+  }, [rootDoc, symbolStack, stack])
 
   return stack
 }
 
 export function DocumentNavigation(props: DocumentNavigationProps) {
   const { registry, externalDataStore, children } = props
-  const { symbolStack, setSymbolStack, pushSymbol, pop, popTo } =
-    useSymbolStack(props)
-  const stack = useSymbolDocStack(props, symbolStack, setSymbolStack)
+  const { symbolStack, pushSymbol, pop, popTo } = useSymbolStack(props)
+  const stack = useSymbolDocStack(props.doc, symbolStack)
   const currentDoc = stack.at(-1)?.doc
   const loadingSymbol = stack.length - 1 < symbolStack.length
 

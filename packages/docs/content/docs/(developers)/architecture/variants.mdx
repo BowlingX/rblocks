@@ -70,7 +70,7 @@ flowchart TB
 - A pinned variant wins for its own document regardless of its window; other documents, such as nested symbols, resolve by `at`. Live reads only reach published variants, so pinning a draft variant changes nothing for them.
 - The highest `order_index` among matching variants wins; `start_at DESC NULLS LAST` only breaks ties, then `id`.
 - There is **no fallback**: when no variant matches, `resolvedDocument` and `resolvedVariant` are null. The baseline participates like any other variant: publish it with a future `start_at` and the page serves nothing until then.
-- Draft reads (`published: false`) need `content_read` and apply the same rule over every variant, never-published ones included. They read `current_content`, falling back to serializing the Yjs binary for variants that never synced.
+- Draft reads (`published: false`) need `content_read` and apply the same rule over every variant, never-published ones included. They read `current_content`, falling back to serializing the Yjs binary for variants that never synced. They inline nothing for symbols in the trash, while live reads keep showing a trashed symbol until its deletion is published.
 
 The entry points are `resolvePublishedPage(slugPath)`, `resolvePublishedSymbol(slugPath)`, `resolvePage(slugPath)` and `resolveSymbol(slugPath)`; their `resolvedDocument(context, published, publishedSymbols)` and `inlinedSymbolIds` fields take the context. `publishedSymbols` inlines live symbol content under a draft root, for templates. `document.resolvedVariant(pContext, pPublished)` returns the picked variant, with `publishedMetadata` or, for drafts, `draftMetadata`.
 

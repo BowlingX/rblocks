@@ -8,6 +8,7 @@ import {
   subtreeMock,
   symbolRow,
 } from './__tests__/apollo-harness.js'
+import { useIsSymbolTrashed } from './use-is-symbol-trashed.js'
 import { useSymbolNameMap } from './use-symbol-name-map.js'
 import { useSymbolStackFallback } from './use-symbol-stack-fallback.js'
 import { useSymbolTreeSubscription } from './use-symbol-tree-subscription.js'
@@ -29,7 +30,7 @@ describe('useSymbolTreeSubscription', () => {
       ({ stack }: { stack: string[] }) => {
         useSymbolTreeSubscription()
         const names = useSymbolNameMap()
-        useSymbolStackFallback(stack, onMissing)
+        useSymbolStackFallback(stack, useIsSymbolTrashed(), onMissing)
         return names
       },
       { wrapper: harness.wrapper, initialProps: { stack: [] as string[] } },
@@ -84,5 +85,36 @@ describe('useSymbolTreeSubscription', () => {
       expect(second.result.current.get('doc-a')).toBe('Alpha'),
     )
     expect(harness.fetchCount.current).toBe(1)
+  })
+})
+
+describe('useIsSymbolTrashed', () => {
+  it('follows a symbol into the trash and back out on restore', async () => {
+    const harness = createHarness([
+      subtreeMock([rowA]),
+      subtreeMock([rowA], undefined, 'row-a'),
+    ])
+    const { result } = renderHook(
+      () => {
+        useSymbolTreeSubscription()
+        return useIsSymbolTrashed()
+      },
+      { wrapper: harness.wrapper },
+    )
+    await waitFor(() => expect(result.current?.('doc-a')).toBe(false))
+
+    act(() => {
+      harness.subscriptionLink.simulateResult({
+        result: { data: changedData('delete', null, 'row-a') },
+      })
+    })
+    await waitFor(() => expect(result.current?.('doc-a')).toBe(true))
+
+    act(() => {
+      harness.subscriptionLink.simulateResult({
+        result: { data: changedData('subtree', null, 'row-a') },
+      })
+    })
+    await waitFor(() => expect(result.current?.('doc-a')).toBe(false))
   })
 })

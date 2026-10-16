@@ -1,7 +1,4 @@
-export {
-  replacePageDocContent,
-  restorePageContent,
-} from './document/content.js'
+export { replacePageDocContent } from './document/content.js'
 export {
   createPageDocument,
   type PageDocument,

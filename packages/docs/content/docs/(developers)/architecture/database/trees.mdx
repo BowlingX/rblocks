@@ -54,7 +54,7 @@ Before-triggers enforce that a node's parent is a folder, with one deliberate ex
 After-triggers manage soft deletion of the referenced content:
 
 - **Document-bearing trees** (document, symbol, template) share one orphan pair: after a delete, if the document is referenced by _no_ row in any of the three trees, `document.deleted_at` is set; a later insert referencing it clears the marker. Content is retained and restorable; see [Content](/architecture/database/content).
-- **`symbol_tree`** adds `_520_enqueue_symbol_ref_cleanup`: deleting a symbol node that orphans its document enqueues a worker job to strip the symbol's references out of every embedding draft.
+- **`symbol_tree`** deletes leave the references alone: pages that embed a trashed symbol keep their `$symbol-ref` nodes, so a restore brings every placement back. Draft reads and the editor show the symbol as absent; the live site drops it once the deletion is published.
 - **`asset_tree`** cascades from `asset` (not set-null) and soft-deletes the asset when its last tree node is removed; re-linking before the purge window clears it. See [Assets](/architecture/database/assets).
 
 Every insert/update/delete also publishes a GraphQL subscription event on `<table>:all` (e.g. `document_tree:all`).

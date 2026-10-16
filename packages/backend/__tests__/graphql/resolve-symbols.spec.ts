@@ -365,12 +365,12 @@ describe('resolve symbols e2e', () => {
     trackCleanup('symbol_tree', rowId)
     await publishAndProcess(publisherHeaders, docId)
 
-    return docId
+    return { docId, rowId }
   }
 
   describe('page with symbol ref', () => {
     beforeAll(async () => {
-      const symbolDocId = await createAndPublishSymbol('resolve-cta', (doc) => {
+      const symbol = await createAndPublishSymbol('resolve-cta', (doc) => {
         doc.addNode('root', 'Button', {
           label: 'Get Started',
           href: '/signup',
@@ -390,7 +390,7 @@ describe('resolve symbols e2e', () => {
           ],
         },
       })
-      addSymbolRefNode(ydoc, 'root', symbolDocId)
+      addSymbolRefNode(ydoc, 'root', symbol.docId)
 
       const pageDocId = await createDocumentRecord(
         publisherHeaders,
@@ -444,7 +444,7 @@ describe('resolve symbols e2e', () => {
         trackCleanup('published_symbol_tree', folderId)
       }
 
-      symbolDocId = await createAndPublishSymbol(
+      const created = await createAndPublishSymbol(
         'main-links',
         (doc) => {
           doc.addNode('root', 'Button', { label: 'Home', href: '/' })
@@ -452,6 +452,7 @@ describe('resolve symbols e2e', () => {
         },
         folderId,
       )
+      symbolDocId = created.docId
     })
 
     test('returns resolved content by path', async () => {
@@ -523,7 +524,7 @@ describe('resolve symbols e2e', () => {
 
   describe('recursive symbols', () => {
     beforeAll(async () => {
-      const innerDocId = await createAndPublishSymbol(
+      const { docId: innerDocId } = await createAndPublishSymbol(
         'resolve-inner',
         (doc) => {
           doc.addNode('root', 'Button', {
@@ -588,7 +589,7 @@ describe('resolve symbols e2e', () => {
 
   describe('symbol containing nested symbol ref', () => {
     beforeAll(async () => {
-      const innerDocId = await createAndPublishSymbol(
+      const { docId: innerDocId } = await createAndPublishSymbol(
         'sym-nested-inner',
         (doc) => {
           doc.addNode('root', 'Button', {
@@ -785,6 +786,69 @@ describe('resolve symbols e2e', () => {
           }>
         )[0]!.props.label,
       ).toBe('Symbol CTA')
+    })
+  })
+
+  describe('symbol in the trash', () => {
+    const pageSlug = 'trashed-sym-page'
+
+    const ResolveDraftPageQuery = graphql(`
+      query SymResDraftPage($slugPath: String!) {
+        resolvePage(slugPath: $slugPath) {
+          ... on PageNode {
+            resolvedDocument(published: false)
+            inlinedSymbolIds(published: false)
+          }
+        }
+      }
+    `)
+
+    beforeAll(async () => {
+      const symbol = await createAndPublishSymbol('trashed-cta', (doc) => {
+        doc.addNode('root', 'Button', { label: 'Trashed CTA' })
+      })
+      const { pageYdoc } = buildPageWithBanner('Embeds a trashed symbol')
+      addSymbolRefNode(pageYdoc, 'root', symbol.docId)
+      const pageDocId = await createDocumentRecord(
+        publisherHeaders,
+        Y.encodeStateAsUpdate(pageYdoc),
+      )
+      trackCleanup('document', pageDocId)
+      trackCleanup('document_tree', await addPageNode(pageSlug, pageDocId))
+      await publishAndProcess(publisherHeaders, pageDocId)
+
+      await runAuthenticatedGraphQLQuery(
+        graphql(`
+          mutation SymResTrashSymbol($nodeId: UUID!) {
+            deleteSymbolNode(input: { pNodeId: $nodeId }) {
+              result
+            }
+          }
+        `),
+        publisherHeaders,
+        { nodeId: symbol.rowId },
+      )
+    })
+
+    test('a draft read inlines nothing for it', async () => {
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolveDraftPageQuery,
+        publisherHeaders,
+        { slugPath: pageSlug },
+      )
+
+      expect(result.errors).toBeUndefined()
+      const page = result.data?.resolvePage as {
+        resolvedDocument: {
+          root: Array<{ type: string; children?: unknown[] }>
+        }
+        inlinedSymbolIds: string[]
+      }
+      expect(page.resolvedDocument.root[1]).toMatchObject({
+        type: '$symbol-ref',
+        children: [],
+      })
+      expect(page.inlinedSymbolIds).toEqual([])
     })
   })
 })

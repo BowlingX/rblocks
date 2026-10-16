@@ -1,9 +1,6 @@
 import type { Task } from 'graphile-worker'
 
-import {
-  createPageDocument,
-  restorePageContent,
-} from '@rblocks/core/cms/document.js'
+import { replacePageDocContent } from '@rblocks/core/cms/document.js'
 import * as Y from 'yjs'
 
 import type { Collaboration } from '#hocuspocus/instance.js'
@@ -13,42 +10,21 @@ import {
   collabContextFromActor,
 } from '#hocuspocus/context.js'
 
-type Helpers = Parameters<Task<'forceReloadRoom'>>[1]
-
-async function findDeletedSymbolIds(helpers: Helpers, symbolIds: string[]) {
-  if (symbolIds.length === 0) return []
-  const { rows } = await helpers.query<{ id: string }>(
-    `select id from app_public.document
-     where id = any($1::uuid[]) and deleted_at is not null`,
-    [symbolIds],
-  )
-  return rows.map((r) => r.id)
-}
-
 async function applyRestoredContent(
   hocuspocus: Collaboration,
   variantId: string,
   data: Buffer,
   actor: CollabActor,
-  helpers: Helpers,
 ) {
   const restored = new Y.Doc()
   Y.applyUpdate(restored, new Uint8Array(data))
   try {
-    const referenced = createPageDocument({
-      ydoc: restored,
-      registry: {},
-    }).references.ids('symbol')
-    const deletedSymbolIds = await findDeletedSymbolIds(helpers, referenced)
-
     const connection = await hocuspocus.openDirectConnection(
       variantId,
       collabContextFromActor(actor),
     )
     try {
-      await connection.transact((doc) =>
-        restorePageContent(doc, restored, deletedSymbolIds),
-      )
+      await connection.transact((doc) => replacePageDocContent(doc, restored))
     } finally {
       await connection.disconnect()
     }
@@ -71,7 +47,7 @@ export function createForceReloadRoom(
     if (!row) throw new Error(`Publish history ${historyId} is gone`)
     const data = row.data
     if (data) {
-      await applyRestoredContent(hocuspocus, variantId, data, actor, helpers)
+      await applyRestoredContent(hocuspocus, variantId, data, actor)
     }
 
     await helpers.query(

@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import { useNavigate, useParams } from 'react-router'
 
-import { useSymbolStackFallback } from '#cms/symbol-tree'
+import { type IsSymbolTrashed, useSymbolStackFallback } from '#cms/symbol-tree'
 import { useToast } from '#ui/toast'
 
 import { messages } from './use-symbol-stack-sync.lang.js'
@@ -16,7 +16,10 @@ import { parseWorkspaceSplat } from './workspace-splat.js'
  * Reads the symbol stack from the URL splat (`/<kind>/:treeRowId/*`) and
  * returns a setter that navigates to the new URL when the stack changes.
  */
-export function useSymbolStackSync(target: WorkspaceTarget | null) {
+export function useSymbolStackSync(
+  target: WorkspaceTarget | null,
+  isSymbolTrashed: IsSymbolTrashed | undefined,
+) {
   const params = useParams()
   const navigate = useNavigate()
   const intl = useIntl()
@@ -41,7 +44,7 @@ export function useSymbolStackSync(target: WorkspaceTarget | null) {
     })
     setSymbolStack([])
   }, [toast, intl, setSymbolStack])
-  useSymbolStackFallback(symbolStack, fallbackToBase)
+  useSymbolStackFallback(symbolStack, isSymbolTrashed, fallbackToBase)
 
-  return { symbolStack, setSymbolStack, fallbackToBase }
+  return { symbolStack, setSymbolStack }
 }

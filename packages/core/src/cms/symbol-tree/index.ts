@@ -3,6 +3,12 @@ export { symbolTreeDescriptor } from './descriptor.js'
 export { getSymbolNodeIcon } from './node-icon.js'
 export { useCreateSymbol } from './use-create-symbol.js'
 export { useSymbolTree } from './use-symbol-tree.js'
+export { useIsSymbolTrashed } from './use-is-symbol-trashed.js'
+export {
+  type IsSymbolTrashed,
+  SymbolTrashContext,
+  useIsTrashedSymbolRef,
+} from './symbol-trash-context.js'
 export { useSymbolNameMap } from './use-symbol-name-map.js'
 export { useSymbolStackFallback } from './use-symbol-stack-fallback.js'
 export {

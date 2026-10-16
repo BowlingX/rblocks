@@ -95,11 +95,6 @@ const tasks = {
 function lazyTaskList(hocuspocus: Collaboration) {
   return {
     ...tasks,
-    cleanupSymbolReferences: lazyTask(() =>
-      import('./tasks/cleanup-symbol-references.js').then((m) =>
-        m.createCleanupSymbolReferences(hocuspocus),
-      ),
-    ),
     forceReloadRoom: lazyTask(() =>
       import('./tasks/force-reload-room.js').then((m) =>
         m.createForceReloadRoom(hocuspocus),

@@ -10,6 +10,7 @@ import {
   symbolRow,
 } from './__tests__/apollo-harness.js'
 import { symbolTreeDescriptor } from './descriptor.js'
+import { useIsSymbolTrashed } from './use-is-symbol-trashed.js'
 import { useSymbolStackFallback } from './use-symbol-stack-fallback.js'
 
 const rowA = symbolRow({ rowId: 'row-a', documentId: 'doc-a', name: 'Alpha' })
@@ -33,7 +34,7 @@ function renderFallback(
   const onMissing = vi.fn()
   const view = renderHook(
     (props: { stack: string[] }) =>
-      useSymbolStackFallback(props.stack, onMissing),
+      useSymbolStackFallback(props.stack, useIsSymbolTrashed(), onMissing),
     { wrapper: harness.wrapper, initialProps: { stack } },
   )
   return { ...view, onMissing }

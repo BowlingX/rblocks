@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 
+import { expect, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import type { SchemaRegistry } from '#cms/document.js'
@@ -12,10 +13,12 @@ import {
   type ComponentRegistry,
   type PageDocument,
 } from '#cms'
+import { SymbolTrashContext } from '#cms/symbol-tree'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
 import { Editor } from '../editor.js'
+import { waitForCanvasIframe } from '../richtext/__fixtures__/canvas-play.js'
 
 const navLinkSchema = defineComponent({
   type: 'navLink',
@@ -234,6 +237,7 @@ function extractSymbol(doc: StoryDoc, nodeId: string, name: string) {
     ydoc: doc.getSymbolDoc(symbolId)!,
     registry: storyRegistry,
   }).setName(name)
+  return symbolId
 }
 
 function createSymbolEditorDocument() {
@@ -285,12 +289,13 @@ function createSymbolEditorDocument() {
 
   doc.setName('Page')
   extractSymbol(doc, headerId, 'Header')
-  extractSymbol(doc, footerId, 'Footer')
+  const footerSymbolId = extractSymbol(doc, footerId, 'Footer')
 
-  return { ydoc, doc }
+  return { ydoc, doc, footerSymbolId }
 }
 
-const { doc: editorDoc } = createSymbolEditorDocument()
+const { doc: editorDoc, footerSymbolId } = createSymbolEditorDocument()
+const isFooterTrashed = (symbolId: string) => symbolId === footerSymbolId
 
 const meta = preview.meta({
   title: 'Editor/Symbols',
@@ -301,4 +306,19 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   render: () => <Editor registry={storyComponentRegistry} doc={editorDoc} />,
+})
+
+/** A ref to a symbol in the trash shows a placeholder on the canvas and is marked in the outline. */
+export const InTrash = meta.story({
+  render: () => (
+    <SymbolTrashContext value={isFooterTrashed}>
+      <Editor registry={storyComponentRegistry} doc={editorDoc} />
+    </SymbolTrashContext>
+  ),
+  play: async ({ canvasElement }) => {
+    const iframe = await waitForCanvasIframe(canvasElement)
+    const frame = within(iframe.contentDocument!.body)
+    await expect(await frame.findByText('Symbol in Trash')).toBeVisible()
+    await expect(frame.queryByText(/All rights reserved/u)).toBeNull()
+  },
 })

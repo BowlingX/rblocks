@@ -85,10 +85,6 @@ create trigger _500_clear_document_orphan
   after insert on app_public.symbol_tree
   for each row execute function app_private.clear_document_orphan_on_tree_link();
 
-create trigger _520_enqueue_symbol_ref_cleanup
-  after delete on app_public.symbol_tree
-  for each row execute function app_private.enqueue_symbol_ref_cleanup();
-
 create trigger _900_graphql_insert
   after insert on app_public.symbol_tree
   for each row execute function app_private.tg__graphql_tree_insert('symbol_tree:all');

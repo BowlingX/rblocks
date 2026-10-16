@@ -1,7 +1,6 @@
 export {
   createPageDocument,
   replacePageDocContent,
-  restorePageContent,
   type InputPropsForType,
   type InternalNodeType,
   type NodeData,

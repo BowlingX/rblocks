@@ -2,8 +2,6 @@ import type * as Y from 'yjs'
 
 import { cloneYValue } from '#yjs'
 
-import { createPageDocument } from './create-page-document.js'
-
 const PAGE_CONTENT_KEYS = ['structure', 'values', 'meta'] as const
 
 export function replacePageDocContent(target: Y.Doc, source: Y.Doc) {
@@ -17,14 +15,4 @@ export function replacePageDocContent(target: Y.Doc, source: Y.Doc) {
       }
     }
   })
-}
-
-export function restorePageContent(
-  target: Y.Doc,
-  source: Y.Doc,
-  deletedSymbolIds: Iterable<string>,
-) {
-  replacePageDocContent(target, source)
-  const page = createPageDocument({ ydoc: target, registry: {} })
-  for (const symbolId of deletedSymbolIds) page.removeSymbolRefs(symbolId)
 }
