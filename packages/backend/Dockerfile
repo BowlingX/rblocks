@@ -24,7 +24,7 @@ FROM base AS pruned-deps
 RUN --mount=type=bind,from=installer,source=/app,target=/app \
     node /app/packages/backend/nft-prune.ts /app /app/packages/backend /pruned
 
-FROM anchore/syft:v1.51.1@sha256:95fe0835e5bebc6f8b1f8acef68d47d63d594ef4c0f25c097ff853b23cbac74c AS syft
+FROM anchore/syft:v1.54.1@sha256:3eb5379ba7b409c3f4069b686110527af0c47df993fa5c10d13e7cf34f49b1aa AS syft
 
 FROM node:24.20.0-alpine@sha256:e67514e5d0f6c46656005e1b693b2ec9d52e80b641307de684d4a015ba7a4eaf AS runner-base
 RUN apk add --no-cache perl tini
