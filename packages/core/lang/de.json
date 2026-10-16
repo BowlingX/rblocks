@@ -3592,5 +3592,8 @@
   },
   "E15HVp": {
     "defaultMessage": "{affects, select, links {Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird.} embeds {Seiten, die es einbetten, zeigen an seiner Stelle nichts mehr, sobald das Löschen veröffentlicht ist. Eine Wiederherstellung aus dem Papierkorb bringt jede Platzierung zurück.} other {Links darauf funktionieren nicht mehr, und Seiten, die es einbetten, zeigen an seiner Stelle nichts mehr, sobald das Löschen veröffentlicht ist. Eine Wiederherstellung aus dem Papierkorb bringt alles zurück.}}"
+  },
+  "H3dBey": {
+    "defaultMessage": "Symbol zu groß zum Anzeigen"
   }
 }

@@ -11,7 +11,7 @@ import { serializeWithFragments } from '#yjs/proxy/json.js'
 import type { StaticDocument, StaticNode } from './types.js'
 
 import { isReferenceMarker } from '../reference-marker.js'
-import { symbolCycleExceeded } from '../symbol-cycle.js'
+import { MAX_EXPANDED_NODES, symbolCycleExceeded } from '../symbol-cycle.js'
 
 export const REFERENCE_KINDS = ['symbol', 'asset', 'link', 'item'] as const
 export type ReferenceKind = (typeof REFERENCE_KINDS)[number]
@@ -54,8 +54,6 @@ export function collectSymbolRefs(nodes: StaticNode[]): string[] {
   return ids
 }
 
-/** Far above any real page; symbols that reference each other many times over grow exponentially. */
-const MAX_INLINED_NODES = 50_000
 /** Copies share their props, so a page stays small in storage while its expansion does not. */
 const MAX_INLINED_PROPS_BYTES = 16 * 1024 * 1024
 
@@ -71,14 +69,14 @@ function propsSize(props: object) {
 }
 
 function expansionBudget() {
-  let nodes = MAX_INLINED_NODES
+  let nodes = MAX_EXPANDED_NODES
   let bytes = MAX_INLINED_PROPS_BYTES
   return (node: StaticNode) => {
     nodes -= 1
     bytes -= propsSize(node.props)
     if (nodes < 0 || bytes < 0) {
       throw new Error(
-        `The page expands to more than ${MAX_INLINED_NODES} nodes or ${MAX_INLINED_PROPS_BYTES} bytes of props through its symbols`,
+        `The page expands to more than ${MAX_EXPANDED_NODES} nodes or ${MAX_INLINED_PROPS_BYTES} bytes of props through its symbols`,
       )
     }
   }

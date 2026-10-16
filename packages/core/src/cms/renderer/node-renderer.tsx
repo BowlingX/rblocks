@@ -37,6 +37,7 @@ import { symbolCycleExceeded } from '../symbol-cycle.js'
 import { useIsTrashedSymbolRef } from '../symbol-tree/symbol-trash-context.js'
 import {
   EMPTY_SYMBOL_PATH,
+  isInsideSymbol,
   RendererContext,
   type RendererContextValue,
   useRendererContext,
@@ -51,6 +52,7 @@ import {
   getStructured,
 } from './props-cache.js'
 import { renderYjsRichText } from './richtext-render.js'
+import { useOversizedSymbol } from './symbol-expansion.js'
 
 type SchemaWithExternal = ComponentSchemaInput & {
   externalFields?: ExternalFieldDescriptor[]
@@ -254,25 +256,48 @@ function useSymbolContext(
   return cyclic ? null : contextValue
 }
 
+function SymbolRefNotice({
+  nodeId,
+  children,
+}: {
+  nodeId: string
+  children: ReactNode
+}) {
+  return (
+    <div data-node-id={nodeId}>
+      <ThemeProvider>
+        <Alert live={false}>{children}</Alert>
+      </ThemeProvider>
+    </div>
+  )
+}
+
 const SymbolRefRenderer = memo(function SymbolRefRenderer({
   nodeId,
 }: {
   nodeId: string
 }) {
-  const { doc } = useRendererContext()
+  const { doc, symbolPath } = useRendererContext()
   const isTrashedSymbolRef = useIsTrashedSymbolRef()
-  if (!isTrashedSymbolRef(doc, nodeId)) {
-    return <LinkedSymbolRenderer nodeId={nodeId} />
-  }
-  return (
-    <div data-node-id={nodeId}>
-      <ThemeProvider>
-        <Alert live={false}>
-          <FormattedMessage defaultMessage="Symbol in Trash" />
-        </Alert>
-      </ThemeProvider>
-    </div>
+  const oversized = useOversizedSymbol(
+    isInsideSymbol(symbolPath) ? null : doc,
+    doc.getSymbolRefId(nodeId),
   )
+  if (isTrashedSymbolRef(doc, nodeId)) {
+    return (
+      <SymbolRefNotice nodeId={nodeId}>
+        <FormattedMessage defaultMessage="Symbol in Trash" />
+      </SymbolRefNotice>
+    )
+  }
+  if (oversized) {
+    return (
+      <SymbolRefNotice nodeId={nodeId}>
+        <FormattedMessage defaultMessage="Symbol too large to show" />
+      </SymbolRefNotice>
+    )
+  }
+  return <LinkedSymbolRenderer nodeId={nodeId} />
 })
 
 function LinkedSymbolRenderer({ nodeId }: { nodeId: string }) {

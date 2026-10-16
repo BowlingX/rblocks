@@ -1052,6 +1052,9 @@
   "H2dli1": {
     "defaultMessage": "Asset name"
   },
+  "H3dBey": {
+    "defaultMessage": "Symbol too large to show"
+  },
   "H5pusM": {
     "defaultMessage": "Ember"
   },
