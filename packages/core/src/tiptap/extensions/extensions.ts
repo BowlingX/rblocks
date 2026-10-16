@@ -3,6 +3,7 @@ import {
   type AnyExtension,
   type Extensions,
 } from '@tiptap/core'
+import { CodeBlock } from '@tiptap/extension-code-block'
 import { Highlight } from '@tiptap/extension-highlight'
 import { Image } from '@tiptap/extension-image'
 import { ListItem } from '@tiptap/extension-list'
@@ -16,6 +17,7 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { isCodeLanguage } from '../renderers/code-language.js'
 import { isTextAlignment, TEXT_ALIGNMENTS } from '../renderers/text-align.js'
 import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNode } from './asset-node.js'
@@ -26,6 +28,21 @@ const StaticImage = Image.extend({ addNodeView: null })
 
 const AssetListItem = ListItem.extend({
   content: `(paragraph | ${ASSET_NODE_NAME}) block*`,
+})
+
+const CheckedCodeBlock = CodeBlock.extend({
+  renderHTML(props) {
+    const { node } = props
+    const { language } = node.attrs
+    if (language == null || isCodeLanguage(language)) {
+      return this.parent!(props)
+    }
+    const attrs = { ...node.attrs, language: null }
+    return this.parent!({
+      ...props,
+      node: node.type.create(attrs, node.content, node.marks),
+    })
+  },
 })
 
 const CheckedTextAlign = TextAlign.extend({
@@ -220,7 +237,7 @@ function buildStarterKitOptions(
     listItem: false as const,
     listKeymap: whenEnabled(hasList(features), {}),
     blockquote: whenEnabled(features.blockquote, classOrEmpty(nc.blockquote)),
-    codeBlock: whenEnabled(features.codeBlock, classOrEmpty(nc.codeBlock)),
+    codeBlock: false as const,
     hardBreak: classOrEmpty(nc.hardBreak),
     dropcursor: { color: false as const, class: dropCursorClass },
     trailingNode: false as const,
@@ -243,6 +260,9 @@ function buildOptionalExtensions(
         alignments: [...TEXT_ALIGNMENTS],
       }),
     )
+  }
+  if (features.codeBlock) {
+    exts.push(CheckedCodeBlock.configure(classOrEmpty(nc.codeBlock)))
   }
   if (features.highlight) exts.push(Highlight)
   return exts

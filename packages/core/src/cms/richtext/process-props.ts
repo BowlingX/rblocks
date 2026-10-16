@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type * as z from 'zod'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
-import { isRichTextField } from '#schema/schema-utils.js'
+import { isRichTextField, schemaForValue } from '#schema/schema-utils.js'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 export type RichTextRenderFn = (
@@ -12,7 +12,6 @@ export type RichTextRenderFn = (
   fieldSchema: z.ZodType | undefined,
 ) => ReactNode | undefined
 
-/** A rich-text field whose stored value is not a document renders nothing, so components never get the raw object. */
 function isUnrenderableRichText(value: unknown, schema: z.ZodType | undefined) {
   return (
     typeof value === 'object' &&
@@ -30,13 +29,12 @@ export function processPropsForRender(
   renderRichText: RichTextRenderFn,
 ) {
   const processed: Record<string, unknown> = {}
+  const schema = propsSchema && schemaForValue(propsSchema, props)
 
   for (const [key, value] of Object.entries(props)) {
     const fieldPath = parentPath ? `${parentPath}.${key}` : key
 
-    const fieldSchema = propsSchema
-      ? getFieldSchemaAtPath(propsSchema, [key])
-      : undefined
+    const fieldSchema = schema ? getFieldSchemaAtPath(schema, [key]) : undefined
 
     const richTextResult = renderRichText(value, fieldPath, fieldSchema)
     if (richTextResult !== undefined) {
@@ -72,6 +70,12 @@ function processArrayItems(
   renderRichText: RichTextRenderFn,
 ) {
   const elementSchema = getArrayElementSchema(fieldSchema)
+  if (elementSchema && isRichTextField(elementSchema)) {
+    return value.map(
+      (item, index) =>
+        renderRichText(item, `${fieldPath}.${index}`, elementSchema) ?? null,
+    )
+  }
   return value.map((item, index) => {
     if (!item || typeof item !== 'object') return item
     const processedItem = processPropsForRender(

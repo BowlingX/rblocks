@@ -36,7 +36,7 @@ The one exception to the format is the homepage: a root-level `document_tree` pa
 | --------------------- | ---------------------------------------------------- | -------------------------------------- | -------------------------------- | ---------------------------- |
 | `node_type`           | `folder` \| `document`                               | `folder` \| `symbol`                   | `folder` \| `template`           | `folder` \| `asset`          |
 | GraphQL types         | `DocumentFolder` / `PageNode`                        | `SymbolFolder` / `Symbol`              | `TemplateFolder` / `Template`    | `AssetFolder` / `AssetNode`  |
-| Leaf reference        | `document_id` (set null)                             | `document_id` (set null)               | `document_id` (set null)         | `asset_id` (cascade)         |
+| Leaf reference        | `document_id` (set null, unique)                     | `document_id` (set null, unique)       | `document_id` (set null)         | `asset_id` (cascade)         |
 | Folder slug/slug_path | Null: folders are URL-transparent                    | Required                               | Required                         | Required                     |
 | Leaf extras           | `type` (document-type registry id)                   | —                                      | —                                | —                            |
 | `search_text` column  | Yes                                                  | Yes                                    | Yes                              | No: lives on `asset`         |

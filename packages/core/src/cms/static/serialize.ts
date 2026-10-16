@@ -56,22 +56,45 @@ export function collectSymbolRefs(nodes: StaticNode[]): string[] {
 
 /** Far above any real page; symbols that reference each other many times over grow exponentially. */
 const MAX_INLINED_NODES = 50_000
+/** Copies share their props, so a page stays small in storage while its expansion does not. */
+const MAX_INLINED_PROPS_BYTES = 16 * 1024 * 1024
+
+const propsSizes = new WeakMap<object, number>()
+
+function propsSize(props: object) {
+  let size = propsSizes.get(props)
+  if (size === undefined) {
+    size = JSON.stringify(props).length
+    propsSizes.set(props, size)
+  }
+  return size
+}
+
+function expansionBudget() {
+  let nodes = MAX_INLINED_NODES
+  let bytes = MAX_INLINED_PROPS_BYTES
+  return (node: StaticNode) => {
+    nodes -= 1
+    bytes -= propsSize(node.props)
+    if (nodes < 0 || bytes < 0) {
+      throw new Error(
+        `The page expands to more than ${MAX_INLINED_NODES} nodes or ${MAX_INLINED_PROPS_BYTES} bytes of props through its symbols`,
+      )
+    }
+  }
+}
 
 export function inlineSymbols(
   nodes: StaticNode[],
   symbolMap: Map<string, StaticDocument>,
 ) {
-  let remaining = MAX_INLINED_NODES
+  const charge = expansionBudget()
   const inline = (
     level: StaticNode[],
     ancestors: readonly string[],
   ): StaticNode[] =>
     level.map((node) => {
-      if (--remaining < 0) {
-        throw new Error(
-          `The page expands to more than ${MAX_INLINED_NODES} nodes through its symbols`,
-        )
-      }
+      charge(node)
       if (node.type === NODE_TYPE_SYMBOL_REF && node.symbolId) {
         const symbolDoc = symbolMap.get(node.symbolId)
         if (symbolDoc && !symbolCycleExceeded(ancestors, node.symbolId)) {

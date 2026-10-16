@@ -1,6 +1,6 @@
 import * as Y from 'yjs'
 
-import { parseIndexSegment } from '#utils/index-segment.js'
+import { MAX_INDEX_GAP, parseIndexSegment } from '#utils/index-segment.js'
 
 import type { MaterializeContext, YArrayProxy } from './types.js'
 
@@ -25,9 +25,6 @@ function isCopyingArrayMethod(prop: string | symbol): prop is string {
     typeof Array.prototype[prop as keyof unknown[]] === 'function'
   )
 }
-
-/** Gaps are stored as null items, so one write may pad at most this many. */
-const MAX_LIST_PADDING = 1_000
 
 function toIndex(prop: string | symbol): number | null {
   return typeof prop === 'string' ? (parseIndexSegment(prop) ?? null) : null
@@ -171,7 +168,6 @@ function setLength(
   return newLength === length || padTo(container, newLength, [], config)
 }
 
-/** Fills the list with nulls up to `index` and appends `tail`; refuses to pad more than `MAX_LIST_PADDING`. */
 function padTo(
   container: Y.Map<unknown>,
   index: number,
@@ -179,7 +175,7 @@ function padTo(
   config: MaterializeContext,
 ) {
   const length = listLength(container)
-  if (index - length > MAX_LIST_PADDING) return false
+  if (index - length > MAX_INDEX_GAP) return false
   const padding = Array.from({ length: index - length }, () => null)
   insertItems(container, length, [...padding, ...tail], config)
   return true

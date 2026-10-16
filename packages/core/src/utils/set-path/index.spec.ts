@@ -24,3 +24,33 @@ it('creates own containers instead of descending into inherited objects or metho
     items: [{ title: 'first' }],
   })
 })
+
+it('refuses array writes to non-index keys or far past the end', () => {
+  const target = { items: [1] }
+
+  setPath(target, 'items.length', 5_000)
+  setPath(target, 'items.5000', 9)
+  setPath(target, ['items', 'extra'], 9)
+  setPath(target, 'items.1', 2)
+
+  expect(target.items).toEqual([1, 2])
+})
+
+it('leaves an equal own value untouched', () => {
+  const writes: string[] = []
+  const target = new Proxy<Record<string, unknown>>(
+    { a: 1 },
+    {
+      set(object, key, value) {
+        writes.push(String(key))
+        object[String(key)] = value
+        return true
+      },
+    },
+  )
+
+  setPath(target, 'a', 1)
+  setPath(target, 'b', 2)
+
+  expect(writes).toEqual(['b'])
+})
