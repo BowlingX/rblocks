@@ -23,19 +23,47 @@ function buildExtensions(pool: Pool) {
   return extensions
 }
 
+/** Far above the rooms one page opens for its symbols; each room a socket opens loads a document. */
+const MAX_ROOMS_PER_SOCKET = 200
+
+function socketRooms() {
+  const bySocket = new Map<string, Set<string>>()
+  return {
+    open(socketId: string, documentName: string) {
+      const rooms = bySocket.get(socketId) ?? new Set<string>()
+      if (!rooms.has(documentName) && rooms.size >= MAX_ROOMS_PER_SOCKET) {
+        throw new Error('Too many documents open on this connection')
+      }
+      rooms.add(documentName)
+      bySocket.set(socketId, rooms)
+    },
+    close(socketId: string, documentName: string) {
+      const rooms = bySocket.get(socketId)
+      rooms?.delete(documentName)
+      if (rooms?.size === 0) bySocket.delete(socketId)
+    },
+  }
+}
+
 export function createCollaboration(pool: Pool) {
+  const rooms = socketRooms()
   return new Hocuspocus<CollabContext>({
     extensions: buildExtensions(pool),
-    onAuthenticate({ context, connectionConfig }) {
+    onAuthenticate({ context, connectionConfig, socketId, documentName }) {
       // The upgrade gate resolved this and passed it to `handleConnection`; a
       // connection that reached here without one is not authenticated at all.
       if (!context.userId) {
         throw new Error('Unauthorized')
       }
+      rooms.open(socketId, documentName)
       // RLS rejects the persisted write, but only after it's broadcast to the
       // room and Hocuspocus swallows the store failure. readOnly stops it at the source.
       connectionConfig.readOnly = collabReadOnly(context)
       return Promise.resolve(context)
+    },
+    onDisconnect({ socketId, documentName }) {
+      rooms.close(socketId, documentName)
+      return Promise.resolve()
     },
   })
 }

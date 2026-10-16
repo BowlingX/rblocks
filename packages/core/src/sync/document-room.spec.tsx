@@ -22,6 +22,9 @@ vi.mock(
       .mockUseSessionModule,
 )
 
+const SYM = '00000000-0000-7000-8000-0000000000a1'
+const LATE = '00000000-0000-7000-8000-0000000000a2'
+
 function attachedDocs(spy: MockInstance, name: string) {
   return spy.mock.calls
     .map(([provider]) => provider as HocuspocusProvider)
@@ -40,19 +43,19 @@ describe('SubdocSync', () => {
     const detachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'detach')
 
     const docA = new Y.Doc()
-    const symA = new Y.Doc({ guid: 'sym' })
+    const symA = new Y.Doc({ guid: SYM })
     docA.getMap('refs').set('s', symA)
     const view = render(
       <SocketWrapper socket={socket}>
         <DocumentRoom id="room-a" document={docA} />
       </SocketWrapper>,
     )
-    expect(providerMap(socket).get('sym')?.document).toBe(symA)
-    const symAProvider = providerMap(socket).get('sym')!
+    expect(providerMap(socket).get(SYM)?.document).toBe(symA)
+    const symAProvider = providerMap(socket).get(SYM)!
     const destroySpy = vi.spyOn(symAProvider, 'destroy')
 
     const docB = new Y.Doc()
-    const symB = new Y.Doc({ guid: 'sym' })
+    const symB = new Y.Doc({ guid: SYM })
     docB.getMap('refs').set('s', symB)
     view.rerender(
       <SocketWrapper socket={socket}>
@@ -60,7 +63,7 @@ describe('SubdocSync', () => {
       </SocketWrapper>,
     )
 
-    expect(providerMap(socket).get('sym')?.document).toBe(symB)
+    expect(providerMap(socket).get(SYM)?.document).toBe(symB)
     expect(destroySpy).toHaveBeenCalledTimes(1)
     const detachOfSymA = detachSpy.mock.calls.findIndex(
       ([provider]) => (provider as HocuspocusProvider).document === symA,
@@ -86,12 +89,12 @@ describe('SubdocSync', () => {
       </SocketWrapper>,
     )
 
-    const late1 = new Y.Doc({ guid: 'late' })
+    const late1 = new Y.Doc({ guid: LATE })
     act(() => {
-      doc.getMap('refs').set('late', late1)
+      doc.getMap('refs').set(LATE, late1)
     })
-    expect(providerMap(socket).get('late')?.document).toBe(late1)
-    expect(attachedDocs(attachSpy, 'late')).toEqual([late1])
+    expect(providerMap(socket).get(LATE)?.document).toBe(late1)
+    expect(attachedDocs(attachSpy, LATE)).toEqual([late1])
 
     const root = providerMap(socket).get('room-a')!
     act(() => {
@@ -101,25 +104,25 @@ describe('SubdocSync', () => {
       root.synced = false
       root.synced = true
     })
-    expect(attachedDocs(attachSpy, 'late')).toEqual([late1])
+    expect(attachedDocs(attachSpy, LATE)).toEqual([late1])
 
-    const lateProvider = providerMap(socket).get('late')!
+    const lateProvider = providerMap(socket).get(LATE)!
     const destroySpy = vi.spyOn(lateProvider, 'destroy')
-    const closesBefore = closeFrames(socket, 'late')
+    const closesBefore = closeFrames(socket, LATE)
 
     act(() => {
-      doc.getMap('refs').delete('late')
+      doc.getMap('refs').delete(LATE)
     })
-    expect(providerMap(socket).get('late')).toBeUndefined()
+    expect(providerMap(socket).get(LATE)).toBeUndefined()
     expect(destroySpy).toHaveBeenCalledTimes(1)
-    expect(closeFrames(socket, 'late')).toBe(closesBefore + 1)
+    expect(closeFrames(socket, LATE)).toBe(closesBefore + 1)
 
-    const late2 = new Y.Doc({ guid: 'late' })
+    const late2 = new Y.Doc({ guid: LATE })
     act(() => {
-      doc.getMap('refs').set('late', late2)
+      doc.getMap('refs').set(LATE, late2)
     })
-    expect(providerMap(socket).get('late')?.document).toBe(late2)
-    expect(attachedDocs(attachSpy, 'late')).toEqual([late1, late2])
+    expect(providerMap(socket).get(LATE)?.document).toBe(late2)
+    expect(attachedDocs(attachSpy, LATE)).toEqual([late1, late2])
   })
 
   it('binds the provider to the instance that replaces a subdoc under the same key', () => {
@@ -131,15 +134,15 @@ describe('SubdocSync', () => {
       </SocketWrapper>,
     )
 
-    const replacing = new Y.Doc({ guid: 'sym' })
+    const replacing = new Y.Doc({ guid: SYM })
     act(() => {
-      doc.getMap('refs').set('a', new Y.Doc({ guid: 'sym' }))
+      doc.getMap('refs').set('a', new Y.Doc({ guid: SYM }))
     })
     act(() => {
       doc.getMap('refs').set('a', replacing)
     })
 
-    expect(providerMap(socket).get('sym')?.document).toBe(replacing)
+    expect(providerMap(socket).get(SYM)?.document).toBe(replacing)
   })
 })
 
@@ -185,5 +188,24 @@ describe('AwarenessUserBridge', () => {
     expect(provider.awareness?.getLocalState()?.['user']).toEqual(
       ANONYMOUS_AWARENESS_USER,
     )
+  })
+
+  it('opens no room for a subdoc that is not a document id, nor past the per-room cap', () => {
+    const socket = createStubSocket()
+    const doc = new Y.Doc()
+    const refs = doc.getMap('refs')
+    refs.set('forged', new Y.Doc({ guid: 'not-a-document' }))
+    for (let i = 0; i < 201; i++) {
+      const guid = `00000000-0000-7000-8000-${String(i).padStart(12, '0')}`
+      refs.set(guid, new Y.Doc({ guid }))
+    }
+    render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={doc} />
+      </SocketWrapper>,
+    )
+
+    expect(providerMap(socket).has('not-a-document')).toBe(false)
+    expect(providerMap(socket).size).toBe(201)
   })
 })

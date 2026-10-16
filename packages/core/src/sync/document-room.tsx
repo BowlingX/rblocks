@@ -24,6 +24,7 @@ import {
 } from '@hocuspocus/provider-react'
 
 import { useDeferredDestroy } from '#utils/use-deferred-destroy.js'
+import { isUuid } from '#utils/uuid'
 
 import {
   ANONYMOUS_AWARENESS_USER,
@@ -42,6 +43,9 @@ type Props = PropsWithChildren<{
 }>
 
 type SubdocProps = NonEmptyObject<{ document: Y.Doc; roomName: string }>
+
+/** The backend refuses more rooms on one socket; a page that embeds more symbols is a forged one. */
+const MAX_SUBDOC_ROOMS = 200
 
 interface SharedSubdocProvider {
   provider: HocuspocusProvider
@@ -115,8 +119,9 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
 
   const syncSubdoc = useCallback(
     (subdoc: Y.Doc) => {
-      if (subdoc.guid === roomName) return
+      if (subdoc.guid === roomName || !isUuid(subdoc.guid)) return
       if (acquired.current.get(subdoc.guid) === subdoc) return
+      if (acquired.current.size >= MAX_SUBDOC_ROOMS) return
       acquireSubdocProvider(websocket, subdoc)
       acquired.current.set(subdoc.guid, subdoc)
     },
