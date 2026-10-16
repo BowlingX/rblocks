@@ -122,6 +122,20 @@ describe('collection client', () => {
     expect(onInvalidItem).not.toHaveBeenCalled()
   })
 
+  it('reads the order key the server picks for the read, over the draft one', async () => {
+    const { client } = clientFor({
+      data: {
+        collectionItemsList: [
+          { ...row('a', { title: 'A' }), orderIndex: 'a2', orderKey: 'a1' },
+        ],
+      },
+    })
+
+    const page = await client.find({})
+
+    expect(page.items[0]?.orderIndex).toBe('a1')
+  })
+
   it('iterates every item with for await', async () => {
     const { client } = clientFor({
       data: {

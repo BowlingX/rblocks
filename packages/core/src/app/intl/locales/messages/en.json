@@ -2950,6 +2950,12 @@
       "value": "Pink"
     }
   ],
+  "KOQe5s": [
+    {
+      "type": 0,
+      "value": "No authorized apps yet"
+    }
+  ],
   "KOwsLp": [
     {
       "type": 0,
@@ -4849,6 +4855,12 @@
     {
       "type": 0,
       "value": "No variant at this time"
+    }
+  ],
+  "YXoUrR": [
+    {
+      "type": 0,
+      "value": "This passkey is your last way to sign in."
     }
   ],
   "YZaTRP": [
@@ -8028,12 +8040,6 @@
     {
       "type": 0,
       "value": "I saved these codes"
-    }
-  ],
-  "uKQgsK": [
-    {
-      "type": 0,
-      "value": "No apps can act on your behalf."
     }
   ],
   "uMbKNQ": [

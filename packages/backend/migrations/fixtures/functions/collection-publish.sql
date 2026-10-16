@@ -11,6 +11,21 @@ $$;
 comment on function app_private.collection_item_publish_op(app_public.collection_item, boolean) is 'The publish operation syncing an item''s live state with its draft, or taking it offline with `p_unpublish`. Null when nothing is left to do.';
 
 
+-- Lives here because it reads collection items, created after the publish tables.
+create or replace function app_private.publish_content_fingerprint(p_tree app_public.publish_tree_kind, p_target_id uuid)
+returns jsonb
+language sql stable as $$
+  select case when p_tree = 'collection'
+    then (select jsonb_build_object('revision', revision, 'order_index', order_index)
+          from app_public.collection_item where id = p_target_id)
+    else (select jsonb_build_object('content_hash', content_hash)
+          from app_public.document_variant where id = p_target_id)
+  end
+$$;
+
+comment on function app_private.publish_content_fingerprint(app_public.publish_tree_kind, uuid) is 'The state of a `publish_content` target that a submitted publish records: a variant''s content hash or an item''s revision and order key. Applying fails the operation when it no longer matches. Null when the target is gone.';
+
+
 create or replace function app_private.collection_items_written(
   p_collection_id uuid,
   p_ids uuid[],
@@ -169,21 +184,31 @@ begin
   loop
     begin
       with ops as (
-        select po.id, po.target_id, po.operation, exists (
-          select 1 from app_public.collection_item i
-          where i.id = po.target_id
-            and (po.operation = 'unpublish' or (i.deleted_at is not null) = (po.operation = 'delete'))
-        ) as applies
+        select po.id, po.target_id, po.operation,
+               case
+                 when not exists (
+                   select 1 from app_public.collection_item i
+                   where i.id = po.target_id
+                     and (po.operation = 'unpublish' or (i.deleted_at is not null) = (po.operation = 'delete'))
+                 ) then 'skipped'
+                 when po.operation = 'publish_content' and po.expected_prior_state is not null
+                   and po.expected_prior_state is distinct from app_private.publish_content_fingerprint(po.tree, po.target_id)
+                   then 'failed'
+                 else 'applied'
+               end::app_public.publish_op_status as outcome
         from app_public.publish_operation po
         where po.id = any (v_op_ids) and po.target_id <> all (v_taken)
       ),
       marked as (
         update app_public.publish_operation po
-        set status = case when o.applies then 'applied' else 'skipped' end::app_public.publish_op_status,
-            error_reason = case when not o.applies then 'superseded: the item changed or is gone' end,
+        set status = o.outcome,
+            error_reason = case o.outcome
+              when 'skipped' then 'superseded: the item changed or is gone'
+              when 'failed' then 'Changed after the publish was submitted'
+            end,
             applied_at = now(),
-            applied_by = case when o.applies then s.applied_by end,
-            applied_via = case when o.applies then s.applied_via end,
+            applied_by = case when o.outcome = 'applied' then s.applied_by end,
+            applied_via = case when o.outcome = 'applied' then s.applied_via end,
             updated_at = now()
         from ops o
         cross join (
@@ -192,8 +217,8 @@ begin
         ) s
         where po.id = o.id
       )
-      select array_agg(target_id) filter (where applies and operation = 'publish_content'),
-             array_agg(target_id) filter (where applies and operation <> 'publish_content')
+      select array_agg(target_id) filter (where outcome = 'applied' and operation = 'publish_content'),
+             array_agg(target_id) filter (where outcome = 'applied' and operation <> 'publish_content')
       into v_live, v_offline
       from ops;
 
@@ -234,7 +259,7 @@ begin
 end;
 $$;
 
-comment on function app_private.apply_collection_ops(uuid, integer) is 'Applies up to `p_limit` pending collection operations of a publish and returns how many it took; call until it returns less than `p_limit`. Skips operations whose item is gone or changed. A taken live slug path fails only its item; other errors fail the whole pass.';
+comment on function app_private.apply_collection_ops(uuid, integer) is 'Applies up to `p_limit` pending collection operations of a publish and returns how many it took; call until it returns less than `p_limit`. Skips operations whose item is gone and fails items whose draft changed after the publish was submitted. A taken live slug path fails only its item; other errors fail the whole pass.';
 
 grant execute on function app_private.apply_collection_ops(uuid, integer) to ":DB_ROLE_USER";
 

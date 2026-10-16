@@ -27,7 +27,6 @@ import {
   useDataGridCount,
 } from '#ui/data-grid'
 import { type ConfirmCopy, Dialog, useConfirmAction } from '#ui/dialog'
-import { EmptyState } from '#ui/empty-state'
 
 import layout from '../settings-layout.module.css'
 import { messages } from './authorized-apps-section.lang.js'
@@ -151,9 +150,7 @@ export function AuthorizedAppsSection() {
             {...refresh}
             skeletonRows={2}
             count={count}
-            emptyState={
-              <EmptyState title={intl.formatMessage(messages.empty)} />
-            }
+            emptyState={intl.formatMessage(messages.empty)}
           />
         )}
       </div>

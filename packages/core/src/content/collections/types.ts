@@ -111,7 +111,7 @@ export interface CollectionItem<
   revision: number
   /** `draft` until first published, `published` while draft and live agree, `changed` otherwise. Always `draft` without a publish flow. */
   status: DocumentStatus
-  /** Fractional order key in sortable collections. */
+  /** Fractional order key in sortable collections: the live one on published reads, the draft one on draft reads. */
   orderIndex: string | null
   createdAt: string
   updatedAt: string

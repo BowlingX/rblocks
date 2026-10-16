@@ -127,7 +127,6 @@ create or replace function app_private.get_asset_upload_info(
 ) returns table (
   storage_key text,
   state app_public.asset_state,
-  content_type text,
   multipart_upload_id text,
   declared_size_bytes bigint
 ) as $$
@@ -135,7 +134,7 @@ begin
   perform app_private.assert_permission('asset_write');
 
   return query
-    select a.storage_key, a.state, a.content_type, u.multipart_upload_id, u.declared_size_bytes
+    select a.storage_key, a.state, u.multipart_upload_id, u.declared_size_bytes
     from app_public.asset a
     left join app_private.asset_upload u on u.asset_id = a.id
     where a.id = p_asset_id;

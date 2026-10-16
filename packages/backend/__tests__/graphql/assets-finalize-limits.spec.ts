@@ -124,6 +124,35 @@ describe('finalizeAssetUpload size enforcement (stubbed storage)', () => {
     expect(errorCode(again.errors)).toBe('ASSET_UPLOAD_STATE')
   })
 
+  test('bytes beyond the declared size fail the asset', async () => {
+    const created = await runAuthenticatedGraphQLQuery(
+      CreateUploadForLimits,
+      authHeaders,
+      {
+        input: {
+          parentId: null,
+          slug: 'beyond-declared',
+          filename: 'beyond.png',
+          contentType: 'image/png',
+          sizeBytes: '1000',
+        },
+      },
+    )
+    const assetId = created.data!.createAssetUpload!.asset!.rowId
+
+    head.mockResolvedValueOnce({
+      size: 1001,
+      contentType: 'image/png',
+      etag: '"beyond"',
+    })
+    const finalized = await runAuthenticatedGraphQLQuery(
+      FinalizeUploadForLimits,
+      authHeaders,
+      { assetId },
+    )
+    expect(errorCode(finalized.errors)).toBe('ASSET_TOO_LARGE')
+  })
+
   test('a missing or empty object keeps the upload pending', async () => {
     const created = await runAuthenticatedGraphQLQuery(
       CreateUploadForLimits,

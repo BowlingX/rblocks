@@ -3623,10 +3623,13 @@
   "mkaBi1": {
     "defaultMessage": "Deine autorisierten Apps konnten nicht geladen werden."
   },
-  "uKQgsK": {
-    "defaultMessage": "Keine App kann in deinem Namen handeln."
-  },
   "x4dQVm": {
     "defaultMessage": "Sie kann nicht mehr in deinem Namen handeln, bis du sie erneut autorisierst."
+  },
+  "YXoUrR": {
+    "defaultMessage": "Dieser Passkey ist deine letzte Möglichkeit, dich anzumelden."
+  },
+  "KOQe5s": {
+    "defaultMessage": "Noch keine autorisierten Apps"
   }
 }

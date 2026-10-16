@@ -9,7 +9,7 @@ type TreeObserver = () => void
 type Edge = 'start' | 'end'
 type StructureEvent = Y.YEvent<Y.Map<Y.Map<string>>>
 
-const CYCLE_REPAIR_ORIGIN = Symbol('ytree-cycle-repair')
+const REPAIR_ORIGIN = Symbol('ytree-repair')
 
 function notifyAll(observers: Set<TreeObserver> | undefined) {
   if (!observers) return
@@ -74,6 +74,7 @@ export class Ytree<T = unknown> {
         this.#sortedChildrenCache.delete(parentKey)
       }
       this.#repairCycles(affectedParents)
+      this.#removeOrphans(affectedParents)
 
       notifyAll(this.#structureObservers)
 
@@ -90,6 +91,7 @@ export class Ytree<T = unknown> {
     })
 
     this.#repairCycles(this.#structure.keys())
+    this.#removeOrphans(this.#childrenIndex.keys())
   }
 
   #processStructureEvents(events: StructureEvent[]) {
@@ -135,7 +137,7 @@ export class Ytree<T = unknown> {
   #forget(nodeKey: string, affected: Set<string>) {
     this.#detach(nodeKey, this.#parentCache.get(nodeKey), affected)
     this.#parentCache.delete(nodeKey)
-    this.#childrenIndex.delete(nodeKey)
+    affected.add(nodeKey)
   }
 
   #reparent(
@@ -193,9 +195,37 @@ export class Ytree<T = unknown> {
       if (!nodeMap || nodeMap.get('parentKey') === parentKey) continue
       this.#structure.doc?.transact(
         () => nodeMap.set('parentKey', parentKey),
-        CYCLE_REPAIR_ORIGIN,
+        REPAIR_ORIGIN,
       )
     }
+  }
+
+  #wasDeleted(key: string) {
+    return this.#structure._map.get(key)?.deleted === true
+  }
+
+  #deleteKeys(keys: Iterable<string>) {
+    for (const key of keys) {
+      this.#structure.delete(key)
+      this.#values.delete(key)
+    }
+  }
+
+  /**
+   * A node added or moved under a node a peer deleted concurrently outlives its parent. Every
+   * peer deletes it with its subtree, as the delete intended; a parent not received yet keeps
+   * its children.
+   */
+  #removeOrphans(parentKeys: Iterable<string>) {
+    const orphans = [...parentKeys]
+      .filter((key) => this.#wasDeleted(key))
+      .flatMap((key) => Array.from(this.#childrenIndex.get(key) ?? []))
+    if (orphans.length === 0) return
+    this.#structure.doc?.transact(() => {
+      for (const key of orphans) {
+        this.#deleteKeys([key, ...this.getAllDescendants(key)])
+      }
+    }, REPAIR_ORIGIN)
   }
 
   // Richtext fragment edits render via editor bindings and must not notify
@@ -391,13 +421,7 @@ export class Ytree<T = unknown> {
       notifyAll(this.#childrenObservers.get(parent))
     }
 
-    for (const descendant of descendants) {
-      this.#structure.delete(descendant)
-      this.#values.delete(descendant)
-    }
-
-    this.#structure.delete(key)
-    this.#values.delete(key)
+    this.#deleteKeys([...descendants, key])
   }
 
   moveChildToParent(childKey: string, newParentKey: string) {

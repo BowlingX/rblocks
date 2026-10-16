@@ -1241,6 +1241,9 @@
   "KIm2E5": {
     "defaultMessage": "Pink"
   },
+  "KOQe5s": {
+    "defaultMessage": "No authorized apps yet"
+  },
   "KOwsLp": {
     "defaultMessage": "This item no longer exists."
   },
@@ -2026,6 +2029,9 @@
   },
   "YWEVMW": {
     "defaultMessage": "No variant at this time"
+  },
+  "YXoUrR": {
+    "defaultMessage": "This passkey is your last way to sign in."
   },
   "YZaTRP": {
     "defaultMessage": "Pick a location…"
@@ -3316,9 +3322,6 @@
   },
   "uH62QS": {
     "defaultMessage": "I saved these codes"
-  },
-  "uKQgsK": {
-    "defaultMessage": "No apps can act on your behalf."
   },
   "uMbKNQ": {
     "defaultMessage": "Focal length"

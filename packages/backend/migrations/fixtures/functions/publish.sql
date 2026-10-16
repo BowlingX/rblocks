@@ -499,6 +499,11 @@ begin
     perform app_private.cleanup_publish_ops(result.id);
   end if;
 
+  -- Apply copies content as it is then; these fingerprints fail ops whose content changed after submit.
+  update app_public.publish_operation
+  set expected_prior_state = app_private.publish_content_fingerprint(tree, target_id)
+  where publish_id = result.id and status = 'pending' and operation = 'publish_content';
+
   perform graphile_worker.add_job(
     'applyPublish',
     json_build_object('publishId', result.id),

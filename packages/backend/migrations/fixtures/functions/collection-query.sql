@@ -732,6 +732,21 @@ comment on function app_public.collection_item_tree_path(app_public.collection_i
 grant execute on function app_public.collection_item_tree_path(app_public.collection_item, boolean) to ":DB_ROLE_USER";
 
 
+create or replace function app_public.collection_item_order_key(
+  p_item app_public.collection_item,
+  p_published boolean default false
+) returns text
+language sql stable as $$
+  select case when p_published or app_private.require_permission('content_read') then
+    case when p_published and not p_item.draft_is_live then p_item.published_order_index else p_item.order_index end
+  end
+$$;
+
+comment on function app_public.collection_item_order_key(app_public.collection_item, boolean) is 'Fractional order key in a sortable collection; the draft one (needs `content_read`) or with `pPublished` the live one. Null outside sortable collections and while not live.';
+
+grant execute on function app_public.collection_item_order_key(app_public.collection_item, boolean) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.collection_item_slug_path(
   p_item app_public.collection_item,
   p_published boolean default false

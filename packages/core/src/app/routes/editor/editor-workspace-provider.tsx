@@ -12,6 +12,7 @@ import {
   useTreeNodeExistsGuard,
   useWorkspaceNotFoundGuard,
 } from './guards/index.js'
+import { OpenTargetContext } from './open-target.js'
 import { useHeldTarget } from './use-held-target.js'
 import { useTreeNodeMeta } from './use-tree-node-meta.js'
 import { type WorkspaceKind } from './workspace-path.js'
@@ -58,9 +59,11 @@ export function EditorWorkspaceProvider({
 
   return (
     <DocumentVariants documentId={documentId}>
-      <DocumentRoomBoundary target={target} config={config}>
-        {children}
-      </DocumentRoomBoundary>
+      <OpenTargetContext value={target}>
+        <DocumentRoomBoundary target={target} config={config}>
+          {children}
+        </DocumentRoomBoundary>
+      </OpenTargetContext>
     </DocumentVariants>
   )
 }

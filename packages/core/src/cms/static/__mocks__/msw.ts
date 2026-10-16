@@ -2268,6 +2268,8 @@ export type CollectionItem = Node & {
   liveData?: Maybe<Scalars['JSON']['output']>;
   /** Draft fractional order key in sortable collections, compared byte-wise. Null otherwise. */
   orderIndex?: Maybe<Scalars['String']['output']>;
+  /** Fractional order key in a sortable collection; the draft one (needs `content_read`) or with `pPublished` the live one. Null outside sortable collections and while not live. */
+  orderKey?: Maybe<Scalars['String']['output']>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
@@ -2308,6 +2310,12 @@ export type CollectionItemDraftDataArgs = {
 /** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemLiveDataArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
+export type CollectionItemOrderKeyArgs = {
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -3643,7 +3651,7 @@ export type DocumentVariant = Node & {
   __typename?: 'DocumentVariant';
   /** Live page slug paths this variant's document is published under. Null for non-page documents. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this variant belongs to. Null for non-symbol documents. */
+  /** Symbol document id this variant belongs to, in the draft or the live symbol tree. Null for non-symbol documents. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   createdAt: Scalars['Datetime']['output'];
   displayName: Scalars['String']['output'];
@@ -11794,13 +11802,13 @@ export type DuplicateTemplateNodeMutation = { __typename?: 'Mutation', duplicate
 
 export type ContentCollectionItemFragment = { __typename?: 'CollectionItem', rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
 
-export type ContentCollectionItemReadFragment = { __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
+export type ContentCollectionItemReadFragment = { __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
 
-export type ContentCollectionPageItemFragment = { __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null };
+export type ContentCollectionPageItemFragment = { __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null };
 
-export type ContentCollectionItemDraftFragment = { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
+export type ContentCollectionItemDraftFragment = { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null };
 
-export type ContentCollectionReferrerFragment = { __typename?: 'CollectionReferrer', data?: unknown | null, item: { __typename?: 'CollectionItem', treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } };
+export type ContentCollectionReferrerFragment = { __typename?: 'CollectionReferrer', data?: unknown | null, item: { __typename?: 'CollectionItem', orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } };
 
 export type ContentCollectionItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
@@ -11822,7 +11830,7 @@ export type ContentCollectionItemsQueryVariables = Exact<{
 }>;
 
 
-export type ContentCollectionItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, referencedBy?: Array<{ __typename?: 'CollectionReferrersEntry', referrers: Array<{ __typename?: 'CollectionReferrer', data?: unknown | null, item: { __typename?: 'CollectionItem', treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } }> }>, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null } | null> | null };
+export type ContentCollectionItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, referencedBy?: Array<{ __typename?: 'CollectionReferrersEntry', referrers: Array<{ __typename?: 'CollectionReferrer', data?: unknown | null, item: { __typename?: 'CollectionItem', orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } }> }>, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null } | null> | null };
 
 export type ContentCollectionItemsBatchQueryVariables = Exact<{
   queries: Array<CollectionItemsRead> | CollectionItemsRead;
@@ -11835,7 +11843,7 @@ export type ContentCollectionItemsBatchQueryVariables = Exact<{
 }>;
 
 
-export type ContentCollectionItemsBatchQuery = { __typename?: 'Query', collectionItemsBatch: Array<{ __typename?: 'CollectionItemsBatchEntry', items: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null } | null> }> };
+export type ContentCollectionItemsBatchQuery = { __typename?: 'Query', collectionItemsBatch: Array<{ __typename?: 'CollectionItemsBatchEntry', items: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null, referencedItemsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, ancestorsList?: Array<{ __typename?: 'CollectionItem', liveData?: unknown | null, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null> | null } | null> | null } | null> }> };
 
 export type ContentCollectionItemsCountQueryVariables = Exact<{
   collection: Scalars['String']['input'];
@@ -11855,7 +11863,7 @@ export type ContentCreateCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentCreateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentCreateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentUpdateCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -11864,7 +11872,7 @@ export type ContentUpdateCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentUpdateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'UpdateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentUpdateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'UpdateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentDeleteCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -11872,7 +11880,7 @@ export type ContentDeleteCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentDeleteCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'DeleteCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentDeleteCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'DeleteCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentRestoreCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -11883,7 +11891,7 @@ export type ContentRestoreCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentRestoreCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'RestoreCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentRestoreCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'RestoreCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentMoveCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -11891,7 +11899,7 @@ export type ContentMoveCollectionItemMutationVariables = Exact<{
 }>;
 
 
-export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentUnpublishCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];

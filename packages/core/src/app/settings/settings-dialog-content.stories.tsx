@@ -192,6 +192,25 @@ export const SecondFactorEnforced = meta.story({
   },
 })
 
+/** A passkey that is the account's only way to sign in cannot be removed. */
+export const LastPasskey = meta.story({
+  beforeEach: serveAccountSetup(
+    { linked: [] },
+    http.get('*/api/auth/passkey/list-user-passkeys', () =>
+      HttpResponse.json([
+        { id: 'pk-1', name: 'Laptop', createdAt: '2026-10-01T09:00:00Z' },
+      ]),
+    ),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = withinButtons(canvasElement)
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }))
+    await expect(
+      await canvas.findButton('Remove passkey Laptop'),
+    ).toBeDisabled()
+  },
+})
+
 /** Nothing but a password guards the account, so the Security tab is offered. */
 export const SecondFactorReminder = meta.story({
   beforeEach: serveAccountSetup({ password: true, linked: [] }),

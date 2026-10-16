@@ -4,12 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import type { WorkspaceTarget } from '#app/routes/editor/workspace-path.js'
-
-import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
+import { useOpenTarget } from '#app/routes/editor/open-target.js'
 import { VariantsSettingsSection } from '#cms/document-variants'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
-import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { ComponentPropsForm } from '#editor/sidebar/component-props-form'
 import { DocumentMetaForm } from '#editor/sidebar/document-meta-form'
 import { DocumentAddressPanel } from '#editor/tree-node-settings'
@@ -22,38 +19,10 @@ import { messages } from './app-shell-right-panel.lang.js'
 
 type InspectorTab = 'selection' | 'document' | 'settings'
 
-function SettingsTabContent({
-  target,
-  documentId,
-}: {
-  target: WorkspaceTarget | null
-  documentId: string | null
-}) {
-  return (
-    <>
-      {target && target.kind !== 'template' ? (
-        <DocumentAddressPanel
-          key={target.treeRowId}
-          kind={target.kind}
-          rowId={target.treeRowId}
-        />
-      ) : null}
-      {documentId ? (
-        <VariantsSettingsSection documentId={documentId} />
-      ) : (
-        <div className={emptyState()}>
-          <FormattedMessage defaultMessage="No document open." />
-        </div>
-      )}
-    </>
-  )
-}
-
 export const AppShellRightPanel = () => {
   const intl = useIntl()
   const navigation = useDocumentNavigation()
-  const documentId = useDocumentSyncStore((s) => s.activeDocumentId)
-  const target = useWorkspaceTarget()
+  const target = useOpenTarget()
   const kind = target?.kind ?? null
 
   // Symbols carry no metadata schema; templates carry no variants.
@@ -108,12 +77,17 @@ export const AppShellRightPanel = () => {
             <DocumentMetaForm />
           </Tabs.Item>
         )}
-        {showVariants && (
+        {target && target.kind !== 'template' && (
           <Tabs.Item
             value="settings"
             label={intl.formatMessage(messages.settingsTab)}
           >
-            <SettingsTabContent target={target} documentId={documentId} />
+            <DocumentAddressPanel
+              key={target.treeRowId}
+              kind={target.kind}
+              rowId={target.treeRowId}
+            />
+            <VariantsSettingsSection documentId={target.documentId} />
           </Tabs.Item>
         )}
       </Tabs.Root>

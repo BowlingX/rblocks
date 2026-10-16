@@ -28,6 +28,9 @@ const authErrorMessages = defineMessages({
   PASSKEY_SIGN_IN_DISABLED: {
     defaultMessage: 'Passkey sign-in is switched off.',
   },
+  LAST_SIGN_IN_METHOD: {
+    defaultMessage: 'This passkey is your last way to sign in.',
+  },
   NETWORK_ERROR: {
     defaultMessage:
       'The server could not be reached. Check your connection and try again.',

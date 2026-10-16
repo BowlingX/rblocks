@@ -56,6 +56,7 @@ type ReferrerRow = FragmentType<typeof ContentCollectionReferrerFragment>
 type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
   liveData?: unknown
   draftData?: unknown
+  orderKey?: string | null
   treePath?: readonly (string | null)[] | null
   slugPath?: string | null
   ancestorsList?: AncestorRows
@@ -124,7 +125,7 @@ function toItem(
     data: parsed.data as CollectionItem<CollectionSchema>['data'],
     revision: fields.revision,
     status: fields.status ?? 'draft',
-    orderIndex: fields.orderIndex ?? null,
+    orderIndex: row.orderKey ?? null,
     createdAt: fields.createdAt,
     updatedAt: fields.updatedAt,
     publishedAt: fields.publishedAt ?? null,

@@ -466,6 +466,8 @@ begin
       'historyId', v_hist.id,
       'actor', app_private.current_actor_json()
     ),
+    -- A running job is not replaced, so restores run in turn and the last one queued lands last.
+    queue_name := 'force-reload-room',
     job_key := 'force-reload-room:' || v_target_variant,
     job_key_mode := 'replace'
   );
