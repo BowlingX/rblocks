@@ -165,6 +165,17 @@ test('setting length to an invalid value is a no-op; shrinking truncates', () =>
   expect([...proxy.items]).toEqual([1, 2, null])
 })
 
+test('refuses non-index keys and writes that would pad more than a thousand nulls', () => {
+  const ymap = doc.getMap('pad-ops')
+  const proxy = createYMapProxy<{ items: (number | null)[] }>(ymap, config)
+  proxy.items = [1]
+
+  expect(Reflect.set(proxy.items, 'length', 5_000)).toBe(false)
+  expect(Reflect.set(proxy.items, '5000', 9)).toBe(false)
+  expect(Reflect.set(proxy.items, '', 9)).toBe(false)
+  expect([...proxy.items]).toEqual([1])
+})
+
 test('assigning beyond the current length fills the gap with nulls', () => {
   const ymap = doc.getMap('gap-ops')
   const proxy = createYMapProxy<{ items: (number | null)[] }>(ymap, config)

@@ -1,6 +1,10 @@
+import type { FieldPathScope } from '@rblocks/core/schema/meta'
+
 import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
 import { setPath } from '@rblocks/core/utils/set-path'
+import { serializeWithFragments } from '@rblocks/core/yjs'
+import { get } from 'es-toolkit/compat'
 
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
@@ -90,15 +94,31 @@ export function entriesOf(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value]
 }
 
-/** The props the bag describes, so a union branch can be read the way core reads it. */
+/** The props the bag describes, over the node's `current` props when it has some, so a union branch can be read the way core reads it. */
 export function propsFrom(
   bag: Record<string, unknown>,
+  current?: unknown,
 ): Record<string, unknown> {
-  const props: Record<string, unknown> = {}
+  const props = current
+    ? (serializeWithFragments(current) as Record<string, unknown>)
+    : {}
   for (const [path, value] of Object.entries(bag)) {
     setPath(props, path.split('.'), value)
   }
   return props
+}
+
+/** A write that leaves out a discriminator keeps every branch possible. */
+export function inWrittenBranch(
+  props: Record<string, unknown>,
+  { path, scope }: { path: string; scope?: FieldPathScope },
+) {
+  const absent =
+    scope &&
+    'discriminatorPath' in scope &&
+    get(props, scope.discriminatorPath) === undefined
+  if (absent) return true
+  return isDescriptorInScope(props, { path: path.split('.'), scope })
 }
 
 /** Union options share the path they sit at, so one write can match two fields of different kinds. */

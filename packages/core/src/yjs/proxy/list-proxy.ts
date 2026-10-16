@@ -1,5 +1,7 @@
 import * as Y from 'yjs'
 
+import { parseIndexSegment } from '#utils/index-segment.js'
+
 import type { MaterializeContext, YArrayProxy } from './types.js'
 
 import { cloneYValue } from './clone.js'
@@ -24,10 +26,11 @@ function isCopyingArrayMethod(prop: string | symbol): prop is string {
   )
 }
 
+/** Gaps are stored as null items, so one write may pad at most this many. */
+const MAX_LIST_PADDING = 1_000
+
 function toIndex(prop: string | symbol): number | null {
-  if (typeof prop !== 'string') return null
-  const n = Number(prop)
-  return Number.isInteger(n) && n >= 0 ? n : null
+  return typeof prop === 'string' ? (parseIndexSegment(prop) ?? null) : null
 }
 
 function indexIn(container: Y.Map<unknown>, prop: string | symbol) {
@@ -61,8 +64,7 @@ export function createListProxy<T>(
       if (prop === 'length') return setLength(container, value, config)
       const index = toIndex(prop)
       if (index === null) return false
-      setAtIndex(container, index, value, config)
-      return true
+      return setAtIndex(container, index, value, config)
     },
 
     has(_, prop) {
@@ -144,14 +146,16 @@ function setAtIndex(
 ) {
   const length = listLength(container)
   if (index >= length) {
+    if (index - length > MAX_LIST_PADDING) return false
     const padding = Array.from({ length: index - length }, () => null)
     insertItems(container, length, [...padding, value], config)
-    return
+    return true
   }
   const key = listOrder(container).get(index)
   transactConverting(config, (ctx) =>
     mergeEntryAtKey(listItems(container), key, value, ctx),
   )
+  return true
 }
 
 function setLength(
@@ -160,14 +164,14 @@ function setLength(
   config: MaterializeContext,
 ) {
   const newLength = Number(value)
+  const length = listLength(container)
   if (
     !Number.isInteger(newLength) ||
     newLength < 0 ||
-    newLength > 2 ** 32 - 1
+    newLength - length > MAX_LIST_PADDING
   ) {
     return false
   }
-  const length = listLength(container)
   if (newLength < length) {
     config.doc.transact(() =>
       removeAt(container, newLength, length - newLength),

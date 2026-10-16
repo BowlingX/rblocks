@@ -108,7 +108,12 @@ export function propProblems(
     earlier,
   )
   if (bounds.length > 0) return problems(index, op.op, ...bounds)
-  const bag = resolvedBagProblems(op.patch, descriptor, ctx)
+  const bag = resolvedBagProblems(
+    op.patch,
+    descriptor,
+    ctx,
+    doc.getNodeProps(op.node),
+  )
   if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
   return problems(

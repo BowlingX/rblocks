@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type * as z from 'zod'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
+import { getFieldMeta } from '#schema/schema-utils.js'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 export type RichTextRenderFn = (
@@ -12,6 +13,16 @@ export type RichTextRenderFn = (
 ) => ReactNode | undefined
 
 // FIXME: Currently a bottleneck, needs optimization / memoization
+/** A rich-text field whose stored value is not a document renders nothing, so components never get the raw object. */
+function isUnrenderableRichText(value: unknown, schema: z.ZodType | undefined) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    schema !== undefined &&
+    getFieldMeta(schema)?.widget === 'richtext'
+  )
+}
+
 export function processPropsForRender(
   props: Record<string, unknown>,
   propsSchema: z.ZodType | undefined,
@@ -30,6 +41,8 @@ export function processPropsForRender(
     const richTextResult = renderRichText(value, fieldPath, fieldSchema)
     if (richTextResult !== undefined) {
       processed[key] = richTextResult
+    } else if (isUnrenderableRichText(value, fieldSchema)) {
+      processed[key] = null
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
       processed[key] = processPropsForRender(
         value as Record<string, unknown>,

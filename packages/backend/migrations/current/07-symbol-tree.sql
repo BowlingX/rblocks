@@ -48,7 +48,7 @@ comment on column app_public.symbol_tree.updated_by is 'User who last modified t
 create index symbol_tree_path_gist_idx on app_public.symbol_tree using gist (path);
 create unique index symbol_tree_slug_path_unique on app_public.symbol_tree (slug_path);
 create index symbol_tree_parent_id_idx on app_public.symbol_tree(parent_id);
-create index symbol_tree_document_id_idx on app_public.symbol_tree(document_id);
+create unique index symbol_tree_document_id_unique on app_public.symbol_tree (document_id);
 create index symbol_tree_parent_order_idx on app_public.symbol_tree(parent_id, order_index);
 create index symbol_tree_sort_path_idx on app_public.symbol_tree(sort_path);
 create index symbol_tree_search_text_gin_idx

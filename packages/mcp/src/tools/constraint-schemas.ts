@@ -19,6 +19,16 @@ const OverridableSchema = z
   .object({ keys: z.array(z.string()).readonly(), schema: z.unknown() })
   .optional()
 
+const ScopeSchema = z
+  .union([
+    z.object({
+      discriminatorPath: z.array(z.string()),
+      discriminatorValue: z.string(),
+    }),
+    z.object({ unionPath: z.array(z.string()) }),
+  ])
+  .optional()
+
 export const RichTextConstraintSchema = z.object({
   path: z.string(),
   features: FeaturesSchema,
@@ -32,18 +42,9 @@ export const RichTextConstraintSchema = z.object({
   overridable: OverridableSchema,
   headingLevels: z.array(z.number()).readonly().optional(),
   linkKinds: z.array(z.enum(LINK_KINDS)).readonly().optional(),
+  scope: ScopeSchema,
   example: z.unknown(),
 }) satisfies z.ZodType<RichTextConstraint>
-
-const ScopeSchema = z
-  .union([
-    z.object({
-      discriminatorPath: z.array(z.string()),
-      discriminatorValue: z.string(),
-    }),
-    z.object({ unionPath: z.array(z.string()) }),
-  ])
-  .optional()
 
 export const ReferenceFieldSchema = z.object({
   path: z.string(),
