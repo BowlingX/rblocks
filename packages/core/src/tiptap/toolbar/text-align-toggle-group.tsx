@@ -12,10 +12,12 @@ import type { RichTextAlignItem } from '#schema'
 import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 import { ToggleGroup } from '#ui/toggle-group'
 
+import type { TextAlignment } from '../renderers/text-align.js'
+
 import { liveEditor } from './live-editor.js'
 import { ShortcutToggle } from './shortcut-toggle.js'
 
-type AlignValue = 'left' | 'center' | 'right' | 'justify'
+type AlignValue = TextAlignment
 
 const ALIGN_BUTTONS: Record<
   RichTextAlignItem,

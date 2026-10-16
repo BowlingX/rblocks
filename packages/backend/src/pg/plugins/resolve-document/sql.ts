@@ -72,11 +72,11 @@ async function fetchSymbolsRecursive(
   strategy: VariantStrategy,
 ) {
   const symbolMap = new Map<string, StaticDocument>()
-  let visited = new Set<string>()
+  const visited = new Set<string>()
   let queue = new Set(rootDocIds)
 
   while (queue.size > 0) {
-    visited = visited.union(queue)
+    for (const id of queue) visited.add(id)
     // oxlint-disable-next-line no-await-in-loop
     const rows = await loadVariantsForDocs(client, [...queue], strategy)
     const refs = new Set<string>()
