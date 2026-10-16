@@ -176,4 +176,37 @@ describe('csv', () => {
     const [back] = await collect(csvItems(events)(csvRows()(chunks(csv))))
     expect(back).toEqual({ row: 1, item: item.data })
   })
+
+  it('exports formula-like text so a spreadsheet keeps it as text, and imports it back unchanged', async () => {
+    const titles = ['=HYPERLINK("x")', '@user', "'=quoted", '-5']
+    const items = titles.map((title, index): CollectionItem<typeof events> => ({
+      id: `id-${index}`,
+      revision: 1,
+      status: 'draft',
+      orderIndex: null,
+      createdAt: '2026-10-01T00:00:00Z',
+      updatedAt: '2026-10-02T00:00:00Z',
+      publishedAt: null,
+      tree: null,
+      data: {
+        title,
+        online: false,
+        tags: ['a'],
+        seo: { slug: 's' },
+        body: { type: 'doc', content: [{ type: 'paragraph' }] },
+      },
+    }))
+    const csv = (await collect(exportCsv(events, chunks(...items)))).join('')
+
+    expect(
+      csv
+        .split('\r\n')
+        .slice(1, 5)
+        .map((row) => row.split(',')[3]),
+    ).toEqual(['"\'=HYPERLINK(""x"")"', "'@user", "''=quoted", '-5'])
+    const back = await collect(csvItems(events)(csvRows()(chunks(csv))))
+    expect(back.map((entry) => 'item' in entry && entry.item.title)).toEqual(
+      titles,
+    )
+  })
 })
