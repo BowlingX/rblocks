@@ -2,8 +2,6 @@
 
 import { useCallback, useState } from 'react'
 
-import { set } from 'es-toolkit/compat'
-
 import type { RestorePlace } from '#content/collections/client.js'
 import type { ResolveFn } from '#editor/restore'
 import type { CollectionSchema } from '#schema/collection.js'
@@ -12,6 +10,7 @@ import { ErrorCode } from '#errors'
 import { extractErrorCode } from '#errors/extract-error-code.js'
 import { useErrorMessage } from '#errors/use-error-message.js'
 import { useFailureToast } from '#errors/use-failure-toast.js'
+import { setPath } from '#utils/set-path'
 
 import type {
   ConflictValues,
@@ -50,7 +49,7 @@ export function restoreOutcome(cause: unknown, rowId?: string): Outcome {
 
 function withValues(data: unknown, values: ConflictValues) {
   const next = structuredClone(data ?? {}) as Record<string, unknown>
-  for (const [path, value] of Object.entries(values)) set(next, path, value)
+  for (const [path, value] of Object.entries(values)) setPath(next, path, value)
   return next
 }
 

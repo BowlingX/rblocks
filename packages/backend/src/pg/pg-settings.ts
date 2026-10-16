@@ -4,6 +4,7 @@ import type { Pool } from 'pg'
 
 import { scopesForPermissions } from '@rblocks/core/auth-actions'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
+import { decodeJwt } from 'jose'
 
 import type { AuthApi } from '../lib/auth.js'
 import type { AppPgSettings, SessionRole } from './types.js'
@@ -58,17 +59,27 @@ async function tryVerifyServiceToken(
   }
 }
 
+/**
+ * The session behind `headers`, null once it ended or its user is banned. better-auth
+ * checks `banned` only at session creation, and an expired temporary ban must not
+ * keep rejecting the cookie.
+ */
+export async function activeSession(
+  headers: Headers,
+  authInstance: { api: Pick<AuthApi, 'getSession'> },
+  query: { disableRefresh?: boolean } = {},
+) {
+  const session = await authInstance.api.getSession({ headers, query })
+  return session && !banInForce(session.user) ? session : null
+}
+
 export async function sessionPgSettings(
   headers: Headers,
   authInstance: { api: Pick<AuthApi, 'getSession'> },
   base?: BasePgSettings,
 ) {
-  const session = await authInstance.api.getSession({ headers })
+  const session = await activeSession(headers, authInstance)
   if (!session) return null
-  // better-auth checks `banned` only at session creation, so a live cookie
-  // would otherwise outlive the ban; an expired temporary ban must not keep
-  // rejecting it either.
-  if (banInForce(session.user)) return null
   return {
     ...base,
     role: config.DB_ROLE_USER,
@@ -181,6 +192,51 @@ export function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
   return clientId
     ? resolveMachineIdentity(clientId, claims, pool)
     : Promise.resolve(null)
+}
+
+/** The bearer's identity while it may still act; null once it was removed, banned or disabled, or awaits a second factor. */
+export async function activeBearerIdentity(claims: JWTPayload, pool: Pool) {
+  const identity = await resolveBearerIdentity(claims, pool)
+  return identity && !identity.secondFactorPending ? identity : null
+}
+
+async function currentPermissions(
+  bearer: string | null,
+  headers: Headers,
+  authInstance: { api: Pick<AuthApi, 'getSession'> },
+  pool: Pool,
+) {
+  const holder = bearer
+    ? await activeBearerIdentity(decodeJwt(bearer), pool)
+    : await activeSession(headers, authInstance, { disableRefresh: true })
+  return holder?.permissions ?? null
+}
+
+const SHARED_CHECK_MS = 30_000
+const sharedChecks = new Map<string, Promise<Permission[] | null>>()
+
+/**
+ * What the credential behind an open socket holds now; null once it lapsed. The bearer
+ * was verified at the handshake, so later checks follow the identity behind it. Sockets
+ * on one credential (a session's tabs) share one lookup per window.
+ */
+export function livePermissions(
+  headers: Headers,
+  authInstance: { api: Pick<AuthApi, 'getSession'> },
+  pool: Pool,
+) {
+  const bearer = extractBearerToken(headers)
+  const credential = bearer
+    ? `bearer:${bearer}`
+    : `cookie:${headers.get('cookie') ?? ''}`
+  const shared = sharedChecks.get(credential)
+  if (shared) return shared
+  const check = currentPermissions(bearer, headers, authInstance, pool)
+  const forget = () => sharedChecks.delete(credential)
+  sharedChecks.set(credential, check)
+  check.catch(forget)
+  setTimeout(forget, SHARED_CHECK_MS).unref()
+  return check
 }
 
 export async function bearerPgSettings(

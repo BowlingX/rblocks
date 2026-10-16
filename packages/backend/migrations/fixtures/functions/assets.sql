@@ -398,7 +398,10 @@ begin
       json_build_object('assetId', p_asset_id),
       job_key := 'classify-asset:' || p_asset_id,
       job_key_mode := 'replace',
-      max_attempts := 3
+      max_attempts := 3,
+      -- Its own serial queue, after publishes: paid calls never hold both worker slots.
+      queue_name := 'classify',
+      priority := 10
     );
   end if;
 

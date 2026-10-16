@@ -36,6 +36,14 @@ describe('getNodeField / setNodeField', () => {
     expect(doc.getNodeField(nodeId, 'layout.gap')).toBe(12)
   })
 
+  it('writes a bracketed segment as a literal key, the way the MCP checks read it', () => {
+    const { doc, nodeId } = setup()
+    doc.setNodeField(nodeId, 'layout.x[3]', 1)
+    expect(Object.keys(doc.getNodeField(nodeId, 'layout') as object)).toEqual([
+      'x[3]',
+    ])
+  })
+
   it('does not create intermediates on reads', () => {
     const { doc, nodeId } = setup()
     doc.getNodeField(nodeId, 'layout.gap')

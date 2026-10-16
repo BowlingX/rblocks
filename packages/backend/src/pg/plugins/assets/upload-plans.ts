@@ -155,6 +155,7 @@ function createAssetUploadPlan(executor: PgExecutor) {
       const presigned = await getStorage().presignUpload(
         row.storage_key,
         storageUploadContentType(params.contentType),
+        params.sizeBytes,
       )
       return {
         assetId: row.id,

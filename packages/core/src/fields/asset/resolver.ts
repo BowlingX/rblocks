@@ -1,12 +1,17 @@
+import { omit } from 'es-toolkit'
+
 import type { ExternalPreview, ExternalResolver } from '#cms'
 import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
 import type { AssetDeliveryConfig } from '#cms/assets/delivery-config.js'
+import type { ResolveRequest } from '#cms/external-data/types.js'
 import type { RichTextAssetsMeta } from '#schema'
 
+import { parseImgproxyOptions } from '#cms/assets/imgproxy.js'
 import { assetDownloadUrl, imageProxySources } from '#cms/assets/proxy-url.js'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
+import { ASSET_RESOLVER_NAME } from './control-names.js'
 import {
   markerVariantKey,
   placementEditChain,
@@ -17,6 +22,49 @@ import {
 export interface AssetResolverInput {
   value: AssetFieldValue | AssetFieldValue[] | null
   config?: AssetDeliveryConfig
+}
+
+const WATERMARK_KEYS = ['watermark', 'watermarkPosition'] as const
+
+function withoutWatermarkSegment(transform: string) {
+  const options = parseImgproxyOptions(transform)
+  if (!options) return transform
+  options.delete('wmp')
+  return [...options.values()].join('/')
+}
+
+function withoutInputOverrides({
+  value,
+  config,
+}: AssetResolverInput): AssetResolverInput {
+  const transform = config?.image?.transform
+  return {
+    value: Array.isArray(value)
+      ? value.map((marker) => omit(marker, WATERMARK_KEYS))
+      : value && omit(value, WATERMARK_KEYS),
+    config: transform
+      ? {
+          ...config,
+          image: {
+            ...config.image,
+            transform: withoutWatermarkSegment(transform),
+          },
+        }
+      : config,
+  }
+}
+
+/** The request with every watermark override dropped, for a caller who may not lift or move the mark. */
+export function withoutWatermarkOverrides(
+  request: ResolveRequest,
+): ResolveRequest {
+  if (request.resolver !== ASSET_RESOLVER_NAME) return request
+  return {
+    ...request,
+    inputs: request.inputs.map((input) =>
+      withoutInputOverrides(input as AssetResolverInput),
+    ),
+  }
 }
 
 /** The delivery config of a placement, `undefined` while it configures no image delivery. */
@@ -102,6 +150,9 @@ function shapeLike(
   return Array.isArray(value) ? raws : (raws[0] ?? null)
 }
 
+// Each distinct config is its own backend call; a page declares only a few.
+const MAX_DELIVERY_GROUPS = 32
+
 function groupKey(config: AssetDeliveryConfig | undefined) {
   return JSON.stringify(config?.image ?? null)
 }
@@ -150,6 +201,12 @@ export function createAssetResolver(
         const { request, key: variant } = assetVariantOf(marker)
         group.requests.set(variant, request)
       }
+    }
+
+    if (groups.size > MAX_DELIVERY_GROUPS) {
+      throw new Error(
+        `One asset resolve takes at most ${MAX_DELIVERY_GROUPS} delivery configs`,
+      )
     }
 
     const byConfig = new Map<string, Map<string, AssetDeliveryRaw>>()

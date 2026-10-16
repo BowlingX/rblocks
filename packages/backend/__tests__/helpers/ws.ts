@@ -4,7 +4,7 @@ import { serve, upgradeWebSocket } from '@hono/node-server'
 import { createClient } from 'graphql-ws'
 import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { expect } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { WebSocket as NodeWebSocket, WebSocketServer } from 'ws'
 
 import type { Collaboration } from '#hocuspocus/instance.js'
@@ -13,6 +13,7 @@ import { closeListener } from '#lib/close-listener.js'
 
 import { openOwnerClient } from './pg-session.js'
 import { createTestRuntime } from './test-context.js'
+import { revokeUserSessions } from './utils.js'
 
 export interface SubscriptionMessage<T = unknown> {
   id?: string
@@ -86,6 +87,39 @@ export async function startWsServer(): Promise<WsTestServer> {
     hocuspocus,
     [Symbol.asyncDispose]: () => owned.disposeAsync(),
   }
+}
+
+/** Fakes the server's revalidation interval for the rest of the test. */
+export function useFakeIntervals() {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+}
+
+/** Revokes every session of `userId`, then runs the server's socket revalidation. */
+export async function revokeSessionsAndRevalidate(userId: string) {
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+  await revokeUserSessions(userId)
+  await vi.runOnlyPendingTimersAsync()
+}
+
+/** `open`, or the handshake error, which names the refusing HTTP status. */
+export function upgradeOutcome(
+  port: number,
+  headers: Record<string, string>,
+  path = '/api/collaboration',
+): Promise<string> {
+  return new Promise<string>((resolve) => {
+    const socket = new NodeWebSocket(`ws://127.0.0.1:${port}${path}`, {
+      headers,
+    })
+    socket.on('error', (error) => resolve(error.message))
+    socket.on('open', () => {
+      socket.close()
+      resolve('open')
+    })
+  })
 }
 
 export interface WsSubscriber extends AsyncDisposable {

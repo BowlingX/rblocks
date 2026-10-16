@@ -158,7 +158,7 @@ create or replace function app_public.resolve_default_variant(
   p_document_id uuid,
   p_at          timestamptz default now()
 ) returns app_public.document_variant
-language sql stable security definer set search_path = pg_catalog, public as $$
+language sql stable as $$
   select v.*
   from app_public.document_variant v
   where v.id = coalesce(

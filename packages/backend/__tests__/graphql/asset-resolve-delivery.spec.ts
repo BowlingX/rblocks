@@ -10,6 +10,7 @@ import {
   createTestUser,
   loginTestUser,
   runAuthenticatedGraphQLQuery,
+  runGraphQLQuery,
   setup,
 } from '../helpers/utils.js'
 
@@ -180,6 +181,38 @@ describe('asset delivery + previews batch queries', () => {
     expect(row.sources[1]!.url).toBe(signedDeliveryUrl(imageKey, 800))
     expect(row.src).toBe(signedDeliveryUrl(imageKey, 800))
     expect(row.downloadUrl).toContain(`/api/assets/${imageId}/download`)
+  })
+
+  test('refuses more widths than one call signs', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        requests: [{ id: imageId }],
+        image: { widths: Array.from({ length: 17 }, (_, i) => 100 + i) },
+      },
+    )
+    expect(result.errors).toBeDefined()
+  })
+
+  test('caps the renditions one operation signs across aliases', async () => {
+    const requests = () =>
+      Array.from({ length: 500 }, () => ({ id: randomUUID() }))
+    const result = await runGraphQLQuery({
+      query: `query ($a: [AssetDeliveryRequest!]!, $b: [AssetDeliveryRequest!]!, $c: [AssetDeliveryRequest!]!, $image: ImageDeliveryInput) {
+        a: assetDelivery(requests: $a, image: $image) { id }
+        b: assetDelivery(requests: $b, image: $image) { id }
+        c: assetDelivery(requests: $c, image: $image) { id }
+      }`,
+      variables: {
+        a: requests(),
+        b: requests(),
+        c: requests(),
+        image: { widths: Array.from({ length: 16 }, (_, i) => 100 + i) },
+      },
+      headers: authHeaders,
+    })
+    expect(result.errors).toBeDefined()
   })
 
   test('raw imgproxy transform options are threaded into every rendition', async () => {

@@ -4,6 +4,8 @@ import {
   buildFieldPmSchema,
   hasProseMirrorContent,
   HEADING_LEVELS,
+  isCodeLanguage,
+  isTextAlignment,
   LINK_MARK_NAME,
   linkMarkAttrsSchema,
 } from '@rblocks/core/tiptap/schema'
@@ -20,7 +22,6 @@ import type { JsonNode } from './pm-json.js'
 import { walkPmJson } from './pm-json.js'
 
 const ALLOWED_HEADING_LEVELS = new Set<number>(HEADING_LEVELS)
-const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
 
 /**
  * Rules the ProseMirror schema does not express: a level outside 1 to 6 reaches the renderer
@@ -29,13 +30,21 @@ const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
 function headingProblem(attrs: Record<string, unknown>) {
   const level = attrs['level']
   if (level === undefined) return null
-  if (ALLOWED_HEADING_LEVELS.has(Number(level))) return null
+  if (typeof level === 'number' && ALLOWED_HEADING_LEVELS.has(level)) {
+    return null
+  }
   return `heading level ${String(level)} is out of range; use ${HEADING_LEVELS.join(', ')}`
+}
+
+function codeLanguageProblem(attrs: Record<string, unknown>) {
+  const language = attrs['language']
+  if (language == null || isCodeLanguage(language)) return null
+  return `code block language ${JSON.stringify(language)} is not a plain identifier such as "ts" or "c++"`
 }
 
 function alignProblem(attrs: Record<string, unknown>) {
   const align = attrs['textAlign']
-  if (typeof align !== 'string' || ALIGNMENTS.has(align)) return null
+  if (typeof align !== 'string' || isTextAlignment(align)) return null
   return `unknown text alignment "${align}"`
 }
 
@@ -83,6 +92,7 @@ const NODE_CHECKS: Record<
 > = {
   [ASSET_NODE_NAME]: assetProblem,
   [LINK_MARK_NAME]: linkProblem,
+  codeBlock: codeLanguageProblem,
   heading: headingProblem,
   image: () =>
     'plain `image` nodes bypass the asset library; insert an `asset` node referencing a library asset instead',

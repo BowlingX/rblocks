@@ -1,7 +1,14 @@
 import type { OIDCConfig } from '@better-auth/sso'
 
 import { isPublicRoutableHost } from '@better-auth/core/utils/host'
-import { discoverOIDCConfig } from '@better-auth/sso'
+import {
+  computeDiscoveryUrl,
+  fetchDiscoveryDocument,
+  normalizeDiscoveryUrls,
+  selectTokenEndpointAuthMethod,
+  validateDiscoveryDocument,
+  validateDiscoveryUrl,
+} from '@better-auth/sso'
 
 import { config } from '#config.js'
 
@@ -16,13 +23,18 @@ export interface OidcConfigInput {
   pkce?: boolean | null
 }
 
+/** Only the operator's list may skip the library's DNS check: a public-looking name can resolve inward. */
+function isOperatorTrusted(url: string) {
+  const parsed = URL.parse(url)
+  return parsed !== null && config.TRUSTED_ORIGINS.includes(parsed.origin)
+}
+
 /** Public hosts pass; private ones only when the operator listed the origin in TRUSTED_ORIGINS. */
 export function isAllowedProviderOrigin(url: string) {
   const parsed = URL.parse(url)
-  if (!parsed) return false
   return (
-    isPublicRoutableHost(parsed.hostname) ||
-    config.TRUSTED_ORIGINS.includes(parsed.origin)
+    parsed !== null &&
+    (isPublicRoutableHost(parsed.hostname) || isOperatorTrusted(url))
   )
 }
 
@@ -36,24 +48,34 @@ function clientSettings(input: OidcConfigInput) {
   }
 }
 
+const DISCOVERY_TIMEOUT_MS = 10_000
+
 /** Reads the issuer's discovery document so sign-in never has to. */
 export async function buildOidcConfig(
   input: OidcConfigInput,
 ): Promise<OIDCConfig> {
-  const hydrated = await discoverOIDCConfig({
-    issuer: input.issuer,
-    discoveryEndpoint: input.discoveryEndpoint ?? undefined,
-    isTrustedOrigin: isAllowedProviderOrigin,
-  })
+  const discoveryEndpoint =
+    input.discoveryEndpoint || computeDiscoveryUrl(input.issuer)
+  validateDiscoveryUrl(discoveryEndpoint, isAllowedProviderOrigin)
+  const fetched = await fetchDiscoveryDocument(
+    discoveryEndpoint,
+    DISCOVERY_TIMEOUT_MS,
+    isOperatorTrusted,
+  )
+  validateDiscoveryDocument(fetched, input.issuer)
+  const document = normalizeDiscoveryUrls(
+    fetched,
+    input.issuer,
+    isAllowedProviderOrigin,
+  )
   return {
-    issuer: hydrated.issuer,
-    discoveryEndpoint: hydrated.discoveryEndpoint,
-    authorizationEndpoint: hydrated.authorizationEndpoint,
-    tokenEndpoint: hydrated.tokenEndpoint,
-    jwksEndpoint: hydrated.jwksEndpoint,
-    userInfoEndpoint: hydrated.userInfoEndpoint,
-    tokenEndpointAuthentication:
-      hydrated.tokenEndpointAuthentication ?? 'client_secret_basic',
+    issuer: document.issuer,
+    discoveryEndpoint,
+    authorizationEndpoint: document.authorization_endpoint,
+    tokenEndpoint: document.token_endpoint,
+    jwksEndpoint: document.jwks_uri,
+    userInfoEndpoint: document.userinfo_endpoint,
+    tokenEndpointAuthentication: selectTokenEndpointAuthMethod(document),
     ...clientSettings(input),
   }
 }

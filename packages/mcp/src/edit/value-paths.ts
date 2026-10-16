@@ -1,5 +1,6 @@
 import { expandWildcardPaths, matchesWildcardPath } from '@rblocks/core/cms'
-import { get, set } from 'es-toolkit/compat'
+import { setPath } from '@rblocks/core/utils/set-path'
+import { get } from 'es-toolkit/compat'
 
 /** Null when nothing holds that path, rather than growing a container the schema never described. */
 export function replacerAt(
@@ -12,7 +13,7 @@ export function replacerAt(
     return null
   }
   return (next) => {
-    set(root as object, segments, next)
+    setPath(root as object, segments, next)
   }
 }
 

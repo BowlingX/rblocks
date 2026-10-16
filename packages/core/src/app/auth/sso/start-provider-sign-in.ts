@@ -8,16 +8,17 @@ export interface SsoClient {
     path: string,
     options: {
       method: 'POST'
-      body: Record<string, string>
+      body: SsoStartRequest
       jsonParser: (text: string) => unknown
     },
   ) => Promise<{ data: { url?: string } | null; error: unknown }>
 }
 
-interface SsoStartRequest extends Record<string, string> {
+interface SsoStartRequest {
   providerId: string
   callbackURL: string
   errorCallbackURL: string
+  additionalParams?: Record<string, string>
 }
 
 /** Asks the server where to send the browser for `providerId`; null when it refuses. */

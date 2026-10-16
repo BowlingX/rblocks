@@ -162,12 +162,12 @@ async function streamOriginal(
     })
   }
 
-  const object = await getStorage().getObjectStream(
-    info.storage_key,
-    plan.kind === 'partial'
-      ? { start: plan.start, endInclusive: plan.endInclusive }
-      : undefined,
-  )
+  const object = await getStorage().getObjectStream(info.storage_key, {
+    range:
+      plan.kind === 'partial'
+        ? { start: plan.start, endInclusive: plan.endInclusive }
+        : undefined,
+  })
   if (!object) return c.text('Not Found', 404)
 
   return streamResponse(plan, info, object.body, cacheControl)

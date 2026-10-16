@@ -27,6 +27,15 @@ describe('buildComponentSnapshot', () => {
     })
   })
 
+  it('ignores a prop path through constructor.prototype', async () => {
+    await buildComponentSnapshot(editContext().ctx, {
+      kind: 'component',
+      type: 'hero',
+      props: { 'constructor.prototype.polluted': 'yes' },
+    }).catch(() => null)
+    expect(Object.prototype).not.toHaveProperty('polluted')
+  })
+
   it('materialises default slots unless told otherwise', async () => {
     const seeded = await buildComponentSnapshot(editContext().ctx, {
       kind: 'component',

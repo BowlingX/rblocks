@@ -9,6 +9,7 @@ import {
   addTreeFolder,
   addTreeNode,
   createDocumentWithContent,
+  insertBareDocument,
   primeDefaultVariantCache,
 } from '../../helpers/tree.js'
 
@@ -69,13 +70,8 @@ describe('publish triggers', () => {
 
     test('insert for a document with zero variants skips publish_content instead of violating target_id NOT NULL', () =>
       withPublisher(async (client) => {
-        // A bare document row (no create_document_with_content) has no
-        // baseline variant, so baseline_variant_id returns null.
-        const documentId = (
-          await client.query<{ id: string }>(
-            `insert into app_public.document (id) values (uuidv7()) returning id`,
-          )
-        ).rows[0]!.id
+        // No baseline variant, so baseline_variant_id returns null.
+        const documentId = await insertBareDocument(client)
 
         const {
           rows: [node],

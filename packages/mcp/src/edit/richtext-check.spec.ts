@@ -58,6 +58,15 @@ it('rejects a heading level outside 1 to 6', () => {
   expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
 })
 
+it('rejects a heading level that only coerces to 1 to 6', () => {
+  const value = doc({
+    type: 'heading',
+    attrs: { level: '1 ' },
+    content: [{ type: 'text', text: 'x' }],
+  })
+  expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+})
+
 it('accepts a heading that omits the level, which the schema defaults to 1', () => {
   const value = doc({
     type: 'heading',
@@ -73,6 +82,19 @@ it('still rejects an explicit null level, which stores a level-less heading', ()
     content: [{ type: 'text', text: 'x' }],
   })
   expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+})
+
+it('rejects a code block language that is not a plain identifier', () => {
+  const block = (language: string) =>
+    doc({
+      type: 'codeBlock',
+      attrs: { language },
+      content: [{ type: 'text', text: 'x' }],
+    })
+  expect(richTextProblems(block('ts'), AUTO)).toEqual([])
+  expect(richTextProblems(block('x fixed inset-0'), AUTO).join(' ')).toContain(
+    'not a plain identifier',
+  )
 })
 
 it('rejects a plain image node, which bypasses the asset library', () => {

@@ -60,7 +60,11 @@ export async function uploadFixture(
 ): Promise<Buffer> {
   await ensureTestBucket()
   const bytes = await fixtureBytes(fixture)
-  const presigned = await getStorage().presignUpload(key, contentType)
+  const presigned = await getStorage().presignUpload(
+    key,
+    contentType,
+    bytes.length,
+  )
   const response = await fetch(presigned.url, {
     method: 'PUT',
     headers: presigned.headers,

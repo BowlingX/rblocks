@@ -10,6 +10,7 @@ import { getStorage } from '#lib/storage/index.js'
 
 interface ClassifiableAssetRow {
   storage_key: string
+  etag: string | null
 }
 
 const CLASSIFIER_MAX_EDGE = 1568
@@ -19,7 +20,7 @@ export const classifyAsset: Task<'classifyAsset'> = async (
   helpers,
 ) => {
   const { rows } = await helpers.query<ClassifiableAssetRow>(
-    `select storage_key from app_public.asset
+    `select storage_key, etag from app_public.asset
      where id = $1 and state = 'ready' and classification_status = 'pending'`,
     [assetId],
   )
@@ -41,7 +42,7 @@ export const classifyAsset: Task<'classifyAsset'> = async (
   }
 
   try {
-    const bytes = await getStorage().getBytes(asset.storage_key)
+    const bytes = await getStorage().getBytes(asset.storage_key, asset.etag)
     const downscaled = await sharp(bytes)
       .rotate()
       .resize(CLASSIFIER_MAX_EDGE, CLASSIFIER_MAX_EDGE, {

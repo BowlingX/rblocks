@@ -6,6 +6,9 @@ import type { CollabAuthDeps } from './authenticate.js'
 import type { CollabContext } from './context.js'
 import type { Collaboration } from './instance.js'
 
+import { revalidateSocket } from '../lib/socket-revalidation.js'
+import { refuseUntrustedUpgrade } from '../lib/trusted-origin.js'
+import { livePermissions } from '../pg/pg-settings.js'
 import { resolveCollabContext } from './authenticate.js'
 
 // Resolving costs a JWT verify plus two queries, so the gate hands its result
@@ -24,6 +27,7 @@ export function registerCollaborationRoute(
   const { hocuspocus } = deps
   app.get(
     '/api/collaboration',
+    refuseUntrustedUpgrade,
     async (c, next) => {
       const context = await resolveCollabContext(c.req.raw.headers, deps).catch(
         () => null,
@@ -40,6 +44,7 @@ export function registerCollaborationRoute(
       let clientConnection:
         | ReturnType<Collaboration['handleConnection']>
         | undefined
+      let stopRevalidating: (() => void) | undefined
 
       return {
         onOpen(_evt, ws) {
@@ -48,6 +53,9 @@ export function registerCollaborationRoute(
             ws.raw,
             c.req.raw,
             context,
+          )
+          stopRevalidating = revalidateSocket(ws, context.permissions, () =>
+            livePermissions(c.req.raw.headers, deps.auth, deps.pool),
           )
         },
         onMessage(evt) {
@@ -58,6 +66,7 @@ export function registerCollaborationRoute(
           }
         },
         onClose(evt) {
+          stopRevalidating?.()
           clientConnection?.handleClose({
             code: evt.code,
             reason: evt.reason,

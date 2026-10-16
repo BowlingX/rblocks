@@ -7,15 +7,26 @@ import { ensureTestBucket, fixtureBytes } from '../helpers/storage.js'
 
 const PART_SIZE = 5 * 1024 * 1024
 
-async function putFixtureObject() {
+async function presignedFixture(declaredSize?: number) {
   const key = `test/${randomUUID()}.png`
   const bytes = await fixtureBytes('tiny.png')
-  const presigned = await getStorage().presignUpload(key, 'image/png')
-  await fetch(presigned.url, {
-    method: 'PUT',
-    headers: presigned.headers,
-    body: new Uint8Array(bytes),
-  })
+  const presigned = await getStorage().presignUpload(
+    key,
+    'image/png',
+    declaredSize ?? bytes.length,
+  )
+  const put = (headers = presigned.headers) =>
+    fetch(presigned.url, {
+      method: 'PUT',
+      headers,
+      body: new Uint8Array(bytes),
+    })
+  return { key, bytes, presigned, put }
+}
+
+async function putFixtureObject() {
+  const { key, bytes, put } = await presignedFixture()
+  await put()
   return { key, bytes }
 }
 
@@ -25,18 +36,10 @@ describe('S3 storage adapter against MinIO', () => {
   })
 
   test('presigned PUT uploads with the signed content type and head() sees it', async () => {
-    const key = `test/${randomUUID()}.png`
-    const bytes = await fixtureBytes('tiny.png')
-    const presigned = await getStorage().presignUpload(key, 'image/png')
+    const { key, bytes, presigned, put } = await presignedFixture()
     expect(presigned.method).toBe('PUT')
     expect(presigned.headers['content-type']).toBe('image/png')
-
-    const response = await fetch(presigned.url, {
-      method: 'PUT',
-      headers: presigned.headers,
-      body: new Uint8Array(bytes),
-    })
-    expect(response.ok).toBe(true)
+    expect((await put()).ok).toBe(true)
 
     const stat = await getStorage().head(key)
     expect(stat).not.toBeNull()
@@ -46,17 +49,28 @@ describe('S3 storage adapter against MinIO', () => {
   })
 
   test('a PUT with a different content type than signed is rejected', async () => {
-    const key = `test/${randomUUID()}.png`
-    const bytes = await fixtureBytes('tiny.png')
-    const presigned = await getStorage().presignUpload(key, 'image/png')
-
-    const response = await fetch(presigned.url, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/zip' },
-      body: new Uint8Array(bytes),
-    })
-    expect(response.status).toBe(403)
+    const { key, put } = await presignedFixture()
+    expect((await put({ 'content-type': 'application/zip' })).status).toBe(403)
     expect(await getStorage().head(key)).toBeNull()
+  })
+
+  test('a presigned PUT cannot replace the object it created', async () => {
+    const { put } = await presignedFixture()
+    expect((await put()).ok).toBe(true)
+    expect((await put()).status).toBe(412)
+  })
+
+  test('a presigned PUT refuses a body larger than declared', async () => {
+    const { bytes } = await presignedFixture()
+    const { put } = await presignedFixture(bytes.length - 1)
+    expect((await put()).status).toBe(403)
+  })
+
+  test('getBytes refuses an object replaced since finalize', async () => {
+    const { key } = await putFixtureObject()
+    await expect(
+      getStorage().getBytes(key, '"replaced-since-finalize"'),
+    ).rejects.toMatchObject({ $metadata: { httpStatusCode: 412 } })
   })
 
   test('head() returns null for missing objects', async () => {
@@ -148,8 +162,7 @@ describe('S3 storage adapter against MinIO', () => {
     const { key, bytes } = await putFixtureObject()
 
     const object = await getStorage().getObjectStream(key, {
-      start: 2,
-      endInclusive: 5,
+      range: { start: 2, endInclusive: 5 },
     })
     expect(object).not.toBeNull()
     expect(object?.contentLength).toBe(4)

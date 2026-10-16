@@ -19,9 +19,11 @@ import {
   UNAUTHENTICATED_MESSAGE,
   UnauthenticatedError,
 } from '../lib/graphql-errors.js'
+import { revalidateSocket } from '../lib/socket-revalidation.js'
 import {
   anonPgSettings,
   bearerPgSettings,
+  livePermissions,
   hasSessionCookie,
   INVALID_BEARER_MESSAGE,
   sessionPgSettings,
@@ -201,13 +203,23 @@ export function createPreset(
       explain: config.GRAPHILE_ENV === 'development',
       async context(requestContext, args) {
         const headers = getHeaders(requestContext)
-        if (!headers) return admin
+        if (!headers) return { ...admin }
         const requestOrigin = getRequestOrigin(requestContext, headers)
         const basePg = args.contextValue?.pgSettings
         const settings =
-          (await sessionPgSettings(headers, authInstance, basePg)) ??
-          (await bearerPgSettings(headers, authInstance, basePg, pgPool))
-        if (settings) return { pgSettings: settings, requestOrigin, ...admin }
+          (await bearerPgSettings(headers, authInstance, basePg, pgPool)) ??
+          (await sessionPgSettings(headers, authInstance, basePg))
+        if (settings) {
+          const socket = requestContext.ws?.socket
+          if (socket) {
+            revalidateSocket(
+              socket,
+              settings['jwt.claims.permissions'].split(' ').filter(Boolean),
+              () => livePermissions(headers, authInstance, pgPool),
+            )
+          }
+          return { pgSettings: settings, requestOrigin, ...admin }
+        }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()
         return { pgSettings: anonPgSettings(basePg), requestOrigin, ...admin }

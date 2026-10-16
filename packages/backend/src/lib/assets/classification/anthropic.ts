@@ -29,7 +29,8 @@ export class AnthropicClassifier implements AssetClassifier {
     apiKey: string,
     readonly model: string,
   ) {
-    this.client = new Anthropic({ apiKey, timeout: 60000 })
+    // The classify job retries on its own; SDK retries would multiply paid calls.
+    this.client = new Anthropic({ apiKey, timeout: 60000, maxRetries: 0 })
   }
 
   async classifyImage(image: {
@@ -66,10 +67,14 @@ export class AnthropicClassifier implements AssetClassifier {
   }
 }
 
+const TRANSIENT_CLIENT_STATUSES = new Set([408, 409, 429])
+
 export function isPermanentClassificationError(error: unknown): boolean {
   if (error instanceof APIError) {
     const status = error.status ?? 0
-    return status >= 400 && status < 500 && status !== 408 && status !== 429
+    return (
+      status >= 400 && status < 500 && !TRANSIENT_CLIENT_STATUSES.has(status)
+    )
   }
   return false
 }

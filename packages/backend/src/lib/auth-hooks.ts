@@ -15,6 +15,7 @@ import {
   createAuthMiddleware,
   getSessionFromCtx,
 } from 'better-auth/api'
+import { decodeJwt } from 'jose'
 
 import { config } from '../config.js'
 import { readAuthSettings } from './auth-settings.js'
@@ -145,14 +146,18 @@ async function assertFreshWhenSignedIn(ctx: GenericEndpointContext) {
   if (session?.session) assertSessionFresh(ctx, session.session)
 }
 
+/** Sessions created at or before this moment are no longer fresh; null while freshness is off. */
+function freshSince(ctx: GenericEndpointContext) {
+  const { freshAge } = ctx.context.sessionConfig
+  return freshAge === 0 ? null : Date.now() - freshAge * 1000
+}
+
 function assertSessionFresh(
   ctx: GenericEndpointContext,
   session: { createdAt: Date | string },
 ) {
-  const { freshAge } = ctx.context.sessionConfig
-  if (freshAge === 0) return
-  const createdAt = new Date(session.createdAt).getTime()
-  if (Date.now() - createdAt >= freshAge * 1000) {
+  const since = freshSince(ctx)
+  if (since !== null && new Date(session.createdAt).getTime() <= since) {
     throw APIError.from('FORBIDDEN', BASE_ERROR_CODES.SESSION_NOT_FRESH)
   }
 }
@@ -322,6 +327,25 @@ async function assertSameUser(ctx: GenericEndpointContext, userId: string) {
   })
 }
 
+/**
+ * A provider that signs in silently from its own session proves no recent authentication,
+ * so the session starts stale unless the ID token's `auth_time` falls within `freshAge`.
+ */
+async function providerAuthenticatedAt(
+  ctx: GenericEndpointContext,
+  userId: string,
+) {
+  const since = freshSince(ctx)
+  if (since === null) return null
+  const accounts = await ctx.context.internalAdapter.findAccounts(userId)
+  const idToken = accounts.find(
+    (account) => account.providerId === ctx.params?.['providerId'],
+  )?.idToken
+  const authTime = idToken ? decodeJwt(idToken)['auth_time'] : undefined
+  if (typeof authTime !== 'number') return new Date(since)
+  return authTime * 1000 <= since ? new Date(authTime * 1000) : null
+}
+
 export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
   return {
     user: {
@@ -333,6 +357,8 @@ export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
         before: async (session, ctx) => {
           if (!ctx?.path?.startsWith(SSO_PUBLIC_PATH_PREFIX)) return
           await assertSameUser(ctx, session.userId)
+          const createdAt = await providerAuthenticatedAt(ctx, session.userId)
+          return createdAt ? { data: { createdAt } } : undefined
         },
       },
     },

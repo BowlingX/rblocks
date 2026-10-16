@@ -1,8 +1,9 @@
-import { get, set } from 'es-toolkit/compat'
+import { get } from 'es-toolkit/compat'
 import * as Y from 'yjs'
 
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
 import { parseIndexSegment } from '#utils/index-segment.js'
+import { setPath } from '#utils/set-path'
 import { createYMapProxy, isListContainer, resolveListSegment } from '#yjs'
 
 import type { PageDocumentContext } from './page-document-context.js'
@@ -153,7 +154,7 @@ export function createFieldOps<TRegistry extends SchemaRegistry>(
     setNodeField(nodeId: string, fieldPath: string, value: unknown) {
       const props = nodePropsProxy(ctx, nodeId)
       if (!props) return
-      set(props, fieldPath, value)
+      setPath(props, fieldPath.split('.'), value)
     },
 
     getNodeFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {

@@ -99,6 +99,11 @@ export function resize(options: ImgproxyResizeOptions) {
 }
 
 /** Overrides the width of an earlier resize while keeping its type and height. */
+/** A width the `w` modifier signs; anything else would fail the whole rendition set. */
+export function isRenditionWidth(value: number) {
+  return MODIFIERS.w.safeParse([value]).success
+}
+
 export function width(value: number) {
   return segment('w', [value])
 }

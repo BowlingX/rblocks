@@ -1,7 +1,7 @@
 import { isValidElement } from 'react'
 
 import { cloneDeepWith } from 'es-toolkit'
-import { get, set } from 'es-toolkit/compat'
+import { get } from 'es-toolkit/compat'
 
 import type { ResolveAction } from '#cms/external-data/types.js'
 
@@ -12,6 +12,7 @@ import {
 } from '#cms/external-data/scope.js'
 import { type ExternalField, type ExternalFieldDescriptor } from '#schema'
 import { failureMessage } from '#utils/failure-message.js'
+import { setPath } from '#utils/set-path'
 
 import { createResolveBatcher } from './resolve-batch.js'
 
@@ -98,14 +99,14 @@ export async function resolveExternalFields(
         const data = descriptor.select
           ? descriptor.select(resolved, value)
           : resolved
-        set(result, path, {
+        setPath(result, path, {
           input: value,
           status: 'resolved',
           data,
           error: undefined,
         } satisfies ExternalField)
       } catch (error) {
-        set(result, path, {
+        setPath(result, path, {
           input: value,
           status: 'error',
           data: undefined,

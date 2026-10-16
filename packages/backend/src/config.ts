@@ -167,4 +167,16 @@ export const config = parseEnv(process.env, {
   /** Optional auto classification for images (generates tags, alt-text's etc.) */
   ANTHROPIC_API_KEY: z.string().optional(),
   ASSET_CLASSIFICATION_MODEL: z.string().default('claude-haiku-4-5'),
+  /** Images one uploader may have classified per day; later ones skip classification. */
+  ASSET_CLASSIFICATION_DAILY_LIMIT_PER_USER: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(500),
+  /** Images the whole deployment may have classified per day. */
+  ASSET_CLASSIFICATION_DAILY_LIMIT: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(5000),
 })

@@ -49,16 +49,8 @@ alter table app_public.document enable row level security;
 create policy document_select on app_public.document
   for select using ((select app_private.can_read_content()));
 
-create policy document_insert on app_public.document
-  for insert with check ((select app_public.has_permission('content_write')));
-
-create policy document_update on app_public.document
-  for update using ((select app_public.has_permission('content_write')));
-
-create policy document_delete on app_public.document
-  for delete using ((select app_public.has_permission('content_write')));
-
-grant select, insert(id, created_at), update(updated_at), delete on table app_public.document to ":DB_ROLE_USER";
+-- Writes go through definer functions only: a raw delete would cascade live pages away.
+grant select on table app_public.document to ":DB_ROLE_USER";
 
 create type app_public.publish_history_action as enum (
   'publish', 'unpublish'

@@ -19,6 +19,7 @@ import { registerAssetDownloadRoute } from './assets/download-route.js'
 import { registerAssetProxyRoute } from './assets/proxy-route.js'
 import { config } from './config.js'
 import { withClientIp } from './lib/client-ip.js'
+import { refuseUntrustedUpgrade } from './lib/trusted-origin.js'
 import { RBLOCKS_VERSION } from './version.js'
 
 // Token-authenticated endpoints of the OAuth flow: no cookie is ever read, so
@@ -106,6 +107,7 @@ export function createApp(
     return grafserv(servConfig, upgradeWebSocket)
   })
 
+  app.use('/api/graphql', refuseUntrustedUpgrade)
   const ready = serv.addTo(app).catch((e) => {
     console.error(e)
     process.exit(1)

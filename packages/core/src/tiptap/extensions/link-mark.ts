@@ -25,6 +25,7 @@ import {
 } from './asset-attrs.js'
 import {
   composeHref,
+  externalHrefSchema,
   isAllowedHref,
   linkRel,
   resolveLinkHref,
@@ -128,7 +129,12 @@ export const LinkMark = Link.extend<LinkMarkOptions>({
       },
       document: jsonAttribute('document', 'data-link-document', toLinkValue),
       asset: jsonAttribute('asset', 'data-link-asset', toAssetValue),
-      href: { default: null },
+      href: {
+        default: null,
+        parseHTML: (element) =>
+          externalHrefSchema.safeParse(element.getAttribute('href')).data ??
+          null,
+      },
       target: {
         default: '_self' as LinkTarget,
         parseHTML: (element) => toTarget(element.getAttribute('target')),

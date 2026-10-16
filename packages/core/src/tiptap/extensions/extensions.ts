@@ -3,6 +3,7 @@ import {
   type AnyExtension,
   type Extensions,
 } from '@tiptap/core'
+import { CodeBlock } from '@tiptap/extension-code-block'
 import { Highlight } from '@tiptap/extension-highlight'
 import { Image } from '@tiptap/extension-image'
 import { ListItem } from '@tiptap/extension-list'
@@ -16,6 +17,8 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { isCodeLanguage } from '../renderers/code-language.js'
+import { isTextAlignment, TEXT_ALIGNMENTS } from '../renderers/text-align.js'
 import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNode } from './asset-node.js'
 import { LinkMark } from './link-mark.js'
@@ -25,6 +28,37 @@ const StaticImage = Image.extend({ addNodeView: null })
 
 const AssetListItem = ListItem.extend({
   content: `(paragraph | ${ASSET_NODE_NAME}) block*`,
+})
+
+const CheckedCodeBlock = CodeBlock.extend({
+  renderHTML(props) {
+    const { node } = props
+    const { language } = node.attrs
+    if (language == null || isCodeLanguage(language)) {
+      return this.parent!(props)
+    }
+    const attrs = { ...node.attrs, language: null }
+    return this.parent!({
+      ...props,
+      node: node.type.create(attrs, node.content, node.marks),
+    })
+  },
+})
+
+const CheckedTextAlign = TextAlign.extend({
+  addGlobalAttributes() {
+    const globals = this.parent?.() ?? []
+    for (const global of globals) {
+      global.attributes['textAlign'] = {
+        ...global.attributes['textAlign'],
+        renderHTML: ({ textAlign }) =>
+          isTextAlignment(textAlign)
+            ? { style: `text-align: ${textAlign}` }
+            : {},
+      }
+    }
+    return globals
+  },
 })
 
 function createInlineSpanNode(className?: string) {
@@ -203,7 +237,7 @@ function buildStarterKitOptions(
     listItem: false as const,
     listKeymap: whenEnabled(hasList(features), {}),
     blockquote: whenEnabled(features.blockquote, classOrEmpty(nc.blockquote)),
-    codeBlock: whenEnabled(features.codeBlock, classOrEmpty(nc.codeBlock)),
+    codeBlock: false as const,
     hardBreak: classOrEmpty(nc.hardBreak),
     dropcursor: { color: false as const, class: dropCursorClass },
     trailingNode: false as const,
@@ -221,11 +255,14 @@ function buildOptionalExtensions(
   }
   if (features.textAlign) {
     exts.push(
-      TextAlign.configure({
+      CheckedTextAlign.configure({
         types: features.heading ? ['heading', 'paragraph'] : ['paragraph'],
-        alignments: ['left', 'center', 'right', 'justify'],
+        alignments: [...TEXT_ALIGNMENTS],
       }),
     )
+  }
+  if (features.codeBlock) {
+    exts.push(CheckedCodeBlock.configure(classOrEmpty(nc.codeBlock)))
   }
   if (features.highlight) exts.push(Highlight)
   return exts

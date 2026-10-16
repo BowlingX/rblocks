@@ -1,6 +1,6 @@
 import { createElement, type ComponentType, type ReactNode } from 'react'
 
-import { get, set } from 'es-toolkit/compat'
+import { get } from 'es-toolkit/compat'
 import * as z from 'zod'
 
 import type {
@@ -26,6 +26,7 @@ import {
   resolveStructuralDefaults,
   seededSlots,
 } from '#schema'
+import { setPath } from '#utils/set-path'
 
 export interface ComponentListEntry extends Pick<
   ComponentSchemaInput,
@@ -103,7 +104,7 @@ function applyExternalFieldStubs(
     const concretePaths = expandWildcardPaths(props, descriptor.path)
     for (const path of concretePaths) {
       const input = get(props, path) as Record<string, unknown> | undefined
-      set(props, path, {
+      setPath(props, path, {
         input: input ?? {},
         status: 'loading',
         data: undefined,

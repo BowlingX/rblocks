@@ -20,6 +20,41 @@ it('rejects a path the component does not declare', () => {
   expect(problems[0]?.message).toContain('is not a prop of "hero"')
 })
 
+it('refuses a path through constructor.prototype without polluting Object.prototype', () => {
+  const doc = makeDoc()
+  const hero = doc.addNode('root', 'hero')
+  const problems = check(doc, {
+    op: 'set_props',
+    node: hero,
+    patch: { 'constructor.prototype.polluted': 'yes' },
+  })
+  expect(problems).not.toEqual([])
+  expect(Object.prototype).not.toHaveProperty('polluted')
+})
+
+it('refuses a list index that would leave a gap', () => {
+  const doc = makeDoc()
+  const list = doc.addNode('root', 'list', { items: [{ body: {} }] })
+  const problems = check(doc, {
+    op: 'set_props',
+    node: list,
+    patch: { 'items.5.body': {} },
+  })
+  expect(problems[0]?.message).toContain('without gaps')
+})
+
+it('counts list items an earlier op in the batch appends', () => {
+  const doc = makeDoc()
+  const list = doc.addNode('root', 'list', { items: [{ body: {} }] })
+  expect(
+    check(
+      doc,
+      { op: 'set_props', node: list, patch: { 'items.1.body': {} } },
+      { op: 'set_props', node: list, patch: { 'items.2.body': {} } },
+    ),
+  ).toEqual([])
+})
+
 it('rejects a value of the wrong type', () => {
   const doc = makeDoc()
   const hero = doc.addNode('root', 'hero')

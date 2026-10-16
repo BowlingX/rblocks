@@ -4,8 +4,12 @@ import type { Node } from '@tiptap/pm/model'
 
 import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
 
+import { HEADING_LEVELS } from '#tiptap/schema'
+
 import { extractTextAlignStyle } from './text-align.js'
 import { shouldRenderTrailingBreak } from './trailing-break.js'
+
+type HeadingLevel = (typeof HEADING_LEVELS)[number]
 
 /**
  * Creates a HeadingRenderer with an optional CSS class applied.
@@ -21,7 +25,8 @@ export function createHeadingRenderer(className?: string) {
   }) {
     const { key, level, ...rest } = mapAttrsToHTMLAttributes(node.attrs)
     const attributes = extractTextAlignStyle(rest)
-    const Tag = `h${level || 1}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+    const Tag =
+      `h${HEADING_LEVELS.includes(level) ? level : 1}` as `h${HeadingLevel}`
 
     return (
       <Tag key={key} {...attributes} className={className}>

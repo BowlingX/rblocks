@@ -1,9 +1,9 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { setPath } from '@rblocks/core/utils/set-path'
 import { serializeWithFragments } from '@rblocks/core/yjs'
-import { set } from 'es-toolkit/compat'
 
-/** Uses the same `set` as `setNodeField`, so what is checked is exactly what would be stored. */
+/** Uses the same `setPath` as `setNodeField`, so what is checked is exactly what would be stored. */
 export function mergedProps(
   doc: PageDocument<SchemaRegistry>,
   nodeId: string,
@@ -28,7 +28,7 @@ export function mergedProps(
     for (const [path, value] of Object.entries(patch)) {
       const segments = path.split('.')
       if (segments[0] !== head) continue
-      set(draft, segments, value)
+      setPath(draft, segments, value)
       touched.push(segments.slice(1, -1))
     }
     return { path: head, value: draft[head], touched }

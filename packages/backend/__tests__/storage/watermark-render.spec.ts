@@ -22,6 +22,7 @@ async function uploadGreySquare() {
   const { url, headers } = await getStorage().presignUpload(
     storageKey,
     'image/png',
+    image.length,
   )
   const response = await fetch(url, {
     method: 'PUT',

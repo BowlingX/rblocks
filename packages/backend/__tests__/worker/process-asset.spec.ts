@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, test, vi } from 'vitest'
 
+import { config } from '#config.js'
 import { getClassifier } from '#lib/assets/classification/index.js'
 import { getStorage } from '#lib/storage/index.js'
 import { processAsset } from '#worker/tasks/process-asset.js'
@@ -177,11 +178,28 @@ describe('processAsset task', () => {
 
     await using owner = await openOwnerClient()
     const { rows } = await owner.client.query(
-      `select 1 from graphile_worker.jobs
+      `select queue_name from graphile_worker.jobs
        where task_identifier = 'classifyAsset' and key = $1`,
       [`classify-asset:${id}`],
     )
-    expect(rows).toHaveLength(1)
+    expect(rows).toEqual([{ queue_name: 'classify' }])
+  })
+
+  test('skips classification once the daily budget is spent', async () => {
+    vi.mocked(getClassifier).mockReturnValueOnce({
+      provider: 'test',
+      model: 'test-model',
+      classifyImage: async () => ({ alt: 'alt', tags: [] }),
+    })
+    const limit = config.ASSET_CLASSIFICATION_DAILY_LIMIT
+    Object.assign(config, { ASSET_CLASSIFICATION_DAILY_LIMIT: 0 })
+    try {
+      const id = await seedUploadedAsset('tiny.png', 'image/png', 'png')
+      await processAsset({ assetId: id }, buildPoolHelpers(getDbPool()))
+      expect((await readAsset(id))?.classification_status).toBe('skipped')
+    } finally {
+      Object.assign(config, { ASSET_CLASSIFICATION_DAILY_LIMIT: limit })
+    }
   })
 
   test('processes svg uploads validated by sharp rasterization', async () => {

@@ -52,16 +52,34 @@ function buildSources(
   return { src: sources.at(-1)?.url ?? null, sources }
 }
 
+const MAX_DELIVERY_WIDTHS = 16
+
+// Aliases repeat the field, so the cap spans the whole operation.
+const MAX_RENDITIONS_PER_OPERATION = 20_000
+
+const renditionsSpent = new WeakMap<object, number>()
+
+function spendRenditions(operation: object, count: number) {
+  const spent = (renditionsSpent.get(operation) ?? 0) + count
+  renditionsSpent.set(operation, spent)
+  if (spent > MAX_RENDITIONS_PER_OPERATION) {
+    throw new Error(
+      `assetDelivery signs at most ${MAX_RENDITIONS_PER_OPERATION} renditions per operation`,
+    )
+  }
+}
+
 function parseDeliveryInput(image: ImageDeliveryInput | null | undefined): {
   widths: number[]
   base: ImgproxyOptions
 } {
+  const widths = resolveDeliveryWidths({ widths: image?.widths ?? undefined })
+  if (widths.length > MAX_DELIVERY_WIDTHS) {
+    throw new Error(`assetDelivery takes at most ${MAX_DELIVERY_WIDTHS} widths`)
+  }
   const base = parseImgproxyOptions(image?.transform ?? '')
   if (!base) throw new Error('Invalid image transform options')
-  return {
-    widths: resolveDeliveryWidths({ widths: image?.widths ?? undefined }),
-    base,
-  }
+  return { widths, base }
 }
 
 /** One asset plus one edit chain: the unit a rendition set is built for. */
@@ -131,9 +149,11 @@ async function deliveryRowsFor(
   requests: readonly (AssetDeliveryRequest | null | undefined)[],
   image: ImageDeliveryInput | null | undefined,
   origin: string | null | undefined,
+  operation: object,
 ) {
   const { widths, base } = parseDeliveryInput(image)
   const variants = deliveryVariants(requests)
+  spendRenditions(operation, variants.length * widths.length)
   const rows = await assetDeliveryRows(client, [
     ...new Set(variants.map((variant) => variant.id)),
   ])
@@ -191,11 +211,18 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
                 fieldArgs.getRaw('requests'),
                 fieldArgs.getRaw('image'),
                 context().get('requestOrigin'),
+                context(),
               ],
               (client, batch) =>
                 Promise.all(
-                  batch.map(([requests, image, origin]) =>
-                    deliveryRowsFor(client, requests ?? [], image, origin),
+                  batch.map(([requests, image, origin, operation]) =>
+                    deliveryRowsFor(
+                      client,
+                      requests ?? [],
+                      image,
+                      origin,
+                      operation,
+                    ),
                   ),
                 ),
             )

@@ -60,6 +60,16 @@ describe('app_public.document', () => {
       expect(rows[0].updated_at).toBeInstanceOf(Date)
     }))
 
+  test('a writer cannot delete a document directly', () =>
+    withUser(async (client) => {
+      const documentId = await createDocumentWithContent(client)
+      await expect(
+        client.query('delete from app_public.document where id = $1', [
+          documentId,
+        ]),
+      ).rejects.toThrow(/permission denied/iu)
+    }))
+
   test('anonymous user cannot read the document table', () =>
     withAnonymous(async (client) => {
       await expect(

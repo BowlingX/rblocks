@@ -54,33 +54,63 @@ export function collectSymbolRefs(nodes: StaticNode[]): string[] {
   return ids
 }
 
+/** Far above any real page; symbols that reference each other many times over grow exponentially. */
+const MAX_INLINED_NODES = 50_000
+/** Copies share their props, so a page stays small in storage while its expansion does not. */
+const MAX_INLINED_PROPS_BYTES = 16 * 1024 * 1024
+
+const propsSizes = new WeakMap<object, number>()
+
+function propsSize(props: object) {
+  let size = propsSizes.get(props)
+  if (size === undefined) {
+    size = JSON.stringify(props).length
+    propsSizes.set(props, size)
+  }
+  return size
+}
+
+function expansionBudget() {
+  let nodes = MAX_INLINED_NODES
+  let bytes = MAX_INLINED_PROPS_BYTES
+  return (node: StaticNode) => {
+    nodes -= 1
+    bytes -= propsSize(node.props)
+    if (nodes < 0 || bytes < 0) {
+      throw new Error(
+        `The page expands to more than ${MAX_INLINED_NODES} nodes or ${MAX_INLINED_PROPS_BYTES} bytes of props through its symbols`,
+      )
+    }
+  }
+}
+
 export function inlineSymbols(
   nodes: StaticNode[],
   symbolMap: Map<string, StaticDocument>,
-  ancestors: readonly string[] = [],
-): StaticNode[] {
-  return nodes.map((node) => {
-    if (node.type === NODE_TYPE_SYMBOL_REF && node.symbolId) {
-      const symbolId = node.symbolId
-      const symbolDoc = symbolMap.get(symbolId)
-      if (symbolDoc && !symbolCycleExceeded(ancestors, symbolId)) {
-        return {
-          ...node,
-          children: inlineSymbols(symbolDoc.root, symbolMap, [
-            ...ancestors,
-            symbolId,
-          ]),
+) {
+  const charge = expansionBudget()
+  const inline = (
+    level: StaticNode[],
+    ancestors: readonly string[],
+  ): StaticNode[] =>
+    level.map((node) => {
+      charge(node)
+      if (node.type === NODE_TYPE_SYMBOL_REF && node.symbolId) {
+        const symbolDoc = symbolMap.get(node.symbolId)
+        if (symbolDoc && !symbolCycleExceeded(ancestors, node.symbolId)) {
+          return {
+            ...node,
+            children: inline(symbolDoc.root, [...ancestors, node.symbolId]),
+          }
         }
+        return { ...node, children: [] }
       }
-      return { ...node, children: [] }
-    }
-    return {
-      ...node,
-      children: node.children
-        ? inlineSymbols(node.children, symbolMap, ancestors)
-        : [],
-    }
-  })
+      return {
+        ...node,
+        children: node.children ? inline(node.children, ancestors) : [],
+      }
+    })
+  return inline(nodes, [])
 }
 
 export function serializeDocument<TRegistry extends SchemaRegistry>(

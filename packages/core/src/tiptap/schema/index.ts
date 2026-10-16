@@ -24,6 +24,12 @@ export {
 } from '../extensions/link-mark-schema.js'
 export { ASSET_NODE_NAME } from '../extensions/asset-attrs.js'
 export { hasProseMirrorContent } from '../json.js'
+export { isCodeLanguage } from '../renderers/code-language.js'
+export {
+  isTextAlignment,
+  TEXT_ALIGNMENTS,
+  type TextAlignment,
+} from '../renderers/text-align.js'
 
 /**
  * The heading levels the richtext schema accepts. A level outside this range

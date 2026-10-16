@@ -2,10 +2,19 @@ import type { ComponentType } from 'react'
 import { Suspense } from 'react'
 
 import type { ServiceWorkerOptions } from '@rblocks/core/app'
-import type { ResolveAction } from '@rblocks/core/cms'
+import type { NamedResolver, ResolveAction } from '@rblocks/core/cms'
 import type { Metadata } from 'next'
 
 import { ReauthPopupCallback } from '@rblocks/core/app/auth/sso/reauth-popup-callback.js'
+import { composeResolveAction } from '@rblocks/core/cms'
+import {
+  ASSET_RESOLVER_NAME,
+  withoutWatermarkOverrides,
+} from '@rblocks/core/fields'
+import {
+  COLLECTION_RESOLVER_NAME,
+  DOCUMENTS_RESOLVER_NAME,
+} from '@rblocks/core/schema'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
@@ -41,6 +50,33 @@ const EDITOR = SEGMENTS.editor
 const MCP_APP = SEGMENTS.mcpApp
 const REAUTH = SEGMENTS.reauthCallback
 
+const EDITOR_LOCAL_RESOLVERS: NamedResolver[] = [
+  ASSET_RESOLVER_NAME,
+  COLLECTION_RESOLVER_NAME,
+  DOCUMENTS_RESOLVER_NAME,
+].map((name) => ({
+  name,
+  adapter: () => Promise.reject(new Error(`"${name}" resolves in the editor`)),
+}))
+
+/** The editor resolves built-in fields with its own session; only app resolvers go through the public action. */
+function editorResolve(resolve: ResolveAction): ResolveAction {
+  return async (requests) => {
+    'use server'
+    return await composeResolveAction(resolve, EDITOR_LOCAL_RESOLVERS)(requests)
+  }
+}
+
+/** The preview has no session, so a caller cannot lift or move a watermark through it. */
+function mcpAppResolve(resolve: ResolveAction): ResolveAction {
+  return async (requests) => {
+    'use server'
+    return await resolve(
+      requests.map((request) => withoutWatermarkOverrides(request)),
+    )
+  }
+}
+
 async function segmentsOf(params: AppPageParams['params']) {
   return (await params).rblocks ?? []
 }
@@ -60,7 +96,7 @@ async function Dispatch({
     return (
       <Editor
         baseURL={app.env.BLOCKS_BASE_URL}
-        resolve={app.resolve}
+        resolve={editorResolve(app.resolve)}
         lookupUrl={app.paths.lookup}
         serviceWorker={app.serviceWorker}
       />
@@ -69,7 +105,7 @@ async function Dispatch({
   if (segment === MCP_APP) {
     return (
       <McpApp
-        resolve={app.resolve}
+        resolve={mcpAppResolve(app.resolve)}
         editorPath={app.paths.editor}
         verifyUrl={app.paths.mcpAppVerify}
       />

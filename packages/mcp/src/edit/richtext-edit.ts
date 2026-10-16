@@ -10,6 +10,7 @@ import type { EditOp, OpProblem, RichTextEditStep } from './ops.js'
 import type { JsonNode } from './pm-json.js'
 
 import { resolvedRichTextProblems } from './bag-checks.js'
+import { indexBoundProblems, pathsWrittenBefore } from './index-bounds.js'
 import { editContentBlocks } from './ops.js'
 import { walkPmJson } from './pm-json.js'
 import { resolvePropsTarget } from './props-checks.js'
@@ -203,11 +204,18 @@ function prepareOne(
   constraints: readonly RichTextConstraint[],
   type: string,
   ctx: RuntimeCheckContext,
+  earlier: readonly string[],
 ): PreparedOp {
   const constraint = constraintFor(op, constraints, type)
   if (typeof constraint === 'string') {
     return { problems: [constraint], target: null }
   }
+  const bounds = indexBoundProblems(
+    doc.getNodeProps(op.node),
+    [op.path],
+    earlier,
+  )
+  if (bounds.length > 0) return { problems: bounds, target: null }
 
   const blocks = currentBlocks(doc, op)
   if (typeof blocks === 'string') return { problems: [blocks], target: null }
@@ -254,6 +262,7 @@ export function prepareRichTextEdits(
       resolved.descriptor?.richText ?? [],
       resolved.type,
       ctx,
+      pathsWrittenBefore(ops, index, op.node),
     )
     for (const message of prepared.problems) {
       problems.push({ index, op: op.op, message: `"${op.path}": ${message}` })

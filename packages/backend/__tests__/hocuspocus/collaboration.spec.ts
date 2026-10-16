@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
@@ -15,8 +16,19 @@ import {
   withCollabExtension,
 } from '../helpers/collab.js'
 import { openOwnerClient } from '../helpers/pg-session.js'
-import { createTestUser, loginTestUser, setup } from '../helpers/utils.js'
-import { startWsServer, type WsTestServer } from '../helpers/ws.js'
+import {
+  createTestUser,
+  loginTestUser,
+  setup,
+  signedInUser,
+} from '../helpers/utils.js'
+import {
+  revokeSessionsAndRevalidate,
+  startWsServer,
+  upgradeOutcome,
+  useFakeIntervals,
+  type WsTestServer,
+} from '../helpers/ws.js'
 
 setup()
 
@@ -99,18 +111,20 @@ describe('collaboration rooms', () => {
   })
 
   test('rejects the websocket upgrade without a session', async () => {
-    const outcome = await new Promise<string>((resolve) => {
-      const socket = new NodeWebSocket(
-        `ws://127.0.0.1:${server.port}/api/collaboration`,
-      )
-      socket.on('error', (error) => resolve(error.message))
-      socket.on('open', () => {
-        socket.close()
-        resolve('open')
-      })
-    })
+    expect(await upgradeOutcome(server.port, {})).toContain('401')
+  })
 
-    expect(outcome).toContain('401')
+  test('closes the socket once its session is revoked', async () => {
+    const revoked = await signedInUser('collab-revoked')
+    useFakeIntervals()
+    const socket = new NodeWebSocket(
+      `ws://127.0.0.1:${server.port}/api/collaboration`,
+      { headers: { cookie: revoked.headers.get('cookie') ?? '' } },
+    )
+    await once(socket, 'open')
+    const closed = once(socket, 'close')
+    await revokeSessionsAndRevalidate(revoked.userId)
+    expect((await closed)[0]).toBe(4403)
   })
 
   test('serves full seeded content to a client attaching while the last-detach unload is parked', async () => {

@@ -12,6 +12,15 @@ describe('createResolveAction', () => {
     ).resolves.toEqual([{ data: [1, 2] }])
   })
 
+  it('refuses a call larger than any page batches', async () => {
+    const resolve = createResolveAction([echo])
+    const requests = Array.from({ length: 65 }, () => ({
+      resolver: 'echo',
+      inputs: [1],
+    }))
+    await expect(resolve(requests)).rejects.toThrow(/at most/u)
+  })
+
   it('answers an unknown resolver with an error for that request only', async () => {
     const resolve = createResolveAction([echo])
     await expect(

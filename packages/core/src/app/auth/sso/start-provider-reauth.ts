@@ -115,6 +115,8 @@ export async function startProviderReauth(
     providerId,
     callbackURL,
     errorCallbackURL: callbackURL,
+    // The backend counts the session fresh only for a recent `auth_time`.
+    additionalParams: { prompt: 'login', max_age: '0' },
   })
   if (popup.closed) {
     activePopup = null

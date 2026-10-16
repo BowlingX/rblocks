@@ -8,13 +8,17 @@ import {
   serviceBearerHeaders,
   setUserRole,
   setup,
+  signedInUser,
 } from '../helpers/utils.js'
 import {
   expectPublishCreateEvent,
   openWsSubscriber,
+  revokeSessionsAndRevalidate,
   startWsServer,
   SUBSCRIPTION_DEADLINE_MS,
   triggerUntilMessage,
+  upgradeOutcome,
+  useFakeIntervals,
   type SubscriptionMessage,
   type WsTestServer,
 } from '../helpers/ws.js'
@@ -131,6 +135,29 @@ describe('GraphQL subscriptions end-to-end', () => {
     )
     await serverHandle[Symbol.asyncDispose]()
   }, 30_000)
+
+  test('closes a subscription socket once its session is revoked', async () => {
+    const revoked = await signedInUser('subs-revoked')
+    useFakeIntervals()
+    await using subscriber = await openWsSubscriber(serverHandle.port, {
+      Cookie: revoked.headers.get('cookie') ?? '',
+    })
+    const next = subscriber
+      .subscribe(`subscription { publishChanged { event } }`)
+      .next()
+    await revokeSessionsAndRevalidate(revoked.userId)
+    await expect(next).rejects.toMatchObject({ code: 4403 })
+  })
+
+  test('refuses a cookie upgrade from an untrusted origin', async () => {
+    expect(
+      await upgradeOutcome(
+        serverHandle.port,
+        { cookie: userCookie, origin: 'https://evil.example' },
+        '/api/graphql',
+      ),
+    ).toContain('403')
+  })
 
   test('publishChanged delivers events with a non-null publish field for authed subscribers', async () => {
     const { message } = await expectPublishCreateEvent(

@@ -107,14 +107,25 @@ export function useEditorResolve({
       adapter: createEditorAssetResolver({ proxyBase, records }),
     }
     const withAssets = composeResolveAction(resolve, [assets])
-    const sources = {
-      collections,
-      documentTypes,
-      source,
-      props: { resolve: withAssets, resolveDocumentHref },
+    // Nested list fields resolve here as well: the app's action refuses the built-ins.
+    const resolveWith = (read: DocumentListRead): ResolveAction => {
+      const local = composeResolveAction(
+        withAssets,
+        listResolvers(
+          {
+            collections,
+            documentTypes,
+            source,
+            props: {
+              resolve: (requests) => local(requests),
+              resolveDocumentHref,
+            },
+          },
+          read,
+        ),
+      )
+      return local
     }
-    const resolveWith = (read: DocumentListRead) =>
-      composeResolveAction(withAssets, listResolvers(sources, read))
     return { resolve: resolveWith({}), resolveWith }
   }, [
     resolve,

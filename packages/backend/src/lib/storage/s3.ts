@@ -14,6 +14,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 import type {
   MultipartPart,
+  ObjectReadOptions,
   PresignedRequest,
   StorageAdapter,
   StorageConfig,
@@ -35,6 +36,19 @@ function isNotFound(error: unknown): boolean {
     name === 'NoSuchUpload' ||
     $metadata?.httpStatusCode === 404
   )
+}
+
+function getObject(
+  bucket: string,
+  key: string,
+  { range, ifMatch }: ObjectReadOptions = {},
+) {
+  return new GetObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    Range: range && `bytes=${range.start}-${range.endInclusive}`,
+    IfMatch: ifMatch ?? undefined,
+  })
 }
 
 export class S3StorageAdapter implements StorageAdapter {
@@ -60,9 +74,11 @@ export class S3StorageAdapter implements StorageAdapter {
     return new Date(Date.now() + ttlSeconds * 1000)
   }
 
+  /** One-shot and exactly the declared size: the URL cannot replace the object once it exists. */
   async presignUpload(
     key: string,
     contentType: string,
+    sizeBytes: number,
   ): Promise<PresignedRequest> {
     const ttl = this.config.uploadUrlTtlSeconds
     const url = await getSignedUrl(
@@ -71,13 +87,22 @@ export class S3StorageAdapter implements StorageAdapter {
         Bucket: this.bucket,
         Key: key,
         ContentType: contentType,
+        ContentLength: sizeBytes,
+        IfNoneMatch: '*',
       }),
-      { expiresIn: ttl, signableHeaders: new Set(['content-type']) },
+      {
+        expiresIn: ttl,
+        signableHeaders: new Set([
+          'content-type',
+          'content-length',
+          'if-none-match',
+        ]),
+      },
     )
     return {
       url,
       method: 'PUT',
-      headers: { 'content-type': contentType },
+      headers: { 'content-type': contentType, 'if-none-match': '*' },
       expiresAt: this.expiry(ttl),
     }
   }
@@ -199,15 +224,11 @@ export class S3StorageAdapter implements StorageAdapter {
 
   async getObjectStream(
     key: string,
-    range?: { start: number; endInclusive: number },
+    options?: ObjectReadOptions,
   ): Promise<StorageObjectStream | null> {
     try {
       const result = await this.client.send(
-        new GetObjectCommand({
-          Bucket: this.bucket,
-          Key: key,
-          Range: range && `bytes=${range.start}-${range.endInclusive}`,
-        }),
+        getObject(this.bucket, key, options),
       )
       if (!result.Body) return null
       return {
@@ -246,19 +267,15 @@ export class S3StorageAdapter implements StorageAdapter {
     endInclusive: number,
   ): Promise<Uint8Array> {
     const result = await this.client.send(
-      new GetObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-        Range: `bytes=${start}-${endInclusive}`,
-      }),
+      getObject(this.bucket, key, { range: { start, endInclusive } }),
     )
     if (!result.Body) return new Uint8Array(0)
     return result.Body.transformToByteArray()
   }
 
-  async getBytes(key: string): Promise<Uint8Array> {
+  async getBytes(key: string, ifMatch?: string | null): Promise<Uint8Array> {
     const result = await this.client.send(
-      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      getObject(this.bucket, key, { ifMatch }),
     )
     if (!result.Body) return new Uint8Array(0)
     return result.Body.transformToByteArray()

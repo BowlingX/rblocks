@@ -112,7 +112,7 @@ export function resolveLinkHref(
   if (attrs.kind === 'document') {
     return attrs.document ? resolvers.document(attrs.document) : null
   }
-  return attrs.href
+  return externalHrefSchema.safeParse(attrs.href).data ?? null
 }
 
 export function linkRel(target: LinkTarget | null | undefined) {

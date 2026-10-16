@@ -97,9 +97,25 @@ const API_REACHABLE = [
   'write_publish_audit',
 ]
 
+/** Every `app_public` routine an anonymous session may call. */
+const ANON_REACHABLE = [
+  'current_actor_kind',
+  'current_client_id',
+  'current_user_email',
+  'current_user_id',
+  'current_user_name',
+  'current_user_permissions',
+  'current_user_role',
+  'has_permission',
+  'is_authenticated',
+  'login_options',
+  'public_identity_providers',
+]
+
 interface RoutineRow {
   name: string
   reachable: boolean
+  anonymous: boolean
   public: boolean
 }
 
@@ -111,13 +127,21 @@ const ROUTINES = `select
      p.proname as name,
      has_function_privilege($1, p.oid, 'execute')
        or has_function_privilege($2, p.oid, 'execute') as reachable,
+     has_function_privilege($2, p.oid, 'execute') as anonymous,
      has_function_privilege('public', p.oid, 'execute') as public
    from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'app_private'`
+   where n.nspname = $3`
 
-const readRoutines = (client: import('pg').PoolClient) =>
-  client.query<RoutineRow>(ROUTINES, [config.DB_ROLE_USER, config.DB_ROLE_ANON])
+const readRoutines = (
+  client: import('pg').PoolClient,
+  schema = 'app_private',
+) =>
+  client.query<RoutineRow>(ROUTINES, [
+    config.DB_ROLE_USER,
+    config.DB_ROLE_ANON,
+    schema,
+  ])
 
 test('only the allowlisted app_private routines are reachable from an API session', () =>
   withRootDb(async (client) => {
@@ -137,6 +161,18 @@ test('nothing in app_private is left on the public execute default', () =>
     const { rows } = await readRoutines(client)
 
     expect(rows.filter((row) => row.public).map((row) => row.name)).toEqual([])
+  }))
+
+test('only the allowlisted app_public routines are reachable anonymously', () =>
+  withRootDb(async (client) => {
+    const { rows } = await readRoutines(client, 'app_public')
+
+    expect(
+      rows
+        .filter((row) => row.anonymous)
+        .map((row) => row.name)
+        .toSorted(),
+    ).toEqual(ANON_REACHABLE.toSorted())
   }))
 
 const SRC = join(import.meta.dirname, '../../src')

@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
 import { isIndexSegment } from '#utils/index-segment.js'
+import { isPrototypeKey } from '#utils/set-path'
 
 import type { CMSFieldMeta } from './types.js'
 
@@ -100,6 +101,10 @@ function shapeChild(object: { shape?: unknown }, part: string) {
   return Object.hasOwn(shape, part) ? shape[part]! : null
 }
 
+function recordChild(record: z.ZodRecord, part: string) {
+  return isPrototypeKey(part) ? null : (record.valueType as z.ZodType)
+}
+
 function childSchemaFor(unwrapped: z.ZodType, part: string) {
   if ('shape' in unwrapped && unwrapped.shape) {
     return shapeChild(unwrapped, part)
@@ -111,7 +116,7 @@ function childSchemaFor(unwrapped: z.ZodType, part: string) {
     }
     return null
   }
-  if (unwrapped instanceof z.ZodRecord) return unwrapped.valueType as z.ZodType
+  if (unwrapped instanceof z.ZodRecord) return recordChild(unwrapped, part)
   return isIndexSegment(part)
     ? (getArrayElementSchema(unwrapped) ?? null)
     : null
