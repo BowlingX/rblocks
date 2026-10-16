@@ -2,7 +2,7 @@ import type { Pool } from 'pg'
 
 import { Redis as HocuspocusRedis } from '@hocuspocus/extension-redis'
 import { type Extension, Hocuspocus } from '@hocuspocus/server'
-import { MAX_ROOMS_PER_SOCKET } from '@rblocks/core/internal/sync/room-limit.js'
+import { MAX_ROOMS_PER_SOCKET } from '@rblocks/core/sync/room-limit'
 import { Redis as IORedis } from 'ioredis'
 
 import { config } from '#config.js'
