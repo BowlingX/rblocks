@@ -12,12 +12,15 @@ import {
   redirects,
   sources,
   submissions,
+  updateItem,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { becomeOwner } from '../helpers/pg-session.js'
 import {
+  applySubmitted,
   currentDraftId,
   submitAndApplyDraft,
+  submitDraft,
   withPublisher,
 } from '../helpers/publish.js'
 import { nodeOps } from '../helpers/restore.js'
@@ -122,6 +125,34 @@ describe('collection publishing', () => {
         moved.id,
       ])
       expect(await pending(client, moved.id)).toEqual(['unpublish'])
+    })
+  })
+
+  test('fails items whose draft changed after the publish was submitted', async () => {
+    await withPublisher(async (client) => {
+      await syncIndexSpec(client, { collections: [flat] })
+      const edited = await create(client, topic('Edited'), 'a0')
+      const moved = await create(client, topic('Moved'), 'a1')
+      const publishId = await submitDraft(client)
+      await updateItem(client, edited.id, topic('Renamed'))
+      await client.query(`select app_public.move_collection_item($1, 'a2')`, [
+        moved.id,
+      ])
+      await applySubmitted(client, publishId)
+
+      const { rows } = await client.query(
+        `select po.status, po.error_reason, i.published_data
+         from app_public.publish_operation po
+         join app_public.collection_item i on i.id = po.target_id
+         where po.publish_id = $1`,
+        [publishId],
+      )
+      const failed = {
+        status: 'failed',
+        error_reason: 'Changed after the publish was submitted',
+        published_data: null,
+      }
+      expect(rows).toEqual([failed, failed])
     })
   })
 

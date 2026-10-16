@@ -83,7 +83,7 @@ comment on column app_public.publish_operation.applied_by is E'@behavior -attrib
 comment on column app_public.publish_operation.created_via is E'@behavior -attribute:select\nThe OAuth client the author of this operation acted through. Null for first-party sessions.';
 comment on column app_public.publish_operation.applied_via is E'@behavior -attribute:select\nThe OAuth client the submitter of the applying publish acted through. Null for first-party sessions and operations not applied.';
 comment on column app_public.publish_operation.payload is E'@behavior -attribute:select\nOp-specific input. Hidden from GraphQL; consumers use typed per-variant fields (e.g. PublishOperationRenameSlug.newSlug).';
-comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot.';
+comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot; for `publish_content`, the content fingerprint recorded at submit.';
 comment on column app_public.publish_operation.before_published_content is E'@behavior -attribute:select\nPre-apply audit snapshot, internal.';
 comment on column app_public.publish_operation.before_published_metadata is E'@behavior -attribute:select\nPre-apply audit snapshot, internal.';
 comment on column app_public.publish_operation.before_tree_state is E'@behavior -attribute:select\nPre-apply snapshot of the published_tree row that this op mutated. Captured by start_applying_publish to enable a future undo path.';

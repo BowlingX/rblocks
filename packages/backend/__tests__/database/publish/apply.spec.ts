@@ -4,10 +4,12 @@ import { describe, expect, test } from 'vitest'
 
 import { becomeUser } from '../../helpers/pg-session.js'
 import {
+  applySubmitted,
   baselineVariantId,
   currentDraftId,
   simulateFailedPublish,
   submitAndApplyDraft,
+  submitDraft,
   withPublisher,
 } from '../../helpers/publish.js'
 import {
@@ -648,6 +650,32 @@ describe('apply_tree_op', () => {
         expect(['applied', 'failed']).toContain(opRows[0].status)
       }))
   })
+
+  test('fails content changed after the publish was submitted', () =>
+    withPublisher(async (client) => {
+      const node = await addSyncedTreeNode(client, null, 'edited-late')
+      const publishId = await submitDraft(client)
+      await primeDefaultVariantCache(client, node.document_id!, {
+        content: { root: ['late'] },
+        hash: 'late-edit',
+      })
+      await applySubmitted(client, publishId)
+
+      const { rows } = await client.query(
+        `select po.status, po.error_reason, v.published_data
+         from app_public.publish_operation po
+         join app_public.document_variant v on v.id = po.target_id
+         where po.publish_id = $1 and po.operation = 'publish_content'`,
+        [publishId],
+      )
+      expect(rows).toEqual([
+        {
+          status: 'failed',
+          error_reason: 'Changed after the publish was submitted',
+          published_data: null,
+        },
+      ])
+    }))
 
   describe('failure carry-forward', () => {
     test('a content op for a never-synced variant is skipped, not failed', () =>

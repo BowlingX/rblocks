@@ -45,11 +45,23 @@ export async function submitAndApplyDraft(
     excludeOpIds?: string[]
   } = {},
 ) {
-  const { rows: submitted } = await client.query<{ id: string }>(
+  const publishId = await submitDraft(client, options.excludeOpIds)
+  return applySubmitted(client, publishId, options)
+}
+
+export async function submitDraft(client: PoolClient, excludeOpIds?: string[]) {
+  const { rows } = await client.query<{ id: string }>(
     `select (app_public.submit_publish($1, null, null, $2)).id`,
-    [await currentDraftId(client), options.excludeOpIds ?? null],
+    [await currentDraftId(client), excludeOpIds ?? null],
   )
-  const publishId = submitted[0]!.id
+  return rows[0]!.id
+}
+
+export async function applySubmitted(
+  client: PoolClient,
+  publishId: string,
+  options: { audit?: boolean; applyAsWorker?: boolean } = {},
+) {
   if (options.applyAsWorker) await becomeOwner(client)
   await client.query(`select app_private.start_applying_publish($1)`, [
     publishId,

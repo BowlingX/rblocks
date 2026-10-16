@@ -499,6 +499,19 @@ begin
     perform app_private.cleanup_publish_ops(result.id);
   end if;
 
+  -- Apply copies content as it is then; these fingerprints fail ops whose content changed after submit.
+  update app_public.publish_operation po
+  set expected_prior_state = jsonb_build_object('content_hash', v.content_hash)
+  from app_public.document_variant v
+  where po.id = any (v_selected_ids) and po.operation = 'publish_content'
+    and po.tree <> 'collection' and v.id = po.target_id;
+
+  update app_public.publish_operation po
+  set expected_prior_state = app_private.collection_item_fingerprint(i)
+  from app_public.collection_item i
+  where po.id = any (v_selected_ids) and po.operation = 'publish_content'
+    and po.tree = 'collection' and i.id = po.target_id;
+
   perform graphile_worker.add_job(
     'applyPublish',
     json_build_object('publishId', result.id),
