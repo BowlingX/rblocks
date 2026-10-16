@@ -13,13 +13,16 @@ import { ErrorLink } from '@apollo/client/link/error'
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { ApolloProvider } from '@apollo/client/react'
 import { getMainDefinition } from '@apollo/client/utilities'
-import { createClient as createWsClient } from 'graphql-ws'
+import {
+  type Client as WsClient,
+  createClient as createWsClient,
+} from 'graphql-ws'
 
 import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.js'
 import { reportPossibleSessionExpiry } from '#app/session-expired'
 import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
 import { createCmsCache } from '#cms/apollo'
-import { SocketConnectedContext } from '#cms/apollo/socket-connected.js'
+import { SocketReconnectedContext } from '#cms/apollo/socket-reconnected.js'
 import { toWsUrl } from '#utils/to-ws-url.js'
 
 import {
@@ -55,6 +58,22 @@ function isUnauthenticated(error: unknown) {
   return false
 }
 
+/** Every connect after the first is a reconnect, after which subscription events from the gap are missing. */
+function reconnectSignal(wsClient: WsClient) {
+  const listeners = new Set<() => void>()
+  let connections = 0
+  wsClient.on('connected', () => {
+    connections += 1
+    if (connections > 1) for (const listener of listeners) listener()
+  })
+  return (listener: () => void) => {
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }
+}
+
 function createClient(uri: string) {
   const httpLink = new HttpLink({ uri, credentials: 'include' })
 
@@ -85,7 +104,7 @@ function createClient(uri: string) {
     cache: createCmsCache(),
   })
 
-  return { client, wsClient }
+  return { client, wsClient, onReconnected: reconnectSignal(wsClient) }
 }
 
 export function ApolloClientProvider({
@@ -93,25 +112,24 @@ export function ApolloClientProvider({
   children,
 }: PropsWithChildren<ApolloClientProviderProps>) {
   const uri = graphqlUrl ?? DEFAULT_GRAPHQL_URL
-  const { client, wsClient } = useMemo(() => createClient(uri), [uri])
+  const { client, wsClient, onReconnected } = useMemo(
+    () => createClient(uri),
+    [uri],
+  )
   const contentSource = useMemo(() => editorContentSource(uri), [uri])
 
   const restartWs = useCallback(() => {
     wsClient.terminate()
   }, [wsClient])
   useOnSessionTokenRotation(restartWs)
-  const onSocketConnected = useCallback(
-    (listener: () => void) => wsClient.on('connected', listener),
-    [wsClient],
-  )
 
   return (
     <ApolloProvider client={client}>
-      <SocketConnectedContext value={onSocketConnected}>
+      <SocketReconnectedContext value={onReconnected}>
         <EditorContentSourceContext value={contentSource}>
           {children}
         </EditorContentSourceContext>
-      </SocketConnectedContext>
+      </SocketReconnectedContext>
     </ApolloProvider>
   )
 }

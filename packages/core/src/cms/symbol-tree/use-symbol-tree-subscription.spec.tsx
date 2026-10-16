@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { SocketConnectedContext } from '#cms/apollo/socket-connected.js'
+import { SocketReconnectedContext } from '#cms/apollo/socket-reconnected.js'
 
 import {
   changedData,
@@ -67,17 +67,15 @@ describe('useSymbolTreeSubscription', () => {
     expect(harness.fetchCount.current).toBe(2)
   })
 
-  it('refetches the tree whenever the subscription socket connects', async () => {
+  it('refetches the tree when the subscription socket reconnects', async () => {
     const harness = createHarness([
       subtreeMock([rowA]),
       subtreeMock([rowA, rowNew]),
     ])
-    const listeners = new Set<() => void>()
-    const onConnected = (listener: () => void) => {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
+    let reconnect = () => {}
+    const onReconnected = (listener: () => void) => {
+      reconnect = listener
+      return () => {}
     }
 
     const { result } = renderHook(
@@ -87,17 +85,15 @@ describe('useSymbolTreeSubscription', () => {
       },
       {
         wrapper: ({ children }) => (
-          <SocketConnectedContext value={onConnected}>
+          <SocketReconnectedContext value={onReconnected}>
             {harness.wrapper({ children })}
-          </SocketConnectedContext>
+          </SocketReconnectedContext>
         ),
       },
     )
     await waitFor(() => expect(result.current.get('doc-a')).toBe('Alpha'))
 
-    act(() => {
-      for (const listener of listeners) listener()
-    })
+    act(() => reconnect())
     await waitFor(() => expect(result.current.get('doc-new')).toBe('Fresh'))
     expect(harness.fetchCount.current).toBe(2)
   })
