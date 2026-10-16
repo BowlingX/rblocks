@@ -268,12 +268,14 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
   const {
     nodeClasses,
     singleBlock,
-    features = ALL_ENABLED,
+    features: listed = ALL_ENABLED,
     assetNode,
     linkMark,
     undoRedo = false,
     dropCursorClass,
   } = options
+  const features =
+    singleBlock?.tag === 'heading' ? { ...listed, heading: true } : listed
 
   const nc = nodeClasses ?? {}
   const exts: Extensions = [

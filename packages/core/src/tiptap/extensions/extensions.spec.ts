@@ -1,3 +1,4 @@
+import { getSchema } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
 
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
@@ -76,6 +77,16 @@ describe('resolveEnabledFeatures', () => {
 })
 
 describe('buildExtensions', () => {
+  it('keeps the heading node for a heading single block without the tags feature', () => {
+    const schema = getSchema(
+      buildExtensions({
+        singleBlock: { tag: 'heading' },
+        features: resolveEnabledFeatures(['bold', 'italic']),
+      }),
+    )
+    expect(schema.nodes['heading']).toBeDefined()
+  })
+
   it('wraps a selected asset in a list item', () => {
     using editor = new DisposableEditor({
       extensions: buildExtensions(),
