@@ -29,13 +29,12 @@ function isOperatorTrusted(url: string) {
   return parsed !== null && config.TRUSTED_ORIGINS.includes(parsed.origin)
 }
 
-/** Public hosts pass; private ones only when the operator listed the origin in TRUSTED_ORIGINS. */
+/** Public HTTPS hosts pass; anything else only when the operator listed the origin in TRUSTED_ORIGINS. */
 export function isAllowedProviderOrigin(url: string) {
   const parsed = URL.parse(url)
-  return (
-    parsed !== null &&
-    (isPublicRoutableHost(parsed.hostname) || isOperatorTrusted(url))
-  )
+  if (parsed === null) return false
+  if (isOperatorTrusted(url)) return true
+  return parsed.protocol === 'https:' && isPublicRoutableHost(parsed.hostname)
 }
 
 function clientSettings(input: OidcConfigInput) {
