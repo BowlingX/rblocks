@@ -5,6 +5,7 @@ import {
   type ReactNode,
   Suspense,
   lazy,
+  use,
   useEffect,
   useMemo,
 } from 'react'
@@ -38,7 +39,7 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
-import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
+import { SocketReconnectedContext } from '#cms/apollo/socket-reconnected.js'
 import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
 import { createAssetRecords } from '#cms/assets/asset-records.js'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
@@ -114,6 +115,15 @@ type ShellProps = Pick<
   | 'resolveDocumentHref'
 > & { assetProxyBasePath: string }
 
+function useAssetRecords() {
+  const client = useApolloClient()
+  const onReconnect = use(SocketReconnectedContext)
+  return useMemo(
+    () => createAssetRecords(client, onReconnect),
+    [client, onReconnect],
+  )
+}
+
 const Shell = ({
   componentRegistry,
   documentTypeRegistry,
@@ -130,12 +140,7 @@ const Shell = ({
   const resolvedDocumentTypes = useRegistryInput(documentTypeRegistry)
   const resolvedCollections = useRegistryInput(collections)
   const resolvedAssetMetadata = useRegistryInput(assetMetadataSchema)
-  const apolloClient = useApolloClient()
-  const assetRecords = useMemo(
-    () => createAssetRecords(apolloClient),
-    [apolloClient],
-  )
-  useOnSocketReconnect(assetRecords.refreshAll)
+  const assetRecords = useAssetRecords()
   const editorResolve = useEditorResolve({
     resolve,
     proxyBase: assetProxyBasePath,

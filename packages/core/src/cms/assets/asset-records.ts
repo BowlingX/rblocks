@@ -201,24 +201,37 @@ function createLoader(state: RecordState) {
   }
 }
 
+/** Subscribes a listener to the reconnects of the socket carrying the change feed, returning its removal. */
+export type OnFeedReconnect = (listener: () => void) => () => void
+
 function createFeedSync(
   state: RecordState,
   queueRefetch: (id: string) => void,
+  onReconnect: OnFeedReconnect | undefined,
 ) {
   let feed: { unsubscribe: () => void } | undefined
   let reopening: ReturnType<typeof setTimeout> | undefined
 
-  function reopenLater() {
+  const refetchHeld = () => {
+    for (const id of state.records.keys()) queueRefetch(id)
+  }
+
+  function closeFeed() {
+    feed?.unsubscribe()
     feed = undefined
+  }
+
+  function reopenLater() {
+    closeFeed()
     reopening ??= setTimeout(() => {
       reopening = undefined
       syncFeed()
-      for (const id of state.records.keys()) queueRefetch(id)
+      refetchHeld()
     }, RETRY_DELAY_MS)
   }
 
   function openFeed() {
-    feed = state.client
+    const changes = state.client
       .subscribe({ query: AssetRecordChangedSubscription })
       .subscribe({
         next: ({ data }) => {
@@ -228,14 +241,20 @@ function createFeedSync(
         error: reopenLater,
         complete: reopenLater,
       })
+    const stopReconnects = onReconnect?.(refetchHeld)
+    feed = {
+      unsubscribe() {
+        changes.unsubscribe()
+        stopReconnects?.()
+      },
+    }
   }
 
   function syncFeed() {
     const used = state.listeners.size > 0 || state.watchers.size > 0
     if (used && !feed && reopening === undefined) return openFeed()
     if (used) return
-    feed?.unsubscribe()
-    feed = undefined
+    closeFeed()
     clearTimeout(reopening)
     reopening = undefined
     state.records.clear()
@@ -245,7 +264,10 @@ function createFeedSync(
   return syncFeed
 }
 
-export function createAssetRecords(client: ApolloClient) {
+export function createAssetRecords(
+  client: ApolloClient,
+  onReconnect?: OnFeedReconnect,
+) {
   const state: RecordState = {
     client,
     records: new Map(),
@@ -254,7 +276,7 @@ export function createAssetRecords(client: ApolloClient) {
     watchers: new Set(),
   }
   const loader = createLoader(state)
-  const syncFeed = createFeedSync(state, loader.queueRefetch)
+  const syncFeed = createFeedSync(state, loader.queueRefetch, onReconnect)
   const read = (id: string) => readRecord(state, id)
 
   return {
@@ -278,11 +300,6 @@ export function createAssetRecords(client: ApolloClient) {
         removeFromSetMap(state.listeners, id, onChange)
         queueMicrotask(syncFeed)
       }
-    },
-
-    /** Reloads every held record, after the change feed may have missed events. */
-    refreshAll() {
-      for (const id of state.records.keys()) loader.queueRefetch(id)
     },
 
     /** Reports records that changed after their load, among the ids `uses` accepts. */

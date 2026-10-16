@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
-import { defineComponent, field } from '#schema'
-
+import { testRegistry } from '../__tests__/fixtures.js'
 import {
   type PageDocument,
   type SchemaRegistry,
@@ -10,16 +9,8 @@ import {
 } from '../document.js'
 import { oversizedSymbols } from './symbol-expansion.js'
 
-const registry = {
-  text: defineComponent({
-    type: 'text',
-    props: field.object({ content: field.string() }),
-    defaultValues: () => ({ content: '' }),
-  }),
-} satisfies SchemaRegistry
-
 function pageWithSymbols(names: string[]) {
-  const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry: testRegistry })
   const ids = names.map((name) => {
     const nodeId = doc.addNode('root', 'text', { content: name })
     return doc.createSymbolFromNode(nodeId).symbolId

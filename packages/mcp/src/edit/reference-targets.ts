@@ -102,8 +102,9 @@ export function propsFrom(
 ): Record<string, unknown> {
   const props: Record<string, unknown> = {}
   if (current) {
-    const heads = new Set(Object.keys(bag).map((path) => path.split('.')[0]!))
-    for (const head of heads) {
+    for (const path of Object.keys(bag)) {
+      const head = path.split('.')[0]!
+      if (path === head || head in bag || head in props) continue
       props[head] = serializeWithFragments(Reflect.get(current, head))
     }
   }

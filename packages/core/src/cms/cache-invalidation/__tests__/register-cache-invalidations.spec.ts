@@ -310,17 +310,20 @@ describe('createInvalidationQueues', () => {
     expect(invalidateTags.mock.calls).toEqual([[tags], [tags]])
   })
 
-  test('replays the publishes that finished since the earliest missed connection', async () => {
-    const finishedSince = vi.fn(async () => ['pub-1'])
+  test('replays the publishes that finished since the earliest missed connection, past the ones already handled', async () => {
+    const finishedSince = vi.fn(async () => ['pub-0', 'pub-1'])
     const hydrate = vi.fn(async () => hydrated({ affectedSlugs: [SLUG] }))
     const invalidateTags = vi.fn(async (_tags: string[]) => {})
-    const { replayQueue } = createInvalidationQueues({
+    const { publishQueue, replayQueue } = createInvalidationQueues({
       graphqlUrl: 'http://x/api/graphql',
       tokenClient,
       invalidateTags,
       hydrate,
       finishedSince,
     })
+    publishQueue.add(['pub-0'])
+    await vi.advanceTimersByTimeAsync(1000)
+    hydrate.mockClear()
 
     replayQueue.add(['2026-10-16T10:00:05.000Z', '2026-10-16T10:00:00.000Z'])
     await vi.advanceTimersByTimeAsync(1000)

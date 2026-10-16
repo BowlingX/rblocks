@@ -64,10 +64,10 @@ export function PublishFlow({
     skip: !enabled,
   })
   const refresh = usePublishRefresh()
-  const { updateQuery: updateLatest } = useQuery(LatestSubmittedPublishQuery, {
-    fetchPolicy: 'cache-first',
-    skip: !enabled,
-  })
+  const { updateQuery: updateLatest, refetch: refetchLatest } = useQuery(
+    LatestSubmittedPublishQuery,
+    { fetchPolicy: 'cache-first', skip: !enabled },
+  )
 
   useSubscription(PublishOperationChangedSubscription, {
     skip: !enabled,
@@ -77,7 +77,9 @@ export function PublishFlow({
     },
   })
   useOnSocketReconnect(() => {
-    if (enabled) refresh(true)
+    if (!enabled) return
+    refresh(true)
+    refetchLatest().catch(noop)
   })
 
   const refetchedPendingRef = useRef<string | null>(null)

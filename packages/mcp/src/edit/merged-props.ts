@@ -1,38 +1,19 @@
-import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-
-import { setPath } from '@rblocks/core/utils/set-path'
-import { serializeWithFragments } from '@rblocks/core/yjs'
-
-/** Uses the same `setPath` as `setNodeField`, so what is checked is exactly what would be stored. */
+/** The top-level props a dotted patch rewrites, as `props` (the patch applied over the live props) holds them, with the parents each write touched. */
 export function mergedProps(
-  doc: PageDocument<SchemaRegistry>,
-  nodeId: string,
+  props: Record<string, unknown>,
   patch: Record<string, unknown>,
 ) {
+  const paths = Object.keys(patch).map((path) => path.split('.'))
   const heads = new Set(
-    Object.keys(patch)
-      .filter((path) => path.includes('.'))
-      .map((path) => path.split('.')[0]!),
+    paths.filter((path) => path.length > 1).map((path) => path[0]!),
   )
-  if (heads.size === 0) return []
-
-  const props = doc.getNodeProps(nodeId) as Record<string, unknown> | null
-  if (!props) return []
-
-  return [...heads].map((head) => {
-    const draft: Record<string, unknown> = {
-      [head]: serializeWithFragments(props[head]),
-    }
-    const touched: string[][] = []
-
-    for (const [path, value] of Object.entries(patch)) {
-      const segments = path.split('.')
-      if (segments[0] !== head) continue
-      setPath(draft, segments, value)
-      touched.push(segments.slice(1, -1))
-    }
-    return { path: head, value: draft[head], touched }
-  })
+  return [...heads].map((head) => ({
+    path: head,
+    value: props[head],
+    touched: paths
+      .filter((path) => path[0] === head)
+      .map((path) => path.slice(1, -1)),
+  }))
 }
 
 /** Pre-existing damage off the written branch must not block a write that does not touch it. */

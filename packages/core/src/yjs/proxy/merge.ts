@@ -114,16 +114,7 @@ export function mergeIntoList(
     nextOrder.every((key, i) => key === previousOrder[i])
   if (orderUnchanged) return
 
-  syncOrder(order, nextOrder)
-}
-
-function firstWanted(current: readonly string[], wanted: ReadonlySet<string>) {
-  const seen = new Set<string>()
-  return current.map((key) => {
-    const keep = wanted.has(key) && !seen.has(key)
-    seen.add(key)
-    return keep
-  })
+  syncOrder(order, previousOrder, nextOrder)
 }
 
 function longestIncreasingRun(values: readonly number[]) {
@@ -147,30 +138,55 @@ function longestIncreasingRun(values: readonly number[]) {
   return run
 }
 
-function deleteMarked(order: Y.Array<string>, marked: readonly boolean[]) {
-  for (let index = marked.length - 1; index >= 0; index--) {
-    if (marked[index]) order.delete(index, 1)
+function deleteAllBut(
+  order: Y.Array<string>,
+  length: number,
+  stay: ReadonlySet<number>,
+) {
+  let end = length
+  for (let index = length - 1; index >= -1; index--) {
+    if (index >= 0 && !stay.has(index)) continue
+    if (end - index > 1) order.delete(index + 1, end - index - 1)
+    end = index
   }
 }
 
-/** Rewrites `order` into `next` touching only removed, moved and new keys, so a concurrent edit of other items merges instead of doubling the list. */
-function syncOrder(order: Y.Array<string>, next: readonly string[]) {
-  const current = order.toArray()
-  const keep = firstWanted(current, new Set(next))
-  deleteMarked(
-    order,
-    keep.map((kept) => !kept),
-  )
-  const position = new Map(next.map((key, index) => [key, index]))
-  const kept = current.filter((_, index) => keep[index])
-  const stay = longestIncreasingRun(kept.map((key) => position.get(key)!))
-  deleteMarked(
-    order,
-    kept.map((_, index) => !stay.has(index)),
-  )
-  for (const [index, key] of next.entries()) {
-    if (order.get(index) !== key) order.insert(index, [key])
+function insertMissing(
+  order: Y.Array<string>,
+  next: readonly string[],
+  kept: ReadonlySet<string>,
+) {
+  for (let index = 0; index < next.length;) {
+    let end = index
+    while (end < next.length && !kept.has(next[end]!)) end++
+    if (end > index) order.insert(index, next.slice(index, end))
+    index = end + 1
   }
+}
+
+/** Rewrites `order` from `current` into `next` touching only removed, moved and new keys, so a concurrent edit of other items merges instead of doubling the list. */
+function syncOrder(
+  order: Y.Array<string>,
+  current: readonly string[],
+  next: readonly string[],
+) {
+  const position = new Map(next.map((key, index) => [key, index]))
+  const seen = new Set<string>()
+  const candidates = current.flatMap((key, index) => {
+    const first = position.has(key) && !seen.has(key)
+    seen.add(key)
+    return first ? [index] : []
+  })
+  const run = longestIncreasingRun(
+    candidates.map((index) => position.get(current[index]!)!),
+  )
+  const stay = new Set(candidates.filter((_, i) => run.has(i)))
+  deleteAllBut(order, current.length, stay)
+  insertMissing(
+    order,
+    next,
+    new Set(Array.from(stay, (index) => current[index]!)),
+  )
 }
 
 function duplicateEntry(items: Y.Map<unknown>, sourceKey: string) {

@@ -14,6 +14,7 @@ import {
 } from './__tests__/collaboration-test-utils.js'
 import { ANONYMOUS_AWARENESS_USER } from './awareness-user.js'
 import { DocumentRoom } from './document-room.js'
+import { MAX_ROOMS_PER_SOCKET } from './room-limit.js'
 
 vi.mock(
   '#app/auth/client.jsx',
@@ -190,7 +191,7 @@ describe('AwarenessUserBridge', () => {
     )
   })
 
-  it('opens no room for a subdoc that is not a document id, nor past the per-room cap', () => {
+  it('opens no room for a subdoc that is not a document id, nor past the per-socket cap', () => {
     const socket = createStubSocket()
     const doc = new Y.Doc()
     const refs = doc.getMap('refs')
@@ -206,6 +207,6 @@ describe('AwarenessUserBridge', () => {
     )
 
     expect(providerMap(socket).has('not-a-document')).toBe(false)
-    expect(providerMap(socket).size).toBe(201)
+    expect(providerMap(socket).size).toBe(MAX_ROOMS_PER_SOCKET)
   })
 })

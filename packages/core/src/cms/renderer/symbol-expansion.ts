@@ -6,25 +6,21 @@ import { MAX_EXPANDED_NODES, symbolCycleExceeded } from '../symbol-cycle.js'
 
 type AnyPageDocument = PageDocument<SchemaRegistry>
 
-interface DocCounts {
-  nodes: number
-  refs: Map<string, number>
-}
-
-type CountsOf = (doc: AnyPageDocument) => DocCounts
-
 const NO_SYMBOLS: ReadonlySet<string> = new Set()
 
-function countDoc(doc: AnyPageDocument): DocCounts {
+function countDoc(doc: AnyPageDocument) {
   const refs = new Map<string, number>()
   let nodes = 0
-  for (const nodeId of doc.tree.structureMap.keys()) {
+  for (const nodeId of doc.getAllNodeIds()) {
     nodes += 1
     const symbolId = doc.getSymbolRefId(nodeId)
     if (symbolId) refs.set(symbolId, (refs.get(symbolId) ?? 0) + 1)
   }
   return { nodes, refs }
 }
+
+type DocCounts = ReturnType<typeof countDoc>
+type CountsOf = (doc: AnyPageDocument) => DocCounts
 
 function expandedNodes(
   countsOf: CountsOf,
@@ -85,21 +81,24 @@ function createExpansionStore(root: AnyPageDocument) {
     for (const listener of listeners) listener()
   }
 
-  const countsOf = (doc: AnyPageDocument) => {
-    const cached = counts.get(doc)
-    if (cached) return cached
-    const fresh = countDoc(doc)
-    if (listeners.size === 0) return fresh
-    counts.set(doc, fresh)
-    if (!observed.has(doc)) {
-      const onStructure = () => {
-        counts.delete(doc)
-        changed()
-      }
-      doc.tree.observe(onStructure)
-      observed.set(doc, () => doc.tree.unobserve(onStructure))
+  const observe = (doc: AnyPageDocument) => {
+    const { structureMap } = doc.tree
+    const onNodesChanged = () => {
+      counts.delete(doc)
+      changed()
     }
-    return fresh
+    structureMap.observe(onNodesChanged)
+    observed.set(doc, () => structureMap.unobserve(onNodesChanged))
+  }
+
+  const countsOf = (doc: AnyPageDocument) => {
+    let cached = counts.get(doc)
+    if (!cached) {
+      cached = countDoc(doc)
+      counts.set(doc, cached)
+      if (listeners.size > 0 && !observed.has(doc)) observe(doc)
+    }
+    return cached
   }
 
   return {
@@ -120,6 +119,7 @@ function createExpansionStore(root: AnyPageDocument) {
       if (snapshot) return snapshot
       const next = oversizedSymbols(root, countsOf)
       if (listeners.size > 0) snapshot = next
+      else counts.clear()
       return next
     },
   }

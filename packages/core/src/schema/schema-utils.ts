@@ -100,18 +100,31 @@ export function isRichTextField(schema: z.ZodType) {
   return getFieldMeta(schema)?.widget === 'richtext'
 }
 
+const optionsByTag = new WeakMap<z.ZodType, Map<unknown, z.ZodObject>>()
+
+function optionForTag(union: z.ZodDiscriminatedUnion, tag: unknown) {
+  let byTag = optionsByTag.get(union)
+  if (!byTag) {
+    byTag = new Map()
+    optionsByTag.set(union, byTag)
+  }
+  const cached = byTag.get(tag)
+  if (cached) return cached
+  const key = union.def.discriminator
+  const option = (union.options as z.ZodObject[]).find(
+    (candidate) => candidate.shape[key]?.safeParse(tag).success,
+  )
+  if (option) byTag.set(tag, option)
+  return option
+}
+
 /** The option of a discriminated union that `value` belongs to, by its discriminator; `schema` itself otherwise. */
 export function schemaForValue(schema: z.ZodType, value: unknown) {
   const unwrapped = unwrapZodSchema(schema)
   if (!(unwrapped instanceof z.ZodDiscriminatedUnion)) return schema
   if (typeof value !== 'object' || value === null) return schema
-  const key = unwrapped.def.discriminator
-  const tag = (value as Record<string, unknown>)[key]
-  const options = unwrapped.options as z.ZodObject[]
-  return (
-    options.find((option) => option.shape[key]?.safeParse(tag).success) ??
-    schema
-  )
+  const tag = (value as Record<string, unknown>)[unwrapped.def.discriminator]
+  return optionForTag(unwrapped, tag) ?? schema
 }
 
 function shapeChild(object: { shape?: unknown }, part: string) {

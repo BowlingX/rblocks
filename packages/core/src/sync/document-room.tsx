@@ -31,6 +31,7 @@ import {
   type AwarenessUser,
 } from './awareness-user.js'
 import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
+import { MAX_ROOMS_PER_SOCKET } from './room-limit.js'
 import { SessionExpiryBridge } from './session-expiry-bridge.js'
 
 type Props = PropsWithChildren<{
@@ -43,9 +44,6 @@ type Props = PropsWithChildren<{
 }>
 
 type SubdocProps = NonEmptyObject<{ document: Y.Doc; roomName: string }>
-
-/** The backend refuses more rooms on one socket; a page that embeds more symbols is a forged one. */
-const MAX_SUBDOC_ROOMS = 200
 
 interface SharedSubdocProvider {
   provider: HocuspocusProvider
@@ -60,6 +58,7 @@ const subdocProvidersByWebsocket = new WeakMap<
 function acquireSubdocProvider(
   websocket: HocuspocusProviderWebsocket,
   subdoc: Y.Doc,
+  roomName: string,
 ) {
   let perWebsocket = subdocProvidersByWebsocket.get(websocket)
   if (!perWebsocket) {
@@ -71,13 +70,16 @@ function acquireSubdocProvider(
   if (existing) {
     if (existing.provider.document === subdoc) {
       existing.refs += 1
-      return
+      return true
     }
     existing.provider.destroy()
     perWebsocket.delete(subdoc.guid)
   }
+  const { providerMap } = websocket.configuration
+  const rooms = providerMap.size + (providerMap.has(roomName) ? 0 : 1)
+  if (rooms >= MAX_ROOMS_PER_SOCKET) return false
 
-  if (websocket.configuration.providerMap.has(subdoc.guid)) {
+  if (providerMap.has(subdoc.guid)) {
     console.error(
       `SubdocSync: unexpected lingering provider for subdoc "${subdoc.guid}"`,
     )
@@ -91,6 +93,7 @@ function acquireSubdocProvider(
   })
   provider.attach()
   perWebsocket.set(subdoc.guid, { provider, refs: 1 })
+  return true
 }
 
 function releaseSubdocProvider(
@@ -121,9 +124,9 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
     (subdoc: Y.Doc) => {
       if (subdoc.guid === roomName || !isUuid(subdoc.guid)) return
       if (acquired.current.get(subdoc.guid) === subdoc) return
-      if (acquired.current.size >= MAX_SUBDOC_ROOMS) return
-      acquireSubdocProvider(websocket, subdoc)
-      acquired.current.set(subdoc.guid, subdoc)
+      if (acquireSubdocProvider(websocket, subdoc, roomName)) {
+        acquired.current.set(subdoc.guid, subdoc)
+      }
     },
     [websocket, roomName],
   )

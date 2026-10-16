@@ -34,6 +34,7 @@ function setup(cache = createCmsCache()) {
   let altText = 'first'
   let emit: (change: Change) => void = () => {}
   let end = () => {}
+  const reconnectListeners = new Set<() => void>()
   const subscribed = vi.fn()
   const query = vi.fn(
     async ({ variables }: { variables: { ids: string[] } }) => ({
@@ -61,7 +62,13 @@ function setup(cache = createCmsCache()) {
     }),
   } as unknown as ApolloClient
   return {
-    records: createAssetRecords(client),
+    records: createAssetRecords(client, (listener) => {
+      reconnectListeners.add(listener)
+      return () => reconnectListeners.delete(listener)
+    }),
+    reconnect: () => {
+      for (const listener of reconnectListeners) listener()
+    },
     query,
     unsubscribe,
     subscribed,
@@ -248,14 +255,14 @@ describe('createAssetRecords', () => {
     expect(records.read('a')?.altText).toBe('second')
   })
 
-  it('reloads every held record when asked after a gap in the feed', async () => {
+  it('reloads every held record after the socket reconnects', async () => {
     vi.useFakeTimers()
-    const { records, rename } = setup()
+    const { records, rename, reconnect } = setup()
     records.watch(() => true, vi.fn())
     await records.load(['a'])
 
     rename('second')
-    records.refreshAll()
+    reconnect()
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(records.read('a')?.altText).toBe('second')

@@ -10,6 +10,7 @@ import type {
 import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/collections/operations.js'
 import { ContentDocumentIndexChangedSubscription as DocumentIndexDoc } from '#content/documents/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
+import { LRUMap } from '#utils/lru-map.js'
 
 import {
   DocumentVariantChangedSubscription as VariantDoc,
@@ -139,11 +140,13 @@ export function createInvalidationQueues(ctx: InvalidationContext) {
   const tagQueue = createRetryQueue(ctx.invalidateTags, 'revalidate tags', {
     groupSize: MAX_REVALIDATE_TAGS,
   })
+  const hydrated = new LRUMap<string, true>(RECENT_PUBLISHES)
   const publishQueue = createRetryQueue(
     async (publishIds) => {
       const tags = await Promise.all(
         publishIds.map((id) => publishAppliedTags(id, ctx)),
       )
+      for (const id of publishIds) hydrated.set(id, true)
       tagQueue.add(tags.flat())
     },
     'hydrate publishes',
@@ -158,7 +161,8 @@ export function createInvalidationQueues(ctx: InvalidationContext) {
     replayQueue: createRetryQueue(async (sinces) => {
       const since = new Date(sinces.toSorted()[0]!)
       const finished = ctx.finishedSince ?? publishesFinishedSince
-      publishQueue.add(await finished(since, lookupOptions(ctx)))
+      const missed = await finished(since, lookupOptions(ctx))
+      publishQueue.add(missed.filter((id) => !hydrated.has(id)))
     }, 'replay missed publishes'),
   }
 }
@@ -215,6 +219,7 @@ const RETRIES = 3
 const BATCH_SIZE = 500
 const PUBLISH_BATCH_SIZE = 8
 const CLOCK_SKEW_MS = 60_000
+const RECENT_PUBLISHES = 500
 
 export class RevalidateError extends Error {
   constructor(readonly status: number) {
