@@ -16,6 +16,7 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { isTextAlignment, TEXT_ALIGNMENTS } from '../renderers/text-align.js'
 import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNode } from './asset-node.js'
 import { LinkMark } from './link-mark.js'
@@ -25,6 +26,22 @@ const StaticImage = Image.extend({ addNodeView: null })
 
 const AssetListItem = ListItem.extend({
   content: `(paragraph | ${ASSET_NODE_NAME}) block*`,
+})
+
+const CheckedTextAlign = TextAlign.extend({
+  addGlobalAttributes() {
+    const globals = this.parent?.() ?? []
+    for (const global of globals) {
+      global.attributes['textAlign'] = {
+        ...global.attributes['textAlign'],
+        renderHTML: ({ textAlign }) =>
+          isTextAlignment(textAlign)
+            ? { style: `text-align: ${textAlign}` }
+            : {},
+      }
+    }
+    return globals
+  },
 })
 
 function createInlineSpanNode(className?: string) {
@@ -221,9 +238,9 @@ function buildOptionalExtensions(
   }
   if (features.textAlign) {
     exts.push(
-      TextAlign.configure({
+      CheckedTextAlign.configure({
         types: features.heading ? ['heading', 'paragraph'] : ['paragraph'],
-        alignments: ['left', 'center', 'right', 'justify'],
+        alignments: [...TEXT_ALIGNMENTS],
       }),
     )
   }

@@ -1,3 +1,5 @@
+import type { PgClient } from 'postgraphile/@dataplan/pg'
+
 import { createPageDocument, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
 import { defineComponent, field } from '@rblocks/core/schema'
 import { randomUUID } from 'node:crypto'
@@ -7,7 +9,9 @@ import * as Y from 'yjs'
 import { graphql } from '#gql/gql.js'
 import { contentHash } from '#lib/content-hash.js'
 import { serializeFromBinary } from '#lib/serialize.js'
+import { resolveDocumentJson } from '#pg/plugins/resolve-document/sql.js'
 
+import { withUser } from '../helpers/pg-session.js'
 import { baselineVariantId } from '../helpers/publish.js'
 import { sanitize } from '../helpers/sanitize.js'
 import {
@@ -792,5 +796,41 @@ describe('resolve symbols e2e', () => {
         )[0]!.props.label,
       ).toBe('Symbol CTA')
     })
+  })
+  test('loads each nested symbol once however often it is referenced', async () => {
+    async function referencingTwice(symbolId?: string) {
+      const { pageYdoc } = buildPageWithBanner('nested')
+      if (symbolId) {
+        addSymbolRefNode(pageYdoc, 'root', symbolId)
+        addSymbolRefNode(pageYdoc, 'root', symbolId)
+      }
+      const docId = await createDocumentRecord(
+        publisherHeaders,
+        Y.encodeStateAsUpdate(pageYdoc),
+      )
+      trackCleanup('document', docId)
+      await primeVariantCacheColumns(docId)
+      return docId
+    }
+    const pageId = await referencingTwice(
+      await referencingTwice(await referencingTwice()),
+    )
+
+    const queriedIds: string[][] = []
+    await withUser(async (client) => {
+      const recording = {
+        query: (config: { text: string; values: [string[], unknown] }) => {
+          queriedIds.push(config.values[0])
+          return client.query(config)
+        },
+      }
+      await resolveDocumentJson(recording as unknown as PgClient, pageId, {
+        context: {},
+        published: false,
+        publishedSymbols: false,
+      })
+    })
+    expect(queriedIds.flat()).toHaveLength(3)
+    expect(new Set(queriedIds.flat()).size).toBe(3)
   })
 })

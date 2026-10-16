@@ -1,5 +1,14 @@
 import type { CSSProperties } from 'react'
 
+export const TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const
+
+/** Stored alignments come from collaborators' raw edits, so only these values reach a style. */
+export function isTextAlignment(
+  value: unknown,
+): value is (typeof TEXT_ALIGNMENTS)[number] {
+  return TEXT_ALIGNMENTS.includes(value as (typeof TEXT_ALIGNMENTS)[number])
+}
+
 interface AttrsWithTextAlign {
   textAlign?: string | null
   style?: CSSProperties
@@ -20,9 +29,6 @@ interface AttrsWithTextAlign {
  */
 export function extractTextAlignStyle(attributes: AttrsWithTextAlign) {
   const { textAlign, style, ...rest } = attributes
-  if (!textAlign) return rest
-  return {
-    ...rest,
-    style: { ...style, textAlign: textAlign as CSSProperties['textAlign'] },
-  }
+  if (!isTextAlignment(textAlign)) return rest
+  return { ...rest, style: { ...style, textAlign } }
 }
