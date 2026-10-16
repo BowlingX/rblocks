@@ -9,6 +9,7 @@ import {
 } from '@apollo/client/react'
 import { noop } from 'es-toolkit'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import { createBurstScheduler } from '#utils/burst-scheduler.js'
 
 import {
@@ -74,6 +75,9 @@ export function PublishFlow({
       const change = data.data?.publishOperationChanged
       if (change) refresh(change.affectsVariantOps)
     },
+  })
+  useOnSocketReconnect(() => {
+    if (enabled) refresh(true)
   })
 
   const refetchedPendingRef = useRef<string | null>(null)

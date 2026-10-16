@@ -280,6 +280,11 @@ export function createAssetRecords(client: ApolloClient) {
       }
     },
 
+    /** Reloads every held record, after the change feed may have missed events. */
+    refreshAll() {
+      for (const id of state.records.keys()) loader.queueRefetch(id)
+    },
+
     /** Reports records that changed after their load, among the ids `uses` accepts. */
     watch(uses: Watcher['uses'], onChange: Watcher['onChange']) {
       const watcher = { uses, onChange }

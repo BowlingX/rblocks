@@ -3,12 +3,14 @@
 import { type ReactNode, useEffect } from 'react'
 
 import { useQuery } from '@apollo/client/react'
+import { noop } from 'es-toolkit'
 
 import type {
   DocumentVariantChangedForDocumentSubscription as VariantChangedResult,
   FetchDocumentVariantsQuery as FetchDocumentVariantsQueryResult,
 } from '#gql/graphql.js'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import {
   type FragmentType,
   useFragment as unmask,
@@ -85,9 +87,12 @@ function applyVariantChange(
 // variants panel/form is open. Consumers read the live cache through
 // useDocumentVariants.
 export function DocumentVariants({ documentId, children }: Props) {
-  const { subscribeToMore } = useQuery(FetchDocumentVariantsQuery, {
+  const { subscribeToMore, refetch } = useQuery(FetchDocumentVariantsQuery, {
     variables: { documentId: documentId ?? '' },
     skip: !documentId,
+  })
+  useOnSocketReconnect(() => {
+    if (documentId) refetch().catch(noop)
   })
 
   useEffect(() => {

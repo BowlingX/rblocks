@@ -247,4 +247,17 @@ describe('createAssetRecords', () => {
     expect(subscribed).toHaveBeenCalledTimes(2)
     expect(records.read('a')?.altText).toBe('second')
   })
+
+  it('reloads every held record when asked after a gap in the feed', async () => {
+    vi.useFakeTimers()
+    const { records, rename } = setup()
+    records.watch(() => true, vi.fn())
+    await records.load(['a'])
+
+    rename('second')
+    records.refreshAll()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(records.read('a')?.altText).toBe('second')
+  })
 })

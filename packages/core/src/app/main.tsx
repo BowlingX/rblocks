@@ -14,9 +14,9 @@ import { useApolloClient } from '@apollo/client/react'
 import type { LoadMessages } from '#app/intl'
 import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
 import type { RegistryInput } from '#app/registry'
+import type { ComponentRegistry, ResolveAction } from '#cms'
 
 import '#style.css'
-import type { ComponentRegistry, ResolveAction } from '#cms'
 import type { CollectionRegistry, DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
@@ -38,6 +38,7 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
 import { createAssetRecords } from '#cms/assets/asset-records.js'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
@@ -134,6 +135,7 @@ const Shell = ({
     () => createAssetRecords(apolloClient),
     [apolloClient],
   )
+  useOnSocketReconnect(assetRecords.refreshAll)
   const editorResolve = useEditorResolve({
     resolve,
     proxyBase: assetProxyBasePath,

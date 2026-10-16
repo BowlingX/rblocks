@@ -7,6 +7,7 @@ import { useSubscription } from '@apollo/client/react'
 import type { ExternalDataStore } from '#cms'
 import type { DocumentListConfig } from '#fields/document-query/config.js'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import { COLLECTION_REFRESH_BURST } from '#cms/collections/use-collection-refresh.js'
 import { DocumentTreeChangedSubscription } from '#cms/document-tree/operations.js'
 import {
@@ -50,6 +51,7 @@ export function useDocumentFieldRefresh(
     [schedule],
   )
   const all = useCallback(() => note(), [note])
+  useOnSocketReconnect(all)
   useSubscription(DocumentTreeChangedSubscription, {
     ignoreResults: true,
     onData: all,

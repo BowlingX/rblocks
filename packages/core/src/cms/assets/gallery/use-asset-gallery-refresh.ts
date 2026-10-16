@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { useSubscription } from '@apollo/client/react'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import { AssetTreeChangedSubscription } from '#cms/asset-tree/operations.js'
 import { useTimeout } from '#utils/use-timeout.js'
 
@@ -30,6 +31,10 @@ export function useAssetGalleryRefresh({
     () => schedule(() => onInvalidateRef.current(), INVALIDATE_DEBOUNCE_MS),
     [schedule],
   )
+
+  useOnSocketReconnect(() => {
+    if (!skip) scheduleInvalidate()
+  })
 
   useSubscription(AssetTreeChangedSubscription, {
     skip,

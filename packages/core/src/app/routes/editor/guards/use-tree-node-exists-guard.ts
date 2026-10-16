@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router'
 
 import type { DocumentTreeChangedSubscription as DocumentTreeChangedResult } from '#gql/graphql.js'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import {
   DocumentTreeChangedSubscription,
   FetchDocumentTreeNodeQuery,
@@ -121,6 +122,12 @@ export function useTreeNodeExistsGuard(
 ) {
   const redirect = useRemovedNodeRedirect(kind)
   const deletesNode = useDeletesOpenNode(kind, treeRowId)
+  const client = useApolloClient()
+  useOnSocketReconnect(() => {
+    if (kind && treeRowId) {
+      client.refetchQueries({ include: [nodeQueries[kind]] }).catch(noop)
+    }
+  })
 
   useSubscription(DocumentTreeChangedSubscription, {
     skip: kind !== 'document' || !treeRowId,

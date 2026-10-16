@@ -12,6 +12,7 @@ export const NO_ASSET_RECORDS: AssetRecords = {
   gone: () => false,
   load: () => Promise.resolve(),
   subscribe: () => noop,
+  refreshAll: noop,
   watch: () => noop,
 }
 

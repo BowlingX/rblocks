@@ -1,4 +1,4 @@
-import { createContext } from 'react'
+import { createContext, use, useEffect, useEffectEvent } from 'react'
 
 import type { Client } from 'graphql-ws'
 
@@ -22,4 +22,11 @@ export function reconnectSignal(client: Pick<Client, 'on'>) {
       listeners.delete(listener)
     }
   }
+}
+
+/** Runs `onReconnect` after the subscription socket reconnects, since the events of the gap never arrive. */
+export function useOnSocketReconnect(onReconnect: () => void) {
+  const subscribe = use(SocketReconnectedContext)
+  const handle = useEffectEvent(onReconnect)
+  useEffect(() => subscribe(() => handle()), [subscribe])
 }

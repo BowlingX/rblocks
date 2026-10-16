@@ -14,6 +14,7 @@ import { getOperationAST } from 'graphql'
 
 import type { DataGridRefresh } from '#ui/data-grid'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import { isRefreshing } from '#cms/apollo/use-query-refresh.js'
 import {
   PublishChangedSubscription,
@@ -88,6 +89,7 @@ function refetchCollections(client: ApolloClient, changed: Changed) {
 }
 
 function useCollectionChanges(onChange: (name?: string) => void) {
+  useOnSocketReconnect(() => onChange())
   useSubscription(PublishOperationChangedSubscription, {
     ignoreResults: true,
     onData({ data }) {
