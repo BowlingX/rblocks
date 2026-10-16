@@ -10,6 +10,7 @@ import type { SchemaRegistry } from '#cms/document.js'
 
 import preview from '#.storybook/preview'
 import { createPageDocument } from '#cms'
+import { SymbolTrashContext } from '#cms/symbol-tree'
 import { defineComponent, field } from '#schema'
 import { Menu } from '#ui/menu'
 
@@ -124,6 +125,31 @@ export const Default = meta.story({
         </DocumentNavigation>
       </EditorCanvasProvider>
     )
+  },
+})
+
+const trashAll = () => true
+
+/** A ref to a symbol in the trash cannot be opened for editing. */
+export const SymbolInTrash = meta.story({
+  ...Default.input,
+  decorators: [
+    (Story) => (
+      <SymbolTrashContext value={trashAll}>
+        <Story />
+      </SymbolTrashContext>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Symbol Ref' }),
+    )
+    await body.findByRole('menuitem', { name: 'Unlink Symbol' })
+    await expect(
+      body.queryByRole('menuitem', { name: 'Edit Symbol' }),
+    ).toBeNull()
   },
 })
 

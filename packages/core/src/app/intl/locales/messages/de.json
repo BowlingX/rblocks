@@ -207,6 +207,12 @@
       "value": "Gib einen Anzeigenamen ein."
     }
   ],
+  "/RzImz": [
+    {
+      "type": 0,
+      "value": "Symbol im Papierkorb"
+    }
+  ],
   "/TJQCc": [
     {
       "type": 6,
@@ -2101,6 +2107,38 @@
       "value": " entfernen?"
     }
   ],
+  "E15HVp": [
+    {
+      "type": 5,
+      "value": "affects",
+      "options": {
+        "links": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird."
+            }
+          ]
+        },
+        "embeds": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Seiten, die es einbetten, zeigen an seiner Stelle nichts mehr, sobald das Löschen veröffentlicht ist. Eine Wiederherstellung aus dem Papierkorb bringt jede Platzierung zurück."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Links darauf funktionieren nicht mehr, und Seiten, die es einbetten, zeigen an seiner Stelle nichts mehr, sobald das Löschen veröffentlicht ist. Eine Wiederherstellung aus dem Papierkorb bringt alles zurück."
+            }
+          ]
+        }
+      }
+    }
+  ],
   "E48Kyi": [
     {
       "type": 0,
@@ -3678,38 +3716,6 @@
     {
       "type": 0,
       "value": "Bewahre diese Backup-Codes an einem sicheren Ort auf. Jeder Code kann einmal zur Anmeldung verwendet werden, falls du den Zugriff auf deine Authenticator-App verlierst."
-    }
-  ],
-  "QKR9Sm": [
-    {
-      "type": 5,
-      "value": "affects",
-      "options": {
-        "links": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird."
-            }
-          ]
-        },
-        "embeds": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt; eine Wiederherstellung aus dem Papierkorb bringt sie nicht zurück."
-            }
-          ]
-        },
-        "other": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Links darauf funktionieren erst wieder, wenn es aus dem Papierkorb wiederhergestellt wird. Seine Symbol-Einbettungen werden aus diesen Entwürfen entfernt und kehren mit einer Wiederherstellung nicht zurück."
-            }
-          ]
-        }
-      }
     }
   ],
   "QWkEED": [

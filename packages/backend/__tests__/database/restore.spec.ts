@@ -123,6 +123,48 @@ describe('orphan tracking', () => {
       expect(rows[0]!.tree).toBe('symbol')
     }))
 
+  test('document_deleted_name names trashed symbols and templates, and is null while a node holds them or without content_read', () =>
+    withPublisher(async (client) => {
+      const symbol = await makeSymbol(client, 'named-sym', {
+        name: 'Named Symbol',
+      })
+      const template = await makeTemplate(client, 'named-tpl', {
+        name: 'Named Template',
+      })
+      const deletedNames = async () =>
+        (
+          await client.query(
+            `select app_public.document_deleted_name(d) as name from app_public.document d
+             where d.id = any($1) order by array_position($1, d.id)`,
+            [[symbol.documentId, template.documentId]],
+          )
+        ).rows.map((row) => row.name)
+
+      expect(await deletedNames()).toEqual([null, null])
+      await client.query(`select app_public.delete_symbol_node($1)`, [
+        symbol.nodeId,
+      ])
+      await client.query(`select app_public.delete_template_node($1)`, [
+        template.nodeId,
+      ])
+      expect(await deletedNames()).toEqual(['Named Symbol', 'Named Template'])
+
+      const {
+        rows: [row],
+      } = await client.query(
+        `select to_jsonb(d) as doc from app_public.document d where d.id = $1`,
+        [symbol.documentId],
+      )
+      await client.query(
+        `select set_config('jwt.claims.permissions', '', true)`,
+      )
+      const { rows } = await client.query(
+        `select app_public.document_deleted_name(jsonb_populate_record(null::app_public.document, $1)) as name`,
+        [row.doc],
+      )
+      expect(rows[0]!.name).toBeNull()
+    }))
+
   test('orphaned_documents surfaces a deleted template (from the audit log) and it restores without ever becoming publishable', () =>
     withPublisher(async (client) => {
       const { documentId, nodeId } = await makeTemplate(client, 'gone-tpl', {

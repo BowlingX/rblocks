@@ -56,7 +56,7 @@ export const messages = {
   }),
   documentImpact: defineMessage<{ readonly affects: string }>({
     defaultMessage:
-      '{affects, select, links {Links to it stop working until it is restored from the trash.} embeds {Its symbol embeds are removed from these drafts, and restoring it from the trash does not bring them back.} other {Links to it stop working until it is restored from the trash. Its symbol embeds are removed from these drafts and do not come back with a restore.}}',
+      '{affects, select, links {Links to it stop working until it is restored from the trash.} embeds {Pages that embed it show nothing in its place once the deletion is published. Restoring it from the trash brings every placement back.} other {Links to it stop working, and pages that embed it show nothing in its place once the deletion is published. Restoring it from the trash brings everything back.}}',
   }),
   removedReferences: defineMessage<{ readonly fields: MessageValue }>({
     defaultMessage:

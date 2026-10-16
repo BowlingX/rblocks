@@ -17,11 +17,6 @@ interface ForceReloadRoomPayload {
   actor: import('#hocuspocus/context.js').CollabActor
 }
 
-interface CleanupSymbolReferencesPayload {
-  symbolId: string
-  actor: import('#hocuspocus/context.js').CollabActor
-}
-
 interface ProcessAssetPayload {
   assetId: string
 }
@@ -59,7 +54,6 @@ declare namespace GraphileWorker {
     flipVariantWindow: FlipVariantWindowPayload
     reconcileVariantWindows: ReconcileVariantWindowsPayload
     forceReloadRoom: ForceReloadRoomPayload
-    cleanupSymbolReferences: CleanupSymbolReferencesPayload
     sendEmail: import('#emails/registry.js').SendEmailPayload
     processAsset: ProcessAssetPayload
     classifyAsset: ClassifyAssetPayload

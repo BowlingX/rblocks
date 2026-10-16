@@ -10,6 +10,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { Menu } from '#ui/menu'
 import { shortcuts } from '#ui/shortcuts'
 
@@ -32,6 +33,7 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
   onAction,
 }: NodeActionsMenuItemsProps) {
   const navigation = useDocumentNavigation()
+  const isTrashedSymbolRef = useIsTrashedSymbolRef()
 
   const nodeType = doc.getNodeType(nodeId)
   const isSlot = nodeType === NODE_TYPE_SLOT
@@ -87,7 +89,7 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
       <Menu.Separator />
       {isSymbolRef ? (
         <>
-          {navigation && (
+          {navigation && !isTrashedSymbolRef(doc, nodeId) && (
             <Menu.Item onClick={handleEditSymbol}>
               <FormattedMessage defaultMessage="Edit Symbol" />
             </Menu.Item>

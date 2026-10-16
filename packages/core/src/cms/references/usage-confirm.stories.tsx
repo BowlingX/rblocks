@@ -80,7 +80,7 @@ export const SubtreeTargets = meta.story({
   beforeEach: serveUsages(SUBTREE_USAGES),
 })
 
-/** Links recover with a restore, symbol embeds do not; the notice names what applies. */
+/** The notice names what breaks: links, symbol embeds or both. */
 export const PageReferences = meta.story({
   args: {
     impact: 'document' as const,

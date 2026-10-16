@@ -32,7 +32,6 @@ function createLocalSymbolStore(symbols: Y.Map<Y.Doc>): SymbolStore {
     symbols,
     pageDocs: new Map(),
     readyListeners: new Set(),
-    removedListeners: new Set(),
   }
 }
 

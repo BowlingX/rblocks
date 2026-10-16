@@ -1,7 +1,5 @@
 import * as Y from 'yjs'
 
-import { referenceKey } from '#cms/static/serialize.js'
-
 import type { PageDocument } from './create-page-document.js'
 import type { SchemaRegistry } from './types.js'
 
@@ -11,15 +9,7 @@ export interface SymbolStore {
   symbols: Y.Map<Y.Doc>
   pageDocs: Map<string, AnyPageDocument>
   readyListeners: Set<(symbolId: string) => void>
-  removedListeners: Set<(symbolId: string) => void>
   rootDoc?: AnyPageDocument
-}
-
-export function referencedInRoom(store: SymbolStore, key: string) {
-  const docs = [store.rootDoc, ...store.pageDocs.values()]
-  return docs.some(
-    (candidate) => candidate && candidate.references.scan(key).length > 0,
-  )
 }
 
 interface SymbolRuntimeDeps {
@@ -65,7 +55,11 @@ function whenStructured(symbolYdoc: Y.Doc, run: () => void) {
 
 export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
   const { store } = deps
-  const { symbols, pageDocs, readyListeners, removedListeners } = store
+  const { symbols, pageDocs, readyListeners } = store
+
+  function notifyReady(symbolId: string) {
+    for (const listener of readyListeners) listener(symbolId)
+  }
 
   function tryCreateSymbolPageDoc(symbolId: string) {
     if (pageDocs.has(symbolId)) return
@@ -76,13 +70,8 @@ export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
       const page = deps.createPage(symbolYdoc)
       pageDocs.set(symbolId, page)
       watchReferences(deps, page)
-      for (const listener of readyListeners) listener(symbolId)
+      notifyReady(symbolId)
     })
-  }
-
-  function dropSymbolPageDoc(symbolId: string) {
-    pageDocs.delete(symbolId)
-    for (const listener of removedListeners) listener(symbolId)
   }
 
   function attachRootDoc(doc: AnyPageDocument) {
@@ -94,12 +83,8 @@ export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
     }
     symbols.observe((event) => {
       for (const [key, change] of event.changes.keys) {
-        if (change.action !== 'add') dropSymbolPageDoc(key)
-        if (change.action !== 'delete') {
-          tryCreateSymbolPageDoc(key)
-        } else if (referencedInRoom(store, referenceKey('symbol', key))) {
-          ensureSymbols(deps, [key])
-        }
+        if (change.action !== 'add' && pageDocs.delete(key)) notifyReady(key)
+        tryCreateSymbolPageDoc(key)
       }
     })
   }

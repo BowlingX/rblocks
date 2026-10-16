@@ -20,7 +20,7 @@ type UsageImpact = 'asset' | 'document' | 'item'
 
 const NO_FIELDS: readonly string[] = []
 
-/** Which references deleting a document breaks: links recover with a restore, symbol embeds do not. */
+/** Which references deleting a document breaks: links, symbol embeds or both. */
 function documentAffects(rows: readonly UsageRow[]) {
   const embeds = rows.some((row) => row.kinds.includes('symbol'))
   const links = rows.some((row) => row.kinds.includes('link'))

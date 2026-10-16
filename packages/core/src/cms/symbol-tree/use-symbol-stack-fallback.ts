@@ -1,38 +1,25 @@
 'use client'
 
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 
-import type { SymbolTreeRowFragment } from '#gql/graphql.js'
+import { ROOT_SUBTREE_VARS } from '#cms/tree-core'
 
-import { ROOT_SUBTREE_VARS, useTreeRows } from '#cms/tree-core'
+import type { IsSymbolTrashed } from './symbol-trash-context.js'
 
 import { symbolTreeDescriptor } from './descriptor.js'
-
-function collectSymbolIds(rows: SymbolTreeRowFragment[]) {
-  const ids = new Set<string>()
-  for (const node of rows) {
-    if ('documentId' in node && node.documentId) ids.add(node.documentId)
-  }
-  return ids
-}
+import { collectSymbolIds } from './use-is-symbol-trashed.js'
 
 /**
  * Validates if a symbol does actually not exist (or was just created and not synced yet)
  */
 export function useSymbolStackFallback(
   symbolStack: string[],
+  isSymbolTrashed: IsSymbolTrashed | undefined,
   onMissing: () => void,
 ) {
   const client = useApolloClient()
-  const { rows, refetch } = useTreeRows(
-    symbolTreeDescriptor,
-    'cache-only',
-    symbolStack.length === 0,
-  )
-
-  const existing = useMemo(() => rows && collectSymbolIds(rows), [rows])
   const reportMissing = useEffectEvent(onMissing)
 
   const verificationRef = useRef<{ key: string } | null>(null)
@@ -45,7 +32,7 @@ export function useSymbolStackFallback(
   )
 
   useEffect(() => {
-    if (!existing || !symbolStack.some((id) => !existing.has(id))) {
+    if (!isSymbolTrashed || !symbolStack.some((id) => isSymbolTrashed(id))) {
       verificationRef.current = null
       return
     }
@@ -55,7 +42,11 @@ export function useSymbolStackFallback(
     verificationRef.current = verification
     const verify = async () => {
       try {
-        await refetch()
+        await client.query({
+          query: symbolTreeDescriptor.operations.fetchSubtree,
+          variables: ROOT_SUBTREE_VARS,
+          fetchPolicy: 'network-only',
+        })
         if (verificationRef.current !== verification) return
         const fresh = symbolTreeDescriptor.readSubtreeRows(
           client.readQuery({
@@ -78,5 +69,5 @@ export function useSymbolStackFallback(
       }
     }
     void verify()
-  }, [symbolStack, existing, refetch, client])
+  }, [symbolStack, isSymbolTrashed, client])
 }

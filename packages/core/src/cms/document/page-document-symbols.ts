@@ -1,8 +1,7 @@
 import * as Y from 'yjs'
 
-import { referenceKey } from '#cms/static/serialize.js'
-
 import type { PageDocumentContext } from './page-document-context.js'
+import type { SymbolStore } from './symbol-runtime.js'
 
 import {
   createSymbolRefNodeMap,
@@ -16,7 +15,6 @@ import {
   placeRelativeTo,
 } from './page-document-placement.js'
 import { cloneSubtree, openNodeTree } from './remap-subtree.js'
-import { type SymbolStore, referencedInRoom } from './symbol-runtime.js'
 import { NODE_TYPE_SYMBOL_REF, type SchemaRegistry } from './types.js'
 
 type Context = PageDocumentContext<SchemaRegistry>
@@ -38,7 +36,7 @@ function symbolPageDocOf(store: SymbolStore, symbolId: string) {
 
 /** Symbol docs and their page documents loaded under this room, the root document included. */
 export function createSymbolStoreOps({ symbolStore }: Context) {
-  const { symbols, pageDocs, readyListeners, removedListeners } = symbolStore
+  const { symbols, pageDocs, readyListeners } = symbolStore
 
   return {
     getSymbolDoc(symbolId: string) {
@@ -72,14 +70,6 @@ export function createSymbolStoreOps({ symbolStore }: Context) {
     offSymbolDocReady(callback: SymbolListener) {
       readyListeners.delete(callback)
     },
-
-    onSymbolRemoved(callback: SymbolListener) {
-      removedListeners.add(callback)
-    },
-
-    offSymbolRemoved(callback: SymbolListener) {
-      removedListeners.delete(callback)
-    },
   }
 }
 
@@ -108,8 +98,6 @@ function addSymbolRef(
 }
 
 export function createSymbolRefOps(ctx: Context) {
-  const { ydoc, symbols, references, symbolStore } = ctx
-
   return {
     isSymbolRef(nodeId: string) {
       const nodeMap = ctx.values.get(nodeId)
@@ -134,18 +122,6 @@ export function createSymbolRefOps(ctx: Context) {
       return placeRelativeTo(ctx, targetId, position, slotName, (parentId) =>
         addSymbolRef(ctx, parentId, symbolId, name),
       )
-    },
-
-    removeSymbolRefs(symbolId: string) {
-      const key = referenceKey('symbol', symbolId)
-      return ydoc.transact(() => {
-        const targets = references.scan(key)
-        for (const nodeId of targets) deleteSubtree(ctx, nodeId)
-        if (symbols.has(symbolId) && !referencedInRoom(symbolStore, key)) {
-          symbols.delete(symbolId)
-        }
-        return targets
-      })
     },
   }
 }

@@ -15,6 +15,7 @@ import {
   createPageDocument,
 } from '#cms'
 import { useReferencesReady } from '#cms/assets/use-references-ready.js'
+import { SymbolTrashContext, useIsSymbolTrashed } from '#cms/symbol-tree'
 import { DocumentNavigation, DocumentTransitionEffects } from '#editor'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { CreateSymbolDialog } from '#editor/node-actions'
@@ -132,8 +133,11 @@ export function SyncedDocumentProviders({
   children,
 }: Props) {
   const { doc, externalDataStore } = usePageDocument(ydoc, target, config)
-  const { symbolStack, setSymbolStack, fallbackToBase } =
-    useSymbolStackSync(target)
+  const isSymbolTrashed = useIsSymbolTrashed()
+  const { symbolStack, setSymbolStack } = useSymbolStackSync(
+    target,
+    isSymbolTrashed,
+  )
 
   return (
     <DocumentNavigation
@@ -142,7 +146,6 @@ export function SyncedDocumentProviders({
       externalDataStore={externalDataStore}
       symbolStack={symbolStack}
       onSymbolStackChange={setSymbolStack}
-      onActivePathSymbolRemoved={fallbackToBase}
     >
       {doc && target && (
         <DocumentSession
@@ -153,7 +156,9 @@ export function SyncedDocumentProviders({
           documentTypes={config.documentTypeRegistry}
         />
       )}
-      {children}
+      <SymbolTrashContext value={isSymbolTrashed}>
+        {children}
+      </SymbolTrashContext>
       {doc && <CreateSymbolDialog />}
     </DocumentNavigation>
   )

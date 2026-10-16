@@ -60,3 +60,34 @@ $$;
 comment on function app_public.orphaned_documents(app_public.tree_kind[]) is 'Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.';
 
 grant execute on function app_public.orphaned_documents(app_public.tree_kind[]) to ":DB_ROLE_USER";
+
+-- Picks the trash entry's source row like restore_sources, by document instead of node.
+create or replace function app_public.document_deleted_name(d app_public.document)
+returns text stable security definer
+begin atomic
+  select coalesce(
+    (
+      select coalesce(po.expected_prior_state, po.payload)->>'name'
+      from app_public.publish_operation po
+      where po.document_ref = d.id
+        and po.operation in ('delete', 'add')
+        and coalesce(po.expected_prior_state, po.payload) ? 'slug'
+      order by po.publish_id desc,
+        (po.operation = 'delete' and po.status <> 'skipped') desc,
+        (po.operation = 'add') desc,
+        po.id desc
+      limit 1
+    ),
+    (
+      select a.name from app_private.tree_deletion_audit a
+      where a.tree = 'template' and a.ref_id = d.id
+      order by a.created_at desc, a.audit_id desc
+      limit 1
+    )
+  )
+  where d.deleted_at is not null and (select app_public.has_permission('content_read'));
+end;
+
+comment on function app_public.document_deleted_name(app_public.document) is 'The name the document had in its tree when it moved to the trash. Null while a tree node holds it, and for callers without `content_read`.';
+
+grant execute on function app_public.document_deleted_name(app_public.document) to ":DB_ROLE_USER";

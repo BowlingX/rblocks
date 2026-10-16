@@ -19,6 +19,10 @@ import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.
 import { reportPossibleSessionExpiry } from '#app/session-expired'
 import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
 import { createCmsCache } from '#cms/apollo'
+import {
+  reconnectSignal,
+  SocketReconnectedContext,
+} from '#cms/apollo/socket-reconnected.js'
 import { toWsUrl } from '#utils/to-ws-url.js'
 
 import {
@@ -61,6 +65,7 @@ function createClient(uri: string) {
     url: toWsUrl(uri),
     keepAlive: 10_000,
     lazy: true,
+    retryAttempts: Infinity,
   })
   const wsLink = new GraphQLWsLink(wsClient)
 
@@ -84,7 +89,7 @@ function createClient(uri: string) {
     cache: createCmsCache(),
   })
 
-  return { client, wsClient }
+  return { client, wsClient, onReconnected: reconnectSignal(wsClient) }
 }
 
 export function ApolloClientProvider({
@@ -92,7 +97,10 @@ export function ApolloClientProvider({
   children,
 }: PropsWithChildren<ApolloClientProviderProps>) {
   const uri = graphqlUrl ?? DEFAULT_GRAPHQL_URL
-  const { client, wsClient } = useMemo(() => createClient(uri), [uri])
+  const { client, wsClient, onReconnected } = useMemo(
+    () => createClient(uri),
+    [uri],
+  )
   const contentSource = useMemo(() => editorContentSource(uri), [uri])
 
   const restartWs = useCallback(() => {
@@ -102,9 +110,11 @@ export function ApolloClientProvider({
 
   return (
     <ApolloProvider client={client}>
-      <EditorContentSourceContext value={contentSource}>
-        {children}
-      </EditorContentSourceContext>
+      <SocketReconnectedContext value={onReconnected}>
+        <EditorContentSourceContext value={contentSource}>
+          {children}
+        </EditorContentSourceContext>
+      </SocketReconnectedContext>
     </ApolloProvider>
   )
 }

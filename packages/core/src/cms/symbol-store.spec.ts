@@ -82,13 +82,44 @@ describe('shared symbol store (flat registry)', () => {
 
   it('registers a referenced symbol added to a nested symbol after the fact', () => {
     const a = addSymbol(root, 'A')
-    const standalone = addSymbol(root, 'Standalone')
-    root.removeSymbolRefs(standalone)
-    expect(root.getSymbolIds()).not.toContain(standalone)
-
     const aDoc = root.getSymbolPageDoc(a)!
-    aDoc.addSymbolRef('root', standalone)
+    aDoc.addSymbolRef('root', 'symbol-standalone')
 
-    expect(root.getSymbolIds()).toContain(standalone)
+    expect(root.getSymbolIds()).toContain('symbol-standalone')
+  })
+})
+
+function sync(from: Y.Doc, to: Y.Doc) {
+  Y.applyUpdate(to, Y.encodeStateAsUpdate(from, Y.encodeStateVector(to)))
+}
+
+function makeDoc() {
+  const ydoc = new Y.Doc()
+  return { ydoc, doc: createPageDocument({ ydoc, registry: testRegistry }) }
+}
+
+describe('symbols map across peers', () => {
+  it('leaves a live page doc after a concurrent set on two peers', () => {
+    const source = makeDoc()
+    source.doc.addNode('root', 'text', { content: 'A' })
+    const content = Y.encodeStateAsUpdate(source.ydoc)
+    const a = makeDoc()
+    const b = makeDoc()
+    sync(a.ydoc, b.ydoc)
+
+    const peers = [a, b]
+    for (const { doc } of peers) {
+      doc.addSymbolRef('root', 'symbol-shared')
+      Y.applyUpdate(doc.getSymbolDoc('symbol-shared')!, content)
+    }
+
+    sync(a.ydoc, b.ydoc)
+    sync(b.ydoc, a.ydoc)
+
+    for (const { doc } of peers) {
+      const symbolDoc = doc.getSymbolDoc('symbol-shared')!
+      Y.applyUpdate(symbolDoc, content)
+      expect(doc.getSymbolPageDoc('symbol-shared')?.ydoc).toBe(symbolDoc)
+    }
   })
 })

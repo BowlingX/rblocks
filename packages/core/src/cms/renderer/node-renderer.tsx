@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react'
 
+import { FormattedMessage } from 'react-intl'
+
 import type {
   ComponentSchemaInput,
   EditorApiMethods,
@@ -16,6 +18,8 @@ import type {
 } from '#schema'
 
 import { useReferencesReady } from '#cms/assets/use-references-ready.js'
+import { Alert } from '#ui/alert'
+import { ThemeProvider } from '#ui/theme'
 import { ownValue } from '#utils/own-value.js'
 import { getYTarget } from '#yjs'
 
@@ -30,6 +34,7 @@ import {
 } from '../document.js'
 import styles from '../renderer.module.css'
 import { symbolCycleExceeded } from '../symbol-cycle.js'
+import { useIsTrashedSymbolRef } from '../symbol-tree/symbol-trash-context.js'
 import {
   EMPTY_SYMBOL_PATH,
   RendererContext,
@@ -254,6 +259,23 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
 }: {
   nodeId: string
 }) {
+  const { doc } = useRendererContext()
+  const isTrashedSymbolRef = useIsTrashedSymbolRef()
+  if (!isTrashedSymbolRef(doc, nodeId)) {
+    return <LinkedSymbolRenderer nodeId={nodeId} />
+  }
+  return (
+    <div data-node-id={nodeId}>
+      <ThemeProvider>
+        <Alert live={false}>
+          <FormattedMessage defaultMessage="Symbol in Trash" />
+        </Alert>
+      </ThemeProvider>
+    </div>
+  )
+})
+
+function LinkedSymbolRenderer({ nodeId }: { nodeId: string }) {
   const parentContext = useRendererContext()
   const { doc } = parentContext
   const symbolId = doc.getSymbolRefId(nodeId)
@@ -275,7 +297,7 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
       </RendererContext>
     </div>
   )
-})
+}
 
 const SymbolContentRenderer = memo(function SymbolContentRenderer() {
   const { doc } = useRendererContext()

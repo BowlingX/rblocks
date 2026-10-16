@@ -7,6 +7,7 @@ import {
   fromPost,
   itemUsage,
   publishWarningsHandler,
+  trashedDocumentUsage,
   withUsageProviders,
 } from './references.story-fixtures.js'
 
@@ -37,6 +38,25 @@ export const Warnings = meta.story({
     )
     await expect(canvas.getByText('About → Guides')).toBeVisible()
     await expect(canvas.getByText('Hello world → News')).toBeVisible()
+  },
+})
+
+/** A symbol in the Trash is named by the name it had in the symbol tree. */
+export const TrashedSymbol = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      publishWarningsHandler([
+        trashedDocumentUsage(
+          { name: 'Homepage', slugPath: '' },
+          'Header',
+          'symbol',
+        ),
+      ]),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Homepage → Header')).toBeVisible()
   },
 })
 
