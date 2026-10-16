@@ -36,13 +36,16 @@ const richDoc = {
 
 function problemsFor(
   body: z.input<typeof registry.card.props>['body'],
-  patch: Record<string, unknown>,
+  ...patches: Record<string, unknown>[]
 ) {
   const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
   const node = doc.addNode('root', 'card', { body })
-  return runtimeOpProblems(doc, [{ op: 'set_props', node, patch }], ctx).map(
-    (problem) => problem.message,
-  )
+  const ops = patches.map((patch) => ({
+    op: 'set_props' as const,
+    node,
+    patch,
+  }))
+  return runtimeOpProblems(doc, ops, ctx).map((problem) => problem.message)
 }
 
 it('checks rich text only in the union branch the node is in', () => {
@@ -53,4 +56,25 @@ it('checks rich text only in the union branch the node is in', () => {
   expect(problemsFor(rich, { 'body.content.text': 'b' })).toEqual([
     expect.stringContaining('writes inside the rich-text field'),
   ])
+})
+
+it('checks a later op against every branch once an earlier op of the batch wrote the node', () => {
+  const plain = { kind: 'plain', content: { text: 'a' } } as const
+  const misaligned = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        attrs: { textAlign: 'bogus' },
+        content: [{ type: 'text', text: 'x' }],
+      },
+    ],
+  }
+  expect(
+    problemsFor(
+      plain,
+      { body: { kind: 'rich', content: richDoc } },
+      { 'body.content': misaligned },
+    ).join(' '),
+  ).toContain('unknown text alignment')
 })

@@ -65,7 +65,6 @@ function richTextBagProblems(
   return messages
 }
 
-/** Only a field in a union branch needs the node's current props to know which branch a write lands in. */
 function hasUnionScope(descriptor: FieldConstraints | undefined) {
   return [
     ...(descriptor?.references ?? []),
