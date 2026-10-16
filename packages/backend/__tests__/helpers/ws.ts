@@ -97,9 +97,11 @@ export function useFakeIntervals() {
   })
 }
 
-/** Resolves once the server watches the open socket. */
+/** Resolves once the server watches the open socket; a loaded runner can take seconds to run the first operation. */
 export async function untilRevalidating() {
-  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0), {
+    timeout: SUBSCRIPTION_DEADLINE_MS,
+  })
 }
 
 /** Bans `userId`, which announces nothing, then runs the server's periodic socket check. */
