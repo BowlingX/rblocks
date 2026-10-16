@@ -95,14 +95,18 @@ export function entriesOf(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value]
 }
 
-/** The props the bag describes, over the node's `current` props when it has some, so a union branch can be read the way core reads it. */
+/** The props the bag describes, over the props it touches on the node (`current`), so a union branch can be read the way core reads it. */
 export function propsFrom(
   bag: Record<string, unknown>,
   current?: unknown,
 ): Record<string, unknown> {
-  const props = current
-    ? (serializeWithFragments(current) as Record<string, unknown>)
-    : {}
+  const props: Record<string, unknown> = {}
+  if (current) {
+    const heads = new Set(Object.keys(bag).map((path) => path.split('.')[0]!))
+    for (const head of heads) {
+      props[head] = serializeWithFragments(Reflect.get(current, head))
+    }
+  }
   for (const [path, value] of Object.entries(bag)) {
     setPath(props, path.split('.'), value)
   }

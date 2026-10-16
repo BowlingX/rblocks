@@ -140,12 +140,25 @@ function childSchemaFor(unwrapped: z.ZodType, part: string) {
     : null
 }
 
-export function getSchemaAtPath(schema: z.ZodType, path: string | string[]) {
+/** The schema at `path`; with `value`, a discriminated union on the way resolves to the option the value's discriminator names. */
+export function getSchemaAtPath(
+  schema: z.ZodType,
+  path: string | string[],
+  value?: unknown,
+) {
   const parts = Array.isArray(path) ? path : path.split('.')
   let current: z.ZodType | null = schema
+  let node = value
   for (const part of parts) {
-    current = childSchemaFor(unwrapZodSchema(current), part)
+    current = childSchemaFor(
+      unwrapZodSchema(schemaForValue(current, node)),
+      part,
+    )
     if (!current) return null
+    node =
+      typeof node === 'object' && node !== null
+        ? Reflect.get(node, part)
+        : undefined
   }
   return current
 }

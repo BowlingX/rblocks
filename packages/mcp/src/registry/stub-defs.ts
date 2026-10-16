@@ -3,7 +3,10 @@ import {
   AUTHORED_ASSET_KEYS,
   LINK_REFERENCE_SCHEMA_ID,
 } from '@rblocks/core/fields'
-import { PROSEMIRROR_NODE_SCHEMA_ID } from '@rblocks/core/schema'
+import {
+  PROSEMIRROR_DOC_SCHEMA_ID,
+  PROSEMIRROR_NODE_SCHEMA_ID,
+} from '@rblocks/core/schema'
 import { pick } from 'es-toolkit/compat'
 
 type JsonObject = Record<string, unknown>
@@ -18,9 +21,12 @@ interface StubDef {
 }
 
 const STUBS: Record<string, StubDef> = {
-  [PROSEMIRROR_NODE_SCHEMA_ID]: {
+  [PROSEMIRROR_DOC_SCHEMA_ID]: {
     description:
       'A ProseMirror document. This field accepts a restricted subset: copy the `example` from the `richText` entry whose `path` names the prop being written, and respect its `singleBlock` and `headingLevels`.',
+  },
+  [PROSEMIRROR_NODE_SCHEMA_ID]: {
+    description: 'A node of a ProseMirror document.',
   },
   [ASSET_REFERENCE_SCHEMA_ID]: {
     description:

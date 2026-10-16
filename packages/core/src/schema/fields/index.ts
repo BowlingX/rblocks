@@ -22,7 +22,7 @@ import type {
   ValidateRichTextToolbar,
 } from '../types.js'
 
-import { proseMirrorNodeSchema, type ImageField } from '../prosemirror.js'
+import { proseMirrorDocSchema, type ImageField } from '../prosemirror.js'
 import { colorField } from './color.js'
 import { enumField } from './enum.js'
 import { externalField } from './external.js'
@@ -110,7 +110,7 @@ export const field = {
   ) => {
     const { assets, figure, ...rest } = meta ?? {}
     return registerField(
-      z.lazy(() => proseMirrorNodeSchema).default({ type: 'doc' }),
+      z.lazy(() => proseMirrorDocSchema).default({ type: 'doc' }),
       {
         ...rest,
         widget: 'richtext' as const,

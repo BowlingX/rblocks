@@ -18,6 +18,7 @@ import { blankStringProblems } from './blank-strings.js'
 import { problems } from './check-context.js'
 import { indexBoundProblems } from './index-bounds.js'
 import { isTouchedIssue, mergedProps } from './merged-props.js'
+import { propsFrom } from './reference-targets.js'
 import {
   droppedKeyPaths,
   patchProblems,
@@ -105,12 +106,8 @@ export function propProblems(
   const current = doc.getNodeProps(op.node)
   const bounds = indexBoundProblems(current, Object.keys(op.patch), earlier)
   if (bounds.length > 0) return problems(index, op.op, ...bounds)
-  const bag = resolvedBagProblems(
-    op.patch,
-    descriptor,
-    ctx,
-    earlier.length > 0 ? undefined : current,
-  )
+  const props = propsFrom(op.patch, earlier.length > 0 ? undefined : current)
+  const bag = resolvedBagProblems(op.patch, descriptor, ctx, props)
   if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
   return problems(
@@ -119,7 +116,7 @@ export function propProblems(
     ...bag.messages,
     ...patchProblems(
       op.patch,
-      (path) => getSchemaAtPath(schema.props, path) ?? undefined,
+      (path) => getSchemaAtPath(schema.props, path, props) ?? undefined,
       (path) => notAPropOf(path, type, PATH_HINT),
     ),
     ...mergedPatchProblems(doc, op, schema),

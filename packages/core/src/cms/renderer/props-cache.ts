@@ -3,6 +3,7 @@ import type * as z from 'zod'
 import * as Y from 'yjs'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
+import { isRichTextField, schemaForValue } from '#schema/schema-utils.js'
 import {
   type RichTextPlaceholder,
   getYTarget,
@@ -104,6 +105,16 @@ function recordAndReuse(
   return readPrevious(oldEntry, key, yType)
 }
 
+function isUnrenderableRichText(value: unknown, schema: z.ZodType | undefined) {
+  return (
+    schema !== undefined &&
+    typeof value === 'object' &&
+    value !== null &&
+    !isRichText(value) &&
+    isRichTextField(schema)
+  )
+}
+
 function materializeChild(
   rawValue: unknown,
   schema: z.ZodType | undefined,
@@ -114,6 +125,7 @@ function materializeChild(
   renderRichText: MaterializerFn,
   cache: StructuredCache,
 ): unknown {
+  if (isUnrenderableRichText(rawValue, schema)) return null
   const childTarget = getYTarget(rawValue)
   if (childTarget) {
     const previous = recordAndReuse(childTarget, key, oldEntry, childVersions)
@@ -184,8 +196,9 @@ function structuredObject(
   if (typeof id === 'string') {
     result[ITEM_ID_KEY] = id
   }
+  const branch = schema && schemaForValue(schema, proxy)
   for (const key of target.keys()) {
-    const fieldSchema = schema ? getFieldSchemaAtPath(schema, [key]) : undefined
+    const fieldSchema = branch ? getFieldSchemaAtPath(branch, [key]) : undefined
     const fieldPath = parentPath ? `${parentPath}.${key}` : key
     result[key] = materializeChild(
       proxy[key],
