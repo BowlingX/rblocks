@@ -86,6 +86,11 @@ grant select on app_private.user_access_revocation to ":DB_ROLE_CLIENT";
 
 --!include functions/managed-users.sql
 
+create trigger _900_notify_sessions_ended
+  after delete on app_auth."session"
+  referencing old table as ended
+  for each statement execute function app_private.tg__notify_sessions_ended();
+
 create view app_public.managed_session as
   select
     s.id,

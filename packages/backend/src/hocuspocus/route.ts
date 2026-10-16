@@ -54,8 +54,11 @@ export function registerCollaborationRoute(
             c.req.raw,
             context,
           )
-          stopRevalidating = revalidateSocket(ws, context.permissions, () =>
-            livePermissions(c.req.raw.headers, deps.auth, deps.pool),
+          stopRevalidating = revalidateSocket(
+            ws,
+            context.permissions,
+            () => livePermissions(c.req.raw.headers, deps.auth, deps.pool),
+            { userId: context.userId, clientId: context.clientId },
           )
         },
         onMessage(evt) {

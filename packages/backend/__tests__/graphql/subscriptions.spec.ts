@@ -1,10 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
   loginTestUser,
+  revokeUserSessions,
   serviceBearerHeaders,
   setUserRole,
   setup,
@@ -146,6 +147,20 @@ describe('GraphQL subscriptions end-to-end', () => {
       .subscribe(`subscription { publishChanged { event } }`)
       .next()
     await revokeSessionsAndRevalidate(revoked.userId)
+    await expect(next).rejects.toMatchObject({ code: 4403 })
+  })
+
+  test('closes a subscription socket as soon as its session ends, before the next check', async () => {
+    const signedOut = await signedInUser('subs-signed-out')
+    useFakeIntervals()
+    await using subscriber = await openWsSubscriber(serverHandle.port, {
+      Cookie: signedOut.headers.get('cookie') ?? '',
+    })
+    const next = subscriber
+      .subscribe(`subscription { publishChanged { event } }`)
+      .next()
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+    await revokeUserSessions(signedOut.userId)
     await expect(next).rejects.toMatchObject({ code: 4403 })
   })
 

@@ -3,7 +3,17 @@ import {
   SCOPE_BY_PERMISSION,
 } from '@rblocks/core/auth-actions'
 import { makeYDoc } from '@rblocks/core/yjs'
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { once } from 'node:events'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vitest'
+import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
 
 import { config } from '#config.js'
@@ -28,6 +38,7 @@ import {
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   createTestUser,
+  getAuthPool,
   getTestApp,
   loginTestUser,
   setup,
@@ -36,6 +47,7 @@ import {
 import {
   startWsServer,
   upgradeOutcome,
+  useFakeIntervals,
   type WsTestServer,
 } from '../helpers/ws.js'
 
@@ -138,6 +150,28 @@ describe('collaboration bearer auth', () => {
     await resetCollaboration(server.hocuspocus)
 
     expect(markerOf(await readVariantData(variantId), 'bearer')).toBe('wrote')
+  })
+
+  test('closes a bearer socket as soon as the user revokes the app, before the next check', async () => {
+    const { clientId, accessToken } = await delegated(
+      writerId,
+      SCOPE_BY_PERMISSION.content_read,
+    )
+    useFakeIntervals()
+    const socket = new NodeWebSocket(
+      `ws://127.0.0.1:${server.port}/api/collaboration`,
+      { headers: bearerHeaders(accessToken) },
+    )
+    await once(socket, 'open')
+    const closed = once(socket, 'close')
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
+
+    await getAuthPool().query(
+      `delete from "oauthConsent" where "userId" = $1 and "clientId" = $2`,
+      [writerId, clientId],
+    )
+
+    expect((await closed)[0]).toBe(4403)
   })
 
   test('a read-scoped token connects read-only and its write never persists', async () => {

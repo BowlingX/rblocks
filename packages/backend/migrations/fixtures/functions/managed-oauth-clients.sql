@@ -122,13 +122,6 @@ $$;
 
 comment on function app_private.tg__refuse_revoked_sign_in() is 'Refuses refresh tokens from a sign-in before the user''s access was revoked, and tokens an application obtained before the user revoked its access. Revoking locks the user row first, so a token issued meanwhile is either revoked by it or refused here.';
 
-create or replace function app_private.notify_credential_revoked(p_user_id text, p_client_id text) returns void
-language sql volatile set search_path = pg_catalog, public as $$
-  select pg_notify('credential_revoked', json_strip_nulls(json_build_object('userId', p_user_id, 'clientId', p_client_id))::text);
-$$;
-
-comment on function app_private.notify_credential_revoked(text, text) is 'Tells listeners to re-check the open sockets of a user, an application, or one user''s grant to it.';
-
 create or replace function app_private.revoke_oauth_grant(p_user_id text, p_client_id text) returns void
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin

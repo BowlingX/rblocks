@@ -221,6 +221,11 @@ async function currentPermissions(
 const SHARED_CHECK_MS = 30_000
 const sharedChecks = new Map<string, Promise<Permission[] | null>>()
 
+/** Drops the shared lookups, so a re-check after a revocation reads the credential afresh. */
+export function forgetLiveChecks() {
+  sharedChecks.clear()
+}
+
 /**
  * What the credential behind an open socket holds now; null once it lapsed. The bearer
  * was verified at the handshake, so later checks follow the identity behind it. Sockets

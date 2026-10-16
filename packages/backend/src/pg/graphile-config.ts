@@ -9,6 +9,7 @@ import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
 import type { AppAuthInstance } from '../lib/auth.js'
+import type { AppPgSettings } from './types.js'
 
 import { config } from '../config.js'
 import { resolveAllowedOrigin } from '../lib/allowed-host.js'
@@ -82,6 +83,13 @@ function errorLocation({ nodes, source, positions, path }: GraphQLError) {
 
 // grafserv re-wraps context-callback errors as a bare `new
 // GraphQLError(e.message)`, so UnauthenticatedError is only recognisable by message here.
+function socketOwner(settings: AppPgSettings) {
+  return {
+    userId: settings['jwt.claims.user_id'] ?? '',
+    clientId: settings['jwt.claims.client_id'] ?? null,
+  }
+}
+
 function isUnauthenticated(error: GraphQLError) {
   return (
     error instanceof UnauthenticatedError ||
@@ -216,6 +224,7 @@ export function createPreset(
               socket,
               settings['jwt.claims.permissions'].split(' ').filter(Boolean),
               () => livePermissions(headers, authInstance, pgPool),
+              socketOwner(settings),
             )
           }
           return { pgSettings: settings, requestOrigin, ...admin }
