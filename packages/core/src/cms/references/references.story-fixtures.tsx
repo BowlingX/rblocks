@@ -93,16 +93,43 @@ export function assetUsage(
   }
 }
 
+type TargetDocument = Extract<
+  UsageReference,
+  { document?: unknown }
+>['document']
+
+function documentRef(
+  source: SourceOptions,
+  document: TargetDocument,
+  kind: 'link' | 'symbol',
+): UsageReference {
+  return kind === 'link'
+    ? { __typename: 'DocumentLinkReference', kind, ...flags(source), document }
+    : { __typename: 'SymbolReference', kind, ...flags(source), document }
+}
+
 /** A link to (or symbol embed of) a document. */
 export function documentUsage(
   source: SourceOptions,
   target: SourceOptions,
   kind: 'link' | 'symbol' = 'link',
-): UsageReference {
+) {
   const document = documentOf(nextId('0199f000'), target)
-  return kind === 'link'
-    ? { __typename: 'DocumentLinkReference', kind, ...flags(source), document }
-    : { __typename: 'SymbolReference', kind, ...flags(source), document }
+  return documentRef(source, { ...document, deletedName: null }, kind)
+}
+
+/** A link to (or symbol embed of) a document in the Trash. */
+export function trashedDocumentUsage(
+  source: SourceOptions,
+  target: SourceOptions,
+  kind: 'link' | 'symbol' = 'link',
+) {
+  const document = documentOf(nextId('0199f000'), target)
+  return documentRef(
+    source,
+    { ...document, location: null, deletedName: target.name },
+    kind,
+  )
 }
 
 function itemOf(title: string, collection: string) {

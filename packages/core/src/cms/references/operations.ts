@@ -50,11 +50,13 @@ export const UsageReferenceFragment = graphql(`
     ... on SymbolReference {
       document {
         ...UsageDocument
+        deletedName
       }
     }
     ... on DocumentLinkReference {
       document {
         ...UsageDocument
+        deletedName
       }
     }
     ... on ItemReference {

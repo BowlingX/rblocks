@@ -48,15 +48,19 @@ function itemSource(
   }
 }
 
-function targetSource(ref: UsageReferenceFragment) {
-  if ('document' in ref) return documentLocation(ref.document)
-  if ('item' in ref) return itemSource(ref.item)
-  return null
+type DocumentTarget = Extract<
+  UsageReferenceFragment,
+  { document?: unknown }
+>['document']
+
+function documentName(document: DocumentTarget) {
+  return documentLocation(document)?.name ?? document?.deletedName ?? null
 }
 
 function targetName(ref: UsageReferenceFragment) {
   if ('asset' in ref) return ref.asset?.originalFilename ?? null
-  return targetSource(ref)?.name ?? null
+  if ('document' in ref) return documentName(ref.document)
+  return 'item' in ref ? (itemSource(ref.item)?.name ?? null) : null
 }
 
 function variantSource(

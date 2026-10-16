@@ -16,6 +16,11 @@ type Document implements Node {
   id: ID!
 
   """
+  The name the document had in its tree when it moved to the trash. Null while a tree node holds it.
+  """
+  deletedName: String
+
+  """
   The variant a read shows for this document under `pContext`: live (`pPublished`, the default) among published variants, or the draft among all variants, which needs `content_read`. Null when no variant matches.
   """
   resolvedVariant(pContext: DocumentVariantContextInput, pPublished: Boolean): DocumentVariant

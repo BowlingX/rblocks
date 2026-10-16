@@ -60,3 +60,16 @@ $$;
 comment on function app_public.orphaned_documents(app_public.tree_kind[]) is 'Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.';
 
 grant execute on function app_public.orphaned_documents(app_public.tree_kind[]) to ":DB_ROLE_USER";
+
+create or replace function app_public.document_deleted_name(d app_public.document)
+returns text stable
+begin atomic
+  select o.last_known_name
+  from app_public.orphaned_documents(array['document', 'symbol', 'template']::app_public.tree_kind[]) o
+  where d.deleted_at is not null and o.document_id = d.id
+  limit 1;
+end;
+
+comment on function app_public.document_deleted_name(app_public.document) is 'The name the document had in its tree when it moved to the trash. Null while a tree node holds it.';
+
+grant execute on function app_public.document_deleted_name(app_public.document) to ":DB_ROLE_USER";

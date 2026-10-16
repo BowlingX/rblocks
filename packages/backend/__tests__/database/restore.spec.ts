@@ -123,6 +123,24 @@ describe('orphan tracking', () => {
       expect(rows[0]!.tree).toBe('symbol')
     }))
 
+  test('document_deleted_name names a trashed symbol and is null while a node holds it', () =>
+    withUser(async (client) => {
+      const { documentId, nodeId } = await makeSymbol(client, 'named-sym', {
+        name: 'Named Symbol',
+      })
+      const deletedName = async () =>
+        (
+          await client.query(
+            `select app_public.document_deleted_name(d) as name from app_public.document d where d.id = $1`,
+            [documentId],
+          )
+        ).rows[0]!.name
+
+      expect(await deletedName()).toBeNull()
+      await client.query(`select app_public.delete_symbol_node($1)`, [nodeId])
+      expect(await deletedName()).toBe('Named Symbol')
+    }))
+
   test('orphaned_documents surfaces a deleted template (from the audit log) and it restores without ever becoming publishable', () =>
     withPublisher(async (client) => {
       const { documentId, nodeId } = await makeTemplate(client, 'gone-tpl', {

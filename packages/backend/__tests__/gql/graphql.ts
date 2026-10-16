@@ -2994,6 +2994,8 @@ export type Document = Node & {
   createdAt: Scalars['Datetime']['output'];
   /** Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable. */
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** The name the document had in its tree when it moved to the trash. Null while a tree node holds it. */
+  deletedName?: Maybe<Scalars['String']['output']>;
   /** Reads and enables pagination through a set of `DocumentPublishHistory`. */
   documentPublishHistories: DocumentPublishHistoryConnection;
   /** Reads and enables pagination through a set of `DocumentTree`. */
