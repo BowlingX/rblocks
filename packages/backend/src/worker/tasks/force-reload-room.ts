@@ -39,6 +39,13 @@ export function createForceReloadRoom(
   return async (payload, helpers) => {
     const { variantId, documentId, historyId, actor } = payload
 
+    const pending = await helpers.query(
+      `select 1 from app_private.pending_content_restore
+       where variant_id = $1 and history_id = $2`,
+      [variantId, historyId],
+    )
+    if (pending.rowCount === 0) return
+
     const { rows } = await helpers.query<{ data: Buffer | null }>(
       'select data from app_public.document_publish_history where id = $1',
       [historyId],
