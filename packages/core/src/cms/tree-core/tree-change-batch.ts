@@ -86,12 +86,14 @@ export function treeChangeBatch<
       query,
       variables: { rootId },
       fetchPolicy: 'no-cache',
+      context: { queryDeduplication: false },
     })
     return descriptor.readSubtreeRows(data) ?? []
   }
 
   let inFlight = 0
   let appliedDuringFetch: TreeChange<TRow>[] = []
+  let refreshes = 0
 
   const applyChanges = (changes: TreeChange<TRow>[]) => {
     if (inFlight > 0) appliedDuringFetch.push(...changes)
@@ -104,9 +106,10 @@ export function treeChangeBatch<
   ) => {
     inFlight += 1
     const start = appliedDuringFetch.length
+    const generation = refreshes
     try {
       const rows = await fetchRows(rootId).catch(() => null)
-      if (!rows) return
+      if (!rows || generation !== refreshes) return
       const replay = appliedDuringFetch.slice(start)
       writeRows((existing) => {
         const merged = merge(existing, rows)
@@ -122,6 +125,7 @@ export function treeChangeBatch<
     const { changes, subtreeRoots, refresh } = queue
     queue = emptyQueue()
     if (refresh) {
+      refreshes += 1
       void fetchAndWrite(ROOT_SUBTREE_VARS.rootId, (_, rows) => rows)
       return
     }

@@ -88,6 +88,6 @@ begin atomic
   where d.deleted_at is not null and (select app_public.has_permission('content_read'));
 end;
 
-comment on function app_public.document_deleted_name(app_public.document) is 'The name the document had in its tree when it moved to the trash. Null while a tree node holds it.';
+comment on function app_public.document_deleted_name(app_public.document) is 'The name the document had in its tree when it moved to the trash. Null while a tree node holds it, and for callers without `content_read`.';
 
 grant execute on function app_public.document_deleted_name(app_public.document) to ":DB_ROLE_USER";

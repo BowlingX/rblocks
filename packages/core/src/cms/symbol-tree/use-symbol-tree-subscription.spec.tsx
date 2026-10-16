@@ -98,6 +98,41 @@ describe('useSymbolTreeSubscription', () => {
     expect(harness.fetchCount.current).toBe(2)
   })
 
+  it('keeps the newest refresh when an older one resolves after it', async () => {
+    const harness = createHarness([
+      subtreeMock([rowA]),
+      subtreeMock([rowA], 200),
+      subtreeMock([rowA, rowNew]),
+    ])
+    let reconnect = () => {}
+    const onReconnected = (listener: () => void) => {
+      reconnect = listener
+      return () => {}
+    }
+    const { result } = renderHook(
+      () => {
+        useSymbolTreeSubscription()
+        return useSymbolNameMap()
+      },
+      {
+        wrapper: ({ children }) => (
+          <SocketReconnectedContext value={onReconnected}>
+            {harness.wrapper({ children })}
+          </SocketReconnectedContext>
+        ),
+      },
+    )
+    await waitFor(() => expect(result.current.get('doc-a')).toBe('Alpha'))
+
+    act(() => reconnect())
+    await waitFor(() => expect(harness.fetchCount.current).toBe(2))
+    act(() => reconnect())
+    await waitFor(() => expect(result.current.get('doc-new')).toBe('Fresh'))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    expect(result.current.get('doc-new')).toBe('Fresh')
+  })
+
   it('does not refetch when the shell remounts', async () => {
     const harness = createHarness([subtreeMock([rowA])])
 

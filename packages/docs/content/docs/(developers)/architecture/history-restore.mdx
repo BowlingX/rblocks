@@ -83,6 +83,8 @@ The publish queue UI exposes this per `delete` op: a pending deletion can be res
 
 `orphaned_documents(trees?)` lists every restorable item together with its last-known identity (name, slug path, tree, deleting user, original parent, `nodeType`) for the trash UI: soft-deleted documents and assets plus deleted folders of all four trees. Page and symbol rows are reconstructed from publish operations; template and asset rows come from the deletion audit log. Restored items drop out of the list, and `trees` limits it to the given trees (the asset gallery shows only asset rows). A document soft-deleted outside a user session has no recorded op; it is still listed, without a `nodeId`, so it cannot be restored from the trash. The returned `nodeId` is the original tree-node id: exactly the handle the `restore_deleted_*_node` functions take. Folder rows carry no `documentId`; page folders also carry no slug path.
 
+A single document's trash name is `Document.deletedName`: it reads the same publish operations and audit rows by document id, so reference lists such as the publish warnings name a trashed symbol or page without loading the whole trash. It is null while a tree node holds the document and for callers without `content_read`.
+
 Soft deletion itself removes no history rows; only a hard delete cascades them away (`on delete cascade`). Soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document. Asset rows stay listed until the [retention purge](/architecture/database/assets#soft-delete-restore-and-retention-purge) removes the asset.
 
 ## The audit record

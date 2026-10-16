@@ -16,7 +16,7 @@ type Document implements Node {
   id: ID!
 
   """
-  The name the document had in its tree when it moved to the trash. Null while a tree node holds it.
+  The name the document had in its tree when it moved to the trash. Null while a tree node holds it, and for callers without `content_read`.
   """
   deletedName: String
 
