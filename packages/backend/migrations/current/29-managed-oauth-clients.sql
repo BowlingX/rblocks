@@ -57,6 +57,49 @@ grant select on app_private.oauth_grant_revocation to ":DB_ROLE_CLIENT";
 
 --!include functions/managed-oauth-clients.sql
 
+--!include functions/authorized-apps.sql
+
+-- Apps that skip consent have no consent row, so their live refresh tokens stand in for it.
+create view app_public.authorized_app as
+  with me as (select app_private.own_session_user_id() as user_id),
+  live_tokens as (
+    select t."clientId" as client_id, t.scopes, t."createdAt"
+      from app_auth."oauthRefreshToken" t, me
+     where t."userId" = me.user_id and t.revoked is null and t."expiresAt" > now()
+  ),
+  grants as (
+    select c."clientId" as client_id,
+           (array_agg(c.scopes order by c."updatedAt" desc))[1] as scopes,
+           min(c."createdAt") as granted_at
+      from app_auth."oauthConsent" c, me
+     where c."userId" = me.user_id
+     group by c."clientId"
+    union all
+    select l.client_id, (array_agg(l.scopes order by l."createdAt" desc))[1], min(l."createdAt")
+      from live_tokens l, me
+     where not exists (
+       select 1 from app_auth."oauthConsent" c
+        where c."userId" = me.user_id and c."clientId" = l.client_id
+     )
+     group by l.client_id
+  )
+  select
+    g.client_id,
+    cl.name,
+    coalesce(array(select jsonb_array_elements_text(g.scopes)), '{}'::text[]) as scopes,
+    g.granted_at,
+    (select max(l."createdAt") from live_tokens l where l.client_id = g.client_id) as last_used_at
+  from grants g
+  join app_auth."oauthClient" cl on cl."clientId" = g.client_id;
+
+comment on view app_public.authorized_app is E'@primaryKey client_id\n@behavior -insert -update -delete\nAn application the signed-in user has authorized to act on their behalf. Requires a signed-in session (raises for delegated access tokens).';
+comment on column app_public.authorized_app.name is 'Display name. Chosen by the application itself for self-registered applications and not verified.';
+comment on column app_public.authorized_app.scopes is 'What the user granted the application.';
+comment on column app_public.authorized_app.granted_at is E'@behavior +attribute:orderBy\nWhen the user first authorized the application.';
+comment on column app_public.authorized_app.last_used_at is E'@behavior +attribute:orderBy\nWhen the application last obtained a token. Null once none of its tokens is live.';
+
+grant select on app_public.authorized_app to ":DB_ROLE_USER";
+
 create trigger _900_audit
   after insert on app_auth."oauthClient"
   for each row execute function app_private.tg__audit_oauth_client();

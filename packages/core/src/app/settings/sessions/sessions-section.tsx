@@ -287,7 +287,7 @@ export function SessionsSection() {
   return (
     <>
       {stale ? <ConfirmToViewBanner onConfirmed={refetch} /> : null}
-      <div className={cx(layout['tabContent'], styles['section'])}>
+      <div className={cx(layout['tabContent'], layout['gridSection'])}>
         {error && !stale ? (
           <Alert variant="destructive">
             {intl.formatMessage(messages.loadFailed)}

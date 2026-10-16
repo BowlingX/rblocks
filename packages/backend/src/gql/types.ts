@@ -2064,6 +2064,73 @@ export type AuthSetting = {
   updatedAt?: Maybe<Scalars['Datetime']['output']>;
 };
 
+/** An application the signed-in user has authorized to act on their behalf. Requires a signed-in session (raises for delegated access tokens). */
+export type AuthorizedApp = Node & {
+  __typename?: 'AuthorizedApp';
+  clientId: Scalars['String']['output'];
+  /** When the user first authorized the application. */
+  grantedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** When the application last obtained a token. Null once none of its tokens is live. */
+  lastUsedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Display name. Chosen by the application itself for self-registered applications and not verified. */
+  name?: Maybe<Scalars['String']['output']>;
+  /** What the user granted the application. */
+  scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+};
+
+/**
+ * A condition to be used against `AuthorizedApp` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type AuthorizedAppCondition = {
+  /** Checks for equality with the object’s `clientId` field. */
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `grantedAt` field. */
+  grantedAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `lastUsedAt` field. */
+  lastUsedAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `name` field. */
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AuthorizedApp` values. */
+export type AuthorizedAppConnection = {
+  __typename?: 'AuthorizedAppConnection';
+  /** A list of edges which contains the `AuthorizedApp` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuthorizedAppEdge>>;
+  /** A list of `AuthorizedApp` objects. */
+  nodes: Array<Maybe<AuthorizedApp>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuthorizedApp` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuthorizedApp` edge in the connection. */
+export type AuthorizedAppEdge = {
+  __typename?: 'AuthorizedAppEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuthorizedApp` at the end of the edge. */
+  node?: Maybe<AuthorizedApp>;
+};
+
+/** Methods to use when ordering `AuthorizedApp`. */
+export type AuthorizedAppOrderBy =
+  | 'CLIENT_ID_ASC'
+  | 'CLIENT_ID_DESC'
+  | 'GRANTED_AT_ASC'
+  | 'GRANTED_AT_DESC'
+  | 'LAST_USED_AT_ASC'
+  | 'LAST_USED_AT_DESC'
+  | 'NAME_ASC'
+  | 'NAME_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC';
+
 export type AvatarUploadConfig = {
   __typename?: 'AvatarUploadConfig';
   acceptedTypes: Array<Scalars['String']['output']>;
@@ -4892,6 +4959,8 @@ export type Mutation = {
   revertPublishOperation?: Maybe<RevertPublishOperationPayload>;
   /** Reverts an applied symbol-tree operation, queuing the inverse operation into the draft. */
   revertSymbolPublishOperation?: Maybe<RevertSymbolPublishOperationPayload>;
+  /** Revokes an application's access for the signed-in user: ends its consent, its tokens and its pending authorization codes, and closes its open connections. False when the user has not authorized the application. Requires a signed-in session; a delegated access token cannot call it. */
+  revokeAppAccess?: Maybe<RevokeAppAccessPayload>;
   /** Withdraws a pending invitation by deleting the invited user. Refused once the user has signed in. Requires the `user_manage` permission. */
   revokeInvite?: Maybe<RevokeInvitePayload>;
   /** Ends every session of a user and revokes their delegated tokens; returns the number of sessions ended. Requires the `user_manage` permission. */
@@ -5352,6 +5421,12 @@ export type MutationRevertPublishOperationArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationRevertSymbolPublishOperationArgs = {
   input: RevertSymbolPublishOperationInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRevokeAppAccessArgs = {
+  input: RevokeAppAccessInput;
 };
 
 
@@ -6656,6 +6731,12 @@ export type Query = Node & {
   auditVariantDetails?: Maybe<AuditVariantDetailConnection>;
   /** Reads a single `AuditVariantEvent` using its globally unique `ID`. */
   auditVariantEventById?: Maybe<AuditVariantEvent>;
+  /** Get a single `AuthorizedApp`. */
+  authorizedApp?: Maybe<AuthorizedApp>;
+  /** Reads a single `AuthorizedApp` using its globally unique `ID`. */
+  authorizedAppById?: Maybe<AuthorizedApp>;
+  /** Reads and enables pagination through a set of `AuthorizedApp`. */
+  authorizedApps?: Maybe<AuthorizedAppConnection>;
   /** Whether profile pictures can be uploaded, and their limits. */
   avatarUploadConfig: AvatarUploadConfig;
   /** Get a single `Collection`. */
@@ -7250,6 +7331,30 @@ export type QueryAuditVariantDetailsArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditVariantEventByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuthorizedAppArgs = {
+  clientId: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuthorizedAppByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuthorizedAppsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuthorizedAppCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuthorizedAppOrderBy>>;
 };
 
 
@@ -8862,6 +8967,29 @@ export type RevertSymbolPublishOperationPayload = {
 /** The output of our `revertSymbolPublishOperation` mutation. */
 export type RevertSymbolPublishOperationPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
+};
+
+/** All input for the `revokeAppAccess` mutation. */
+export type RevokeAppAccessInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pClientId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `revokeAppAccess` mutation. */
+export type RevokeAppAccessPayload = {
+  __typename?: 'RevokeAppAccessPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['Boolean']['output']>;
 };
 
 /** All input for the `revokeInvite` mutation. */

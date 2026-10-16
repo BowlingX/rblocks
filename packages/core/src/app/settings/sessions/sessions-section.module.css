@@ -1,12 +1,4 @@
 @layer blocks.components {
-  .section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--blocks-spacing-sm);
-    flex: 1;
-    min-height: 0;
-  }
-
   .icon {
     flex: none;
     width: 1rem;

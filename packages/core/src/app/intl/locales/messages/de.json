@@ -683,6 +683,12 @@
       "value": "Beim Anbieter zu registrierende Callback-URL"
     }
   ],
+  "2rUVsU": [
+    {
+      "type": 0,
+      "value": "App"
+    }
+  ],
   "2vS6+U": [
     {
       "type": 0,
@@ -2994,10 +3000,30 @@
       "value": "Keine passenden Einträge"
     }
   ],
+  "KUFMiM": [
+    {
+      "type": 0,
+      "value": "Zugriff entziehen"
+    }
+  ],
   "KXFNZx": [
     {
       "type": 0,
       "value": "Zweiten Faktor verlangen"
+    }
+  ],
+  "Ka7HqU": [
+    {
+      "type": 0,
+      "value": "Zugriff für "
+    },
+    {
+      "type": 1,
+      "value": "app"
+    },
+    {
+      "type": 0,
+      "value": " entziehen?"
     }
   ],
   "Kau+zp": [
@@ -3280,6 +3306,12 @@
     {
       "type": 0,
       "value": "Noch keine Tags. Tippe, um einen hinzuzufügen."
+    }
+  ],
+  "NAepnj": [
+    {
+      "type": 0,
+      "value": "Autorisiert"
     }
   ],
   "NDV5Mq": [
@@ -3953,6 +3985,12 @@
     {
       "type": 0,
       "value": "Symbol erstellen"
+    }
+  ],
+  "S8nFVq": [
+    {
+      "type": 0,
+      "value": "Zugriff entziehen fehlgeschlagen"
     }
   ],
   "S8t8vu": [
@@ -6240,6 +6278,38 @@
       "value": "Diesem Gerät vertrauen"
     }
   ],
+  "hz20CM": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " App"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Apps"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "hzIXh+": [
     {
       "type": 0,
@@ -6292,6 +6362,12 @@
     {
       "type": 0,
       "value": "Unkategorisiert"
+    }
+  ],
+  "iQhFxR": [
+    {
+      "type": 0,
+      "value": "Zuletzt verwendet"
     }
   ],
   "iUWb8L": [
@@ -6474,6 +6550,12 @@
     {
       "type": 0,
       "value": "Einladung abgelaufen"
+    }
+  ],
+  "jlO2BR": [
+    {
+      "type": 0,
+      "value": "Autorisierte Apps"
     }
   ],
   "jlcfS6": [
@@ -6953,6 +7035,12 @@
     {
       "type": 0,
       "value": "Noch nicht veröffentlicht"
+    }
+  ],
+  "mkaBi1": [
+    {
+      "type": 0,
+      "value": "Deine autorisierten Apps konnten nicht geladen werden."
     }
   ],
   "mndpkb": [
@@ -7914,6 +8002,12 @@
       "value": "Ich habe diese Codes gespeichert"
     }
   ],
+  "uKQgsK": [
+    {
+      "type": 0,
+      "value": "Keine App kann in deinem Namen handeln."
+    }
+  ],
   "uMbKNQ": [
     {
       "type": 0,
@@ -8308,6 +8402,12 @@
           ]
         }
       }
+    }
+  ],
+  "x4dQVm": [
+    {
+      "type": 0,
+      "value": "Sie kann nicht mehr in deinem Namen handeln, bis du sie erneut autorisierst."
     }
   ],
   "x72o1N": [
