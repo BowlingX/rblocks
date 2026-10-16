@@ -15,7 +15,7 @@ export const messages = {
     revoked: { defaultMessage: 'Access revoked' },
     revokeFailed: { defaultMessage: 'Revoking access failed' },
     loadFailed: { defaultMessage: 'Your authorized apps could not be loaded.' },
-    empty: { defaultMessage: 'No apps can act on your behalf.' },
+    empty: { defaultMessage: 'No authorized apps yet' },
   }),
   appCount: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage: '{count, plural, one {# app} other {# apps}}',

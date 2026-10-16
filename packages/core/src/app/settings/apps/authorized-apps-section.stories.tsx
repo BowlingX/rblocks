@@ -123,8 +123,6 @@ export const Empty = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    expect(
-      await canvas.findByText('No apps can act on your behalf.'),
-    ).toBeVisible()
+    expect(await canvas.findByText('No authorized apps yet')).toBeVisible()
   },
 })
