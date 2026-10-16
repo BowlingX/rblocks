@@ -56,9 +56,6 @@ create index symbol_tree_search_text_gin_idx
 
 alter table app_public.symbol_tree enable row level security;
 
-create policy symbol_tree_select on app_public.symbol_tree
-  for select using ((select app_private.can_read_content()));
-
 create policy symbol_tree_insert on app_public.symbol_tree
   for insert with check ((select app_public.has_permission('content_write')));
 

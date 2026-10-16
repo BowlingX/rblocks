@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest'
 
-import { becomeUser, withRootDb, withUser } from '../helpers/pg-session.js'
+import { config } from '#config.js'
+
+import {
+  becomeOwner,
+  becomeUser,
+  withRootDb,
+  withUser,
+} from '../helpers/pg-session.js'
 import { createDocumentWithContent } from '../helpers/tree.js'
 import { defineTypedTreeSuite } from '../helpers/typed-tree-suite.js'
 
@@ -26,6 +33,48 @@ describe('symbol_tree', () => {
 
       await add('first')
       await expect(add('second')).rejects.toMatchObject({ code: '23505' })
+    }))
+
+  test('content_read_published reads published-mirrored symbol nodes, not unpublished drafts', () =>
+    withRootDb(async (client) => {
+      await becomeOwner(client)
+      const {
+        rows: [doc],
+      } = await client.query<{ id: string }>(
+        `insert into app_public.document (id) values (uuidv7()) returning id`,
+      )
+      const documentId = doc!.id
+      const {
+        rows: [node],
+      } = await client.query<{ id: string }>(
+        `insert into app_public.symbol_tree (id, document_id, path, slug, slug_path, node_type)
+         values (uuidv7(), $1, replace(uuidv7()::text, '-', '_')::ltree, 'sec-draft', 'sec-draft', 'symbol')
+         returning id`,
+        [documentId],
+      )
+      const visibleToReadPublished = async () => {
+        await client.query(
+          `select set_config('role', $1::text, true),
+                  set_config('jwt.claims.user_id', 'svc', true),
+                  set_config('jwt.claims.permissions', 'content_read_published', true)`,
+          [config.DB_ROLE_USER],
+        )
+        const { rows } = await client.query<{ n: number }>(
+          `select count(*)::int as n from app_public.symbol_tree where id = $1`,
+          [node!.id],
+        )
+        return rows[0]!.n
+      }
+
+      expect(await visibleToReadPublished()).toBe(0)
+
+      await becomeOwner(client)
+      await client.query(
+        `insert into app_public.published_symbol_tree (id, document_id, slug, slug_path, node_type)
+         values ($1, $2, 'sec-draft', 'sec-draft', 'symbol')`,
+        [node!.id, documentId],
+      )
+      expect(await visibleToReadPublished()).toBe(1)
     }))
 
   describe('create_symbol_with_document', () => {
