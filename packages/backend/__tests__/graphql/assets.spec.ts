@@ -441,6 +441,7 @@ describe('asset upload GraphQL API', () => {
   })
 
   test('multipart lifecycle: create, sign, put, list, complete, finalize', async () => {
+    const part = new Uint8Array(await fixtureBytes('tiny.mp4'))
     const created = await runAuthenticatedGraphQLQuery(
       CreateAssetMultipartUploadMutation,
       authHeaders,
@@ -448,7 +449,7 @@ describe('asset upload GraphQL API', () => {
         input: uploadInput('multipart-happy', {
           filename: 'multipart.mp4',
           contentType: 'video/mp4',
-          sizeBytes: String(5 * 1024 * 1024),
+          sizeBytes: String(part.length),
         }),
       },
     )
@@ -464,7 +465,6 @@ describe('asset upload GraphQL API', () => {
     )
     expect(signed.errors).toBeUndefined()
 
-    const part = new Uint8Array(await fixtureBytes('tiny.mp4'))
     const response = await putBytes(signed.data!.signAssetPart!.url, {}, part)
     expect(response.ok).toBe(true)
     const etag = response.headers.get('etag')!
@@ -492,6 +492,42 @@ describe('asset upload GraphQL API', () => {
     )
     expect(finalized.errors).toBeUndefined()
     expect(finalized.data?.finalizeAssetUpload?.asset?.state).toBe('uploaded')
+  })
+
+  test('completing parts that miss the declared size expires the upload', async () => {
+    const created = await runAuthenticatedGraphQLQuery(
+      CreateAssetMultipartUploadMutation,
+      authHeaders,
+      {
+        input: uploadInput('multipart-short', {
+          filename: 'short.mp4',
+          contentType: 'video/mp4',
+          sizeBytes: String(5 * 1024 * 1024),
+        }),
+      },
+    )
+    const assetId = created.data!.createAssetMultipartUpload!.asset!.rowId
+    const uploadId = created.data!.createAssetMultipartUpload!.uploadId
+    const signed = await runAuthenticatedGraphQLQuery(
+      SignAssetPartMutation,
+      authHeaders,
+      { assetId, uploadId, partNumber: 1 },
+    )
+    const part = new Uint8Array(await fixtureBytes('tiny.mp4'))
+    const response = await putBytes(signed.data!.signAssetPart!.url, {}, part)
+    const etag = response.headers.get('etag')!
+
+    const completed = await runAuthenticatedGraphQLQuery(
+      CompleteAssetMultipartUploadMutation,
+      authHeaders,
+      { assetId, uploadId, parts: [{ partNumber: 1, etag }] },
+    )
+    expect(errorCode(completed.errors)).toBe('ASSET_UPLOAD_STATE')
+
+    const asset = await runAuthenticatedGraphQLQuery(AssetQuery, authHeaders, {
+      rowId: assetId,
+    })
+    expect(asset.data?.assets?.nodes[0]?.state).toBe('expired')
   })
 
   test('abort expires the pending upload and blocks further part signing', async () => {

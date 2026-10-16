@@ -77,6 +77,13 @@ export function uploadStateError() {
   )
 }
 
+export function partsSizeError() {
+  return new SafeError(
+    'The uploaded parts do not add up to the declared file size.',
+    { code: ErrorCode.AssetUploadState },
+  )
+}
+
 export function tooLargeError(maxBytes: number) {
   return new SafeError(
     `The uploaded file exceeds the maximum size of ${maxBytes} bytes for this type.`,
