@@ -183,6 +183,30 @@ describe('lookup values in edits', () => {
       expect.stringContaining('is not a known "hotels" or "rooms" value'),
     ])
   })
+
+  it('checks every value a patch writes to one path', () => {
+    const refused = [
+      expect.stringContaining(
+        '"target.item": "atlantis" is not a known "hotels" value',
+      ),
+    ]
+    expect(
+      problemsOf(
+        setProps({
+          'target.item': 'atlantis',
+          target: { kind: 'hotel', item: 'caldera' },
+        }),
+      ),
+    ).toEqual(refused)
+    expect(
+      problemsOf(
+        setProps({
+          target: { kind: 'hotel', item: 'caldera' },
+          'target.item': 'atlantis',
+        }),
+      ),
+    ).toEqual(refused)
+  })
 })
 
 describe('fetchLookupResolutions', () => {

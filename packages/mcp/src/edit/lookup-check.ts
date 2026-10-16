@@ -59,15 +59,19 @@ export function lookupProblems(
   const targets = lookupTargets(bag, descriptor).filter((target) =>
     inWrittenBranch(props, target.constraint),
   )
-  return [...Map.groupBy(targets, (target) => target.path).values()].flatMap(
-    (group) => {
-      const lookups = group.map((target) => target.constraint.lookup)
-      return entriesOf(group[0]!.value)
-        .filter((value) => value != null)
-        .flatMap((value) => {
-          const problem = valueProblem(value, lookups, resolutions)
-          return problem ? [`"${group[0]!.path}": ${problem}`] : []
-        })
+  return [...Map.groupBy(targets, (target) => target.path)].flatMap(
+    ([path, group]) => {
+      const lookups = [...new Set(group.map((t) => t.constraint.lookup))]
+      const values = new Map(
+        group
+          .flatMap((target) => entriesOf(target.value))
+          .filter((value) => value != null)
+          .map((value) => [lookupValueKey(value), value]),
+      )
+      return [...values.values()].flatMap((value) => {
+        const problem = valueProblem(value, lookups, resolutions)
+        return problem ? [`"${path}": ${problem}`] : []
+      })
     },
   )
 }
