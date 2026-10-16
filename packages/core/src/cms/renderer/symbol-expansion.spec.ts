@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
 import { testRegistry } from '../__tests__/fixtures.js'
@@ -7,7 +8,7 @@ import {
   type SchemaRegistry,
   createPageDocument,
 } from '../document.js'
-import { oversizedSymbols } from './symbol-expansion.js'
+import { oversizedSymbols, useOversizedSymbol } from './symbol-expansion.js'
 
 function pageWithSymbols(names: string[]) {
   const doc = createPageDocument({ ydoc: new Y.Doc(), registry: testRegistry })
@@ -58,5 +59,19 @@ describe('oversizedSymbols', () => {
     addRefs(doc, a, 1)
 
     expect([...oversizedSymbols(doc, undefined, 1000)]).toEqual([a])
+  })
+
+  it('stops observing a symbol document the page no longer reaches', () => {
+    const { doc, ids, symbolDoc } = pageWithSymbols(['s1'])
+    const [s1] = ids as [string]
+    addRefs(doc, s1, 1)
+    const unobserve = vi.spyOn(symbolDoc(s1).tree.structureMap, 'unobserve')
+    renderHook(() => useOversizedSymbol(doc, s1))
+
+    act(() => {
+      doc.ydoc.getMap<Y.Doc>('symbols').set(s1, new Y.Doc({ guid: s1 }))
+    })
+
+    expect(unobserve).toHaveBeenCalledOnce()
   })
 })

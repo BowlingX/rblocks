@@ -117,9 +117,22 @@ function createExpansionStore(root: AnyPageDocument) {
     },
     oversized() {
       if (snapshot) return snapshot
-      const next = oversizedSymbols(root, countsOf)
-      if (listeners.size > 0) snapshot = next
-      else counts.clear()
+      const visited = new Set<AnyPageDocument>()
+      const next = oversizedSymbols(root, (doc) => {
+        visited.add(doc)
+        return countsOf(doc)
+      })
+      if (listeners.size === 0) {
+        counts.clear()
+        return next
+      }
+      for (const [doc, unobserve] of observed) {
+        if (visited.has(doc)) continue
+        unobserve()
+        observed.delete(doc)
+        counts.delete(doc)
+      }
+      snapshot = next
       return next
     },
   }
