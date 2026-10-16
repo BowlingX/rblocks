@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
+import { field } from './fields/index.js'
 import { cms } from './registry.js'
 import {
   getFieldMeta,
@@ -202,5 +203,13 @@ describe('resolveStructuralDefault', () => {
     expect(resolveStructuralDefault(z.record(z.string(), z.string()))).toEqual(
       {},
     )
+  })
+})
+
+describe('field.richtext', () => {
+  it('stores only a document root', () => {
+    const schema = field.richtext()
+    expect(schema.safeParse({ type: 'doc', content: [] }).success).toBe(true)
+    expect(schema.safeParse({ type: 'paragraph' }).success).toBe(false)
   })
 })

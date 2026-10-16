@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
+import * as z from 'zod'
 
+import { field } from '#schema'
 import {
   createYMapProxy,
   getYTarget,
@@ -397,6 +399,31 @@ describe('props-cache structural sharing', () => {
     expect(after).not.toBe(before)
     expect(after[0]).toBe(beforeFirst)
     expect(after[2]).not.toBe(before[2])
+  })
+})
+
+describe('props-cache rich-text guard', () => {
+  it('renders nothing for a map stored at a rich-text key and keeps a union branch where the key is not rich text', () => {
+    const schema = field.object({
+      body: field.richtext(),
+      card: field.discriminatedUnion('kind', [
+        field.object({ kind: z.literal('rich'), content: field.richtext() }),
+        field.object({
+          kind: z.literal('plain'),
+          content: field.object({ text: field.string() }),
+        }),
+      ]),
+    })
+    const proxy = rootProxy<Record<string, unknown>>(() => {})
+    proxy['body'] = { type: 'paragraph' }
+    proxy['card'] = { kind: 'plain', content: { text: 'a' } }
+
+    const structured = getStructured(proxy, schema, '', renderRichText, cache)
+
+    expect(structured).toMatchObject({
+      body: null,
+      card: { kind: 'plain', content: { text: 'a' } },
+    })
   })
 })
 

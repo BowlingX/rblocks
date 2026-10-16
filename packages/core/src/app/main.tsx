@@ -5,6 +5,7 @@ import {
   type ReactNode,
   Suspense,
   lazy,
+  use,
   useEffect,
   useMemo,
 } from 'react'
@@ -14,9 +15,9 @@ import { useApolloClient } from '@apollo/client/react'
 import type { LoadMessages } from '#app/intl'
 import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
 import type { RegistryInput } from '#app/registry'
+import type { ComponentRegistry, ResolveAction } from '#cms'
 
 import '#style.css'
-import type { ComponentRegistry, ResolveAction } from '#cms'
 import type { CollectionRegistry, DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
@@ -38,6 +39,7 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { SocketReconnectedContext } from '#cms/apollo/socket-reconnected.js'
 import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
 import { createAssetRecords } from '#cms/assets/asset-records.js'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
@@ -113,6 +115,15 @@ type ShellProps = Pick<
   | 'resolveDocumentHref'
 > & { assetProxyBasePath: string }
 
+function useAssetRecords() {
+  const client = useApolloClient()
+  const onReconnect = use(SocketReconnectedContext)
+  return useMemo(
+    () => createAssetRecords(client, onReconnect),
+    [client, onReconnect],
+  )
+}
+
 const Shell = ({
   componentRegistry,
   documentTypeRegistry,
@@ -129,11 +140,7 @@ const Shell = ({
   const resolvedDocumentTypes = useRegistryInput(documentTypeRegistry)
   const resolvedCollections = useRegistryInput(collections)
   const resolvedAssetMetadata = useRegistryInput(assetMetadataSchema)
-  const apolloClient = useApolloClient()
-  const assetRecords = useMemo(
-    () => createAssetRecords(apolloClient),
-    [apolloClient],
-  )
+  const assetRecords = useAssetRecords()
   const editorResolve = useEditorResolve({
     resolve,
     proxyBase: assetProxyBasePath,

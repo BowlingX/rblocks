@@ -189,15 +189,19 @@ exports[`projectSchemaRegistry: projects differently-restricted reference fields
       "description": "How a page link is stored, not what to write. Write the field as a page row id from find_documents and edit_document builds this from the row; \`references\` lists the paths that take one.",
       "type": "object",
     },
-    "ProseMirrorNode": {
+    "ProseMirrorDoc": {
       "description": "A ProseMirror document. This field accepts a restricted subset: copy the \`example\` from the \`richText\` entry whose \`path\` names the prop being written, and respect its \`singleBlock\` and \`headingLevels\`.",
+      "type": "object",
+    },
+    "ProseMirrorNode": {
+      "description": "A node of a ProseMirror document.",
       "type": "object",
     },
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "body": {
-      "$ref": "#/$defs/ProseMirrorNode",
+      "$ref": "#/$defs/ProseMirrorDoc",
       "default": {
         "type": "doc",
       },

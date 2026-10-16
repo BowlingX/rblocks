@@ -310,6 +310,33 @@ describe('createInvalidationQueues', () => {
     expect(invalidateTags.mock.calls).toEqual([[tags], [tags]])
   })
 
+  test('replays the publishes that finished since the earliest missed connection, past the ones already handled', async () => {
+    const finishedSince = vi.fn(async () => ['pub-0', 'pub-1'])
+    const hydrate = vi.fn(async () => hydrated({ affectedSlugs: [SLUG] }))
+    const invalidateTags = vi.fn(async (_tags: string[]) => {})
+    const { publishQueue, replayQueue } = createInvalidationQueues({
+      graphqlUrl: 'http://x/api/graphql',
+      tokenClient,
+      invalidateTags,
+      hydrate,
+      finishedSince,
+    })
+    publishQueue.add(['pub-0'])
+    await vi.advanceTimersByTimeAsync(1000)
+    hydrate.mockClear()
+
+    replayQueue.add(['2026-10-16T10:00:05.000Z', '2026-10-16T10:00:00.000Z'])
+    await vi.advanceTimersByTimeAsync(1000)
+
+    const options = { endpoint: 'http://x/api/graphql', tokens: tokenClient }
+    expect(finishedSince).toHaveBeenCalledExactlyOnceWith(
+      new Date('2026-10-16T10:00:00.000Z'),
+      options,
+    )
+    expect(hydrate).toHaveBeenCalledExactlyOnceWith('pub-1', options)
+    expect(invalidateTags).toHaveBeenCalledWith([pageCacheTag(SLUG)])
+  })
+
   test('POSTs tags in chunks the revalidate route accepts and re-sends only a failed chunk', async () => {
     const invalidateTags = vi
       .fn(async (_tags: string[]) => {})

@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 
 import { Redis as HocuspocusRedis } from '@hocuspocus/extension-redis'
 import { type Extension, Hocuspocus } from '@hocuspocus/server'
+import { MAX_ROOMS_PER_SOCKET } from '@rblocks/core/sync/room-limit'
 import { Redis as IORedis } from 'ioredis'
 
 import { config } from '#config.js'
@@ -23,19 +24,46 @@ function buildExtensions(pool: Pool) {
   return extensions
 }
 
+function socketRooms() {
+  const bySocket = new WeakMap<Headers, Set<string>>()
+  return {
+    open(socket: Headers, documentName: string) {
+      const rooms = bySocket.get(socket) ?? new Set<string>()
+      if (!rooms.has(documentName) && rooms.size >= MAX_ROOMS_PER_SOCKET) {
+        throw new Error('Too many documents open on this connection')
+      }
+      bySocket.set(socket, rooms.add(documentName))
+    },
+    close(socket: Headers, documentName: string) {
+      bySocket.get(socket)?.delete(documentName)
+    },
+  }
+}
+
 export function createCollaboration(pool: Pool) {
+  const rooms = socketRooms()
   return new Hocuspocus<CollabContext>({
     extensions: buildExtensions(pool),
-    onAuthenticate({ context, connectionConfig }) {
+    onAuthenticate({
+      context,
+      connectionConfig,
+      requestHeaders,
+      documentName,
+    }) {
       // The upgrade gate resolved this and passed it to `handleConnection`; a
       // connection that reached here without one is not authenticated at all.
       if (!context.userId) {
         throw new Error('Unauthorized')
       }
+      rooms.open(requestHeaders, documentName)
       // RLS rejects the persisted write, but only after it's broadcast to the
       // room and Hocuspocus swallows the store failure. readOnly stops it at the source.
       connectionConfig.readOnly = collabReadOnly(context)
       return Promise.resolve(context)
+    },
+    onDisconnect({ requestHeaders, documentName }) {
+      rooms.close(requestHeaders, documentName)
+      return Promise.resolve()
     },
   })
 }

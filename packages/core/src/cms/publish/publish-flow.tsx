@@ -9,6 +9,7 @@ import {
 } from '@apollo/client/react'
 import { noop } from 'es-toolkit'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import { createBurstScheduler } from '#utils/burst-scheduler.js'
 
 import {
@@ -63,10 +64,10 @@ export function PublishFlow({
     skip: !enabled,
   })
   const refresh = usePublishRefresh()
-  const { updateQuery: updateLatest } = useQuery(LatestSubmittedPublishQuery, {
-    fetchPolicy: 'cache-first',
-    skip: !enabled,
-  })
+  const { updateQuery: updateLatest, refetch: refetchLatest } = useQuery(
+    LatestSubmittedPublishQuery,
+    { fetchPolicy: 'cache-first', skip: !enabled },
+  )
 
   useSubscription(PublishOperationChangedSubscription, {
     skip: !enabled,
@@ -74,6 +75,11 @@ export function PublishFlow({
       const change = data.data?.publishOperationChanged
       if (change) refresh(change.affectsVariantOps)
     },
+  })
+  useOnSocketReconnect(() => {
+    if (!enabled) return
+    refresh(true)
+    refetchLatest().catch(noop)
   })
 
   const refetchedPendingRef = useRef<string | null>(null)

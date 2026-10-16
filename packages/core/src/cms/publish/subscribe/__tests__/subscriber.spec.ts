@@ -169,12 +169,16 @@ describe('createSubscriber close handling', () => {
     infoSpy.mockRestore()
   })
 
-  function handlersFor(invalidateToken: OAuthTokenClient) {
+  function handlersFor(
+    invalidateToken: OAuthTokenClient,
+    onReconnect?: (disconnectedAt: Date) => void,
+  ) {
     const stub = stubWsFactory()
     createSubscriber({
       wsEndpoint: WS_ENDPOINT,
       tokenClient: invalidateToken,
       createWsClient: stub.factory,
+      onReconnect,
     })
     const options = stub.capturedOptions()
     const url = options.url
@@ -205,6 +209,28 @@ describe('createSubscriber close handling', () => {
     closed({ code: 1006 })
 
     expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  test('reports when the connection was first lost once it connects again', async () => {
+    const onReconnect = vi.fn()
+    const { url, closed, connected } = handlersFor(
+      spyingTokenClient().client,
+      onReconnect,
+    )
+
+    await url()
+    connected()
+    expect(onReconnect).not.toHaveBeenCalled()
+    vi.setSystemTime(new Date('2026-10-16T10:00:00Z'))
+    closed({ code: 1006 })
+    vi.setSystemTime(new Date('2026-10-16T10:00:05Z'))
+    closed({ code: 1006 })
+    connected()
+
+    expect(onReconnect).toHaveBeenCalledExactlyOnceWith(
+      new Date('2026-10-16T10:00:00Z'),
+    )
+    vi.useRealTimers()
   })
 
   test('a normal close (1000) does NOT invalidate', async () => {

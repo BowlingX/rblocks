@@ -12,7 +12,11 @@ export type RichTextRenderFn = (
   fieldSchema: z.ZodType | undefined,
 ) => ReactNode | undefined
 
-function isUnrenderableRichText(value: unknown, schema: z.ZodType | undefined) {
+/** An object left at a rich-text field once rich text rendered, which renders as nothing. */
+export function isUnrenderableRichText(
+  value: unknown,
+  schema: z.ZodType | undefined,
+) {
   return (
     typeof value === 'object' &&
     value !== null &&

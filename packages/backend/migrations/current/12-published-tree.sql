@@ -100,5 +100,16 @@ create policy published_symbol_tree_select on app_public.published_symbol_tree
 
 grant select on app_public.published_symbol_tree to ":DB_ROLE_USER";
 
+create policy symbol_tree_select on app_public.symbol_tree
+  for select using (
+    (select app_public.has_permission('content_read'))
+    or (
+      (select app_public.has_permission('content_read_published'))
+      and exists (
+        select 1 from app_public.published_symbol_tree pst where pst.id = symbol_tree.id
+      )
+    )
+  );
+
 
 --!include functions/published-tree.sql

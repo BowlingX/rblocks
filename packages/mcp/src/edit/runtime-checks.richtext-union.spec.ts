@@ -51,11 +51,12 @@ function problemsFor(
 it('checks rich text only in the union branch the node is in', () => {
   const plain = { kind: 'plain', content: { text: 'a' } } as const
   expect(problemsFor(plain, { 'body.content.text': 'b' })).toEqual([])
+  expect(problemsFor(plain, { 'body.content': { text: 'b' } })).toEqual([])
 
   const rich = { kind: 'rich', content: richDoc } as const
-  expect(problemsFor(rich, { 'body.content.text': 'b' })).toEqual([
+  expect(problemsFor(rich, { 'body.content.text': 'b' })).toContainEqual(
     expect.stringContaining('writes inside the rich-text field'),
-  ])
+  )
 })
 
 it('checks a later op against every branch once an earlier op of the batch wrote the node', () => {

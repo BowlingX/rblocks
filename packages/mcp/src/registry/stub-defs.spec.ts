@@ -1,5 +1,8 @@
 import { ASSET_REFERENCE_SCHEMA_ID } from '@rblocks/core/fields'
-import { PROSEMIRROR_NODE_SCHEMA_ID } from '@rblocks/core/schema'
+import {
+  PROSEMIRROR_DOC_SCHEMA_ID,
+  PROSEMIRROR_NODE_SCHEMA_ID,
+} from '@rblocks/core/schema'
 import { expect, it } from 'vitest'
 
 import { stubSchemaDefs } from './stub-defs.js'
@@ -98,6 +101,12 @@ it('drops the recursive ProseMirror body and points at richText', () => {
   const result = stubSchemaDefs({
     type: 'object',
     $defs: {
+      [PROSEMIRROR_DOC_SCHEMA_ID]: {
+        type: 'object',
+        properties: {
+          content: { items: { $ref: '#/$defs/ProseMirrorNode' } },
+        },
+      },
       [PROSEMIRROR_NODE_SCHEMA_ID]: {
         type: 'object',
         properties: {
@@ -107,7 +116,7 @@ it('drops the recursive ProseMirror body and points at richText', () => {
     },
   })
 
-  expect(defsOf(result)[PROSEMIRROR_NODE_SCHEMA_ID]?.description).toContain(
+  expect(defsOf(result)[PROSEMIRROR_DOC_SCHEMA_ID]?.description).toContain(
     'example',
   )
   expect(JSON.stringify(result)).not.toContain('"items"')

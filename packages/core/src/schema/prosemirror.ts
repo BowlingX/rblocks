@@ -45,6 +45,19 @@ export const proseMirrorNodeSchema: z.ZodType<
   )
   .meta({ id: PROSEMIRROR_NODE_SCHEMA_ID })
 
+/** `$defs` key of the document root a rich-text field stores. */
+export const PROSEMIRROR_DOC_SCHEMA_ID = 'ProseMirrorDoc'
+
+/** Zod schema for what a rich-text field stores: a `doc` root over ProseMirror nodes. */
+export const proseMirrorDocSchema: z.ZodType<ProseMirrorJSON, ProseMirrorJSON> =
+  z
+    .object({
+      type: z.literal('doc'),
+      content: z.array(proseMirrorNodeSchema).optional(),
+      attrs: z.record(z.string(), z.unknown()).optional(),
+    })
+    .meta({ id: PROSEMIRROR_DOC_SCHEMA_ID })
+
 declare const RichTextBrand: unique symbol
 /** RichText field renders as ReactNode but stores as ProseMirrorJSON */
 export type RichTextField = ReactNode & { readonly [RichTextBrand]: true }

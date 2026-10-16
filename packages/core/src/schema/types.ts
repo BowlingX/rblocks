@@ -131,7 +131,6 @@ export interface RichTextNodeClasses {
   codeBlock?: string
   hardBreak?: string
   inlineSpan?: string
-  image?: string
   asset?: string
   /** The `<figure>` around an asset when the field sets `figure: true`. */
   assetFigure?: string

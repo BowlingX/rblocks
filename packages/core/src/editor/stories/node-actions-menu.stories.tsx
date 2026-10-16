@@ -130,7 +130,7 @@ export const Default = meta.story({
 
 const trashAll = () => true
 
-/** A ref to a symbol in the trash cannot be opened for editing. */
+/** A ref to a symbol in the trash can be neither opened for editing nor unlinked. */
 export const SymbolInTrash = meta.story({
   ...Default.input,
   decorators: [
@@ -146,7 +146,9 @@ export const SymbolInTrash = meta.story({
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: 'Symbol Ref' }),
     )
-    await body.findByRole('menuitem', { name: 'Unlink Symbol' })
+    await expect(
+      await body.findByRole('menuitem', { name: 'Unlink Symbol' }),
+    ).toHaveAttribute('aria-disabled', 'true')
     await expect(
       body.queryByRole('menuitem', { name: 'Edit Symbol' }),
     ).toBeNull()

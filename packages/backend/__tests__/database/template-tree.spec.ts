@@ -3,9 +3,12 @@ import type { PoolClient } from 'pg'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
-import { openOwnerClient } from '../helpers/pg-session.js'
+import { openOwnerClient, withUser } from '../helpers/pg-session.js'
 import { committed, race } from '../helpers/races.js'
-import { addTypedTreeFolder } from '../helpers/tree.js'
+import {
+  addTypedTreeFolder,
+  createDocumentWithContent,
+} from '../helpers/tree.js'
 import { defineTypedTreeSuite } from '../helpers/typed-tree-suite.js'
 
 describe('template_tree', () => {
@@ -18,6 +21,19 @@ describe('template_tree', () => {
     resolvePathFn: 'resolve_template_path',
     documentCheckConstraint: 'template_tree_document_check',
   })
+
+  test('rejects a second template node for the same document', () =>
+    withUser(async (client) => {
+      const documentId = await createDocumentWithContent(client)
+      const add = (slug: string) =>
+        client.query(
+          `select * from app_public.add_template_node(null, $1, 'template', $2)`,
+          [slug, documentId],
+        )
+
+      await add('first')
+      await expect(add('second')).rejects.toMatchObject({ code: '23505' })
+    }))
 })
 
 const moveTemplateNode = (client: PoolClient, id: string, parent: string) =>

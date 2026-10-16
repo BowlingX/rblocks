@@ -6838,6 +6838,8 @@ export type Query = Node & {
   publishedTrees?: Maybe<PublishedTreeConnection>;
   /** Reads and enables pagination through a set of `Publish`. */
   publishes?: Maybe<PublishConnection>;
+  /** Publishes that finished, applied or failed, after `since`, oldest first: what a subscriber missed while it was disconnected. */
+  publishesFinishedSinceList?: Maybe<Array<Maybe<Publish>>>;
   /**
    * Exposes the root query type nested one level down. This is helpful for Relay 1
    * which can only query top level fields if they are in a particular form.
@@ -7848,6 +7850,14 @@ export type QueryPublishesArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<PublishOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishesFinishedSinceListArgs = {
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pSince?: InputMaybe<Scalars['Datetime']['input']>;
 };
 
 

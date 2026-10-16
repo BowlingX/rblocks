@@ -654,7 +654,9 @@ if (result.failedRows === 0)
 
 `exportCsv` writes items in the same shape after `$id`, `$createdAt` and `$updatedAt` columns,
 which an import ignores, so an export imports back unchanged. Richtext is exported as JSON by
-default; `richtext: 'text'` writes plain text for spreadsheets.
+default; `richtext: 'text'` writes plain text for spreadsheets. A text cell that starts like a
+spreadsheet formula (`=`, `+`, `-`, `@`) gets a leading `'`, so spreadsheets show it as text; the
+import strips it again.
 
 ```ts
 import { createWriteStream } from 'node:fs'

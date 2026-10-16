@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect } from 'react'
 
+import type { ApolloClient } from '@apollo/client'
 import type { DocumentNode } from 'graphql'
 
 import { useApolloClient, useSubscription } from '@apollo/client/react'
@@ -11,6 +12,7 @@ import { useNavigate } from 'react-router'
 
 import type { DocumentTreeChangedSubscription as DocumentTreeChangedResult } from '#gql/graphql.js'
 
+import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'
 import {
   DocumentTreeChangedSubscription,
   FetchDocumentTreeNodeQuery,
@@ -68,12 +70,19 @@ function isInDeletedBranch(
   return false
 }
 
+function refetchNode(client: ApolloClient, kind: WorkspaceKind) {
+  client.refetchQueries({ include: [nodeQueries[kind]] }).catch(noop)
+}
+
 /** A `delete` names only the top of the deleted branch, so an ancestor of the open node counts too; an optimistic delete may already have dropped the open node from the cache. Without a cached tree the open node refetches, so the not-found guard settles it. */
 function useDeletesOpenNode(
   kind: WorkspaceKind | null,
   treeRowId: string | null,
 ) {
   const client = useApolloClient()
+  useOnSocketReconnect(() => {
+    if (kind && treeRowId) refetchNode(client, kind)
+  })
   return useCallback(
     (change: TreeChangePayload | null | undefined) => {
       if (change?.event !== 'delete' || !change.id || !kind || !treeRowId) {
@@ -88,7 +97,7 @@ function useDeletesOpenNode(
         }),
       )
       if (rows) return isInDeletedBranch(rows, treeRowId, change.id)
-      client.refetchQueries({ include: [nodeQueries[kind]] }).catch(noop)
+      refetchNode(client, kind)
       return false
     },
     [client, kind, treeRowId],

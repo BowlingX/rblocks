@@ -12,6 +12,7 @@ import packageJson from '../../../package.json' with { type: 'json' }
 
 const MAX_REDIRECTS = 3
 const REQUEST_TIMEOUT_MS = 30_000
+const DOWNLOAD_DEADLINE_MS = 60_000
 /** Hosts with a bot policy (Wikimedia, some CDNs) refuse a request that does not say who it is. */
 const USER_AGENT = `rblocks-mcp/${packageJson.version} (+https://github.com/bowlingx/rblocks)`
 
@@ -65,6 +66,11 @@ function hostAddress(url: URL): string {
   return url.hostname.replaceAll(/^\[|\]$/gu, '')
 }
 
+/** Leaves credentials and query tokens out of messages, which end up in logs. */
+function shownUrl(url: URL) {
+  return `${url.origin}${url.pathname}`
+}
+
 function filenameFromUrl(url: URL): string | null {
   const last = url.pathname.split('/').at(-1)
   return last && last.includes('.') ? decodeURIComponent(last) : null
@@ -72,7 +78,7 @@ function filenameFromUrl(url: URL): string | null {
 
 function tooLarge(url: URL, maxBytes: number) {
   return new ToolError(
-    `${url.href} is larger than the ${maxBytes} byte limit for this media type.`,
+    `${shownUrl(url)} is larger than the ${maxBytes} byte limit for this media type.`,
   )
 }
 
@@ -145,6 +151,7 @@ function refusalHint(status: number) {
 }
 
 function requestOnce(url: URL, options: FetchSourceOptions) {
+  let deadline: ReturnType<typeof setTimeout> | undefined
   return new Promise<Outcome>((resolve, reject) => {
     const send = url.protocol === 'https:' ? httpsRequest : httpRequest
     const request = send(
@@ -159,16 +166,16 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
       (response) => {
         const location = redirectTarget(response)
         if (location) {
-          response.resume()
+          response.destroy()
           resolve({ kind: 'redirect', location })
           return
         }
         const status = response.statusCode ?? 0
         if (status < 200 || status >= 300) {
-          response.resume()
+          response.destroy()
           reject(
             new ToolError(
-              `${url.href} answered with HTTP ${status}.${refusalHint(status)}`,
+              `${shownUrl(url)} answered with HTTP ${status}.${refusalHint(status)}`,
             ),
           )
           return
@@ -177,17 +184,27 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
       },
     )
     request.on('timeout', () => {
-      request.destroy(new ToolError(`${url.href} did not respond in time.`))
+      request.destroy(
+        new ToolError(`${shownUrl(url)} did not respond in time.`),
+      )
     })
+    const deadlineMs = options.deadlineMs ?? DOWNLOAD_DEADLINE_MS
+    deadline = setTimeout(() => {
+      const error = new ToolError(
+        `${shownUrl(url)} did not finish downloading within ${deadlineMs / 1000} s.`,
+      )
+      request.destroy(error)
+      reject(error)
+    }, deadlineMs)
     request.on('error', (error) =>
       reject(
         error instanceof ToolError
           ? error
-          : new ToolError(`Could not fetch ${url.href}: ${error.message}`),
+          : new ToolError(`Could not fetch ${shownUrl(url)}: ${error.message}`),
       ),
     )
     request.end()
-  })
+  }).finally(() => clearTimeout(deadline))
 }
 
 async function followFrom(
@@ -216,7 +233,7 @@ async function followFrom(
   }
   if (hopsLeft === 0) {
     throw new ToolError(
-      `${url.href} redirected more than ${MAX_REDIRECTS} times.`,
+      `${shownUrl(url)} redirected more than ${MAX_REDIRECTS} times.`,
     )
   }
   return await followFrom(new URL(outcome.location, url), options, hopsLeft - 1)
@@ -230,6 +247,8 @@ export interface FetchSourceOptions {
   refineCap?: RefineCap
   /** Hostnames this deployment will fetch from; empty means any public host. */
   allowedHosts?: readonly string[]
+  /** How long one request may take in total, so a source that trickles its body cannot hold the buffer; 60 s by default. */
+  deadlineMs?: number
 }
 
 export async function fetchSource(
@@ -240,7 +259,7 @@ export async function fetchSource(
   try {
     url = new URL(rawUrl)
   } catch {
-    throw new ToolError(`"${rawUrl}" is not a URL.`)
+    throw new ToolError('The source is not a URL.')
   }
   return await followFrom(url, options, MAX_REDIRECTS)
 }

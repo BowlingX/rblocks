@@ -65,14 +65,6 @@ function richTextBagProblems(
   return messages
 }
 
-function hasUnionScope(descriptor: FieldConstraints | undefined) {
-  return [
-    ...(descriptor?.references ?? []),
-    ...(descriptor?.lookups ?? []),
-    ...(descriptor?.richText ?? []),
-  ].some((constraint) => constraint.scope)
-}
-
 /**
  * References first: they rewrite each value from the resolved row, so everything after validates
  * what will be stored. An unresolved id leaves the raw input in place, so nothing else is checked.
@@ -81,9 +73,8 @@ export function resolvedBagProblems(
   bag: Record<string, unknown>,
   descriptor: FieldConstraints | undefined,
   ctx: RuntimeCheckContext,
-  current?: unknown,
+  props = propsFrom(bag),
 ) {
-  const props = propsFrom(bag, hasUnionScope(descriptor) ? current : undefined)
   const references = referenceProblems(bag, descriptor, ctx, props)
   if (references.unresolved) return references
   return {

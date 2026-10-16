@@ -3,6 +3,7 @@ import type * as z from 'zod'
 import * as Y from 'yjs'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
+import { schemaForValue } from '#schema/schema-utils.js'
 import {
   type RichTextPlaceholder,
   getYTarget,
@@ -11,6 +12,8 @@ import {
   RICH_TEXT_PLACEHOLDER_KEY,
 } from '#yjs'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
+
+import { isUnrenderableRichText } from '../richtext/process-props.js'
 
 // oxlint-disable-next-line typescript/no-explicit-any
 type VersionedY = Y.AbstractType<any>
@@ -114,15 +117,6 @@ function materializeChild(
   renderRichText: MaterializerFn,
   cache: StructuredCache,
 ): unknown {
-  const childTarget = getYTarget(rawValue)
-  if (childTarget) {
-    const previous = recordAndReuse(childTarget, key, oldEntry, childVersions)
-    return (
-      previous ??
-      getStructured(rawValue, schema, fieldPath, renderRichText, cache)
-    )
-  }
-
   if (isRichText(rawValue)) {
     const previous = recordAndReuse(
       rawValue.fragment,
@@ -131,6 +125,16 @@ function materializeChild(
       childVersions,
     )
     return previous ?? renderRichText(rawValue, fieldPath, schema)
+  }
+  if (isUnrenderableRichText(rawValue, schema)) return null
+
+  const childTarget = getYTarget(rawValue)
+  if (childTarget) {
+    const previous = recordAndReuse(childTarget, key, oldEntry, childVersions)
+    return (
+      previous ??
+      getStructured(rawValue, schema, fieldPath, renderRichText, cache)
+    )
   }
 
   return rawValue
@@ -184,8 +188,9 @@ function structuredObject(
   if (typeof id === 'string') {
     result[ITEM_ID_KEY] = id
   }
+  const branch = schema && schemaForValue(schema, proxy)
   for (const key of target.keys()) {
-    const fieldSchema = schema ? getFieldSchemaAtPath(schema, [key]) : undefined
+    const fieldSchema = branch ? getFieldSchemaAtPath(branch, [key]) : undefined
     const fieldPath = parentPath ? `${parentPath}.${key}` : key
     result[key] = materializeChild(
       proxy[key],

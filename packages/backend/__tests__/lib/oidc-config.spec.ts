@@ -19,3 +19,9 @@ test('refuses a discovery host that resolves to a private address', async () => 
     buildOidcConfig({ issuer: 'https://idp.rblocks-test.dev', clientId: 'x' }),
   ).rejects.toThrow(/non-publicly-routable/u)
 })
+
+test('refuses a provider served over plain HTTP', async () => {
+  await expect(
+    buildOidcConfig({ issuer: 'http://idp.rblocks-test.dev', clientId: 'x' }),
+  ).rejects.toThrow(/not trusted/u)
+})

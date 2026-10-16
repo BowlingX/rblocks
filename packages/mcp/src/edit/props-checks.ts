@@ -18,6 +18,7 @@ import { blankStringProblems } from './blank-strings.js'
 import { problems } from './check-context.js'
 import { indexBoundProblems } from './index-bounds.js'
 import { isTouchedIssue, mergedProps } from './merged-props.js'
+import { propsFrom } from './reference-targets.js'
 import {
   droppedKeyPaths,
   patchProblems,
@@ -35,13 +36,13 @@ function notAPropOf(path: string, type: string, hint = '') {
  * (`image.id` alone stores an asset reference with no `kind`), so the merged prop is parsed too.
  */
 function mergedPatchProblems(
-  doc: PageDocument<SchemaRegistry>,
+  props: Record<string, unknown>,
   op: Extract<EditOp, { op: 'set_props' }>,
   schema: SchemaRegistry[string],
 ): string[] {
   const messages: string[] = []
 
-  for (const merged of mergedProps(doc, op.node, op.patch)) {
+  for (const merged of mergedProps(props, op.patch)) {
     const fieldSchema = getSchemaAtPath(schema.props, merged.path)
     if (!fieldSchema) continue
 
@@ -105,12 +106,9 @@ export function propProblems(
   const current = doc.getNodeProps(op.node)
   const bounds = indexBoundProblems(current, Object.keys(op.patch), earlier)
   if (bounds.length > 0) return problems(index, op.op, ...bounds)
-  const bag = resolvedBagProblems(
-    op.patch,
-    descriptor,
-    ctx,
-    earlier.length > 0 ? undefined : current,
-  )
+  const merged = propsFrom(op.patch, current)
+  const props = earlier.length > 0 ? propsFrom(op.patch) : merged
+  const bag = resolvedBagProblems(op.patch, descriptor, ctx, props)
   if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
   return problems(
@@ -119,10 +117,10 @@ export function propProblems(
     ...bag.messages,
     ...patchProblems(
       op.patch,
-      (path) => getSchemaAtPath(schema.props, path) ?? undefined,
+      (path) => getSchemaAtPath(schema.props, path, props) ?? undefined,
       (path) => notAPropOf(path, type, PATH_HINT),
     ),
-    ...mergedPatchProblems(doc, op, schema),
+    ...(current ? mergedPatchProblems(merged, op, schema) : []),
   )
 }
 

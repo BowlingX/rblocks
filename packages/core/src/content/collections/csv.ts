@@ -176,13 +176,25 @@ interface Column {
   schema: z.ZodType | null
 }
 
+const FORMULA_START = /^'*\s*[=+\-@\t\r]/u
+
+/** Spreadsheets run a cell that starts like a formula; one leading `'` keeps it text and the import strips it again. */
+function escapeFormula(cell: string) {
+  const numeric = cell.trim() !== '' && Number.isFinite(Number(cell))
+  return !numeric && FORMULA_START.test(cell) ? `'${cell}` : cell
+}
+
+function unescapeFormula(cell: string) {
+  return cell.startsWith("'") && FORMULA_START.test(cell) ? cell.slice(1) : cell
+}
+
 function recordOf(
   columns: readonly (Column & { coerce: Coerce | null })[],
   cells: readonly string[],
 ) {
   const record: Record<string, unknown> = {}
   columns.forEach(({ path, coerce }, column) => {
-    const cell = cells[column] ?? ''
+    const cell = unescapeFormula(cells[column] ?? '')
     if (!coerce || cell.trim() === '') return
     try {
       setPath(record, path, coerce(cell))
@@ -361,7 +373,7 @@ export interface CsvExportOptions {
   richtext?: 'json' | 'text'
 }
 
-/** Streams items as CSV text, header first, in the shape `importCsv` reads back. */
+/** Streams items as CSV text, header first, in the shape `importCsv` reads back. A text cell that starts like a spreadsheet formula gets a leading `'`. */
 export function exportCsv<C extends CollectionSchema>(
   collection: C,
   items: AsyncIterable<CollectionItem<C>>,
@@ -377,7 +389,7 @@ async function* csvLines<C extends CollectionSchema>(
 ) {
   const columns = leafColumns(collection.fields, [])
   const line = (cells: string[]) =>
-    `${cells.map((cell) => quoteCell(cell, delimiter)).join(delimiter)}\r\n`
+    `${cells.map((cell) => quoteCell(escapeFormula(cell), delimiter)).join(delimiter)}\r\n`
   yield line([...SYSTEM_COLUMNS, ...columns.map((column) => column.key)])
   for await (const item of items) {
     const data = item.data as Record<string, unknown>
