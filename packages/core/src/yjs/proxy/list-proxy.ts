@@ -144,12 +144,8 @@ function setAtIndex(
   value: unknown,
   config: MaterializeContext,
 ) {
-  const length = listLength(container)
-  if (index >= length) {
-    if (index - length > MAX_LIST_PADDING) return false
-    const padding = Array.from({ length: index - length }, () => null)
-    insertItems(container, length, [...padding, value], config)
-    return true
+  if (index >= listLength(container)) {
+    return padTo(container, index, [value], config)
   }
   const key = listOrder(container).get(index)
   transactConverting(config, (ctx) =>
@@ -164,22 +160,28 @@ function setLength(
   config: MaterializeContext,
 ) {
   const newLength = Number(value)
+  if (!Number.isInteger(newLength) || newLength < 0) return false
   const length = listLength(container)
-  if (
-    !Number.isInteger(newLength) ||
-    newLength < 0 ||
-    newLength - length > MAX_LIST_PADDING
-  ) {
-    return false
-  }
   if (newLength < length) {
     config.doc.transact(() =>
       removeAt(container, newLength, length - newLength),
     )
-  } else if (newLength > length) {
-    const padding = Array.from({ length: newLength - length }, () => null)
-    insertItems(container, length, padding, config)
+    return true
   }
+  return newLength === length || padTo(container, newLength, [], config)
+}
+
+/** Fills the list with nulls up to `index` and appends `tail`; refuses to pad more than `MAX_LIST_PADDING`. */
+function padTo(
+  container: Y.Map<unknown>,
+  index: number,
+  tail: unknown[],
+  config: MaterializeContext,
+) {
+  const length = listLength(container)
+  if (index - length > MAX_LIST_PADDING) return false
+  const padding = Array.from({ length: index - length }, () => null)
+  insertItems(container, length, [...padding, ...tail], config)
   return true
 }
 

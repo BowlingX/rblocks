@@ -138,8 +138,9 @@ export function referenceProblems(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'references'> | undefined,
   resolutions: ReferenceResolutions,
+  props?: Record<string, unknown>,
 ): ReferenceOutcome {
-  const scan = scanBag(bag, descriptor)
+  const scan = scanBag(bag, descriptor, props)
   const outcome: ReferenceOutcome = {
     messages: [
       ...scan.inside.map((write) => insideMessage(write)),

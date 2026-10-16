@@ -2,6 +2,7 @@ import type { FieldPathScope } from '@rblocks/core/schema/meta'
 
 import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
+import { isIndexSegment } from '@rblocks/core/internal/utils/index-segment.js'
 import { setPath } from '@rblocks/core/utils/set-path'
 import { serializeWithFragments } from '@rblocks/core/yjs'
 import { get } from 'es-toolkit/compat'
@@ -46,7 +47,7 @@ function insideWrites(
     if (!below) return []
     const { fieldPath, rest } = below
     const inside =
-      constraint.multiple && /^\d+$/u.test(rest[0] ?? '') ? rest[1] : rest[0]
+      constraint.multiple && isIndexSegment(rest[0] ?? '') ? rest[1] : rest[0]
     if (inside && AUTHORED_SUBPATHS[constraint.kind].includes(inside)) return []
     return [{ path, referencePath: fieldPath, constraint }]
   })
@@ -155,6 +156,7 @@ export interface BagScan extends ReferenceScan {
 export function scanBag(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'references'> | undefined,
+  props = propsFrom(bag),
 ): BagScan {
   const scans = Object.keys(bag).map((path) =>
     scanReferences(descriptor, path, bag[path], (next) => {
@@ -163,7 +165,7 @@ export function scanBag(
   )
   const narrowed = narrowToBranch(
     scans.flatMap((scan) => scan.targets),
-    propsFrom(bag),
+    props,
   )
   return {
     targets: narrowed.targets,

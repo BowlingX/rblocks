@@ -1,7 +1,8 @@
 import { toPath } from 'es-toolkit/compat'
 
+import { isIndexSegment } from '#utils/index-segment.js'
+
 const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-const INDEX = /^(?:0|[1-9]\d*)$/u
 
 export function isPrototypeKey(segment: string) {
   return PROTOTYPE_KEYS.has(segment)
@@ -25,7 +26,7 @@ export function setPath<T extends object>(
   let node = target as Record<string, unknown>
   for (const [index, segment] of segments.entries()) {
     if (!ownContainer(node, segment)) {
-      node[segment] = INDEX.test(segments[index + 1] ?? last) ? [] : {}
+      node[segment] = isIndexSegment(segments[index + 1] ?? last) ? [] : {}
     }
     node = node[segment] as Record<string, unknown>
   }

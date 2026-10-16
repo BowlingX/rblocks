@@ -5,6 +5,7 @@ import {
   buildFieldPmSchema,
   hasProseMirrorContent,
   HEADING_LEVELS,
+  isTextAlignment,
   LINK_MARK_NAME,
   linkMarkAttrsSchema,
 } from '@rblocks/core/tiptap/schema'
@@ -21,7 +22,6 @@ import type { JsonNode } from './pm-json.js'
 import { walkPmJson } from './pm-json.js'
 
 const ALLOWED_HEADING_LEVELS = new Set<number>(HEADING_LEVELS)
-const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
 
 /**
  * Rules the ProseMirror schema does not express: a level outside 1 to 6 reaches the renderer
@@ -38,7 +38,7 @@ function headingProblem(attrs: Record<string, unknown>) {
 
 function alignProblem(attrs: Record<string, unknown>) {
   const align = attrs['textAlign']
-  if (typeof align !== 'string' || ALIGNMENTS.has(align)) return null
+  if (typeof align !== 'string' || isTextAlignment(align)) return null
   return `unknown text alignment "${align}"`
 }
 

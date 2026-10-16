@@ -65,12 +65,10 @@ export function referenceIdsOf(
   const links = new Set<string>()
 
   for (const target of ops.flatMap((op) =>
-    opTargets(
-      op,
-      components,
-      documentTypes,
-      (bag, descriptor) => scanBag(bag, descriptor).targets,
-    ),
+    opTargets(op, components, documentTypes, (bag, descriptor) => {
+      const scan = scanBag(bag, descriptor)
+      return [...scan.targets, ...scan.ambiguous.flat()]
+    }),
   )) {
     const into = target.constraint.kind === 'asset' ? assets : links
     for (const id of idsIn(target.value)) into.add(id)

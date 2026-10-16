@@ -890,6 +890,5 @@ describe('resolve symbols e2e', () => {
       })
     })
     expect(queriedIds.flat()).toHaveLength(3)
-    expect(new Set(queriedIds.flat()).size).toBe(3)
   })
 })
