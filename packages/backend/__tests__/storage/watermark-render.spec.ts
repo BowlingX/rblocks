@@ -5,6 +5,7 @@ import sharp from 'sharp'
 import { beforeAll, describe, expect, test } from 'vitest'
 
 import { renditionSigner } from '#lib/assets/imgproxy.js'
+import { relayImgproxy } from '#lib/assets/relay.js'
 import { getStorage } from '#lib/storage/index.js'
 
 import { ensureTestBucket } from '../helpers/storage.js'
@@ -32,12 +33,15 @@ async function uploadGreySquare() {
   if (!response.ok) throw new Error(`Upload answered ${response.status}`)
 }
 
-async function renderedPixels(watermark: boolean, position: Anchor | null) {
-  const sign = renditionSigner(
+function renditionUrl(watermark: boolean, position: Anchor | null) {
+  return renditionSigner(
     { storage_key: storageKey, watermark, watermark_position: position },
     'delivery',
-  )
-  const response = await fetch(sign(new Map([['f', 'f:png']]))!)
+  )(new Map([['f', 'f:png']]))
+}
+
+async function renderedPixels(watermark: boolean, position: Anchor | null) {
+  const response = await fetch(renditionUrl(watermark, position))
   expect(response.status).toBe(200)
   return sharp(Buffer.from(await response.arrayBuffer()))
     .removeAlpha()
@@ -71,5 +75,21 @@ describe('imgproxy bakes the instance watermark', () => {
       quadrant(plain, false, true),
     )
     expect(quadrant(moved, true, false)).toEqual(quadrant(plain, true, false))
+  })
+
+  test('under a relayed ETag that changes when the mark moves', async () => {
+    const relay = async (position: Anchor, ifNoneMatch?: string) => {
+      const response = await relayImgproxy(renditionUrl(true, position), {
+        ifNoneMatch,
+        cacheControl: 'private, no-cache',
+        fallbackContentType: 'image/png',
+      })
+      await response.body?.cancel()
+      return response
+    }
+    const etag = (await relay('ne')).headers.get('etag')!
+
+    expect((await relay('sw', etag)).status).toBe(200)
+    expect((await relay('ne', etag)).status).toBe(304)
   })
 })
