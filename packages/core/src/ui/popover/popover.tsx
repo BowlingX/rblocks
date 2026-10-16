@@ -36,7 +36,7 @@ type BaseProps = PropsWithChildren<{
   /** Pass-through props for `BasePopover.Portal` */
   portalProps?: React.ComponentProps<typeof BasePopover.Portal>
   /** Pass-through props for `BasePopover.Popup` (`initialFocus`, `finalFocus`, `aria-label`, …) */
-  popupProps?: React.ComponentProps<typeof BasePopover.Popup>
+  popupProps?: Omit<React.ComponentProps<typeof BasePopover.Popup>, 'ref'>
 }> &
   BasePopover.Root.Props
 
@@ -134,8 +134,8 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           className={cx(styles['positioner'], positionerProps?.className)}
         >
           <BasePopover.Popup
-            ref={setPopupElement}
             {...popupProps}
+            ref={setPopupElement}
             className={popupSurface({
               class: cx(styles['popup'], popupProps?.className),
             })}

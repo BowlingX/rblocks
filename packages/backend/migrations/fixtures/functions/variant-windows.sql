@@ -100,7 +100,11 @@ declare
     from app_public.document_variant v
     where v.status in ('published', 'changed') and v.published_data is not null
       and (v.start_at > now() or v.end_at > now())
-      and not exists (select from graphile_worker.jobs j where j.key = 'variant-window:' || v.id)
+      and not exists (
+        select from graphile_worker.jobs j
+        where j.key = 'variant-window:' || v.id
+          and app_private.job_is_live(j.locked_at, j.attempts, j.max_attempts)
+      )
   );
 begin
   perform app_private.schedule_variant_windows(v_ids);

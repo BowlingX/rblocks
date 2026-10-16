@@ -1,6 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 
 import { cx } from 'cva'
 import { type LucideIcon, LogOut } from 'lucide-react'
@@ -74,14 +80,14 @@ const signOutValues = (row: SessionGridRow | null) => ({ device: row?.device })
 
 type UserAgentParser = Awaited<ReturnType<typeof loadUserAgentParser>>
 
-/** The user agent parser, null until its chunk has loaded. */
+/** The user agent parser, undefined until its chunk load settles and null when it failed. */
 function useUserAgentParser() {
-  const [parser, setParser] = useState<UserAgentParser | null>(null)
+  const [parser, setParser] = useState<UserAgentParser | null>()
   useEffect(() => {
     let active = true
     const load = async () => {
-      const loaded = await loadUserAgentParser()
-      if (active) setParser(() => loaded)
+      const loaded = await loadUserAgentParser().catch(() => null)
+      if (active) startTransition(() => setParser(() => loaded))
     }
     void load()
     return () => {
@@ -92,7 +98,7 @@ function useUserAgentParser() {
 }
 
 function toGridRow(
-  parser: UserAgentParser,
+  parser: UserAgentParser | null,
   session: SessionRow,
   currentToken: string | undefined,
   intl: IntlShape,
@@ -203,14 +209,14 @@ function useSessionColumns(request: ReturnType<typeof useSignOut>['request']) {
 
 const NO_ROWS: SessionGridRow[] = []
 
-/** Grid rows for the listed sessions, current device first; null until devices can be parsed. */
+/** Grid rows for the listed sessions, current device first; null while the parser loads. */
 function useSessionRows(sessions: SessionRow[] | null | undefined) {
   const intl = useIntl()
   const parser = useUserAgentParser()
   const { data: currentSession } = useSession()
   const currentToken = currentSession?.session.token
   return useMemo(() => {
-    if (!parser) return null
+    if (parser === undefined) return null
     return (sessions ?? [])
       .map((session) => toGridRow(parser, session, currentToken, intl))
       .toSorted(byCurrentThenRecent)

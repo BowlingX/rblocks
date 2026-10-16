@@ -14,6 +14,7 @@ import {
   addSyncedTreeNode,
   addTreeFolder,
   addTreeNode,
+  addTypedTreeFolder,
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../../helpers/tree.js'
@@ -136,6 +137,69 @@ describe('apply_tree_op', () => {
           expect(pub!['slug_path']).toMatch(/^docs\/doc-\d$/u)
         }
       }))
+
+    test.each([
+      {
+        tree: 'page',
+        move: 'move_tree_node',
+        live: 'published_tree',
+        addFolder: async (
+          client: PoolClient,
+          parent: string | null,
+          name: string,
+        ) => (await addTreeFolder(client, parent, name)).id,
+      },
+      {
+        tree: 'symbol',
+        move: 'move_symbol_node',
+        live: 'published_symbol_tree',
+        addFolder: (client: PoolClient, parent: string | null, name: string) =>
+          addTypedTreeFolder(client, 'add_symbol_node', name, parent),
+      },
+    ])(
+      'a partial $tree publish cannot move a folder under its live child',
+      ({ move, live, addFolder }) =>
+        withPublisher(async (client) => {
+          await client.query(`set local statement_timeout = '10s'`)
+          const outer = await addFolder(client, null, 'outer')
+          const inner = await addFolder(client, outer, 'inner')
+          await submitAndApplyDraft(client)
+
+          await client.query(`select app_public.${move}($1, null)`, [inner])
+          await client.query(`select app_public.${move}($1, $2)`, [
+            outer,
+            inner,
+          ])
+          const { rows: innerMove } = await client.query<{ id: string }>(
+            `select id from app_public.publish_operation
+             where target_id = $1 and operation = 'move' and status = 'pending'`,
+            [inner],
+          )
+          const { publishId } = await submitAndApplyDraft(client, {
+            excludeOpIds: [innerMove[0]!.id],
+          })
+
+          const { rows: ops } = await client.query(
+            `select p.status, po.status as op_status, po.error_reason
+             from app_public.publish p
+             join app_public.publish_operation po on po.publish_id = p.id
+             where p.id = $1`,
+            [publishId],
+          )
+          expect(ops).toEqual([
+            {
+              status: 'failed',
+              op_status: 'failed',
+              error_reason: expect.stringMatching(/own live subtree/u),
+            },
+          ])
+          const { rows: outerLive } = await client.query(
+            `select parent_id from app_public.${live} where id = $1`,
+            [outer],
+          )
+          expect(outerLive[0].parent_id).toBeNull()
+        }),
+    )
   })
 
   describe('rename_slug', () => {

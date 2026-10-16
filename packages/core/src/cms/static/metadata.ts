@@ -3,6 +3,7 @@ import { get, unset } from 'es-toolkit/compat'
 import type { DocumentTypeRegistry, MetaPropsOf } from '#schema'
 
 import { storedMeta } from '#content/documents/meta.js'
+import { ownValue } from '#utils/own-value.js'
 
 import {
   createPropsResolver,
@@ -26,7 +27,7 @@ export async function resolveDocumentMeta<
 ) {
   const { type, fields } = (raw ?? {}) as { type?: unknown; fields?: unknown }
   if (typeof type !== 'string') return
-  const docType = registry[type]
+  const docType = ownValue(registry, type)
   if (!docType) return
   const stored = storedMeta(docType, fields)
   const parsed = docType.meta.safeParse(stored)

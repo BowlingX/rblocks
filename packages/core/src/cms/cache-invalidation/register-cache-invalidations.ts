@@ -15,7 +15,11 @@ import {
   DocumentVariantChangedSubscription as VariantDoc,
   ContentPublishingAssetsQuery as PublishingDoc,
 } from '../document-variants/operations.js'
-import { executeGraphQL } from '../execute-graphql.js'
+import {
+  executeGraphQL,
+  GraphQLRequestError,
+  isTransientRequestError,
+} from '../execute-graphql.js'
 import { PublishChangedSubscription as PublishDoc } from '../publish/operations.js'
 import {
   createServiceTokenClient,
@@ -24,6 +28,8 @@ import {
   hydratePublish,
   isFinishedPublish,
   type HydratedPublish,
+  type HydratePublishOptions,
+  type Subscriber,
 } from '../publish/subscribe/index.js'
 import {
   ancestorSlugPaths,
@@ -54,86 +60,97 @@ export interface CacheInvalidationOptions {
 export function registerCacheInvalidations(
   options: CacheInvalidationOptions,
 ): AsyncDisposable {
-  const invalidateTags = makePostInvalidator(
-    options.revalidateUrl,
-    options.revalidateSecret,
-  )
-
-  const tokenClient = createServiceTokenClient({
-    authUrl: options.authUrl,
-    graphqlUrl: options.graphqlUrl,
-    clientId: options.clientId,
-    clientSecret: options.clientSecret,
-    resource: options.resource,
-  })
-
+  const tokenClient = createServiceTokenClient(options)
   const subscriber = createSubscriber({
     wsEndpoint: deriveWsEndpoint(options.graphqlUrl),
     tokenClient,
     name: 'cache-invalidation',
   })
-  const listen = <TData, TVars>(
-    document: TypedDocumentNode<TData, TVars>,
-    label: string,
-    next: (data: TData) => void,
-  ) =>
-    subscriber.subscribe(document, {} as TVars, {
-      next,
-      error: (err) => {
-        console.error(`[rblocks] ${label} subscription error:`, err)
-      },
-    })
-
-  const ctx: HandleContext = {
+  const { tagQueue, assetQueue, publishQueue } = createInvalidationQueues({
     graphqlUrl: options.graphqlUrl,
     tokenClient,
-    invalidateTags,
-  }
-  const assetQueue = createAssetChangeQueue((assetIds) =>
-    handleAssetsChanged(assetIds, ctx),
-  )
-  const variantQueue = createTagQueue(invalidateTags)
+    invalidateTags: makePostInvalidator(
+      options.revalidateUrl,
+      options.revalidateSecret,
+    ),
+  })
 
   const stops = [
-    listen(PublishDoc, 'publishChanged', (data) => {
+    listen(subscriber, PublishDoc, 'publishChanged', (data) => {
       const publish = data.publishChanged?.publish
-      if (!publish || !isFinishedPublish(publish.status)) return
-      void handlePublishApplied(publish.rowId, ctx)
-    }),
-    listen(VariantDoc, 'documentVariantChanged', (data) => {
-      const payload = data.documentVariantChanged
-      if (payload) {
-        void handleVariantChanged(payload, { invalidateTags: variantQueue.add })
+      if (publish && isFinishedPublish(publish.status)) {
+        publishQueue.add([publish.rowId])
       }
     }),
-    listen(AssetDoc, 'assetChanged', (data) => {
-      if (data.assetChanged) assetQueue.add(data.assetChanged)
+    listen(subscriber, VariantDoc, 'documentVariantChanged', (data) => {
+      tagQueue.add(variantChangedTags(data.documentVariantChanged))
     }),
-    listen(DocumentIndexDoc, 'documentIndexChanged', () => {
-      invalidateTags([documentsCacheTag()]).catch((err: unknown) => {
-        console.error('[rblocks] failed to revalidate document listings:', err)
-      })
+    listen(subscriber, AssetDoc, 'assetChanged', (data) => {
+      if (data.assetChanged) assetQueue.add(changedAssetIds(data.assetChanged))
     }),
-    listen(CollectionDoc, 'collectionChanged', (data) => {
-      const payload = data.collectionChanged
-      if (!payload) return
-      handleCollectionChanged(payload, ctx).catch((err: unknown) => {
-        console.error('[rblocks] failed to revalidate a collection:', err)
-      })
+    listen(subscriber, DocumentIndexDoc, 'documentIndexChanged', () => {
+      tagQueue.add([documentsCacheTag()])
+    }),
+    listen(subscriber, CollectionDoc, 'collectionChanged', (data) => {
+      tagQueue.add(collectionChangedTags(data.collectionChanged))
     }),
   ]
 
   return {
     async [Symbol.asyncDispose]() {
       for (const stop of stops) stop()
-      assetQueue.stop()
-      variantQueue.stop()
+      for (const queue of [tagQueue, assetQueue, publishQueue]) queue.stop()
       await subscriber[Symbol.asyncDispose]()
     },
   }
 }
 
-function collectionChangedTags(
+function listen<TData, TVars>(
+  subscriber: Subscriber,
+  document: TypedDocumentNode<TData, TVars>,
+  label: string,
+  next: (data: TData) => void,
+) {
+  return subscriber.subscribe(document, {} as TVars, {
+    next,
+    error: (err) => {
+      console.error(`[rblocks] ${label} subscription error:`, err)
+    },
+  })
+}
+
+interface InvalidationContext {
+  graphqlUrl: string
+  tokenClient: HydratePublishOptions['tokens']
+  invalidateTags: (tags: string[]) => Promise<void>
+  hydrate?: typeof hydratePublish
+  publishingContent?: typeof fetchPublishingContent
+}
+
+/** Publishes and asset changes turn into tags in their own queues; only the tag queue POSTs them. */
+export function createInvalidationQueues(ctx: InvalidationContext) {
+  const tagQueue = createRetryQueue(ctx.invalidateTags, 'revalidate tags', {
+    groupSize: MAX_REVALIDATE_TAGS,
+  })
+  return {
+    tagQueue,
+    assetQueue: createRetryQueue(async (assetIds) => {
+      tagQueue.add(await assetsChangedTags(assetIds, ctx))
+    }, 'look up changed assets'),
+    publishQueue: createRetryQueue(
+      async (publishIds) => {
+        const tags = await Promise.all(
+          publishIds.map((id) => publishAppliedTags(id, ctx)),
+        )
+        tagQueue.add(tags.flat())
+      },
+      'hydrate publishes',
+      { batchSize: PUBLISH_BATCH_SIZE, groupSize: 1 },
+    ),
+  }
+}
+
+function collectionTags(
   name: string,
   itemIds: readonly string[] | null | undefined,
 ) {
@@ -145,21 +162,18 @@ function collectionChangedTags(
   ]
 }
 
-export async function handleCollectionChanged(
-  payload: NonNullable<CollectionChangedSubscription['collectionChanged']>,
-  ctx: Pick<HandleContext, 'invalidateTags'>,
+export function collectionChangedTags(
+  payload: CollectionChangedSubscription['collectionChanged'],
 ) {
-  const name = payload.collection?.name
-  if (name)
-    await ctx.invalidateTags(collectionChangedTags(name, payload.itemIds))
+  const name = payload?.collection?.name
+  return name ? collectionTags(name, payload?.itemIds) : []
 }
 
+type VariantChange =
+  DocumentVariantChangedSubscription['documentVariantChanged']
+
 type TaggedVariant = Pick<
-  NonNullable<
-    NonNullable<
-      DocumentVariantChangedSubscription['documentVariantChanged']
-    >['variant']
-  >,
+  NonNullable<NonNullable<VariantChange>['variant']>,
   'rowId' | 'affectedSlugPaths' | 'affectedSymbolId'
 >
 
@@ -177,82 +191,99 @@ function variantTags(variant: TaggedVariant) {
   ]
 }
 
-export async function handleVariantChanged(
-  payload: NonNullable<
-    DocumentVariantChangedSubscription['documentVariantChanged']
-  >,
-  ctx: Pick<HandleContext, 'invalidateTags'>,
-): Promise<void> {
-  if (payload.variant) {
-    await ctx.invalidateTags(variantTags(payload.variant))
-  } else if (payload.id) {
-    await ctx.invalidateTags([variantCacheTag(payload.id), documentsCacheTag()])
+export function variantChangedTags(payload: VariantChange) {
+  if (payload?.variant) return variantTags(payload.variant)
+  return payload?.id ? [variantCacheTag(payload.id), documentsCacheTag()] : []
+}
+
+const CHANGE_WINDOW_MS = 250
+const RETRY_MS = 5000
+const RETRIES = 3
+const BATCH_SIZE = 500
+const PUBLISH_BATCH_SIZE = 8
+
+export class RevalidateError extends Error {
+  constructor(readonly status: number) {
+    super(`revalidate POST failed with HTTP ${status}`)
+    this.name = 'RevalidateError'
   }
 }
 
-const ASSET_CHANGE_WINDOW_MS = 250
-
-export function createTagQueue(invalidate: (tags: string[]) => Promise<void>) {
-  const pending = new Set<string>()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const flush = () => {
-    timer = undefined
-    const tags = [...pending]
-    pending.clear()
-    invalidate(tags).catch((err: unknown) => {
-      console.error('[rblocks] failed to revalidate variant changes:', err)
-    })
+/** Whether a retry would fail the same way: a 4xx POST other than 429, or a GraphQL answer other than a 5xx. */
+function isPermanentFailure(err: unknown) {
+  if (err instanceof RevalidateError) {
+    return err.status >= 400 && err.status < 500 && err.status !== 429
   }
-  return {
-    add: (tags: readonly string[]) => {
-      for (const tag of tags) pending.add(tag)
-      timer ??= setTimeout(flush, ASSET_CHANGE_WINDOW_MS)
-      return Promise.resolve()
-    },
-    stop: () => {
-      clearTimeout(timer)
-    },
-  }
+  return err instanceof GraphQLRequestError && !isTransientRequestError(err)
 }
 
-const ASSET_RETRY_MS = 5000
-const ASSET_RETRIES = 3
-const ASSET_BATCH_SIZE = 500
+interface RetryQueueOptions {
+  /** Keys taken per run. */
+  batchSize?: number
+  /** Keys per `flush` call; a failed group is retried without the groups that went through. */
+  groupSize?: number
+}
 
-export function createAssetChangeQueue(
-  flush: (assetIds: string[]) => Promise<void>,
+/**
+ * Collects keys for `flush` within one window. A failed group is retried a few times, so a
+ * restarting web server does not leave pages stale; a permanent failure is logged and dropped.
+ */
+export function createRetryQueue(
+  flush: (keys: string[]) => Promise<void>,
+  label: string,
+  { batchSize = BATCH_SIZE, groupSize = batchSize }: RetryQueueOptions = {},
 ) {
-  const failuresById = new Map<string, number>()
+  const failuresByKey = new Map<string, number>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopped = false
 
   function schedule(delay: number) {
-    if (!stopped && failuresById.size > 0) timer ??= setTimeout(run, delay)
+    if (!stopped && failuresByKey.size > 0) timer ??= setTimeout(run, delay)
+  }
+
+  function requeue(group: [string, number][], err: unknown) {
+    if (isPermanentFailure(err)) {
+      console.error(`[rblocks] failed to ${label}, giving up:`, err)
+      return false
+    }
+    console.error(`[rblocks] failed to ${label}:`, err)
+    for (const [key, failures] of group) {
+      if (failures < RETRIES && !failuresByKey.has(key)) {
+        failuresByKey.set(key, failures + 1)
+      }
+    }
+    return true
+  }
+
+  async function flushGroup(group: [string, number][]) {
+    try {
+      await flush(group.map(([key]) => key))
+      return false
+    } catch (err) {
+      return requeue(group, err)
+    }
   }
 
   async function run() {
     timer = undefined
-    const batch = [...failuresById].slice(0, ASSET_BATCH_SIZE)
-    for (const [id] of batch) failuresById.delete(id)
-    try {
-      await flush(batch.map(([id]) => id))
-      schedule(ASSET_CHANGE_WINDOW_MS)
-    } catch (err) {
-      console.error('[rblocks] failed to revalidate changed assets:', err)
-      for (const [id, failures] of batch) {
-        if (failures < ASSET_RETRIES && !failuresById.has(id)) {
-          failuresById.set(id, failures + 1)
-        }
-      }
-      schedule(ASSET_RETRY_MS)
+    const batch = [...failuresByKey].slice(0, batchSize)
+    for (const [key] of batch) failuresByKey.delete(key)
+    const requeued = await Promise.all(
+      chunk(batch, groupSize).map((group) => flushGroup(group)),
+    )
+    if (requeued.includes(true)) {
+      clearTimeout(timer)
+      timer = undefined
+      schedule(RETRY_MS)
+    } else {
+      schedule(CHANGE_WINDOW_MS)
     }
   }
 
   return {
-    add(change: { event?: string | null; id?: string | null }) {
-      if (!change.id || change.event === 'create') return
-      failuresById.set(change.id, 0)
-      schedule(ASSET_CHANGE_WINDOW_MS)
+    add(keys: readonly string[]) {
+      for (const key of keys) failuresByKey.set(key, 0)
+      schedule(CHANGE_WINDOW_MS)
     },
     stop() {
       stopped = true
@@ -261,16 +292,20 @@ export function createAssetChangeQueue(
   }
 }
 
+/** A newly created asset is in no published content yet. */
+export function changedAssetIds(change: {
+  event?: string | null
+  id?: string | null
+}) {
+  return change.id && change.event !== 'create' ? [change.id] : []
+}
+
 async function fetchPublishingContent(
   assetIds: string[],
-  options: { endpoint: string; accessToken: string },
+  options: HydratePublishOptions,
 ): Promise<{ variants: TaggedVariant[]; collections: string[] }> {
   const { variantsPublishingAssets, collectionsPublishingAssets } =
-    await executeGraphQL(
-      PublishingDoc,
-      { assetIds },
-      { endpoint: options.endpoint, authToken: options.accessToken },
-    )
+    await executeGraphQL(PublishingDoc, { assetIds }, options)
   const variants = variantsPublishingAssets?.nodes
   const collections = collectionsPublishingAssets?.nodes
   if (!variants || !collections) {
@@ -282,48 +317,29 @@ async function fetchPublishingContent(
   }
 }
 
-/** Rejects when the lookup fails, so the queue can retry the batch. */
-export async function handleAssetsChanged(
-  assetIds: string[],
-  ctx: HandleContext,
-): Promise<void> {
-  const accessToken = await ctx.tokenClient.getAccessToken()
+function lookupOptions(ctx: InvalidationContext) {
+  return { endpoint: ctx.graphqlUrl, tokens: ctx.tokenClient }
+}
+
+async function assetsChangedTags(assetIds: string[], ctx: InvalidationContext) {
   const { variants, collections } = await (
     ctx.publishingContent ?? fetchPublishingContent
-  )(assetIds, { endpoint: ctx.graphqlUrl, accessToken })
-  const tags = [
+  )(assetIds, lookupOptions(ctx))
+  return [
     ...variants.flatMap((variant) => variantTags(variant)),
-    ...collections.flatMap((name) => collectionChangedTags(name, null)),
+    ...collections.flatMap((name) => collectionTags(name, null)),
   ]
-  await ctx.invalidateTags([...new Set(tags)])
 }
 
-export interface HandleContext {
-  graphqlUrl: string
-  tokenClient: { getAccessToken(): Promise<string> }
-  invalidateTags: (tags: string[]) => Promise<void>
-  hydrate?: typeof hydratePublish
-  publishingContent?: typeof fetchPublishingContent
+async function publishAppliedTags(publishId: string, ctx: InvalidationContext) {
+  const hydrated = await (ctx.hydrate ?? hydratePublish)(
+    publishId,
+    lookupOptions(ctx),
+  )
+  return hydrated ? publishTags(hydrated) : []
 }
 
-export async function handlePublishApplied(
-  publishId: string,
-  ctx: HandleContext,
-): Promise<void> {
-  try {
-    const token = await ctx.tokenClient.getAccessToken()
-    const hydrated = await (ctx.hydrate ?? hydratePublish)(publishId, {
-      endpoint: ctx.graphqlUrl,
-      accessToken: token,
-    })
-    if (!hydrated) return
-    await ctx.invalidateTags(publishTags(hydrated))
-  } catch (err) {
-    console.error('[rblocks] failed to hydrate publish', publishId, err)
-  }
-}
-
-function publishTags(hydrated: HydratedPublish) {
+export function publishTags(hydrated: HydratedPublish) {
   const subtrees = new Set(hydrated.affectedSubtreeSlugs)
   const outsideSubtrees = (slug: string) =>
     !ancestorSlugPaths(slug).some((path) => subtrees.has(path))
@@ -344,11 +360,8 @@ function publishTags(hydrated: HydratedPublish) {
   ]
 }
 
-export function makePostInvalidator(
-  url: string,
-  secret: string,
-): (tags: string[]) => Promise<void> {
-  async function post(tags: string[]) {
+export function makePostInvalidator(url: string, secret: string) {
+  return async (tags: string[]) => {
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -357,17 +370,6 @@ export function makePostInvalidator(
       },
       body: JSON.stringify({ tags }),
     })
-    if (!res.ok) {
-      console.error(
-        '[rblocks] revalidate POST failed',
-        res.status,
-        await res.text().catch(() => ''),
-      )
-    }
-  }
-  return async (tags) => {
-    await Promise.all(
-      chunk(tags, MAX_REVALIDATE_TAGS).map((batch) => post(batch)),
-    )
+    if (!res.ok) throw new RevalidateError(res.status)
   }
 }

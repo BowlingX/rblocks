@@ -5,6 +5,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { ownValue } from '#utils/own-value.js'
 
 import type { OverlayRect, RegisteredIframe } from '../store.js'
 
@@ -80,5 +81,7 @@ export function resolveDragLabel(
     if (symbolId) return doc.getSymbolName(symbolId) ?? symbolFallback
   }
 
-  return doc.registry[source.nodeType]?.displayLabel ?? source.nodeType
+  return (
+    ownValue(doc.registry, source.nodeType)?.displayLabel ?? source.nodeType
+  )
 }

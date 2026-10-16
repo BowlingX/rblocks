@@ -40,7 +40,6 @@ function mapDocumentRow(node: DocumentTreeRow): DocumentTreeNode {
 
 export function createDocumentTreeDataSource(
   nodes: DocumentTreeRow[],
-  rootId = 'root',
 ): TreeDataSource<DocumentTreeNode> {
-  return createTreeDataSource(nodes, mapDocumentRow, rootId)
+  return createTreeDataSource(nodes, mapDocumentRow)
 }

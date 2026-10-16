@@ -11,18 +11,23 @@ const DEVICE_ICONS: Partial<Record<string, LucideIcon>> = {
 
 let parser: Promise<UserAgentParser> | undefined
 
-/** Loads the user agent parser once, outside the settings chunk. */
+/** Loads the user agent parser once, outside the settings chunk; a failed load is retried on the next call. */
 export function loadUserAgentParser() {
-  parser ??= import('bowser').then((module) => module.default)
+  parser ??= import('bowser')
+    .then((module) => module.default)
+    .catch((error: unknown) => {
+      parser = undefined
+      throw error
+    })
   return parser
 }
 
-/** Browser, operating system and device icon of a stored user agent. */
+/** Browser, operating system and device icon of a stored user agent; just the icon without a parser. */
 export function describeUserAgent(
-  bowser: UserAgentParser,
+  bowser: UserAgentParser | null,
   userAgent: string | null | undefined,
 ) {
-  if (!userAgent) return { Icon: Monitor }
+  if (!bowser || !userAgent) return { Icon: Monitor }
   const { browser, os, platform } = bowser.parse(userAgent)
   return {
     browser: browser.name,

@@ -124,7 +124,7 @@ type Documents = {
     "\n      mutation SymResCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n        createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n          result {\n            documentId\n          }\n        }\n      }\n    ": typeof types.SymResCreateDocDocument,
     "\n      mutation SymResPublish($documentId: UUID!) {\n        publishDocument(input: { pDocumentId: $documentId }) {\n          result {\n            rowId\n          }\n        }\n      }\n    ": typeof types.SymResPublishDocument,
     "\n  query SymResPublishedPage($slugPath: String!) {\n    resolvePublishedPage(slugPath: $slugPath) {\n      __typename\n      rowId\n      slug\n      resolvedDocument\n    }\n  }\n": typeof types.SymResPublishedPageDocument,
-    "\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument\n      }\n    }\n  }\n": typeof types.SymResPublishedSymbolDocument,
+    "\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      rowId\n      slug\n      resolvedDocument\n    }\n  }\n": typeof types.SymResPublishedSymbolDocument,
     "\n  query SymResSymbol($slugPath: String!) {\n    resolveSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument\n      }\n    }\n  }\n": typeof types.SymResSymbolDocument,
     "\n  query SymResDraftSymbol($slugPath: String!, $variantId: UUID!) {\n    resolveSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument(context: { variants: [$variantId] }, published: false)\n      }\n    }\n  }\n": typeof types.SymResDraftSymbolDocument,
     "\n        mutation SymResAddPage($slug: String!, $documentId: UUID) {\n          addTreeNode(input: { pSlug: $slug, pDocumentId: $documentId }) {\n            result {\n              rowId\n            }\n          }\n        }\n      ": typeof types.SymResAddPageDocument,
@@ -267,7 +267,7 @@ const documents: Documents = {
     "\n      mutation SymResCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {\n        createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n          result {\n            documentId\n          }\n        }\n      }\n    ": types.SymResCreateDocDocument,
     "\n      mutation SymResPublish($documentId: UUID!) {\n        publishDocument(input: { pDocumentId: $documentId }) {\n          result {\n            rowId\n          }\n        }\n      }\n    ": types.SymResPublishDocument,
     "\n  query SymResPublishedPage($slugPath: String!) {\n    resolvePublishedPage(slugPath: $slugPath) {\n      __typename\n      rowId\n      slug\n      resolvedDocument\n    }\n  }\n": types.SymResPublishedPageDocument,
-    "\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument\n      }\n    }\n  }\n": types.SymResPublishedSymbolDocument,
+    "\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      rowId\n      slug\n      resolvedDocument\n    }\n  }\n": types.SymResPublishedSymbolDocument,
     "\n  query SymResSymbol($slugPath: String!) {\n    resolveSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument\n      }\n    }\n  }\n": types.SymResSymbolDocument,
     "\n  query SymResDraftSymbol($slugPath: String!, $variantId: UUID!) {\n    resolveSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument(context: { variants: [$variantId] }, published: false)\n      }\n    }\n  }\n": types.SymResDraftSymbolDocument,
     "\n        mutation SymResAddPage($slug: String!, $documentId: UUID) {\n          addTreeNode(input: { pSlug: $slug, pDocumentId: $documentId }) {\n            result {\n              rowId\n            }\n          }\n        }\n      ": types.SymResAddPageDocument,
@@ -757,7 +757,7 @@ export function graphql(source: "\n  query SymResPublishedPage($slugPath: String
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument\n      }\n    }\n  }\n"): (typeof documents)["\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      ... on Symbol {\n        rowId\n        slug\n        resolvedDocument\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      rowId\n      slug\n      resolvedDocument\n    }\n  }\n"): (typeof documents)["\n  query SymResPublishedSymbol($slugPath: String!) {\n    resolvePublishedSymbol(slugPath: $slugPath) {\n      rowId\n      slug\n      resolvedDocument\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -1,6 +1,7 @@
 import type { DocumentTypeRegistry } from '#schema/document.js'
 
 import { withinKeys } from '#content/collections/expand.js'
+import { ownValue } from '#utils/own-value.js'
 
 import { referenceKeys } from '../reference/targets.js'
 
@@ -8,7 +9,7 @@ const NO_EDITABLE = { where: [], orderBy: [] }
 
 /** The filters and orders editors may change for one listed type. */
 export const editableOf = (config: DocumentListConfig, type: string) =>
-  config.editable.types[type] ?? NO_EDITABLE
+  ownValue(config.editable.types, type) ?? NO_EDITABLE
 
 /** Names of the tree collections a list's `within` conditions on meta references depend on, fixed or editable. */
 export function listedCollections(
@@ -17,9 +18,7 @@ export function listedCollections(
 ) {
   const fixed = withinKeys(config.where)
   return config.types.flatMap((type) => {
-    const meta = Object.hasOwn(documentTypes, type)
-      ? documentTypes[type]!.meta
-      : null
+    const meta = ownValue(documentTypes, type)?.meta
     if (!meta) return []
     const targets = referenceKeys(meta)
     return [...fixed, ...editableOf(config, type).where].flatMap((key) => {

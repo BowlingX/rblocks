@@ -233,6 +233,35 @@ type Document implements Node {
     orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishedTreeConnection!
 
+  """Reads and enables pagination through a set of `PublishedSymbolTree`."""
+  publishedSymbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: PublishedSymbolTreeCondition
+
+    """The method to use when ordering `PublishedSymbolTree`."""
+    orderBy: [PublishedSymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): PublishedSymbolTreeConnection!
+
   """Reads a single `DocumentLocation` that is related to this `Document`."""
   location: DocumentLocation
 
@@ -1593,6 +1622,170 @@ type PublishedTreeEdge {
   node: PublishedTree
 }
 
+"""A connection to a list of `PublishedSymbolTree` values."""
+type PublishedSymbolTreeConnection {
+  """A list of `PublishedSymbolTree` objects."""
+  nodes: [PublishedSymbolTree]!
+
+  """
+  A list of edges which contains the `PublishedSymbolTree` and cursor to aid in pagination.
+  """
+  edges: [PublishedSymbolTreeEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """
+  The count of *all* `PublishedSymbolTree` you could get from the connection.
+  """
+  totalCount: Int!
+}
+
+"""
+The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published.
+"""
+type PublishedSymbolTree implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Matches the `rowId` of the corresponding `SymbolTree` node (1:1)."""
+  rowId: UUID!
+  parentId: UUID
+  documentId: UUID
+  slug: String!
+
+  """The live slug path, folder slugs included (e.g. `navigation/header`)."""
+  slugPath: String!
+  orderIndex: String!
+  name: String!
+  nodeType: SymbolTreeNodeType!
+  icon: String
+  publishedAt: Datetime!
+  publishedBy: String
+  updatedAt: Datetime!
+
+  """
+  Reads a single `Document` that is related to this `PublishedSymbolTree`.
+  """
+  document: Document
+
+  """
+  Reads a single `PublishedSymbolTree` that is related to this `PublishedSymbolTree`.
+  """
+  parent: PublishedSymbolTree
+
+  """Reads and enables pagination through a set of `PublishedSymbolTree`."""
+  childPublishedSymbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: PublishedSymbolTreeCondition
+
+    """The method to use when ordering `PublishedSymbolTree`."""
+    orderBy: [PublishedSymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): PublishedSymbolTreeConnection!
+
+  """
+  Resolved symbol content for the published row. Returns null for folder
+  rows (no document_id).
+  """
+  resolvedDocument(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): JSON
+
+  """
+  Document IDs of every symbol embedded transitively in this symbol's
+  resolved content. Empty for folder rows.
+  """
+  inlinedSymbolIds(
+    """Which variant to read per document; now and no pins when omitted."""
+    context: DocumentVariantContextInput
+
+    """
+    Live content (the default) or, with `false`, the drafts of every variant, which needs `content_read`.
+    """
+    published: Boolean = true
+
+    """
+    Draft reads only: nested symbols inline their live content, for documents that never publish themselves (templates).
+    """
+    publishedSymbols: Boolean
+  ): [UUID!]!
+}
+
+"""
+A condition to be used against `PublishedSymbolTree` object types. All fields
+are tested for equality and combined with a logical ‘and.’
+"""
+input PublishedSymbolTreeCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+
+  """Checks for equality with the object’s `parentId` field."""
+  parentId: UUID
+
+  """Checks for equality with the object’s `documentId` field."""
+  documentId: UUID
+
+  """Checks for equality with the object’s `slugPath` field."""
+  slugPath: String
+}
+
+"""Methods to use when ordering `PublishedSymbolTree`."""
+enum PublishedSymbolTreeOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  PARENT_ID_ASC
+  PARENT_ID_DESC
+  DOCUMENT_ID_ASC
+  DOCUMENT_ID_DESC
+  SLUG_PATH_ASC
+  SLUG_PATH_DESC
+}
+
+"""A `PublishedSymbolTree` edge in the connection."""
+type PublishedSymbolTreeEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `PublishedSymbolTree` at the end of the edge."""
+  node: PublishedSymbolTree
+}
+
 """
 Where a document lives: its tree and the node that holds it, pages before symbols before templates. Null for a document no tree node holds, e.g. one in the trash.
 """
@@ -2031,7 +2224,9 @@ type PublishAffectedTarget {
   """Symbol documents touched by content or symbol-tree operations."""
   symbolIds: [UUID]
 
-  """Current symbol-tree slug paths of the touched symbols."""
+  """
+  Live slug paths of the touched symbols, including the old path of moved, renamed or deleted ones and of every symbol below a moved or renamed folder.
+  """
   symbolSlugPaths: [String]
 
   """Collections whose items were published, unpublished or deleted."""
@@ -3859,6 +4054,11 @@ interface Asset implements Node {
   """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
   customMetadata: JSON!
 
+  """
+  Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on.
+  """
+  revision: Int!
+
   """Progress of the automatic alt-text/tag classification."""
   classificationStatus: AssetClassificationStatus!
 
@@ -4731,38 +4931,6 @@ input AddAssetNodeInput {
   pName: String
 }
 
-"""The output of our `setOauthClientDisabled` mutation."""
-type SetOauthClientDisabledPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: ManagedOauthClient
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ManagedOauthClient`. May be used by Relay 1."""
-  managedOauthClientEdge(
-    """The method to use when ordering `ManagedOauthClient`."""
-    orderBy: [ManagedOauthClientOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ManagedOauthClientEdge
-}
-
-"""All input for the `setOauthClientDisabled` mutation."""
-input SetOauthClientDisabledInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pClientId: String
-  pDisabled: Boolean
-}
-
 """The output of our `revertSymbolPublishOperation` mutation."""
 type RevertSymbolPublishOperationPayload {
   """
@@ -5096,6 +5264,38 @@ input CreateSymbolWithDocumentInput {
   pOrderIndex: String
 }
 
+"""The output of our `setOauthClientDisabled` mutation."""
+type SetOauthClientDisabledPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: ManagedOauthClient
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `ManagedOauthClient`. May be used by Relay 1."""
+  managedOauthClientEdge(
+    """The method to use when ordering `ManagedOauthClient`."""
+    orderBy: [ManagedOauthClientOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): ManagedOauthClientEdge
+}
+
+"""All input for the `setOauthClientDisabled` mutation."""
+input SetOauthClientDisabledInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pClientId: String
+  pDisabled: Boolean
+}
+
 """The output of our `duplicateTemplateNode` mutation."""
 type DuplicateTemplateNodePayload {
   """
@@ -5360,6 +5560,42 @@ input AddTemplateNodeInput {
   pDocumentId: UUID
   pOrderIndex: String
   pName: String
+}
+
+"""The output of our `createTemplateWithDocument` mutation."""
+type CreateTemplateWithDocumentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: TemplateTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `TemplateTree`. May be used by Relay 1."""
+  templateTreeEdge(
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): TemplateTreeEdge
+}
+
+"""All input for the `createTemplateWithDocument` mutation."""
+input CreateTemplateWithDocumentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pDocumentId: UUID
+  pData: Base64EncodedBinary
+  pSlug: String
+  pName: String
+  pOrderIndex: String
+  pParentId: UUID
 }
 
 """The output of our `createDocumentWithContent` mutation."""
@@ -6103,6 +6339,44 @@ input AddTreeNodeInput {
   pNodeType: DocumentTreeNodeType
 }
 
+"""The output of our `createPageWithDocument` mutation."""
+type CreatePageWithDocumentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentTree`. May be used by Relay 1."""
+  documentTreeEdge(
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentTreeEdge
+}
+
+"""All input for the `createPageWithDocument` mutation."""
+input CreatePageWithDocumentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pDocumentId: UUID
+  pSlug: String
+  pName: String
+  pOrderIndex: String
+  pParentId: UUID
+  pData: Base64EncodedBinary
+  pType: String
+  pTemplateId: UUID
+}
+
 """The output of our `queueCollectionItemUnpublish` mutation."""
 type QueueCollectionItemUnpublishPayload {
   """
@@ -6262,6 +6536,7 @@ input UpdateAssetMetadataInput {
   pCaption: String
   pWatermark: Boolean
   pWatermarkPosition: AssetAnchor
+  pRevision: Int
 }
 
 input SyncContentIndexSpecInput {
@@ -6755,6 +7030,9 @@ type Query implements Node {
   """Get a single `Publish`."""
   publish(rowId: UUID!): Publish
 
+  """Get a single `PublishedSymbolTree`."""
+  publishedSymbolTree(rowId: UUID!): PublishedSymbolTree
+
   """Get a single `ManagedOauthClient`."""
   managedOauthClient(clientId: String!): ManagedOauthClient
 
@@ -7002,6 +7280,11 @@ type Query implements Node {
   latestSubmittedPublish: Publish
 
   """
+  Resolves a symbol path (e.g. `/navigation/header`) against the live (published) symbol tree. Leading and trailing slashes are stripped.
+  """
+  resolvePublishedSymbolPath(pUrlPath: String!): PublishedSymbolTree
+
+  """
   Returns the direct children of an asset tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes.
   """
   assetChildren(
@@ -7066,11 +7349,6 @@ type Query implements Node {
   ): AssetTreeConnection
 
   """
-  Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text).
-  """
-  resolvePublishedPath(pUrlPath: String!): PublishedTree
-
-  """
   Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.
   """
   resolveSymbolPath(pUrlPath: String!): SymbolTree
@@ -7133,6 +7411,11 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): SymbolTreeConnection
+
+  """
+  Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text).
+  """
+  resolvePublishedPath(pUrlPath: String!): PublishedTree
 
   """
   Resolves a slash-separated path (e.g. `navigation/header`) to a template tree node.
@@ -7290,7 +7573,7 @@ type Query implements Node {
   ): AssetTreeConnection
 
   """
-  Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.
+  Finds usable asset nodes anywhere in the tree whose filename, node name, alt text or tags match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.
   """
   assetSearchNodes(
     pSearch: String
@@ -7793,6 +8076,14 @@ type Query implements Node {
     id: ID!
   ): Publish
 
+  """Reads a single `PublishedSymbolTree` using its globally unique `ID`."""
+  publishedSymbolTreeById(
+    """
+    The globally unique `ID` to be used in selecting a single `PublishedSymbolTree`.
+    """
+    id: ID!
+  ): PublishedSymbolTree
+
   """Reads a single `ManagedOauthClient` using its globally unique `ID`."""
   managedOauthClientById(
     """
@@ -8133,6 +8424,35 @@ type Query implements Node {
     orderBy: [PublishOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishConnection
 
+  """Reads and enables pagination through a set of `PublishedSymbolTree`."""
+  publishedSymbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: PublishedSymbolTreeCondition
+
+    """The method to use when ordering `PublishedSymbolTree`."""
+    orderBy: [PublishedSymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): PublishedSymbolTreeConnection
+
   """Reads and enables pagination through a set of `AuditLog`."""
   auditLogs(
     """Only read the first `n` values of the set."""
@@ -8191,6 +8511,35 @@ type Query implements Node {
     orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): AssetTreeConnection
 
+  """Reads and enables pagination through a set of `SymbolTree`."""
+  symbolTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: SymbolTreeCondition
+
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): SymbolTreeConnection
+
   """Reads and enables pagination through a set of `ManagedOauthClient`."""
   managedOauthClients(
     """Only read the first `n` values of the set."""
@@ -8248,35 +8597,6 @@ type Query implements Node {
     """The method to use when ordering `PublishedTree`."""
     orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishedTreeConnection
-
-  """Reads and enables pagination through a set of `SymbolTree`."""
-  symbolTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: SymbolTreeCondition
-
-    """The method to use when ordering `SymbolTree`."""
-    orderBy: [SymbolTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): SymbolTreeConnection
 
   """Reads and enables pagination through a set of `TemplateTree`."""
   templateTrees(
@@ -8505,12 +8825,11 @@ type Query implements Node {
   resolvePage(slugPath: String!): DocumentTree
 
   """
-  Resolves a symbol by its path (e.g. `navigation/header`). Symbols have no
-  published tree mirror, so the row is read from the draft symbol tree;
-  readable with `content_read` or `content_read_published` so the public
-  renderer can resolve layout symbols by slug.
+  Resolves a symbol by its live path (e.g. `navigation/header`) to its
+  published mirror row, so draft renames, moves and deletes apply only once
+  published. Readable with `content_read` or `content_read_published`.
   """
-  resolvePublishedSymbol(slugPath: String!): SymbolTree
+  resolvePublishedSymbol(slugPath: String!): PublishedSymbolTree
 
   """Resolves a symbol by its path. Requires authentication."""
   resolveSymbol(slugPath: String!): SymbolTree
@@ -8789,16 +9108,6 @@ type Mutation {
   ): AddAssetNodePayload
 
   """
-  Disables or re-enables a client; disabling also revokes its outstanding tokens. Requires the `user_manage` permission.
-  """
-  setOauthClientDisabled(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: SetOauthClientDisabledInput!
-  ): SetOauthClientDisabledPayload
-
-  """
   Reverts an applied symbol-tree operation, queuing the inverse operation into the draft.
   """
   revertSymbolPublishOperation(
@@ -8899,6 +9208,16 @@ type Mutation {
   ): CreateSymbolWithDocumentPayload
 
   """
+  Disables or re-enables a client; disabling also revokes its outstanding tokens. Requires the `user_manage` permission.
+  """
+  setOauthClientDisabled(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: SetOauthClientDisabledInput!
+  ): SetOauthClientDisabledPayload
+
+  """
   Copies a template and the draft of its baseline variant to a new sibling at `pOrderIndex`. The copy gets the name suffix `(copy)` and a free slug derived as `<slug>-copy`, `<slug>-copy-2` and so on. Folders cannot be duplicated.
   """
   duplicateTemplateNode(
@@ -8977,6 +9296,16 @@ type Mutation {
     """
     input: AddTemplateNodeInput!
   ): AddTemplateNodePayload
+
+  """
+  Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind.
+  """
+  createTemplateWithDocument(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateTemplateWithDocumentInput!
+  ): CreateTemplateWithDocumentPayload
 
   """
   Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not.
@@ -9197,6 +9526,16 @@ type Mutation {
   ): AddTreeNodePayload
 
   """
+  Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template's page type; otherwise from `pData` with `pType`.
+  """
+  createPageWithDocument(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreatePageWithDocumentInput!
+  ): CreatePageWithDocumentPayload
+
+  """
   Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`.
   """
   queueCollectionItemUnpublish(
@@ -9237,7 +9576,7 @@ type Mutation {
   ): QueueVariantUnpublishPayload
 
   """
-  Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position).
+  Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). Fails with `BL021` (current revision in the detail) when the asset moved past `pRevision`; a null revision skips that check.
   """
   updateAssetMetadata(
     """
@@ -10710,12 +11049,12 @@ type PublishOperationAdd implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
+  symbolSource: SymbolTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
-  symbolSource: SymbolTree
   variant: DocumentVariant
   documentSource: DocumentTree
   rowId: UUID!
@@ -10755,12 +11094,12 @@ type PublishOperationMove implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
+  symbolSource: SymbolTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
-  symbolSource: SymbolTree
   variant: DocumentVariant
   documentSource: DocumentTree
   rowId: UUID!
@@ -10795,12 +11134,12 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
+  symbolSource: SymbolTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
-  symbolSource: SymbolTree
   variant: DocumentVariant
   documentSource: DocumentTree
   rowId: UUID!
@@ -10834,12 +11173,12 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
+  symbolSource: SymbolTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
-  symbolSource: SymbolTree
   variant: DocumentVariant
   documentSource: DocumentTree
   rowId: UUID!
@@ -10874,12 +11213,12 @@ type PublishOperationDelete implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
+  symbolSource: SymbolTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
-  symbolSource: SymbolTree
   variant: DocumentVariant
   documentSource: DocumentTree
   rowId: UUID!
@@ -10922,12 +11261,12 @@ type PublishOperationPublishContent implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
+  symbolSource: SymbolTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
-  symbolSource: SymbolTree
   variant: DocumentVariant
   documentSource: DocumentTree
   rowId: UUID!
@@ -10970,12 +11309,12 @@ type PublishOperationUnpublish implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
+  symbolSource: SymbolTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
-  symbolSource: SymbolTree
   variant: DocumentVariant
   documentSource: DocumentTree
   rowId: UUID!
@@ -12570,6 +12909,11 @@ type ImageAsset implements Asset & Node {
   """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
   customMetadata: JSON!
 
+  """
+  Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on.
+  """
+  revision: Int!
+
   """Progress of the automatic alt-text/tag classification."""
   classificationStatus: AssetClassificationStatus!
 
@@ -12732,6 +13076,11 @@ type VideoAsset implements Asset & Node {
   """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
   customMetadata: JSON!
 
+  """
+  Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on.
+  """
+  revision: Int!
+
   """Progress of the automatic alt-text/tag classification."""
   classificationStatus: AssetClassificationStatus!
 
@@ -12887,6 +13236,11 @@ type FileAsset implements Asset & Node {
 
   """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
   customMetadata: JSON!
+
+  """
+  Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on.
+  """
+  revision: Int!
 
   """Progress of the automatic alt-text/tag classification."""
   classificationStatus: AssetClassificationStatus!

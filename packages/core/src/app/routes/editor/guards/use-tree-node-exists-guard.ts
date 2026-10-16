@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect } from 'react'
 
+import type { DocumentNode } from 'graphql'
+
 import { useApolloClient, useSubscription } from '@apollo/client/react'
+import { noop } from 'es-toolkit'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 import { useNavigate } from 'react-router'
 
@@ -10,13 +13,16 @@ import type { DocumentTreeChangedSubscription as DocumentTreeChangedResult } fro
 
 import {
   DocumentTreeChangedSubscription,
+  FetchDocumentTreeNodeQuery,
   documentTreeDescriptor,
 } from '#cms/document-tree'
 import {
+  FetchSymbolTreeNodeQuery,
   SymbolTreeChangedSubscription,
   symbolTreeDescriptor,
 } from '#cms/symbol-tree'
 import {
+  FetchTemplateTreeNodeQuery,
   TemplateTreeChangedSubscription,
   templateTreeDescriptor,
 } from '#cms/template-tree'
@@ -43,6 +49,12 @@ const descriptors: Record<WorkspaceKind, SubtreeSource> = {
   template: templateTreeDescriptor,
 }
 
+const nodeQueries: Record<WorkspaceKind, DocumentNode> = {
+  document: FetchDocumentTreeNodeQuery,
+  symbol: FetchSymbolTreeNodeQuery,
+  template: FetchTemplateTreeNodeQuery,
+}
+
 function isInDeletedBranch(
   rows: readonly { rowId: string; parentId?: string | null }[],
   nodeId: string,
@@ -56,7 +68,7 @@ function isInDeletedBranch(
   return false
 }
 
-/** A `delete` names only the top of the deleted branch, so an ancestor of the open node counts too; an optimistic delete may already have dropped the open node from the cache. */
+/** A `delete` names only the top of the deleted branch, so an ancestor of the open node counts too; an optimistic delete may already have dropped the open node from the cache. Without a cached tree the open node refetches, so the not-found guard settles it. */
 function useDeletesOpenNode(
   kind: WorkspaceKind | null,
   treeRowId: string | null,
@@ -67,6 +79,7 @@ function useDeletesOpenNode(
       if (change?.event !== 'delete' || !change.id || !kind || !treeRowId) {
         return false
       }
+      if (change.id === treeRowId) return true
       const descriptor = descriptors[kind]
       const rows = descriptor.readSubtreeRows(
         client.cache.readQuery({
@@ -74,7 +87,9 @@ function useDeletesOpenNode(
           variables: ROOT_SUBTREE_VARS,
         }),
       )
-      return rows ? isInDeletedBranch(rows, treeRowId, change.id) : false
+      if (rows) return isInDeletedBranch(rows, treeRowId, change.id)
+      client.refetchQueries({ include: [nodeQueries[kind]] }).catch(noop)
+      return false
     },
     [client, kind, treeRowId],
   )

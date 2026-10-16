@@ -137,10 +137,15 @@ export function defineComponent<
     slots?: ValidSlotNames<TSlots>
   },
 ) {
+  if (input.type.startsWith('$')) {
+    throw new Error(
+      `Component type "${input.type}" is reserved: component types must not start with "$".`,
+    )
+  }
   for (const slotName of Object.keys(input.slots ?? {})) {
-    if (slotName.startsWith('$')) {
+    if (!slotName || slotName.startsWith('$') || slotName.includes(':')) {
       throw new Error(
-        `Slot name "${slotName}" in component "${input.type}" is reserved: slot names must not start with "$".`,
+        `Slot name "${slotName}" in component "${input.type}" is reserved: slot names must be non-empty, must not start with "$" and must not contain ":".`,
       )
     }
   }

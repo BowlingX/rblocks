@@ -114,9 +114,10 @@ function useGalleryTreeActions(
     void latest.current.tree.setNodeName(nodeId, trimmed)
   }, [])
 
-  const deleteNode = useCallback((nodeId: string) => {
-    latest.current.tree.deleteNode(nodeId)
-  }, [])
+  const deleteNode = useCallback(
+    (nodeId: string) => latest.current.tree.deleteNode(nodeId),
+    [],
+  )
 
   return { canDrag, canDrop, handleDrop, renameNode, deleteNode }
 }

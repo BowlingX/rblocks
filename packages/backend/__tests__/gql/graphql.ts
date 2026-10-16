@@ -244,6 +244,8 @@ export type Asset = {
   originalFilename: Scalars['String']['output'];
   /** Signed rendition URL sized for detail previews (WebP). Null unless the asset is a ready image and image delivery is configured. */
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Byte size verified at finalize. Null until verified. */
@@ -2631,6 +2633,44 @@ export type CreateFromTemplateResult = {
   type?: Maybe<Scalars['String']['output']>;
 };
 
+/** All input for the `createPageWithDocument` mutation. */
+export type CreatePageWithDocumentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+  pTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+  pType?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `createPageWithDocument` mutation. */
+export type CreatePageWithDocumentPayload = {
+  __typename?: 'CreatePageWithDocumentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentTree`. May be used by Relay 1. */
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
+
+/** The output of our `createPageWithDocument` mutation. */
+export type CreatePageWithDocumentPayloadDocumentTreeEdgeArgs = {
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
+
 /** All input for the `createSymbolWithDocument` mutation. */
 export type CreateSymbolWithDocumentInput = {
   /**
@@ -2665,6 +2705,42 @@ export type CreateSymbolWithDocumentPayload = {
 /** The output of our `createSymbolWithDocument` mutation. */
 export type CreateSymbolWithDocumentPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
+};
+
+/** All input for the `createTemplateWithDocument` mutation. */
+export type CreateTemplateWithDocumentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `createTemplateWithDocument` mutation. */
+export type CreateTemplateWithDocumentPayload = {
+  __typename?: 'CreateTemplateWithDocumentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
+  /** An edge for our `TemplateTree`. May be used by Relay 1. */
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
+
+/** The output of our `createTemplateWithDocument` mutation. */
+export type CreateTemplateWithDocumentPayloadTemplateTreeEdgeArgs = {
+  orderBy?: Array<TemplateTreeOrderBy>;
 };
 
 /** All input for the `currentDraftPublish` mutation. */
@@ -2933,6 +3009,8 @@ export type Document = Node & {
   inlinedSymbolIds: Array<Scalars['UUID']['output']>;
   /** Reads a single `DocumentLocation` that is related to this `Document`. */
   location?: Maybe<DocumentLocation>;
+  /** Reads and enables pagination through a set of `PublishedSymbolTree`. */
+  publishedSymbolTrees: PublishedSymbolTreeConnection;
   /** Reads and enables pagination through a set of `PublishedTree`. */
   publishedTrees: PublishedTreeConnection;
   /**
@@ -2996,6 +3074,18 @@ export type DocumentInlinedSymbolIdsArgs = {
   context?: InputMaybe<DocumentVariantContextInput>;
   published?: InputMaybe<Scalars['Boolean']['input']>;
   publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes. */
+export type DocumentPublishedSymbolTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedSymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedSymbolTreeOrderBy>>;
 };
 
 
@@ -3723,6 +3813,8 @@ export type FileAsset = Asset & Node & {
   /** Original client filename, for display and downloads only. */
   originalFilename: Scalars['String']['output'];
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Hex SHA-256 of the content. Null before processing. */
@@ -3962,6 +4054,8 @@ export type ImageAsset = Asset & Node & {
   /** Original client filename, for display and downloads only. */
   originalFilename: Scalars['String']['output'];
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Hex SHA-256 of the content. Null before processing. */
@@ -4681,8 +4775,12 @@ export type Mutation = {
   createIdentityProvider?: Maybe<IdentityProviderPayload>;
   /** Creates a machine or app OAuth client. Requires the `user_manage` permission. */
   createOauthClient?: Maybe<OauthClientSecretPayload>;
+  /** Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template's page type; otherwise from `pData` with `pType`. */
+  createPageWithDocument?: Maybe<CreatePageWithDocumentPayload>;
   /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
+  /** Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. */
+  createTemplateWithDocument?: Maybe<CreateTemplateWithDocumentPayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
@@ -4814,7 +4912,7 @@ export type Mutation = {
   syncContentIndexSpec?: Maybe<SyncContentIndexSpecPayload>;
   /** Lifts a ban. Requires the `user_manage` permission. */
   unbanUser?: Maybe<UnbanUserPayload>;
-  /** Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). */
+  /** Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). Fails with `BL021` (current revision in the detail) when the asset moved past `pRevision`; a null revision skips that check. */
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Saves the login settings; null leaves a setting unchanged. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
@@ -4934,8 +5032,20 @@ export type MutationCreateOauthClientArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreatePageWithDocumentArgs = {
+  input: CreatePageWithDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateSymbolWithDocumentArgs = {
   input: CreateSymbolWithDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateTemplateWithDocumentArgs = {
+  input: CreateTemplateWithDocumentInput;
 };
 
 
@@ -5716,7 +5826,7 @@ export type PublishAffectedTarget = {
   subtreeSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Symbol documents touched by content or symbol-tree operations. */
   symbolIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
-  /** Current symbol-tree slug paths of the touched symbols. */
+  /** Live slug paths of the touched symbols, including the old path of moved, renamed or deleted ones and of every symbol below a moved or renamed folder. */
   symbolSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Variants whose content was published or unpublished. */
   variantIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
@@ -6149,6 +6259,122 @@ export type PublishTreeKind =
   | 'document'
   | 'symbol';
 
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTree = Node & {
+  __typename?: 'PublishedSymbolTree';
+  /** Reads and enables pagination through a set of `PublishedSymbolTree`. */
+  childPublishedSymbolTrees: PublishedSymbolTreeConnection;
+  /** Reads a single `Document` that is related to this `PublishedSymbolTree`. */
+  document?: Maybe<Document>;
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  icon?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /**
+   * Document IDs of every symbol embedded transitively in this symbol's
+   * resolved content. Empty for folder rows.
+   */
+  inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  name: Scalars['String']['output'];
+  nodeType: SymbolTreeNodeType;
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `PublishedSymbolTree` that is related to this `PublishedSymbolTree`. */
+  parent?: Maybe<PublishedSymbolTree>;
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  publishedAt: Scalars['Datetime']['output'];
+  publishedBy?: Maybe<Scalars['String']['output']>;
+  /**
+   * Resolved symbol content for the published row. Returns null for folder
+   * rows (no document_id).
+   */
+  resolvedDocument?: Maybe<Scalars['JSON']['output']>;
+  /** Matches the `rowId` of the corresponding `SymbolTree` node (1:1). */
+  rowId: Scalars['UUID']['output'];
+  slug: Scalars['String']['output'];
+  /** The live slug path, folder slugs included (e.g. `navigation/header`). */
+  slugPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+};
+
+
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTreeChildPublishedSymbolTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedSymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedSymbolTreeOrderBy>>;
+};
+
+
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTreeInlinedSymbolIdsArgs = {
+  context?: InputMaybe<DocumentVariantContextInput>;
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** The live (published) symbol tree. Published symbol lookups by slug path read from here, so draft renames, moves and deletes take effect only once published. */
+export type PublishedSymbolTreeResolvedDocumentArgs = {
+  context?: InputMaybe<DocumentVariantContextInput>;
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  publishedSymbols?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/**
+ * A condition to be used against `PublishedSymbolTree` object types. All fields
+ * are tested for equality and combined with a logical ‘and.’
+ */
+export type PublishedSymbolTreeCondition = {
+  /** Checks for equality with the object’s `documentId` field. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `parentId` field. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `slugPath` field. */
+  slugPath?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `PublishedSymbolTree` values. */
+export type PublishedSymbolTreeConnection = {
+  __typename?: 'PublishedSymbolTreeConnection';
+  /** A list of edges which contains the `PublishedSymbolTree` and cursor to aid in pagination. */
+  edges: Array<Maybe<PublishedSymbolTreeEdge>>;
+  /** A list of `PublishedSymbolTree` objects. */
+  nodes: Array<Maybe<PublishedSymbolTree>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `PublishedSymbolTree` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `PublishedSymbolTree` edge in the connection. */
+export type PublishedSymbolTreeEdge = {
+  __typename?: 'PublishedSymbolTreeEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `PublishedSymbolTree` at the end of the edge. */
+  node?: Maybe<PublishedSymbolTree>;
+};
+
+/** Methods to use when ordering `PublishedSymbolTree`. */
+export type PublishedSymbolTreeOrderBy =
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC';
+
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTree = Node & {
   __typename?: 'PublishedTree';
@@ -6358,7 +6584,7 @@ export type Query = Node & {
   assetPreviews: Array<Asset>;
   /** Reads a single `AssetReference` using its globally unique `ID`. */
   assetReferenceById?: Maybe<AssetReference>;
-  /** Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission. */
+  /** Finds usable asset nodes anywhere in the tree whose filename, node name, alt text or tags match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission. */
   assetSearchNodes?: Maybe<AssetTreeConnection>;
   /** Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission. */
   assetSubtreeNodes?: Maybe<AssetTreeConnection>;
@@ -6596,6 +6822,12 @@ export type Query = Node & {
   publishOperations?: Maybe<PublishOperationConnection>;
   /** References from content the publish makes live to content not live after it: collection items, unpublished or unreachable linked pages, and symbols without published content. Takes the selection of `submitPublish`. Requires `publish_read`. */
   publishReferenceWarnings?: Maybe<ContentRefConnection>;
+  /** Get a single `PublishedSymbolTree`. */
+  publishedSymbolTree?: Maybe<PublishedSymbolTree>;
+  /** Reads a single `PublishedSymbolTree` using its globally unique `ID`. */
+  publishedSymbolTreeById?: Maybe<PublishedSymbolTree>;
+  /** Reads and enables pagination through a set of `PublishedSymbolTree`. */
+  publishedSymbolTrees?: Maybe<PublishedSymbolTreeConnection>;
   /** Get a single `PublishedTree`. */
   publishedTree?: Maybe<PublishedTree>;
   /** Reads a single `PublishedTree` using its globally unique `ID`. */
@@ -6625,12 +6857,13 @@ export type Query = Node & {
   /** Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text). */
   resolvePublishedPath?: Maybe<PublishedTree>;
   /**
-   * Resolves a symbol by its path (e.g. `navigation/header`). Symbols have no
-   * published tree mirror, so the row is read from the draft symbol tree;
-   * readable with `content_read` or `content_read_published` so the public
-   * renderer can resolve layout symbols by slug.
+   * Resolves a symbol by its live path (e.g. `navigation/header`) to its
+   * published mirror row, so draft renames, moves and deletes apply only once
+   * published. Readable with `content_read` or `content_read_published`.
    */
-  resolvePublishedSymbol?: Maybe<SymbolTree>;
+  resolvePublishedSymbol?: Maybe<PublishedSymbolTree>;
+  /** Resolves a symbol path (e.g. `/navigation/header`) against the live (published) symbol tree. Leading and trailing slashes are stripped. */
+  resolvePublishedSymbolPath?: Maybe<PublishedSymbolTree>;
   /** Resolves a symbol by its path. Requires authentication. */
   resolveSymbol?: Maybe<SymbolTree>;
   /** Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped. */
@@ -7557,6 +7790,30 @@ export type QueryPublishReferenceWarningsArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryPublishedSymbolTreeArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishedSymbolTreeByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishedSymbolTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedSymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedSymbolTreeOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryPublishedTreeArgs = {
   rowId: Scalars['UUID']['input'];
 };
@@ -7626,6 +7883,12 @@ export type QueryResolvePublishedPathArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryResolvePublishedSymbolArgs = {
   slugPath: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryResolvePublishedSymbolPathArgs = {
+  pUrlPath: Scalars['String']['input'];
 };
 
 
@@ -9416,6 +9679,7 @@ export type UpdateAssetMetadataInput = {
   pAssetId?: InputMaybe<Scalars['UUID']['input']>;
   pCaption?: InputMaybe<Scalars['String']['input']>;
   pCustomMetadata?: InputMaybe<Scalars['JSON']['input']>;
+  pRevision?: InputMaybe<Scalars['Int']['input']>;
   pTags?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   pWatermark?: InputMaybe<Scalars['Boolean']['input']>;
   pWatermarkPosition?: InputMaybe<AssetAnchor>;
@@ -9721,6 +9985,8 @@ export type VideoAsset = Asset & Node & {
   /** Original client filename, for display and downloads only. */
   originalFilename: Scalars['String']['output'];
   previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Increases with every change to the editable metadata, including classification filling it in; `updateAssetMetadata` takes the revision an edit started from and fails when it moved on. */
+  revision: Scalars['Int']['output'];
   /** Unique identifier of the asset, used as the upload key. */
   rowId: Scalars['UUID']['output'];
   /** Byte size verified at finalize. Null until verified. */
@@ -10828,10 +11094,7 @@ export type SymResPublishedSymbolQueryVariables = Exact<{
 }>;
 
 
-export type SymResPublishedSymbolQuery = { __typename?: 'Query', resolvePublishedSymbol?:
-    | { __typename?: 'Symbol', rowId: string, slug: string, resolvedDocument?: unknown | null }
-    | { __typename?: 'SymbolFolder' }
-   | null };
+export type SymResPublishedSymbolQuery = { __typename?: 'Query', resolvePublishedSymbol?: { __typename?: 'PublishedSymbolTree', rowId: string, slug: string, resolvedDocument?: unknown | null } | null };
 
 export type SymResSymbolQueryVariables = Exact<{
   slugPath: Scalars['String']['input'];
@@ -11226,7 +11489,7 @@ export const PreviewCreateDocDocument = {"kind":"Document","definitions":[{"kind
 export const SymResCreateDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResCreateDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<SymResCreateDocMutation, SymResCreateDocMutationVariables>;
 export const SymResPublishDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResPublish"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SymResPublishMutation, SymResPublishMutationVariables>;
 export const SymResPublishedPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResPublishedPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedPage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]} as unknown as DocumentNode<SymResPublishedPageQuery, SymResPublishedPageQueryVariables>;
-export const SymResPublishedSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResPublishedSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]}}]} as unknown as DocumentNode<SymResPublishedSymbolQuery, SymResPublishedSymbolQueryVariables>;
+export const SymResPublishedSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResPublishedSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]} as unknown as DocumentNode<SymResPublishedSymbolQuery, SymResPublishedSymbolQueryVariables>;
 export const SymResSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]}}]} as unknown as DocumentNode<SymResSymbolQuery, SymResSymbolQueryVariables>;
 export const SymResDraftSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResDraftSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"context"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"variants"},"value":{"kind":"ListValue","values":[{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}]}}]}},{"kind":"Argument","name":{"kind":"Name","value":"published"},"value":{"kind":"BooleanValue","value":false}}]}]}}]}}]}}]} as unknown as DocumentNode<SymResDraftSymbolQuery, SymResDraftSymbolQueryVariables>;
 export const SymResAddPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResAddPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SymResAddPageMutation, SymResAddPageMutationVariables>;

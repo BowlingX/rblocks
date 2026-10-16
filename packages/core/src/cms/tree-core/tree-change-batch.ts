@@ -13,6 +13,7 @@ import type {
 } from './types.js'
 
 import { collectBranchIds } from './compute-drop-target.js'
+import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
 import { updateSubtreeRows } from './subtree-cache.js'
 
 /** A `delete` names only the top of a deleted branch; its descendants go with it. */
@@ -68,11 +69,7 @@ export function treeChangeBatch<
   TOps extends TreeOperations,
   TRow extends TreeRowLike,
   TNode extends TreeNode,
->(
-  descriptor: TreeDescriptor<TOps, TRow, TNode>,
-  client: ApolloClient,
-  variables: { rootId: string | null },
-) {
+>(descriptor: TreeDescriptor<TOps, TRow, TNode>, client: ApolloClient) {
   const query = descriptor.operations.fetchSubtree
   const emptyQueue = () => ({
     changes: [] as TreeChange<TRow>[],
@@ -82,7 +79,7 @@ export function treeChangeBatch<
   let queue = emptyQueue()
 
   const writeRows = (apply: (existing: TRow[]) => TRow[] | null) =>
-    updateSubtreeRows(client.cache, descriptor, variables, apply)
+    updateSubtreeRows(client.cache, descriptor, ROOT_SUBTREE_VARS, apply)
 
   const fetchRows = async (rootId: string | null) => {
     const { data } = await client.query({
@@ -125,7 +122,7 @@ export function treeChangeBatch<
     const { changes, subtreeRoots, refresh } = queue
     queue = emptyQueue()
     if (refresh) {
-      void fetchAndWrite(variables.rootId, (_, rows) => rows)
+      void fetchAndWrite(ROOT_SUBTREE_VARS.rootId, (_, rows) => rows)
       return
     }
     if (changes.length > 0) applyChanges(changes)

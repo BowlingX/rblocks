@@ -1,4 +1,4 @@
-import type { Task } from 'graphile-worker'
+import type { JobHelpers, Task } from 'graphile-worker'
 
 import { getStorage } from '#lib/storage/index.js'
 
@@ -8,6 +8,18 @@ interface StaleUploadRow {
   asset_id: string
   multipart_upload_id: string | null
   storage_key: string
+}
+
+async function expireUpload(helpers: JobHelpers, row: StaleUploadRow) {
+  if (row.multipart_upload_id) {
+    await getStorage().abortMultipartUpload(
+      row.storage_key,
+      row.multipart_upload_id,
+    )
+  }
+  await helpers.query(`select app_private.expire_asset_upload_internal($1)`, [
+    row.asset_id,
+  ])
 }
 
 export const reapAssetUploads: Task<'reapAssetUploads'> = async (
@@ -25,20 +37,7 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
      where u.expires_at < now() and a.state = 'pending'`,
   )
 
-  await Promise.all(
-    stale.map(async (row) => {
-      if (row.multipart_upload_id) {
-        await getStorage().abortMultipartUpload(
-          row.storage_key,
-          row.multipart_upload_id,
-        )
-      }
-      await helpers.query(
-        `select app_private.expire_asset_upload_internal($1)`,
-        [row.asset_id],
-      )
-    }),
-  )
+  await Promise.all(stale.map((row) => expireUpload(helpers, row)))
 
   if (stale.length > 0) {
     helpers.logger.warn(
@@ -48,9 +47,6 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
     )
   }
 
-  // A job row whose attempts are exhausted keeps its key forever; treating it
-  // as "live" would blind this check, so only locked or still-retryable jobs
-  // count. Re-enqueueing by jobKey resets such dead rows (replace semantics).
   const { rows: stuck } = await helpers.query<{ id: string }>(
     `select a.id
      from app_public.asset a
@@ -60,7 +56,7 @@ export const reapAssetUploads: Task<'reapAssetUploads'> = async (
          select 1 from graphile_worker.jobs j
          where j.task_identifier = 'processAsset'
            and j.key = 'process-asset:' || a.id::text
-           and (j.locked_at is not null or j.attempts < j.max_attempts)
+           and app_private.job_is_live(j.locked_at, j.attempts, j.max_attempts)
        )`,
   )
 

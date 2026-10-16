@@ -99,14 +99,15 @@ const ResolveSymbolPathQuery = graphql(`
 
 describe('symbol_tree GraphQL', () => {
   let authHeaders: Headers
-  let docId: string
 
   beforeAll(async () => {
     const user = await createTestUser('symbol-test@example.com')
     const { headers } = await loginTestUser(user.id)
     authHeaders = headers
+  })
 
-    docId = crypto.randomUUID()
+  async function createSymbolDoc() {
+    const docId = crypto.randomUUID()
     await runAuthenticatedGraphQLQuery(
       graphql(`
         mutation CreateSymbolDoc($rowId: UUID!, $data: Base64EncodedBinary!) {
@@ -120,7 +121,8 @@ describe('symbol_tree GraphQL', () => {
       authHeaders,
       { rowId: docId, data: btoa('symbol-doc') },
     )
-  })
+    return docId
+  }
 
   describe('polymorphic types', () => {
     test('creates a folder node', async () => {
@@ -150,7 +152,7 @@ describe('symbol_tree GraphQL', () => {
           parentId: folderId,
           slug: 'header',
           nodeType: 'symbol',
-          documentId: docId,
+          documentId: await createSymbolDoc(),
         },
       )
 
@@ -173,7 +175,7 @@ describe('symbol_tree GraphQL', () => {
         parentId: folderId,
         slug: 'footer',
         nodeType: 'symbol',
-        documentId: docId,
+        documentId: await createSymbolDoc(),
       })
 
       const result = await runAuthenticatedGraphQLQuery(
@@ -203,7 +205,7 @@ describe('symbol_tree GraphQL', () => {
         parentId: folderId,
         slug: 'cta-banner',
         nodeType: 'symbol',
-        documentId: docId,
+        documentId: await createSymbolDoc(),
       })
 
       const result = await runAuthenticatedGraphQLQuery(

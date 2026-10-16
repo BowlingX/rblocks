@@ -9,9 +9,7 @@ import * as z from 'zod'
 import { connectClient, ROUTE_OPTIONS } from '#__fixtures__/handler.js'
 import { stubVerifier } from '#auth/__fixtures__/verifier.js'
 import {
-  AddTreeNodeMutation,
-  CreateDocumentFromTemplateMutation,
-  CreateDocumentMutation,
+  CreatePageMutation,
   CreateSymbolMutation,
   ResolveTemplateQuery,
   SymbolChildOrdersQuery,
@@ -76,13 +74,9 @@ function symbolOrders(orders: string[]) {
   return answer(SymbolChildOrdersQuery, { children: orderRows(orders) })
 }
 
-const seeded = answer(CreateDocumentMutation, {
-  createDocumentWithContent: { result: { documentId: 'd1' } },
-})
-
 function treeNode(rowId: string, slug: string) {
-  return answer(AddTreeNodeMutation, {
-    addTreeNode: { result: { rowId, slug, slugPath: slug } },
+  return answer(CreatePageMutation, {
+    createPageWithDocument: { result: { rowId, slug, slugPath: slug } },
   })
 }
 
@@ -109,8 +103,8 @@ it('write scope gating: serves the write tools to a token that carries content:w
   await client.close()
 })
 
-it('create_document: commits the content row before the tree node, so the room can load', async () => {
-  gql.queue(pageOrders([]), seeded, treeNode('r1', 'about'))
+it('create_document: creates the content row and the tree node in one mutation', async () => {
+  gql.queue(pageOrders([]), treeNode('r1', 'about'))
   const client = await connect(WRITER)
 
   const result = await createDocument(client, {
@@ -120,11 +114,7 @@ it('create_document: commits the content row before the tree node, so the room c
     type: 'page',
   })
 
-  expect(gql.operationNames()).toEqual([
-    'McpTreeChildOrders',
-    'McpCreateDocument',
-    'McpAddTreeNode',
-  ])
+  expect(gql.operationNames()).toEqual(['McpTreeChildOrders', 'McpCreatePage'])
   expect(result.structuredContent).toMatchObject({
     kind: 'page',
     rowId: 'r1',
@@ -156,7 +146,7 @@ it('create_document: advertises a flat input schema with the configured types, a
 })
 
 it('create_document: appends after the existing siblings instead of colliding on the default', async () => {
-  gql.queue(pageOrders(['a0', 'a1']), seeded, treeNode('r1', 'x'))
+  gql.queue(pageOrders(['a0', 'a1']), treeNode('r1', 'x'))
   const client = await connect(WRITER)
 
   await createDocument(client, {
@@ -171,7 +161,7 @@ it('create_document: appends after the existing siblings instead of colliding on
 })
 
 it('create_document: seeds the content row with a blank document carrying the type', async () => {
-  gql.queue(pageOrders([]), seeded, treeNode('r1', 'x'))
+  gql.queue(pageOrders([]), treeNode('r1', 'x'))
   const client = await connect(WRITER)
 
   await createDocument(client, {
@@ -214,7 +204,7 @@ it('create_document: creates a symbol in a single atomic mutation', async () => 
   await client.close()
 })
 
-it('create_document: seeds a page from a template and inherits its type', async () => {
+it('create_document: seeds a page from a template', async () => {
   gql.queue(
     pageOrders([]),
     answer(ResolveTemplateQuery, {
@@ -228,11 +218,6 @@ it('create_document: seeds a page from a template and inherits its type', async 
             ...STAMPS,
           },
         ],
-      },
-    }),
-    answer(CreateDocumentFromTemplateMutation, {
-      createDocumentFromTemplate: {
-        result: { documentId: 'd1', type: 'page' },
       },
     }),
     treeNode('r1', 'x'),
@@ -249,10 +234,9 @@ it('create_document: seeds a page from a template and inherits its type', async 
   expect(gql.operationNames()).toEqual([
     'McpTreeChildOrders',
     'McpResolveTemplate',
-    'McpCreateDocumentFromTemplate',
-    'McpAddTreeNode',
+    'McpCreatePage',
   ])
-  expect(gql.lastCall().variables['type']).toBe('page')
+  expect(gql.lastCall().variables).toMatchObject({ templateId: 'tpl-doc' })
   await client.close()
 })
 
@@ -336,7 +320,7 @@ it('create_document: rejects an unknown document type before writing anything', 
 })
 
 it('create_document: creates the homepage from a root page with an empty slug', async () => {
-  gql.queue(pageOrders([]), seeded, treeNode('home', ''))
+  gql.queue(pageOrders([]), treeNode('home', ''))
   const client = await connect(WRITER)
 
   const result = await createDocument(client, {

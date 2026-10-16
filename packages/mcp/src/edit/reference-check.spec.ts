@@ -114,6 +114,15 @@ it('builds nothing when the write does not say which branch it is', () => {
   expect(bag['block.media']).toBe(IMAGE_ID)
 })
 
+it('builds the field of the branch the node is in when the write leaves the discriminator out', () => {
+  const bag: Record<string, unknown> = { 'block.media': IMAGE_ID }
+  const { messages } = referenceProblems(bag, descriptor, resolutions, {
+    block: { kind: 'photo', media: IMAGE_ID },
+  })
+  expect(messages).toEqual([])
+  expect(bag['block.media']).toEqual(READY_IMAGE_MARKER)
+})
+
 it('refuses a page whose type the link field does not take', () => {
   const { problems } = resolve({ product: PAGE_ROW })
   expect(problems[0]).toContain('links only "product" pages')

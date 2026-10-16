@@ -11,7 +11,7 @@ async function hydrate(respond: () => Response, accessToken = 't') {
   const fetchFn = vi.fn(async () => respond())
   const result = await hydratePublish('pub-1', {
     endpoint: 'http://x/api/graphql',
-    accessToken,
+    tokens: { getAccessToken: async () => accessToken, invalidate() {} },
     fetchFn: fetchFn as unknown as typeof fetch,
   })
   return { result, fetchFn }
@@ -73,11 +73,10 @@ describe('hydratePublish', () => {
 
   test('sends the access token as a Bearer header', async () => {
     const { fetchFn } = await hydrate(json(nullPublishPayload()), 'my-token')
-    expect(fetchFn).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      expect.objectContaining({
-        headers: expect.objectContaining({ authorization: 'Bearer my-token' }),
-      }),
+    expect(fetchFn).toHaveBeenCalledOnce()
+    const [, init] = fetchFn.mock.calls[0] as unknown as [unknown, RequestInit]
+    expect(new Headers(init?.headers).get('authorization')).toBe(
+      'Bearer my-token',
     )
   })
 

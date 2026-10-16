@@ -73,7 +73,7 @@ function replaceInFiles(dir: string, replacements: Record<string, string>) {
   for (const file of listFiles(dir)) {
     const source = readFileSync(file, 'utf8')
     const replaced = Object.entries(replacements).reduce(
-      (text, [from, to]) => text.replaceAll(from, to),
+      (text, [from, to]) => text.replaceAll(from, () => to),
       source,
     )
     if (replaced !== source) writeFileSync(file, replaced)
@@ -154,6 +154,9 @@ export function scaffold(options: ScaffoldOptions) {
   )
   replaceInFiles(dir, {
     '{{APP_NAME}}': options.appName,
+    '{{TARGET_DIR}}': options.dir
+      .replaceAll("'", "''")
+      .replaceAll('$', () => '$$'),
     '{{ADMIN_EMAIL}}': options.admin?.email ?? 'admin@example.com',
     '{{OAUTH_CLIENT_ID}}': options.oauthClientId,
     '{{CORE_VERSION}}': options.versions.core,

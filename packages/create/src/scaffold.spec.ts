@@ -20,11 +20,8 @@ function files(dir: string) {
     .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
 }
 
-function scaffoldInto(features = allFeatures()) {
-  const dir = path.join(
-    mkdtempSync(path.join(tmpdir(), 'scaffold-')),
-    'my-site',
-  )
+function scaffoldInto(features = allFeatures(), name = 'my-site') {
+  const dir = path.join(mkdtempSync(path.join(tmpdir(), 'scaffold-')), name)
   scaffold({
     dir,
     appName: 'my-site',
@@ -82,6 +79,14 @@ test('scaffold renames template files, pins versions and renders the env', () =>
   expect(existsSync(path.join(dir, 'public/rblocks/editor'))).toBe(false)
   expect(env).toContain('BLOCKS_EDITOR_SW=off')
   expect(read(dir, 'docker-compose.yaml')).toContain('/rblocks/editor')
+})
+
+test('scaffold escapes the target directory for YAML and Compose interpolation', () => {
+  const dir = scaffoldInto([], "it's $HOME")
+  const label = dir.replaceAll("'", "''").replaceAll('$', () => '$$')
+  expect(read(dir, 'docker-compose.yaml')).toContain(
+    `dev.rblocks.target: '${label}'`,
+  )
 })
 
 test('scaffold applies the service worker overlay', () => {

@@ -16,6 +16,7 @@ import type {
 } from '#schema'
 
 import { useReferencesReady } from '#cms/assets/use-references-ready.js'
+import { ownValue } from '#utils/own-value.js'
 import { getYTarget } from '#yjs'
 
 import type { ComponentRegistryEntry } from './types.js'
@@ -194,7 +195,7 @@ export const NodeRenderer = memo(function NodeRenderer({
   if (node.type === NODE_TYPE_SYMBOL_REF) {
     return <SymbolRefRenderer nodeId={nodeId} />
   }
-  const entry = registry[node.type]
+  const entry = ownValue(registry, node.type)
   return entry ? (
     <ComponentNodeRenderer nodeId={nodeId} node={node} entry={entry} />
   ) : null

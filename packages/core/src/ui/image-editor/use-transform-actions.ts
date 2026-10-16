@@ -11,7 +11,11 @@ import {
 import type { AspectPresetId } from './aspect-presets.js'
 import type { FocalMode, ImageTransform, PixelSize } from './image-transform.js'
 
-import { ratioForPreset, transposePreset } from './aspect-presets.js'
+import {
+  fallbackPreset,
+  ratioForPreset,
+  transposePreset,
+} from './aspect-presets.js'
 import { fitRectToRatio, normalizedRatio } from './crop-geometry.js'
 import {
   DEFAULT_IMAGE_TRANSFORM,
@@ -36,23 +40,11 @@ export interface UseTransformActionsArgs {
  * Toolbar actions with a stable identity, so a crop drag rewriting `value`
  * every frame cannot invalidate the memoized toolbar.
  */
-export function useTransformActions({
-  value,
-  frame,
-  presets,
-  onValueChange,
-  onValueCommit,
-  setPreset,
-}: UseTransformActionsArgs) {
-  const latest = useRef({
-    value,
-    frame,
-    presets,
-    onValueChange,
-    onValueCommit,
-  })
+export function useTransformActions(args: UseTransformActionsArgs) {
+  const { setPreset } = args
+  const latest = useRef(args)
   useEffect(() => {
-    latest.current = { value, frame, presets, onValueChange, onValueCommit }
+    latest.current = args
   })
 
   const emit = useCallback((next: ImageTransform) => {
@@ -97,7 +89,7 @@ export function useTransformActions({
   )
 
   const reset = useCallback(() => {
-    setPreset('free')
+    setPreset(fallbackPreset(latest.current.presets))
     emit(DEFAULT_IMAGE_TRANSFORM)
   }, [emit, setPreset])
 

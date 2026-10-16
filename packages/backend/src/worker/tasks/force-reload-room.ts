@@ -67,11 +67,18 @@ export function createForceReloadRoom(
       'select data from app_public.document_publish_history where id = $1',
       [historyId],
     )
-    const data = rows[0]?.data
+    const [row] = rows
+    if (!row) throw new Error(`Publish history ${historyId} is gone`)
+    const data = row.data
     if (data) {
       await applyRestoredContent(hocuspocus, variantId, data, actor, helpers)
     }
 
+    await helpers.query(
+      `delete from app_private.pending_content_restore
+       where variant_id = $1 and history_id = $2`,
+      [variantId, historyId],
+    )
     await helpers.query('select pg_notify($1, $2)', [
       `content_restored:doc:${documentId}`,
       JSON.stringify({ event: 'restored', id: variantId }),

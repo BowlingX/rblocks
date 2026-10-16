@@ -1,6 +1,9 @@
 import type { PublishStatus, Scalars } from '#gql/graphql.js'
 
-import { executeGraphQL } from '#cms/execute-graphql.js'
+import {
+  type ExecuteGraphQLOptions,
+  executeGraphQL,
+} from '#cms/execute-graphql.js'
 
 import { HydratePublishQuery as Doc } from '../operations.js'
 
@@ -16,7 +19,7 @@ export interface HydratedPublish {
   affectedVariantIds: string[]
   /** Distinct symbol `document.id`s the publish touched. */
   affectedSymbolIds: string[]
-  /** Current symbol-tree slug paths of the touched symbols. */
+  /** Live slug paths of the touched symbols, old and new, including every symbol below a moved or renamed folder. */
   affectedSymbolSlugs: string[]
   /** Names of the collections whose items were published, unpublished or deleted. */
   affectedCollections: string[]
@@ -35,8 +38,8 @@ export function isFinishedPublish(status: PublishStatus) {
 
 export interface HydratePublishOptions {
   endpoint: string
-  /** Bearer token. Required — hydration reads `publish` which is gated by `is_authenticated()`. */
-  accessToken: string
+  /** Service tokens; hydration reads `publish`, which is gated by `is_authenticated()`. */
+  tokens: NonNullable<ExecuteGraphQLOptions['tokens']>
   fetchFn?: typeof fetch
 }
 
@@ -49,7 +52,7 @@ export async function hydratePublish(
     { publishId },
     {
       endpoint: options.endpoint,
-      authToken: options.accessToken,
+      tokens: options.tokens,
       fetchFn: options.fetchFn,
     },
   )

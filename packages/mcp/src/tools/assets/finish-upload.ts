@@ -3,12 +3,13 @@ import * as z from 'zod'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import { jsonResult } from '#tools/result.js'
+import { jsonResult, ToolError } from '#tools/result.js'
 
 import { AbortAssetUploadMutation } from './operations.js'
 import { AssetStateResultSchema } from './result-schemas.js'
 import {
   finalize,
+  isSettled,
   progressReporter,
   readAssetState,
   waitForReady,
@@ -49,7 +50,14 @@ export function registerFinishUploadTool(
     },
     async (input, ctx) => {
       if (input.cancel) {
-        await gql(AbortAssetUploadMutation, { assetId: input.assetId })
+        const data = await gql(AbortAssetUploadMutation, {
+          assetId: input.assetId,
+        })
+        if (data.abortAssetUpload?.asset?.state !== 'expired') {
+          throw new ToolError(
+            'The upload was already finalized, so it was not cancelled.',
+          )
+        }
         return jsonResult({ assetId: input.assetId, cancelled: true })
       }
 
@@ -57,12 +65,15 @@ export function registerFinishUploadTool(
 
       // Finalizing is idempotent, but an asset already past `pending` must not go through it again.
       const current = await readAssetState(gql, input.assetId)
+      if (current.state === 'expired') {
+        throw new ToolError('The upload expired; start a new upload_asset.')
+      }
       if (current.state === 'pending') await finalize(gql, input.assetId)
 
       const state = await waitForReady(gql, input.assetId, report)
       return jsonResult({
         ...state,
-        ...(state.ready || state.state === 'failed'
+        ...(isSettled(state)
           ? {}
           : { hint: 'Still processing. Call this again to wait further.' }),
       })

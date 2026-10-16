@@ -42,6 +42,11 @@ describe('composeHref', () => {
     expect(composeHref('/a?b=1', 'x=1')).toBe('/a?b=1&x=1')
   })
 
+  it('keeps the query before a fragment the base already carries', () => {
+    expect(composeHref('/a#old', 'x=1')).toBe('/a?x=1#old')
+    expect(composeHref('/a?b=1#old', 'x=1', 'new')).toBe('/a?b=1&x=1#new')
+  })
+
   it('leaves the base alone when both are empty', () => {
     expect(composeHref('/a', null, null)).toBe('/a')
     expect(composeHref('/a', '  ', '')).toBe('/a')

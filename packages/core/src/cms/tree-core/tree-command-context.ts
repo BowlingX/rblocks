@@ -13,7 +13,6 @@ export interface TreeCommandContext<
   TNode extends TreeNode,
 > {
   descriptor: TreeDescriptor<TOps, TRow, TNode>
-  queryVars: { rootId: string | null }
   nodesRef: RefObject<TRow[]>
   pending: ReturnType<typeof usePendingIds>
   notifyError: (message: MessageDescriptor) => void

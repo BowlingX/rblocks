@@ -48,6 +48,31 @@ export const WithNullValue = meta.story({
 })
 
 /**
+ * Falsy values like `0` select like any other value; disabled options cannot be picked.
+ */
+export const FalsyAndDisabledOptions = meta.story({
+  args: {
+    defaultValue: 0,
+    options: [
+      { label: 'None', value: 0 },
+      { label: 'One', value: 1 },
+      { label: 'Two', value: 2, disabled: true },
+    ],
+    triggerProps: { 'aria-label': 'Count' },
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('combobox')
+    await expect(trigger).toHaveTextContent('None')
+
+    await userEvent.click(trigger)
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(
+      await body.findByRole('option', { name: 'Two' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+})
+
+/**
  * Default selected value (uncontrolled)
  */
 export const WithDefaultValue = meta.story({

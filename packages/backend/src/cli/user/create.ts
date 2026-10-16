@@ -12,7 +12,7 @@ import {
   UsageError,
 } from '@rblocks/cli-kit'
 
-import { DEFAULT_ROLE, type RoleName, roles } from '#lib/permissions.js'
+import { DEFAULT_ROLE, isRoleName, roles } from '#lib/permissions.js'
 import {
   type CreateUserInput,
   type CreateUserResult,
@@ -57,10 +57,6 @@ export interface CreateUserFlags {
 }
 
 type UserIdentity = Omit<CreateUserInput, 'password'>
-
-function isRoleName(value: string): value is RoleName {
-  return value in roles
-}
 
 export function resolveRole(role?: string) {
   const value = role ?? DEFAULT_ROLE

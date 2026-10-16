@@ -1,5 +1,7 @@
 import { createContext, use } from 'react'
 
+import type { FieldPathList } from '@rjsf/utils'
+
 import type { RichText, YArrayProxy } from '#yjs'
 
 /**
@@ -24,6 +26,8 @@ export interface YjsFormContextValue {
    * handlers (e.g. while unsaved invalid form state is pending).
    */
   deferStructural: boolean
+  /** Records the data path a field id stands for; returns the unregister call. */
+  registerFieldPath?: (id: string, path: FieldPathList) => () => void
 }
 
 export const YjsFormContext = createContext<YjsFormContextValue | null>(null)

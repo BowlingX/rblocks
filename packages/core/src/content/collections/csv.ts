@@ -5,8 +5,8 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import {
   getArrayElementSchema,
-  getFieldMeta,
   getSchemaAtPath,
+  isRichTextField,
   unwrapZodSchema,
   unwrappedDef,
 } from '#schema/schema-utils.js'
@@ -127,9 +127,6 @@ export function csvRows(options: { delimiter?: CsvDelimiter } = {}) {
   }
 }
 
-const isRichtext = (schema: z.ZodType) =>
-  getFieldMeta(schema)?.widget === 'richtext'
-
 type Coerce = (cell: string) => unknown
 
 function richtextDoc(text: string) {
@@ -169,7 +166,7 @@ const COERCERS: Record<string, (schema: z.ZodType) => Coerce> = {
 }
 
 function coercerFor(schema: z.ZodType): Coerce {
-  if (isRichtext(schema)) return jsonOr(richtextDoc)
+  if (isRichTextField(schema)) return jsonOr(richtextDoc)
   return COERCERS[unwrappedDef(schema).type]?.(schema) ?? asIs
 }
 
@@ -247,6 +244,22 @@ export interface CsvImportResult {
   unknownColumns: string[]
 }
 
+/** A batch failed to import; `result.imported` items were committed before it, so re-importing the file adds them again. */
+export class CsvImportError extends Error {
+  constructor(
+    readonly result: CsvImportResult,
+    /** The first row of the batch that failed. */
+    readonly failedAtRow: number,
+    options: { cause: unknown },
+  ) {
+    super(
+      `CSV import failed at row ${failedAtRow} after importing ${result.imported} items`,
+      options,
+    )
+    this.name = 'CsvImportError'
+  }
+}
+
 /** Streams CSV into a collection in batches, reporting invalid rows. */
 export async function importCsv<C extends CollectionSchema>(
   client: CollectionClient<C>,
@@ -262,9 +275,14 @@ export async function importCsv<C extends CollectionSchema>(
     unknownColumns: [],
   }
   let batch: CollectionInput<C>[] = []
+  let batchStart = 1
   const flush = async () => {
     if (!dryRun && batch.length > 0) {
-      result.imported += await client.import(batch)
+      try {
+        result.imported += await client.import(batch)
+      } catch (error) {
+        throw new CsvImportError({ ...result }, batchStart, { cause: error })
+      }
     }
     batch = []
   }
@@ -280,6 +298,7 @@ export async function importCsv<C extends CollectionSchema>(
       if (result.errors.length < maxErrors) result.errors.push(entry)
       continue
     }
+    if (batch.length === 0) batchStart = entry.row
     batch.push(entry.item as CollectionInput<C>)
     // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
     if (batch.length >= batchSize) await flush()
@@ -290,7 +309,7 @@ export async function importCsv<C extends CollectionSchema>(
 
 function leafColumns(schema: z.ZodType, prefix: string[]): Column[] {
   const unwrapped = unwrapZodSchema(schema)
-  if (!(unwrapped instanceof z.ZodObject) || isRichtext(schema)) {
+  if (!(unwrapped instanceof z.ZodObject) || isRichTextField(schema)) {
     return [{ key: prefix.join('.'), path: prefix, schema }]
   }
   return Object.entries(unwrapped.shape as Record<string, z.ZodType>).flatMap(
@@ -316,7 +335,7 @@ function cellOf(
   richtext: 'json' | 'text',
 ) {
   if (value === null || value === undefined) return ''
-  if (schema && isRichtext(schema) && richtext === 'text') {
+  if (schema && isRichTextField(schema) && richtext === 'text') {
     return richtextText(value).replace(/\n+$/u, '')
   }
   if (Array.isArray(value)) {

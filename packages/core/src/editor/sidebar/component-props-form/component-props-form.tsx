@@ -25,6 +25,7 @@ import {
   YjsFormProvider,
 } from '#ui/form/json-form'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { ownValue } from '#utils/own-value.js'
 
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
@@ -37,23 +38,29 @@ export function useStoreExternalData<TRegistry extends SchemaRegistry>(
     data: NodeExternalData | undefined
     version: number
     nodeId: string | null
-  }>({ data: undefined, version: -1, nodeId: null })
+    store: ExternalDataStore<TRegistry> | undefined
+  }>({ data: undefined, version: -1, nodeId: null, store: undefined })
   const versionRef = useRef(0)
 
   const subscribe = useCallback(
     (callback: () => void) => {
       if (!store || !nodeId) return () => {}
-      return store.subscribe(nodeId, () => {
+      const unsubscribe = store.subscribe(nodeId, () => {
         versionRef.current++
         callback()
       })
+      versionRef.current++
+      return unsubscribe
     },
     [store, nodeId],
   )
 
   const getSnapshot = useCallback(() => {
-    if (cacheRef.current.nodeId !== nodeId) {
-      cacheRef.current = { data: undefined, version: -1, nodeId }
+    if (
+      cacheRef.current.nodeId !== nodeId ||
+      cacheRef.current.store !== store
+    ) {
+      cacheRef.current = { data: undefined, version: -1, nodeId, store }
       versionRef.current = 0
     }
 
@@ -63,7 +70,7 @@ export function useStoreExternalData<TRegistry extends SchemaRegistry>(
       return cacheRef.current.data
     }
     const data = store.getNodeExternalData(nodeId)
-    cacheRef.current = { data, version: versionRef.current, nodeId }
+    cacheRef.current = { data, version: versionRef.current, nodeId, store }
     return data
   }, [store, nodeId])
 
@@ -120,12 +127,12 @@ function useNodeFormData(node: NodeData | null, nodeId: string | null) {
     () => (node?.props as Record<string, unknown> | undefined) ?? null,
     [node?.props],
   )
-  const { pendingFormData, setPendingFormData, handleChange } =
+  const { pendingFormData, clearPending, registerFieldPath, handleChange } =
     useYjsFormBinding(getProxy)
 
   useEffect(() => {
-    setPendingFormData(null)
-  }, [nodeId, setPendingFormData])
+    clearPending()
+  }, [nodeId, clearPending])
 
   const currentPropsJson = useMemo(
     () => (node?.props ? getFormSnapshot(node.props) : undefined),
@@ -136,6 +143,7 @@ function useNodeFormData(node: NodeData | null, nodeId: string | null) {
     currentPropsJson,
     formData: pendingFormData ?? currentPropsJson,
     deferStructural: pendingFormData !== null,
+    registerFieldPath,
     handleChange,
   }
 }
@@ -145,7 +153,7 @@ function useFormSchema<TRegistry extends SchemaRegistry>(
   type: string | undefined,
 ) {
   return useMemo(() => {
-    const entry = type && Object.hasOwn(registry, type) ? registry[type] : null
+    const entry = ownValue(registry, type)
     return entry ? componentSchemaToFormSchemaProps(entry.schema) : null
   }, [registry, type])
 }
@@ -155,7 +163,7 @@ function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(
   type: string | undefined,
   propsJson: Record<string, unknown> | undefined,
 ) {
-  const schema = type ? registry[type]?.schema : undefined
+  const schema = ownValue(registry, type)?.schema
   if (!schema || !propsJson) return false
   return schema.externalFields.some((descriptor) =>
     isDescriptorInScope(propsJson, descriptor),
@@ -174,8 +182,13 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     externalDataStore,
     selectedNodeId,
   )
-  const { currentPropsJson, formData, deferStructural, handleChange } =
-    useNodeFormData(node, selectedNodeId)
+  const {
+    currentPropsJson,
+    formData,
+    deferStructural,
+    registerFieldPath,
+    handleChange,
+  } = useNodeFormData(node, selectedNodeId)
 
   const hasExternalFields = useMemo(
     () => hasExternalFieldsInScope(registry, node?.type, currentPropsJson),
@@ -193,6 +206,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
         <YjsFormProvider
           proxy={node?.props ?? null}
           deferStructural={deferStructural}
+          registerFieldPath={registerFieldPath}
         >
           <JsonForm
             idPrefix="root"

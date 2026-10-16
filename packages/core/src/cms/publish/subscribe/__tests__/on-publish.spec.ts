@@ -77,6 +77,7 @@ function tokenResponse(token: string) {
 interface HarnessOptions {
   /** Optional handler invoked for non-token requests (e.g. hydration). */
   onHydrate?: (url: string, init?: RequestInit) => Response | Promise<Response>
+  callback?: (event: PublishEvent) => Promise<void>
 }
 
 function createHarness(options: HarnessOptions = {}) {
@@ -89,9 +90,10 @@ function createHarness(options: HarnessOptions = {}) {
     throw new Error(`unexpected url ${str}`)
   })
   const handle = onPublish(
-    (event) => {
-      seen.push(event)
-    },
+    options.callback ??
+      ((event) => {
+        seen.push(event)
+      }),
     {
       graphqlUrl: 'http://api.example/api/graphql',
       authUrl: 'http://api.example/api/auth',
@@ -136,8 +138,9 @@ describe('onPublish', () => {
       const { handle, seen, ws, fetchFn } = createHarness({
         onHydrate: (_url, init) => {
           expect(init?.method).toBe('POST')
-          const headers = (init?.headers ?? {}) as Record<string, string>
-          expect(headers['authorization']).toBe('Bearer tok')
+          expect(new Headers(init?.headers).get('authorization')).toBe(
+            'Bearer tok',
+          )
           return new Response(JSON.stringify(payload))
         },
       })
@@ -173,6 +176,33 @@ describe('onPublish', () => {
       }
     },
   )
+
+  test('logs a rejected callback instead of leaving an unhandled rejection', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { handle, ws } = createHarness({
+      callback: () => Promise.reject(new Error('boom')),
+    })
+    try {
+      ws.state().emit({
+        publishChanged: {
+          event: 'update',
+          publish: { rowId: 'pub-1', status: 'applying' },
+        },
+      })
+      await new Promise<void>((r) => {
+        setTimeout(r, 0)
+      })
+
+      expect(error).toHaveBeenCalledWith(
+        '[rblocks] publish callback failed',
+        'pub-1',
+        expect.any(Error),
+      )
+    } finally {
+      error.mockRestore()
+      await handle[Symbol.asyncDispose]()
+    }
+  })
 
   test('unfinished statuses fire the callback with empty slugs/variants (no hydration)', async () => {
     const { handle, seen, ws, fetchFn } = createHarness()

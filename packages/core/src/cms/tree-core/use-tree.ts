@@ -18,7 +18,7 @@ export function useTree<
   TOps extends TreeOperations,
   TRow extends TreeRowLike,
   TNode extends TreeNode,
->(descriptor: TreeDescriptor<TOps, TRow, TNode>, rootId?: string) {
+>(descriptor: TreeDescriptor<TOps, TRow, TNode>) {
   const intl = useIntl()
   const toast = useToast()
   const notifyError = useCallback(
@@ -28,19 +28,16 @@ export function useTree<
     [intl, toast],
   )
   const pending = usePendingIds()
-  const { queryVars, loading, allNodes, dataSource } = useTreeData(
-    descriptor,
-    rootId,
-  )
+  const { loading, allNodes, dataSource } = useTreeData(descriptor)
 
   const nodesRef = useRef<TRow[]>(allNodes)
   useEffect(() => {
     nodesRef.current = allNodes
   }, [allNodes])
 
-  useTreeChangeSubscription(descriptor, queryVars)
+  useTreeChangeSubscription(descriptor)
 
-  const context = { descriptor, queryVars, nodesRef, pending, notifyError }
+  const context = { descriptor, nodesRef, pending, notifyError }
   const edit = useTreeEditCommands(context)
   const move = useTreeMoveCommands(context)
 

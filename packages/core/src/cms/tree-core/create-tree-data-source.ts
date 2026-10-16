@@ -31,11 +31,7 @@ export function treeRowNode<TFields extends object>(
 export function createTreeDataSource<
   TRow extends TreeRowLike,
   TNode extends TreeNode,
->(
-  nodes: TRow[],
-  mapRow: (row: TRow) => TNode,
-  rootId = 'root',
-): TreeDataSource<TNode> {
+>(nodes: TRow[], mapRow: (row: TRow) => TNode): TreeDataSource<TNode> {
   const sorted = nodes.toSorted((a, b) =>
     a.sortPath < b.sortPath ? -1 : a.sortPath > b.sortPath ? 1 : 0,
   )
@@ -62,7 +58,7 @@ export function createTreeDataSource<
 
   return {
     getChildren(parentId: string) {
-      if (parentId === rootId) return rootChildren
+      if (parentId === 'root') return rootChildren
       return childrenMap.get(parentId) ?? []
     },
     getParent(nodeId: string) {

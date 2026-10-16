@@ -5,9 +5,9 @@ import { useCallback, useMemo } from 'react'
 import { useIntl } from 'react-intl'
 
 import {
+  documentTreeDescriptor,
   hasHomepage,
   useCreateDocument,
-  useDocumentTreeData,
 } from '#cms/document-tree'
 import { templateTreeDescriptor } from '#cms/template-tree'
 import { useTreeData } from '#cms/tree-core'
@@ -38,14 +38,13 @@ export interface CreateDocumentResult {
 }
 
 function useHomepageExists() {
-  const { allNodes } = useDocumentTreeData(undefined, 'cache-first')
+  const { allNodes } = useTreeData(documentTreeDescriptor, 'cache-first')
   return useMemo(() => hasHomepage(allNodes), [allNodes])
 }
 
 function useHasTemplates() {
   const { allNodes, loading } = useTreeData(
     templateTreeDescriptor,
-    undefined,
     'cache-first',
   )
   const hasTemplates = allNodes.some((node) => node.nodeType === 'template')

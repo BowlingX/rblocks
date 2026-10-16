@@ -9,6 +9,13 @@ export const messages = {
     defaultMessage:
       '{count, plural, one {Imported # item} other {Imported # items}}',
   }),
+  importStopped: defineMessage<{
+    readonly count: number | bigint
+    readonly row: MessageValue
+  }>({
+    defaultMessage:
+      '{count, plural, one {Imported # item} other {Imported # items}} before row {row} failed',
+  }),
   skipped: defineMessage<{
     readonly count: number | bigint
     readonly rows: MessageValue

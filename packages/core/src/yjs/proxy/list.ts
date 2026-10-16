@@ -7,7 +7,12 @@ const ITEMS_KEY = 'items'
 const ORDER_KEY = 'order'
 
 export function isListContainer(value: unknown): value is Y.Map<unknown> {
-  return value instanceof Y.Map && value.get(LIST_MARKER) === true
+  return (
+    value instanceof Y.Map &&
+    value.get(LIST_MARKER) === true &&
+    value.get(ITEMS_KEY) instanceof Y.Map &&
+    value.get(ORDER_KEY) instanceof Y.Array
+  )
 }
 
 /**

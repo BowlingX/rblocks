@@ -42,6 +42,7 @@ function imageAsset(rowId: string, filename: string) {
     rowId,
     state: 'ready' as const,
     classificationStatus: 'completed' as const,
+    revision: 1,
     category: 'image' as const,
     contentType: 'image/jpeg',
     originalFilename: filename,

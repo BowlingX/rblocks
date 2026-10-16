@@ -14,13 +14,11 @@ export function useTreeData<
   TNode extends TreeNode,
 >(
   descriptor: TreeDescriptor<TOps, TRow, TNode>,
-  rootId?: string,
   fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network',
   skip = false,
 ) {
-  const { queryVars, loading, error, rows, refetch, allNodes } = useTreeRows(
+  const { loading, error, rows, refetch, allNodes } = useTreeRows(
     descriptor,
-    rootId,
     fetchPolicy,
     skip,
   )
@@ -30,13 +28,5 @@ export function useTreeData<
     [rows, allNodes, descriptor],
   )
 
-  return {
-    queryVars,
-    loading,
-    error,
-    rows,
-    refetch,
-    allNodes,
-    dataSource,
-  }
+  return { loading, error, rows, refetch, allNodes, dataSource }
 }

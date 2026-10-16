@@ -26,6 +26,18 @@ function toRenderContent(json: Record<string, unknown>, schema: Schema) {
   }
 }
 
+const renderChildren = ({ children }: { children?: ReactNode }) =>
+  children ?? null
+
+/** Stored JSON the schema cannot load (a stray attribute, a misplaced mark) renders as nothing. */
+function renderOrNothing(render: () => ReactNode) {
+  try {
+    return render()
+  } catch {
+    return null
+  }
+}
+
 export function renderRichTextJsonToReact(
   json: Record<string, unknown>,
   fieldPath?: string,
@@ -39,18 +51,22 @@ export function renderRichTextJsonToReact(
     singleBlock,
   )
 
-  const content = renderToReactElement({
-    content: toRenderContent(json, schema),
-    extensions,
-    options: {
-      nodeMapping: nodeMappingOverrides
-        ? { ...nodeMapping, ...nodeMappingOverrides }
-        : nodeMapping,
-      markMapping: markMappingOverrides
-        ? { ...markMapping, ...markMappingOverrides }
-        : markMapping,
-    },
-  })
+  const content = renderOrNothing(() =>
+    renderToReactElement({
+      content: toRenderContent(json, schema),
+      extensions,
+      options: {
+        nodeMapping: nodeMappingOverrides
+          ? { ...nodeMapping, ...nodeMappingOverrides }
+          : nodeMapping,
+        markMapping: markMappingOverrides
+          ? { ...markMapping, ...markMappingOverrides }
+          : markMapping,
+        unhandledNode: renderChildren,
+        unhandledMark: renderChildren,
+      },
+    }),
+  )
 
   if (fieldPath) {
     return (

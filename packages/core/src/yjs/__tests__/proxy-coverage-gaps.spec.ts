@@ -156,10 +156,24 @@ test('setting length to an invalid value is a no-op; shrinking truncates', () =>
   expect(Reflect.set(proxy.items, 'length', -1)).toBe(false)
   expect(proxy.items.length).toBe(4)
   expect(Reflect.set(proxy.items, 'length', Number.NaN)).toBe(false)
+  expect(Reflect.set(proxy.items, 'length', 1.5)).toBe(false)
   expect(proxy.items.length).toBe(4)
 
   proxy.items.length = 2
   expect([...proxy.items]).toEqual([1, 2])
+  proxy.items.length = 3
+  expect([...proxy.items]).toEqual([1, 2, null])
+})
+
+test('refuses non-index keys and writes that would pad more than a thousand nulls', () => {
+  const ymap = doc.getMap('pad-ops')
+  const proxy = createYMapProxy<{ items: (number | null)[] }>(ymap, config)
+  proxy.items = [1]
+
+  expect(Reflect.set(proxy.items, 'length', 5_000)).toBe(false)
+  expect(Reflect.set(proxy.items, '5000', 9)).toBe(false)
+  expect(Reflect.set(proxy.items, '', 9)).toBe(false)
+  expect([...proxy.items]).toEqual([1])
 })
 
 test('assigning beyond the current length fills the gap with nulls', () => {
@@ -216,4 +230,28 @@ test('assigning a non-prosemirror value over a fragment key replaces it', () => 
 
   proxy.content = 'plain text'
   expect(ymap.get('content')).toBe('plain text')
+})
+
+test('list proxies answer copying array methods from their items', () => {
+  const proxy = createYMapProxy<{ items: number[] }>(
+    doc.getMap('copying-ops'),
+    config,
+  )
+  proxy.items = [1, 2, 3]
+
+  expect(proxy.items.slice(1)).toEqual([2, 3])
+  expect(proxy.items.at(-1)).toBe(3)
+  expect('sort' in proxy.items).toBe(false)
+})
+
+test('record keys named like Object.prototype members read and delete as data', () => {
+  const proxy = createYMapProxy<{ bag: Record<string, string> }>(
+    doc.getMap('prototype-keys'),
+    config,
+  )
+  proxy.bag = { toJSON: 'stored', toString: 'gone', keep: 'kept' }
+  expect(proxy.bag['toJSON']).toBe('stored')
+
+  proxy.bag = { toJSON: 'stored', keep: 'kept' }
+  expect(Object.keys(proxy.bag).toSorted()).toEqual(['keep', 'toJSON'])
 })

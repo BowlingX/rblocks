@@ -28,7 +28,7 @@ export function createCachedResolve(resolve: ResolveAction): CachedResolve {
 }
 
 export interface ExternalFieldRequest extends ScopedFieldPath {
-  value: Record<string, unknown>
+  value: unknown
   input: unknown
 }
 
@@ -63,8 +63,8 @@ export function externalFieldRequests(
 ): ExternalFieldRequest[] {
   const requests: ExternalFieldRequest[] = []
   for (const scoped of scopedFieldPaths(props, externalFields)) {
-    const value = get(props, scoped.path) as Record<string, unknown> | undefined
-    if (!value) continue
+    const value: unknown = get(props, scoped.path)
+    if (value == null) continue
     requests.push({
       ...scoped,
       value,
@@ -104,14 +104,14 @@ export async function resolveExternalFields(
           status: 'resolved',
           data,
           error: undefined,
-        } satisfies ExternalField)
+        } satisfies ExternalField<unknown, unknown>)
       } catch (error) {
         setPath(result, path, {
           input: value,
           status: 'error',
           data: undefined,
           error,
-        } satisfies ExternalField)
+        } satisfies ExternalField<unknown, unknown>)
       }
     }),
   )

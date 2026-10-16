@@ -67,9 +67,9 @@ export const USER_PERMISSIONS = [
 export const DELEGABLE_SCOPES: readonly OAuthScope[] =
   scopesForPermissions(USER_PERMISSIONS)
 
-/** Scopes an authorization-code client may hold: the delegable machine set plus identity and refresh. */
+/** Scopes an authorization-code client may hold: what a user can delegate, as for a self-registered client, plus identity and refresh. */
 export const APP_CLIENT_SCOPES: readonly string[] = [
-  ...MACHINE_CLIENT_SCOPES.filter((scope) => DELEGABLE_SCOPES.includes(scope)),
+  ...DELEGABLE_SCOPES,
   ...IDENTITY_SCOPES,
   OFFLINE_ACCESS_SCOPE,
 ]

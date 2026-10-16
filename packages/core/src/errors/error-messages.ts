@@ -108,5 +108,9 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'Deleting this item would change more than 10,000 items at once.',
   },
+  ASSET_CONFLICT: {
+    defaultMessage:
+      'This asset changed since you opened it. Reload it and apply your edit again.',
+  },
   generic: { defaultMessage: 'Something went wrong. Please try again.' },
 }) satisfies Record<ErrorCode | 'generic', TypedMessageDescriptor>

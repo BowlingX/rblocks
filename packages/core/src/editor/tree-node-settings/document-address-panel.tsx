@@ -60,7 +60,7 @@ function AddressPanel<
   TNode extends AddressNode,
 >({ descriptor, tree, rowId }: AddressPanelProps<TOps, TRow, TNode>) {
   const intl = useIntl()
-  const { dataSource } = useTreeData(descriptor, undefined, 'cache-first')
+  const { dataSource } = useTreeData(descriptor, 'cache-first')
   const { openSettings, dialog } = useTreeNodeSettings(
     descriptor,
     tree,

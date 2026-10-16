@@ -1,7 +1,13 @@
 'use client'
 
 import type React from 'react'
-import { useEffect, useRef, useState, useLayoutEffect } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useLayoutEffect,
+} from 'react'
 
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
@@ -59,6 +65,7 @@ function useIframeMountNode(
   onLoad: (() => void) | undefined,
 ) {
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
+  const loaded = useEffectEvent(() => onLoad?.())
 
   useEffect(() => {
     const iframe = frameRef.current
@@ -70,12 +77,12 @@ function useIframeMountNode(
       if (!body) return
       inheritParentLang(body.ownerDocument)
       setMountNode(body)
-      onLoad?.()
+      loaded()
     }
 
     whenSrcdocCommitted(iframe, sync, controller.signal)
     return () => controller.abort()
-  }, [frameRef, onLoad])
+  }, [frameRef])
 
   return mountNode
 }

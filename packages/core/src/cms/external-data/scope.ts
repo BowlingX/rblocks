@@ -9,6 +9,7 @@ import {
 } from '#schema'
 
 import { expandWildcardPaths, pathKey } from '../wildcard-paths.js'
+import { toPlainInput } from './entry.js'
 
 /** Takes only what it reads, so a path/scope pair from any field walk can ask. */
 export function isDescriptorInScope(
@@ -28,7 +29,7 @@ export function isDescriptorInScope(
     ...descriptor.scope.unionPath,
     fieldKey,
   ])
-  return concretePaths.length > 0
+  return concretePaths.some((path) => get(props, path) != null)
 }
 
 export interface ScopedFieldPath {
@@ -65,11 +66,11 @@ export function getInputAtPath(
   if (current == null) return null
   const unwrapped = unwrapZodSchema(inputSchema)
   const shape = 'shape' in unwrapped ? unwrapped.shape : null
-  if (!shape || typeof current !== 'object') return current
-  const inputKeys = Object.keys(shape as Record<string, unknown>)
-  const result: Record<string, unknown> = {}
-  for (const key of inputKeys) {
-    result[key] = (current as Record<string, unknown>)[key]
-  }
-  return result
+  if (!shape || typeof current !== 'object') return toPlainInput(current)
+  return Object.fromEntries(
+    Object.keys(shape).map((key) => [
+      key,
+      toPlainInput((current as Record<string, unknown>)[key]),
+    ]),
+  )
 }

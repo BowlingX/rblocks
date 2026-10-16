@@ -1,12 +1,16 @@
-import { matchesWildcardPath } from '@rblocks/core/cms'
+import type { FieldPathScope } from '@rblocks/core/schema/meta'
+
 import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
+import { isIndexSegment } from '@rblocks/core/internal/utils/index-segment.js'
 import { setPath } from '@rblocks/core/utils/set-path'
+import { serializeWithFragments } from '@rblocks/core/yjs'
+import { get } from 'es-toolkit/compat'
 
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 
-import { fieldTargets, replacerAt } from './value-paths.js'
+import { fieldTargets, replacerAt, writeBelowField } from './value-paths.js'
 
 export interface ReferenceTarget {
   /** Concrete path of the reference field, for the problem message. */
@@ -38,17 +42,14 @@ function insideWrites(
   constraints: readonly ReferenceFieldConstraint[],
   path: string,
 ) {
-  const written = path.split('.')
   return constraints.flatMap((constraint) => {
-    const declared = constraint.path.split('.')
-    if (declared.length >= written.length) return []
-    const prefix = written.slice(0, declared.length)
-    if (!matchesWildcardPath(prefix, declared)) return []
-    const rest = written.slice(declared.length)
+    const below = writeBelowField(constraint.path, path)
+    if (!below) return []
+    const { fieldPath, rest } = below
     const inside =
-      constraint.multiple && /^\d+$/u.test(rest[0] ?? '') ? rest[1] : rest[0]
+      constraint.multiple && isIndexSegment(rest[0] ?? '') ? rest[1] : rest[0]
     if (inside && AUTHORED_SUBPATHS[constraint.kind].includes(inside)) return []
-    return [{ path, referencePath: prefix.join('.'), constraint }]
+    return [{ path, referencePath: fieldPath, constraint }]
   })
 }
 
@@ -94,15 +95,31 @@ export function entriesOf(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value]
 }
 
-/** The props the bag describes, so a union branch can be read the way core reads it. */
+/** The props the bag describes, over the node's `current` props when it has some, so a union branch can be read the way core reads it. */
 export function propsFrom(
   bag: Record<string, unknown>,
+  current?: unknown,
 ): Record<string, unknown> {
-  const props: Record<string, unknown> = {}
+  const props = current
+    ? (serializeWithFragments(current) as Record<string, unknown>)
+    : {}
   for (const [path, value] of Object.entries(bag)) {
     setPath(props, path.split('.'), value)
   }
   return props
+}
+
+/** A write that leaves out a discriminator keeps every branch possible. */
+export function inWrittenBranch(
+  props: Record<string, unknown>,
+  { path, scope }: { path: string; scope?: FieldPathScope },
+) {
+  const absent =
+    scope &&
+    'discriminatorPath' in scope &&
+    get(props, scope.discriminatorPath) === undefined
+  if (absent) return true
+  return isDescriptorInScope(props, { path: path.split('.'), scope })
 }
 
 /** Union options share the path they sit at, so one write can match two fields of different kinds. */
@@ -139,6 +156,7 @@ export interface BagScan extends ReferenceScan {
 export function scanBag(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'references'> | undefined,
+  props = propsFrom(bag),
 ): BagScan {
   const scans = Object.keys(bag).map((path) =>
     scanReferences(descriptor, path, bag[path], (next) => {
@@ -147,7 +165,7 @@ export function scanBag(
   )
   const narrowed = narrowToBranch(
     scans.flatMap((scan) => scan.targets),
-    propsFrom(bag),
+    props,
   )
   return {
     targets: narrowed.targets,

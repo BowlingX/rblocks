@@ -29,4 +29,18 @@ describe('auth client', () => {
 
     expect(response.error).toMatchObject({ status: 503, code: 'NETWORK_ERROR' })
   })
+
+  it('re-reads the session after a password reauthentication', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ status: true }))),
+    )
+    const { result } = renderHook(useAuthClient, { wrapper })
+    const sessionSignal = result.current.$store.atoms['$sessionSignal']!
+    const before: unknown = sessionSignal.get()
+
+    await result.current.reauthenticate({ password: 'secret' })
+
+    expect(sessionSignal.get()).toBe(!before)
+  })
 })

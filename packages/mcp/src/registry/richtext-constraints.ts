@@ -1,5 +1,6 @@
 import type {
   CMSFieldMeta,
+  FieldPathScope,
   FieldPathVisit,
   RichTextFieldMeta,
 } from '@rblocks/core/schema/meta'
@@ -34,6 +35,8 @@ export interface RichTextSchemaConstraint {
   imageEdit?: false
   /** Set when an image placed here may override asset metadata through `metadata`. */
   overridable?: OverridableConstraint
+  /** Set when the field sits in one branch of a union. */
+  scope?: FieldPathScope
 }
 
 export interface RichTextConstraint extends RichTextSchemaConstraint {
@@ -131,7 +134,7 @@ function assetKinds(
   meta: RichTextFieldMeta,
 ): RichTextConstraint['assetKinds'] | undefined {
   if (!meta.assets) return undefined
-  return meta.assets.accept ?? 'any'
+  return meta.assets.accept?.length ? meta.assets.accept : 'any'
 }
 
 function assetConstraints(meta: RichTextFieldMeta) {
@@ -157,6 +160,7 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
     ...assetConstraints(meta),
     ...(levels ? { headingLevels: levels } : {}),
     ...(links ? { linkKinds: links } : {}),
+    ...(visit.scope ? { scope: visit.scope } : {}),
     example: exampleDoc(meta.singleBlock, kinds !== undefined, links),
   }
 }

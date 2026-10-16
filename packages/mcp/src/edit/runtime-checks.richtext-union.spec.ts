@@ -1,0 +1,80 @@
+import { createPageDocument } from '@rblocks/core/cms'
+import { defineComponent, field } from '@rblocks/core/schema'
+import { expect, it } from 'vitest'
+import * as Y from 'yjs'
+import * as z from 'zod'
+
+import { projectSchemaRegistry } from '#registry/project-schema.js'
+
+import { checkContext } from './__fixtures__/runtime-check-doc.js'
+import { runtimeOpProblems } from './runtime-checks.js'
+
+const registry = {
+  card: defineComponent({
+    type: 'card',
+    props: field.object({
+      body: field.discriminatedUnion('kind', [
+        field.object({ kind: z.literal('rich'), content: field.richtext() }),
+        field.object({
+          kind: z.literal('plain'),
+          content: field.object({ text: field.string() }),
+        }),
+      ]),
+    }),
+  }),
+}
+
+const ctx = checkContext({
+  components: projectSchemaRegistry(registry),
+  schemaRegistry: registry,
+})
+
+const richDoc = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }],
+}
+
+function problemsFor(
+  body: z.input<typeof registry.card.props>['body'],
+  ...patches: Record<string, unknown>[]
+) {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
+  const node = doc.addNode('root', 'card', { body })
+  const ops = patches.map((patch) => ({
+    op: 'set_props' as const,
+    node,
+    patch,
+  }))
+  return runtimeOpProblems(doc, ops, ctx).map((problem) => problem.message)
+}
+
+it('checks rich text only in the union branch the node is in', () => {
+  const plain = { kind: 'plain', content: { text: 'a' } } as const
+  expect(problemsFor(plain, { 'body.content.text': 'b' })).toEqual([])
+
+  const rich = { kind: 'rich', content: richDoc } as const
+  expect(problemsFor(rich, { 'body.content.text': 'b' })).toEqual([
+    expect.stringContaining('writes inside the rich-text field'),
+  ])
+})
+
+it('checks a later op against every branch once an earlier op of the batch wrote the node', () => {
+  const plain = { kind: 'plain', content: { text: 'a' } } as const
+  const misaligned = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        attrs: { textAlign: 'bogus' },
+        content: [{ type: 'text', text: 'x' }],
+      },
+    ],
+  }
+  expect(
+    problemsFor(
+      plain,
+      { body: { kind: 'rich', content: richDoc } },
+      { 'body.content': misaligned },
+    ).join(' '),
+  ).toContain('unknown text alignment')
+})

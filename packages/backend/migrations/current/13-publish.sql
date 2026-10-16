@@ -178,7 +178,7 @@ comment on column app_public.publish_affected_targets.slug_paths is 'Page slug p
 comment on column app_public.publish_affected_targets.subtree_slug_paths is 'Old and new slug paths of pages whose URL changed or that got deleted; every page below them changed too.';
 comment on column app_public.publish_affected_targets.variant_ids is 'Variants whose content was published or unpublished.';
 comment on column app_public.publish_affected_targets.symbol_ids is 'Symbol documents touched by content or symbol-tree operations.';
-comment on column app_public.publish_affected_targets.symbol_slug_paths is 'Current symbol-tree slug paths of the touched symbols.';
+comment on column app_public.publish_affected_targets.symbol_slug_paths is 'Live slug paths of the touched symbols, including the old path of moved, renamed or deleted ones and of every symbol below a moved or renamed folder.';
 comment on column app_public.publish_affected_targets.collection_names is 'Collections whose items were published, unpublished or deleted.';
 comment on column app_public.publish_affected_targets.collection_item_ids is 'Collection items whose live state or live tree position the publish changed, of collections with at most 1,000 such items.';
 comment on column app_public.publish_affected_targets.bulk_collection_names is 'Collections with more changed items than that; any of their items may have changed.';

@@ -29,6 +29,10 @@ const hero: ComponentDescriptor = {
       image: asset(),
       gallery: asset({ multiple: true }),
       cta: link(),
+      block: z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('photo'), media: asset() }),
+        z.object({ kind: z.literal('page'), media: link() }),
+      ]),
     }),
   ),
 }
@@ -60,6 +64,22 @@ describe('referenceIdsOf', () => {
       assets: [IMAGE_ID, VIDEO_ID],
       links: [PAGE_ROW],
     })
+  })
+
+  it('collects an id whose union branch only the open node decides as both kinds', () => {
+    expect(
+      referenceIdsOf(
+        [
+          {
+            op: 'set_props',
+            node: 'node-1',
+            patch: { 'block.media': IMAGE_ID },
+          },
+        ],
+        [hero],
+        [],
+      ),
+    ).toEqual({ assets: [IMAGE_ID], links: [IMAGE_ID] })
   })
 
   it('collects nothing for a component that declares no references', () => {

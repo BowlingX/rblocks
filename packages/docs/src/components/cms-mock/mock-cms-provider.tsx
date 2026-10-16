@@ -154,6 +154,7 @@ function nodeShell(
 const baseAsset = {
   state: 'ready',
   classificationStatus: 'completed',
+  revision: 1,
   altText: null,
   tags: [] as string[],
   customMetadata: {},

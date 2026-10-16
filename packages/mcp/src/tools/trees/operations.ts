@@ -2,8 +2,12 @@ import { graphql } from '#gql/gql.js'
 
 /** Same columns under four type names, spelled out per tree, projected as one shape. */
 export const DocumentSubtreeQuery = graphql(`
-  query McpDocumentSubtree($rootId: UUID) {
-    subtree: fetchSubtree(pRootId: $rootId, first: 1000) {
+  query McpDocumentSubtree($rootId: UUID, $after: Cursor) {
+    subtree: fetchSubtree(pRootId: $rootId, first: 1000, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       nodes {
         __typename
         rowId
@@ -23,8 +27,12 @@ export const DocumentSubtreeQuery = graphql(`
 `)
 
 export const SymbolSubtreeQuery = graphql(`
-  query McpSymbolSubtree($rootId: UUID) {
-    subtree: fetchSymbolSubtree(pRootId: $rootId, first: 1000) {
+  query McpSymbolSubtree($rootId: UUID, $after: Cursor) {
+    subtree: fetchSymbolSubtree(pRootId: $rootId, first: 1000, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       nodes {
         __typename
         rowId
@@ -44,8 +52,16 @@ export const SymbolSubtreeQuery = graphql(`
 `)
 
 export const TemplateSubtreeQuery = graphql(`
-  query McpTemplateSubtree($rootId: UUID) {
-    subtree: fetchTemplateSubtree(pRootId: $rootId, first: 1000) {
+  query McpTemplateSubtree($rootId: UUID, $after: Cursor) {
+    subtree: fetchTemplateSubtree(
+      pRootId: $rootId
+      first: 1000
+      after: $after
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       nodes {
         __typename
         rowId
@@ -65,8 +81,12 @@ export const TemplateSubtreeQuery = graphql(`
 `)
 
 export const AssetSubtreeQuery = graphql(`
-  query McpAssetSubtree($rootId: UUID) {
-    subtree: fetchAssetSubtree(pRootId: $rootId, first: 1000) {
+  query McpAssetSubtree($rootId: UUID, $after: Cursor) {
+    subtree: fetchAssetSubtree(pRootId: $rootId, first: 1000, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       nodes {
         __typename
         rowId
@@ -174,7 +194,7 @@ export const MoveAssetNodeMutation = graphql(`
 
 export const RenameDocumentNodeMutation = graphql(`
   mutation McpRenameDocumentNode($nodeId: UUID!, $name: String!) {
-    renameTreeNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+    renamed: renameTreeNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
       result {
         rowId
         name
@@ -185,7 +205,9 @@ export const RenameDocumentNodeMutation = graphql(`
 
 export const RenameSymbolNodeMutation = graphql(`
   mutation McpRenameSymbolNode($nodeId: UUID!, $name: String!) {
-    renameSymbolNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+    renamed: renameSymbolNodeName(
+      input: { pNodeId: $nodeId, pNewName: $name }
+    ) {
       result {
         rowId
         name
@@ -196,7 +218,9 @@ export const RenameSymbolNodeMutation = graphql(`
 
 export const RenameTemplateNodeMutation = graphql(`
   mutation McpRenameTemplateNode($nodeId: UUID!, $name: String!) {
-    renameTemplateNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+    renamed: renameTemplateNodeName(
+      input: { pNodeId: $nodeId, pNewName: $name }
+    ) {
       result {
         rowId
         name
@@ -207,7 +231,7 @@ export const RenameTemplateNodeMutation = graphql(`
 
 export const RenameAssetNodeMutation = graphql(`
   mutation McpRenameAssetNode($nodeId: UUID!, $name: String!) {
-    renameAssetNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+    renamed: renameAssetNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
       result {
         rowId
         name

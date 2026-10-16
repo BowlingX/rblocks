@@ -158,6 +158,24 @@ describe('createAssetUppy', () => {
     expect(uppy.getFile(id).meta.assetId).toBe('asset-1')
   })
 
+  it('abandons the pending asset of a failed attempt before retrying', async () => {
+    const { uppy, mutate } = createHarness()
+    const id = addPng(uppy, 'photo.png')
+    const options = awsS3Options(uppy)
+    await options.getUploadParameters(uppy.getFile(id), {})
+    await options.getUploadParameters(uppy.getFile(id), {})
+
+    const aborted = mutate.mock.calls.flatMap(([args]) => {
+      const { mutation, variables } = args as {
+        mutation: unknown
+        variables: { assetId?: string }
+      }
+      return mutation === AbortAssetUploadMutation ? [variables.assetId] : []
+    })
+    expect(aborted).toEqual(['asset-1'])
+    expect(uppy.getFile(id).meta.assetId).toBe('asset-2')
+  })
+
   it('dedupes slugs within a batch and keeps orderIndex strictly increasing', async () => {
     const { uppy, createCalls } = createHarness()
     const first = addPng(uppy, 'photo.png')

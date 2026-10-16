@@ -27,7 +27,7 @@ create trigger auth_settings_lockout_guard
   for each statement execute function app_private.tg__assert_password_sign_in_safe();
 
 create trigger sso_provider_lockout_guard
-  after update of "enabled" or delete on app_auth."ssoProvider"
+  after update of "enabled", "allowedDomains" or delete on app_auth."ssoProvider"
   for each statement execute function app_private.tg__assert_password_sign_in_safe();
 
 create trigger account_lockout_guard
@@ -35,7 +35,7 @@ create trigger account_lockout_guard
   for each statement execute function app_private.tg__assert_password_sign_in_safe();
 
 create trigger user_lockout_guard
-  after update of "role", "banned", "banExpires" or delete on app_auth."user"
+  after update of "role", "banned", "banExpires", "email" or delete on app_auth."user"
   for each statement execute function app_private.tg__assert_password_sign_in_safe();
 
 

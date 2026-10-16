@@ -6,11 +6,9 @@ import type { GraphQLClient } from '#graphql/client.js'
 import type { DocumentTypeDescriptor } from '#registry/document-types.js'
 
 import {
-  AddTemplateNodeMutation,
-  AddTreeNodeMutation,
-  CreateDocumentFromTemplateMutation,
-  CreateDocumentMutation,
+  CreatePageMutation,
   CreateSymbolMutation,
+  CreateTemplateMutation,
 } from '#graphql/operations.js'
 
 import type { ToolServer } from './guard.js'
@@ -115,39 +113,29 @@ async function templateDocumentId(gql: GraphQLClient, rowId: string) {
   return documentId
 }
 
-async function seedContent(
-  gql: GraphQLClient,
-  input: ArgsOf<'page'>,
-  documentId: string,
-) {
-  if (!input.fromTemplate) {
-    await gql(CreateDocumentMutation, {
-      rowId: documentId,
-      data: encodeBlankDocBase64(input.type),
-    })
-    return input.type ?? null
+async function seedVariables(gql: GraphQLClient, input: ArgsOf<'page'>) {
+  if (input.fromTemplate) {
+    return { templateId: await templateDocumentId(gql, input.fromTemplate) }
   }
-  const data = await gql(CreateDocumentFromTemplateMutation, {
-    rowId: documentId,
-    templateId: await templateDocumentId(gql, input.fromTemplate),
-  })
-  return data.createDocumentFromTemplate?.result?.type ?? null
+  return { data: encodeBlankDocBase64(input.type), type: input.type ?? null }
 }
 
 async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
   const parentId = input.parentId ?? null
-  const orderIndex = nextOrderIndex(await TREES.page.childOrders(gql, parentId))
+  const [siblingOrders, seed] = await Promise.all([
+    TREES.page.childOrders(gql, parentId),
+    seedVariables(gql, input),
+  ])
   const documentId = crypto.randomUUID()
-  const type = await seedContent(gql, input, documentId)
-  const data = await gql(AddTreeNodeMutation, {
+  const data = await gql(CreatePageMutation, {
+    documentId,
     parentId,
     slug: input.slug,
-    documentId,
-    orderIndex,
     name: input.name,
-    type,
+    orderIndex: nextOrderIndex(siblingOrders),
+    ...seed,
   })
-  return { documentId, node: data.addTreeNode?.result }
+  return { documentId, node: data.createPageWithDocument?.result }
 }
 
 async function createTemplate(gql: GraphQLClient, input: ArgsOf<'template'>) {
@@ -156,18 +144,15 @@ async function createTemplate(gql: GraphQLClient, input: ArgsOf<'template'>) {
     await TREES.template.childOrders(gql, parentId),
   )
   const documentId = crypto.randomUUID()
-  await gql(CreateDocumentMutation, {
-    rowId: documentId,
-    data: encodeBlankDocBase64(input.type),
-  })
-  const data = await gql(AddTemplateNodeMutation, {
-    parentId,
-    slug: input.slug,
+  const data = await gql(CreateTemplateMutation, {
     documentId,
-    orderIndex,
+    parentId,
+    data: encodeBlankDocBase64(input.type),
+    slug: input.slug,
     name: input.name,
+    orderIndex,
   })
-  return { documentId, node: data.addTemplateNode?.result }
+  return { documentId, node: data.createTemplateWithDocument?.result }
 }
 
 async function createSymbol(gql: GraphQLClient, input: ArgsOf<'symbol'>) {

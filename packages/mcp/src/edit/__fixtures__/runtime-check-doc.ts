@@ -66,29 +66,29 @@ function descriptor(type: string, extra: Partial<ComponentDescriptor> = {}) {
   }
 }
 
+function richTextAt(path: string) {
+  return {
+    path,
+    features: 'auto' as const,
+    assetKinds: 'any' as const,
+    headingLevels: [1, 2, 3, 4, 5, 6],
+    example: {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Example' }] },
+      ],
+    },
+  }
+}
+
 const components: ComponentDescriptor[] = [
   descriptor('hero'),
-  descriptor('card'),
+  descriptor('card', { richText: [richTextAt('seo.intro')] }),
   descriptor('slider', {
     slots: [{ name: 'slides', allowedTypes: ['hero'] }],
   }),
   descriptor('stack', { slots: [{ name: 'children', allowedTypes: [] }] }),
-  descriptor('list', {
-    richText: [
-      {
-        path: 'items.*.body',
-        features: 'auto',
-        assetKinds: 'any',
-        headingLevels: [1, 2, 3, 4, 5, 6],
-        example: {
-          type: 'doc',
-          content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'Example' }] },
-          ],
-        },
-      },
-    ],
-  }),
+  descriptor('list', { richText: [richTextAt('items.*.body')] }),
 ]
 
 const documentTypeRegistry: DocumentTypeRegistry = {

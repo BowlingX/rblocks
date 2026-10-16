@@ -5,7 +5,7 @@ import { allDocsOf } from '#cms/document/create-page-document.js'
 import { expandWildcardPaths, pathKey } from '#cms/wildcard-paths.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
-import { responseDataAt, wrapResolverInput } from '../entry.js'
+import { responseDataAt, toPlainInput, wrapResolverInput } from '../entry.js'
 import { getInputAtPath, isDescriptorInScope } from '../scope.js'
 import {
   type Batches,
@@ -143,7 +143,7 @@ function storeReads({ data, staleTracker, listeners }: StoreContext) {
       return data.get(nodeId)?.[fieldPath]
     },
 
-    getStaleFields(nodeId: string): string[] {
+    getStaleFields(nodeId: string): readonly string[] {
       return staleTracker.get(nodeId)
     },
 
@@ -228,7 +228,8 @@ function fieldRefreshes(ctx: StoreContext, resolve: ResolveAction) {
       const { ext, path, descriptor } = found
 
       const input =
-        inputOverride ?? getInputAtPath(ext.props, path, descriptor.inputSchema)
+        toPlainInput(inputOverride) ??
+        getInputAtPath(ext.props, path, descriptor.inputSchema)
       if (input == null) return undefined
 
       const batches = new Map([

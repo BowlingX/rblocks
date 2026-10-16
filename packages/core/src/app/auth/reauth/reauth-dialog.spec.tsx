@@ -191,28 +191,33 @@ describe('ReauthDialog without a password', () => {
     expect(settled).toBe('still-pending')
   })
 
-  it('keeps the prompt open when a passkey ceremony is cancelled', async () => {
-    passkeys = [{ id: 'pk-1' }]
-    signInPasskey.mockResolvedValue({
-      data: null,
-      error: { code: 'AUTH_CANCELLED' },
-    })
-    renderWithTheme(<ReauthDialog />)
+  it.each([
+    [
+      'is cancelled',
+      'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY',
+      /timed out or was cancelled/iu,
+    ],
+    ['fails unexpectedly', 'AUTH_CANCELLED', /could not be verified/iu],
+  ])(
+    'keeps the prompt open when a passkey ceremony %s',
+    async (_, code, message) => {
+      passkeys = [{ id: 'pk-1' }]
+      signInPasskey.mockResolvedValue({ data: null, error: { code } })
+      renderWithTheme(<ReauthDialog />)
 
-    const pending = requestReauth()
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Use a passkey' }),
-    )
+      const pending = requestReauth()
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Use a passkey' }),
+      )
 
-    expect(
-      await screen.findByText(/timed out or was cancelled/iu),
-    ).toBeInTheDocument()
-    const settled = await Promise.race([
-      pending,
-      Promise.resolve('still-pending'),
-    ])
-    expect(settled).toBe('still-pending')
-  })
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      const settled = await Promise.race([
+        pending,
+        Promise.resolve('still-pending'),
+      ])
+      expect(settled).toBe('still-pending')
+    },
+  )
 
   it('confirms through the identity provider popup', async () => {
     startProviderReauth.mockResolvedValue({ status: 'confirmed' })

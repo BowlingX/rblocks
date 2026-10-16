@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type * as z from 'zod'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
+import { isRichTextField, schemaForValue } from '#schema/schema-utils.js'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 export type RichTextRenderFn = (
@@ -10,6 +11,15 @@ export type RichTextRenderFn = (
   fieldPath: string,
   fieldSchema: z.ZodType | undefined,
 ) => ReactNode | undefined
+
+function isUnrenderableRichText(value: unknown, schema: z.ZodType | undefined) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    schema !== undefined &&
+    isRichTextField(schema)
+  )
+}
 
 // FIXME: Currently a bottleneck, needs optimization / memoization
 export function processPropsForRender(
@@ -19,17 +29,18 @@ export function processPropsForRender(
   renderRichText: RichTextRenderFn,
 ) {
   const processed: Record<string, unknown> = {}
+  const schema = propsSchema && schemaForValue(propsSchema, props)
 
   for (const [key, value] of Object.entries(props)) {
     const fieldPath = parentPath ? `${parentPath}.${key}` : key
 
-    const fieldSchema = propsSchema
-      ? getFieldSchemaAtPath(propsSchema, [key])
-      : undefined
+    const fieldSchema = schema ? getFieldSchemaAtPath(schema, [key]) : undefined
 
     const richTextResult = renderRichText(value, fieldPath, fieldSchema)
     if (richTextResult !== undefined) {
       processed[key] = richTextResult
+    } else if (isUnrenderableRichText(value, fieldSchema)) {
+      processed[key] = null
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
       processed[key] = processPropsForRender(
         value as Record<string, unknown>,
@@ -59,6 +70,12 @@ function processArrayItems(
   renderRichText: RichTextRenderFn,
 ) {
   const elementSchema = getArrayElementSchema(fieldSchema)
+  if (elementSchema && isRichTextField(elementSchema)) {
+    return value.map(
+      (item, index) =>
+        renderRichText(item, `${fieldPath}.${index}`, elementSchema) ?? null,
+    )
+  }
   return value.map((item, index) => {
     if (!item || typeof item !== 'object') return item
     const processedItem = processPropsForRender(

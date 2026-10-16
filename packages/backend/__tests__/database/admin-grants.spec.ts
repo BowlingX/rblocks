@@ -61,6 +61,7 @@ const API_REACHABLE = [
   'get_asset_render_info',
   'get_asset_upload_info',
   'get_or_create_current_publish',
+  'keeps_sign_in_method',
   'list_pending_publish_ops',
   'mark_asset_uploaded',
   'mark_op_applied',

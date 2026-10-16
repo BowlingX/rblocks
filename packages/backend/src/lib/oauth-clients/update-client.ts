@@ -32,6 +32,18 @@ export function updateOauthClient(
   )
 }
 
+function assertNoAppFields(input: OauthClientUpdate) {
+  if (input.redirectUris) {
+    throw new ClientFieldError(
+      'redirectUris',
+      'Machine clients have no redirect URIs',
+    )
+  }
+  if (input.skipConsent != null) {
+    throw new ClientFieldError('skipConsent', 'Machine clients have no consent')
+  }
+}
+
 function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
   const isMachine = (existing.grant_types ?? []).includes('client_credentials')
   if (input.scopes) {
@@ -40,15 +52,14 @@ function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
       isMachine ? MACHINE_CLIENT_SCOPES : APP_CLIENT_SCOPES,
     )
   }
-  // A machine client has no redirect URIs, so unvalidated ones are never stored.
-  const redirectUris = isMachine ? undefined : input.redirectUris
-  if (redirectUris) {
+  if (isMachine) assertNoAppFields(input)
+  if (input.redirectUris) {
     validateRedirectUris(
-      redirectUris,
+      input.redirectUris,
       (existing.application_type as ApplicationType | null) ?? 'web',
     )
   }
-  return { isMachine, redirectUris, keys: checkedKeys(existing, input) }
+  return { isMachine, keys: checkedKeys(existing, input) }
 }
 
 function checkedKeys(existing: ClientRow, input: OauthClientUpdate) {
@@ -76,12 +87,13 @@ async function updateClientRow(
        array(select jsonb_array_elements_text("grantTypes"))::text[] as grant_types,
        "applicationType" as application_type,
        "tokenEndpointAuthMethod" as auth_method
-     from app_auth."oauthClient" where "clientId" = $1`,
+     from app_auth."oauthClient" where "clientId" = $1
+     for no key update`,
     [clientId],
   )
   const existing = rows[0]
   if (!existing) return false
-  const { isMachine, redirectUris, keys } = checkedChanges(existing, input)
+  const { isMachine, keys } = checkedChanges(existing, input)
 
   await db.query(
     `update app_auth."oauthClient"
@@ -101,7 +113,7 @@ async function updateClientRow(
       input.name ?? null,
       jsonOrNull(input.scopes),
       isMachine,
-      jsonOrNull(redirectUris),
+      jsonOrNull(input.redirectUris),
       input.skipConsent ?? null,
       keys !== null,
       keys?.jwks ?? null,

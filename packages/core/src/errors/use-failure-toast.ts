@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { type MessageDescriptor, useIntl } from 'react-intl'
+import { type MessageDescriptor, type MessageValue, useIntl } from 'react-intl'
 
 import { useErrorMessage } from '#errors/use-error-message.js'
 import { useToast } from '#ui/toast'
@@ -13,9 +13,9 @@ export function useFailureToast(title: MessageDescriptor) {
   const toast = useToast()
   const describeError = useErrorMessage()
   return useCallback(
-    (error: unknown) =>
+    (error: unknown, values?: Record<string, MessageValue>) =>
       toast.add({
-        title: intl.formatMessage(title),
+        title: intl.formatMessage(title, values),
         description: describeError(error),
         type: 'error',
       }),

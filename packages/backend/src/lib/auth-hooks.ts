@@ -198,8 +198,31 @@ function isHiddenRoute(path: string, overHttp: boolean) {
   return overHttp && path.startsWith(ADMIN_PATH_PREFIX)
 }
 
+const UNLINK_ACCOUNT_PATH = '/unlink-account'
+
+/** better-auth only refuses unlinking the very last account row, which a disabled provider's account can still be. */
+async function assertKeepsSignInMethod(
+  pool: Pool,
+  ctx: GenericEndpointContext,
+) {
+  const session = await getSessionFromCtx(ctx)
+  const accountId: unknown = ctx.body?.accountId
+  if (!session?.session || typeof accountId !== 'string') return
+  const { rows } = await pool.query<{ keeps: boolean }>(
+    'select app_private.keeps_sign_in_method($1, $2) as keeps',
+    [session.user.id, accountId],
+  )
+  if (!rows[0]?.keeps) {
+    throw APIError.from(
+      'BAD_REQUEST',
+      BASE_ERROR_CODES.FAILED_TO_UNLINK_LAST_ACCOUNT,
+    )
+  }
+}
+
 async function assertRouteAllowed(pool: Pool, ctx: GenericEndpointContext) {
   const path = ctx.path
+  if (path === UNLINK_ACCOUNT_PATH) await assertKeepsSignInMethod(pool, ctx)
   if (PASSWORD_PATHS.has(path)) {
     await assertPasswordSignInEnabled(pool, ctx)
   }

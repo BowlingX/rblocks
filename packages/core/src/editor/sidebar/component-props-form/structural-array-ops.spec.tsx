@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { IntlProvider } from 'react-intl'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import * as Y from 'yjs'
 
-import { getFormSnapshot } from '#cms'
 import { defineComponent, field } from '#schema'
-import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
 import {
   type ConvertedSchema,
   componentSchemaToFormSchemaProps,
 } from '#ui/form/json-form/json-schema'
-import { ThemeProvider } from '#ui/theme'
 import {
   type RichText,
   type YMapProxy,
@@ -21,7 +15,7 @@ import {
   isRichText,
 } from '#yjs'
 
-import { useYjsFormBinding } from '../yjs-form-binding.js'
+import { YjsFormHarness } from '../__tests__/yjs-form-harness.js'
 
 afterEach(() => {
   cleanup()
@@ -81,43 +75,6 @@ function itemFragments() {
   })
 }
 
-function Harness() {
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    const handler = () => setVersion((v) => v + 1)
-    ymap.observeDeep(handler)
-    return () => ymap.unobserveDeep(handler)
-  }, [])
-  const getProxy = useCallback(
-    () => proxy as unknown as Record<string, unknown>,
-    [],
-  )
-  const { pendingFormData, handleChange } = useYjsFormBinding(getProxy)
-  const currentJson = useMemo(() => {
-    void version
-    return getFormSnapshot(proxy)
-  }, [version])
-
-  return (
-    <IntlProvider locale="en" defaultLocale="en">
-      <ThemeProvider>
-        <YjsFormProvider
-          proxy={proxy}
-          deferStructural={pendingFormData !== null}
-        >
-          <JsonForm
-            formData={pendingFormData ?? currentJson}
-            schema={formProps.jsonSchema}
-            uiSchema={formProps.uiSchema}
-            validator={formProps.validator}
-            onChange={handleChange}
-          />
-        </YjsFormProvider>
-      </ThemeProvider>
-    </IntlProvider>
-  )
-}
-
 async function clickCopy(index: number) {
   const buttons = await screen.findAllByRole('button', { name: /copy/iu })
   await userEvent.click(buttons[index]!)
@@ -126,7 +83,7 @@ async function clickCopy(index: number) {
 test('copying twice mints exactly one key per copy and never churns survivors', async () => {
   const initialIds = itemIds()
   const initialFragments = itemFragments()
-  render(<Harness />)
+  render(<YjsFormHarness ymap={ymap} proxy={proxy} formProps={formProps} />)
 
   await clickCopy(0)
   await waitFor(() => expect(proxy.testimonials).toHaveLength(4))
@@ -163,7 +120,7 @@ test('copying twice mints exactly one key per copy and never churns survivors', 
 test('remove deletes exactly one item and keeps the survivors intact', async () => {
   const initialIds = itemIds()
   const initialFragments = itemFragments()
-  render(<Harness />)
+  render(<YjsFormHarness ymap={ymap} proxy={proxy} formProps={formProps} />)
 
   const buttons = await screen.findAllByRole('button', { name: /remove/iu })
   await userEvent.click(buttons[1]!)
@@ -177,7 +134,7 @@ test('remove deletes exactly one item and keeps the survivors intact', async () 
 
 test('add defers the invalid new item and leaves Yjs untouched until it is valid', async () => {
   const initialIds = itemIds()
-  render(<Harness />)
+  render(<YjsFormHarness ymap={ymap} proxy={proxy} formProps={formProps} />)
 
   const addButton = await screen.findByRole('button', { name: /add/iu })
   await userEvent.click(addButton)

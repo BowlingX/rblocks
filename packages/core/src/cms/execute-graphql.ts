@@ -30,6 +30,10 @@ export class GraphQLRequestError extends Error {
   }
 }
 
+export function hasErrorCode(error: unknown, code: string) {
+  return error instanceof GraphQLRequestError && error.codes.includes(code)
+}
+
 export function isUnauthenticatedError(error: unknown) {
   if (!(error instanceof GraphQLRequestError)) return false
   return error.status === 401 || error.codes.includes(UNAUTHENTICATED_CODE)
@@ -110,15 +114,18 @@ function requestInit(
   fetchInit: RequestInit | undefined,
   authToken: string | undefined,
 ): RequestInit {
+  const headers = new Headers({
+    'content-type': 'application/json',
+    accept: 'application/json',
+    ...(authToken && { authorization: `Bearer ${authToken}` }),
+  })
+  new Headers(fetchInit?.headers).forEach((value, key) => {
+    headers.set(key, value)
+  })
   return {
     ...fetchInit,
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
-      ...(authToken && { authorization: `Bearer ${authToken}` }),
-      ...(fetchInit?.headers as Record<string, string> | undefined),
-    },
+    headers,
     body: JSON.stringify({ query, variables }),
   }
 }

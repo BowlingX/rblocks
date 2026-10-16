@@ -96,6 +96,24 @@ export function getFieldMeta(schema: z.ZodType) {
   return result
 }
 
+export function isRichTextField(schema: z.ZodType) {
+  return getFieldMeta(schema)?.widget === 'richtext'
+}
+
+/** The option of a discriminated union that `value` belongs to, by its discriminator; `schema` itself otherwise. */
+export function schemaForValue(schema: z.ZodType, value: unknown) {
+  const unwrapped = unwrapZodSchema(schema)
+  if (!(unwrapped instanceof z.ZodDiscriminatedUnion)) return schema
+  if (typeof value !== 'object' || value === null) return schema
+  const key = unwrapped.def.discriminator
+  const tag = (value as Record<string, unknown>)[key]
+  const options = unwrapped.options as z.ZodObject[]
+  return (
+    options.find((option) => option.shape[key]?.safeParse(tag).success) ??
+    schema
+  )
+}
+
 function shapeChild(object: { shape?: unknown }, part: string) {
   const shape = object.shape as Record<string, z.ZodType>
   return Object.hasOwn(shape, part) ? shape[part]! : null

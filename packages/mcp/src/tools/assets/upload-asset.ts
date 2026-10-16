@@ -1,4 +1,4 @@
-import { GraphQLRequestError } from '@rblocks/core/cms'
+import { hasErrorCode } from '@rblocks/core/cms'
 import { resolveAssetMime } from '@rblocks/core/cms/assets'
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { ErrorCode } from '@rblocks/core/errors'
@@ -86,13 +86,6 @@ const OutputSchema = z.union([
     .describe('The presigned mode, when no `sourceUrl` was given.'),
 ])
 
-function isSlugConflict(error: unknown) {
-  return (
-    error instanceof GraphQLRequestError &&
-    error.errors.some((entry) => entry.code === ErrorCode.SlugConflict)
-  )
-}
-
 interface CreatedUpload {
   assetId: string
   method: string
@@ -142,7 +135,12 @@ async function claimSlug(
       slug,
     }
   } catch (error) {
-    if (!isSlugConflict(error) || attempt >= SLUG_ATTEMPTS - 1) throw error
+    if (
+      !hasErrorCode(error, ErrorCode.SlugConflict) ||
+      attempt >= SLUG_ATTEMPTS - 1
+    ) {
+      throw error
+    }
     return await claimSlug(gql, details, base, attempt + 1)
   }
 }

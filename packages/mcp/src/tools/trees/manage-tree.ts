@@ -160,15 +160,18 @@ function requireField<K extends keyof ManageTreeInput>(
   return value as NonNullable<ManageTreeInput[K]>
 }
 
-function findRow(rows: readonly TreeRow[], reference: string): TreeRow {
-  const slugPath = reference.replaceAll(/^\/+|\/+$/gu, '')
-  const match = rows.find(
-    (row) => row.nodeId === reference || row.slugPath === slugPath,
-  )
-  if (match) return match
-  throw new ToolError(
+const noNode = (reference: string) =>
+  new ToolError(
     `No node "${reference}" in this tree. Call this tool with "action": "list" to see it.`,
   )
+
+function findRow(rows: readonly TreeRow[], reference: string): TreeRow {
+  const slugPath = reference.replaceAll(/^\/+|\/+$/gu, '')
+  const match =
+    rows.find((row) => row.nodeId === reference) ??
+    rows.find((row) => row.slugPath === slugPath)
+  if (match) return match
+  throw noNode(reference)
 }
 
 function siblingsOf(rows: readonly TreeRow[], parentId: string | null) {
@@ -188,26 +191,41 @@ function resolveParent(
   return findRow(rows, parent).nodeId
 }
 
+/** The sibling named by `before` or `after`, if any. */
+function pivotOf(
+  rows: readonly TreeRow[],
+  input: ManageTreeInput,
+  movedId: string,
+) {
+  if (input.before !== undefined && input.after !== undefined) {
+    throw new ToolError('Pass only one of `before` and `after`.')
+  }
+  const reference = input.before ?? input.after
+  if (reference === undefined) return null
+  const row = findRow(rows, reference)
+  if (row.nodeId === movedId) {
+    throw new ToolError('A node cannot be placed next to itself.')
+  }
+  return { row, before: input.before !== undefined, reference }
+}
+
 /** Nearest strictly-greater/lesser sibling, so shared keys cannot collapse the range. */
 function placementIndex(
   rows: readonly TreeRow[],
   parentId: string | null,
-  input: ManageTreeInput,
   movedId: string,
+  pivot: { row: TreeRow; before: boolean } | null,
 ): string {
-  const siblings = siblingsOf(rows, parentId).filter(
-    (row) => row.nodeId !== movedId,
-  )
-  const pivotRef = input.before ?? input.after
-  if (!pivotRef) return nextOrderIndex(siblings.map((row) => row.orderIndex))
-
-  const pivot = findRow(rows, pivotRef)
-  const keys = siblings.map((row) => row.orderIndex)
-  if (input.before) {
-    const lower = keys.findLast((key) => key < pivot.orderIndex) ?? null
-    return orderIndexBetween(lower, pivot.orderIndex)
+  const keys = siblingsOf(rows, parentId)
+    .filter((row) => row.nodeId !== movedId)
+    .map((row) => row.orderIndex)
+  if (!pivot) return nextOrderIndex(keys)
+  const { orderIndex } = pivot.row
+  if (pivot.before) {
+    const lower = keys.findLast((key) => key < orderIndex) ?? null
+    return orderIndexBetween(lower, orderIndex)
   }
-  return orderIndexAfter(keys, pivot.orderIndex)
+  return orderIndexAfter(keys, orderIndex)
 }
 
 function descendantsOf(rows: readonly TreeRow[], rootId: string): TreeRow[] {
@@ -241,15 +259,25 @@ async function runMove(
 ): Promise<ManageTreeOutput> {
   const rows = await loadRows()
   const target = findRow(rows, requireField(input, 'node'))
-  const parentId = resolveParent(rows, input.parent, target.parentId)
+  const pivot = pivotOf(rows, input, target.nodeId)
+  const parentId = resolveParent(
+    rows,
+    input.parent,
+    pivot?.row.parentId ?? target.parentId,
+  )
   if (parentId === target.nodeId) {
     throw new ToolError('A node cannot be moved into itself.')
+  }
+  if (pivot && pivot.row.parentId !== parentId) {
+    throw new ToolError(
+      `"${pivot.reference}" is not in the destination folder; name a sibling there or omit \`parent\`.`,
+    )
   }
 
   await TREES[tree].move(gql, {
     nodeId: target.nodeId,
     parentId,
-    orderIndex: placementIndex(rows, parentId, input, target.nodeId),
+    orderIndex: placementIndex(rows, parentId, target.nodeId, pivot),
   })
   return { tree, action: 'move', nodeId: target.nodeId, parentId }
 }
@@ -341,7 +369,9 @@ async function runRename(
   const reference = requireField(input, 'node')
   const name = requireField(input, 'name')
   const nodeId = await resolveNodeId(reference, loadRows)
-  await TREES[tree].rename(gql, { nodeId, name })
+  if (!(await TREES[tree].rename(gql, { nodeId, name }))) {
+    throw noNode(reference)
+  }
   return { tree, action: 'rename', nodeId, name }
 }
 
@@ -414,10 +444,13 @@ async function runReslug(
   const slug = reslugValue(tree, input)
   const rows = await loadRows()
   const target = findRow(rows, requireField(input, 'node'))
-  if (target.isFolder) {
+  if (target.isFolder && TREES[tree].folderSlug === 'forbidden') {
     throw new ToolError(
-      'Folders carry no slug. Rename its display name instead.',
+      'Page folders carry no slug. Rename its display name instead.',
     )
+  }
+  if (target.isFolder && slug === '') {
+    throw new ToolError('A folder slug cannot be empty.')
   }
   await TREES[tree].reslug(gql, { nodeId: target.nodeId, slug })
   return {

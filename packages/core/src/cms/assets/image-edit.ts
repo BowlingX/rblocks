@@ -29,7 +29,8 @@ export function imageEditOptions(options?: AssetImageOptions | null) {
   return segments.join('/')
 }
 
-/** Identity of one delivered rendition set: an asset plus its edit chain. */
+/** Identity of one delivered rendition set: an asset plus its edit chain, with the id lowercased as Postgres returns it. */
 export function assetVariantKey(id: string, transform?: string | null) {
-  return transform ? `${id}|${transform}` : id
+  const key = id.toLowerCase()
+  return transform ? `${key}|${transform}` : key
 }

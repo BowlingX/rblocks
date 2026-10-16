@@ -52,16 +52,23 @@ function node(
   }
 }
 
-function subtree(nodes: ReturnType<typeof node>[]) {
-  return answer(DocumentSubtreeQuery, { subtree: { nodes } })
+const LAST_PAGE = { hasNextPage: false, endCursor: null }
+
+function subtree(
+  nodes: ReturnType<typeof node>[],
+  pageInfo: { hasNextPage: boolean; endCursor: string | null } = LAST_PAGE,
+) {
+  return answer(DocumentSubtreeQuery, { subtree: { nodes, pageInfo } })
 }
 
 const assetSubtree = answer(AssetSubtreeQuery, {
-  subtree: { nodes: [] },
+  subtree: { nodes: [], pageInfo: LAST_PAGE },
 })
 
 const moved = answer(MoveDocumentNodeMutation, {})
-const renamed = answer(RenameDocumentNodeMutation, {})
+const renamed = answer(RenameDocumentNodeMutation, {
+  renamed: { result: { rowId: 'target', name: 'Renamed' } },
+})
 const reslugged = answer(ReslugDocumentNodeMutation, {})
 const removed = answer(DeleteDocumentNodeMutation, {})
 
@@ -132,6 +139,32 @@ it('manage_tree move: places between the named sibling and its nearest neighbour
   expect(key < 'a2').toBe(true)
 })
 
+it("manage_tree move: lands in the named sibling's folder, and refuses one outside the destination", async () => {
+  const rows = [
+    node('folder', { typename: 'DocumentFolder', slugPath: null }),
+    node('inside', { parentId: 'folder', orderIndex: 'a0' }),
+    node('mover', { orderIndex: 'a0' }),
+  ]
+  client.queue(subtree(rows), moved, subtree(rows))
+
+  await manageTree({
+    tree: 'page',
+    action: 'move',
+    node: 'mover',
+    after: 'inside',
+  })
+  expect(client.lastCall().variables).toMatchObject({ parentId: 'folder' })
+
+  const refused = await manageTree({
+    tree: 'page',
+    action: 'move',
+    node: 'mover',
+    parent: null,
+    after: 'inside',
+  })
+  expect(refused.content[0]!.text).toContain('not in the destination folder')
+})
+
 it('manage_tree move: resolves a node by slug path as well as by row id', async () => {
   client.queue(
     subtree([node('target', { slugPath: 'about/team' }), node('dest')]),
@@ -184,6 +217,25 @@ it('manage_tree delete: reports the blast radius and changes nothing without con
     slugPaths: ['child', 'child/deep'],
   })
   expect(client.sent).toHaveLength(1)
+})
+
+it('manage_tree delete: counts a subtree spread over several pages', async () => {
+  client.queue(
+    subtree([node('folder', { typename: 'DocumentFolder', slugPath: null })], {
+      hasNextPage: true,
+      endCursor: 'page-2',
+    }),
+    subtree([node('child', { parentId: 'folder' })]),
+  )
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'delete',
+    node: 'folder',
+  })
+
+  expect(result.structuredContent).toMatchObject({ wouldDelete: 2 })
+  expect(client.lastCall().variables).toMatchObject({ after: 'page-2' })
 })
 
 it('manage_tree delete: deletes once confirmed', async () => {
@@ -273,6 +325,22 @@ it('manage_tree rename: renames a row id without reading the tree', async () => 
   })
 })
 
+it('manage_tree rename: reports a row id that matched no node', async () => {
+  client.queue(
+    answer(RenameDocumentNodeMutation, { renamed: { result: null } }),
+  )
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'rename',
+    node: uuid,
+    name: 'Renamed',
+  })
+
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain(`No node "${uuid}"`)
+})
+
 it('manage_tree rename: still resolves a slug path through the tree', async () => {
   client.queue(subtree([node('target', { slugPath: 'about/team' })]), renamed)
 
@@ -329,7 +397,9 @@ it('manage_tree homepage: turns a root page into the homepage with an empty slug
 })
 
 it('manage_tree homepage: refuses an empty slug outside the page tree', async () => {
-  client.queue(answer(SymbolSubtreeQuery, { subtree: { nodes: [] } }))
+  client.queue(
+    answer(SymbolSubtreeQuery, { subtree: { nodes: [], pageInfo: LAST_PAGE } }),
+  )
 
   const result = await manageTree({
     tree: 'symbol',

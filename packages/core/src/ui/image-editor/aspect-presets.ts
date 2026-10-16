@@ -41,6 +41,10 @@ const TRANSPOSED: Record<AspectPresetId, AspectPresetId> = {
   '4:5': 'free',
 }
 
+export function fallbackPreset(available: readonly AspectPresetId[]) {
+  return available.includes('free') ? 'free' : (available[0] ?? 'free')
+}
+
 /**
  * The preset that matches after a quarter turn. Falls back to `free` rather
  * than re-fitting the crop, which would shrink it on every rotation.
@@ -50,5 +54,5 @@ export function transposePreset(
   available: readonly AspectPresetId[],
 ) {
   const next = TRANSPOSED[preset]
-  return available.includes(next) ? next : 'free'
+  return available.includes(next) ? next : fallbackPreset(available)
 }

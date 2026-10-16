@@ -15,6 +15,7 @@ export const AssetGalleryAssetFragment = graphql(`
     watermark
     watermarkPosition
     customMetadata
+    revision
     exif {
       camera
       lens
@@ -51,6 +52,17 @@ export const AssetGalleryItemFragment = graphql(`
     orderIndex
     asset {
       ...AssetGalleryAsset
+    }
+  }
+`)
+
+/** Rereads one asset into the cache, e.g. after a save lost to a concurrent change. */
+export const ReloadAssetGalleryAssetQuery = graphql(`
+  query ReloadAssetGalleryAsset($id: UUID!) {
+    assets(condition: { rowId: $id }, first: 1) {
+      nodes {
+        ...AssetGalleryAsset
+      }
     }
   }
 `)
@@ -126,10 +138,12 @@ export const UpdateAssetMetadataMutation = graphql(`
     $caption: String
     $watermark: Boolean
     $watermarkPosition: AssetAnchor
+    $revision: Int
   ) {
     updateAssetMetadata(
       input: {
         pAssetId: $assetId
+        pRevision: $revision
         pAltText: $altText
         pTags: $tags
         pCustomMetadata: $customMetadata
@@ -139,6 +153,7 @@ export const UpdateAssetMetadataMutation = graphql(`
       }
     ) {
       result {
+        revision
         ...AssetGalleryAsset
       }
     }

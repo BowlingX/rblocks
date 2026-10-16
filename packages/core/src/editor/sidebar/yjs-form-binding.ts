@@ -1,68 +1,93 @@
 import { useCallback, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
+import type { FieldPathList } from '@rjsf/utils'
 
+import { isEqual } from 'es-toolkit'
 import { get } from 'es-toolkit/compat'
 
+import { getFormSnapshot } from '#cms'
 import { setPath } from '#utils/set-path'
 
-/**
- * RJSF IDs follow the pattern: "<idPrefix>_fieldName_nestedField_0_arrayItemField",
- * where the form's prefix has no underscores. For union/anyOf changes, IDs contain a
- * double underscore before the discriminator (e.g. "root_blocks_0__anyof_select"),
- * which we truncate at the empty segment.
- */
-function rjsfIdToPath(id: string | undefined) {
-  if (!id) return []
-  const segments = id.split('_').slice(1)
-  const emptyIndex = segments.indexOf('')
-  return emptyIndex === -1 ? segments : segments.slice(0, emptyIndex)
-}
+import { mergeFormChanges } from './form-merge.js'
 
-type PendingFormData = Record<string, unknown> | null
+/** A union's option picker reports the union's own id with this suffix. */
+const UNION_SELECT_SUFFIX = /__(?:any|one)of_select$/u
+
+type FormData = Record<string, unknown>
 type ProxyTarget = Record<string, unknown>
 
-interface YjsFormBinding {
-  pendingFormData: PendingFormData
-  setPendingFormData: (value: PendingFormData) => void
-  handleChange: (data: IChangeEvent, id: string | undefined) => void
+interface Pending {
+  formData: FormData
+  /** The document as it stood when the form turned invalid. */
+  baseline: FormData
 }
 
-export function useYjsFormBinding(
-  getProxy: () => ProxyTarget | null,
-): YjsFormBinding {
-  const [pendingFormData, setPendingFormData] = useState<PendingFormData>(null)
+function writeMerged(proxy: ProxyTarget, baseline: FormData, form: FormData) {
+  const live = getFormSnapshot(proxy) ?? {}
+  const merged = mergeFormChanges(baseline, form, live) as FormData
+  for (const key of new Set([...Object.keys(live), ...Object.keys(merged)])) {
+    if (isEqual(live[key], merged[key])) continue
+    if (merged[key] === undefined) delete proxy[key]
+    else proxy[key] = merged[key]
+  }
+}
+
+function heldInvalid(
+  pending: Pending | null,
+  proxy: ProxyTarget | null,
+  formData: FormData,
+): Pending {
+  const baseline = pending?.baseline ?? (proxy && getFormSnapshot(proxy))
+  return { formData, baseline: baseline ?? {} }
+}
+
+function writeField(
+  proxy: ProxyTarget,
+  path: FieldPathList | undefined,
+  formData: FormData,
+) {
+  if (path?.length) setPath(proxy, path.map(String), get(formData, path))
+}
+
+export function useYjsFormBinding(getProxy: () => ProxyTarget | null) {
+  const [pending, setPending] = useState<Pending | null>(null)
+  const [fieldPaths] = useState(() => new Map<string, FieldPathList>())
+
+  const registerFieldPath = useCallback(
+    (id: string, path: FieldPathList) => {
+      fieldPaths.set(id, path)
+      return () => {
+        if (fieldPaths.get(id) === path) fieldPaths.delete(id)
+      }
+    },
+    [fieldPaths],
+  )
+
+  const clearPending = useCallback(() => setPending(null), [])
 
   const handleChange = useCallback(
     (data: IChangeEvent, id: string | undefined) => {
       if (!id) return
-
-      const hasErrors = data.errors.length > 0
-      const hasPendingState = pendingFormData !== null
-
-      if (hasErrors) {
-        setPendingFormData(data.formData)
-        return
-      }
-
       const proxy = getProxy()
-      if (!proxy) return
 
-      if (hasPendingState) {
-        for (const key of Object.keys(data.formData)) {
-          proxy[key] = data.formData[key]
-        }
-        setPendingFormData(null)
-        return
+      if (data.errors.length > 0) {
+        setPending(heldInvalid(pending, proxy, data.formData))
+      } else if (proxy && pending) {
+        writeMerged(proxy, pending.baseline, data.formData)
+        setPending(null)
+      } else if (proxy) {
+        const path = fieldPaths.get(id.replace(UNION_SELECT_SUFFIX, ''))
+        writeField(proxy, path, data.formData)
       }
-
-      const path = rjsfIdToPath(id)
-      if (path.length === 0) return
-      const newValue = get(data.formData, path)
-      setPath(proxy, path, newValue)
     },
-    [getProxy, pendingFormData],
+    [getProxy, pending, fieldPaths],
   )
 
-  return { pendingFormData, setPendingFormData, handleChange }
+  return {
+    pendingFormData: pending?.formData ?? null,
+    clearPending,
+    registerFieldPath,
+    handleChange,
+  }
 }

@@ -18,6 +18,9 @@ type EntryRecord = Map<string, ExternalFieldEntry | undefined>
 interface CachedWrap {
   wrapped: unknown
   entriesUsed: EntryRecord
+  fields: ExternalFieldDescriptor[]
+  previews: Record<string, ExternalPreview> | undefined
+  pathKey: string
 }
 
 interface WrapCtx {
@@ -169,14 +172,26 @@ function wrapContainer(
   parentEntries: EntryRecord,
 ) {
   const cached = wrapCache.get(rawValue)
-  if (cached && entriesStillMatch(cached.entriesUsed, ctx.externalData)) {
+  if (
+    cached &&
+    cached.fields === ctx.fields &&
+    cached.previews === ctx.previews &&
+    cached.pathKey === path.join('.') &&
+    entriesStillMatch(cached.entriesUsed, ctx.externalData)
+  ) {
     for (const [k, v] of cached.entriesUsed) parentEntries.set(k, v)
     return cached.wrapped
   }
 
   const myEntries: EntryRecord = new Map()
   const wrapped = wrapChildren(rawValue, path, ctx, myEntries)
-  wrapCache.set(rawValue, { wrapped, entriesUsed: myEntries })
+  wrapCache.set(rawValue, {
+    wrapped,
+    entriesUsed: myEntries,
+    fields: ctx.fields,
+    previews: ctx.previews,
+    pathKey: path.join('.'),
+  })
   for (const [k, v] of myEntries) parentEntries.set(k, v)
   return wrapped
 }

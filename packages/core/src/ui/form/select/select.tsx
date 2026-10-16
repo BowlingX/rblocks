@@ -86,7 +86,8 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
       listboxItem(),
       option.value === null && styles['emptyOption'],
     )}
-    value={option.value || EMPTY_STR_VALUE}
+    value={option.value ?? EMPTY_STR_VALUE}
+    disabled={option.disabled}
     {...rest}
   >
     <BaseSelect.ItemIndicator className={styles['itemIndicator']}>
@@ -125,8 +126,8 @@ function selectedLabel<Value>(
   val: Value,
   { options, defaultValue }: ValueLabelContext<Value>,
 ) {
-  return findOptionByValue((val || defaultValue || null) as Value, options)
-    ?.label
+  const resolved = isFilledValue(val) ? val : (defaultValue ?? null)
+  return findOptionByValue(resolved as Value, options)?.label
 }
 
 function singleValueLabel<Value>(

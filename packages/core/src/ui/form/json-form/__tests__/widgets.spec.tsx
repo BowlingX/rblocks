@@ -471,6 +471,41 @@ describe('JsonForm Widgets', () => {
         expect(radio).toHaveAttribute('aria-disabled', 'true')
       }
     })
+
+    it('should disable options listed in ui:enumDisabled', () => {
+      const uiSchema: UiSchema = {
+        size: { 'ui:widget': 'radio', 'ui:enumDisabled': ['small'] },
+      }
+
+      renderJsonForm({ schema: radioSchema, uiSchema })
+
+      const radios = screen.getAllByRole('radio')
+      expect(radios[0]).toHaveAttribute('aria-disabled', 'true')
+      expect(radios[1]).not.toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('should keep enum values with the same string form apart', async () => {
+      const onChange = vi.fn()
+      renderJsonForm({
+        schema: {
+          type: 'object',
+          properties: { level: { title: 'Level', enum: [1, '1'] } },
+        },
+        uiSchema: { level: { 'ui:widget': 'radio' } },
+        formData: { level: 1 },
+        onChange,
+      })
+
+      const radios = screen.getAllByRole('radio')
+      expect(radios[0]).toHaveAttribute('aria-checked', 'true')
+      expect(radios[1]).toHaveAttribute('aria-checked', 'false')
+
+      await userEvent.click(radios[1]!)
+
+      await waitFor(() => {
+        expect(onChange.mock.lastCall?.[0].formData.level).toBe('1')
+      })
+    })
   })
 
   describe('Object Field', () => {

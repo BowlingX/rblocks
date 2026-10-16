@@ -30,16 +30,13 @@ interface SymbolTreeProps {
   /** Currently-selected symbol-tree row ID (UUID), if any. */
   selectedId?: string | null
   onSelect?: (rowId: string | null) => void
-  /** Optional root node to scope the fetched subtree. */
-  rootId?: string
 }
 
 export const SymbolTree = memo(function SymbolTree({
   selectedId,
   onSelect,
-  rootId,
 }: SymbolTreeProps) {
-  const tree = useSymbolTree(rootId)
+  const tree = useSymbolTree()
   const setDraggedSymbol = useEditorStore((s) => s.setDraggedSymbol)
 
   const handleDragStartNode = useCallback(

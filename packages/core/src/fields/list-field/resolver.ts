@@ -125,7 +125,7 @@ function propsShaper<O, I>(
     paths: readonly string[],
   ): Promise<unknown[]> => {
     if (paths.length === 0) return Promise.resolve([...items])
-    const cacheKey = `${key}\n${paths.join()}`
+    const cacheKey = JSON.stringify([key, paths])
     const pending =
       shaped.get(cacheKey) ??
       resolveItems(owner, items, paths, { ...props, cachedResolve })

@@ -106,6 +106,35 @@ describe('auth settings', () => {
       expect(anonymous.rows[0]?.password_sign_in_enabled).toBe(false)
     }))
 
+  test('an admin outside the provider allowed domains does not count, and narrowing them is refused', () =>
+    withRootDb(async (client) => {
+      await seedProvider(client, 'okta', { allowedDomains: ['corp.example'] })
+      await seedUser(client, 'sso-admin', {
+        role: 'admin',
+        providers: ['okta'],
+      })
+      await becomeAdmin(client)
+      expect((await readSettings(client)).password_sign_in_blockers).toEqual([
+        'no_admin_with_external_account',
+      ])
+
+      await becomeOwner(client)
+      await client.query(
+        `update app_auth."ssoProvider" set "allowedDomains" = '["TEST.com"]'::jsonb`,
+      )
+      await becomeAdmin(client)
+      await client.query(
+        `select app_public.update_auth_settings(false, false, true)`,
+      )
+      await becomeOwner(client)
+      await expectPgError(
+        client,
+        `update app_auth."ssoProvider" set "allowedDomains" = '["corp.example"]'::jsonb`,
+        [],
+        'BL005',
+      )
+    }))
+
   test('leaves the settings it is not given unchanged', () =>
     withRootDb(async (client) => {
       await becomeAdmin(client)

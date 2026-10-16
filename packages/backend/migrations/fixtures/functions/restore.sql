@@ -389,7 +389,9 @@ begin
         v_op.target_id, nullif(v_before->>'parent_id', '')::uuid, v_before->>'order_index'
       );
     when 'update_metadata' then
-      perform app_public.rename_symbol_node_name(v_op.target_id, coalesce(v_before->>'name', ''));
+      perform app_public.update_symbol_node(
+        v_op.target_id, coalesce(v_before->>'name', ''), null, v_before->>'icon'
+      );
     else
       raise exception 'Operation % (%) cannot be reverted', p_op_id, v_op.operation;
   end case;
@@ -415,7 +417,7 @@ declare
 begin
   perform app_private.assert_content_write();
 
-  select * into v_hist from app_public.document_publish_history where id = p_history_id;
+  select * into v_hist from app_public.document_publish_history where id = p_history_id for key share;
   if v_hist.id is null then
     raise exception 'Publish history % not found', p_history_id using errcode = 'no_data_found';
   end if;
@@ -450,6 +452,11 @@ begin
   perform app_private.sync_variant_refs(v_target_variant, v_hist.ref_kinds, v_hist.ref_ids);
 
   perform app_public.queue_variant_publish_content(v_target_variant);
+
+  insert into app_private.pending_content_restore (variant_id, history_id)
+  values (v_target_variant, v_hist.id)
+  on conflict (variant_id) do update
+    set history_id = excluded.history_id, created_at = now();
 
   perform graphile_worker.add_job(
     'forceReloadRoom',

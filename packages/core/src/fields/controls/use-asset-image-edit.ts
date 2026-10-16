@@ -44,10 +44,15 @@ export function useAssetImageEdit(
 
   const apply = useCallback(
     (edit: ImageEditValue) => {
-      const live = target && markers[target.index]
-      if (!live || live.id !== target.id) return
+      if (!target) return
+      const index =
+        markers[target.index]?.id === target.id
+          ? target.index
+          : markers.findIndex((marker) => marker.id === target.id)
+      const live = markers[index]
+      if (!live) return
       const marker = applyEditToMarker(live, edit, target.value)
-      if (marker !== live) onEdited(target.index, marker)
+      if (marker !== live) onEdited(index, marker)
     },
     [target, markers, onEdited],
   )

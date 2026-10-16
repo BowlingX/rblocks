@@ -10,6 +10,7 @@ import {
   componentSchemaToFormSchemaProps,
   type ConvertedSchema,
 } from '#ui/form/json-form/json-schema'
+import { ownValue } from '#utils/own-value.js'
 
 function useYMapVersion(map: Y.Map<unknown> | null) {
   const versionRef = useRef(0)
@@ -52,7 +53,7 @@ function lookupSchema(
 ) {
   const docType = rootDoc?.getDocType()
   if (!docType) return null
-  return registry?.[docType] ?? null
+  return ownValue(registry, docType) ?? null
 }
 
 function extractMetaFields(rootDoc: PageDocument<SchemaRegistry>) {

@@ -12,6 +12,7 @@ import {
 import { externalFieldsOf } from '#cms/external-data/scope.js'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
 import { failureMessage } from '#utils/failure-message.js'
+import { ownValue } from '#utils/own-value.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
@@ -74,7 +75,7 @@ export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
 
   const walk = (nodes: StaticNode[]) => {
     for (const node of nodes) {
-      const entry = registry[node.type]
+      const entry = ownValue(registry, node.type)
       if (entry) {
         const calls = enqueuePropsRequests(
           node.props,

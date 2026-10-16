@@ -21,22 +21,26 @@ export function createFetchLookupTransport(
   url: string,
   tokens: Pick<TokenClient, 'getAccessToken' | 'invalidate'>,
 ): LookupTransport {
-  const send = async (body: string, signal: AbortSignal) =>
-    fetch(url, {
+  const send = async (body: string, signal: AbortSignal) => {
+    const token = await tokens.getAccessToken()
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${await tokens.getAccessToken()}`,
+        authorization: `Bearer ${token}`,
       },
       body,
       signal,
     })
+    return { token, response }
+  }
   return async (request, signal) => {
     const body = JSON.stringify(request)
-    let response = await send(body, signal)
+    const first = await send(body, signal)
+    let response = first.response
     if (response.status === 401) {
-      tokens.invalidate()
-      response = await send(body, signal)
+      tokens.invalidate(first.token)
+      response = (await send(body, signal)).response
     }
     if (!response.ok) throw await failure(response)
     return (await response.json()) as LookupResponse

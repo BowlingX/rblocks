@@ -7,7 +7,13 @@ import { field } from '#schema/fields/index.js'
 import type { CollectionClient } from './client.js'
 import type { CollectionItem } from './types.js'
 
-import { csvItems, csvRows, exportCsv, importCsv } from './csv.js'
+import {
+  CsvImportError,
+  csvItems,
+  csvRows,
+  exportCsv,
+  importCsv,
+} from './csv.js'
 
 const events = defineCollection({
   name: 'events',
@@ -114,6 +120,28 @@ describe('csv', () => {
       imported: 3,
       failedRows: 1,
       unknownColumns: ['color'],
+    })
+  })
+
+  it('reports what a failed batch left imported', async () => {
+    const client = {
+      collection: events,
+      import: vi
+        .fn()
+        .mockResolvedValueOnce(2)
+        .mockRejectedValueOnce(new Error('offline')),
+    } as unknown as CollectionClient<typeof events>
+    const rows = [header, launch, launch, launch]
+
+    const failure = await importCsv(client, chunks(rows.join('\n')), {
+      batchSize: 2,
+    }).catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(CsvImportError)
+    expect(failure).toMatchObject({
+      failedAtRow: 3,
+      result: { imported: 2 },
+      cause: new Error('offline'),
     })
   })
 

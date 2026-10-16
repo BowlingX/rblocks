@@ -110,7 +110,6 @@ export function fetchSymbolBySlug(slugPath: string, options?: FetchOptions) {
     readDraft: ({ resolveSymbol: node }) =>
       node?.__typename === 'Symbol' ? node : null,
     published: PublishedSymbolDoc,
-    readPublished: ({ resolvePublishedSymbol: node }) =>
-      node?.__typename === 'Symbol' ? node : null,
+    readPublished: (data) => data.resolvePublishedSymbol,
   })
 }

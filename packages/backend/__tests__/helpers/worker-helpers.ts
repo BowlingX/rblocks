@@ -83,3 +83,35 @@ export function buildPoolHelpers(
     abortSignal: new AbortController().signal,
   } as unknown as JobHelpers
 }
+
+export const DEAD_JOB_STATES = [
+  ['permanently failed', 'attempts = max_attempts'],
+  [
+    'holds a stale lock',
+    `locked_at = now() - interval '5 hours', locked_by = 'killed-worker', attempts = 1`,
+  ],
+] as const
+
+export async function seedDeadJob(
+  client: PoolClient,
+  task: string,
+  key: string,
+  deadState: string,
+) {
+  await client.query(
+    `select graphile_worker.add_job($1, '{}'::json, job_key => $2, max_attempts => 3)`,
+    [task, key],
+  )
+  await client.query(
+    `update graphile_worker._private_jobs set ${deadState} where key = $1`,
+    [key],
+  )
+}
+
+export async function jobAttempts(client: PoolClient, key: string) {
+  const { rows } = await client.query<{ attempts: number }>(
+    `select attempts from graphile_worker.jobs where key = $1`,
+    [key],
+  )
+  return rows[0]?.attempts
+}

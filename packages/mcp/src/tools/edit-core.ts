@@ -5,14 +5,18 @@ import type {
   EditingTarget,
 } from '@rblocks/core/sync/awareness'
 
-import { NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
+import { createPageDocument, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
+import { failureMessage } from '@rblocks/core/internal/utils/failure-message.js'
+import { makeYDoc } from '@rblocks/core/yjs'
+import * as Y from 'yjs'
 import * as z from 'zod'
 
 import type { RuntimeCheckContext } from '#edit/check-context.js'
 import type { OpProblem } from '#edit/ops.js'
 import type { GraphQLClient } from '#graphql/client.js'
 
-import { applyOp } from '#edit/apply.js'
+import { type ApplyContext, applyOp } from '#edit/apply.js'
+import { problems as opProblems } from '#edit/check-context.js'
 import { editingTargetsOf } from '#edit/editing-targets.js'
 import { fetchLookupResolutions } from '#edit/lookup-values.js'
 import { EditOp, writtenValuesOf } from '#edit/ops.js'
@@ -135,14 +139,75 @@ export async function resolveEditInputs(ctx: EditContext, ops: EditOp[]) {
     fetchLookupResolutions(ctx.lookup, ops, ctx.components, ctx.documentTypes),
   ])
   return {
-    problems: [...symbols.problems, ...lookups.problems],
+    problems: symbols.problems,
     resolutions: {
       symbols: symbols.resolutions,
       assets,
       links,
-      lookups: lookups.resolutions,
+      lookups,
     },
   }
+}
+
+/** Applies one op per call; a `ref` an op defines resolves for the ops after it. */
+function opRunner(
+  doc: PageDocument<SchemaRegistry>,
+  applyCtx: Omit<ApplyContext, 'refs'>,
+) {
+  const refs = new Map<string, string>()
+  return (op: EditOp, index: number) => {
+    const id = applyOp(doc, op, index, { ...applyCtx, refs })
+    if (!id) return []
+    const ref = op.op === 'add_component' ? op.ref : undefined
+    if (ref) refs.set(ref, id)
+    return [{ index, id, type: createdTypeOf(op), ref }]
+  }
+}
+
+function addressedNodeIds(op: EditOp) {
+  const ids = 'node' in op ? [op.node] : []
+  return op.op === 'move' ? [...ids, op.target] : ids
+}
+
+/**
+ * `Y.transact` cannot roll back, so the batch runs on a copy first: an op that throws there,
+ * or addresses a node an earlier op removed, refuses the batch before the live document changes.
+ */
+function dryRunProblems(
+  doc: PageDocument<SchemaRegistry>,
+  ops: EditOp[],
+  applyCtx: Omit<ApplyContext, 'refs'>,
+  documentTypeRegistry: EditContext['documentTypeRegistry'],
+) {
+  using ydoc = makeYDoc()
+  Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(doc.ydoc))
+  const copy = createPageDocument({
+    ydoc,
+    registry: doc.registry,
+    documentId: doc.documentId,
+    documentTypeRegistry,
+  })
+  const run = opRunner(copy, applyCtx)
+  for (const [index, op] of ops.entries()) {
+    const removed = addressedNodeIds(op).find((id) => !copy.getNodeType(id))
+    if (removed) {
+      return opProblems(
+        index,
+        op.op,
+        `"${removed}" is removed by an earlier op in this batch`,
+      )
+    }
+    try {
+      run(op, index)
+    } catch (error) {
+      return opProblems(
+        index,
+        op.op,
+        `fails after the earlier ops in this batch: ${failureMessage(error)}`,
+      )
+    }
+  }
+  return []
 }
 
 /**
@@ -163,28 +228,21 @@ export function applyBatch(
     ...resolutions,
   }
   const prepared = prepareRichTextEdits(doc, ops, checkCtx)
-  const problems = [
+  const applyCtx = { symbols: resolutions.symbols, richtext: prepared.targets }
+  const checked = [
     ...runtimeOpProblems(doc, ops, checkCtx),
     ...prepared.problems,
   ]
+  const problems =
+    checked.length > 0
+      ? checked
+      : dryRunProblems(doc, ops, applyCtx, ctx.documentTypeRegistry)
   if (problems.length > 0) return { problems, created: [], richtext: [] }
 
-  const created: CreatedNode[] = []
-  const refs = new Map<string, string>()
-  const applyCtx = {
-    symbols: resolutions.symbols,
-    richtext: prepared.targets,
-    refs,
-  }
-  doc.ydoc.transact(() => {
-    ops.forEach((op, index) => {
-      const id = applyOp(doc, op, index, applyCtx)
-      if (!id) return
-      const ref = op.op === 'add_component' ? op.ref : undefined
-      created.push({ index, id, type: createdTypeOf(op), ref })
-      if (ref) refs.set(ref, id)
-    })
-  })
+  const run = opRunner(doc, applyCtx)
+  const created = doc.ydoc.transact(() =>
+    ops.flatMap((op, index) => run(op, index)),
+  )
   const richtext: EditedRichText[] = [...prepared.targets].map(
     ([index, written]) => {
       const op = ops[index] as Extract<EditOp, { op: 'edit_richtext' }>

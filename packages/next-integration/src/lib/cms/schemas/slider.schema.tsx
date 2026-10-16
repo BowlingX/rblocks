@@ -55,7 +55,7 @@ export const sliderSchema = defineComponent({
   }),
   props: field.object({
     autoplay: field.boolean({ label: 'Autoplay' }),
-    interval: field.number({ label: 'Interval (seconds)' }),
+    interval: field.number({ label: 'Interval (seconds)' }).min(1).max(60),
   }),
   editor: {
     api: editorApi<SliderEditorApi>(),

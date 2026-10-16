@@ -105,7 +105,7 @@ create or replace function app_public.publish_affected_targets(
   p app_public.publish
 ) returns app_public.publish_affected_targets
 language sql stable security definer as $$
-  with ops as (
+  with recursive ops as (
     select po.tree, po.operation, po.target_id, po.expected_prior_state, po.before_tree_state
     from app_public.publish_operation po
     where po.publish_id = p.id and po.status = 'applied' and po.tree in ('document', 'symbol')
@@ -160,18 +160,41 @@ language sql stable security definer as $$
     from ops o
     left join app_public.symbol_tree st on st.id = o.target_id
     where o.tree = 'symbol' and o.operation not in ('publish_content', 'unpublish')
+  ),
+  -- A moved or renamed node changes the live path of every symbol below it.
+  symbol_tree_ops as (
+    select ps.id, ps.node_type, ps.slug_path,
+           nullif(o.before_tree_state->>'slug_path', ps.slug_path) as previous_path
+    from ops o
+    left join app_public.published_symbol_tree ps on ps.id = o.target_id
+    where o.tree = 'symbol' and o.operation in ('move', 'rename_slug', 'delete')
+  ),
+  moved_symbols as (
+    select t.id, t.node_type, t.slug_path, t.previous_path
+    from symbol_tree_ops t
+    where t.slug_path is not null and t.previous_path is not null
+    union all
+    select c.id, c.node_type, c.slug_path, m.previous_path || '/' || c.slug
+    from moved_symbols m
+    join app_public.published_symbol_tree c on c.parent_id = m.id
+  ),
+  symbol_paths as (
+    select ps.slug_path as path
+    from app_public.published_symbol_tree ps
+    join symbols s on s.document_id = ps.document_id
+    union
+    select m.slug_path from moved_symbols m where m.node_type = 'symbol'
+    union
+    select m.previous_path from moved_symbols m where m.node_type = 'symbol'
+    union
+    select t.previous_path from symbol_tree_ops t where t.slug_path is null and t.previous_path is not null
   )
   select
     (select array_agg(distinct path order by path) from page_paths),
     (select array_agg(distinct path order by path) from page_paths where subtree),
     (select array_agg(distinct variant_id order by variant_id) from content),
     (select array_agg(document_id order by document_id) from symbols where document_id is not null),
-    (
-      select array_agg(distinct st.slug_path order by st.slug_path)
-      from app_public.symbol_tree st
-      join symbols s on s.document_id = st.document_id
-      where st.slug_path is not null
-    ),
+    (select array_agg(path order by path) from symbol_paths),
     (select array_agg(c.name order by c.name) from collection_counts c),
     (
       select array_agg(distinct ci.id order by ci.id)

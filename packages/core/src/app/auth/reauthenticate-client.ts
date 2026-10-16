@@ -32,14 +32,17 @@ export const reauthenticateClient = () => {
   const $listSessions = atom<unknown>()
   return {
     id: 'reauthenticate',
+    // Custom actions bypass the path proxy that runs `atomListeners`, so they
+    // notify the shared atoms themselves.
     getActions: ($fetch, $store) => ({
-      reauthenticate: (body: { password: string }) =>
-        $fetch<{ status: boolean }>(REAUTHENTICATE_PATH, {
+      reauthenticate: async (body: { password: string }) => {
+        const result = await $fetch<{ status: boolean }>(REAUTHENTICATE_PATH, {
           method: 'POST',
           body,
-        }),
-      // Custom actions bypass the path proxy that runs `atomListeners`, so the
-      // shared account list is refreshed here instead.
+        })
+        if (!result.error) $store.notify('$sessionSignal')
+        return result
+      },
       setAccountPassword: async (body: { newPassword: string }) => {
         const result = await $fetch<{ status: boolean }>(SET_PASSWORD_PATH, {
           method: 'POST',
@@ -70,10 +73,6 @@ export const reauthenticateClient = () => {
       $listSessions,
     }),
     atomListeners: [
-      {
-        matcher: (path) => path === REAUTHENTICATE_PATH,
-        signal: '$sessionSignal',
-      },
       {
         matcher: (path) => ACCOUNT_MUTATIONS.has(path),
         signal: '$listAccounts',

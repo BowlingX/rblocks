@@ -133,7 +133,10 @@ function useFullDisabled<TNode extends TreeNode>(
   }, [full, picked, isNodeDisabled])
 }
 
-function useOpenState(onOpenChange: ((open: boolean) => void) | undefined) {
+function useOpenState(
+  onOpenChange: ((open: boolean) => void) | undefined,
+  disabled?: boolean,
+) {
   const [open, setOpen] = useState(false)
   const handleOpenChange = useCallback(
     (next: boolean) => {
@@ -146,7 +149,7 @@ function useOpenState(onOpenChange: ((open: boolean) => void) | undefined) {
     () => handleOpenChange(false),
     [handleOpenChange],
   )
-  return { open, handleOpenChange, closePopup }
+  return { open: open && !disabled, handleOpenChange, closePopup }
 }
 
 function useTreeSelectTree<TNode extends TreeNode>(
@@ -244,29 +247,24 @@ function TreeSelectControl<TNode extends TreeNode>({
   field,
   ...props
 }: TreeSelectControlProps<TNode>) {
-  const {
-    placeholder,
-    readOnly,
-    clearable,
-    className,
-    positionerProps,
-    loading,
-    onOpenChange,
-    onFocus,
-    onBlur,
-  } = props
-  const { open, handleOpenChange, closePopup } = useOpenState(onOpenChange)
+  const { open, handleOpenChange, closePopup } = useOpenState(
+    props.onOpenChange,
+    field.disabled,
+  )
   const triggerRef = useRef<HTMLDivElement>(null)
   const positionerRef = useRef<HTMLDivElement>(null)
-  const { selection, tree } = useTreeSelectTree(props, closePopup)
-  const labels = useTreeSelectLabels(placeholder)
+  const { selection, tree } = useTreeSelectTree(
+    { ...props, readOnly: props.readOnly || field.disabled },
+    closePopup,
+  )
+  const labels = useTreeSelectLabels(props.placeholder)
   const { handleFocus, handleBlur } = useFieldFocus({
     field,
     triggerRef,
     positionerRef,
     open,
-    onFocus,
-    onBlur,
+    onFocus: props.onFocus,
+    onBlur: props.onBlur,
   })
   const triggerProps = useTriggerProps(field)
 
@@ -276,21 +274,21 @@ function TreeSelectControl<TNode extends TreeNode>({
         triggerProps={triggerProps}
         labels={labels}
         selection={selection}
-        clearable={clearable}
-        readOnly={readOnly}
+        clearable={props.clearable}
+        readOnly={props.readOnly}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        className={className}
+        className={props.className}
         triggerRef={triggerRef}
       />
       <TreeSelectPopup
-        positionerProps={positionerProps}
+        positionerProps={props.positionerProps}
         positionerRef={positionerRef}
         anchorRef={triggerRef}
         onFocus={handleFocus}
         onBlur={handleBlur}
         label={labels.placeholder}
-        loading={loading}
+        loading={props.loading}
         tree={tree}
       />
     </Popover.Root>

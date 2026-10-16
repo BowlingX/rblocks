@@ -5,7 +5,7 @@ import { type ComponentProps, type Ref, useCallback, useMemo } from 'react'
 import { Combobox } from '@base-ui/react/combobox'
 import { cx } from 'cva'
 import { ChevronDown } from 'lucide-react'
-import { type Color, parseColor } from 'react-aria-components/ColorPicker'
+import { type Color } from 'react-aria-components/ColorPicker'
 import { useIntl } from 'react-intl'
 
 import { OptionItem } from '#ui/form/combobox'
@@ -29,7 +29,11 @@ import {
 } from './preset-colors.js'
 import { messages as presetMessages } from './preset-colors.lang.js'
 import styles from './styles.module.css'
-import { type UseColorValueOptions, useColorValue } from './use-color-value.js'
+import {
+  type UseColorValueOptions,
+  toHsb,
+  useColorValue,
+} from './use-color-value.js'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 
@@ -93,10 +97,7 @@ function useColorPickerState<TPreset extends ColorPreset>(
   }, [rawValue, presets])
 
   const swatch = matchedPreset?.swatch
-  const swatchPickerColor = useMemo(
-    () => (swatch ? parseColor(swatch).toFormat('hsb') : null),
-    [swatch],
-  )
+  const swatchPickerColor = useMemo(() => toHsb(swatch) ?? null, [swatch])
 
   const handlePresetChange = useCallback(
     (presetValue: string | null) => {
@@ -161,12 +162,14 @@ interface ColorPickerPopupProps {
   color: ColorEditingState
   presetsOnly: boolean
   showPresets: boolean
+  disabled: boolean
 }
 
 function ColorPickerPopup<TPreset extends ColorPreset>({
   color,
   presetsOnly,
   showPresets,
+  disabled,
 }: ColorPickerPopupProps) {
   const intl = useIntl()
   const portalContainer = usePortalContainer()
@@ -187,6 +190,7 @@ function ColorPickerPopup<TPreset extends ColorPreset>({
                 <ColorPickerEditor
                   color={color.pickerColor}
                   onChange={color.handleColorChange}
+                  disabled={disabled}
                 />
               </div>
               <div className={styles['section']}>
@@ -194,6 +198,7 @@ function ColorPickerPopup<TPreset extends ColorPreset>({
                   displayHex={color.displayHex}
                   displayColor={color.displayColor}
                   matchedSwatch={color.swatch}
+                  disabled={disabled}
                   onPreview={color.applyHexInput}
                   onCommit={color.applyHexInput}
                 />
@@ -357,6 +362,7 @@ export function ColorPicker<
           color={color}
           presetsOnly={presetsOnly}
           showPresets={presets.length > 0}
+          disabled={disabled || readOnly}
         />
       </div>
     </Combobox.Root>

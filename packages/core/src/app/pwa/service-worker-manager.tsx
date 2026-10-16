@@ -29,6 +29,35 @@ const isInstalledApp = () =>
   ('standalone' in window.navigator &&
     (window.navigator as { standalone?: boolean }).standalone === true)
 
+/** `getRegistration` returns the closest covering scope, which can be a host app's own worker. */
+async function unregisterOwn(url: string, scope: string) {
+  const registration = await navigator.serviceWorker.getRegistration(scope)
+  if (!registration) return
+  const worker =
+    registration.active ?? registration.waiting ?? registration.installing
+  if (
+    registration.scope === new URL(scope, location.href).href &&
+    worker?.scriptURL === new URL(url, location.href).href
+  ) {
+    await registration.unregister()
+  }
+}
+
+function watchForUpdates(serwist: Serwist, signal: AbortSignal) {
+  let lastCheck = Date.now()
+  const checkForUpdates = () => {
+    if (Date.now() - lastCheck < UPDATE_CHECK_MIN_GAP_MS) return
+    lastCheck = Date.now()
+    void serwist.update().catch(() => {})
+  }
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') checkForUpdates()
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange, { signal })
+  const intervalId = setInterval(checkForUpdates, UPDATE_CHECK_INTERVAL_MS)
+  signal.addEventListener('abort', () => clearInterval(intervalId))
+}
+
 export function ServiceWorkerManager({
   url,
   scope,
@@ -44,10 +73,7 @@ export function ServiceWorkerManager({
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
     if (!enabled) {
-      void navigator.serviceWorker
-        .getRegistration(scope)
-        .then((registration) => registration?.unregister())
-        .catch(() => {})
+      void unregisterOwn(url, scope).catch(() => {})
       return
     }
     const serwist = new Serwist(url, { scope, updateViaCache: 'none' })
@@ -71,25 +97,15 @@ export function ServiceWorkerManager({
     }
     serwist.addEventListener('waiting', onWaiting)
     serwist.addEventListener('controlling', onControlling)
-    let lastCheck = Date.now()
-    const checkForUpdates = () => {
-      if (Date.now() - lastCheck < UPDATE_CHECK_MIN_GAP_MS) return
-      lastCheck = Date.now()
-      void serwist.update().catch(() => {})
-    }
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') checkForUpdates()
-    }
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    const intervalId = setInterval(checkForUpdates, UPDATE_CHECK_INTERVAL_MS)
+    const updates = new AbortController()
+    watchForUpdates(serwist, updates.signal)
     void serwist.register().catch((error: unknown) => {
       console.warn('Service worker registration failed', error)
     })
     return () => {
       serwist.removeEventListener('waiting', onWaiting)
       serwist.removeEventListener('controlling', onControlling)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      clearInterval(intervalId)
+      updates.abort()
     }
   }, [url, scope, enabled])
 

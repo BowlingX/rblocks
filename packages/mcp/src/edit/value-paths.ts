@@ -17,6 +17,16 @@ export function replacerAt(
   }
 }
 
+/** Where `path` writes strictly below the field `declaredPath` declares, if it does. */
+export function writeBelowField(declaredPath: string, path: string) {
+  const declared = declaredPath.split('.')
+  const written = path.split('.')
+  if (declared.length >= written.length) return null
+  const field = written.slice(0, declared.length)
+  if (!matchesWildcardPath(field, declared)) return null
+  return { fieldPath: field.join('.'), rest: written.slice(declared.length) }
+}
+
 export interface FieldTarget<TConstraint> {
   /** Concrete path of the field, for the problem message. */
   path: string
@@ -54,9 +64,11 @@ export function fieldTargets<TConstraint extends { path: string }>(
       value as Record<string, unknown>,
       rest,
     )) {
+      const nested: unknown = get(value, segments)
+      if (nested === undefined) continue
       targets.push({
         path: [path, ...segments].join('.'),
-        value: get(value, segments),
+        value: nested,
         segments,
         constraint,
       })

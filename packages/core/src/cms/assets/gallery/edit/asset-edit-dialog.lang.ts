@@ -22,6 +22,7 @@ export const messages = defineMessages({
   saving: { defaultMessage: 'Saving…' },
   reset: { defaultMessage: 'Reset' },
   saveFailed: { defaultMessage: 'Saving the asset metadata failed.' },
+  reload: { defaultMessage: 'Reload' },
   dimensions: { defaultMessage: 'Dimensions' },
   fileSize: { defaultMessage: 'File size' },
   fileType: { defaultMessage: 'File type' },

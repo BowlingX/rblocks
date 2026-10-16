@@ -103,7 +103,7 @@ function overridableField(schema: AssetMetadataSchema, path: string) {
     throw new Error(`Asset metadata key "${path}" is reserved.`)
   }
   const segments = path.split('.')
-  const [fieldSchema] =
+  const matches =
     segments.length > MAX_PATH_DEPTH
       ? []
       : segments.reduce<z.ZodType[]>(
@@ -111,8 +111,14 @@ function overridableField(schema: AssetMetadataSchema, path: string) {
             parents.flatMap((parent) => childFields(parent, segment)),
           [schema],
         )
+  const [fieldSchema, ...others] = new Set(matches)
   if (!fieldSchema) {
     throw new Error(`Asset metadata schema has no key "${path}" to override.`)
+  }
+  if (others.length > 0) {
+    throw new Error(
+      `Asset metadata key "${path}" has a different schema in each union branch; only a key every branch shares can be overridden.`,
+    )
   }
   if (!SCALAR_TYPES.has(unwrapOptional(fieldSchema).def.type)) {
     throw new Error(

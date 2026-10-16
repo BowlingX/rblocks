@@ -3,6 +3,7 @@ import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
 import * as z from 'zod'
 
 import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
+import { MAX_IMAGE_BASE64 } from '#tools/render/image-limit.js'
 import { StaticDocumentSchema } from '#tools/static-content.js'
 import { TreeKindSchema } from '#tools/tree-kind.js'
 
@@ -113,8 +114,6 @@ export const RefreshRenderSchema = z.object({
     .nullable()
     .describe('Null once the row is gone; the app keeps the target it holds.'),
 })
-
-const MAX_IMAGE_BASE64 = 6 * 1024 * 1024
 
 export const CapturedImageSchema = z.object({
   data: z.base64().max(MAX_IMAGE_BASE64),

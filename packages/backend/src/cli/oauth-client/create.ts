@@ -158,6 +158,24 @@ interface ClientRequest {
   json: boolean
 }
 
+const APP_ONLY_FLAGS = [
+  'redirect-uri',
+  'application-type',
+  'public',
+  'skip-consent',
+] as const
+
+function assertNoAppFlags(values: Values, kind: ClientKind) {
+  const given = APP_ONLY_FLAGS.filter((flag) => values[flag] !== undefined)
+  if (kind === 'machine' && given.length > 0) {
+    throw usageError(
+      new Error(
+        `${given.map((flag) => `--${flag}`).join(', ')} are for --kind app only`,
+      ),
+    )
+  }
+}
+
 function readMachineKeys(values: Values, kind: ClientKind) {
   const hasKeys =
     values['jwks-file'] !== undefined || values['jwks-uri'] !== undefined
@@ -186,6 +204,7 @@ function readRequest(values: Values): ClientRequest {
     throw exclusiveFlagsError(['--exists-ok', '--replace'])
   }
   const kind = resolveKind(values.kind)
+  assertNoAppFlags(values, kind)
   const redirectUris = values['redirect-uri'] ?? []
   if (kind === 'app' && redirectUris.length === 0) {
     throw usageError(new Error('--kind app needs at least one --redirect-uri'))

@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { DocumentVariants } from '#cms/document-variants'
@@ -12,8 +12,9 @@ import {
   useTreeNodeExistsGuard,
   useWorkspaceNotFoundGuard,
 } from './guards/index.js'
+import { useHeldTarget } from './use-held-target.js'
 import { useTreeNodeMeta } from './use-tree-node-meta.js'
-import { type DocumentTarget, type WorkspaceKind } from './workspace-path.js'
+import { type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
   treeRowId: string | null
@@ -29,11 +30,12 @@ export function EditorWorkspaceProvider({
   children,
 }: Props) {
   const config = useWorkspaceConfig()
-  const { meta, loading } = useTreeNodeMeta(treeRowId, kind)
+  const { meta, loading, error } = useTreeNodeMeta(treeRowId, kind)
   const documentId = meta?.documentId ?? null
+  const unsettled = loading || error !== undefined
 
   useTreeNodeExistsGuard(treeRowId, kind)
-  useWorkspaceNotFoundGuard(treeRowId, kind, documentId, loading)
+  useWorkspaceNotFoundGuard(treeRowId, kind, documentId, unsettled)
   const effectiveVariantId = useResolvedVariantId({
     documentId,
     variantId,
@@ -52,9 +54,7 @@ export function EditorWorkspaceProvider({
         : null,
     [treeRowId, kind, documentId, effectiveVariantId],
   )
-  const [heldTarget, setHeldTarget] = useState<DocumentTarget | null>(null)
-  const target = current ?? (loading ? heldTarget : null)
-  if (target !== heldTarget) setHeldTarget(target)
+  const target = useHeldTarget(current, { treeRowId, kind, loading, error })
 
   return (
     <DocumentVariants documentId={documentId}>

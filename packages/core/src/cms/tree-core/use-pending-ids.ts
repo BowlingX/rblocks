@@ -34,8 +34,19 @@ export function usePendingIds() {
     [notify],
   )
 
-  return useMemo(
-    () => ({ ids: snapshot, add, remove }),
-    [snapshot, add, remove],
+  const track = useCallback(
+    (id: string, onFailure: () => void) => {
+      add(id)
+      return {
+        onCompleted: () => remove(id),
+        onError() {
+          remove(id)
+          onFailure()
+        },
+      }
+    },
+    [add, remove],
   )
+
+  return useMemo(() => ({ ids: snapshot, track }), [snapshot, track])
 }

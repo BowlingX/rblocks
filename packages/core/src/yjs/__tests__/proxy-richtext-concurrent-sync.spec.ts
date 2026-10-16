@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 
 import { createYMapProxy } from '../proxy/index.js'
+import { sync } from './peers.js'
 import {
   config,
   doc,
@@ -12,13 +13,6 @@ import {
 } from './proxy-test-setup.js'
 
 setupProxyTests()
-
-function sync(a: Y.Doc, b: Y.Doc) {
-  const fromA = Y.encodeStateAsUpdate(a, Y.encodeStateVector(b))
-  const fromB = Y.encodeStateAsUpdate(b, Y.encodeStateVector(a))
-  Y.applyUpdate(b, fromA)
-  Y.applyUpdate(a, fromB)
-}
 
 test('a whole-field write merges with a concurrent edit in another block', () => {
   const ymap = doc.getMap('root')

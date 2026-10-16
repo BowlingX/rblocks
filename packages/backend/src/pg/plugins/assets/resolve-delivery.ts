@@ -1,6 +1,7 @@
 import {
   assetVariantKey,
   type ImgproxyOptions,
+  MAX_ASSET_DELIVERY_REQUESTS,
   parseImgproxyOptions,
   resolveDeliveryWidths,
   width,
@@ -89,15 +90,13 @@ interface DeliveryVariant {
   options: ImgproxyOptions
 }
 
-const MAX_DELIVERY_REQUESTS = 500
-
 /** Dedupes `(id, transform)` pairs, keeping first-occurrence order. */
 function deliveryVariants(
   requests: readonly (AssetDeliveryRequest | null | undefined)[],
 ) {
-  if (requests.length > MAX_DELIVERY_REQUESTS) {
+  if (requests.length > MAX_ASSET_DELIVERY_REQUESTS) {
     throw new Error(
-      `assetDelivery takes at most ${MAX_DELIVERY_REQUESTS} requests`,
+      `assetDelivery takes at most ${MAX_ASSET_DELIVERY_REQUESTS} requests`,
     )
   }
   const variants = new Map<string, DeliveryVariant>()

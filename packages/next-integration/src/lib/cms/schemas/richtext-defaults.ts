@@ -1,5 +1,8 @@
 import type { ProseMirrorNode } from '@rblocks/core/schema'
 
+/** For text inside a link: a nested link would be invalid HTML. */
+export const NO_LINKS = ['bold', 'italic'] as const
+
 export function inline(text: string) {
   return {
     type: 'doc',

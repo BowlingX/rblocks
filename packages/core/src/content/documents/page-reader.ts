@@ -10,6 +10,7 @@ import {
   type FragmentType,
   useFragment as unmask,
 } from '#gql/fragment-masking.js'
+import { ownValue } from '#utils/own-value.js'
 
 import type { DocumentItem, DocumentMetas } from './types.js'
 
@@ -72,7 +73,7 @@ export function createDocumentPageReader(
     fields: readonly string[] | undefined,
   ): DocumentItem<DocumentMetas> | null => {
     const read = unmask(ContentDocumentItemFragment, row)
-    const docType = read.type ? registry[read.type] : undefined
+    const docType = ownValue(registry, read.type)
     const parsed = docType
       ? documentData(docType, read.data, fields)
       : { success: false as const, error: unknownType(read.type) }

@@ -26,6 +26,7 @@ export type {
 export { ITEM_ID_KEY } from './types.js'
 export { createYMapProxy } from './public.js'
 export { getYTarget } from './unwrap.js'
+export { itemIdOf } from './utils.js'
 export { processPendingFragments, toYjs } from './conversion.js'
 export { createYMap } from './ymap-proxy.js'
 export { createListProxy } from './list-proxy.js'

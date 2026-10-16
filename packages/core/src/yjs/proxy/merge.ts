@@ -13,7 +13,7 @@ import {
 } from './list.js'
 import { isRichTextPlaceholder } from './richtext.js'
 import { ITEM_ID_KEY, type ConversionContext } from './types.js'
-import { isPlainObject } from './utils.js'
+import { isPlainObject, itemIdOf } from './utils.js'
 
 /**
  * A richtext placeholder (`{ type: 'doc' }` with no `content` array) means
@@ -36,7 +36,7 @@ export function mergeIntoYMap(
   ctx: ConversionContext,
 ) {
   for (const key of existingMap.keys()) {
-    if (!(key in newValue)) {
+    if (!Object.hasOwn(newValue, key)) {
       existingMap.delete(key)
     }
   }
@@ -90,11 +90,7 @@ export function mergeIntoList(
   const nextOrder: string[] = []
 
   for (const item of newValue) {
-    const requestedKey =
-      isPlainObject(item) && typeof item[ITEM_ID_KEY] === 'string'
-        ? (item[ITEM_ID_KEY] as string)
-        : null
-
+    const requestedKey = itemIdOf(item)
     if (requestedKey && previousKeys.has(requestedKey)) {
       const key = usedKeys.has(requestedKey)
         ? duplicateEntry(items, requestedKey)

@@ -1,4 +1,4 @@
-import type { ComponentSchemaInput, ExternalFieldDescriptor } from '#schema'
+import type { ExternalFieldDescriptor } from '#schema'
 
 import {
   NODE_TYPE_SLOT,
@@ -7,6 +7,7 @@ import {
 } from '#cms/document.js'
 import { allDocsOf } from '#cms/document/create-page-document.js'
 import { matchesWildcardPath } from '#cms/wildcard-paths.js'
+import { ownValue } from '#utils/own-value.js'
 
 import {
   type ScopedFieldPath as ScopedFieldPathBase,
@@ -24,7 +25,7 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
   function getExternalFieldsForType(
     nodeType: string,
   ): ExternalFieldDescriptor[] | null {
-    const schema = doc.registry[nodeType] as ComponentSchemaInput | undefined
+    const schema = ownValue(doc.registry, nodeType)
     if (!schema) return null
     const fields = externalFieldsOf(schema)
     return fields.length > 0 ? fields : null

@@ -3,8 +3,6 @@ import type { JobHelpers, Task } from 'graphile-worker'
 import { assetCategoryForMime, assetMimeEntry } from '@rblocks/core/cms/assets'
 import { fileTypeFromBuffer } from 'file-type'
 
-import type { ExtractedMetadata } from '#lib/assets/metadata/types.js'
-
 import { config } from '#config.js'
 import { getClassifier } from '#lib/assets/classification/index.js'
 import { extractFileMetadata } from '#lib/assets/metadata/file.js'
@@ -39,15 +37,10 @@ async function sniffContentType(bytes: Uint8Array, declaredMime: string) {
     : null
 }
 
-interface ProcessedContent {
-  metadata: ExtractedMetadata
-  contentType: string
-}
-
 async function processVideoContent(
   asset: AssetProcessingRow,
   extension: string,
-): Promise<ProcessedContent | null> {
+) {
   const head = await getStorage().getRangeBytes(
     asset.storage_key,
     0,
@@ -68,9 +61,7 @@ async function processVideoContent(
   }
 }
 
-async function processContent(
-  asset: AssetProcessingRow,
-): Promise<ProcessedContent | null> {
+async function processContent(asset: AssetProcessingRow) {
   const declaredMime = asset.content_type
   const category = assetCategoryForMime(declaredMime) ?? 'other'
   const extension = asset.storage_key.split('.').at(-1) ?? 'bin'
@@ -117,10 +108,7 @@ async function withinClassificationBudget(
   return rows[0]!.allowed
 }
 
-export const processAsset: Task<'processAsset'> = async (
-  { assetId },
-  helpers,
-) => {
+async function claimAsset(helpers: JobHelpers, assetId: string) {
   const { rows: claimed } = await helpers.query<{ started: boolean }>(
     `select app_private.start_asset_processing($1) as started`,
     [assetId],
@@ -129,13 +117,19 @@ export const processAsset: Task<'processAsset'> = async (
     helpers.logger.info(`processAsset: ${assetId} is not processable, skipping`)
     return
   }
-
   const { rows } = await helpers.query<AssetProcessingRow>(
     `select storage_key, content_type, etag, created_by from app_public.asset
      where id = $1 and state = 'processing'`,
     [assetId],
   )
-  const asset = rows[0]
+  return rows[0]
+}
+
+export const processAsset: Task<'processAsset'> = async (
+  { assetId },
+  helpers,
+) => {
+  const asset = await claimAsset(helpers, assetId)
   if (!asset) return
 
   try {

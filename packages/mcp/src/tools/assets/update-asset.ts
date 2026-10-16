@@ -1,4 +1,6 @@
+import { hasErrorCode } from '@rblocks/core/cms'
 import { anchorSchema } from '@rblocks/core/cms/assets'
+import { ErrorCode } from '@rblocks/core/errors'
 import { pick } from 'es-toolkit'
 import * as z from 'zod'
 
@@ -164,7 +166,20 @@ function metadataWrite(current: CurrentAsset, input: UpdateAssetInput) {
       current.customMetadata,
       input.customMetadata,
     ),
+    revision: current.revision,
   }
+}
+
+/** The patch is applied to what it read; a concurrent write in between re-reads and applies it once more. */
+function writeMetadata(gql: GraphQLClient, input: UpdateAssetInput) {
+  const attempt = async () => {
+    const write = metadataWrite(await readCurrent(gql, input.assetId), input)
+    return { write, data: await gql(UpdateAssetMetadataMutation, write) }
+  }
+  return attempt().catch((error: unknown) => {
+    if (!hasErrorCode(error, ErrorCode.AssetConflict)) throw error
+    return attempt()
+  })
 }
 
 const WRITTEN_KEYS = [
@@ -213,9 +228,7 @@ async function runUpdate(
     )
   }
 
-  const current = await readCurrent(gql, input.assetId)
-  const write = metadataWrite(current, input)
-  const data = await gql(UpdateAssetMetadataMutation, write)
+  const { write, data } = await writeMetadata(gql, input)
 
   if (input.nodeRowId && input.name !== undefined) {
     await gql(RenameAssetNodeMutation, {

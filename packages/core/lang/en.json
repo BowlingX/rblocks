@@ -941,6 +941,9 @@
   "EYNe7E": {
     "defaultMessage": "Globe"
   },
+  "EaEzuw": {
+    "defaultMessage": "This asset changed since you opened it. Reload it and apply your edit again."
+  },
   "EcglP9": {
     "defaultMessage": "Key"
   },
@@ -1810,6 +1813,9 @@
   },
   "UlHd1h": {
     "defaultMessage": "Only for apps you run yourself: people are signed in without being asked what the app may read."
+  },
+  "UnXoeg": {
+    "defaultMessage": "{count, plural, one {Imported # item} other {Imported # items}} before row {row} failed"
   },
   "Us5fkZ": {
     "defaultMessage": "A window opens so you can sign in with {name} again. This page stays open."

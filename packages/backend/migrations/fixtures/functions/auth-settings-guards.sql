@@ -9,6 +9,27 @@ comment on function app_private.user_is_banned(boolean, timestamptz) is 'Whether
 -- `managed_user` needs this granted.
 grant execute on function app_private.user_is_banned(boolean, timestamptz) to ":DB_ROLE_USER";
 
+create or replace function app_private.account_signs_in(p_provider_id text, p_email text) returns boolean
+language sql stable set search_path = pg_catalog, public as $$
+  select case
+    when p_provider_id = 'credential' then (select password_sign_in_enabled from app_private.auth_settings)
+    else exists (
+      select 1 from app_auth."ssoProvider" p
+      where p."providerId" = p_provider_id and p.enabled
+        -- Sign-in takes the domain after the last '@' and refuses one the provider does not list.
+        and (
+          jsonb_array_length(p."allowedDomains") = 0
+          or exists (
+            select 1 from jsonb_array_elements_text(p."allowedDomains") d
+            where lower(d) = lower(substring(p_email from '[^@]*$'))
+          )
+        )
+    )
+  end;
+$$;
+
+comment on function app_private.account_signs_in(text, text) is 'Whether an account of this provider lets a user with this email sign in: a password while password sign-in is on, or an enabled identity provider that allows the email domain.';
+
 create or replace function app_private.password_sign_in_blockers() returns app_public.password_sign_in_blocker[]
 language sql stable security definer set search_path = pg_catalog, public as $$
   select array_remove(array[
@@ -18,8 +39,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
       select 1
       from app_auth."user" u
       join app_auth."account" a on a."userId" = u.id
-      join app_auth."ssoProvider" p on p."providerId" = a."providerId" and p.enabled
       where u.role = 'admin' and not app_private.user_is_banned(u.banned, u."banExpires")
+        and a."providerId" <> 'credential' and app_private.account_signs_in(a."providerId", u.email)
     ) then 'no_admin_with_external_account'::app_public.password_sign_in_blocker end
   ], null);
 $$;

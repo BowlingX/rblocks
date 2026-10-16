@@ -175,8 +175,7 @@ begin
   if TG_OP = 'DELETE' then
     -- `document_id` enables Rule C in append_to_current_publish (cascade-skip
     -- the matching publish_content op, which has a different target_id).
-    -- `name` carries through for publish_operation_deleted_node fallback;
-    -- symbol delete doesn't snapshot published_tree (no mirror row exists).
+    -- `name` carries through for publish_operation_deleted_node fallback.
     -- `order_index` lets the add+delete cancel path fold the final shape onto
     -- the skipped add op for restore (symbols have no `type` column).
     perform app_private.append_to_current_publish(
@@ -209,7 +208,7 @@ begin
     );
   end if;
 
-  if OLD.slug is distinct from NEW.slug and NEW.node_type = 'symbol' then
+  if OLD.slug is distinct from NEW.slug then
     perform app_private.append_to_current_publish(
       v_tree, 'rename_slug', NEW.id,
       jsonb_build_object('new_slug', NEW.slug),

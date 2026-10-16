@@ -71,12 +71,12 @@ export const DocumentMetaForm = memo(function DocumentMetaForm() {
     () => rootDoc?.getMetaFieldsProxy() ?? null,
     [rootDoc],
   )
-  const { pendingFormData, setPendingFormData, handleChange } =
+  const { pendingFormData, clearPending, registerFieldPath, handleChange } =
     useYjsFormBinding(getProxy)
 
   useEffect(() => {
-    setPendingFormData(null)
-  }, [rootDoc, setPendingFormData])
+    clearPending()
+  }, [rootDoc, clearPending])
 
   if (isDocumentLoading(rootDoc, lifecycle)) return <Skeleton />
   if (!hasRegistryEntries(documentTypeRegistry)) {
@@ -99,6 +99,7 @@ export const DocumentMetaForm = memo(function DocumentMetaForm() {
       <YjsFormProvider
         proxy={metaFieldsProxy}
         deferStructural={pendingFormData !== null}
+        registerFieldPath={registerFieldPath}
       >
         <JsonForm
           formData={selectFormData(pendingFormData, currentJson)}

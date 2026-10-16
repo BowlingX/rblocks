@@ -1,4 +1,4 @@
-import { assertType, describe, it } from 'vitest'
+import { assertType, describe, expect, it } from 'vitest'
 
 import type { DefaultSlotChild } from './component.js'
 
@@ -252,4 +252,14 @@ describe('defineComponent allowedTypes', () => {
     })
     assertType<{ type: 'page' }>(result)
   })
+})
+
+it.each(['', 'a:b'])('refuses the slot name "%s"', (slotName) => {
+  expect(() =>
+    defineComponent({
+      type: 'box',
+      props: field.object({}),
+      slots: { [slotName]: {} },
+    }),
+  ).toThrow(/is reserved/u)
 })

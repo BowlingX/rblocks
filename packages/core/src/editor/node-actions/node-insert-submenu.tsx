@@ -4,8 +4,8 @@ import { type IntlShape, useIntl } from 'react-intl'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { slotsOf } from '#cms/document/slot-rules.js'
 import { useCanInsertAt } from '#editor/insert/use-can-insert-at.js'
-import { slotsOf } from '#editor/node-keys/node-relations.js'
 import { Menu } from '#ui/menu'
 
 import type { InsertTarget } from '../store.js'

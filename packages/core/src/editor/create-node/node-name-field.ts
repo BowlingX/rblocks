@@ -24,4 +24,5 @@ export function nodeNameField(
       placeholder: intl.formatMessage(namePlaceholder),
     })
     .min(1, { message: intl.formatMessage(nameRequired) })
+    .regex(/\S/u, { message: intl.formatMessage(nameRequired) })
 }

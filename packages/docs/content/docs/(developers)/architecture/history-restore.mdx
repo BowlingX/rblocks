@@ -42,7 +42,7 @@ The `pruneDocumentPublishHistory` worker task runs daily at 03:00 and deletes hi
 1. The newest `PUBLISH_HISTORY_KEEP_RECENT` rows (default 20) are always kept.
 2. Among older rows created within the last `PUBLISH_HISTORY_KEEP_MONTHLY_FOR_DAYS` days (default 365), one row per calendar month is kept.
 
-Everything else is deleted.
+Everything else is deleted, except the rows queued content restores still have to load. A prune that races a restore deletes nothing and leaves the work to the next run.
 
 <Callout type="warn">
   `restore_document_content` can only reach versions the pruner has kept. Raise

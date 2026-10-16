@@ -26,6 +26,7 @@ function asset(overrides: Partial<ImageAssetData> = {}): ImageAssetData {
     rowId: 'asset-1',
     state: 'ready',
     classificationStatus: 'completed',
+    revision: 1,
     category: 'image',
     contentType: 'image/jpeg',
     originalFilename: 'photo.jpg',

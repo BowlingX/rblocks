@@ -1,3 +1,8 @@
+import type {
+  ResultOf,
+  TypedDocumentNode,
+} from '@graphql-typed-document-node/core'
+
 import { useQuery } from '@apollo/client/react'
 
 import {
@@ -12,7 +17,7 @@ import {
   FetchTemplateTreeNodeQuery,
   TemplateTreeRowFragment,
 } from '#cms/template-tree'
-import { useFragment } from '#gql/fragment-masking.js'
+import { useFragment as unmask } from '#gql/fragment-masking.js'
 
 import { type WorkspaceKind } from './workspace-path.js'
 
@@ -25,6 +30,8 @@ export interface TreeNodeMeta {
 interface MetaResult {
   meta: TreeNodeMeta | null
   loading: boolean
+  /** The node query failed; `meta` is then unknown, never missing. */
+  error: Error | undefined
 }
 
 interface MetaRow {
@@ -50,52 +57,55 @@ export function nodeMeta(
   return { documentId, defaultVariantIdFromDb }
 }
 
-function useDocumentNodeMeta(
-  rowId: string | null,
-  active: boolean,
-): MetaResult {
-  const skip = !active || !rowId
-  const { data, loading } = useQuery(FetchDocumentTreeNodeQuery, {
-    variables: { rowId: rowId ?? '' },
-    skip,
-  })
+type NodeData<TQuery> = ResultOf<TQuery> | undefined
+
+function readDocumentMeta(data: NodeData<typeof FetchDocumentTreeNodeQuery>) {
   const node = data?.documentTrees?.nodes?.[0]
-  const row = useFragment(DocumentTreeRowFragment, node)
-  return { meta: skip ? null : nodeMeta(row, node, 'PageNode'), loading }
+  return nodeMeta(unmask(DocumentTreeRowFragment, node), node, 'PageNode')
 }
 
-function useSymbolNodeMeta(rowId: string | null, active: boolean): MetaResult {
-  const skip = !active || !rowId
-  const { data, loading } = useQuery(FetchSymbolTreeNodeQuery, {
-    variables: { rowId: rowId ?? '' },
-    skip,
-  })
+function readSymbolMeta(data: NodeData<typeof FetchSymbolTreeNodeQuery>) {
   const node = data?.symbolTrees?.nodes?.[0]
-  const row = useFragment(SymbolTreeRowFragment, node)
-  return { meta: skip ? null : nodeMeta(row, node, 'Symbol'), loading }
+  return nodeMeta(unmask(SymbolTreeRowFragment, node), node, 'Symbol')
 }
 
-function useTemplateNodeMeta(
-  rowId: string | null,
-  active: boolean,
-): MetaResult {
-  const skip = !active || !rowId
-  const { data, loading } = useQuery(FetchTemplateTreeNodeQuery, {
-    variables: { rowId: rowId ?? '' },
-    skip,
-  })
+function readTemplateMeta(data: NodeData<typeof FetchTemplateTreeNodeQuery>) {
   const node = data?.templateTrees?.nodes?.[0]
-  const row = useFragment(TemplateTreeRowFragment, node)
-  return { meta: skip ? null : nodeMeta(row, node, 'Template'), loading }
+  return nodeMeta(unmask(TemplateTreeRowFragment, node), node, 'Template')
+}
+
+function useNodeMeta<TData>(
+  query: TypedDocumentNode<TData, { rowId: string }>,
+  read: (data: TData | undefined) => TreeNodeMeta | null,
+  rowId: string | null,
+) {
+  const { data, loading, error } = useQuery(query, {
+    variables: { rowId: rowId ?? '' },
+    skip: !rowId,
+  })
+  if (!rowId) return { meta: null, loading, error: undefined }
+  return { meta: read(data), loading, error }
 }
 
 export function useTreeNodeMeta(
   treeRowId: string | null,
   kind: WorkspaceKind | null,
 ): MetaResult {
-  const documentMeta = useDocumentNodeMeta(treeRowId, kind === 'document')
-  const symbolMeta = useSymbolNodeMeta(treeRowId, kind === 'symbol')
-  const templateMeta = useTemplateNodeMeta(treeRowId, kind === 'template')
+  const documentMeta = useNodeMeta(
+    FetchDocumentTreeNodeQuery,
+    readDocumentMeta,
+    kind === 'document' ? treeRowId : null,
+  )
+  const symbolMeta = useNodeMeta(
+    FetchSymbolTreeNodeQuery,
+    readSymbolMeta,
+    kind === 'symbol' ? treeRowId : null,
+  )
+  const templateMeta = useNodeMeta(
+    FetchTemplateTreeNodeQuery,
+    readTemplateMeta,
+    kind === 'template' ? treeRowId : null,
+  )
 
   if (kind === 'symbol') return symbolMeta
   if (kind === 'template') return templateMeta

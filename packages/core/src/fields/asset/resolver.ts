@@ -1,11 +1,14 @@
-import { omit } from 'es-toolkit'
+import { chunk, omit } from 'es-toolkit'
 
 import type { ExternalPreview, ExternalResolver } from '#cms'
 import type { AssetRecord, AssetRecords } from '#cms/assets/asset-records.js'
-import type { AssetDeliveryConfig } from '#cms/assets/delivery-config.js'
 import type { ResolveRequest } from '#cms/external-data/types.js'
 import type { RichTextAssetsMeta } from '#schema'
 
+import {
+  type AssetDeliveryConfig,
+  MAX_ASSET_DELIVERY_REQUESTS,
+} from '#cms/assets/delivery-config.js'
 import { parseImgproxyOptions } from '#cms/assets/imgproxy.js'
 import { assetDownloadUrl, imageProxySources } from '#cms/assets/proxy-url.js'
 
@@ -171,6 +174,23 @@ function mapInputs(inputs: AssetResolverInput[], rowFor: RowFor) {
   )
 }
 
+/** Chunks run one after another, so many configs cannot multiply concurrent backend calls. */
+async function fetchInChunks(
+  fetchDelivery: FetchAssetDelivery,
+  requests: AssetDeliveryRequest[],
+  config: AssetDeliveryConfig | undefined,
+  signal: AbortSignal | undefined,
+) {
+  const rows = new Map<string, AssetDeliveryRaw>()
+  for (const batch of chunk(requests, MAX_ASSET_DELIVERY_REQUESTS)) {
+    // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
+    for (const [key, row] of await fetchDelivery(batch, config, signal)) {
+      rows.set(key, row)
+    }
+  }
+  return rows
+}
+
 /**
  * Static-render resolver: one `fetchDelivery` call per distinct config across
  * all inputs, mapped back to each input's single/array shape. The field's
@@ -214,7 +234,8 @@ export function createAssetResolver(
       [...groups.entries()].map(async ([key, group]) => {
         byConfig.set(
           key,
-          await fetchDelivery(
+          await fetchInChunks(
+            fetchDelivery,
             [...group.requests.values()],
             group.config,
             context.signal,
