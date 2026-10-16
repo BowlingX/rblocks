@@ -57,6 +57,10 @@ export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
   const { store } = deps
   const { symbols, pageDocs, readyListeners } = store
 
+  function notifyReady(symbolId: string) {
+    for (const listener of readyListeners) listener(symbolId)
+  }
+
   function tryCreateSymbolPageDoc(symbolId: string) {
     if (pageDocs.has(symbolId)) return
     const symbolYdoc = symbols.get(symbolId)
@@ -66,7 +70,7 @@ export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
       const page = deps.createPage(symbolYdoc)
       pageDocs.set(symbolId, page)
       watchReferences(deps, page)
-      for (const listener of readyListeners) listener(symbolId)
+      notifyReady(symbolId)
     })
   }
 
@@ -79,7 +83,7 @@ export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
     }
     symbols.observe((event) => {
       for (const [key, change] of event.changes.keys) {
-        if (change.action !== 'add') pageDocs.delete(key)
+        if (change.action !== 'add' && pageDocs.delete(key)) notifyReady(key)
         tryCreateSymbolPageDoc(key)
       }
     })

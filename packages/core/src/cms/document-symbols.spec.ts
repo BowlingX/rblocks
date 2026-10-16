@@ -32,6 +32,19 @@ describe('PageDocument Symbols', () => {
     doc = createPageDocument({ ydoc, registry: testRegistry })
   })
 
+  it('tells listeners when a replaced symbol doc drops its page document', () => {
+    const textId = doc.addNode('root', 'text', { content: 'Hello' })
+    const { symbolId } = doc.createSymbolFromNode(textId)
+    expect(doc.getSymbolPageDoc(symbolId)).not.toBeNull()
+
+    const ready: string[] = []
+    doc.onSymbolDocReady((id) => ready.push(id))
+    ydoc.getMap<Y.Doc>('symbols').set(symbolId, new Y.Doc({ guid: symbolId }))
+
+    expect(ready).toEqual([symbolId])
+    expect(doc.getSymbolPageDoc(symbolId)).toBeNull()
+  })
+
   describe('createSymbolFromNode', () => {
     it('should convert a simple node into a symbol', () => {
       const textId = doc.addNode('root', 'text', { content: 'Hello' })

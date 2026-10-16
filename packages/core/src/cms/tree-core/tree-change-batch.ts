@@ -63,7 +63,7 @@ function mergeRows<TRow extends TreeRowLike>(
  * Applies tree-change events in batches. Single-row events merge in one pass
  * after a short quiet period; a `subtree` event (a statement that rewrote a
  * node and its descendants, e.g. a folder move) refetches only that subtree,
- * and `refresh` refetches the whole tree.
+ * and `refresh` (an event or a call) refetches the whole tree.
  */
 export function treeChangeBatch<
   TOps extends TreeOperations,
@@ -141,5 +141,10 @@ export function treeChangeBatch<
     scheduler.schedule()
   }
 
-  return { enqueue, cancel: scheduler.cancel }
+  const refresh = () => {
+    queue.refresh = true
+    scheduler.schedule()
+  }
+
+  return { enqueue, refresh, cancel: scheduler.cancel }
 }

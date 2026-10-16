@@ -19,6 +19,7 @@ import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.
 import { reportPossibleSessionExpiry } from '#app/session-expired'
 import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
 import { createCmsCache } from '#cms/apollo'
+import { SocketConnectedContext } from '#cms/apollo/socket-connected.js'
 import { toWsUrl } from '#utils/to-ws-url.js'
 
 import {
@@ -99,12 +100,18 @@ export function ApolloClientProvider({
     wsClient.terminate()
   }, [wsClient])
   useOnSessionTokenRotation(restartWs)
+  const onSocketConnected = useCallback(
+    (listener: () => void) => wsClient.on('connected', listener),
+    [wsClient],
+  )
 
   return (
     <ApolloProvider client={client}>
-      <EditorContentSourceContext value={contentSource}>
-        {children}
-      </EditorContentSourceContext>
+      <SocketConnectedContext value={onSocketConnected}>
+        <EditorContentSourceContext value={contentSource}>
+          {children}
+        </EditorContentSourceContext>
+      </SocketConnectedContext>
     </ApolloProvider>
   )
 }
