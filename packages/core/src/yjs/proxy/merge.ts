@@ -114,8 +114,63 @@ export function mergeIntoList(
     nextOrder.every((key, i) => key === previousOrder[i])
   if (orderUnchanged) return
 
-  order.delete(0, order.length)
-  order.push(nextOrder)
+  syncOrder(order, nextOrder)
+}
+
+function firstWanted(current: readonly string[], wanted: ReadonlySet<string>) {
+  const seen = new Set<string>()
+  return current.map((key) => {
+    const keep = wanted.has(key) && !seen.has(key)
+    seen.add(key)
+    return keep
+  })
+}
+
+function longestIncreasingRun(values: readonly number[]) {
+  const tails: number[] = []
+  const previous: number[] = []
+  for (const [index, value] of values.entries()) {
+    let low = 0
+    let high = tails.length
+    while (low < high) {
+      const middle = (low + high) >> 1
+      if (values[tails[middle]!]! < value) low = middle + 1
+      else high = middle
+    }
+    previous[index] = low > 0 ? tails[low - 1]! : -1
+    tails[low] = index
+  }
+  const run = new Set<number>()
+  for (let index = tails.at(-1) ?? -1; index >= 0; index = previous[index]!) {
+    run.add(index)
+  }
+  return run
+}
+
+function deleteMarked(order: Y.Array<string>, marked: readonly boolean[]) {
+  for (let index = marked.length - 1; index >= 0; index--) {
+    if (marked[index]) order.delete(index, 1)
+  }
+}
+
+/** Rewrites `order` into `next` touching only removed, moved and new keys, so a concurrent edit of other items merges instead of doubling the list. */
+function syncOrder(order: Y.Array<string>, next: readonly string[]) {
+  const current = order.toArray()
+  const keep = firstWanted(current, new Set(next))
+  deleteMarked(
+    order,
+    keep.map((kept) => !kept),
+  )
+  const position = new Map(next.map((key, index) => [key, index]))
+  const kept = current.filter((_, index) => keep[index])
+  const stay = longestIncreasingRun(kept.map((key) => position.get(key)!))
+  deleteMarked(
+    order,
+    kept.map((_, index) => !stay.has(index)),
+  )
+  for (const [index, key] of next.entries()) {
+    if (order.get(index) !== key) order.insert(index, [key])
+  }
 }
 
 function duplicateEntry(items: Y.Map<unknown>, sourceKey: string) {
