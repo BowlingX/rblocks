@@ -124,7 +124,10 @@ function toItem(
     data: parsed.data as CollectionItem<CollectionSchema>['data'],
     revision: fields.revision,
     status: fields.status ?? 'draft',
-    orderIndex: fields.orderIndex ?? null,
+    orderIndex:
+      (opts.drafts ? null : fields.publishedOrderIndex) ??
+      fields.orderIndex ??
+      null,
     createdAt: fields.createdAt,
     updatedAt: fields.updatedAt,
     publishedAt: fields.publishedAt ?? null,

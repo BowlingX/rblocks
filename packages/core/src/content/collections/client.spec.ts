@@ -122,6 +122,26 @@ describe('collection client', () => {
     expect(onInvalidItem).not.toHaveBeenCalled()
   })
 
+  it('reads the live order of a published item and the draft order of a draft', async () => {
+    const moved = {
+      ...row('a', { title: 'A' }),
+      orderIndex: 'a2',
+      publishedOrderIndex: 'a1',
+      draftData: { title: 'A' },
+    }
+    const answer = { data: { collectionItemsList: [moved] } }
+
+    const live = await clientFor(answer).client.find({})
+    const drafts = await clientWith(
+      posts,
+      { drafts: true },
+      answer,
+    ).client.find({})
+
+    expect(live.items[0]?.orderIndex).toBe('a1')
+    expect(drafts.items[0]?.orderIndex).toBe('a2')
+  })
+
   it('iterates every item with for await', async () => {
     const { client } = clientFor({
       data: {

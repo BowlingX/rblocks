@@ -6,6 +6,7 @@ export const ContentCollectionItemFragment = graphql(`
     revision
     status
     orderIndex
+    publishedOrderIndex
     createdAt
     updatedAt
     publishedAt
