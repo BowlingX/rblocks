@@ -3,6 +3,7 @@
 import { useAuthClient } from '#app/auth/client.jsx'
 
 import type { AccountRow } from './reauthenticate-client.js'
+import type { PublicProvider } from './sso/use-public-login-options.js'
 
 export type { AccountRow }
 
@@ -18,17 +19,26 @@ export function externalAccounts(accounts: readonly AccountRow[]) {
   )
 }
 
-/** Whether the accounts sign in without a passkey: a password while password sign-in is on, or an account of an enabled provider. */
-export function signsInWithoutPasskeys(
-  accounts: readonly AccountRow[],
-  enabledProviderIds: ReadonlySet<string>,
-  passwordSignIn: boolean,
+export interface SignInMethods {
+  accounts: readonly AccountRow[]
+  /** The enabled identity providers. */
+  providers: readonly PublicProvider[]
+  passwordSignIn: boolean
+  /** Passkeys that sign in: none while passkey sign-in is off. */
+  passkeys: number
+}
+
+/** The client copy of `keeps_sign_in_method`: whether the user can still sign in without the given account or one passkey. */
+export function keepsSignInMethod(
+  { accounts, providers, passwordSignIn, passkeys }: SignInMethods,
+  removed: { accountId?: string; passkey?: boolean } = {},
 ) {
+  const enabled = new Set(providers.map((provider) => provider.providerId))
+  const rest = accounts.filter((account) => account.id !== removed.accountId)
   return (
-    (passwordSignIn && hasCredentialAccount(accounts)) ||
-    externalAccounts(accounts).some((account) =>
-      enabledProviderIds.has(account.providerId),
-    )
+    (passwordSignIn && hasCredentialAccount(rest)) ||
+    externalAccounts(rest).some((account) => enabled.has(account.providerId)) ||
+    passkeys - (removed.passkey ? 1 : 0) > 0
   )
 }
 

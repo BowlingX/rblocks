@@ -2,6 +2,8 @@ import { afterEach, describe, expect, test } from 'vitest'
 
 import { updateAuthSettings } from '#lib/auth-settings.js'
 
+import { seedPasskey } from '../helpers/admin.js'
+import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   authedPost,
   getAuthPool,
@@ -50,26 +52,23 @@ describe('passkey sign-in switched off', () => {
 })
 
 describe('removing a passkey', () => {
-  async function passkeyUser(keepPassword: boolean) {
+  async function removeOnlyPasskey(keepPassword: boolean) {
     const { userId, headers } = await signedInUser('passkey-only')
+    await using owner = await openOwnerClient()
     if (!keepPassword) {
-      await getAuthPool().query(`delete from "account" where "userId" = $1`, [
-        userId,
-      ])
+      await owner.client.query(
+        `delete from app_auth."account" where "userId" = $1`,
+        [userId],
+      )
     }
-    await getAuthPool().query(
-      `insert into "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp", "createdAt")
-       values ($1 || '-passkey', 'pk', $1, $1 || '-cred', 0, 'singleDevice', false, now())`,
-      [userId],
-    )
-    return () =>
-      authedPost(headers, '/api/auth/passkey/delete-passkey', {
-        id: `${userId}-passkey`,
-      })
+    await seedPasskey(owner.client, userId)
+    return authedPost(headers, '/api/auth/passkey/delete-passkey', {
+      id: `${userId}-passkey`,
+    })
   }
 
   test('refuses the last way to sign in', async () => {
-    const response = await (await passkeyUser(false))()
+    const response = await removeOnlyPasskey(false)
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({
       code: 'LAST_SIGN_IN_METHOD',
@@ -77,7 +76,7 @@ describe('removing a passkey', () => {
   })
 
   test('removes one while a password still signs in', async () => {
-    const response = await (await passkeyUser(true))()
+    const response = await removeOnlyPasskey(true)
     expect(response.status).toBe(200)
   })
 })

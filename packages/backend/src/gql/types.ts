@@ -2267,6 +2267,8 @@ export type CollectionItem = Node & {
   liveData?: Maybe<Scalars['JSON']['output']>;
   /** Draft fractional order key in sortable collections, compared byte-wise. Null otherwise. */
   orderIndex?: Maybe<Scalars['String']['output']>;
+  /** Fractional order key in a sortable collection; the draft one (needs `content_read`) or with `pPublished` the live one. Null outside sortable collections and while not live. */
+  orderKey?: Maybe<Scalars['String']['output']>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
@@ -2307,6 +2309,12 @@ export type CollectionItemDraftDataArgs = {
 /** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemLiveDataArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
+export type CollectionItemOrderKeyArgs = {
+  pPublished?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 

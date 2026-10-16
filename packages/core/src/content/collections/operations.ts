@@ -6,7 +6,6 @@ export const ContentCollectionItemFragment = graphql(`
     revision
     status
     orderIndex
-    publishedOrderIndex
     createdAt
     updatedAt
     publishedAt
@@ -18,6 +17,7 @@ export const ContentCollectionItemReadFragment = graphql(`
     ...ContentCollectionItem
     liveData @include(if: $published)
     draftData @skip(if: $published)
+    orderKey(pPublished: $published)
     treePath(pPublished: $published)
     slugPath(pPublished: $published)
   }
@@ -28,6 +28,7 @@ export const ContentCollectionPageItemFragment = graphql(`
     ...ContentCollectionItem
     liveData(pFields: $fields) @include(if: $published)
     draftData(pFields: $fields) @skip(if: $published)
+    orderKey(pPublished: $published)
     treePath(pPublished: $published)
     slugPath(pPublished: $published)
     ancestorsList(pPublished: $published) @include(if: $withAncestors) {
@@ -48,6 +49,7 @@ export const ContentCollectionItemDraftFragment = graphql(`
   fragment ContentCollectionItemDraft on CollectionItem {
     ...ContentCollectionItem
     draftData
+    orderKey
     treePath
     slugPath
   }
@@ -57,6 +59,7 @@ export const ContentCollectionReferrerFragment = graphql(`
   fragment ContentCollectionReferrer on CollectionReferrer {
     item {
       ...ContentCollectionItem
+      orderKey(pPublished: $published)
       treePath(pPublished: $published)
       slugPath(pPublished: $published)
     }

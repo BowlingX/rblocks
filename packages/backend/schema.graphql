@@ -523,6 +523,11 @@ type CollectionItem implements Node {
   liveData(pFields: [String]): JSON
 
   """
+  Fractional order key in a sortable collection; the draft one (needs `content_read`) or with `pPublished` the live one. Null outside sortable collections and while not live.
+  """
+  orderKey(pPublished: Boolean): String
+
+  """
   Slugs from the root down to the item joined by `/`, unique per tree; in the draft tree (needs `content_read`) or with `pPublished` the live one. Null without a slug field, like `treePath`, when the item or an ancestor has no valid slug or another item holds the path, and below an item with an offline live parent.
   """
   slugPath(pPublished: Boolean): String

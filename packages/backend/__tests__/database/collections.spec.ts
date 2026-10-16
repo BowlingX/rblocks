@@ -655,6 +655,34 @@ describe('collection items', () => {
     })
   })
 
+  test('reads the draft order key, and with pPublished the live one until a move is published', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const answer = { type: 'doc' }
+      const one = await createItem(client, 'faqs', { question: 'One', answer })
+      const two = await createItem(client, 'faqs', { question: 'Two', answer })
+      await withOwner(client, () =>
+        client.query(
+          'select app_private.set_collection_items_live($1::uuid[], true)',
+          [[one!.id, two!.id]],
+        ),
+      )
+      const moved = orderIndexBetween(null, one!.order_index)
+      await client.query(
+        'select * from app_public.move_collection_item($1, $2)',
+        [two!.id, moved],
+      )
+
+      const { rows } = await client.query<{ draft: string; live: string }>(
+        `select app_public.collection_item_order_key(i) as draft,
+                app_public.collection_item_order_key(i, true) as live
+           from app_public.collection_item i where i.id = $1`,
+        [two!.id],
+      )
+      expect(rows[0]).toEqual({ draft: moved, live: two!.order_index })
+    })
+  })
+
   test('keeps sortable items in their fractional order', async () => {
     await withRootDb(async (client) => {
       await begin(client)

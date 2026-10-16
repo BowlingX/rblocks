@@ -3,7 +3,7 @@ import type { PublicProvider } from '#app/auth/sso/use-public-login-options.js'
 import {
   type AccountRow,
   externalAccounts,
-  hasCredentialAccount,
+  keepsSignInMethod,
 } from '#app/auth/use-linked-accounts.js'
 
 import type { LinkedAccountRow } from './linked-accounts-list.js'
@@ -14,18 +14,24 @@ export function linkedAccountRows(
   accounts: readonly AccountRow[],
   { passwordSignIn = true, passkeySignIn = false } = {},
 ): LinkedAccountRow[] {
-  const enabled = new Set(providers.map((provider) => provider.providerId))
-  const otherMethod =
-    passkeySignIn || (passwordSignIn && hasCredentialAccount(accounts))
-  const external = externalAccounts(accounts).filter((account) =>
-    enabled.has(account.providerId),
-  )
-  return providers.map((provider) => ({
-    providerId: provider.providerId,
-    displayName: provider.displayName,
-    accountId:
+  const methods = {
+    accounts,
+    providers,
+    passwordSignIn,
+    passkeys: passkeySignIn ? 1 : 0,
+  }
+  const external = externalAccounts(accounts)
+  return providers.map((provider) => {
+    const accountId =
       external.find((account) => account.providerId === provider.providerId)
-        ?.id ?? null,
-    canDisconnect: otherMethod || external.length > 1,
-  }))
+        ?.id ?? null
+    return {
+      providerId: provider.providerId,
+      displayName: provider.displayName,
+      accountId,
+      canDisconnect: keepsSignInMethod(methods, {
+        accountId: accountId ?? undefined,
+      }),
+    }
+  })
 }

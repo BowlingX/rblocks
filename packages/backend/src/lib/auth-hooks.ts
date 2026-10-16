@@ -33,6 +33,7 @@ import { findInvitee, findLiveResetToken } from './users/invite-passkey.js'
 
 const PASSWORD_SIGN_IN_DISABLED = 'PASSWORD_SIGN_IN_DISABLED'
 const PASSKEY_SIGN_IN_DISABLED = 'PASSKEY_SIGN_IN_DISABLED'
+const LAST_SIGN_IN_METHOD = 'LAST_SIGN_IN_METHOD'
 
 const PASSWORD_PATHS = new Set([
   '/sign-in/email',
@@ -211,17 +212,30 @@ function isHiddenRoute(path: string, overHttp: boolean) {
 
 const UNLINK_ACCOUNT_PATH = '/unlink-account'
 const DELETE_PASSKEY_PATH = '/passkey/delete-passkey'
-const LAST_SIGN_IN_METHOD = 'LAST_SIGN_IN_METHOD'
 
-/** What a request removes, as the account or passkey arguments of `keeps_sign_in_method`. */
+/** What a request removes, as the account and passkey arguments of `keeps_sign_in_method`, and how it is refused. */
 function removedSignInMethod(ctx: GenericEndpointContext) {
-  if (ctx.path === UNLINK_ACCOUNT_PATH) {
-    const accountId: unknown = ctx.body?.accountId
-    return typeof accountId === 'string' ? [accountId, null] : null
+  const body: Record<string, unknown> = ctx.body ?? {}
+  const { accountId, id: passkeyId } = body
+  if (ctx.path === UNLINK_ACCOUNT_PATH && typeof accountId === 'string') {
+    return {
+      removed: [accountId, null],
+      refusal: () =>
+        APIError.from(
+          'BAD_REQUEST',
+          BASE_ERROR_CODES.FAILED_TO_UNLINK_LAST_ACCOUNT,
+        ),
+    }
   }
-  if (ctx.path === DELETE_PASSKEY_PATH) {
-    const passkeyId: unknown = ctx.body?.id
-    return typeof passkeyId === 'string' ? [null, passkeyId] : null
+  if (ctx.path === DELETE_PASSKEY_PATH && typeof passkeyId === 'string') {
+    return {
+      removed: [null, passkeyId],
+      refusal: () =>
+        new APIError('BAD_REQUEST', {
+          code: LAST_SIGN_IN_METHOD,
+          message: 'This passkey is your last way to sign in.',
+        }),
+    }
   }
   return null
 }
@@ -231,25 +245,15 @@ async function assertKeepsSignInMethod(
   pool: Pool,
   ctx: GenericEndpointContext,
 ) {
-  const removed = removedSignInMethod(ctx)
-  if (!removed) return
+  const removal = removedSignInMethod(ctx)
+  if (!removal) return
   const session = await getSessionFromCtx(ctx)
   if (!session?.session) return
   const { rows } = await pool.query<{ keeps: boolean }>(
     'select app_private.keeps_sign_in_method($1, $2, $3) as keeps',
-    [session.user.id, ...removed],
+    [session.user.id, ...removal.removed],
   )
-  if (rows[0]?.keeps) return
-  if (ctx.path === UNLINK_ACCOUNT_PATH) {
-    throw APIError.from(
-      'BAD_REQUEST',
-      BASE_ERROR_CODES.FAILED_TO_UNLINK_LAST_ACCOUNT,
-    )
-  }
-  throw new APIError('BAD_REQUEST', {
-    code: LAST_SIGN_IN_METHOD,
-    message: 'This passkey is your last way to sign in.',
-  })
+  if (!rows[0]?.keeps) throw removal.refusal()
 }
 
 async function assertRouteAllowed(pool: Pool, ctx: GenericEndpointContext) {
