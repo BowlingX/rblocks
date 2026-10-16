@@ -331,7 +331,7 @@ type DocumentVariant implements Node {
   affectedSlugPaths: [String]
 
   """
-  Symbol document id this variant belongs to. Null for non-symbol documents.
+  Symbol document id this variant belongs to, in the draft or the live symbol tree. Null for non-symbol documents.
   """
   affectedSymbolId: UUID
 

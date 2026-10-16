@@ -3643,7 +3643,7 @@ export type DocumentVariant = Node & {
   __typename?: 'DocumentVariant';
   /** Live page slug paths this variant's document is published under. Null for non-page documents. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id this variant belongs to. Null for non-symbol documents. */
+  /** Symbol document id this variant belongs to, in the draft or the live symbol tree. Null for non-symbol documents. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   createdAt: Scalars['Datetime']['output'];
   displayName: Scalars['String']['output'];

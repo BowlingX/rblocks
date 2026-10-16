@@ -18,10 +18,13 @@ language sql stable security definer as $$
   where exists (
     select 1 from app_public.symbol_tree st
     where st.document_id = v.document_id
+  ) or exists (
+    select 1 from app_public.published_symbol_tree pst
+    where pst.document_id = v.document_id
   )
 $$;
 
-comment on function app_public.document_variant_affected_symbol_id(app_public.document_variant) is 'Symbol document id this variant belongs to. Null for non-symbol documents.';
+comment on function app_public.document_variant_affected_symbol_id(app_public.document_variant) is 'Symbol document id this variant belongs to, in the draft or the live symbol tree. Null for non-symbol documents.';
 
 grant execute on function app_public.document_variant_affected_slug_paths(app_public.document_variant) to ":DB_ROLE_USER";
 grant execute on function app_public.document_variant_affected_symbol_id(app_public.document_variant) to ":DB_ROLE_USER";

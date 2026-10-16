@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
 
-import { openTestClient } from '../helpers/pg-session.js'
+import { openOwnerClient, openTestClient } from '../helpers/pg-session.js'
 import {
   baselineVariantId,
   createPublishTestContext,
@@ -127,6 +127,17 @@ describe('DocumentVariant affected tags under the published-only token', () => {
     const variant = await fetchVariant(symbolVariantId)
     expect(variant?.affectedSymbolId).toBe(symbolDocumentId)
     expect(variant?.affectedSlugPaths).toBeNull()
+  })
+
+  test('a live symbol whose draft was deleted still names its id', async () => {
+    await using owner = await openOwnerClient()
+    await owner.client.query(
+      `delete from app_public.symbol_tree where document_id = $1`,
+      [symbolDocumentId],
+    )
+
+    const variant = await fetchVariant(symbolVariantId)
+    expect(variant?.affectedSymbolId).toBe(symbolDocumentId)
   })
 
   test('draft variants stay hidden behind RLS', async () => {
