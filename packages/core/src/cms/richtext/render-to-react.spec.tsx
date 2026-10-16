@@ -19,3 +19,10 @@ it('renders nothing for content the schema cannot load', () => {
     renderToStaticMarkup(renderRichTextJsonToReact(json)),
   ).not.toThrow()
 })
+
+it('renders no plain image node, so content cannot hotlink an external src', () => {
+  const json = doc({ type: 'image', attrs: { src: 'https://x.test/p.png' } })
+  expect(renderToStaticMarkup(renderRichTextJsonToReact(json))).not.toContain(
+    '<img',
+  )
+})

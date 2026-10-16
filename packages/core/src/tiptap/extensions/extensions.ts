@@ -5,7 +5,6 @@ import {
 } from '@tiptap/core'
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Highlight } from '@tiptap/extension-highlight'
-import { Image } from '@tiptap/extension-image'
 import { ListItem } from '@tiptap/extension-list'
 import { TextAlign } from '@tiptap/extension-text-align'
 import { StarterKit } from '@tiptap/starter-kit'
@@ -22,9 +21,6 @@ import { isTextAlignment, TEXT_ALIGNMENTS } from '../renderers/text-align.js'
 import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNode } from './asset-node.js'
 import { LinkMark } from './link-mark.js'
-
-// Image's addNodeView returns null without resize, which tiptap registers as an `undefined` node view that redraws each editor on mount.
-const StaticImage = Image.extend({ addNodeView: null })
 
 const AssetListItem = ListItem.extend({
   content: `(paragraph | ${ASSET_NODE_NAME}) block*`,
@@ -294,9 +290,6 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
   if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))
   exts.push(
     createInlineSpanNode(nc.inlineSpan),
-    StaticImage.configure({
-      HTMLAttributes: nc.image ? { class: nc.image } : {},
-    }),
     assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)),
     // Unconditional, like the asset node: y-tiptap answers a mark missing from
     // the schema by deleting the item from the shared document.

@@ -48,7 +48,7 @@ comment on column app_public.template_tree.updated_by is 'User who last modified
 create index template_tree_path_gist_idx on app_public.template_tree using gist (path);
 create unique index template_tree_slug_path_unique on app_public.template_tree (slug_path);
 create index template_tree_parent_id_idx on app_public.template_tree(parent_id);
-create index template_tree_document_id_idx on app_public.template_tree(document_id);
+create unique index template_tree_document_id_unique on app_public.template_tree (document_id);
 create index template_tree_parent_order_idx on app_public.template_tree(parent_id, order_index);
 create index template_tree_sort_path_idx on app_public.template_tree(sort_path);
 create index template_tree_search_text_gin_idx
