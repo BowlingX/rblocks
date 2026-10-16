@@ -150,9 +150,6 @@ Swapping the mark image or changing the styling does not touch existing URLs eit
 `ASSET_WATERMARK_VERSION`, restart the backend (and imgproxy for a new image), then call your app's
 revalidate route so pages pick up the new URLs.
 
-Baking the mark is cheap: on a developer machine imgproxy 3.31 took 27 ms with and without the mark
-at 768 px, and 207 ms against 198 ms at 2560 px (median of 15 requests).
-
 ## The example mark
 
 `watermarks/ai-white.svg` is the basic "AI" icon the European Commission publishes with the Code of
