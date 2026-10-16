@@ -66,6 +66,11 @@ function hostAddress(url: URL): string {
   return url.hostname.replaceAll(/^\[|\]$/gu, '')
 }
 
+/** Leaves credentials and query tokens out of messages, which end up in logs. */
+function shownUrl(url: URL) {
+  return `${url.origin}${url.pathname}`
+}
+
 function filenameFromUrl(url: URL): string | null {
   const last = url.pathname.split('/').at(-1)
   return last && last.includes('.') ? decodeURIComponent(last) : null
@@ -73,7 +78,7 @@ function filenameFromUrl(url: URL): string | null {
 
 function tooLarge(url: URL, maxBytes: number) {
   return new ToolError(
-    `${url.href} is larger than the ${maxBytes} byte limit for this media type.`,
+    `${shownUrl(url)} is larger than the ${maxBytes} byte limit for this media type.`,
   )
 }
 
@@ -170,7 +175,7 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
           response.destroy()
           reject(
             new ToolError(
-              `${url.href} answered with HTTP ${status}.${refusalHint(status)}`,
+              `${shownUrl(url)} answered with HTTP ${status}.${refusalHint(status)}`,
             ),
           )
           return
@@ -179,12 +184,14 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
       },
     )
     request.on('timeout', () => {
-      request.destroy(new ToolError(`${url.href} did not respond in time.`))
+      request.destroy(
+        new ToolError(`${shownUrl(url)} did not respond in time.`),
+      )
     })
     const deadlineMs = options.deadlineMs ?? DOWNLOAD_DEADLINE_MS
     deadline = setTimeout(() => {
       const error = new ToolError(
-        `${url.href} did not finish downloading within ${deadlineMs / 1000} s.`,
+        `${shownUrl(url)} did not finish downloading within ${deadlineMs / 1000} s.`,
       )
       request.destroy(error)
       reject(error)
@@ -193,7 +200,7 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
       reject(
         error instanceof ToolError
           ? error
-          : new ToolError(`Could not fetch ${url.href}: ${error.message}`),
+          : new ToolError(`Could not fetch ${shownUrl(url)}: ${error.message}`),
       ),
     )
     request.end()
@@ -226,7 +233,7 @@ async function followFrom(
   }
   if (hopsLeft === 0) {
     throw new ToolError(
-      `${url.href} redirected more than ${MAX_REDIRECTS} times.`,
+      `${shownUrl(url)} redirected more than ${MAX_REDIRECTS} times.`,
     )
   }
   return await followFrom(new URL(outcome.location, url), options, hopsLeft - 1)
@@ -252,7 +259,7 @@ export async function fetchSource(
   try {
     url = new URL(rawUrl)
   } catch {
-    throw new ToolError(`"${rawUrl}" is not a URL.`)
+    throw new ToolError('The source is not a URL.')
   }
   return await followFrom(url, options, MAX_REDIRECTS)
 }

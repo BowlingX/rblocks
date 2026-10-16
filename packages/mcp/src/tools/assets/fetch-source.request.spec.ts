@@ -36,6 +36,16 @@ it('points a refused fetch at the presigned mode', async () => {
   ).rejects.toThrow(/HTTP 403\. The host refused this server.*presigned mode/u)
 })
 
+it('keeps credentials and query tokens out of its messages', async () => {
+  const base = await local.listen(() => ({ status: 404 }))
+  const withSecrets = base.replace('://', '://user:secret@')
+  const failure = fetchSource(`${withSecrets}/a.png?token=secret`, {
+    maxBytes: 1000,
+  })
+  await expect(failure).rejects.toThrow(/\/a\.png answered with HTTP 404/u)
+  await expect(failure).rejects.not.toThrow(/secret/u)
+})
+
 it('follows a redirect to the body it lands on', async () => {
   const base = await local.listen((req): LocalResponse =>
     req.url === '/moved.png'
