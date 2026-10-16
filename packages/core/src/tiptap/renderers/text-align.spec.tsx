@@ -1,7 +1,9 @@
+import { generateHTML } from '@tiptap/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { renderRichTextJsonToReact } from '#cms/richtext.jsx'
+import { buildExtensions } from '#tiptap/extensions/extensions.js'
 
 describe('static renderer + TextAlign extension', () => {
   it('renders a paragraph with textAlign attribute as inline style, not as DOM prop', () => {
@@ -47,5 +49,22 @@ describe('static renderer + TextAlign extension', () => {
     }
     const html = renderToStaticMarkup(renderRichTextJsonToReact(json))
     expect(html).toMatchSnapshot()
+  })
+
+  it('renders no style for a stored textAlign that is not an alignment, statically or in the editor', () => {
+    const json = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { textAlign: 'left;position:fixed;inset:0' },
+          content: [{ type: 'text', text: 'x' }],
+        },
+      ],
+    }
+    expect(renderToStaticMarkup(renderRichTextJsonToReact(json))).not.toContain(
+      'style',
+    )
+    expect(generateHTML(json, buildExtensions())).not.toContain('style')
   })
 })

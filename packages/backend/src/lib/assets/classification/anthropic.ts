@@ -67,10 +67,14 @@ export class AnthropicClassifier implements AssetClassifier {
   }
 }
 
+const TRANSIENT_CLIENT_STATUSES = new Set([408, 409, 429])
+
 export function isPermanentClassificationError(error: unknown): boolean {
   if (error instanceof APIError) {
     const status = error.status ?? 0
-    return status >= 400 && status < 500 && status !== 408 && status !== 429
+    return (
+      status >= 400 && status < 500 && !TRANSIENT_CLIENT_STATUSES.has(status)
+    )
   }
   return false
 }
