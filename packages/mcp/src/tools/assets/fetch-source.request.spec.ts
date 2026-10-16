@@ -77,3 +77,14 @@ it('fetches from a host on the allow list', async () => {
   })
   expect(source.bytes.toString()).toBe('ok')
 })
+
+it('gives up on a source that keeps the download open past the deadline', async () => {
+  const base = await local.listen(() => ({
+    headers: { 'content-type': 'image/png' },
+    body: 'x',
+    hold: true,
+  }))
+  await expect(
+    fetchSource(`${base}/a.png`, { maxBytes: 1000, deadlineMs: 200 }),
+  ).rejects.toThrow(/did not finish downloading/u)
+})

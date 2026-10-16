@@ -12,6 +12,7 @@ import packageJson from '../../../package.json' with { type: 'json' }
 
 const MAX_REDIRECTS = 3
 const REQUEST_TIMEOUT_MS = 30_000
+const DOWNLOAD_DEADLINE_MS = 60_000
 /** Hosts with a bot policy (Wikimedia, some CDNs) refuse a request that does not say who it is. */
 const USER_AGENT = `rblocks-mcp/${packageJson.version} (+https://github.com/bowlingx/rblocks)`
 
@@ -145,6 +146,7 @@ function refusalHint(status: number) {
 }
 
 function requestOnce(url: URL, options: FetchSourceOptions) {
+  let deadline: ReturnType<typeof setTimeout> | undefined
   return new Promise<Outcome>((resolve, reject) => {
     const send = url.protocol === 'https:' ? httpsRequest : httpRequest
     const request = send(
@@ -159,13 +161,13 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
       (response) => {
         const location = redirectTarget(response)
         if (location) {
-          response.resume()
+          response.destroy()
           resolve({ kind: 'redirect', location })
           return
         }
         const status = response.statusCode ?? 0
         if (status < 200 || status >= 300) {
-          response.resume()
+          response.destroy()
           reject(
             new ToolError(
               `${url.href} answered with HTTP ${status}.${refusalHint(status)}`,
@@ -179,6 +181,14 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
     request.on('timeout', () => {
       request.destroy(new ToolError(`${url.href} did not respond in time.`))
     })
+    const deadlineMs = options.deadlineMs ?? DOWNLOAD_DEADLINE_MS
+    deadline = setTimeout(() => {
+      const error = new ToolError(
+        `${url.href} did not finish downloading within ${deadlineMs / 1000} s.`,
+      )
+      request.destroy(error)
+      reject(error)
+    }, deadlineMs)
     request.on('error', (error) =>
       reject(
         error instanceof ToolError
@@ -187,7 +197,7 @@ function requestOnce(url: URL, options: FetchSourceOptions) {
       ),
     )
     request.end()
-  })
+  }).finally(() => clearTimeout(deadline))
 }
 
 async function followFrom(
@@ -230,6 +240,8 @@ export interface FetchSourceOptions {
   refineCap?: RefineCap
   /** Hostnames this deployment will fetch from; empty means any public host. */
   allowedHosts?: readonly string[]
+  /** How long one request may take in total, so a source that trickles its body cannot hold the buffer; 60 s by default. */
+  deadlineMs?: number
 }
 
 export async function fetchSource(

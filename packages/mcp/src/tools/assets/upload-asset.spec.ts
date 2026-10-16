@@ -305,6 +305,25 @@ it('upload_asset from a source URL: caps the transfer by the media type once it 
   expect(createCalls()[0]?.variables['filename']).toBe('upload')
 })
 
+it('upload_asset from a source URL: refuses more parallel source uploads than the server buffers', async () => {
+  const pending = Promise.withResolvers<never>()
+  source.mockReturnValue(pending.promise)
+  client.queue(limits, limits, limits, limits)
+  const running = Array.from({ length: 4 }, () =>
+    uploadAsset({ sourceUrl: 'https://cdn.example.com/pic.png' }),
+  )
+  await vi.waitFor(() => expect(source).toHaveBeenCalledTimes(4))
+
+  const refused = await uploadAsset({
+    sourceUrl: 'https://cdn.example.com/pic.png',
+  })
+  expect(refused.isError).toBe(true)
+  expect(refused.content[0]?.text).toContain('presigned mode')
+
+  pending.reject(new Error('stopped'))
+  await Promise.all(running)
+})
+
 it('upload_asset from a source URL: asks for the media type when the source does not name one', async () => {
   source.mockResolvedValue(fetched(null, null))
   client.queue(limits)

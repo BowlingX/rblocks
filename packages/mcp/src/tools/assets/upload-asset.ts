@@ -29,6 +29,7 @@ import {
 
 /** What this process will buffer; the presign mode has no such ceiling. */
 const MAX_PROXIED_BYTES = 100 * 1024 * 1024
+const MAX_PARALLEL_SOURCE_UPLOADS = 4
 const SLUG_ATTEMPTS = 3
 
 const DESCRIPTION = [
@@ -164,7 +165,24 @@ async function createUpload(
   )
 }
 
-async function uploadFromSource(
+let sourceUploads = 0
+
+/** The fetched file stays in memory until it is stored, so the server buffers only a few at once. */
+async function withSourceSlot<T>(run: () => Promise<T>) {
+  if (sourceUploads >= MAX_PARALLEL_SOURCE_UPLOADS) {
+    throw new ToolError(
+      'Too many uploads from a URL are running on this server; retry shortly, or upload in presigned mode (contentType and sizeBytes, no sourceUrl).',
+    )
+  }
+  sourceUploads += 1
+  try {
+    return await run()
+  } finally {
+    sourceUploads -= 1
+  }
+}
+
+async function fetchAndStore(
   gql: GraphQLClient,
   input: UploadInput,
   sourceUrl: string,
@@ -202,7 +220,19 @@ async function uploadFromSource(
   })
 
   await storeUpload(gql, created, fetched.bytes, report)
+  return created
+}
 
+async function uploadFromSource(
+  gql: GraphQLClient,
+  input: UploadInput,
+  sourceUrl: string,
+  report: ProgressReporter,
+  allowedHosts: readonly string[] | undefined,
+) {
+  const created = await withSourceSlot(() =>
+    fetchAndStore(gql, input, sourceUrl, report, allowedHosts),
+  )
   const state = await waitForReady(gql, created.assetId, report)
   return jsonResult({
     ...state,

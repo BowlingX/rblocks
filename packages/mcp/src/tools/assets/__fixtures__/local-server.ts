@@ -5,6 +5,8 @@ export interface LocalResponse {
   status?: number
   headers?: Record<string, string>
   body?: Buffer | string
+  /** Sends the body and keeps the response open. */
+  hold?: boolean
 }
 
 /** One loopback server per test; `listen` resolves its base URL and `close` tears it down. */
@@ -16,7 +18,8 @@ export function localServer(host = '127.0.0.1') {
         server = createServer((req, res) => {
           const outcome = handler(req)
           res.writeHead(outcome.status ?? 200, outcome.headers ?? {})
-          res.end(outcome.body ?? '')
+          if (outcome.hold) res.write(outcome.body ?? '')
+          else res.end(outcome.body ?? '')
         })
         server.listen(0, '127.0.0.1', () => {
           const { port } = server!.address() as AddressInfo
@@ -25,6 +28,7 @@ export function localServer(host = '127.0.0.1') {
       })
     },
     close() {
+      server?.closeAllConnections()
       server?.close()
       server = undefined
     },
