@@ -1,3 +1,6 @@
+import type { ResolveAction } from '@rblocks/core/cms'
+
+import { ASSET_RESOLVER_NAME } from '@rblocks/core/fields'
 import { connection } from 'next/server'
 import { renderToReadableStream } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -14,17 +17,20 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-const site = defineTestApp()
-const Editor = (props: EditorProps) => (
+const appResolve = vi.fn<ResolveAction>(async (requests) =>
+  requests.map(() => ({ data: ['app'] })),
+)
+const site = defineTestApp({ resolve: appResolve })
+const Editor = vi.fn((props: EditorProps) => (
   <div
     data-editor={props.serviceWorker.scope}
     data-sw={String(props.serviceWorker.enabled)}
     data-lookup={props.lookupUrl}
   />
-)
-const McpApp = (props: McpAppProps) => (
+))
+const McpApp = vi.fn((props: McpAppProps) => (
   <div data-verify={props.verifyUrl} data-editor={props.editorPath} />
-)
+))
 
 async function render(segments?: string[]) {
   const stream = await renderToReadableStream(
@@ -47,6 +53,36 @@ describe('AppPage', () => {
     expect(html).toContain('data-sw="false"')
     expect(html).toContain('data-lookup="/api/rblocks/lookup"')
     expect(connection).toHaveBeenCalled()
+  })
+
+  it('resolves built-in fields in the editor and forwards only app resolvers', async () => {
+    await render(['editor'])
+    const weather = { resolver: 'weather', inputs: ['berlin'] }
+    const responses = await Editor.mock.lastCall![0].resolve([
+      { resolver: ASSET_RESOLVER_NAME, inputs: [] },
+      weather,
+    ])
+    expect(appResolve).toHaveBeenLastCalledWith([weather])
+    expect(responses).toEqual([
+      { error: `"${ASSET_RESOLVER_NAME}" resolves in the editor` },
+      { data: ['app'] },
+    ])
+  })
+
+  it('drops watermark overrides before the preview resolves assets', async () => {
+    await render(['mcp-app'])
+    const marker = { id: 'a' }
+    await McpApp.mock.lastCall![0].resolve([
+      {
+        resolver: ASSET_RESOLVER_NAME,
+        inputs: [
+          { value: { ...marker, watermark: false, watermarkPosition: 'nw' } },
+        ],
+      },
+    ])
+    expect(appResolve).toHaveBeenLastCalledWith([
+      { resolver: ASSET_RESOLVER_NAME, inputs: [{ value: marker }] },
+    ])
   })
 
   it('renders the MCP preview with its verify URL', async () => {
