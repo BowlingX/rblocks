@@ -4,12 +4,11 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import type { WorkspaceTarget } from '#app/routes/editor/workspace-path.js'
+import type { DocumentTarget } from '#app/routes/editor/workspace-path.js'
 
-import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
+import { useOpenTarget } from '#app/routes/editor/open-target.js'
 import { VariantsSettingsSection } from '#cms/document-variants'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
-import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { ComponentPropsForm } from '#editor/sidebar/component-props-form'
 import { DocumentMetaForm } from '#editor/sidebar/document-meta-form'
 import { DocumentAddressPanel } from '#editor/tree-node-settings'
@@ -22,13 +21,7 @@ import { messages } from './app-shell-right-panel.lang.js'
 
 type InspectorTab = 'selection' | 'document' | 'settings'
 
-function SettingsTabContent({
-  target,
-  documentId,
-}: {
-  target: WorkspaceTarget | null
-  documentId: string | null
-}) {
+function SettingsTabContent({ target }: { target: DocumentTarget | null }) {
   return (
     <>
       {target && target.kind !== 'template' ? (
@@ -38,8 +31,8 @@ function SettingsTabContent({
           rowId={target.treeRowId}
         />
       ) : null}
-      {documentId ? (
-        <VariantsSettingsSection documentId={documentId} />
+      {target ? (
+        <VariantsSettingsSection documentId={target.documentId} />
       ) : (
         <div className={emptyState()}>
           <FormattedMessage defaultMessage="No document open." />
@@ -52,8 +45,7 @@ function SettingsTabContent({
 export const AppShellRightPanel = () => {
   const intl = useIntl()
   const navigation = useDocumentNavigation()
-  const documentId = useDocumentSyncStore((s) => s.activeDocumentId)
-  const target = useWorkspaceTarget()
+  const target = useOpenTarget()
   const kind = target?.kind ?? null
 
   // Symbols carry no metadata schema; templates carry no variants.
@@ -113,7 +105,7 @@ export const AppShellRightPanel = () => {
             value="settings"
             label={intl.formatMessage(messages.settingsTab)}
           >
-            <SettingsTabContent target={target} documentId={documentId} />
+            <SettingsTabContent target={target} />
           </Tabs.Item>
         )}
       </Tabs.Root>
