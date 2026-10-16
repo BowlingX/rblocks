@@ -5,6 +5,7 @@ import {
   buildFieldPmSchema,
   hasProseMirrorContent,
   HEADING_LEVELS,
+  isCodeLanguage,
   isTextAlignment,
   LINK_MARK_NAME,
   linkMarkAttrsSchema,
@@ -34,6 +35,12 @@ function headingProblem(attrs: Record<string, unknown>) {
     return null
   }
   return `heading level ${String(level)} is out of range; use ${HEADING_LEVELS.join(', ')}`
+}
+
+function codeLanguageProblem(attrs: Record<string, unknown>) {
+  const language = attrs['language']
+  if (language == null || isCodeLanguage(language)) return null
+  return `code block language ${JSON.stringify(language)} is not a plain identifier such as "ts" or "c++"`
 }
 
 function alignProblem(attrs: Record<string, unknown>) {
@@ -86,6 +93,7 @@ const NODE_CHECKS: Record<
 > = {
   [ASSET_NODE_NAME]: assetProblem,
   [LINK_MARK_NAME]: linkProblem,
+  codeBlock: codeLanguageProblem,
   heading: headingProblem,
   image: () =>
     'plain `image` nodes bypass the asset library; insert an `asset` node referencing a library asset instead',
