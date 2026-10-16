@@ -5,6 +5,7 @@ import type { RuntimeCheckContext } from './check-context.js'
 
 import { lookupProblems } from './lookup-check.js'
 import { referenceProblems } from './reference-check.js'
+import { inWrittenBranch, propsFrom } from './reference-targets.js'
 import { applyAssetResolutions } from './resolve-assets.js'
 import { applyLinkResolutions } from './resolve-links.js'
 import { richTextProblems } from './richtext-check.js'
@@ -33,11 +34,15 @@ function richTextBagProblems(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'richText'> | undefined,
   ctx: RuntimeCheckContext,
+  props: Record<string, unknown>,
 ): string[] {
   const messages: string[] = []
+  const richText = (descriptor?.richText ?? []).filter((constraint) =>
+    inWrittenBranch(props, constraint),
+  )
 
   for (const [path, value] of Object.entries(bag)) {
-    for (const constraint of descriptor?.richText ?? []) {
+    for (const constraint of richText) {
       const below = writeBelowField(constraint.path, path)
       if (below) {
         messages.push(
@@ -45,7 +50,7 @@ function richTextBagProblems(
         )
       }
     }
-    for (const target of richTextTargets(descriptor, path, value)) {
+    for (const target of richTextTargets({ richText }, path, value)) {
       const found = resolvedRichTextProblems(
         [target.value],
         target.value,
@@ -68,15 +73,17 @@ export function resolvedBagProblems(
   bag: Record<string, unknown>,
   descriptor: FieldConstraints | undefined,
   ctx: RuntimeCheckContext,
+  current?: unknown,
 ) {
   const references = referenceProblems(bag, descriptor, ctx)
   if (references.unresolved) return references
+  const props = propsFrom(bag, current)
   return {
     unresolved: false,
     messages: [
       ...references.messages,
-      ...lookupProblems(bag, descriptor, ctx.lookups),
-      ...richTextBagProblems(bag, descriptor, ctx),
+      ...lookupProblems(bag, descriptor, ctx.lookups, props),
+      ...richTextBagProblems(bag, descriptor, ctx, props),
     ],
   }
 }

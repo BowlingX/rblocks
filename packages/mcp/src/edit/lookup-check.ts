@@ -1,17 +1,12 @@
 import type { LookupOption } from '@rblocks/core/schema'
 
-import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { lookupValueKey } from '@rblocks/core/cms/lookups'
-import { get } from 'es-toolkit/compat'
 
-import type {
-  FieldConstraints,
-  LookupFieldConstraint,
-} from '#registry/field-constraints.js'
+import type { FieldConstraints } from '#registry/field-constraints.js'
 
 import type { LookupResolutions } from './lookup-values.js'
 
-import { entriesOf, propsFrom } from './reference-targets.js'
+import { entriesOf, inWrittenBranch } from './reference-targets.js'
 import { fieldTargets } from './value-paths.js'
 
 export function lookupTargets(
@@ -21,19 +16,6 @@ export function lookupTargets(
   return Object.entries(bag).flatMap(([path, value]) =>
     fieldTargets(descriptor?.lookups ?? [], path, value),
   )
-}
-
-/** A write that leaves out a discriminator keeps every branch possible. */
-function inWrittenBranch(
-  props: Record<string, unknown>,
-  { path, scope }: LookupFieldConstraint,
-) {
-  const absent =
-    scope &&
-    'discriminatorPath' in scope &&
-    get(props, scope.discriminatorPath) === undefined
-  if (absent) return true
-  return isDescriptorInScope(props, { path: path.split('.'), scope })
 }
 
 function valueProblem(
@@ -72,8 +54,8 @@ export function lookupProblems(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'lookups'> | undefined,
   resolutions: LookupResolutions,
+  props: Record<string, unknown>,
 ) {
-  const props = propsFrom(bag)
   const targets = lookupTargets(bag, descriptor).filter((target) =>
     inWrittenBranch(props, target.constraint),
   )

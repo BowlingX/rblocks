@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { becomeUser, withRootDb } from '../helpers/pg-session.js'
+import { becomeUser, withRootDb, withUser } from '../helpers/pg-session.js'
 import { defineTypedTreeSuite } from '../helpers/typed-tree-suite.js'
 
 describe('symbol_tree', () => {
@@ -13,6 +13,24 @@ describe('symbol_tree', () => {
     resolvePathFn: 'resolve_symbol_path',
     documentCheckConstraint: 'symbol_tree_document_check',
   })
+
+  test('rejects a second symbol node for the same document, as the published tree would', () =>
+    withUser(async (client) => {
+      const {
+        rows: [doc],
+      } = await client.query(
+        `select v.document_id as id from app_public.create_document_with_content(uuidv7(), $1::bytea) v`,
+        [Buffer.from('shared-symbol')],
+      )
+      const add = (slug: string) =>
+        client.query(
+          `select * from app_public.add_symbol_node(null, $1, 'symbol', $2)`,
+          [slug, doc.id],
+        )
+
+      await add('first')
+      await expect(add('second')).rejects.toMatchObject({ code: '23505' })
+    }))
 
   describe('create_symbol_with_document', () => {
     test('creates document + baseline variant + symbol_tree row atomically', () =>
