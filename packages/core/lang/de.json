@@ -3649,5 +3649,24 @@
   },
   "JH+hHX": {
     "defaultMessage": "Symbol bearbeiten"
+  },
+  "ZXtJxg": {
+    "defaultMessage": "Aufhebung abbrechen"
+  },
+  "fr0KLE": {
+    "defaultMessage": "Geht mit der nächsten Veröffentlichung live"
+  },
+  "viNu/w": {
+    "defaultMessage": "Aufhebung abgebrochen"
+  },
+  "c4BvAR": {
+    "defaultMessage": "Der Eintrag konnte nicht veröffentlicht werden"
+  },
+  "Bqq5ZP": {
+    "defaultMessage": "Wird veröffentlicht",
+    "description": "Item status: goes live with the next publish"
+  },
+  "onmOOT": {
+    "defaultMessage": "Wird offline genommen"
   }
 }

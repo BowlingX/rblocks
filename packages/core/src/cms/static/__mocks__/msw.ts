@@ -2412,6 +2412,8 @@ export type CollectionItem = Node & {
   orderIndex?: Maybe<Scalars['String']['output']>;
   /** Fractional order key in a sortable collection; the draft one (needs `content_read`) or with `pPublished` the live one. Null outside sortable collections and while not live. */
   orderKey?: Maybe<Scalars['String']['output']>;
+  /** The operation queued for the item in the draft publish: `publish_content`, `unpublish` or `delete`. Null when nothing is queued or without `publish_read`. */
+  pendingOperation?: Maybe<PublishOpKind>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
@@ -5140,6 +5142,8 @@ export type Mutation = {
   publishDocument?: Maybe<PublishDocumentPayload>;
   /** Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`. */
   purgeCollectionItem?: Maybe<PurgeCollectionItemPayload>;
+  /** Queues making the draft of an item of a publishable collection live with the draft publish, replacing its pending unpublish, e.g. after it was taken offline. Returns the queued operation; null when the draft is live already or deleted. Needs `content_write`. */
+  queueCollectionItemPublish?: Maybe<QueueCollectionItemPublishPayload>;
   /** Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`. */
   queueCollectionItemUnpublish?: Maybe<QueueCollectionItemUnpublishPayload>;
   /** Adds a `publish_content` op for the document's default variant. Convenience wrapper around `queueVariantPublishContent`. */
@@ -5497,6 +5501,12 @@ export type MutationPublishDocumentArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationPurgeCollectionItemArgs = {
   input: PurgeCollectionItemInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationQueueCollectionItemPublishArgs = {
+  input: QueueCollectionItemPublishInput;
 };
 
 
@@ -8458,6 +8468,37 @@ export type QueryVideoAssetByIdArgs = {
   id: Scalars['ID']['input'];
 };
 
+/** All input for the `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishPayload = {
+  __typename?: 'QueueCollectionItemPublishPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `PublishOperation`. May be used by Relay 1. */
+  publishOperationEdge?: Maybe<PublishOperationEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<PublishOperation>;
+};
+
+
+/** The output of our `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishPayloadPublishOperationEdgeArgs = {
+  orderBy?: Array<PublishOperationOrderBy>;
+};
+
 /** All input for the `queueCollectionItemUnpublish` mutation. */
 export type QueueCollectionItemUnpublishInput = {
   /**
@@ -11114,7 +11155,7 @@ export type CollectionGridItemsQueryVariables = Exact<{
 }>;
 
 
-export type CollectionGridItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, references?: { __typename?: 'ContentRefConnection', nodes: Array<
+export type CollectionGridItemsQuery = { __typename?: 'Query', collectionItemsList?: Array<{ __typename?: 'CollectionItem', draftData?: unknown | null, treePath?: Array<string | null> | null, pendingOperation?: PublishOpKind | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null, references?: { __typename?: 'ContentRefConnection', nodes: Array<
         | { __typename?: 'AssetReference', rowId: string }
         | { __typename?: 'DocumentLinkReference', rowId: string, document?: { __typename?: 'Document', rowId: string, location?: { __typename?: 'DocumentLocation', documentId: string, tree: TreeKind, nodeRowId: string, name: string, slugPath?: string | null } | null } | null }
         | { __typename?: 'ItemReference', rowId: string, item?: { __typename?: 'CollectionItem', rowId: string, draftTitle?: string | null, deletedAt?: string | null } | null }
@@ -12234,6 +12275,21 @@ export type ContentMoveCollectionItemMutationVariables = Exact<{
 
 
 export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+
+export type ContentPublishCollectionItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type ContentPublishCollectionItemMutation = { __typename?: 'Mutation', queueCollectionItemPublish?: { __typename?: 'QueueCollectionItemPublishPayload', result?:
+      | { __typename?: 'PublishOperationAdd', rowId: string }
+      | { __typename?: 'PublishOperationDelete', rowId: string }
+      | { __typename?: 'PublishOperationMove', rowId: string }
+      | { __typename?: 'PublishOperationPublishContent', rowId: string }
+      | { __typename?: 'PublishOperationRenameSlug', rowId: string }
+      | { __typename?: 'PublishOperationUnpublish', rowId: string }
+      | { __typename?: 'PublishOperationUpdateMetadata', rowId: string }
+     | null } | null };
 
 export type ContentUnpublishCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -15357,6 +15413,28 @@ export const mockContentRestoreCollectionItemMutationBlocks = (resolver: GraphQL
 export const mockContentMoveCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentMoveCollectionItemMutation, ContentMoveCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
   blocks.mutation<ContentMoveCollectionItemMutation, ContentMoveCollectionItemMutationVariables>(
     'ContentMoveCollectionItem',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockContentPublishCollectionItemMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { id } = variables;
+ *     return HttpResponse.json({
+ *       data: { queueCollectionItemPublish }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockContentPublishCollectionItemMutationBlocks = (resolver: GraphQLResponseResolver<ContentPublishCollectionItemMutation, ContentPublishCollectionItemMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ContentPublishCollectionItemMutation, ContentPublishCollectionItemMutationVariables>(
+    'ContentPublishCollectionItem',
     resolver,
     options
   )

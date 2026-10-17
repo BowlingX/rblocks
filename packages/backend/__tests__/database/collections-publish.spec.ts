@@ -3,10 +3,20 @@ import type { PoolClient } from 'pg'
 import { describe, expect, test } from 'vitest'
 
 import { becomeAdmin } from '../helpers/admin.js'
-import { create, flat, publish, topic } from '../helpers/collection-trees.js'
+import {
+  apply,
+  begin as beginTree,
+  create,
+  flat,
+  publish,
+  submit,
+  topic,
+} from '../helpers/collection-trees.js'
 import {
   createItem,
+  deleteItem,
   listItems,
+  publishItem,
   redirect,
   redirects,
   sources,
@@ -16,7 +26,7 @@ import {
   updateItem,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
-import { becomeOwner } from '../helpers/pg-session.js'
+import { becomeOwner, becomeUser } from '../helpers/pg-session.js'
 import {
   applySubmitted,
   currentDraftId,
@@ -120,6 +130,97 @@ describe('collection publishing', () => {
         moved.id,
       ])
       expect(await pending(client, moved.id)).toEqual(['unpublish'])
+    })
+  })
+
+  test('queues a publish for an item taken offline', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const created = await createItem(client, 'redirects', redirect('/a'))
+      await submitAndApplyDraft(client)
+      await unpublishItem(client, created.id)
+      await submitAndApplyDraft(client)
+      expect(await pending(client, created.id)).toEqual([])
+
+      await publishItem(client, created.id)
+      expect(await pending(client, created.id)).toEqual(['publish_content'])
+      await submitAndApplyDraft(client)
+      expect(await liveSources(client)).toEqual(['/a'])
+    })
+  })
+
+  test('drops a pending unpublish when a publish is queued', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const live = await createItem(client, 'redirects', redirect('/a'))
+      const changed = await createItem(client, 'redirects', redirect('/b'))
+      await submitAndApplyDraft(client)
+      await updateItem(client, changed.id, redirect('/c'))
+      await unpublishItem(client, live.id)
+      await unpublishItem(client, changed.id)
+
+      await publishItem(client, live.id)
+      await publishItem(client, changed.id)
+      expect(await pending(client, live.id)).toEqual([])
+      expect(await pending(client, changed.id)).toEqual(['publish_content'])
+    })
+  })
+
+  test('leaves the queued deletion of a trashed live item untouched', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const { id } = await createItem(client, 'redirects', redirect('/a'))
+      await submitAndApplyDraft(client)
+      await deleteItem(client, id)
+      await becomeOwner(client)
+      await becomeUser(client, 'editor-2', 'e2@test.com', 'Editor', 'publisher')
+      await publishItem(client, id)
+      const { rows } = await client.query(
+        `select operation, created_by from app_public.publish_operation
+         where target_id = $1 and status = 'pending'`,
+        [id],
+      )
+      expect(rows).toEqual([{ operation: 'delete', created_by: 'pub-user' }])
+    })
+  })
+
+  test('reports the pending operation to publish readers only', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const { id } = await createItem(client, 'redirects', redirect('/a'))
+      const pendingOperation = async () =>
+        (
+          await client.query(
+            `select app_public.collection_item_pending_operation(i) as op
+             from app_public.collection_item i where id = $1`,
+            [id],
+          )
+        ).rows[0]?.op
+      expect(await pendingOperation()).toBe('publish_content')
+      await submitAndApplyDraft(client)
+      expect(await pendingOperation()).toBeNull()
+
+      await unpublishItem(client, id)
+      expect(await pendingOperation()).toBe('unpublish')
+      await client.query(
+        `select set_config('jwt.claims.permissions', 'content_read', true)`,
+      )
+      expect(await pendingOperation()).toBeNull()
+    })
+  })
+
+  test('keeps the pending operation of the draft over a carried failed one', async () => {
+    await withPublisher(async (client) => {
+      await beginTree(client)
+      const a = await create(client, topic('A'), 'a0')
+      const b = await create(client, topic('B'), 'a1')
+      await publish(client)
+      await updateItem(client, a.id, { ...topic('A'), slug: 'z' })
+      await updateItem(client, b.id, { ...topic('B'), slug: 'a' })
+      const failing = await submit(client, [b.id])
+      await unpublishItem(client, b.id)
+      await apply(client, failing)
+      expect(await pending(client, b.id)).toEqual(['unpublish'])
     })
   })
 

@@ -513,6 +513,11 @@ type CollectionItem implements Node {
   draftTitle: String
 
   """
+  The operation queued for the item in the draft publish: `publish_content`, `unpublish` or `delete`. Null when nothing is queued or without `publish_read`.
+  """
+  pendingOperation: PublishOpKind
+
+  """
   The draft data, with `pFields` only those top-level fields. Needs `content_read`.
   """
   draftData(pFields: [String]): JSON
@@ -676,6 +681,16 @@ type CollectionItem implements Node {
   The items referencing this one, per read (at most 4), returned in read order; live items with `published`. Not selectable below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another `referencedBy`.
   """
   referencedBy(reads: [CollectionReferrersRead!]!, published: Boolean): [CollectionReferrersEntry!]!
+}
+
+enum PublishOpKind {
+  add
+  move
+  rename_slug
+  update_metadata
+  delete
+  publish_content
+  unpublish
 }
 
 """
@@ -2210,6 +2225,176 @@ enum ManagedSessionOrderBy {
 }
 
 """
+One content change of an applied publish: a document variant or a collection item that went live or offline, pointing at the history entries before and after it. Read through `AuditPublishDetail.changes`; needs `audit_read`, and its history entries need `content_read`.
+"""
+type AuditPublishChange implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """
+  `publish_content` when the target went live, `unpublish` when it went offline, `delete` when a published item deletion went live.
+  """
+  operation: PublishOpKind!
+
+  """
+  The document name or item title when the publish applied. Null when the target had none.
+  """
+  label: String
+
+  """The document of a variant change. Null for item changes."""
+  documentId: UUID
+
+  """The variant that changed. Null for item changes."""
+  variantId: UUID
+
+  """
+  The variant's display name when the publish applied. Null for item changes.
+  """
+  variantName: String
+
+  """The collection item that changed. Null for variant changes."""
+  itemId: UUID
+
+  """The collection of an item change. Null for variant changes."""
+  collectionName: String
+
+  """
+  The variant's history entry before the publish. Null for its first publish and once the entry was purged with its document.
+  """
+  beforeDocumentHistoryId: UUID
+
+  """
+  The variant's history entry this publish wrote. Null once it was purged with its document.
+  """
+  afterDocumentHistoryId: UUID
+
+  """
+  The item's history entry before the publish. Null for its first publish and once the entry was purged with its item.
+  """
+  beforeItemHistoryId: UUID
+
+  """
+  The item's history entry this publish wrote. Null once it was purged with its item.
+  """
+  afterItemHistoryId: UUID
+
+  """
+  Reads a single `DocumentPublishHistory` that is related to this `AuditPublishChange`.
+  """
+  afterDocumentHistory: DocumentPublishHistory
+
+  """
+  Reads a single `CollectionItemHistory` that is related to this `AuditPublishChange`.
+  """
+  afterItemHistory: CollectionItemHistory
+
+  """
+  Reads a single `AuditLog` that is related to this `AuditPublishChange`.
+  """
+  audit: AuditLog
+
+  """
+  Reads a single `DocumentPublishHistory` that is related to this `AuditPublishChange`.
+  """
+  beforeDocumentHistory: DocumentPublishHistory
+
+  """
+  Reads a single `CollectionItemHistory` that is related to this `AuditPublishChange`.
+  """
+  beforeItemHistory: CollectionItemHistory
+}
+
+"""
+Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads, variant settings and collection item lifecycle changes are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline.
+"""
+interface AuditLog implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+  rowId: UUID!
+
+  """The action that was performed."""
+  action: AuditAction!
+
+  """The type of entity that was affected."""
+  entityType: AuditEntityType!
+
+  """
+  For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).
+  """
+  entityId: UUID!
+
+  """
+  The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.
+  """
+  userId: String
+
+  """
+  The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions.
+  """
+  clientId: String
+  createdAt: Datetime!
+}
+
+enum AuditAction {
+  PUBLISH_APPLIED
+  PUBLISH_FAILED
+  TEMPLATE_CREATED
+  TEMPLATE_UPDATED
+  TEMPLATE_MOVED
+  TEMPLATE_RENAMED
+  TEMPLATE_DELETED
+  ASSET_CREATED
+  ASSET_UPDATED
+  ASSET_MOVED
+  ASSET_RENAMED
+  ASSET_DELETED
+  USER_CREATED
+  USER_INVITED
+  INVITE_RESENT
+  INVITE_REVOKED
+  USER_ROLE_CHANGED
+  USER_BANNED
+  USER_UNBANNED
+  USER_SESSIONS_REVOKED
+  USER_DELETED
+  IDENTITY_PROVIDER_CREATED
+  IDENTITY_PROVIDER_UPDATED
+  IDENTITY_PROVIDER_DELETED
+  OAUTH_CLIENT_CREATED
+  OAUTH_CLIENT_SECRET_ROTATED
+  OAUTH_CLIENT_UPDATED
+  OAUTH_CLIENT_DELETED
+  AUTH_SETTINGS_UPDATED
+  ASSET_UPLOADED
+  ASSET_METADATA_UPDATED
+  OAUTH_CONSENT_GRANTED
+  OAUTH_CONSENT_REVOKED
+  VARIANT_CREATED
+  VARIANT_UPDATED
+  VARIANT_DELETED
+  COLLECTION_ITEM_CREATED
+  COLLECTION_ITEM_UPDATED
+  COLLECTION_ITEM_MOVED
+  COLLECTION_ITEM_DELETED
+  COLLECTION_ITEM_RESTORED
+  COLLECTION_ITEM_PURGED
+}
+
+enum AuditEntityType {
+  publish
+  template
+  asset
+  admin
+  variant
+  collection_item
+}
+
+"""
 An external OpenID Connect identity provider used for sign-in. The client secret is never readable; `hasClientSecret` tells whether one is stored. Requires the `user_manage` permission (raises otherwise).
 """
 type IdentityProvider implements Node {
@@ -2481,16 +2666,6 @@ enum PublishTreeKind {
   collection
 }
 
-enum PublishOpKind {
-  add
-  move
-  rename_slug
-  update_metadata
-  delete
-  publish_content
-  unpublish
-}
-
 enum PublishOpStatus {
   pending
   applied
@@ -2542,176 +2717,6 @@ enum PublishOperationOrderBy {
   PUBLISH_ID_DESC
   TARGET_ID_ASC
   TARGET_ID_DESC
-}
-
-"""
-One content change of an applied publish: a document variant or a collection item that went live or offline, pointing at the history entries before and after it. Read through `AuditPublishDetail.changes`; needs `audit_read`, and its history entries need `content_read`.
-"""
-type AuditPublishChange implements Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-  rowId: UUID!
-
-  """
-  `publish_content` when the target went live, `unpublish` when it went offline, `delete` when a published item deletion went live.
-  """
-  operation: PublishOpKind!
-
-  """
-  The document name or item title when the publish applied. Null when the target had none.
-  """
-  label: String
-
-  """The document of a variant change. Null for item changes."""
-  documentId: UUID
-
-  """The variant that changed. Null for item changes."""
-  variantId: UUID
-
-  """
-  The variant's display name when the publish applied. Null for item changes.
-  """
-  variantName: String
-
-  """The collection item that changed. Null for variant changes."""
-  itemId: UUID
-
-  """The collection of an item change. Null for variant changes."""
-  collectionName: String
-
-  """
-  The variant's history entry before the publish. Null for its first publish and once the entry was purged with its document.
-  """
-  beforeDocumentHistoryId: UUID
-
-  """
-  The variant's history entry this publish wrote. Null once it was purged with its document.
-  """
-  afterDocumentHistoryId: UUID
-
-  """
-  The item's history entry before the publish. Null for its first publish and once the entry was purged with its item.
-  """
-  beforeItemHistoryId: UUID
-
-  """
-  The item's history entry this publish wrote. Null once it was purged with its item.
-  """
-  afterItemHistoryId: UUID
-
-  """
-  Reads a single `DocumentPublishHistory` that is related to this `AuditPublishChange`.
-  """
-  afterDocumentHistory: DocumentPublishHistory
-
-  """
-  Reads a single `CollectionItemHistory` that is related to this `AuditPublishChange`.
-  """
-  afterItemHistory: CollectionItemHistory
-
-  """
-  Reads a single `AuditLog` that is related to this `AuditPublishChange`.
-  """
-  audit: AuditLog
-
-  """
-  Reads a single `DocumentPublishHistory` that is related to this `AuditPublishChange`.
-  """
-  beforeDocumentHistory: DocumentPublishHistory
-
-  """
-  Reads a single `CollectionItemHistory` that is related to this `AuditPublishChange`.
-  """
-  beforeItemHistory: CollectionItemHistory
-}
-
-"""
-Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads, variant settings and collection item lifecycle changes are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline.
-"""
-interface AuditLog implements Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-  rowId: UUID!
-
-  """The action that was performed."""
-  action: AuditAction!
-
-  """The type of entity that was affected."""
-  entityType: AuditEntityType!
-
-  """
-  For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).
-  """
-  entityId: UUID!
-
-  """
-  The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.
-  """
-  userId: String
-
-  """
-  The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions.
-  """
-  clientId: String
-  createdAt: Datetime!
-}
-
-enum AuditAction {
-  PUBLISH_APPLIED
-  PUBLISH_FAILED
-  TEMPLATE_CREATED
-  TEMPLATE_UPDATED
-  TEMPLATE_MOVED
-  TEMPLATE_RENAMED
-  TEMPLATE_DELETED
-  ASSET_CREATED
-  ASSET_UPDATED
-  ASSET_MOVED
-  ASSET_RENAMED
-  ASSET_DELETED
-  USER_CREATED
-  USER_INVITED
-  INVITE_RESENT
-  INVITE_REVOKED
-  USER_ROLE_CHANGED
-  USER_BANNED
-  USER_UNBANNED
-  USER_SESSIONS_REVOKED
-  USER_DELETED
-  IDENTITY_PROVIDER_CREATED
-  IDENTITY_PROVIDER_UPDATED
-  IDENTITY_PROVIDER_DELETED
-  OAUTH_CLIENT_CREATED
-  OAUTH_CLIENT_SECRET_ROTATED
-  OAUTH_CLIENT_UPDATED
-  OAUTH_CLIENT_DELETED
-  AUTH_SETTINGS_UPDATED
-  ASSET_UPLOADED
-  ASSET_METADATA_UPDATED
-  OAUTH_CONSENT_GRANTED
-  OAUTH_CONSENT_REVOKED
-  VARIANT_CREATED
-  VARIANT_UPDATED
-  VARIANT_DELETED
-  COLLECTION_ITEM_CREATED
-  COLLECTION_ITEM_UPDATED
-  COLLECTION_ITEM_MOVED
-  COLLECTION_ITEM_DELETED
-  COLLECTION_ITEM_RESTORED
-  COLLECTION_ITEM_PURGED
-}
-
-enum AuditEntityType {
-  publish
-  template
-  asset
-  admin
-  variant
-  collection_item
 }
 
 """
@@ -6791,6 +6796,37 @@ input CreatePageWithDocumentInput {
   pTemplateId: UUID
 }
 
+"""The output of our `queueCollectionItemPublish` mutation."""
+type QueueCollectionItemPublishPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: PublishOperation
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `PublishOperation`. May be used by Relay 1."""
+  publishOperationEdge(
+    """The method to use when ordering `PublishOperation`."""
+    orderBy: [PublishOperationOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): PublishOperationEdge
+}
+
+"""All input for the `queueCollectionItemPublish` mutation."""
+input QueueCollectionItemPublishInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+}
+
 """The output of our `queueCollectionItemUnpublish` mutation."""
 type QueueCollectionItemUnpublishPayload {
   """
@@ -7420,6 +7456,9 @@ type Query implements Node {
   """Get a single `CollectionItemHistory`."""
   collectionItemHistory(rowId: UUID!): CollectionItemHistory
 
+  """Get a single `AuditPublishChange`."""
+  auditPublishChange(rowId: UUID!): AuditPublishChange
+
   """Get a single `Collection`."""
   collection(rowId: UUID!): Collection
 
@@ -7434,9 +7473,6 @@ type Query implements Node {
 
   """Get a single `PublishedSymbolTree`."""
   publishedSymbolTree(rowId: UUID!): PublishedSymbolTree
-
-  """Get a single `AuditPublishChange`."""
-  auditPublishChange(rowId: UUID!): AuditPublishChange
 
   """Get a single `DocumentPublishHistory`."""
   documentPublishHistory(rowId: UUID!): DocumentPublishHistory
@@ -8498,6 +8534,14 @@ type Query implements Node {
     id: ID!
   ): CollectionItemHistory
 
+  """Reads a single `AuditPublishChange` using its globally unique `ID`."""
+  auditPublishChangeById(
+    """
+    The globally unique `ID` to be used in selecting a single `AuditPublishChange`.
+    """
+    id: ID!
+  ): AuditPublishChange
+
   """Reads a single `Collection` using its globally unique `ID`."""
   collectionById(
     """
@@ -8527,14 +8571,6 @@ type Query implements Node {
     """
     id: ID!
   ): PublishedSymbolTree
-
-  """Reads a single `AuditPublishChange` using its globally unique `ID`."""
-  auditPublishChangeById(
-    """
-    The globally unique `ID` to be used in selecting a single `AuditPublishChange`.
-    """
-    id: ID!
-  ): AuditPublishChange
 
   """
   Reads a single `DocumentPublishHistory` using its globally unique `ID`.
@@ -10056,6 +10092,16 @@ type Mutation {
     """
     input: CreatePageWithDocumentInput!
   ): CreatePageWithDocumentPayload
+
+  """
+  Queues making the draft of an item of a publishable collection live with the draft publish, replacing its pending unpublish, e.g. after it was taken offline. Returns the queued operation; null when the draft is live already or deleted. Needs `content_write`.
+  """
+  queueCollectionItemPublish(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: QueueCollectionItemPublishInput!
+  ): QueueCollectionItemPublishPayload
 
   """
   Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`.

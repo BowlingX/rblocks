@@ -172,16 +172,27 @@ export const OpensUnchanged = meta.story({
   },
 })
 
+async function openRowMenu(
+  canvasElement: HTMLElement,
+  table: HTMLElement,
+  title: string,
+) {
+  await userEvent.click(
+    rowOf(table, title).getByRole('button', { name: 'Actions' }),
+  )
+  return within(
+    await within(canvasElement.ownerDocument.body).findByRole('menu'),
+  )
+}
+
 async function restoreOlderVersion(
   canvasElement: HTMLElement,
   table: HTMLElement,
   title: string,
 ) {
   const body = within(canvasElement.ownerDocument.body)
-  await userEvent.click(
-    rowOf(table, title).getByRole('button', { name: 'Actions' }),
-  )
-  await userEvent.click(await body.findByRole('menuitem', { name: 'History…' }))
+  const menu = await openRowMenu(canvasElement, table, title)
+  await userEvent.click(menu.getByRole('menuitem', { name: 'History…' }))
   const dialog = await body.findByRole('dialog', { name: 'Version history' })
   const [, older] = await within(dialog).findAllByRole('button', {
     name: 'Actions',
@@ -224,6 +235,74 @@ export const ItemHistory = meta.story({
   },
 })
 
+function seedPublishStates() {
+  const items = seedItems(60, 0)
+  const item = (rowId: string) => items.find((row) => row.rowId === rowId)!
+  item('posts-056').pendingOperation = 'publish_content'
+  item('posts-057').pendingOperation = 'unpublish'
+  return items
+}
+
+async function rowMenuItems(
+  canvasElement: HTMLElement,
+  table: HTMLElement,
+  title: string,
+) {
+  const menu = await openRowMenu(canvasElement, table, title)
+  const items = menu
+    .getAllByRole('menuitem')
+    .map((menuItem) => menuItem.textContent)
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() =>
+    expect(
+      within(canvasElement.ownerDocument.body).queryByRole('menu'),
+    ).toBeNull(),
+  )
+  return items
+}
+
+/** Rows show a queued publish or unpublish; the menu queues what an item's publish state lacks: publishing a draft taken offline, or cancelling a queued unpublish. */
+export const PublishActions = meta.story({
+  render: () => <CollectionsDemo initial="posts" />,
+  beforeEach({ msw }) {
+    msw.use(...collectionStoryHandlers(seedPublishStates(), { onWrite }))
+  },
+  play: async ({ canvasElement }) => {
+    const { table } = await openPosts(canvasElement)
+    await expect(rowOf(table, 'Post 056').getByText('Publishing')).toBeVisible()
+    await expect(
+      rowOf(table, 'Post 057').getByText('Unpublishing'),
+    ).toBeVisible()
+    await expect(await rowMenuItems(canvasElement, table, 'Post 056')).toEqual([
+      'Edit',
+      'History…',
+      'Delete',
+    ])
+    await expect(await rowMenuItems(canvasElement, table, 'Post 057')).toEqual([
+      'Edit',
+      'History…',
+      'Cancel unpublish',
+      'Delete',
+    ])
+    await expect(await rowMenuItems(canvasElement, table, 'Post 058')).toEqual([
+      'Edit',
+      'History…',
+      'Publish',
+      'Unpublish',
+      'Delete',
+    ])
+
+    const menu = await openRowMenu(canvasElement, table, 'Post 059')
+    await userEvent.click(menu.getByRole('menuitem', { name: 'Publish' }))
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenCalledWith('publish', { id: 'posts-059' }),
+    )
+    await within(canvasElement.ownerDocument.body).findByText(
+      'Publishing with the next publish',
+    )
+  },
+})
+
 function seedTrash() {
   const items = seedItems(60, 0)
   const item = (rowId: string) => items.find((row) => row.rowId === rowId)!
@@ -259,10 +338,8 @@ async function trashRowAction(
   const canvas = within(canvasElement)
   const body = within(canvasElement.ownerDocument.body)
   const table = await findGrid(canvas, 'Deleted items', title)
-  await userEvent.click(
-    rowOf(table, title).getByRole('button', { name: 'Actions' }),
-  )
-  await userEvent.click(await body.findByRole('menuitem', { name: action }))
+  const menu = await openRowMenu(canvasElement, table, title)
+  await userEvent.click(menu.getByRole('menuitem', { name: action }))
   return { canvas, body }
 }
 

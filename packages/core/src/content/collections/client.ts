@@ -35,6 +35,7 @@ import {
   ContentDeleteCollectionItemMutation,
   ContentImportCollectionItemsMutation,
   ContentMoveCollectionItemMutation,
+  ContentPublishCollectionItemMutation,
   ContentRestoreCollectionItemMutation,
   ContentUnpublishCollectionItemMutation,
   ContentUpdateCollectionItemMutation,
@@ -232,6 +233,15 @@ export function createCollectionClient<C extends CollectionSchema>(
       return data.collectionItemsCount ?? 0
     },
     ...itemWrites(collection, source, reader),
+    /** Queues making the draft live with the next publish; on a live item it drops a queued unpublish. False when nothing was queued. */
+    async publish(id: string) {
+      const data = await contentRequest(
+        source,
+        ContentPublishCollectionItemMutation,
+        { id },
+      )
+      return Boolean(data.queueCollectionItemPublish?.result)
+    },
     /** Queues taking a live item offline with the next publish; false when nothing was live. */
     async unpublish(id: string) {
       const data = await contentRequest(

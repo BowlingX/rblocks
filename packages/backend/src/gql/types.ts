@@ -2411,6 +2411,8 @@ export type CollectionItem = Node & {
   orderIndex?: Maybe<Scalars['String']['output']>;
   /** Fractional order key in a sortable collection; the draft one (needs `content_read`) or with `pPublished` the live one. Null outside sortable collections and while not live. */
   orderKey?: Maybe<Scalars['String']['output']>;
+  /** The operation queued for the item in the draft publish: `publish_content`, `unpublish` or `delete`. Null when nothing is queued or without `publish_read`. */
+  pendingOperation?: Maybe<PublishOpKind>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
@@ -5139,6 +5141,8 @@ export type Mutation = {
   publishDocument?: Maybe<PublishDocumentPayload>;
   /** Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`. */
   purgeCollectionItem?: Maybe<PurgeCollectionItemPayload>;
+  /** Queues making the draft of an item of a publishable collection live with the draft publish, replacing its pending unpublish, e.g. after it was taken offline. Returns the queued operation; null when the draft is live already or deleted. Needs `content_write`. */
+  queueCollectionItemPublish?: Maybe<QueueCollectionItemPublishPayload>;
   /** Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`. */
   queueCollectionItemUnpublish?: Maybe<QueueCollectionItemUnpublishPayload>;
   /** Adds a `publish_content` op for the document's default variant. Convenience wrapper around `queueVariantPublishContent`. */
@@ -5496,6 +5500,12 @@ export type MutationPublishDocumentArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationPurgeCollectionItemArgs = {
   input: PurgeCollectionItemInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationQueueCollectionItemPublishArgs = {
+  input: QueueCollectionItemPublishInput;
 };
 
 
@@ -8455,6 +8465,37 @@ export type QueryVariantsPublishingAssetsArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryVideoAssetByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+/** All input for the `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishPayload = {
+  __typename?: 'QueueCollectionItemPublishPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `PublishOperation`. May be used by Relay 1. */
+  publishOperationEdge?: Maybe<PublishOperationEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<PublishOperation>;
+};
+
+
+/** The output of our `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishPayloadPublishOperationEdgeArgs = {
+  orderBy?: Array<PublishOperationOrderBy>;
 };
 
 /** All input for the `queueCollectionItemUnpublish` mutation. */

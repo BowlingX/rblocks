@@ -120,9 +120,10 @@ In a publishable collection every write queues what the item needs in the draft 
 | New or changed                                              | `publish_content` |
 | Deleted while live                                          | `delete`          |
 | Live, after `queueCollectionItemUnpublish`                  | `unpublish`       |
+| Offline or changed, after `queueCollectionItemPublish`      | `publish_content` |
 | Back in line with the live state, or deleted and never live | none              |
 
-A write skips the item's other pending operations, so restoring a deletion or reverting an edit leaves nothing to publish. The payload keeps `collectionName` and `itemTitle` for the publish dialog and the audit timeline.
+A write skips the item's other pending operations, so restoring a deletion or reverting an edit leaves nothing to publish. An item taken offline stays offline until its next edit or move, or `queueCollectionItemPublish`, queues it again; on a live item that mutation drops a pending unpublish. `CollectionItem.pendingOperation` reads the operation queued for an item, for the CMS row menu. The payload keeps `collectionName` and `itemTitle` for the publish dialog and the audit timeline.
 
 The worker applies collection operations (`apply_collection_ops`) before the tree operations, which never see them:
 

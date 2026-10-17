@@ -18,6 +18,7 @@ interface RowData {
   /** Ids from the tree root down to the item; only tree grid rows carry them. */
   treePath?: GridItem['treePath']
   references?: GridItem['references']
+  pendingOperation?: GridItem['pendingOperation']
 }
 
 export type CollectionRow = ItemFields & RowData
@@ -30,6 +31,7 @@ export function toCollectionRow(
     draftData: row.draftData,
     treePath: row.treePath,
     references: row.references,
+    pendingOperation: row.pendingOperation,
   }
 }
 

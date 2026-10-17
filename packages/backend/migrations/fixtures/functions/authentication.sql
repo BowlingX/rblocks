@@ -137,14 +137,18 @@ grant execute on function app_public.current_user_permissions() to ":DB_ROLE_USE
 grant execute on function app_public.current_user_permissions() to ":DB_ROLE_ANON";
 
 -- RLS policies must call this wrapped in a scalar subquery; `using ((select
--- app_public.has_permission('x')))`. It inlines to a GUC parse plus an enum_range
--- scan, and unwrapped the planner re-evaluates that for every row of every scan.
--- The subquery makes it a one-time InitPlan, which is exact here because the
--- result does not depend on the row.
+-- app_public.has_permission('x')))`. It inlines to a GUC parse, and unwrapped the
+-- planner re-evaluates that for every row of every scan. The subquery makes it a
+-- one-time InitPlan, which is exact here because the result does not depend on the row.
+-- Reads the claim itself: current_user_permissions scans pg_enum and, called from
+-- functions with their own search_path, re-plans on every call.
 create or replace function app_public.has_permission(p_permission app_public.permission) returns boolean
 stable parallel safe
 begin atomic
-  select p_permission = any(app_public.current_user_permissions());
+  select coalesce(
+    p_permission::text = any(string_to_array(nullif(current_setting('jwt.claims.permissions', true), ''), ' ')),
+    false
+  );
 end;
 
 comment on function app_public.has_permission(app_public.permission) is 'Returns true if the current session holds the named permission (e.g. `document_publish`).';
@@ -155,8 +159,11 @@ grant execute on function app_public.has_permission(app_public.permission) to ":
 create or replace function app_private.can_read_content() returns boolean
 stable parallel safe
 begin atomic
-  select array['content_read', 'content_read_published']::app_public.permission[]
-      && app_public.current_user_permissions();
+  select coalesce(
+    array['content_read', 'content_read_published']
+      && string_to_array(nullif(current_setting('jwt.claims.permissions', true), ''), ' '),
+    false
+  );
 end;
 
 comment on function app_private.can_read_content() is 'True if the session can read content — drafts (content_read) or published-only (content_read_published). Used by select RLS on tables both the editor and the public renderer read. Private so it is not exposed as a GraphQL query field.';
