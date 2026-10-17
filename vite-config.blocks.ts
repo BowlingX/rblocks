@@ -2,6 +2,7 @@ import type { Plugin, Rolldown, UserConfig } from 'vite'
 
 import react from '@vitejs/plugin-react-swc'
 import { globSync, realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import preserveDirectives from 'rollup-preserve-directives'
 
@@ -179,6 +180,21 @@ function splitGraphqlDocuments(): Plugin {
       chunk.map = null
       delete bundle[`${chunk.fileName}.map`]
     },
+  }
+}
+
+/** vite-node can only externalize what Node itself could import; these ship an ESM `module` entry it cannot, so resolve them the way Node does from `packageDir`. */
+export function nodeEntryAliases(packageDir: string) {
+  const resolvePackage = createRequire(
+    path.join(packageDir, 'package.json'),
+  ).resolve
+  const mediainfoDir = path.dirname(resolvePackage('mediainfo.js/package.json'))
+  return {
+    'mediainfo.js': path.join(mediainfoDir, 'dist/esm/index.js'),
+    '@aws-sdk/client-s3': resolvePackage('@aws-sdk/client-s3'),
+    '@aws-sdk/s3-request-presigner': resolvePackage(
+      '@aws-sdk/s3-request-presigner',
+    ),
   }
 }
 

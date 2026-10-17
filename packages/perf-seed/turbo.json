@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "lint-ts": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/backend/src/**",
+        "$TURBO_ROOT$/packages/next-integration/src/**"
+      ]
+    }
+  }
+}

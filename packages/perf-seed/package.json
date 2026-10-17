@@ -1,0 +1,42 @@
+{
+  "name": "@rblocks/perf-seed",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "imports": {
+    "#*.js": "./src/*.ts"
+  },
+  "scripts": {
+    "seed": "dotenvx run -f .env -f ../backend/.migrate.env -f ../backend/.env.local -f ../backend/.env -- vite-node ./src/seed.ts --",
+    "probe": "DEBUG=@dataplan/pg:PgExecutor:explain dotenvx run -f .env -f ../backend/.migrate.env -f ../backend/.env.local -f ../backend/.env -- vite-node ./src/probe.ts --",
+    "codegen": "graphql-codegen --config codegen.ts",
+    "lint-ts": "tsc --noEmit",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
+    "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@graphql-typed-document-node/core": "^3.2.0",
+    "@rblocks/backend": "workspace:*",
+    "@rblocks/core": "workspace:*",
+    "@rblocks/next-integration": "workspace:*",
+    "es-toolkit": "^1.47.0",
+    "graphql": "^16.14.2",
+    "postgraphile": "^5.1.4",
+    "sharp": "^0.35.5",
+    "uuid": "^14.0.0",
+    "yjs": "^13.6.32"
+  },
+  "devDependencies": {
+    "@dotenvx/dotenvx": "^1.51.2",
+    "@graphql-codegen/cli": "^6.2.1",
+    "@graphql-codegen/client-preset": "^5.2.4",
+    "@swc/plugin-formatjs": "^13",
+    "@types/pg": "^8.16.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.2",
+    "vite-node": "^6.0.0"
+  }
+}

@@ -77,4 +77,5 @@ export interface StorageAdapter {
   ): Promise<Uint8Array>
   getBytes(key: string, ifMatch?: string | null): Promise<Uint8Array>
   deleteObjects(keys: string[]): Promise<void>
+  copyObject(fromKey: string, toKey: string): Promise<{ etag: string | null }>
 }

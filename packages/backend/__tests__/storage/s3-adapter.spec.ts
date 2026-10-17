@@ -132,6 +132,17 @@ describe('S3 storage adapter against MinIO', () => {
     expect(await getStorage().head(key)).toBeNull()
   })
 
+  test('copyObject duplicates an object under a new key with its own etag', async () => {
+    const { key, bytes } = await putFixtureObject()
+    const copy = `test/${randomUUID()}.png`
+
+    const { etag } = await getStorage().copyObject(key, copy)
+    const stat = await getStorage().head(copy)
+    expect(stat).toMatchObject({ size: bytes.length, contentType: 'image/png' })
+    expect(etag).toBe(stat?.etag)
+    expect(Buffer.from(await getStorage().getBytes(copy, etag))).toEqual(bytes)
+  })
+
   test('getReadUrl serves the object content', async () => {
     const { key, bytes } = await putFixtureObject()
 

@@ -1,0 +1,7 @@
+{
+  "extends": ["../../.oxlintrc.json"],
+  "rules": {
+    "no-await-in-loop": "off"
+  },
+  "ignorePatterns": ["src/gql/**"]
+}

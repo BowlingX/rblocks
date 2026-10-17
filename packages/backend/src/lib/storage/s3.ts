@@ -1,6 +1,7 @@
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
+  CopyObjectCommand,
   CreateMultipartUploadCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -304,5 +305,23 @@ export class S3StorageAdapter implements StorageAdapter {
         `Failed to delete ${failures.length} storage object(s): ${failures[0]?.Code}`,
       )
     }
+  }
+
+  async copyObject(
+    fromKey: string,
+    toKey: string,
+  ): Promise<{ etag: string | null }> {
+    const source = fromKey
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/')
+    const result = await this.client.send(
+      new CopyObjectCommand({
+        Bucket: this.bucket,
+        Key: toKey,
+        CopySource: `${this.bucket}/${source}`,
+      }),
+    )
+    return { etag: result.CopyObjectResult?.ETag ?? null }
   }
 }
