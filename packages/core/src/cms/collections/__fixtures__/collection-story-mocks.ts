@@ -489,8 +489,9 @@ function createStoryStore(items: StoryItem[], registry: CollectionRegistry) {
         : []
     })
   const parentGone = ({ parent }: Record<string, unknown>) => {
-    const target = isItemReference(parent) ? find(parent.id) : null
-    return target === undefined || Boolean(target?.deletedAt)
+    if (!isItemReference(parent)) return false
+    const target = find(parent.id)
+    return !target || target.deletedAt !== null
   }
   const setData = (item: StoryItem, data: unknown) => {
     const next = data as Record<string, unknown>
@@ -789,12 +790,14 @@ export const TOPIC_VERSIONS = [
   { name: 'Topic A2x', parent: itemReference('topics', 'topics-002') },
 ]
 
-function storyVersion(
-  versions: readonly Record<string, unknown>[],
-  itemId: string,
-  index: number,
-) {
-  return {
+function versionOf(historyId: string) {
+  const [itemId = '', version = ''] = historyId.split(':v')
+  return [itemId, Number(version) - 1] as const
+}
+
+/** The published `versions` (oldest first) of every item, listed newest first. */
+export function itemHistoryHandlers(versions = POST_VERSIONS) {
+  const storyVersion = (itemId: string, index: number) => ({
     __typename: 'CollectionItemHistory' as const,
     rowId: `${itemId}:v${index + 1}`,
     action: 'publish' as const,
@@ -802,16 +805,7 @@ function storyVersion(
     data: versions[index]!,
     publishedByUser: null,
     createdByUser: null,
-  }
-}
-
-function versionOf(historyId: string) {
-  const [itemId = '', version = ''] = historyId.split(':v')
-  return [itemId, Number(version) - 1] as const
-}
-
-/** Two published versions of every item, newest first. */
-export function itemHistoryHandlers(versions = POST_VERSIONS) {
+  })
   return [
     mockCollectionItemHistoryQueryBlocks(({ variables }) =>
       HttpResponse.json({
@@ -821,15 +815,15 @@ export function itemHistoryHandlers(versions = POST_VERSIONS) {
             rowId: variables.itemId,
             histories: {
               __typename: 'CollectionItemHistoryConnection',
-              nodes: [1, 0].map((index) =>
-                storyVersion(versions, variables.itemId, index),
-              ),
+              nodes: versions
+                .map((_, index) => storyVersion(variables.itemId, index))
+                .toReversed(),
               pageInfo: {
                 __typename: 'PageInfo',
                 hasNextPage: false,
                 endCursor: null,
               },
-              totalCount: 2,
+              totalCount: versions.length,
             },
           },
         },
@@ -840,9 +834,8 @@ export function itemHistoryHandlers(versions = POST_VERSIONS) {
       return HttpResponse.json({
         data: {
           collectionItemHistory: {
-            ...storyVersion(versions, itemId, index),
-            previous:
-              index > 0 ? storyVersion(versions, itemId, index - 1) : null,
+            ...storyVersion(itemId, index),
+            previous: index > 0 ? storyVersion(itemId, index - 1) : null,
           },
         },
       })
@@ -851,7 +844,6 @@ export function itemHistoryHandlers(versions = POST_VERSIONS) {
       HttpResponse.json({
         data: {
           collectionItemHistory: storyVersion(
-            versions,
             ...versionOf(variables.historyId),
           ),
         },

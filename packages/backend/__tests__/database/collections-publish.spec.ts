@@ -6,12 +6,13 @@ import { becomeAdmin } from '../helpers/admin.js'
 import { create, flat, publish, topic } from '../helpers/collection-trees.js'
 import {
   createItem,
-  type Item,
   listItems,
   redirect,
   redirects,
   sources,
   submissions,
+  type Item,
+  unpublishItem,
   updateItem,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
@@ -104,10 +105,7 @@ describe('collection publishing', () => {
       await setDeleted(client, created.id, false)
       expect(await pending(client, created.id)).toEqual([])
 
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [created.id],
-      )
+      await unpublishItem(client, created.id)
       expect(await pending(client, created.id)).toEqual(['unpublish'])
     })
   })
@@ -117,10 +115,7 @@ describe('collection publishing', () => {
       await syncIndexSpec(client, { collections: [flat] })
       const moved = await create(client, topic('Moved'), 'a0')
       await publish(client)
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [moved.id],
-      )
+      await unpublishItem(client, moved.id)
       await client.query(`select app_public.move_collection_item($1, 'a1')`, [
         moved.id,
       ])
@@ -187,10 +182,7 @@ describe('collection publishing', () => {
       expect(await liveSources(client)).toEqual(['/a', '/b'])
 
       await setDeleted(client, deleted.id, true)
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [unpublished.id],
-      )
+      await unpublishItem(client, unpublished.id)
       const { publishId, auditId } = await submitAndApplyDraft(client, {
         audit: true,
       })

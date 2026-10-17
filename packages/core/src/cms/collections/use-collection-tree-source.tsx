@@ -106,7 +106,12 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
     setStop(null)
     return refetch()
   }, [refetch])
-  useRefetchOnCollectionChange(collection, refetchAll, skip || paused)
+  useRefetchOnCollectionChange(
+    collection,
+    `tree:${collection}`,
+    refetchAll,
+    skip || paused,
+  )
   const rows = useCompactNodes(data?.collectionItemsList)
   const fetchAfter = useCallback(
     async (after: string) => {

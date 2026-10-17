@@ -185,23 +185,18 @@ begin
   loop
     begin
       with ops as (
-        select po.id, po.target_id, po.operation,
-               exists (
-                 select 1 from app_public.collection_item i
-                 where i.id = po.target_id and i.published_data is not null
-               ) as was_live,
+        select po.id, po.target_id, po.operation, i.published_data is not null as was_live,
                case
-                 when not exists (
-                   select 1 from app_public.collection_item i
-                   where i.id = po.target_id
-                     and (po.operation = 'unpublish' or (i.deleted_at is not null) = (po.operation = 'delete'))
-                 ) then 'skipped'
+                 when i.id is null
+                   or not (po.operation = 'unpublish' or (i.deleted_at is not null) = (po.operation = 'delete'))
+                   then 'skipped'
                  when po.operation = 'publish_content' and po.expected_prior_state is not null
                    and po.expected_prior_state is distinct from app_private.publish_content_fingerprint(po.tree, po.target_id)
                    then 'failed'
                  else 'applied'
                end::app_public.publish_op_status as outcome
         from app_public.publish_operation po
+        left join app_public.collection_item i on i.id = po.target_id
         where po.id = any (v_op_ids) and po.target_id <> all (v_taken)
       ),
       marked as (

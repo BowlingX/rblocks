@@ -2458,12 +2458,6 @@
       "value": "Mobil"
     }
   ],
-  "Ga4MM0": [
-    {
-      "type": 0,
-      "value": "Dieser Eintrag konnte nicht wiederhergestellt werden. Möglicherweise wird ein neuer Slug benötigt."
-    }
-  ],
   "GgXBPh": [
     {
       "type": 0,
@@ -2474,6 +2468,12 @@
     {
       "type": 0,
       "value": "Zustimmung"
+    }
+  ],
+  "GmIpZq": [
+    {
+      "type": 0,
+      "value": "Dieses Symbol liegt im Papierkorb."
     }
   ],
   "GsBRWL": [
@@ -2798,6 +2798,12 @@
     {
       "type": 0,
       "value": "Link"
+    }
+  ],
+  "JH+hHX": [
+    {
+      "type": 0,
+      "value": "Symbol bearbeiten"
     }
   ],
   "JJNc3c": [
@@ -6885,12 +6891,6 @@
     {
       "type": 0,
       "value": "Client-Typ"
-    }
-  ],
-  "kqso8P": [
-    {
-      "type": 0,
-      "value": "Varianten werden geladen…"
     }
   ],
   "kugSOf": [

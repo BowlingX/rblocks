@@ -71,21 +71,9 @@ export function useAssetEditSubmit(target: AssetEditTarget) {
     setSubmitting,
     clearExtraErrors,
   } = useFormSubmitState()
-  const [dirty, setDirty] = useState(false)
   const [submitError, setSubmitError] = useState<SubmitError | null>(null)
 
-  const { saved } = target
-  const markDirty = useCallback(
-    (values: AssetMetadataFormValues) => {
-      const { name, metadata } = pendingChanges(values, saved)
-      setDirty(name !== null || metadata !== null)
-      clearExtraErrors()
-    },
-    [saved, clearExtraErrors],
-  )
-
   const clearState = useCallback(() => {
-    setDirty(false)
     setSubmitError(null)
     clearExtraErrors()
   }, [clearExtraErrors])
@@ -109,14 +97,12 @@ export function useAssetEditSubmit(target: AssetEditTarget) {
             extractErrorCode(updated.reason) === ErrorCode.AssetConflict,
         })
       }
-      setDirty(renamed.status === 'rejected' || updated.status === 'rejected')
     },
     [save, describeError, setExtraErrors, setSubmitting],
   )
 
   return {
-    dirty,
-    markDirty,
+    clearExtraErrors,
     submitting,
     submitError,
     extraErrors,

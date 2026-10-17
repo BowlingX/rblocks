@@ -16,12 +16,12 @@ import type { StoredItem } from './use-item-save.js'
 
 import { useCollectionTreeSource } from './use-collection-tree-source.js'
 
-const anywhere = () => true
-
 /** A deleted item whose parent is gone, with the reason. */
 export interface ItemRestorePlacing {
   item: StoredItem
   message: string
+  /** Data to restore with, when the user already changed it. */
+  data?: unknown
 }
 
 interface LocationDialogProps {
@@ -43,15 +43,17 @@ export function ItemRestoreLocationDialog({
     collection.name,
     placing === null,
   )
+  const itemId = placing?.item.rowId
   const location = useMemo<TreeLocationSource | null>(
     () =>
       dataSource && {
         dataSource,
         rootIcon: <ListTree />,
         getNodeIcon: () => collection.icon ?? null,
-        isNodeSelectable: anywhere,
+        isNodeSelectable: (node) =>
+          !itemId || !dataSource.getNode(node.id)?.pathIds.includes(itemId),
       },
-    [dataSource, collection.icon],
+    [dataSource, collection.icon, itemId],
   )
   return (
     <FormDialog

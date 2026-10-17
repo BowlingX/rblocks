@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 
+import { omit } from 'es-toolkit'
 import { FormattedMessage } from 'react-intl'
 
 import { RenderObjectFlatContext } from '#ui/form/json-form/theme/templates/object-field/object-field.jsx'
@@ -31,11 +32,7 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
   }, [schema])
 
   const fieldUiSchema = useMemo(
-    () => ({
-      ...uiSchema,
-      'ui:field': undefined,
-      'ui:options': undefined,
-    }),
+    () => omit(uiSchema ?? {}, ['ui:field', 'ui:options']),
     [uiSchema],
   )
 

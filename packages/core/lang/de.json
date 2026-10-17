@@ -965,9 +965,6 @@
   "GWtmtu": {
     "defaultMessage": "Mobil"
   },
-  "Ga4MM0": {
-    "defaultMessage": "Dieser Eintrag konnte nicht wiederhergestellt werden. Möglicherweise wird ein neuer Slug benötigt."
-  },
   "GgXBPh": {
     "defaultMessage": "Alternativtext"
   },
@@ -2411,9 +2408,6 @@
   "kpbabF": {
     "defaultMessage": "Client-Typ"
   },
-  "kqso8P": {
-    "defaultMessage": "Varianten werden geladen…"
-  },
   "kugSOf": {
     "defaultMessage": "Nur für andere Administratoren sichtbar."
   },
@@ -3649,5 +3643,11 @@
   },
   "1i30RV": {
     "defaultMessage": "Version im Entwurf wiederhergestellt"
+  },
+  "GmIpZq": {
+    "defaultMessage": "Dieses Symbol liegt im Papierkorb."
+  },
+  "JH+hHX": {
+    "defaultMessage": "Symbol bearbeiten"
   }
 }

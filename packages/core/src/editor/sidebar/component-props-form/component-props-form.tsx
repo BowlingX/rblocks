@@ -12,10 +12,12 @@ import {
   type ExternalDataStore,
   type NodeData,
   type NodeExternalData,
+  type PageDocument,
   type PageRendererProps,
   type SchemaRegistry,
   getFormSnapshot,
   isDescriptorInScope,
+  NODE_TYPE_SYMBOL_REF,
   useNode,
 } from '#cms'
 import { useEditorStore } from '#editor/editor-store-context.jsx'
@@ -29,6 +31,8 @@ import { ownValue } from '#utils/own-value.js'
 
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
+import { NothingSelected } from './nothing-selected.js'
+import { SymbolRefPanel } from './symbol-ref-panel.js'
 
 export function useStoreExternalData<TRegistry extends SchemaRegistry>(
   store: ExternalDataStore<TRegistry> | undefined,
@@ -170,29 +174,42 @@ function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(
   )
 }
 
-function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
-  doc,
+function symbolRefOf<TRegistry extends SchemaRegistry>(
+  doc: PageDocument<TRegistry>,
+  nodeId: string,
+) {
+  const symbolId = doc.getSymbolRefId(nodeId) ?? null
+  const symbolName = symbolId ? doc.getSymbolName(symbolId) : null
+  return { symbolId, name: symbolName ?? doc.getNodeName(nodeId) ?? null }
+}
+
+interface NodePropsFormProps<TRegistry extends SchemaRegistry> extends Pick<
+  PageRendererProps<TRegistry>,
+  'registry' | 'externalDataStore'
+> {
+  node: NodeData
+  nodeId: string
+}
+
+function NodePropsForm<TRegistry extends SchemaRegistry>({
   registry,
   externalDataStore,
-}: PageRendererProps<TRegistry>) {
-  const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
-  const node = useNode(doc, selectedNodeId)
-  const formSchema = useFormSchema(registry, node?.type)
-  const externalDataBinding = useExternalDataBinding(
-    externalDataStore,
-    selectedNodeId,
-  )
+  node,
+  nodeId,
+}: NodePropsFormProps<TRegistry>) {
+  const formSchema = useFormSchema(registry, node.type)
+  const externalDataBinding = useExternalDataBinding(externalDataStore, nodeId)
   const {
     currentPropsJson,
     formData,
     deferStructural,
     registerFieldPath,
     handleChange,
-  } = useNodeFormData(node, selectedNodeId)
+  } = useNodeFormData(node, nodeId)
 
   const hasExternalFields = useMemo(
-    () => hasExternalFieldsInScope(registry, node?.type, currentPropsJson),
-    [registry, node?.type, currentPropsJson],
+    () => hasExternalFieldsInScope(registry, node.type, currentPropsJson),
+    [registry, node.type, currentPropsJson],
   )
 
   if (!formSchema) return null
@@ -204,7 +221,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
         hasExternalFields={hasExternalFields}
       >
         <YjsFormProvider
-          proxy={node?.props ?? null}
+          proxy={node.props ?? null}
           deferStructural={deferStructural}
           registerFieldPath={registerFieldPath}
         >
@@ -219,6 +236,27 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
         </YjsFormProvider>
       </ExternalDataProvider>
     </FormCustomControls>
+  )
+}
+
+function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
+  doc,
+  registry,
+  externalDataStore,
+}: PageRendererProps<TRegistry>) {
+  const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
+  const node = useNode(doc, selectedNodeId)
+  if (!node || !selectedNodeId) return <NothingSelected />
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    return <SymbolRefPanel {...symbolRefOf(doc, selectedNodeId)} />
+  }
+  return (
+    <NodePropsForm
+      registry={registry}
+      externalDataStore={externalDataStore}
+      node={node}
+      nodeId={selectedNodeId}
+    />
   )
 }
 

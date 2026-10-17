@@ -20,6 +20,11 @@
     border-radius: var(--blocks-radius-sm);
   }
 
+  .button {
+    height: var(--blocks-control-height-sm);
+    border-radius: var(--blocks-radius-sm);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .bar {
       animation: blocks-skeleton-shimmer 1.2s ease-in-out infinite;

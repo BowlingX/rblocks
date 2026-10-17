@@ -1037,14 +1037,14 @@
   "GWtmtu": {
     "defaultMessage": "Mobile"
   },
-  "Ga4MM0": {
-    "defaultMessage": "Could not restore this item. It may need a new slug."
-  },
   "GgXBPh": {
     "defaultMessage": "Alternative text"
   },
   "GlRxTV": {
     "defaultMessage": "Consent"
+  },
+  "GmIpZq": {
+    "defaultMessage": "This symbol is in the trash."
   },
   "GsBRWL": {
     "defaultMessage": "Languages"
@@ -1180,6 +1180,9 @@
   },
   "JBWS0c": {
     "defaultMessage": "Link"
+  },
+  "JH+hHX": {
+    "defaultMessage": "Edit symbol"
   },
   "JJNc3c": {
     "defaultMessage": "Previous"
@@ -2824,9 +2827,6 @@
   },
   "kpbabF": {
     "defaultMessage": "Client type"
-  },
-  "kqso8P": {
-    "defaultMessage": "Loading variants…"
   },
   "kugSOf": {
     "defaultMessage": "Shown to other administrators only."

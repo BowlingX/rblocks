@@ -2450,12 +2450,6 @@
       "value": "Mobile"
     }
   ],
-  "Ga4MM0": [
-    {
-      "type": 0,
-      "value": "Could not restore this item. It may need a new slug."
-    }
-  ],
   "GgXBPh": [
     {
       "type": 0,
@@ -2466,6 +2460,12 @@
     {
       "type": 0,
       "value": "Consent"
+    }
+  ],
+  "GmIpZq": [
+    {
+      "type": 0,
+      "value": "This symbol is in the trash."
     }
   ],
   "GsBRWL": [
@@ -2786,6 +2786,12 @@
     {
       "type": 0,
       "value": "Link"
+    }
+  ],
+  "JH+hHX": [
+    {
+      "type": 0,
+      "value": "Edit symbol"
     }
   ],
   "JJNc3c": [
@@ -6913,12 +6919,6 @@
     {
       "type": 0,
       "value": "Client type"
-    }
-  ],
-  "kqso8P": [
-    {
-      "type": 0,
-      "value": "Loading variants…"
     }
   ],
   "kugSOf": [

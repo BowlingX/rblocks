@@ -16,6 +16,7 @@ import { Dialog } from '#ui/dialog'
 export interface RestoreGridDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onOpenChangeComplete?: (open: boolean) => void
   loading: boolean
   loadingMore: boolean
   hasNextPage: boolean
@@ -30,6 +31,7 @@ export interface RestoreGridDialogProps {
 export function RestoreGridDialog<Row extends RowData>({
   open,
   onOpenChange,
+  onOpenChangeComplete,
   loading,
   loadingMore,
   totalCount,
@@ -52,6 +54,7 @@ export function RestoreGridDialog<Row extends RowData>({
     <Dialog.GridWindow
       open={open}
       onOpenChange={onOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
       title={intl.formatMessage(messages.title)}
     >
       <DataGrid.Root<Row>

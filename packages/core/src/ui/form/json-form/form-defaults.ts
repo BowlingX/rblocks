@@ -1,36 +1,28 @@
-import {
-  getDefaultFormState,
-  type RJSFSchema,
-  type ValidatorType,
-} from '@rjsf/utils'
-import { isEqual } from 'es-toolkit'
+import { getDefaultFormState } from '@rjsf/utils'
 
-// Without 'never', RJSF re-merges array defaults index-wise into existing
-// rows, resurfacing removed values; initial defaults still populate.
+import type { ConvertedSchema } from './json-schema/create-form-schema.js'
+
+/**
+ * RJSF default-state options. `populate: 'never'` keeps removed array rows from coming back through
+ * index-wise default merges; `requiredBooleanDefault: 'skip'` leaves an unanswered boolean unset
+ * instead of storing `false`.
+ */
 export const DEFAULT_FORM_STATE_BEHAVIOR = {
   arrayMinItems: { populate: 'never' },
+  requiredBooleanDefault: 'skip',
 } as const
 
 /** The data a `JsonForm` holds for `data` once it filled in the schema's defaults. */
 export function withFormDefaults<T>(
-  validator: ValidatorType,
-  schema: RJSFSchema,
+  { validator, jsonSchema }: Pick<ConvertedSchema, 'validator' | 'jsonSchema'>,
   data: T,
 ) {
   return getDefaultFormState(
     validator,
-    schema,
+    jsonSchema,
     data,
-    schema,
+    jsonSchema,
     false,
     DEFAULT_FORM_STATE_BEHAVIOR,
   ) as T
-}
-
-// oxlint-disable-next-line unicorn/prefer-structured-clone -- drops the undefined keys RJSF leaves on cleared fields, as a save request does
-const asSaved = (data: unknown): unknown => JSON.parse(JSON.stringify(data))
-
-/** Whether form values save differently from `stored`; keys RJSF leaves undefined on cleared fields count as absent. */
-export function formDataDiffers(values: unknown, stored: unknown) {
-  return !isEqual(asSaved(values), asSaved(stored))
 }

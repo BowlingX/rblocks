@@ -81,13 +81,18 @@ function useRestoreFlow(write: RestoreWrite, onRestored?: () => void) {
   )
 
   const settle = useCallback(
-    (item: StoredItem, outcome: Outcome, place?: RestorePlace) => {
+    (
+      item: StoredItem,
+      outcome: Outcome,
+      place?: RestorePlace,
+      data?: unknown,
+    ) => {
       if (outcome.kind === 'restored') {
         onRestored?.()
       } else if (outcome.kind === 'conflicts') {
-        setConflict({ item, conflicts: outcome.conflicts, place })
+        setConflict({ item, conflicts: outcome.conflicts, place, data })
       } else if (outcome.kind === 'parentMissing') {
-        setPlacing({ item, message: errorMessage(outcome.error) })
+        setPlacing({ item, message: errorMessage(outcome.error), data })
       } else if (outcome.kind === 'failed') {
         failed(outcome.error)
       }
@@ -111,11 +116,11 @@ function useConflictDialog(flow: ReturnType<typeof useRestoreFlow>) {
     async (values: ConflictValues) => {
       if (!conflict) return null
       const { item, place } = conflict
-      const data = withValues(item.draftData, values)
+      const data = withValues(conflict.data ?? item.draftData, values)
       const outcome = await attempt(item, data, place)
       if (outcome.kind === 'conflicts') return outcome.conflicts
       setConflict(null)
-      settle(item, outcome, place)
+      settle(item, outcome, place, data)
       return null
     },
     [conflict, attempt, settle, setConflict],
@@ -133,12 +138,12 @@ function useLocationDialog(flow: ReturnType<typeof useRestoreFlow>) {
         restoreToRoot || !targetParentId
           ? { toRoot: true }
           : { parentId: targetParentId }
-      const outcome = await attempt(placing.item, undefined, place)
+      const outcome = await attempt(placing.item, placing.data, place)
       if (outcome.kind === 'failed' || outcome.kind === 'parentMissing') {
         return { status: 'failed', message: errorMessage(outcome.error) }
       }
       setPlacing(null)
-      settle(placing.item, outcome, place)
+      settle(placing.item, outcome, place, placing.data)
       return { status: 'resolved' }
     },
     [placing, attempt, errorMessage, settle, setPlacing],

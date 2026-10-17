@@ -6,6 +6,10 @@ import styles from './skeleton.module.css'
 export const skeletonBar = cva({
   base: styles['bar'],
   variants: {
-    shape: { line: styles['line'], control: styles['control'] },
+    shape: {
+      line: styles['line'],
+      control: styles['control'],
+      button: styles['button'],
+    },
   },
 })

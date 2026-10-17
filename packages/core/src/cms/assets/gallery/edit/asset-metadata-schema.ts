@@ -15,11 +15,11 @@ import {
 } from '#cms/assets/watermark-field.js'
 import { field } from '#schema'
 import { registerCmsMeta } from '#schema/registry.js'
-import { formDataDiffers } from '#ui/form/json-form'
 import {
   type ConvertedSchema,
   createFormSchemaProps,
 } from '#ui/form/json-form/json-schema'
+import { canonicalJson } from '#utils/canonical-json'
 
 import { messages } from './asset-edit-dialog.lang.js'
 import { assetTagsCustomField } from './asset-tags-control.js'
@@ -148,6 +148,9 @@ export function pendingChanges(
   const metadata = splitFormData(values)
   return {
     name: name === nameOf(saved) ? null : name,
-    metadata: formDataDiffers(metadata, splitFormData(saved)) ? metadata : null,
+    metadata:
+      canonicalJson(metadata) === canonicalJson(splitFormData(saved))
+        ? null
+        : metadata,
   }
 }

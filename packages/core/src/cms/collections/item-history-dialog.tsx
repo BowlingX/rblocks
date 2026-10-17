@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useCallback } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 import { History } from 'lucide-react'
@@ -148,13 +148,9 @@ export function useItemHistoryDialog(
   mutations: CollectionMutations,
   readOnly: boolean,
 ) {
-  const { subject, open, show, close, onOpenChange } =
+  const { subject, open, show, close, onOpenChange, onOpenChangeComplete } =
     useDialogSubject<HistorySubject>()
   const history = useItemHistory(subject?.item.rowId ?? null)
-  const { refetch } = history
-  useEffect(() => {
-    if (open) void refetch()
-  }, [open, refetch])
   const restore = useVersionRestore(collection, mutations, subject, close)
   const versions = useVersionCompare()
   const openHistory = useCallback(
@@ -166,6 +162,7 @@ export function useItemHistoryDialog(
     <HistoryDialogView
       open={open}
       onOpenChange={onOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
       rows={history.rows}
       loading={history.loading}
       loadingMore={history.loadingMore}

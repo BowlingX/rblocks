@@ -5,27 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { OpsSelection, PublishOp, PublishSummary } from '#cms/publish'
 
 import { PublishForm } from './publish-form.js'
-
-const op = (overrides: Partial<PublishOp>): PublishOp =>
-  ({
-    rowId: crypto.randomUUID(),
-    tree: 'document',
-    operation: 'publish_content',
-    targetId: crypto.randomUUID(),
-    status: 'pending',
-    errorReason: null,
-    createdAt: new Date(0).toISOString(),
-    createdByUser: {
-      __typename: 'UserProfile',
-      name: 'Ada Lovelace',
-      image: null,
-      kind: 'user',
-    },
-    documentSource: null,
-    symbolSource: null,
-    __typename: 'PublishOperationPublishContent',
-    ...overrides,
-  }) as PublishOp
+import { deleteOp, op } from './publish.story-fixtures.js'
 
 const draft = (
   ops: PublishOp[],
@@ -84,21 +64,6 @@ const slugCollisionFailure = {
   rowId: crypto.randomUUID(),
   errorReason: 'Slug already in use',
 }
-
-const deleteOp = () =>
-  op({
-    operation: 'delete',
-    __typename: 'PublishOperationDelete',
-    deletedNode: {
-      __typename: 'PublishedTree',
-      rowId: crypto.randomUUID(),
-      nodeType: 'document',
-      name: 'Winter Campaign Landing',
-      slug: 'winter-campaign',
-      slugPath: 'campaigns/winter-campaign',
-      documentId: crypto.randomUUID(),
-    },
-  } as Partial<PublishOp>)
 
 async function expectFailedBanner(canvasElement: HTMLElement) {
   const canvas = within(canvasElement)

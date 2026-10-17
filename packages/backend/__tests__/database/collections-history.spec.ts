@@ -7,6 +7,7 @@ import {
   deleteItem,
   redirect,
   redirects,
+  unpublishItem,
   updateItem,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
@@ -52,10 +53,7 @@ describe('collection item history', () => {
       await submitAndApplyDraft(client)
       await updateItem(client, item.id, redirect('/b'))
       await submitAndApplyDraft(client)
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [item.id],
-      )
+      await unpublishItem(client, item.id)
       await submitAndApplyDraft(client)
       await updateItem(client, item.id, redirect('/c'))
       await submitAndApplyDraft(client)
@@ -77,19 +75,50 @@ describe('collection item history', () => {
       await begin(client)
       const item = await createItem(client, 'redirects', redirect('/a'))
       await submitAndApplyDraft(client)
-      const unpublish = () =>
-        client.query('select app_public.queue_collection_item_unpublish($1)', [
-          item.id,
-        ])
-      await unpublish()
+      await unpublishItem(client, item.id)
       const first = await submitDraft(client)
-      await unpublish()
+      await unpublishItem(client, item.id)
       await applySubmitted(client, first)
       await submitAndApplyDraft(client)
 
       expect(sourcesOf(await history(client, item.id))).toEqual([
         ['publish', '/a'],
         ['unpublish', null],
+      ])
+    })
+  })
+
+  test('records one change per item when a publish applies two of its operations', async () => {
+    await withPublisher(async (client) => {
+      await begin(client)
+      const item = await createItem(client, 'redirects', redirect('/a'))
+      const first = await submitAndApplyDraft(client)
+      await unpublishItem(client, item.id)
+      await becomeOwner(client)
+      await client.query(
+        `insert into app_public.publish_operation
+           (publish_id, tree, operation, target_id, payload, created_by, status, attempt_count)
+         select publish_id, tree, 'publish_content', target_id, payload, created_by, 'pending', 1
+         from app_public.publish_operation
+         where target_id = $1 and operation = 'unpublish' and status = 'pending'`,
+        [item.id],
+      )
+      await becomePublisher(client)
+      const { auditId } = await submitAndApplyDraft(client, { audit: true })
+
+      await becomeOwner(client)
+      const { rows } = await client.query<{
+        operation: string
+        before: string | null
+      }>(
+        `select c.operation::text, b.publish_id::text as before
+         from app_public.audit_publish_change c
+         left join app_public.collection_item_history b on b.id = c.before_item_history_id
+         where c.audit_id = $1 and c.item_id = $2`,
+        [auditId, item.id],
+      )
+      expect(rows).toEqual([
+        { operation: 'publish_content', before: first.publishId },
       ])
     })
   })
@@ -117,10 +146,7 @@ describe('collection item history', () => {
       await begin(client)
       const item = await createItem(client, 'redirects', redirect('/a'))
       await submitAndApplyDraft(client)
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [item.id],
-      )
+      await unpublishItem(client, item.id)
       await submitAndApplyDraft(client)
       await updateItem(client, item.id, redirect('/b'))
       await submitAndApplyDraft(client)
@@ -190,10 +216,7 @@ describe('collection item history', () => {
         await begin(client)
         const item = await createItem(client, 'redirects', redirect('/a'))
         await submitAndApplyDraft(client)
-        await client.query(
-          'select app_public.queue_collection_item_unpublish($1)',
-          [item.id],
-        )
+        await unpublishItem(client, item.id)
         await submitAndApplyDraft(client)
         await updateItem(client, item.id, redirect('/b'))
         const { auditId } = await submitAndApplyDraft(client, { audit: true })

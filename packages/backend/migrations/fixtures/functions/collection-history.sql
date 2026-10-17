@@ -44,7 +44,8 @@ language sql volatile as $$
          po.created_by, po.applied_by
   from app_public.publish_operation po
   join app_public.collection_item i on i.id = po.target_id
-  where po.id = any (p_op_ids) and po.status = 'applied'
+  where po.id = any (p_op_ids)
+  order by po.operation = 'publish_content', po.id
 $$;
 
-comment on function app_private.record_collection_item_history(uuid, uuid[]) is 'Adds a history entry for each applied operation among `p_op_ids`, after the items went live or offline.';
+comment on function app_private.record_collection_item_history(uuid, uuid[]) is 'Adds a history entry for each applied operation `p_op_ids`, after the items went live or offline.';

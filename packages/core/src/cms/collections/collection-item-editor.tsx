@@ -12,12 +12,12 @@ import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { FormPane } from '#ui/form/form-pane'
 import {
-  formDataDiffers,
   JsonForm,
   useJsonFormState,
   withFormDefaults,
 } from '#ui/form/json-form'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { canonicalJson } from '#utils/canonical-json'
 
 import type { CollectionMutations } from './use-collection-mutations.js'
 
@@ -113,23 +113,19 @@ function useItemForm(options: ItemSaveOptions) {
     () => createFormSchemaProps(options.collection.fields),
     [options.collection],
   )
-  const { base, markDirty, clear, ...saving } = useItemSave(options)
+  const { base, clear, clearExtraErrors, ...saving } = useItemSave(options)
   const stored = useMemo(
-    () =>
-      withFormDefaults(
-        schemaProps.validator,
-        schemaProps.jsonSchema,
-        base.data,
-      ),
+    () => withFormDefaults(schemaProps, base.data),
     [schemaProps, base.data],
   )
-  const trackChange = useCallback(
-    (values: unknown) => markDirty(formDataDiffers(values, stored)),
-    [markDirty, stored],
-  )
+  const storedJson = useMemo(() => canonicalJson(stored), [stored])
   const { formData, handleChange, reset, formKey } = useJsonFormState(
     stored,
-    trackChange,
+    clearExtraErrors,
+  )
+  const dirty = useMemo(
+    () => canonicalJson(formData) !== storedJson,
+    [formData, storedJson],
   )
   const handleReset = useCallback(() => {
     reset()
@@ -141,6 +137,7 @@ function useItemForm(options: ItemSaveOptions) {
     handleChange,
     handleReset,
     formKey,
+    dirty,
     ...saving,
   }
 }

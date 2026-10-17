@@ -2,18 +2,20 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { FormattedMessage, useIntl } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import { useOpenTarget } from '#app/routes/editor/open-target.js'
 import { VariantsSettingsSection } from '#cms/document-variants'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
-import { ComponentPropsForm } from '#editor/sidebar/component-props-form'
+import {
+  ComponentPropsForm,
+  NothingSelected,
+} from '#editor/sidebar/component-props-form'
 import { DocumentMetaForm } from '#editor/sidebar/document-meta-form'
 import { DocumentAddressPanel } from '#editor/tree-node-settings'
 import { useNodeSelectionStart } from '#editor/use-node-selection-start.js'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
-import { emptyState } from '#ui/shared/empty-state.js'
 
 import { messages } from './app-shell-right-panel.lang.js'
 
@@ -64,9 +66,7 @@ export const AppShellRightPanel = () => {
               externalDataStore={navigation.externalDataStore}
             />
           ) : (
-            <div className={emptyState()}>
-              <FormattedMessage defaultMessage="Nothing selected." />
-            </div>
+            <NothingSelected />
           )}
         </Tabs.Item>
         {showMetadata && (

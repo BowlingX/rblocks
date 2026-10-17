@@ -17,6 +17,7 @@ import {
 } from '../helpers/pg-session.js'
 import { becomePublisher, submitAndApplyDraft } from '../helpers/publish.js'
 import {
+  addSyncedSymbol,
   addTreeNode,
   createDocumentWithContent,
   createSyncedVariant,
@@ -516,18 +517,11 @@ describe('audit timeline', () => {
     test('deleting a symbol yields a deleted symbol event with its last name', () =>
       withRootDb(async (client) => {
         await asPublisher(client)
-        const symbolId = (
-          await client.query<{ id: string }>(`select uuidv7() as id`)
-        ).rows[0]!.id
-        const { rows } = await client.query<{ id: string }>(
-          `select id from app_public.create_symbol_with_document($1, 'data'::bytea, 'Header', 'header')`,
-          [symbolId],
+        const { id: nodeId, document_id: symbolId } = await addSyncedSymbol(
+          client,
+          'Header',
+          'header',
         )
-        const nodeId = rows[0]!.id
-        await primeDefaultVariantCache(client, symbolId, {
-          metadata: { name: 'Header', type: 'symbol' },
-          hash: 'h1',
-        })
         await applyDraftAndAudit(client)
         await asPublisher(client)
         await client.query(`select app_public.delete_symbol_node($1)`, [nodeId])

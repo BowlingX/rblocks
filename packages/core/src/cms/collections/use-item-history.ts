@@ -28,7 +28,7 @@ export function useItemHistory(itemId: string | null) {
     skip: !itemId,
     fetchPolicy: 'cache-and-network',
   })
-  const { data, loading, fetchMore, refetch } = historyQuery
+  const { data, loading, fetchMore } = historyQuery
   const connection = data?.collectionItem?.histories
   const versions = useFragment(
     CollectionItemHistoryRowFragment,
@@ -37,5 +37,5 @@ export function useItemHistory(itemId: string | null) {
   const rows = useMemo(() => toVersionRows(versions), [versions])
   const pagination = useFetchMorePagination(connection, fetchMore, variables)
   const refresh = useQueryRefresh(historyQuery, connection !== undefined)
-  return { rows, loading, refetch, refresh, ...pagination }
+  return { rows, loading, refresh, ...pagination }
 }

@@ -22,6 +22,7 @@ import { messages } from './asset-edit-dialog.lang.js'
 import { AssetMetadataFormShell } from './asset-metadata-form-shell.js'
 import {
   buildAssetMetadataFormSchema,
+  pendingChanges,
   seedFormData,
 } from './asset-metadata-schema.js'
 import { useAssetEditSubmit } from './use-asset-edit-submit.js'
@@ -87,11 +88,11 @@ function SubmitErrorAlert({
 
 function useAssetEditState(
   { nodeId, name, asset }: AssetEditFormProps,
-  { validator, jsonSchema }: ConvertedSchema,
+  schema: ConvertedSchema,
 ) {
   const initialData = useMemo(
-    () => withFormDefaults(validator, jsonSchema, seedFormData(asset, name)),
-    [validator, jsonSchema, asset, name],
+    () => withFormDefaults(schema, seedFormData(asset, name)),
+    [schema, asset, name],
   )
   const [revision, setRevision] = useState(asset.revision)
   const submitState = useAssetEditSubmit({
@@ -103,15 +104,26 @@ function useAssetEditState(
   })
   const { formData, handleChange, reset, formKey } = useJsonFormState(
     initialData,
-    submitState.markDirty,
+    submitState.clearExtraErrors,
   )
+  const dirty = useMemo(() => {
+    const { name: renamed, metadata } = pendingChanges(formData, initialData)
+    return renamed !== null || metadata !== null
+  }, [formData, initialData])
   const { clearState } = submitState
   const handleReset = useCallback(() => {
     reset()
     setRevision(asset.revision)
     clearState()
   }, [reset, asset.revision, clearState])
-  return { ...submitState, formData, handleChange, formKey, handleReset }
+  return {
+    ...submitState,
+    dirty,
+    formData,
+    handleChange,
+    formKey,
+    handleReset,
+  }
 }
 
 function AssetEditFormBody(
