@@ -22,10 +22,7 @@ const CONFIRM_COPY = restoreConfirmCopy(
 const restoreTargetOf = (op: TreeDeleteOp): RestoreTarget => ({
   tree: op.tree,
   nodeId: op.targetId,
-  nodeType:
-    op.__typename === 'PublishOperationDelete'
-      ? (op.deletedNode?.nodeType ?? null)
-      : null,
+  nodeType: op.deletedNode?.nodeType ?? null,
 })
 
 /** Restores a node a pending delete removed, asking for a location, slug or name when the restore needs one. */

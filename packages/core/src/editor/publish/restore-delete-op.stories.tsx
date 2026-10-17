@@ -10,32 +10,12 @@ import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { Toast } from '#ui/toast'
 
-import type { TreeDeleteOp } from './publish-op-format.js'
-
+import { deleteOp } from './publish.story-fixtures.js'
 import { useRestoreDeleteOp } from './use-restore-delete-op.js'
 
 const client = createStoryApolloClient()
 
-const DELETE_OP = {
-  __typename: 'PublishOperationDelete',
-  rowId: 'op-1',
-  tree: 'document',
-  operation: 'delete',
-  targetId: '0199a000-0000-7000-8000-000000000002',
-  status: 'pending',
-  errorReason: null,
-  createdAt: new Date(0).toISOString(),
-  createdByUser: null,
-  deletedNode: {
-    __typename: 'PublishedTree',
-    rowId: '0199a000-0000-7000-8000-000000000002',
-    nodeType: 'document',
-    name: 'Winter Campaign',
-    slug: 'winter-campaign',
-    slugPath: 'campaigns/winter-campaign',
-    documentId: '0199a000-0000-7000-8000-000000000003',
-  },
-} as TreeDeleteOp
+const DELETE_OP = deleteOp()
 
 function RestoreDeleteOpHost() {
   const { onRestoreDelete, confirmDialog, conflictDialog } =
@@ -43,7 +23,7 @@ function RestoreDeleteOpHost() {
   return (
     <>
       <Button onClick={() => onRestoreDelete(DELETE_OP)}>
-        Restore Winter Campaign
+        Restore Winter Campaign Landing
       </Button>
       <Dialog.Confirm {...confirmDialog} />
       <RestoreConflictDialog {...conflictDialog} />
@@ -75,10 +55,10 @@ const restoreFails = (code: string, message: string) =>
 async function confirmRestore(canvasElement: HTMLElement) {
   const body = within(canvasElement.ownerDocument.body)
   await userEvent.click(
-    body.getByRole('button', { name: 'Restore Winter Campaign' }),
+    body.getByRole('button', { name: 'Restore Winter Campaign Landing' }),
   )
   const confirm = await body.findByRole('alertdialog', {
-    name: 'Restore Winter Campaign?',
+    name: 'Restore Winter Campaign Landing?',
   })
   await userEvent.click(
     within(confirm).getByRole('button', { name: 'Restore' }),

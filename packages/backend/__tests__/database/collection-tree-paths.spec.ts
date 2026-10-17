@@ -19,6 +19,7 @@ import {
   deleteItem,
   rejectionOf,
   restoreItem,
+  unpublishItem,
   updateItem,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
@@ -219,10 +220,7 @@ describe('live tree paths', () => {
       await begin(client)
       const { travel, islands } = await chain(client)
       await publish(client)
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [travel.id],
-      )
+      await unpublishItem(client, travel.id)
       await publish(client)
       expect(await paths(client, true)).toEqual([
         { name: 'Islands', depth: 1, slug_path: null },

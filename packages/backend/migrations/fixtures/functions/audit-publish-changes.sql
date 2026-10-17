@@ -24,21 +24,18 @@ grant execute on function app_public.audit_publish_detail_changes(app_public.aud
 create or replace function app_private.record_publish_changes(p_audit_id uuid, p_publish_id uuid)
 returns void
 language sql volatile as $$
-  -- Nodes this publish deleted are gone from every tree; their ops keep the last name.
-  with deleted as materialized (
-    select distinct on (po.expected_prior_state ->> 'document_id')
-           (po.expected_prior_state ->> 'document_id')::uuid as document_id,
-           po.expected_prior_state ->> 'name' as name
-    from app_public.publish_operation po
-    where po.publish_id = p_publish_id and po.tree <> 'collection' and po.operation = 'delete'
-      and po.expected_prior_state ? 'document_id'
-    order by po.expected_prior_state ->> 'document_id', po.id desc
-  )
   insert into app_public.audit_publish_change
     (audit_id, operation, label, document_id, variant_id, variant_name, before_document_history_id, after_document_history_id)
   select p_audit_id,
          case h.action when 'publish' then 'publish_content' else 'unpublish' end::app_public.publish_op_kind,
-         coalesce(dt.name, st.name, pt.name, pst.name, deleted.name),
+         coalesce(dt.name, st.name, pt.name, pst.name, (
+           -- A node this publish deleted is gone from every tree; its delete op keeps the last name.
+           select (app_public.publish_operation_deleted_node(po)).name
+           from app_public.publish_operation po
+           where po.operation = 'delete' and po.expected_prior_state ->> 'document_id' = h.document_id::text
+             and po.publish_id = p_publish_id
+           order by po.publish_id desc, po.id desc limit 1
+         )),
          h.document_id, h.variant_id, v.display_name, prev.id, h.id
   from (
     select distinct on (h.variant_id) h.id, h.document_id, h.variant_id, h.created_at, h.action
@@ -55,8 +52,7 @@ language sql volatile as $$
   left join app_public.document_tree dt on dt.document_id = h.document_id
   left join app_public.symbol_tree st on st.document_id = h.document_id
   left join app_public.published_tree pt on pt.document_id = h.document_id
-  left join app_public.published_symbol_tree pst on pst.document_id = h.document_id
-  left join deleted on deleted.document_id = h.document_id;
+  left join app_public.published_symbol_tree pst on pst.document_id = h.document_id;
 
   insert into app_public.audit_publish_change
     (audit_id, operation, label, item_id, collection_name, before_item_history_id, after_item_history_id)

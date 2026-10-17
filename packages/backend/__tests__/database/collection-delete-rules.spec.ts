@@ -5,7 +5,12 @@ import { defineCollection, field } from '@rblocks/core/schema'
 import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
-import { createItem, deleteItem, updateItem } from '../helpers/collections.js'
+import {
+  createItem,
+  deleteItem,
+  unpublishItem,
+  updateItem,
+} from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { withOwner } from '../helpers/pg-session.js'
 import { currentDraftId, withPublisher } from '../helpers/publish.js'
@@ -134,10 +139,7 @@ describe('delete rules', () => {
           [[news.id, post.id]],
         ),
       )
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [post.id],
-      )
+      await unpublishItem(client, post.id)
       await deleteItem(client, news.id)
       expect((await rowOf(client, post.id)).data['tag']).toBeNull()
       expect(await pendingOps(client, post.id)).toEqual(['unpublish'])

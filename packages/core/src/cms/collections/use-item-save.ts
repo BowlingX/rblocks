@@ -82,7 +82,6 @@ export function useItemSave({
     revision: item?.revision ?? null,
     data: item ? item.draftData : (collection.defaultValues?.() ?? {}),
   }))
-  const [dirty, setDirty] = useState(false)
   const {
     submitting,
     setSubmitting,
@@ -92,15 +91,7 @@ export function useItemSave({
   } = useFormSubmitState()
   const { error, setError, fail } = useSaveFailure(setExtraErrors)
 
-  const markDirty = useCallback(
-    (changed: boolean) => {
-      setDirty(changed)
-      clearExtraErrors()
-    },
-    [clearExtraErrors],
-  )
   const clear = useCallback(() => {
-    setDirty(false)
     setError(null)
     clearExtraErrors()
   }, [clearExtraErrors, setError])
@@ -119,10 +110,7 @@ export function useItemSave({
       setError(null)
       try {
         const saved = await write(values)
-        startTransition(() => {
-          setDirty(false)
-          if (saved) onSaved()
-        })
+        if (saved) startTransition(onSaved)
       } catch (cause) {
         startTransition(() => fail(cause))
       } finally {
@@ -132,5 +120,13 @@ export function useItemSave({
     [write, onSaved, fail, setSubmitting, setError],
   )
 
-  return { base, dirty, markDirty, clear, submitting, error, extraErrors, save }
+  return {
+    base,
+    clear,
+    clearExtraErrors,
+    submitting,
+    error,
+    extraErrors,
+    save,
+  }
 }

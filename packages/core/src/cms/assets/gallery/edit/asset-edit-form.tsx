@@ -87,11 +87,11 @@ function SubmitErrorAlert({
 
 function useAssetEditState(
   { nodeId, name, asset }: AssetEditFormProps,
-  { validator, jsonSchema }: ConvertedSchema,
+  schema: ConvertedSchema,
 ) {
   const initialData = useMemo(
-    () => withFormDefaults(validator, jsonSchema, seedFormData(asset, name)),
-    [validator, jsonSchema, asset, name],
+    () => withFormDefaults(schema, seedFormData(asset, name)),
+    [schema, asset, name],
   )
   const [revision, setRevision] = useState(asset.revision)
   const submitState = useAssetEditSubmit({

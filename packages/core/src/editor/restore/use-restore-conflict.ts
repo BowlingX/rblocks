@@ -85,7 +85,7 @@ function useRunRestore(
 }
 
 /** Restores deleted tree nodes; a failure that a new location, slug or name can fix opens the conflict dialog (`conflictDialog`), others toast. */
-export function useRestoreConflict<T extends RestoreTarget>() {
+export function useRestoreConflict() {
   const resolveError = useErrorMessage()
   const failRestore = useFailureToast(conflictMessages.errorTitle)
   const [conflict, setConflict] = useState<RestoreConflict | null>(null)
@@ -94,7 +94,7 @@ export function useRestoreConflict<T extends RestoreTarget>() {
   const runRestore = useRunRestore(setConflict)
 
   const restoreConfirmed = useCallback(
-    async (row: T) => {
+    async (row: RestoreTarget) => {
       resolutionRef.current = {}
       const failure = await runRestore(row, resolutionRef.current)
       if (!failure) return

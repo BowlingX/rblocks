@@ -109,7 +109,7 @@ begin
   insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
   values (
     v_collection.id,
-    app_private.without_gone_rule_refs(v_collection.id, p_data),
+    app_private.without_gone_rule_refs(v_collection.delete_rules, p_data),
     case when v_collection.sortable then coalesce(p_order_index, (app_private.next_order_keys(v_collection.id, 1))[1]) end,
     not v_collection.publishable,
     app_public.current_user_id(),
@@ -142,7 +142,7 @@ declare
 begin
   perform app_private.assert_content_write();
   v_collection := app_private.begin_item_write(p_id);
-  p_data := app_private.without_gone_rule_refs(v_collection.id, p_data);
+  p_data := app_private.without_gone_rule_refs(v_collection.delete_rules, p_data);
   select v_collection.id into v_tree_id
   from app_public.collection_item i
   where i.id = p_id and (
@@ -265,7 +265,7 @@ begin
     update app_public.collection_item
     set deleted_at = null,
         deleted_by = null,
-        data = app_private.without_gone_rule_refs(collection_id, case when id = p_id then v_data else data end),
+        data = app_private.without_gone_rule_refs(v_collection.delete_rules, case when id = p_id then v_data else data end),
         revision = revision + 1,
         updated_at = now(),
         updated_by = app_public.current_user_id()
@@ -390,9 +390,7 @@ begin
   end if;
   with inserted as (
     insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
-    select v_collection.id,
-      case when v_collection.delete_rules = '[]' then item.value
-        else app_private.without_gone_rule_refs(v_collection.id, item.value) end,
+    select v_collection.id, app_private.without_gone_rule_refs(v_collection.delete_rules, item.value),
       v_keys[item.n], not v_collection.publishable,
       app_public.current_user_id(), app_public.current_user_id()
     from jsonb_array_elements(p_items) with ordinality as item(value, n)

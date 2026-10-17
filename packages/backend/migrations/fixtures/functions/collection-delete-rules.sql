@@ -135,7 +135,7 @@ $$;
 comment on function app_private.apply_delete_rules(uuid, uuid[]) is 'Removes references to the deleted items `p_ids` from the rule fields of referring drafts and queues their publish; a pending unpublish stays. Raises `BL019` for more than 10,000 referring items.';
 
 
-create or replace function app_private.without_gone_rule_refs(p_collection_id uuid, p_data jsonb) returns jsonb
+create or replace function app_private.without_gone_rule_refs(p_rules jsonb, p_data jsonb) returns jsonb
 language plpgsql stable as $$
 declare
   v_rule record;
@@ -143,8 +143,7 @@ declare
 begin
   for v_rule in
     select rule ->> 'field' as field, rule ->> 'target' as target
-    from app_public.collection c, jsonb_array_elements(c.delete_rules) rule
-    where c.id = p_collection_id
+    from jsonb_array_elements(p_rules) rule
   loop
     select array_agg(app_private.marker_id(entry)) into v_gone
     from jsonb_path_query(p_data -> v_rule.field, 'lax $[*]') entry
@@ -162,4 +161,4 @@ begin
 end;
 $$;
 
-comment on function app_private.without_gone_rule_refs(uuid, jsonb) is 'Item data without rule-field references to deleted or missing items, e.g. for a restored item.';
+comment on function app_private.without_gone_rule_refs(jsonb, jsonb) is 'Item data without references to deleted or missing items in the fields of the collection''s delete rules `p_rules`.';

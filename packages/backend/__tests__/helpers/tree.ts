@@ -140,6 +140,23 @@ export async function addSyncedTreeNode(
   return addTreeNode(client, parentId, slug, undefined, documentId)
 }
 
+export async function addSyncedSymbol(
+  client: PoolClient,
+  name: string,
+  slug: string,
+) {
+  const symbol = await querySingle<{ id: string; document_id: string }>(
+    client,
+    `select id, document_id from app_public.create_symbol_with_document(uuidv7(), 'data'::bytea, $1, $2)`,
+    [name, slug],
+  )
+  await primeDefaultVariantCache(client, symbol.document_id, {
+    metadata: { name, type: 'symbol' },
+    hash: slug,
+  })
+  return symbol
+}
+
 export function addTreeFolder(
   client: PoolClient,
   parentId: string | null,

@@ -7,6 +7,7 @@ import {
   deleteItem,
   redirect,
   redirects,
+  unpublishItem,
   updateItem,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
@@ -52,10 +53,7 @@ describe('collection item history', () => {
       await submitAndApplyDraft(client)
       await updateItem(client, item.id, redirect('/b'))
       await submitAndApplyDraft(client)
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [item.id],
-      )
+      await unpublishItem(client, item.id)
       await submitAndApplyDraft(client)
       await updateItem(client, item.id, redirect('/c'))
       await submitAndApplyDraft(client)
@@ -77,13 +75,9 @@ describe('collection item history', () => {
       await begin(client)
       const item = await createItem(client, 'redirects', redirect('/a'))
       await submitAndApplyDraft(client)
-      const unpublish = () =>
-        client.query('select app_public.queue_collection_item_unpublish($1)', [
-          item.id,
-        ])
-      await unpublish()
+      await unpublishItem(client, item.id)
       const first = await submitDraft(client)
-      await unpublish()
+      await unpublishItem(client, item.id)
       await applySubmitted(client, first)
       await submitAndApplyDraft(client)
 
@@ -117,10 +111,7 @@ describe('collection item history', () => {
       await begin(client)
       const item = await createItem(client, 'redirects', redirect('/a'))
       await submitAndApplyDraft(client)
-      await client.query(
-        'select app_public.queue_collection_item_unpublish($1)',
-        [item.id],
-      )
+      await unpublishItem(client, item.id)
       await submitAndApplyDraft(client)
       await updateItem(client, item.id, redirect('/b'))
       await submitAndApplyDraft(client)
@@ -190,10 +181,7 @@ describe('collection item history', () => {
         await begin(client)
         const item = await createItem(client, 'redirects', redirect('/a'))
         await submitAndApplyDraft(client)
-        await client.query(
-          'select app_public.queue_collection_item_unpublish($1)',
-          [item.id],
-        )
+        await unpublishItem(client, item.id)
         await submitAndApplyDraft(client)
         await updateItem(client, item.id, redirect('/b'))
         const { auditId } = await submitAndApplyDraft(client, { audit: true })

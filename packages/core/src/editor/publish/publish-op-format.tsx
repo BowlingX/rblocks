@@ -20,11 +20,14 @@ const OPERATION_MESSAGES = {
   (typeof messages)[keyof typeof messages]
 >
 
-export type TreeDeleteOp = PublishOp & { tree: TreeKind }
+export type TreeDeleteOp = Extract<
+  PublishOp,
+  { __typename?: 'PublishOperationDelete' }
+> & { tree: TreeKind }
 
 /** Pending deletions of tree nodes, which the publish dialog can restore. */
 export function isTreeDeleteOp(op: PublishOp): op is TreeDeleteOp {
-  return op.operation === 'delete' && op.tree !== 'collection'
+  return op.__typename === 'PublishOperationDelete' && op.tree !== 'collection'
 }
 
 export function opLabel(op: PublishOp, intl: IntlShape) {

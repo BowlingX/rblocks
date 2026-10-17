@@ -14,6 +14,7 @@ import {
   submitAndApplyDraft,
 } from '../helpers/publish.js'
 import {
+  addSyncedSymbol,
   addSyncedTreeNode,
   addTreeNode,
   createDocumentWithContent,
@@ -180,17 +181,7 @@ describe('audit_log', () => {
     test('labels the changes of a symbol the publish deleted', () =>
       withRootDb(async (client) => {
         await becomePublisher(client)
-        const { rows } = await client.query<{
-          id: string
-          document_id: string
-        }>(
-          `select id, document_id from app_public.create_symbol_with_document(uuidv7(), 'data'::bytea, 'Header', 'header')`,
-        )
-        const symbol = rows[0]!
-        await primeDefaultVariantCache(client, symbol.document_id, {
-          metadata: { name: 'Header', type: 'symbol' },
-          hash: 'h1',
-        })
+        const symbol = await addSyncedSymbol(client, 'Header', 'header')
         await submitAndApplyDraft(client)
         await client.query(`select app_public.delete_symbol_node($1)`, [
           symbol.id,
