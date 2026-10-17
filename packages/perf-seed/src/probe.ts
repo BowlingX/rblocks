@@ -2,21 +2,27 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
 import { pool } from '@rblocks/backend/pg/pool'
 import {
-  AdminAuditEventsCountDocument,
-  AdminAuditEventsDocument,
-  AssetFolderNodesDocument,
-  AssetSearchNodesDocument,
-  AuditPublishDetailDocument,
-  CollectionTreeNodesDocument,
-  ContentCollectionItemsDocument,
-  ContentDocumentItemsBatchDocument,
-  DeletedCollectionItemsDocument,
-  DocumentPublishHistoryDocument,
-  DraftPublishDocument,
-  FetchSubtreeDocument,
-  NodeUsagesDocument,
-  OrphanedDocumentsDocument,
-} from '@rblocks/core/internal/gql/graphql.js'
+  AdminAuditEventsCountQuery,
+  AdminAuditEventsQuery,
+  AuditPublishDetailQuery,
+} from '@rblocks/core/internal/app/admin/operations.js'
+import {
+  AssetFolderNodesQuery,
+  AssetSearchNodesQuery,
+} from '@rblocks/core/internal/cms/assets/gallery/operations.js'
+import {
+  CollectionTreeNodesQuery,
+  DeletedCollectionItemsQuery,
+} from '@rblocks/core/internal/cms/collections/operations.js'
+import { FetchSubtreeQuery } from '@rblocks/core/internal/cms/document-tree/operations.js'
+import { DraftPublishQuery } from '@rblocks/core/internal/cms/publish/operations.js'
+import { NodeUsagesQuery } from '@rblocks/core/internal/cms/references/operations.js'
+import {
+  DocumentPublishHistoryQuery,
+  OrphanedDocumentsQuery,
+} from '@rblocks/core/internal/cms/restore/operations.js'
+import { ContentCollectionItemsQuery } from '@rblocks/core/internal/content/collections/operations.js'
+import { ContentDocumentItemsBatchQuery } from '@rblocks/core/internal/content/documents/operations.js'
 
 import type { ExplainedSql } from './api.js'
 import type { SeedActor } from './db.js'
@@ -64,56 +70,56 @@ function probes(targets: Targets): Probe[] {
     variables: TVariables,
   ) => ({ name, document, variables }) as Probe
   return [
-    probe('audit: latest page', AdminAuditEventsDocument, {
+    probe('audit: latest page', AdminAuditEventsQuery, {
       first: 50,
       desc: true,
     }),
-    probe('audit: 6 months back', AdminAuditEventsDocument, {
+    probe('audit: 6 months back', AdminAuditEventsQuery, {
       first: 50,
       desc: true,
       from: daysFromNow(-270),
       to: daysFromNow(-90),
     }),
-    probe('audit: count', AdminAuditEventsCountDocument, {}),
-    probe('usages: destinations', NodeUsagesDocument, {
+    probe('audit: count', AdminAuditEventsCountQuery, {}),
+    probe('usages: destinations', NodeUsagesQuery, {
       nodeId: targets.destinations,
       danglingOnly: false,
       first: 50,
     }),
-    probe('usages: hottest symbol', NodeUsagesDocument, {
+    probe('usages: hottest symbol', NodeUsagesQuery, {
       nodeId: targets.hotSymbol,
       danglingOnly: false,
       first: 50,
     }),
-    probe('trash: documents', OrphanedDocumentsDocument, { first: 50 }),
-    probe('trash: posts', DeletedCollectionItemsDocument, {
+    probe('trash: documents', OrphanedDocumentsQuery, { first: 50 }),
+    probe('trash: posts', DeletedCollectionItemsQuery, {
       collection: 'posts',
       first: 50,
     }),
-    probe('tree: hotels subtree', FetchSubtreeDocument, {
+    probe('tree: hotels subtree', FetchSubtreeQuery, {
       rootId: targets.hotels,
     }),
-    probe('assets: fullest folder', AssetFolderNodesDocument, {
+    probe('assets: fullest folder', AssetFolderNodesQuery, {
       folderId: targets.assetFolder,
       first: 50,
     }),
-    probe('assets: search', AssetSearchNodesDocument, {
+    probe('assets: search', AssetSearchNodesQuery, {
       search: 'sunset',
       first: 50,
     }),
-    probe('history: home', DocumentPublishHistoryDocument, {
+    probe('history: home', DocumentPublishHistoryQuery, {
       documentId: targets.home,
       first: 20,
     }),
-    probe('publish: draft', DraftPublishDocument, { first: 50 }),
-    probe('posts: newest live', ContentCollectionItemsDocument, {
+    probe('publish: draft', DraftPublishQuery, { first: 50 }),
+    probe('posts: newest live', ContentCollectionItemsQuery, {
       collection: 'posts',
       published: true,
       sort: 'date',
       desc: true,
       first: 12,
     }),
-    probe('posts: featured live', ContentCollectionItemsDocument, {
+    probe('posts: featured live', ContentCollectionItemsQuery, {
       collection: 'posts',
       published: true,
       filter: { featured: true },
@@ -121,22 +127,22 @@ function probes(targets: Targets): Probe[] {
       desc: true,
       first: 12,
     }),
-    probe('posts: draft search', ContentCollectionItemsDocument, {
+    probe('posts: draft search', ContentCollectionItemsQuery, {
       collection: 'posts',
       published: false,
       search: 'harbour',
       first: 20,
     }),
-    probe('categories: tree', CollectionTreeNodesDocument, {
+    probe('categories: tree', CollectionTreeNodesQuery, {
       collection: 'categories',
       first: 500,
     }),
-    probe('pages: recently published', ContentDocumentItemsBatchDocument, {
+    probe('pages: recently published', ContentDocumentItemsBatchQuery, {
       queries: [{ sort: '$publishedAt', desc: true, first: 12 }],
       published: true,
       ancestors: false,
     }),
-    probe('publish detail: largest', AuditPublishDetailDocument, {
+    probe('publish detail: largest', AuditPublishDetailQuery, {
       auditId: targets.largestPublishAudit,
     }),
   ]
