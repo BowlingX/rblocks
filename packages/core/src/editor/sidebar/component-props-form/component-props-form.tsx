@@ -12,10 +12,12 @@ import {
   type ExternalDataStore,
   type NodeData,
   type NodeExternalData,
+  type PageDocument,
   type PageRendererProps,
   type SchemaRegistry,
   getFormSnapshot,
   isDescriptorInScope,
+  NODE_TYPE_SYMBOL_REF,
   useNode,
 } from '#cms'
 import { useEditorStore } from '#editor/editor-store-context.jsx'
@@ -29,6 +31,8 @@ import { ownValue } from '#utils/own-value.js'
 
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
+import { NothingSelected } from './nothing-selected.js'
+import { SymbolRefPanel } from './symbol-ref-panel.js'
 
 export function useStoreExternalData<TRegistry extends SchemaRegistry>(
   store: ExternalDataStore<TRegistry> | undefined,
@@ -170,6 +174,15 @@ function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(
   )
 }
 
+function symbolRefOf<TRegistry extends SchemaRegistry>(
+  doc: PageDocument<TRegistry>,
+  nodeId: string,
+) {
+  const symbolId = doc.getSymbolRefId(nodeId) ?? null
+  const symbolName = symbolId ? doc.getSymbolName(symbolId) : null
+  return { symbolId, name: symbolName ?? doc.getNodeName(nodeId) ?? null }
+}
+
 function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   doc,
   registry,
@@ -195,6 +208,10 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     [registry, node?.type, currentPropsJson],
   )
 
+  if (!node || !selectedNodeId) return <NothingSelected />
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    return <SymbolRefPanel {...symbolRefOf(doc, selectedNodeId)} />
+  }
   if (!formSchema) return null
 
   return (
