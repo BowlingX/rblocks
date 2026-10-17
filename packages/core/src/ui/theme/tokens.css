@@ -43,6 +43,7 @@
     /* Form control sizing. `-inner` is for elements nested inside a bordered
        wrapper, so wrapper + border still totals `--blocks-control-height`. */
     --blocks-control-height: 2rem;
+    --blocks-control-height-sm: 1.5rem;
     /* Inline padding before the text of a form field. */
     --blocks-field-padding-inline: 0.625rem;
     --blocks-control-inner-height: calc(var(--blocks-control-height) - 2px);

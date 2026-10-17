@@ -14,6 +14,7 @@ import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
 import { Panel } from '#ui/panel'
+import { skeletonBar } from '#ui/shared/skeleton.js'
 
 import { AddVariantForm } from './add-variant-form.js'
 import { EditDraftVariantForm } from './edit-draft-variant-form.js'
@@ -68,11 +69,32 @@ function FormActions({ saving, isDirty, onReset }: FormActionsProps) {
 interface ActiveVariantPanelProps {
   documentId: string
   activeVariant: DocumentVariantData | null
+  loading: boolean
+}
+
+function VariantPublishAction({
+  variant,
+  loading,
+}: {
+  variant: DocumentVariantData | null
+  loading: boolean
+}) {
+  if (!variant) {
+    return loading ? (
+      <span aria-hidden className={skeletonBar({ shape: 'button' })} />
+    ) : null
+  }
+  return variant.status === 'draft' ? (
+    <PublishVariantButton variant={variant} />
+  ) : (
+    <UnpublishVariantButton variant={variant} />
+  )
 }
 
 function ActiveVariantPanel({
   documentId,
   activeVariant,
+  loading,
 }: ActiveVariantPanelProps) {
   const intl = useIntl()
   return (
@@ -80,12 +102,7 @@ function ActiveVariantPanel({
       <Panel.Header title={intl.formatMessage(messages.variantsTitle)} />
       <Panel.Body gap="lg">
         <VariantSwitcherSelect documentId={documentId} />
-        {activeVariant?.status === 'draft' ? (
-          <PublishVariantButton variant={activeVariant} />
-        ) : null}
-        {activeVariant && activeVariant.status !== 'draft' ? (
-          <UnpublishVariantButton variant={activeVariant} />
-        ) : null}
+        <VariantPublishAction variant={activeVariant} loading={loading} />
       </Panel.Body>
     </Panel.Root>
   )
@@ -100,18 +117,14 @@ function DraftVariantEditor({
   return <EditDraftVariantForm key={variant.rowId} variant={variant} />
 }
 
-function VariantsPlaceholderPanel({ loadFailed }: { loadFailed: boolean }) {
+function VariantsLoadFailedPanel() {
   const intl = useIntl()
   return (
     <Panel.Root>
       <Panel.Body>
-        {loadFailed ? (
-          <Alert variant="destructive">
-            {intl.formatMessage(messages.loadVariantsFailed)}
-          </Alert>
-        ) : (
-          <FormattedMessage defaultMessage="Loading variants…" />
-        )}
+        <Alert variant="destructive">
+          {intl.formatMessage(messages.loadVariantsFailed)}
+        </Alert>
       </Panel.Body>
     </Panel.Root>
   )
@@ -150,7 +163,7 @@ export function VariantsSettingsSection({
 }: VariantsSettingsSectionProps) {
   const [params] = useSearchParams()
   const activeId = params.get('v')
-  const { variants, activeVariant, loadFailed } = useDocumentVariants(
+  const { variants, activeVariant, loading, loadFailed } = useDocumentVariants(
     documentId,
     activeId,
   )
@@ -168,16 +181,19 @@ export function VariantsSettingsSection({
   )
 
   const empty = form.formData.variants.length === 0
-  if (empty && (loadFailed || form.loading)) {
-    return <VariantsPlaceholderPanel loadFailed={loadFailed} />
-  }
+  if (empty && loadFailed) return <VariantsLoadFailedPanel />
+  const panel = (
+    <ActiveVariantPanel
+      documentId={documentId}
+      activeVariant={activeVariant}
+      loading={loading || form.loading}
+    />
+  )
+  if (empty && form.loading) return panel
 
   return (
     <>
-      <ActiveVariantPanel
-        documentId={documentId}
-        activeVariant={activeVariant}
-      />
+      {panel}
       {canManage ? (
         <VariantsListForm form={form} />
       ) : (

@@ -31,7 +31,7 @@
   }
 
   .sm {
-    height: 1.5rem;
+    height: var(--blocks-control-height-sm);
     padding-inline: var(--blocks-spacing-sm);
     font-size: var(--blocks-font-size-xs);
     line-height: var(--blocks-line-height-tight);
