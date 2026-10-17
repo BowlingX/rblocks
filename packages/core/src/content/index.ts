@@ -57,19 +57,19 @@ export type {
   FoundDocument,
   MetasOf,
 } from './documents/types.js'
+export { exportCsv, type CsvExportOptions } from './collections/csv/export.js'
 export {
-  csvItems,
-  csvRows,
-  exportCsv,
   importCsv,
-  type CsvDelimiter,
-  type CsvExportOptions,
   type CsvImportOptions,
   type CsvImportResult,
-  type CsvItemResult,
   type CsvRowError,
+} from './collections/csv/import.js'
+export { csvItems, type CsvItemResult } from './collections/csv/items.js'
+export {
+  csvRows,
+  type CsvDelimiter,
   type CsvSource,
-} from './collections/csv.js'
+} from './collections/csv/rows.js'
 export type {
   CollectionCondition,
   CollectionCountArgs,

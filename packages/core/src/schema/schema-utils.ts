@@ -3,7 +3,7 @@ import * as z from 'zod'
 import { isIndexSegment } from '#utils/index-segment.js'
 import { isPrototypeKey } from '#utils/set-path'
 
-import type { CMSFieldMeta } from './types.js'
+import type { CMSFieldMeta, CMSFieldMetaWithControl } from './types.js'
 
 import { cms } from './registry.js'
 
@@ -98,6 +98,13 @@ export function getFieldMeta(schema: z.ZodType) {
 
 export function isRichTextField(schema: z.ZodType) {
   return getFieldMeta(schema)?.widget === 'richtext'
+}
+
+export function hasCustomControl(schema: z.ZodType) {
+  return (
+    (getFieldMeta(schema) as CMSFieldMetaWithControl | undefined)?.control !==
+    undefined
+  )
 }
 
 const optionsByTag = new WeakMap<z.ZodType, Map<unknown, z.ZodObject>>()

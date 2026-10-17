@@ -638,6 +638,9 @@ valid rows in batches of 1,000:
 
 - Numbers and booleans (`true`, `1`, `yes`) are converted, list cells split on `|` or hold JSON,
   richtext cells hold plain text or ProseMirror JSON, and empty cells take the field's default.
+- Reference cells hold item ids, split on `|` for lists. Other object fields with a custom control,
+  such as assets and links, take one column holding their stored value as JSON, e.g.
+  `{"$asset":true,"id":"…","kind":"image"}`.
 - Rows that do not fit the schema are skipped and reported with their row number.
 - `dryRun: true` validates a file without importing anything.
 

@@ -8,12 +8,12 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import { useEditorContentSource } from '#app/apollo'
 import { createCollectionClient } from '#content/collections/client.js'
+import { exportCsv } from '#content/collections/csv/export.js'
 import {
   CsvImportError,
   type CsvImportResult,
-  exportCsv,
   importCsv,
-} from '#content/collections/csv.js'
+} from '#content/collections/csv/import.js'
 import { useFailureToast } from '#errors/use-failure-toast.js'
 import { useToast } from '#ui/toast'
 
