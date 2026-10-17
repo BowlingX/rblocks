@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.2] - 2026-10-17
+
+### 🐛 Bug Fixes
+
+- Restore re-homing, tree picker freshness and inspector follow-ups (#234)
+- Upgrade imgproxy to v4 and bind relayed ETags to the signed rendition (#231)
+- Deepsec follow-ups on the symbol trash stack (#198)
+
+### ⚙️ Miscellaneous Tasks
+
+- Large-site seed package (@rblocks/perf-seed) and paging fixes (#232)
+- Bumped nextjs
 ## [0.12.1] - 2026-10-14
 
 Released because its dependency `@rblocks/backend` was updated.

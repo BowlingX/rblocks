@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.15.0] - 2026-10-17
+
+### 🚀 Features
+
+- Publish changes as history pointers, collection item history and item audits (#233)
+- Authorized apps tab and immediate revocation of app access (#199)
+
+### 🐛 Bug Fixes
+
+- Restore re-homing, tree picker freshness and inspector follow-ups (#234)
+- Smaller deepsec follow-ups (publish fingerprints, upload sizes, Yjs repairs) (#213)
+- Deepsec follow-ups on the symbol trash stack (#198)
+
+### ⚙️ Miscellaneous Tasks
+
+- Large-site seed package (@rblocks/perf-seed) and paging fixes (#232)
+- Bumped nextjs
 ## [0.14.0] - 2026-10-14
 
 ### 🚀 Features
