@@ -61,6 +61,7 @@ export const CollectionGridItemsQuery = graphql(`
       ...ContentCollectionItem
       draftData
       treePath
+      pendingOperation
       references(condition: { inDraft: true }) @include(if: $withReferences) {
         nodes {
           rowId

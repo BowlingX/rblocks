@@ -5,6 +5,7 @@ import type {
   CollectionGridItemsQueryVariables,
   CollectionItemsRead,
   ContentRestoreCollectionItemMutationVariables,
+  PublishOpKind,
 } from '#gql/graphql.js'
 import type { CollectionRegistry } from '#schema/collection.js'
 
@@ -23,6 +24,7 @@ import {
   mockContentCreateCollectionItemMutationBlocks,
   mockContentDeleteCollectionItemMutationBlocks,
   mockContentMoveCollectionItemMutationBlocks,
+  mockContentPublishCollectionItemMutationBlocks,
   mockContentUnpublishCollectionItemMutationBlocks,
   mockContentRestoreCollectionItemMutationBlocks,
   mockContentUpdateCollectionItemMutationBlocks,
@@ -90,6 +92,7 @@ interface StoryItem {
   publishedAt: string | null
   deletedAt: string | null
   draftData: Record<string, unknown>
+  pendingOperation?: PublishOpKind | null
 }
 
 const STATUSES: Status[] = ['published', 'changed', 'draft']
@@ -248,6 +251,7 @@ const outside = (treePath: (item: StoryItem) => string[], filter: unknown) => {
 const row = ({
   collection: _collection,
   deletedAt: _deletedAt,
+  pendingOperation: _pendingOperation,
   ...item
 }: StoryItem) => item
 
@@ -564,6 +568,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
             Object.assign(row(item), {
               treePath: store.treePath(item),
               references: store.references(item.draftData),
+              pendingOperation: item.pendingOperation ?? null,
             }),
           ),
         },
@@ -738,6 +743,14 @@ function writeHandlers(
       const item = change('move', variables)
       item.orderIndex = variables.orderIndex
       return HttpResponse.json({ data: written(item, store.treePath) })
+    }),
+    mockContentPublishCollectionItemMutationBlocks(({ variables }) => {
+      onWrite?.('publish', variables)
+      return HttpResponse.json({
+        data: {
+          queueCollectionItemPublish: { result: { rowId: variables.id } },
+        },
+      })
     }),
     mockContentUnpublishCollectionItemMutationBlocks(({ variables }) => {
       onWrite?.('unpublish', variables)

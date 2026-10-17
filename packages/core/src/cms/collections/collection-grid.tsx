@@ -2,7 +2,14 @@
 
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
-import { CloudOff, History, Pencil, Trash2 } from 'lucide-react'
+import {
+  CloudOff,
+  CloudUpload,
+  History,
+  Pencil,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { LinkFieldValue } from '#fields/link/types.js'
@@ -36,7 +43,7 @@ import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
 import { type CollectionTree, subRowsOf } from './collection-tree.js'
 import { messages as historyMessages } from './item-history.lang.js'
-import { ITEM_STATUS_LABELS } from './item-status.js'
+import { ITEM_STATUS_LABELS, publishKind } from './item-status.js'
 import { referencedItemLabel } from './item-title.js'
 
 const NO_IDS: ReadonlySet<string> = new Set()
@@ -46,12 +53,24 @@ const STATUS_BADGE = {
   draft: { variant: 'neutral', label: ITEM_STATUS_LABELS.draft },
   published: { variant: 'success', label: ITEM_STATUS_LABELS.published },
   changed: { variant: 'info', label: ITEM_STATUS_LABELS.changed },
+  publishing: { variant: 'info', label: messages.statusPublishing },
+  unpublishing: { variant: 'warning', label: messages.statusUnpublishing },
 } as const
+
+function badgeStatus({ status, pendingOperation }: CollectionRow) {
+  if (pendingOperation === 'unpublish') return 'unpublishing'
+  if (status === 'draft' && pendingOperation === 'publish_content') {
+    return 'publishing'
+  }
+  return status ?? 'draft'
+}
 
 export interface CollectionRowActions {
   onOpen: (row: CollectionRow) => void
   onHistory?: (row: CollectionRow) => void
   onDelete?: (row: CollectionRow) => void
+  /** Queues the draft for the next publish, or drops a queued unpublish of a live item. */
+  onPublish?: (row: CollectionRow) => void
   onUnpublish?: (row: CollectionRow) => void
 }
 
@@ -60,7 +79,7 @@ const fieldValue = (row: CollectionRow, key: string) =>
 
 function StatusCell({ row }: CellContext<CollectionRow, unknown>) {
   const intl = useIntl()
-  const badge = STATUS_BADGE[row.original.status ?? 'draft']
+  const badge = STATUS_BADGE[badgeStatus(row.original)]
   return (
     <Badge variant={badge.variant} shape="pill">
       {intl.formatMessage(badge.label)}
@@ -156,9 +175,35 @@ function fieldColumn(intl: IntlShape, field: CollectionField) {
   }
 }
 
+const PUBLISH_ACTIONS = {
+  publish: { label: messages.publish, icon: <CloudUpload /> },
+  cancelUnpublish: { label: messages.cancelUnpublish, icon: <Undo2 /> },
+}
+
+function publishAction(
+  intl: IntlShape,
+  row: CollectionRow,
+  onPublish: (row: CollectionRow) => void,
+) {
+  const kind = publishKind(row)
+  if (!kind) return []
+  const { label, icon } = PUBLISH_ACTIONS[kind]
+  return [
+    {
+      id: 'publish',
+      label: intl.formatMessage(label),
+      icon,
+      onSelect: () => onPublish(row),
+    },
+  ]
+}
+
+const unpublishes = (row: CollectionRow) =>
+  row.status !== 'draft' && row.pendingOperation !== 'unpublish'
+
 function rowActions(
   intl: IntlShape,
-  { onOpen, onHistory, onDelete, onUnpublish }: CollectionRowActions,
+  { onOpen, onHistory, onDelete, onPublish, onUnpublish }: CollectionRowActions,
 ) {
   return (row: CollectionRow): RowAction[] => [
     {
@@ -177,7 +222,8 @@ function rowActions(
           },
         ]
       : []),
-    ...(onUnpublish && row.status !== 'draft'
+    ...(onPublish ? publishAction(intl, row, onPublish) : []),
+    ...(onUnpublish && unpublishes(row)
       ? [
           {
             id: 'unpublish',

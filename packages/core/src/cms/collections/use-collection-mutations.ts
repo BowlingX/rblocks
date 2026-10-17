@@ -22,6 +22,7 @@ import {
   ContentCreateCollectionItemMutation,
   ContentDeleteCollectionItemMutation,
   ContentMoveCollectionItemMutation,
+  ContentPublishCollectionItemMutation,
   ContentRestoreCollectionItemMutation,
   ContentUnpublishCollectionItemMutation,
   ContentUpdateCollectionItemMutation,
@@ -136,6 +137,7 @@ export function useCollectionMutations(
   const [update] = useMutation(ContentUpdateCollectionItemMutation)
   const [remove] = useMutation(ContentDeleteCollectionItemMutation)
   const [restore] = useMutation(ContentRestoreCollectionItemMutation)
+  const [publish] = useMutation(ContentPublishCollectionItemMutation)
   const [unpublish] = useMutation(ContentUnpublishCollectionItemMutation)
   const [purge] = useMutation(PurgeCollectionItemMutation)
   const move = useMoveItem(collection.name)
@@ -171,6 +173,8 @@ export function useCollectionMutations(
         ).then(listChanged),
       /** Permanently deletes a deleted item that is not live. */
       purge: (row: ItemRef) => purge(evicting(row)).then(listChanged),
+      publish: (row: Pick<CollectionRow, 'rowId'>) =>
+        publish({ variables: { id: row.rowId } }),
       unpublish: (row: Pick<CollectionRow, 'rowId'>) =>
         unpublish({ variables: { id: row.rowId } }),
       move,
@@ -183,6 +187,7 @@ export function useCollectionMutations(
     remove,
     restore,
     purge,
+    publish,
     unpublish,
     move,
   ])

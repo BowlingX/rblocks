@@ -82,6 +82,12 @@ export function unpublishItem(client: PoolClient, id: string) {
   ])
 }
 
+export function publishItem(client: PoolClient, id: string) {
+  return client.query('select app_public.queue_collection_item_publish($1)', [
+    id,
+  ])
+}
+
 export function restoreItem(
   client: PoolClient,
   id: string,

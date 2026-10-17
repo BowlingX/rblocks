@@ -24,6 +24,9 @@ export const messages = {
         'The item goes offline with the next publish. Its draft stays.',
     },
     unpublished: { defaultMessage: 'Unpublishing with the next publish' },
+    publishFailed: { defaultMessage: 'Could not publish the item' },
+    publishQueued: { defaultMessage: 'Publishing with the next publish' },
+    unpublishCancelled: { defaultMessage: 'Unpublish cancelled' },
     deleteDescription: {
       defaultMessage:
         'Published items stay live until the deletion is published.',

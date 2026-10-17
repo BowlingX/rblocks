@@ -570,6 +570,7 @@ await client.update(
 | `delete(id, revision)`         | Deletes the draft; a publishable collection keeps the item live until the deletion is published. |
 | `restore(id, revision, data)`  | Brings a deleted draft back, with `data` when given, e.g. for a unique value taken meanwhile.    |
 | `move(id, orderIndex)`         | Places an item of a sortable collection at a key from `orderIndexBetween`.                       |
+| `publish(id)`                  | Queues making the draft live with the next publish; on a live item it drops a queued unpublish.  |
 | `unpublish(id)`                | Queues taking a live item offline with the next publish.                                         |
 | `import(items)`                | Adds items in order, validating all of them first and sending up to 10,000 per request.          |
 

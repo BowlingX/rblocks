@@ -224,6 +224,16 @@ export const ContentMoveCollectionItemMutation = graphql(`
   }
 `)
 
+export const ContentPublishCollectionItemMutation = graphql(`
+  mutation ContentPublishCollectionItem($id: UUID!) {
+    queueCollectionItemPublish(input: { pId: $id }) {
+      result {
+        rowId
+      }
+    }
+  }
+`)
+
 export const ContentUnpublishCollectionItemMutation = graphql(`
   mutation ContentUnpublishCollectionItem($id: UUID!) {
     queueCollectionItemUnpublish(input: { pId: $id }) {

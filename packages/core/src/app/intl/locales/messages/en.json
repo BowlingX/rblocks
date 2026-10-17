@@ -1861,6 +1861,12 @@
       "value": "Locks the crop box to these proportions."
     }
   ],
+  "Bqq5ZP": [
+    {
+      "type": 0,
+      "value": "Publishing"
+    }
+  ],
   "BrD/YS": [
     {
       "type": 0,
@@ -5041,6 +5047,12 @@
       "value": "variant"
     }
   ],
+  "ZXtJxg": [
+    {
+      "type": 0,
+      "value": "Cancel unpublish"
+    }
+  ],
   "ZZEAxV": [
     {
       "type": 0,
@@ -5443,6 +5455,12 @@
     {
       "type": 0,
       "value": "Device"
+    }
+  ],
+  "c4BvAR": [
+    {
+      "type": 0,
+      "value": "Could not publish the item"
     }
   ],
   "c82t0Y": [
@@ -6120,6 +6138,12 @@
     {
       "type": 0,
       "value": "Stay connected without signing in again"
+    }
+  ],
+  "fr0KLE": [
+    {
+      "type": 0,
+      "value": "Publishing with the next publish"
     }
   ],
   "frYot9": [
@@ -7404,6 +7428,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "onmOOT": [
+    {
+      "type": 0,
+      "value": "Unpublishing"
+    }
+  ],
   "orEaKq": [
     {
       "type": 0,
@@ -8276,6 +8306,12 @@
     {
       "type": 0,
       "value": "Use another way to confirm"
+    }
+  ],
+  "viNu/w": [
+    {
+      "type": 0,
+      "value": "Unpublish cancelled"
     }
   ],
   "voBl9K": [

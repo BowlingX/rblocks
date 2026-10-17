@@ -264,17 +264,23 @@ begin
   -- Carry each just-failed op into the draft as pending, with attempt_count
   -- bumped. ON CONFLICT DO NOTHING handles the edge case where the draft
   -- already has an op for the same target (e.g. an in-flight edit landed
-  -- concurrently).
+  -- concurrently). A collection item keeps any pending op of the draft, which
+  -- decided its state since; one item never holds two.
   insert into app_public.publish_operation
     (publish_id, tree, operation, target_id, payload, expected_prior_state,
      created_by, created_via, status, attempt_count)
   select
-    v_draft_id, tree, operation, target_id, payload, expected_prior_state,
-    created_by, created_via, 'pending', attempt_count + 1
-  from app_public.publish_operation
-  where publish_id = NEW.id
-    and status = 'failed'
-    and attempt_count < v_max_attempts
+    v_draft_id, f.tree, f.operation, f.target_id, f.payload, f.expected_prior_state,
+    f.created_by, f.created_via, 'pending', f.attempt_count + 1
+  from app_public.publish_operation f
+  where f.publish_id = NEW.id
+    and f.status = 'failed'
+    and f.attempt_count < v_max_attempts
+    and not (f.tree = 'collection' and exists (
+      select from app_public.publish_operation d
+      where d.publish_id = v_draft_id and d.tree = 'collection'
+        and d.target_id = f.target_id and d.status = 'pending'
+    ))
   on conflict (publish_id, tree, target_id, operation) do nothing;
 
   return NEW;
