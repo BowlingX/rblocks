@@ -1861,6 +1861,12 @@
       "value": "Sperrt den Zuschnitt auf dieses Verhältnis."
     }
   ],
+  "Bqq5ZP": [
+    {
+      "type": 0,
+      "value": "Wird veröffentlicht"
+    }
+  ],
   "BrD/YS": [
     {
       "type": 0,
@@ -5033,6 +5039,12 @@
       "value": "variant"
     }
   ],
+  "ZXtJxg": [
+    {
+      "type": 0,
+      "value": "Aufhebung abbrechen"
+    }
+  ],
   "ZZEAxV": [
     {
       "type": 0,
@@ -5431,6 +5443,12 @@
     {
       "type": 0,
       "value": "Gerät"
+    }
+  ],
+  "c4BvAR": [
+    {
+      "type": 0,
+      "value": "Der Eintrag konnte nicht veröffentlicht werden"
     }
   ],
   "c82t0Y": [
@@ -6100,6 +6118,12 @@
     {
       "type": 0,
       "value": "Verbunden bleiben, ohne erneute Anmeldung"
+    }
+  ],
+  "fr0KLE": [
+    {
+      "type": 0,
+      "value": "Geht mit der nächsten Veröffentlichung live"
     }
   ],
   "frYot9": [
@@ -7376,6 +7400,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "onmOOT": [
+    {
+      "type": 0,
+      "value": "Wird offline genommen"
+    }
+  ],
   "orEaKq": [
     {
       "type": 0,
@@ -8248,6 +8278,12 @@
     {
       "type": 0,
       "value": "Anders bestätigen"
+    }
+  ],
+  "viNu/w": [
+    {
+      "type": 0,
+      "value": "Aufhebung abgebrochen"
     }
   ],
   "voBl9K": [

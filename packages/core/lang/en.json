@@ -785,6 +785,10 @@
   "Bp65dS": {
     "defaultMessage": "Locks the crop box to these proportions."
   },
+  "Bqq5ZP": {
+    "defaultMessage": "Publishing",
+    "description": "Item status: goes live with the next publish"
+  },
   "BrD/YS": {
     "defaultMessage": "Loading document metadata"
   },
@@ -2114,6 +2118,9 @@
   "ZWE86l": {
     "defaultMessage": "The simulated date determines the rendered variant: {variant}"
   },
+  "ZXtJxg": {
+    "defaultMessage": "Cancel unpublish"
+  },
   "ZZEAxV": {
     "defaultMessage": "This sign-in method is not available."
   },
@@ -2284,6 +2291,9 @@
   },
   "c3VJQo": {
     "defaultMessage": "Device"
+  },
+  "c4BvAR": {
+    "defaultMessage": "Could not publish the item"
   },
   "c82t0Y": {
     "defaultMessage": "First published version"
@@ -2536,6 +2546,9 @@
   },
   "fgzywp": {
     "defaultMessage": "Stay connected without signing in again"
+  },
+  "fr0KLE": {
+    "defaultMessage": "Publishing with the next publish"
   },
   "frYot9": {
     "defaultMessage": "Session signed out"
@@ -3035,6 +3048,9 @@
   "olmEQS": {
     "defaultMessage": "{count, plural, one {One reference points to content that will not be live} other {# references point to content that will not be live}}"
   },
+  "onmOOT": {
+    "defaultMessage": "Unpublishing"
+  },
   "orEaKq": {
     "defaultMessage": "All types"
   },
@@ -3421,6 +3437,9 @@
   },
   "vhZkNO": {
     "defaultMessage": "Use another way to confirm"
+  },
+  "viNu/w": {
+    "defaultMessage": "Unpublish cancelled"
   },
   "voBl9K": {
     "defaultMessage": "Renamed slug"

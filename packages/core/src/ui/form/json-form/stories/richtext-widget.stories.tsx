@@ -9,6 +9,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
+import { withGoneAsset } from '#cms/assets/image-edit/__fixtures__/image-edit-story-fixtures.jsx'
 // oxlint-disable-next-line import/no-unassigned-import
 import '#ui/form/json-form/theme/fields/richtext-field/richtext-field.jsx'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
@@ -222,28 +223,47 @@ export const StandaloneMode = meta.story({
   },
 })
 
-/** Dragging an asset in the field editor shows the shared label drag preview, like the canvas. */
-export const AssetDragUsesLabelPreview = meta.story({
-  render: () => (
+function AssetForm() {
+  return (
     <JsonForm
       schema={basicSchema}
       uiSchema={richTextUi({ 'ui:options': { assets: { accept: ['image'] } } })}
       formData={{ content: pm.doc(pm.p('Alpha'), pm.asset('asset-1')) }}
     />
-  ),
+  )
+}
+
+/** Dragging an asset in the field editor shows the shared label drag preview, like the canvas. */
+export const AssetDragUsesLabelPreview = meta.story({
+  render: () => <AssetForm />,
   play: async ({ canvasElement }) => {
     const dragHandle = await waitFor(() => {
       const el = canvasElement.querySelector<HTMLElement>('[data-drag-handle]')
       if (!el) throw new Error('asset drag handle missing')
       return el
     })
-    const paragraph = canvasElement.querySelector<HTMLElement>(
-      '[contenteditable="true"] p',
-    )!
+    const paragraph = (await findEditor(canvasElement)).querySelector('p')!
 
     expect((await dragWithDragImage(dragHandle, paragraph))?.textContent).toBe(
       'Image',
     )
+  },
+})
+
+/** An unselected gone-asset notice drags from its node view, which still shows the label preview. */
+export const GoneAssetDragUsesLabelPreview = meta.story({
+  decorators: [withGoneAsset],
+  render: () => <AssetForm />,
+  play: async ({ canvasElement }) => {
+    const notice = await within(canvasElement).findByText(
+      'This asset is no longer in the library',
+    )
+    const nodeView = notice.closest<HTMLElement>('[draggable="true"]')!
+    const paragraph = (await findEditor(canvasElement)).querySelector('p')!
+
+    expect(
+      (await dragWithDragImage(nodeView, paragraph, notice))?.textContent,
+    ).toBe('Image')
   },
 })
 

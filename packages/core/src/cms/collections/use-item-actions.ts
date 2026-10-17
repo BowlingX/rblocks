@@ -15,6 +15,7 @@ import type { CollectionMutations } from './use-collection-mutations.js'
 import { messages as gridMessages } from './collection-grid.lang.js'
 import { messages } from './collections-view.lang.js'
 import { deletesSubtrees } from './delete-rules.js'
+import { publishKind } from './item-status.js'
 import { itemLabel } from './item-title.js'
 
 interface BulkCopy {
@@ -99,13 +100,14 @@ function useBulkConfirm<TRow extends CollectionRow>(
   )
 }
 
-/** Confirmed deletes, single or bulk, and unpublishes of a collection's items. */
+/** Confirmed deletes, single or bulk, unpublishes and queued publishes of a collection's items. */
 export function useItemActions(
   collection: CollectionSchema,
   mutations: CollectionMutations,
 ) {
   const intl = useIntl()
   const runUnpublish = useActionToast(messages.unpublishFailed)
+  const runPublish = useActionToast(messages.publishFailed)
   const remove = useBulkConfirm(
     collection,
     deletesSubtrees(collection) ? DELETE_SUBTREE : DELETE,
@@ -117,7 +119,19 @@ export function useItemActions(
       intl.formatMessage(messages.unpublished),
     ),
   )
-  return { remove, unpublish }
+  const publish = useCallback(
+    (row: CollectionRow) =>
+      runPublish(
+        () => mutations.publish(row),
+        intl.formatMessage(
+          publishKind(row) === 'cancelUnpublish'
+            ? messages.unpublishCancelled
+            : messages.publishQueued,
+        ),
+      ),
+    [intl, mutations, runPublish],
+  )
+  return { remove, unpublish, publish }
 }
 
 /** Confirmed permanent deletes of deleted items that are not live, single or bulk. */

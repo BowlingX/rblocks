@@ -2,7 +2,14 @@
 
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
-import { CloudOff, History, Pencil, Trash2 } from 'lucide-react'
+import {
+  CloudOff,
+  CloudUpload,
+  History,
+  Pencil,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { LinkFieldValue } from '#fields/link/types.js'
@@ -36,7 +43,7 @@ import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
 import { type CollectionTree, subRowsOf } from './collection-tree.js'
 import { messages as historyMessages } from './item-history.lang.js'
-import { ITEM_STATUS_LABELS } from './item-status.js'
+import { ITEM_STATUS_LABELS, badgeStatus, publishKind } from './item-status.js'
 import { referencedItemLabel } from './item-title.js'
 
 const NO_IDS: ReadonlySet<string> = new Set()
@@ -46,12 +53,16 @@ const STATUS_BADGE = {
   draft: { variant: 'neutral', label: ITEM_STATUS_LABELS.draft },
   published: { variant: 'success', label: ITEM_STATUS_LABELS.published },
   changed: { variant: 'info', label: ITEM_STATUS_LABELS.changed },
+  publishing: { variant: 'info', label: messages.statusPublishing },
+  unpublishing: { variant: 'warning', label: messages.statusUnpublishing },
 } as const
 
 export interface CollectionRowActions {
   onOpen: (row: CollectionRow) => void
   onHistory?: (row: CollectionRow) => void
   onDelete?: (row: CollectionRow) => void
+  /** Queues the draft for the next publish, or drops a queued unpublish of a live item. */
+  onPublish?: (row: CollectionRow) => void
   onUnpublish?: (row: CollectionRow) => void
 }
 
@@ -60,7 +71,7 @@ const fieldValue = (row: CollectionRow, key: string) =>
 
 function StatusCell({ row }: CellContext<CollectionRow, unknown>) {
   const intl = useIntl()
-  const badge = STATUS_BADGE[row.original.status ?? 'draft']
+  const badge = STATUS_BADGE[badgeStatus(row.original)]
   return (
     <Badge variant={badge.variant} shape="pill">
       {intl.formatMessage(badge.label)}
@@ -156,9 +167,42 @@ function fieldColumn(intl: IntlShape, field: CollectionField) {
   }
 }
 
+const PUBLISH_ACTIONS = {
+  publish: { label: messages.publish, icon: <CloudUpload /> },
+  cancelUnpublish: { label: messages.cancelUnpublish, icon: <Undo2 /> },
+}
+
+type RowHandler = ((row: CollectionRow) => void) | false | undefined
+
+function optionalAction(
+  row: CollectionRow,
+  handler: RowHandler,
+  action: Omit<RowAction, 'onSelect'>,
+) {
+  return handler ? [{ ...action, onSelect: () => handler(row) }] : []
+}
+
+function publishAction(
+  intl: IntlShape,
+  row: CollectionRow,
+  onPublish: RowHandler,
+) {
+  const kind = publishKind(row)
+  if (!kind) return []
+  const { label, icon } = PUBLISH_ACTIONS[kind]
+  return optionalAction(row, onPublish, {
+    id: 'publish',
+    label: intl.formatMessage(label),
+    icon,
+  })
+}
+
+const unpublishes = (row: CollectionRow) =>
+  row.status !== 'draft' && row.pendingOperation !== 'unpublish'
+
 function rowActions(
   intl: IntlShape,
-  { onOpen, onHistory, onDelete, onUnpublish }: CollectionRowActions,
+  { onOpen, onHistory, onDelete, onPublish, onUnpublish }: CollectionRowActions,
 ) {
   return (row: CollectionRow): RowAction[] => [
     {
@@ -167,37 +211,23 @@ function rowActions(
       icon: <Pencil />,
       onSelect: () => onOpen(row),
     },
-    ...(onHistory
-      ? [
-          {
-            id: 'history',
-            label: intl.formatMessage(historyMessages.history),
-            icon: <History />,
-            onSelect: () => onHistory(row),
-          },
-        ]
-      : []),
-    ...(onUnpublish && row.status !== 'draft'
-      ? [
-          {
-            id: 'unpublish',
-            label: intl.formatMessage(messages.unpublish),
-            icon: <CloudOff />,
-            onSelect: () => onUnpublish(row),
-          },
-        ]
-      : []),
-    ...(onDelete
-      ? [
-          {
-            id: 'delete',
-            label: intl.formatMessage(messages.delete),
-            icon: <Trash2 />,
-            tone: 'destructive' as const,
-            onSelect: () => onDelete(row),
-          },
-        ]
-      : []),
+    ...optionalAction(row, onHistory, {
+      id: 'history',
+      label: intl.formatMessage(historyMessages.history),
+      icon: <History />,
+    }),
+    ...publishAction(intl, row, onPublish),
+    ...optionalAction(row, unpublishes(row) && onUnpublish, {
+      id: 'unpublish',
+      label: intl.formatMessage(messages.unpublish),
+      icon: <CloudOff />,
+    }),
+    ...optionalAction(row, onDelete, {
+      id: 'delete',
+      label: intl.formatMessage(messages.delete),
+      icon: <Trash2 />,
+      tone: 'destructive',
+    }),
   ]
 }
 

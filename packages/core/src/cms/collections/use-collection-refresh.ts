@@ -100,9 +100,8 @@ function useCollectionChanges(onChange: (name?: string) => void) {
   useSubscription(PublishChangedSubscription, {
     ignoreResults: true,
     onData({ data }) {
-      if (data.data?.publishChanged?.publish?.status === 'applied') {
-        onChange()
-      }
+      const status = data.data?.publishChanged?.publish?.status
+      if (status === 'pending' || status === 'applied') onChange()
     },
   })
   useSubscription(ContentCollectionChangedSubscription, {

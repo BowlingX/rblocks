@@ -74,6 +74,7 @@ const API_REACHABLE = [
   'oauth_client_kind',
   'own_session_user_id',
   'password_sign_in_blockers',
+  'pending_collection_op',
   'prefix_conjunction',
   'prefix_search_query',
   'pick_keys',

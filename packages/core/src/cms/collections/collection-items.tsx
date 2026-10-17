@@ -57,20 +57,23 @@ function useRowActions(
   const confirms = useItemActions(collection, mutations)
   const { request: requestRemove } = confirms.remove
   const { request: requestUnpublish } = confirms.unpublish
-  const unpublishable = collection.publishable && !readOnly
+  const { publish } = confirms
+  const publishable = collection.publishable && !readOnly
   const actions = useMemo<CollectionRowActions>(
     () => ({
       onOpen: (row) => onOpenItem(row.rowId),
       onHistory,
       onDelete: readOnly ? undefined : (row) => requestRemove([row]),
-      onUnpublish: unpublishable ? requestUnpublish : undefined,
+      onPublish: publishable ? publish : undefined,
+      onUnpublish: publishable ? requestUnpublish : undefined,
     }),
     [
       readOnly,
-      unpublishable,
+      publishable,
       onOpenItem,
       onHistory,
       requestRemove,
+      publish,
       requestUnpublish,
     ],
   )
