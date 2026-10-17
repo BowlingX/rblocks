@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.17.0] - 2026-10-17
+
+### 🚀 Features
+
+- Export references as simple strings where possible, fixed json column expansion, cleanup / split larger files (#236)
 ## [0.16.0] - 2026-10-17
 
 ### 🚀 Features
