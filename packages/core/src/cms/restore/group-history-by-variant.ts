@@ -1,4 +1,8 @@
-import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
+import type {
+  DocumentVariantFragment as DocumentVariantData,
+  PublishHistoryAction,
+} from '#gql/graphql.js'
+import type { UserBadgeProps } from '#ui/user-badge'
 
 import { byOrderIndexAsc } from '#cms/document-variants'
 
@@ -6,9 +10,29 @@ import type { DocumentHistoryRow } from './use-document-history.js'
 
 const NULL_GROUP_KEY = '__none__'
 
-export type HistoryEntryRow = DocumentHistoryRow & {
+/** One published or unpublished version of a document variant or collection item. */
+export interface HistoryVersionRow {
   kind: 'entry'
+  rowId: string
+  action: PublishHistoryAction
+  createdAt: string
+  /** The newest published version. */
   isCurrent: boolean
+  createdByUser?: UserBadgeProps['user']
+  publishedByUser?: UserBadgeProps['user']
+}
+
+export type HistoryEntryRow = DocumentHistoryRow & HistoryVersionRow
+
+/** Grid rows of a newest-first version list; the newest one is current while published. */
+export function toVersionRows<T extends { action: PublishHistoryAction }>(
+  rows: readonly T[],
+) {
+  return rows.map((row, index) => ({
+    ...row,
+    kind: 'entry' as const,
+    isCurrent: index === 0 && row.action === 'publish',
+  }))
 }
 
 export interface HistoryGroupRow {
@@ -19,7 +43,7 @@ export interface HistoryGroupRow {
   subRows: HistoryEntryRow[]
 }
 
-export type HistoryGridRow = HistoryGroupRow | HistoryEntryRow
+export type HistoryGridRow = HistoryGroupRow | HistoryVersionRow
 
 type VariantMeta = Pick<
   DocumentVariantData,
@@ -44,11 +68,7 @@ export function groupHistoryByVariant(
 
   const groups = [...buckets].map(([key, bucketRows]): HistoryGroupRow => {
     const variant = key === NULL_GROUP_KEY ? undefined : variantById.get(key)
-    const subRows: HistoryEntryRow[] = bucketRows.map((row, index) => ({
-      ...row,
-      kind: 'entry',
-      isCurrent: index === 0 && row.action === 'publish',
-    }))
+    const subRows: HistoryEntryRow[] = toVersionRows(bucketRows)
     return {
       kind: 'group',
       id: `group:${key}`,

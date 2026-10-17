@@ -32,7 +32,7 @@ export interface SaveError {
   conflict: boolean
 }
 
-interface ItemSaveOptions {
+export interface ItemSaveOptions {
   collection: CollectionSchema
   item: StoredItem | null
   mutations: CollectionMutations
@@ -92,10 +92,13 @@ export function useItemSave({
   } = useFormSubmitState()
   const { error, setError, fail } = useSaveFailure(setExtraErrors)
 
-  const markDirty = useCallback(() => {
-    setDirty(true)
-    clearExtraErrors()
-  }, [clearExtraErrors])
+  const markDirty = useCallback(
+    (changed: boolean) => {
+      setDirty(changed)
+      clearExtraErrors()
+    },
+    [clearExtraErrors],
+  )
   const clear = useCallback(() => {
     setDirty(false)
     setError(null)

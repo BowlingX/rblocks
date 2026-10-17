@@ -11,6 +11,9 @@ import type { CollectionRegistry } from '#schema/collection.js'
 import {
   mockCollectionItemCountQueryBlocks,
   mockCollectionGridItemsQueryBlocks,
+  mockCollectionItemHistoryDataQueryBlocks,
+  mockCollectionItemHistoryDiffQueryBlocks,
+  mockCollectionItemHistoryQueryBlocks,
   mockCollectionTreeNodesQueryBlocks,
   mockCollectionCountsQueryBlocks,
   mockCollectionItemQueryBlocks,
@@ -63,6 +66,7 @@ export const storyCollections = {
     name: 'topics',
     label: 'Topics',
     titleField: 'name',
+    publishable: true,
     sortable: true,
     parentField: 'parent',
     fields: field.object({
@@ -308,6 +312,12 @@ const valueTaken = (conflicts: readonly object[]) =>
     conflicts,
   )
 
+const PARENT_INVALID = gqlError(
+  'COLLECTION_PARENT_INVALID',
+  'An item’s parent must be another item of its collection.',
+  { field: 'parent', reason: 'missing' },
+)
+
 const PARENT_MISSING = gqlError(
   'RESTORE_PARENT_MISSING',
   'The original location no longer exists. Choose where to restore this item.',
@@ -471,8 +481,13 @@ function createStoryStore(items: StoryItem[], registry: CollectionRegistry) {
           ]
         : []
     })
+  const parentGone = ({ parent }: Record<string, unknown>) => {
+    const target = isItemReference(parent) ? find(parent.id) : null
+    return target === undefined || Boolean(target?.deletedAt)
+  }
   const setData = (item: StoryItem, data: unknown) => {
     const next = data as Record<string, unknown>
+    if (parentGone(next)) return PARENT_INVALID
     const conflicts = takenValues(item, next)
     if (conflicts.length > 0) return valueTaken(conflicts)
     item.draftData = next
@@ -736,5 +751,100 @@ export function collectionStoryHandlers(
   return [
     ...readHandlers(store, holdNextPages),
     ...writeHandlers(store, onWrite),
+  ]
+}
+
+const POST_VERSIONS: readonly Record<string, unknown>[] = [
+  {
+    title: 'First title',
+    slug: 'first-title',
+    featured: false,
+    category: null,
+  },
+  {
+    title: 'Second title',
+    slug: 'second-title',
+    featured: true,
+    category: null,
+  },
+]
+
+/** Versions of Topic A2x; the first one sits below a purged topic. */
+export const TOPIC_VERSIONS = [
+  {
+    name: 'Topic A2x first',
+    parent: itemReference('topics', '0199a000-0000-7000-8000-000000000001'),
+  },
+  { name: 'Topic A2x', parent: itemReference('topics', 'topics-002') },
+]
+
+function storyVersion(
+  versions: readonly Record<string, unknown>[],
+  itemId: string,
+  index: number,
+) {
+  return {
+    __typename: 'CollectionItemHistory' as const,
+    rowId: `${itemId}:v${index + 1}`,
+    action: 'publish' as const,
+    createdAt: new Date(Date.UTC(2026, 8, 1 + index)).toISOString(),
+    data: versions[index]!,
+    publishedByUser: null,
+    createdByUser: null,
+  }
+}
+
+function versionOf(historyId: string) {
+  const [itemId = '', version = ''] = historyId.split(':v')
+  return [itemId, Number(version) - 1] as const
+}
+
+/** Two published versions of every item, newest first. */
+export function itemHistoryHandlers(versions = POST_VERSIONS) {
+  return [
+    mockCollectionItemHistoryQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: {
+          collectionItem: {
+            __typename: 'CollectionItem',
+            rowId: variables.itemId,
+            histories: {
+              __typename: 'CollectionItemHistoryConnection',
+              nodes: [1, 0].map((index) =>
+                storyVersion(versions, variables.itemId, index),
+              ),
+              pageInfo: {
+                __typename: 'PageInfo',
+                hasNextPage: false,
+                endCursor: null,
+              },
+              totalCount: 2,
+            },
+          },
+        },
+      }),
+    ),
+    mockCollectionItemHistoryDiffQueryBlocks(({ variables }) => {
+      const [itemId, index] = versionOf(variables.historyId)
+      return HttpResponse.json({
+        data: {
+          collectionItemHistory: {
+            ...storyVersion(versions, itemId, index),
+            previous:
+              index > 0 ? storyVersion(versions, itemId, index - 1) : null,
+          },
+        },
+      })
+    }),
+    mockCollectionItemHistoryDataQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: {
+          collectionItemHistory: storyVersion(
+            versions,
+            ...versionOf(variables.historyId),
+          ),
+        },
+      }),
+    ),
   ]
 }

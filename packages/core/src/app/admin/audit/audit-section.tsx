@@ -9,7 +9,7 @@ import {
   AuditDetailDialog,
   type AuditDetailSubject,
 } from './audit-detail-dialog.js'
-import { documentIdOf, publishIdOf, variantIdOf } from './audit-event-format.js'
+import { changeFocusOf } from './audit-event-format.js'
 import { AuditFilters } from './audit-filters.js'
 import { AuditGrid } from './audit-grid.js'
 import { type AuditActorPreset, useAuditEvents } from './use-audit-events.js'
@@ -26,12 +26,7 @@ export function AuditSection({ preset }: AuditSectionProps) {
 
   const showChanges = useCallback((event: AuditEventRowFragment) => {
     if (!event.auditId) return
-    setSubject({
-      auditId: event.auditId,
-      publishId: publishIdOf(event),
-      documentId: documentIdOf(event),
-      variantId: variantIdOf(event),
-    })
+    setSubject({ auditId: event.auditId, focusId: changeFocusOf(event) })
     setDetailOpen(true)
   }, [])
 

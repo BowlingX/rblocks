@@ -6,10 +6,7 @@ import {
   sessionHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
 
-import {
-  SAMPLE_PUBLISH_DETAIL,
-  adminHandlers,
-} from '../__fixtures__/admin-story-mocks.js'
+import { adminHandlers } from '../__fixtures__/admin-story-mocks.js'
 import {
   adminSectionDecorators,
   rowActionsButton,
@@ -47,7 +44,7 @@ export const List = meta.story({
     await expect(canvas.getAllByText('company/about-us')).toHaveLength(2)
     await expect(canvas.getByLabelText('Folder')).toBeInTheDocument()
     await expect(canvas.getByText('Draft')).toBeInTheDocument()
-    await expect(canvas.getByText('10 events')).toBeInTheDocument()
+    await expect(canvas.getByText('11 events')).toBeInTheDocument()
   },
 })
 
@@ -71,18 +68,32 @@ export const FilterByKind = meta.story({
   },
 })
 
+async function openChanges(canvasElement: HTMLElement, rowText: string) {
+  const canvas = within(canvasElement)
+  const body = within(canvasElement.ownerDocument.body)
+  const cell = await canvas.findByText(rowText)
+  await userEvent.click(rowActionsButton(cell.closest('tr')!))
+  await userEvent.click(
+    await body.findByRole('menuitem', { name: 'Show changes' }),
+  )
+  return body.findByRole('dialog', { name: 'Publish changes' })
+}
+
+async function expectDiffText(dialog: HTMLElement, text: string) {
+  await waitFor(
+    () => {
+      const host = dialog.querySelector('diffs-container')
+      expect(host?.shadowRoot?.textContent ?? '').toContain(text)
+    },
+    { timeout: 10_000 },
+  )
+}
+
 /** "Show changes" on a page event opens the publish with that variant's diff selected and lists its contributors. */
 export const PublishDiff = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
-    const cell = await canvas.findByText('About us · Autumn')
-    const button = rowActionsButton(cell.closest('tr')!)
-    await userEvent.click(button)
-    await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Show changes' }),
-    )
-    const dialog = await body.findByRole('dialog', { name: 'Publish changes' })
+    const dialog = await openChanges(canvasElement, 'About us · Autumn')
     await userEvent.click(
       await within(dialog).findByRole('button', { name: 'Publish summary' }),
     )
@@ -92,8 +103,8 @@ export const PublishDiff = meta.story({
     await userEvent.keyboard('{Escape}')
     await waitFor(() =>
       expect(
-        within(dialog).getByRole('combobox', { name: 'Document' }),
-      ).toHaveTextContent('About us · Autumn'),
+        within(dialog).getByRole('combobox', { name: 'Changed content' }),
+      ).toHaveValue('About us · Autumn'),
     )
     const contributors = within(dialog).getByRole('list', {
       name: 'Contributors',
@@ -104,46 +115,54 @@ export const PublishDiff = meta.story({
     await expect(
       within(contributors).getByLabelText('Ada Admin'),
     ).toBeInTheDocument()
-    await waitFor(
-      () => {
-        const host = dialog.querySelector('diffs-container')
-        expect(host?.shadowRoot?.textContent ?? '').toContain(
-          'Autumn is our busiest season.',
-        )
-      },
-      { timeout: 10_000 },
-    )
+    await expectDiffText(dialog, 'Autumn is our busiest season.')
   },
 })
 
-/** A publish of tree edits only has nothing to diff: no document picker and a disabled layout switch. */
+/** A publish of tree edits only has nothing to diff: no change picker and a disabled layout switch. */
 export const PublishWithoutDiffs = meta.story({
   beforeEach({ msw }) {
     msw.use(
       ...adminHandlers({
-        publishDetail: () => ({
-          ...SAMPLE_PUBLISH_DETAIL,
-          contentDiffsList: [],
-        }),
+        publishChanges: () => [],
       }),
     )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    const cell = await canvas.findByText('Autumn campaign')
-    await userEvent.click(rowActionsButton(cell.closest('tr')!))
-    await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Show changes' }),
-    )
-    const dialog = await body.findByRole('dialog', { name: 'Publish changes' })
+    const dialog = await openChanges(canvasElement, 'Autumn campaign')
     await within(dialog).findByText('This publish carried no content changes.')
     await expect(
-      within(dialog).queryByRole('combobox', { name: 'Document' }),
+      within(dialog).queryByRole('combobox', { name: 'Changed content' }),
     ).not.toBeInTheDocument()
     await expect(
       within(dialog).getByRole('button', { name: 'Side by side' }),
     ).toBeDisabled()
+  },
+})
+
+/** A collection item event opens the publish with that item's fields diffed. */
+export const ItemChanges = meta.story({
+  play: async ({ canvasElement }) => {
+    const dialog = await openChanges(canvasElement, 'Spring sale')
+    await within(dialog).findByRole('button', { name: 'Fields' })
+    await expectDiffText(dialog, '"discount": 25')
+  },
+})
+
+/** The changed content is searched on the server by name; picking a result loads its diff. */
+export const SearchChanges = meta.story({
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = await openChanges(canvasElement, 'Autumn campaign')
+    const picker = within(dialog).getByRole('combobox', {
+      name: 'Changed content',
+    })
+    await userEvent.click(picker)
+    await userEvent.type(picker, 'head')
+    await userEvent.click(
+      await body.findByRole('option', { name: 'Header · Default' }),
+    )
+    await expectDiffText(dialog, '"Home"')
   },
 })
 

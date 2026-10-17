@@ -41,6 +41,8 @@ export interface CollectionItemDrawerProps {
   mutations: CollectionMutations
   readOnly?: boolean
   onClose: () => void
+  /** Shows the item's published versions, reloading the editor after a restore. */
+  onHistory?: (item: StoredItem, onRestored: () => void) => void
 }
 
 interface ItemPanelProps extends Omit<
@@ -114,7 +116,12 @@ function DeletedItemPanel({
   )
 }
 
-function StoredItemPanel({ itemId, title, ...editor }: ItemPanelProps) {
+function StoredItemPanel({
+  itemId,
+  title,
+  onHistory,
+  ...editor
+}: ItemPanelProps) {
   const intl = useIntl()
   const [reloads, setReloads] = useState(0)
   const { data, loading, refetch } = useQuery(CollectionItemQuery, {
@@ -127,6 +134,9 @@ function StoredItemPanel({ itemId, title, ...editor }: ItemPanelProps) {
     await refetch()
     setReloads((count) => count + 1)
   }, [refetch])
+  const openHistory = useCallback(() => {
+    if (item) onHistory?.(item, () => void reload())
+  }, [item, onHistory, reload])
 
   if (!item && loading) {
     return (
@@ -160,15 +170,16 @@ function StoredItemPanel({ itemId, title, ...editor }: ItemPanelProps) {
       {...editor}
       title={title}
       headerActions={CLOSE}
+      onHistory={onHistory ? openHistory : undefined}
       item={item}
       onReload={reload}
     />
   )
 }
 
-function ItemPanel({ itemId, ...panel }: ItemPanelProps) {
+function ItemPanel({ itemId, onHistory, ...panel }: ItemPanelProps) {
   if (itemId !== NEW_ITEM) {
-    return <StoredItemPanel itemId={itemId} {...panel} />
+    return <StoredItemPanel itemId={itemId} onHistory={onHistory} {...panel} />
   }
   return (
     <CollectionItemEditor

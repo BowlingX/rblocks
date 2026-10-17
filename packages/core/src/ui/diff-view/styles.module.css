@@ -1,4 +1,15 @@
 @layer blocks.components {
+  .diff {
+    --diffs-bg-deletion-emphasis-override: light-dark(
+      color-mix(in oklab, var(--diffs-deletion-base) 10%, transparent),
+      color-mix(in oklab, var(--diffs-deletion-base) 20%, transparent)
+    );
+    --diffs-bg-addition-emphasis-override: light-dark(
+      color-mix(in oklab, var(--diffs-addition-base) 10%, transparent),
+      color-mix(in oklab, var(--diffs-addition-base) 20%, transparent)
+    );
+  }
+
   .skeleton {
     display: grid;
     grid-template-columns: 1fr;

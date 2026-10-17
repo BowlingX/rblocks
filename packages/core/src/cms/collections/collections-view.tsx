@@ -24,6 +24,7 @@ import { CollectionTrash } from './collection-trash.js'
 import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
 import { removedReferenceLabels } from './delete-rules.js'
+import { useItemHistoryDialog } from './item-history-dialog.js'
 import { useCollectionMutations } from './use-collection-mutations.js'
 import { useCollectionRefresh } from './use-collection-refresh.js'
 
@@ -62,6 +63,8 @@ function ActiveCollection({
   const { can } = useCurrentUserPermissions()
   const readOnly = !can('content_write')
   const mutations = useCollectionMutations(collection, onListChanged)
+  const history = useItemHistoryDialog(collection, mutations, readOnly)
+  const onHistory = collection.publishable ? history.open : undefined
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const openNew = useCallback(() => onOpenItem(NEW_ITEM), [onOpenItem])
   const close = useCallback(() => onOpenItem(null), [onOpenItem])
@@ -94,6 +97,7 @@ function ActiveCollection({
           onShowTrash={showTrash}
           drawerHostRef={setContainer}
           removedFrom={removedFrom}
+          onHistory={onHistory}
         />
       )}
       <CollectionItemDrawer
@@ -103,7 +107,9 @@ function ActiveCollection({
         mutations={mutations}
         readOnly={readOnly}
         onClose={close}
+        onHistory={onHistory}
       />
+      {history.dialog}
     </>
   )
 }

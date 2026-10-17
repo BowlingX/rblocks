@@ -541,6 +541,12 @@
       "value": "role"
     }
   ],
+  "1i30RV": [
+    {
+      "type": 0,
+      "value": "Version restored to the draft"
+    }
+  ],
   "1iEPTM": [
     {
       "type": 0,
@@ -1291,6 +1297,12 @@
     {
       "type": 0,
       "value": "Reset View"
+    }
+  ],
+  "7SDD7d": [
+    {
+      "type": 0,
+      "value": "Deleted permanently"
     }
   ],
   "7TiA6s": [
@@ -4715,6 +4727,12 @@
       "value": "Password sign-in cannot be switched off yet"
     }
   ],
+  "XDkOZg": [
+    {
+      "type": 0,
+      "value": "Changed content"
+    }
+  ],
   "XHVdjt": [
     {
       "type": 0,
@@ -5811,6 +5829,42 @@
       "value": "The previous link stops working."
     }
   ],
+  "eN/8Iz": [
+    {
+      "type": 0,
+      "value": "Search "
+    },
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " change"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " changes"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "eOL7ZU": [
     {
       "type": 0,
@@ -6368,6 +6422,12 @@
     {
       "type": 0,
       "value": "Admin"
+    }
+  ],
+  "iJMNSQ": [
+    {
+      "type": 0,
+      "value": "Fields"
     }
   ],
   "iMo1MH": [
@@ -7093,6 +7153,12 @@
     {
       "type": 0,
       "value": "Mode"
+    }
+  ],
+  "muh87+": [
+    {
+      "type": 0,
+      "value": "Restored"
     }
   ],
   "mwuTT3": [

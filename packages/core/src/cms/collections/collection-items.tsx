@@ -43,6 +43,8 @@ export interface CollectionItemsProps {
   drawerHostRef: (element: HTMLElement | null) => void
   /** Fields of other collections that lose their references to deleted items. */
   removedFrom: readonly string[]
+  /** Shows an item's published versions; publishable collections only. */
+  onHistory?: (row: CollectionRow) => void
 }
 
 function useRowActions(
@@ -50,6 +52,7 @@ function useRowActions(
   mutations: CollectionMutations,
   readOnly: boolean,
   onOpenItem: (itemId: string) => void,
+  onHistory: CollectionRowActions['onHistory'],
 ) {
   const confirms = useItemActions(collection, mutations)
   const { request: requestRemove } = confirms.remove
@@ -58,10 +61,18 @@ function useRowActions(
   const actions = useMemo<CollectionRowActions>(
     () => ({
       onOpen: (row) => onOpenItem(row.rowId),
+      onHistory,
       onDelete: readOnly ? undefined : (row) => requestRemove([row]),
       onUnpublish: unpublishable ? requestUnpublish : undefined,
     }),
-    [readOnly, unpublishable, onOpenItem, requestRemove, requestUnpublish],
+    [
+      readOnly,
+      unpublishable,
+      onOpenItem,
+      onHistory,
+      requestRemove,
+      requestUnpublish,
+    ],
   )
   return { actions, confirms }
 }
@@ -152,6 +163,7 @@ export function CollectionItems({
   onShowTrash,
   drawerHostRef,
   removedFrom,
+  onHistory,
 }: CollectionItemsProps) {
   const fields = useMemo(() => collectionFields(collection), [collection])
   const { search, setSearch, selectedRows, grid } = useCollectionGrid(
@@ -164,6 +176,7 @@ export function CollectionItems({
     mutations,
     readOnly,
     onOpenItem,
+    onHistory,
   )
   const { request: requestRemove } = confirms.remove
   const deleteSelected = useCallback(

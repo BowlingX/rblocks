@@ -2,7 +2,8 @@ import type { IntlShape } from 'react-intl'
 
 import type { PublishOp } from '#cms/publish'
 import type { TreeKind } from '#gql/graphql.js'
-import type { CollectionRegistry } from '#schema/collection.js'
+
+import { type CollectionRegistry, collectionLabel } from '#schema/collection.js'
 
 import { messages } from './publish-op-format.lang.js'
 
@@ -62,8 +63,7 @@ export function sourceLabel(
   collections?: CollectionRegistry,
 ) {
   if ('collectionName' in op && op.collectionName) {
-    const collection = collections?.[op.collectionName]?.label
-    return `${collection ?? op.collectionName}: ${nodeLabel({ name: op.itemTitle ?? '' }, intl)}`
+    return `${collectionLabel(collections, op.collectionName)}: ${nodeLabel({ name: op.itemTitle ?? '' }, intl)}`
   }
   const source = sourceOf(op)
   return source

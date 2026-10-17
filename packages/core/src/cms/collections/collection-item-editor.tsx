@@ -11,14 +11,21 @@ import { FormCustomControls } from '#editor/sidebar/form-custom-controls.jsx'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { FormPane } from '#ui/form/form-pane'
-import { JsonForm, useJsonFormState } from '#ui/form/json-form'
+import {
+  formDataDiffers,
+  JsonForm,
+  useJsonFormState,
+  withFormDefaults,
+} from '#ui/form/json-form'
 import { createFormSchemaProps } from '#ui/form/json-form/json-schema'
 
 import type { CollectionMutations } from './use-collection-mutations.js'
 
 import { CollectionItemContext } from './collection-item-context.js'
 import { messages } from './collection-item.lang.js'
+import { ItemHistoryButton } from './item-history-dialog.js'
 import {
+  type ItemSaveOptions,
   type SaveError,
   type StoredItem,
   useItemSave,
@@ -29,6 +36,8 @@ export interface CollectionItemEditorProps {
   title: string
   /** Rendered at the end of the header, e.g. a close button. */
   headerActions?: ReactNode
+  /** Shows the item's published versions; off while edits are unsaved, which a restore would drop. */
+  onHistory?: () => void
   /** The stored item; null drafts a new one. */
   item: StoredItem | null
   mutations: CollectionMutations
@@ -99,11 +108,68 @@ function ItemFormActions({
   )
 }
 
+function useItemForm(options: ItemSaveOptions) {
+  const schemaProps = useMemo(
+    () => createFormSchemaProps(options.collection.fields),
+    [options.collection],
+  )
+  const { base, markDirty, clear, ...saving } = useItemSave(options)
+  const stored = useMemo(
+    () =>
+      withFormDefaults(
+        schemaProps.validator,
+        schemaProps.jsonSchema,
+        base.data,
+      ),
+    [schemaProps, base.data],
+  )
+  const trackChange = useCallback(
+    (values: unknown) => markDirty(formDataDiffers(values, stored)),
+    [markDirty, stored],
+  )
+  const { formData, handleChange, reset, formKey } = useJsonFormState(
+    stored,
+    trackChange,
+  )
+  const handleReset = useCallback(() => {
+    reset()
+    clear()
+  }, [reset, clear])
+  return {
+    schemaProps,
+    formData,
+    handleChange,
+    handleReset,
+    formKey,
+    ...saving,
+  }
+}
+
+function HeaderActions({
+  onHistory,
+  dirty,
+  children,
+}: {
+  onHistory?: () => void
+  dirty: boolean
+  children: ReactNode
+}) {
+  return (
+    <>
+      {onHistory ? (
+        <ItemHistoryButton onClick={onHistory} disabled={dirty} />
+      ) : null}
+      {children}
+    </>
+  )
+}
+
 /** The fields of one collection item; a save checks the revision it was opened at. */
 export function CollectionItemEditor({
   collection,
   title,
   headerActions,
+  onHistory,
   item,
   mutations,
   readOnly,
@@ -112,28 +178,7 @@ export function CollectionItemEditor({
 }: CollectionItemEditorProps) {
   const intl = useIntl()
   const formId = useId()
-  const schemaProps = useMemo(
-    () => createFormSchemaProps(collection.fields),
-    [collection],
-  )
-  const {
-    base,
-    dirty,
-    markDirty,
-    clear,
-    submitting,
-    error,
-    extraErrors,
-    save,
-  } = useItemSave({ collection, item, mutations, onSaved })
-  const { formData, handleChange, reset, formKey } = useJsonFormState(
-    base.data,
-    markDirty,
-  )
-  const handleReset = useCallback(() => {
-    reset()
-    clear()
-  }, [reset, clear])
+  const form = useItemForm({ collection, item, mutations, onSaved })
   const edited = useMemo(
     () => (item ? { collection: collection.name, itemId: item.rowId } : null),
     [collection.name, item],
@@ -144,31 +189,37 @@ export function CollectionItemEditor({
         <FormCustomControls>
           <CollectionItemContext value={edited}>
             <JsonForm
-              key={formKey}
+              key={form.formKey}
               id={formId}
               aria-label={intl.formatMessage(messages.formLabel)}
               title={title}
-              titleSuffix={headerActions}
-              schema={schemaProps.jsonSchema}
-              uiSchema={schemaProps.uiSchema}
-              validator={schemaProps.validator}
-              formData={formData}
-              extraErrors={extraErrors}
-              onChange={handleChange}
-              onSubmit={save}
+              titleSuffix={
+                <HeaderActions onHistory={onHistory} dirty={form.dirty}>
+                  {headerActions}
+                </HeaderActions>
+              }
+              schema={form.schemaProps.jsonSchema}
+              uiSchema={form.schemaProps.uiSchema}
+              validator={form.schemaProps.validator}
+              formData={form.formData}
+              extraErrors={form.extraErrors}
+              onChange={form.handleChange}
+              onSubmit={form.save}
               readonly={readOnly}
             />
           </CollectionItemContext>
         </FormCustomControls>
-        {error ? <SaveErrorAlert error={error} onReload={onReload} /> : null}
+        {form.error ? (
+          <SaveErrorAlert error={form.error} onReload={onReload} />
+        ) : null}
       </FormPane.Body>
       {readOnly ? null : (
         <ItemFormActions
           formId={formId}
           creating={item === null}
-          dirty={dirty}
-          submitting={submitting}
-          onReset={handleReset}
+          dirty={form.dirty}
+          submitting={form.submitting}
+          onReset={form.handleReset}
         />
       )}
     </FormPane.Root>

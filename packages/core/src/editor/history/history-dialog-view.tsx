@@ -5,11 +5,7 @@ import { useMemo } from 'react'
 import { FileDiff } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import type {
-  HistoryEntryRow,
-  HistoryGridRow,
-  HistoryGroupRow,
-} from '#cms/restore'
+import type { HistoryGridRow, HistoryVersionRow } from '#cms/restore'
 
 import { restoreRowAction } from '#editor/restore'
 import {
@@ -84,16 +80,18 @@ function ActionCell({ row }: CellContext<HistoryGridRow, unknown>) {
   )
 }
 
-const isPublished = (row: HistoryGridRow): row is HistoryEntryRow =>
+const isPublished = (row: HistoryGridRow): row is HistoryVersionRow =>
   row.kind === 'entry' && row.action === 'publish'
 
 const COMPARE_ICON = <FileDiff />
 
 export interface HistoryDialogViewProps extends RestoreGridDialogProps {
-  groups: HistoryGroupRow[]
+  /** Versions, flat or grouped by variant. */
+  rows: HistoryGridRow[]
   loadedCount: number
-  onRestore: (row: HistoryEntryRow) => void
-  onCompare: (row: HistoryEntryRow) => void
+  /** Offers restoring a published version; read-only without it. */
+  onRestore?: (row: HistoryVersionRow) => void
+  onCompare: (row: HistoryVersionRow) => void
 }
 
 function useHistoryColumns(
@@ -128,8 +126,6 @@ function useHistoryColumns(
           size: 150,
           user: (row) =>
             row.kind === 'entry' ? row.publishedByUser : undefined,
-          fallbackLabel: (row) =>
-            row.kind === 'entry' ? row.publishedBy : undefined,
         }),
         {
           id: 'action',
@@ -146,7 +142,9 @@ function useHistoryColumns(
                   icon: COMPARE_ICON,
                   onSelect: () => onCompare(row),
                 },
-                restoreRowAction(intl, () => onRestore(row)),
+                ...(onRestore
+                  ? [restoreRowAction(intl, () => onRestore(row))]
+                  : []),
               ]
             : [],
         ),
@@ -156,7 +154,7 @@ function useHistoryColumns(
 }
 
 export function HistoryDialogView({
-  groups,
+  rows,
   onRestore,
   onCompare,
   ...props
@@ -169,7 +167,7 @@ export function HistoryDialogView({
       messages={messages}
       countMessage={messages.versionCount}
       columns={columns}
-      data={groups}
+      data={rows}
       getRowId={getRowId}
       getSubRows={getSubRows}
       fluidColumnId="when"

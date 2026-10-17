@@ -47,6 +47,12 @@ export interface CollectionSchema<
 
 export type CollectionRegistry = Record<string, CollectionSchema>
 
+/** A collection's label, or its name when the registry does not know it. */
+export const collectionLabel = (
+  collections: CollectionRegistry | undefined,
+  name: string,
+) => collections?.[name]?.label ?? name
+
 function isTitleSchema(schema: z.ZodType | undefined) {
   return (
     schema !== undefined &&

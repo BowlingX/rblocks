@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
-import { CloudOff, Pencil, Trash2 } from 'lucide-react'
+import { CloudOff, History, Pencil, Trash2 } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { LinkFieldValue } from '#fields/link/types.js'
@@ -35,6 +35,7 @@ import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
 import { type CollectionTree, subRowsOf } from './collection-tree.js'
+import { messages as historyMessages } from './item-history.lang.js'
 import { ITEM_STATUS_LABELS } from './item-status.js'
 import { referencedItemLabel } from './item-title.js'
 
@@ -49,6 +50,7 @@ const STATUS_BADGE = {
 
 export interface CollectionRowActions {
   onOpen: (row: CollectionRow) => void
+  onHistory?: (row: CollectionRow) => void
   onDelete?: (row: CollectionRow) => void
   onUnpublish?: (row: CollectionRow) => void
 }
@@ -156,7 +158,7 @@ function fieldColumn(intl: IntlShape, field: CollectionField) {
 
 function rowActions(
   intl: IntlShape,
-  { onOpen, onDelete, onUnpublish }: CollectionRowActions,
+  { onOpen, onHistory, onDelete, onUnpublish }: CollectionRowActions,
 ) {
   return (row: CollectionRow): RowAction[] => [
     {
@@ -165,6 +167,16 @@ function rowActions(
       icon: <Pencil />,
       onSelect: () => onOpen(row),
     },
+    ...(onHistory
+      ? [
+          {
+            id: 'history',
+            label: intl.formatMessage(historyMessages.history),
+            icon: <History />,
+            onSelect: () => onHistory(row),
+          },
+        ]
+      : []),
     ...(onUnpublish && row.status !== 'draft'
       ? [
           {

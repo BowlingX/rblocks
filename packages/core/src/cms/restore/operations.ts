@@ -43,7 +43,6 @@ export const DocumentPublishHistoryRowFragment = graphql(`
     variantId
     publishId
     action
-    publishedBy
     publishedByUser {
       name
       image

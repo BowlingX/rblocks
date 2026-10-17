@@ -13,6 +13,8 @@ import type {
   AdminIdentityProvidersQuery,
   AdminOauthClientsQuery,
   AdminUsersQuery,
+  AuditPublishChangeDiffQuery,
+  AuditPublishChangeOptionsQuery,
   AuditPublishDetailQuery,
 } from '#cms/static/__mocks__/msw.js'
 
@@ -25,6 +27,8 @@ import {
   mockAdminActorOptionsQueryBlocks,
   mockAdminOauthClientsQueryBlocks,
   mockAdminUsersQueryBlocks,
+  mockAuditPublishChangeDiffQueryBlocks,
+  mockAuditPublishChangeOptionsQueryBlocks,
   mockAuditPublishDetailQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
 import { ErrorCode } from '#errors'
@@ -44,9 +48,21 @@ export type StorySettings = NonNullable<
 export type StoryAuditEvent = NonNullable<
   NonNullable<AdminAuditEventsQuery['auditEvents']>['nodes'][number]
 >
-export type StoryPublishDetail = NonNullable<
-  AuditPublishDetailQuery['auditPublishDetail']
+export type StoryPublishDetail = Omit<
+  NonNullable<AuditPublishDetailQuery['auditPublishDetail']>,
+  'focused' | 'changes'
 >
+type StoryChangeOption = NonNullable<
+  NonNullable<
+    AuditPublishChangeOptionsQuery['auditPublishDetail']
+  >['changes']['nodes'][number]
+>
+interface StoryPublishChange {
+  /** The document of a variant change, which page and symbol events focus. */
+  documentId?: string
+  option: StoryChangeOption
+  diff: NonNullable<AuditPublishChangeDiffQuery['auditPublishChange']>
+}
 
 export function createAdminStoryClient() {
   return new ApolloClient({
@@ -294,6 +310,23 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
     viaClient: null,
   },
   {
+    __typename: 'AuditCollectionItemEvent',
+    id: 'node:op-spring-sale-published',
+    rowId: 'op-spring-sale-published',
+    occurredAt: '2026-09-01T10:00:00Z',
+    targetKind: 'collection_item',
+    action: 'published',
+    auditAction: null,
+    targetId: 'item-spring-sale',
+    name: 'Spring sale',
+    auditId: 'audit-publish',
+    publishId: 'publish-1',
+    summary: { collection: 'posts' },
+    actor: GRACE,
+    viaClientId: null,
+    viaClient: null,
+  },
+  {
     __typename: 'AuditSymbolEvent',
     id: 'node:op-header-renamed',
     rowId: 'op-header-renamed',
@@ -436,7 +469,7 @@ export const SAMPLE_AUDIT_EVENTS: StoryAuditEvent[] = [
   },
 ]
 
-export const SAMPLE_PUBLISH_DETAIL: StoryPublishDetail = {
+const SAMPLE_PUBLISH_DETAIL: StoryPublishDetail = {
   __typename: 'AuditPublishDetail',
   rowId: 'audit-publish',
   comment: 'Autumn campaign',
@@ -463,60 +496,169 @@ export const SAMPLE_PUBLISH_DETAIL: StoryPublishDetail = {
     updateMetadata: [],
     delete: [],
   },
-  contentDiffsList: [
-    {
-      __typename: 'AuditContentDiff',
-      documentId: 'doc-about',
+}
+
+const option = (
+  rowId: string,
+  fields: Partial<StoryChangeOption> & { label: string },
+): StoryChangeOption => ({
+  __typename: 'AuditPublishChange',
+  rowId,
+  operation: 'publish_content',
+  variantId: null,
+  variantName: null,
+  itemId: null,
+  collectionName: null,
+  ...fields,
+})
+
+const documentVersion = (rowId: string, content: unknown, name: string) => ({
+  __typename: 'DocumentPublishHistory' as const,
+  rowId,
+  content,
+  metadata: { name, type: 'page' },
+})
+
+const SAMPLE_PUBLISH_CHANGES: StoryPublishChange[] = [
+  {
+    documentId: 'doc-about',
+    option: option('change-about', {
+      label: 'About us',
       variantId: 'doc-about',
       variantName: 'Default',
-      before: { root: [{ type: 'heading', text: 'About' }] },
-      after: {
-        root: [
-          { type: 'heading', text: 'About us' },
-          { type: 'paragraph', text: 'We build things.' },
-        ],
-      },
-      beforeMetadata: { name: 'About', type: 'page' },
-      afterMetadata: { name: 'About us', type: 'page' },
+    }),
+    diff: {
+      __typename: 'AuditPublishChange',
+      rowId: 'change-about',
+      beforeDocumentHistory: documentVersion(
+        'history-about-1',
+        { root: [{ type: 'heading', text: 'About' }] },
+        'About',
+      ),
+      afterDocumentHistory: documentVersion(
+        'history-about-2',
+        {
+          root: [
+            { type: 'heading', text: 'About us' },
+            { type: 'paragraph', text: 'We build things.' },
+          ],
+        },
+        'About us',
+      ),
+      beforeItemHistory: null,
+      afterItemHistory: null,
     },
-    {
-      __typename: 'AuditContentDiff',
-      documentId: 'doc-about',
+  },
+  {
+    documentId: 'doc-about',
+    option: option('change-about-autumn', {
+      label: 'About us',
       variantId: 'variant-about-autumn',
       variantName: 'Autumn',
-      before: null,
-      after: {
-        root: [
-          { type: 'heading', text: 'About us' },
-          { type: 'paragraph', text: 'Autumn is our busiest season.' },
-        ],
-      },
-      beforeMetadata: null,
-      afterMetadata: { name: 'About us', type: 'page' },
+    }),
+    diff: {
+      __typename: 'AuditPublishChange',
+      rowId: 'change-about-autumn',
+      beforeDocumentHistory: null,
+      afterDocumentHistory: documentVersion(
+        'history-about-autumn',
+        {
+          root: [
+            { type: 'heading', text: 'About us' },
+            { type: 'paragraph', text: 'Autumn is our busiest season.' },
+          ],
+        },
+        'About us',
+      ),
+      beforeItemHistory: null,
+      afterItemHistory: null,
     },
-    {
-      __typename: 'AuditContentDiff',
-      documentId: 'doc-header',
+  },
+  {
+    documentId: 'doc-header',
+    option: option('change-header', {
+      label: 'Header',
       variantId: 'doc-header',
       variantName: 'Default',
-      before: null,
-      after: { root: [{ type: 'nav', items: ['Home', 'About'] }] },
-      beforeMetadata: null,
-      afterMetadata: { name: 'Header', type: 'symbol' },
+    }),
+    diff: {
+      __typename: 'AuditPublishChange',
+      rowId: 'change-header',
+      beforeDocumentHistory: null,
+      afterDocumentHistory: documentVersion(
+        'history-header',
+        { root: [{ type: 'nav', items: ['Home', 'About'] }] },
+        'Header',
+      ),
+      beforeItemHistory: null,
+      afterItemHistory: null,
     },
-  ],
+  },
+  {
+    option: option('change-spring-sale', {
+      label: 'Spring sale',
+      itemId: 'item-spring-sale',
+      collectionName: 'posts',
+    }),
+    diff: {
+      __typename: 'AuditPublishChange',
+      rowId: 'change-spring-sale',
+      beforeDocumentHistory: null,
+      afterDocumentHistory: null,
+      beforeItemHistory: {
+        __typename: 'CollectionItemHistory',
+        rowId: 'history-spring-1',
+        data: { title: 'Spring sale', discount: 10 },
+      },
+      afterItemHistory: {
+        __typename: 'CollectionItemHistory',
+        rowId: 'history-spring-2',
+        data: { title: 'Spring sale', discount: 25 },
+      },
+    },
+  },
+]
+
+const changeConnection = (changes: readonly StoryPublishChange[]) => ({
+  __typename: 'AuditPublishChangeConnection' as const,
+  nodes: changes.map((change) => change.option),
+})
+
+function focusedChanges(
+  changes: readonly StoryPublishChange[],
+  focusId: string | null | undefined,
+) {
+  if (!focusId) return changes
+  return changes.filter(({ documentId, option }) =>
+    [documentId, option.variantId, option.itemId].includes(focusId),
+  )
 }
+
+function publishDetailOf(
+  changes: readonly StoryPublishChange[],
+  focusId: string | null | undefined,
+) {
+  return {
+    ...SAMPLE_PUBLISH_DETAIL,
+    focused: changeConnection(focusedChanges(changes, focusId).slice(0, 1)),
+    changes: {
+      ...changeConnection(changes.slice(0, 1)),
+      totalCount: changes.length,
+    },
+  }
+}
+
+const labelMatches = (change: StoryPublishChange, search: string) =>
+  (change.option.label ?? '').toLowerCase().includes(search.toLowerCase())
 
 function matchesAuditFilters(
   event: StoryAuditEvent,
   variables: AdminAuditEventsQueryVariables,
 ) {
-  const publishId = 'publishId' in event ? event.publishId : null
   const pairs: [unknown, unknown][] = [
     [event.targetKind, variables.targetKind],
     [event.action, variables.action],
     [event.actor?.rowId, variables.actorUserId],
-    [publishId, variables.publishId],
   ]
   return pairs.every(
     ([value, expected]) => expected == null || value === expected,
@@ -585,9 +727,10 @@ export function adminHandlers(
     auditEvents?: (
       variables: AdminAuditEventsQueryVariables,
     ) => StoryAuditEvent[]
-    publishDetail?: () => StoryPublishDetail | null
+    publishChanges?: () => StoryPublishChange[]
   } = {},
 ) {
+  const publishChanges = () => data.publishChanges?.() ?? SAMPLE_PUBLISH_CHANGES
   const auditEvents = (variables: AdminAuditEventsQueryVariables) =>
     data.auditEvents?.(variables) ??
     SAMPLE_AUDIT_EVENTS.filter((event) => matchesAuditFilters(event, variables))
@@ -653,12 +796,37 @@ export function adminHandlers(
         data: { auditEventsCount: auditEvents(variables).length },
       }),
     ),
-    mockAuditPublishDetailQueryBlocks(() =>
+    mockAuditPublishDetailQueryBlocks(({ variables }) =>
       HttpResponse.json({
         data: {
-          auditPublishDetail: data.publishDetail
-            ? data.publishDetail()
-            : SAMPLE_PUBLISH_DETAIL,
+          auditPublishDetail: publishDetailOf(
+            publishChanges(),
+            variables.focusId,
+          ),
+        },
+      }),
+    ),
+    mockAuditPublishChangeOptionsQueryBlocks(({ variables }) => {
+      const changes = publishChanges()
+        .filter((change) => labelMatches(change, variables.search ?? ''))
+        .slice(0, variables.first)
+      return HttpResponse.json({
+        data: {
+          auditPublishDetail: {
+            __typename: 'AuditPublishDetail',
+            rowId: variables.auditId,
+            changes: changeConnection(changes),
+          },
+        },
+      })
+    }),
+    mockAuditPublishChangeDiffQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: {
+          auditPublishChange:
+            publishChanges().find(
+              (change) => change.option.rowId === variables.rowId,
+            )?.diff ?? null,
         },
       }),
     ),
