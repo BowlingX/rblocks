@@ -90,14 +90,14 @@ describe('audit_log', () => {
   })
 
   describe('publish-apply writes audit', () => {
-    test('publish_document writes PUBLISH_APPLIED with content diff', () =>
+    test('publish_document writes PUBLISH_APPLIED with its content change', () =>
       withPublisherDoc(async (client, doc) => {
         await client.query(`select app_public.publish_document($1)`, [doc.id])
         const rows = await readAuditAsOwner(
           client,
           `select al.action, al.entity_type, al.user_id,
                   apd.contributors, apd.op_count,
-                  apd.applied_count, apd.affected_docs, apd.content_diffs
+                  apd.applied_count, apd.affected_docs
            from app_public.audit_log al
            join app_public.audit_publish_detail apd on apd.audit_id = al.id
            where al.action = 'PUBLISH_APPLIED'
@@ -112,22 +112,25 @@ describe('audit_log', () => {
           applied_count: 1,
           affected_docs: [doc.id],
         })
-        const diffs = rows[0]!['content_diffs'] as Array<{
-          documentId: string
-          before: unknown
-          after: unknown
-          beforeMetadata: unknown
-          afterMetadata: unknown
-        }>
-        expect(diffs[0]).toMatchObject({
-          documentId: doc.id,
-          variantId: doc.id,
-          variantName: 'Default',
-          before: null,
-          after: { root: [] },
-          beforeMetadata: null,
-          afterMetadata: { name: 'Test Doc', type: 'page' },
-        })
+        const changes = await readAuditAsOwner(
+          client,
+          `select c.operation, c.document_id, c.variant_id, c.variant_name,
+                  c.before_document_history_id, h.content, h.metadata
+           from app_public.audit_publish_change c
+           join app_public.document_publish_history h on h.id = c.after_document_history_id
+           where c.variant_id = '${doc.id}'`,
+        )
+        expect(changes).toEqual([
+          {
+            operation: 'publish_content',
+            document_id: doc.id,
+            variant_id: doc.id,
+            variant_name: 'Default',
+            before_document_history_id: null,
+            content: { root: [] },
+            metadata: { name: 'Test Doc', type: 'page' },
+          },
+        ])
       }))
 
     test('a submitted publish records its tree changes', () =>
@@ -147,8 +150,9 @@ describe('audit_log', () => {
 
         const rows = await readAuditAsOwner(
           client,
-          `select publish_id, applied_count, affected_docs, tree_changes, jsonb_array_length(content_diffs) as diffs
-           from app_public.audit_publish_detail
+          `select publish_id, applied_count, affected_docs, tree_changes,
+                  (select count(*)::int from app_public.audit_publish_change c where c.audit_id = apd.audit_id) as diffs
+           from app_public.audit_publish_detail apd
            where publish_id in ('${added.publishId}', '${renamed.publishId}')
            order by publish_id`,
         )
@@ -171,6 +175,34 @@ describe('audit_log', () => {
             diffs: 0,
           },
         ])
+      }))
+
+    test('labels the changes of a symbol the publish deleted', () =>
+      withRootDb(async (client) => {
+        await becomePublisher(client)
+        const { rows } = await client.query<{
+          id: string
+          document_id: string
+        }>(
+          `select id, document_id from app_public.create_symbol_with_document(uuidv7(), 'data'::bytea, 'Header', 'header')`,
+        )
+        const symbol = rows[0]!
+        await primeDefaultVariantCache(client, symbol.document_id, {
+          metadata: { name: 'Header', type: 'symbol' },
+          hash: 'h1',
+        })
+        await submitAndApplyDraft(client)
+        await client.query(`select app_public.delete_symbol_node($1)`, [
+          symbol.id,
+        ])
+        await submitAndApplyDraft(client, { audit: true })
+
+        const changes = await readAuditAsOwner(
+          client,
+          `select operation, label from app_public.audit_publish_change
+           where document_id = '${symbol.document_id}'`,
+        )
+        expect(changes).toEqual([{ operation: 'unpublish', label: 'Header' }])
       }))
 
     test('a failed publish is audited as PUBLISH_FAILED', () =>

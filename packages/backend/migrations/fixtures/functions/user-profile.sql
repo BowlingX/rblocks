@@ -123,7 +123,7 @@ begin atomic
 end;
 
 comment on function app_public.document_variant_published_by_user(app_public.document_variant) is 'The user who published this variant.';
-comment on function app_public.document_publish_history_published_by_user(app_public.document_publish_history) is 'The user who submitted the publish that produced this entry.';
+comment on function app_public.document_publish_history_published_by_user(app_public.document_publish_history) is 'The user who submitted the publish that produced this entry. Null once the user was deleted.';
 comment on function app_public.document_publish_history_created_by_user(app_public.document_publish_history) is 'The user who made the change this entry published or unpublished.';
 comment on function app_public.document_tree_created_by_user(app_public.document_tree) is 'The user who created this node.';
 comment on function app_public.document_tree_updated_by_user(app_public.document_tree) is 'The user who last modified this node.';

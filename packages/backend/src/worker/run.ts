@@ -43,9 +43,9 @@ const tasks = {
   pruneAuditLog: lazyTask(() =>
     import('./tasks/prune-audit-log.js').then((m) => m.pruneAuditLog),
   ),
-  pruneDocumentPublishHistory: lazyTask(() =>
-    import('./tasks/prune-document-publish-history.js').then(
-      (m) => m.pruneDocumentPublishHistory,
+  prunePublishHistory: lazyTask(() =>
+    import('./tasks/prune-publish-history.js').then(
+      (m) => m.prunePublishHistory,
     ),
   ),
   purgeDeletedAssets: lazyTask(() =>
@@ -162,8 +162,8 @@ export async function startWorker(
     crontab: [
       '*/5 * * * * reapStuckPublishes',
       '7 * * * * reconcileVariantWindows',
-      '0 3 * * * pruneDocumentPublishHistory',
-      '15 3 * * * pruneAuditLog',
+      '0 3 * * * pruneAuditLog',
+      '15 3 * * * prunePublishHistory ?queue=publish',
       '*/15 * * * * reapAssetUploads',
       '30 3 * * * purgeDeletedAssets',
       '45 3 * * * purgeDeletedCollectionItems',

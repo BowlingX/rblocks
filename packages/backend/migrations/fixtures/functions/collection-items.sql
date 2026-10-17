@@ -109,7 +109,7 @@ begin
   insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
   values (
     v_collection.id,
-    p_data,
+    app_private.without_gone_rule_refs(v_collection.id, p_data),
     case when v_collection.sortable then coalesce(p_order_index, (app_private.next_order_keys(v_collection.id, 1))[1]) end,
     not v_collection.publishable,
     app_public.current_user_id(),
@@ -126,7 +126,7 @@ begin
 end;
 $$;
 
-comment on function app_public.create_collection_item(text, jsonb, text) is 'Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`.';
+comment on function app_public.create_collection_item(text, jsonb, text) is 'Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`.';
 
 
 create or replace function app_public.update_collection_item(
@@ -142,6 +142,7 @@ declare
 begin
   perform app_private.assert_content_write();
   v_collection := app_private.begin_item_write(p_id);
+  p_data := app_private.without_gone_rule_refs(v_collection.id, p_data);
   select v_collection.id into v_tree_id
   from app_public.collection_item i
   where i.id = p_id and (
@@ -173,11 +174,14 @@ begin
     perform app_private.refresh_collection_paths(v_tree_id, array[p_id], false, true);
   end if;
   perform app_private.collection_items_written(v_item.collection_id, array[p_id]);
+  if not v_collection.publishable then
+    perform app_private.audit_collection_items('COLLECTION_ITEM_UPDATED', array[p_id]);
+  end if;
   return v_item;
 end;
 $$;
 
-comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item''s subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). Needs `content_write`.';
+comment on function app_public.update_collection_item(uuid, jsonb, integer) is 'Replaces an item''s draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item''s subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). References to deleted items in `onDelete: remove` fields are dropped, also when restoring an earlier version. Needs `content_write`.';
 
 
 create or replace function app_private.set_collection_item_deleted(
@@ -277,6 +281,9 @@ begin
     perform app_private.refresh_collection_paths(v_tree.id, v_ids, false, true);
   end if;
   perform app_private.collection_items_written(v_item.collection_id, v_ids);
+  perform app_private.audit_collection_items(
+    case when p_deleted then 'COLLECTION_ITEM_DELETED' else 'COLLECTION_ITEM_RESTORED' end::app_public.audit_action,
+    array[p_id]);
   return (select i from app_public.collection_item i where i.id = p_id);
 end;
 $$;
@@ -318,6 +325,7 @@ begin
     raise exception 'Only deleted items that are not live can be deleted permanently'
       using errcode = 'BL016';
   end if;
+  perform app_private.audit_collection_items('COLLECTION_ITEM_PURGED', array[p_id]);
   delete from app_public.collection_item where id = p_id;
   perform app_private.notify_collection_changed(v_item.collection_id, array[p_id]);
   return v_item;
@@ -355,6 +363,7 @@ begin
     perform app_private.refresh_collection_paths(v_tree_id, array[p_id], false, true);
   end if;
   perform app_private.collection_items_written(v_item.collection_id, array[p_id], p_data_changed => false);
+  perform app_private.audit_collection_items('COLLECTION_ITEM_MOVED', array[p_id]);
   return v_item;
 end;
 $$;
@@ -381,7 +390,10 @@ begin
   end if;
   with inserted as (
     insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
-    select v_collection.id, item.value, v_keys[item.n], not v_collection.publishable,
+    select v_collection.id,
+      case when v_collection.delete_rules = '[]' then item.value
+        else app_private.without_gone_rule_refs(v_collection.id, item.value) end,
+      v_keys[item.n], not v_collection.publishable,
       app_public.current_user_id(), app_public.current_user_id()
     from jsonb_array_elements(p_items) with ordinality as item(value, n)
     order by item.n
@@ -401,4 +413,4 @@ begin
 end;
 $$;
 
-comment on function app_public.import_collection_items(text, jsonb) is 'Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. Needs `content_write`.';
+comment on function app_public.import_collection_items(text, jsonb) is 'Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`.';

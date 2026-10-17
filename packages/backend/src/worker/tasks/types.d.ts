@@ -7,7 +7,7 @@ interface FlipVariantWindowPayload {
 }
 
 interface ReconcileVariantWindowsPayload {}
-interface PruneDocumentPublishHistoryPayload {}
+interface PrunePublishHistoryPayload {}
 interface ReapStuckPublishesPayload {}
 
 interface ForceReloadRoomPayload {
@@ -49,7 +49,7 @@ interface ReindexSearchPayload {
 declare namespace GraphileWorker {
   interface Tasks {
     applyPublish: ApplyPublishPayload
-    pruneDocumentPublishHistory: PruneDocumentPublishHistoryPayload
+    prunePublishHistory: PrunePublishHistoryPayload
     reapStuckPublishes: ReapStuckPublishesPayload
     flipVariantWindow: FlipVariantWindowPayload
     reconcileVariantWindows: ReconcileVariantWindowsPayload

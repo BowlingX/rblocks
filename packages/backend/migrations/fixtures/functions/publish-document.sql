@@ -8,8 +8,6 @@ declare
   publish_id uuid;
   op_id uuid;
   v_variant_id uuid := coalesce(p_variant_id, app_private.baseline_variant_id(p_document_id));
-  v_before jsonb;
-  v_before_metadata jsonb;
   v_variant_document_id uuid;
   v_op_status text;
   v_op_error text;
@@ -17,8 +15,8 @@ begin
   perform app_private.assert_publisher();
   perform app_private.lock_tree('app_public.published_tree');
 
-  select published_data, published_metadata, document_id
-    into v_before, v_before_metadata, v_variant_document_id
+  select document_id
+    into v_variant_document_id
   from app_public.document_variant
   where id = v_variant_id;
 
@@ -35,12 +33,10 @@ begin
   returning id into publish_id;
 
   insert into app_public.publish_operation
-    (publish_id, tree, operation, target_id, status, created_by,
-     before_published_content, before_published_metadata)
+    (publish_id, tree, operation, target_id, status, created_by)
   values
     (publish_id, coalesce(app_private.tree_kind_for_document(p_document_id), 'document'),
-     'publish_content', v_variant_id, 'pending', user_id,
-     v_before, v_before_metadata)
+     'publish_content', v_variant_id, 'pending', user_id)
   returning id into op_id;
 
   -- apply_publish_content swallows exceptions to set op.status='failed' (so

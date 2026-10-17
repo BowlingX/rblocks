@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-import { pruneDocumentPublishHistory } from '#worker/tasks/prune-document-publish-history.js'
+import { prunePublishHistory } from '#worker/tasks/prune-publish-history.js'
 
 import {
   becomeOwner,
@@ -87,7 +87,7 @@ async function historyExists(client: import('pg').PoolClient, id: string) {
   return rowCount === 1
 }
 
-describe('pruneDocumentPublishHistory', () => {
+describe('prunePublishHistory', () => {
   test('runs without SQL error against the live schema', async () => {
     const pool = getDbPool()
     await using handle = await openTestClient()
@@ -105,7 +105,7 @@ describe('pruneDocumentPublishHistory', () => {
     ])
 
     await expect(
-      pruneDocumentPublishHistory({}, buildPoolHelpers(pool)),
+      prunePublishHistory({}, buildPoolHelpers(pool)),
     ).resolves.not.toThrow()
   })
 
@@ -120,7 +120,7 @@ describe('pruneDocumentPublishHistory', () => {
     const rows = Array.from({ length: 25 }, (_, i) => ({ daysAgo: 400 + i }))
     await seedHistoryRows(handle.client, docId, rows)
 
-    await pruneDocumentPublishHistory({}, buildPoolHelpers(pool))
+    await prunePublishHistory({}, buildPoolHelpers(pool))
 
     const { rows: remaining } = await handle.client.query<{ n: number }>(
       `select count(*)::int as n from app_public.document_publish_history
@@ -128,6 +128,24 @@ describe('pruneDocumentPublishHistory', () => {
       [docId],
     )
     expect(remaining[0]!.n).toBeLessThanOrEqual(20)
+  })
+
+  test('keeps the newest entry of every variant', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    await becomeOwner(handle.client)
+    const { docId } = await seedRestorableDoc(handle.client)
+    const { rows } = await handle.client.query<{ id: string }>(
+      `insert into app_public.document_publish_history
+         (document_id, variant_id, content, metadata, action, published_by, created_at)
+       values ($1, $1, '{}'::jsonb, '{}'::jsonb, 'publish', $2, now() - interval '500 days')
+       returning id`,
+      [docId, TEST_USER_ID],
+    )
+
+    await prunePublishHistory({}, buildPoolHelpers(pool))
+
+    expect(await historyExists(handle.client, rows[0]!.id)).toBe(true)
   })
 
   test('keeps a snapshot a queued restore still has to load', async () => {
@@ -141,7 +159,7 @@ describe('pruneDocumentPublishHistory', () => {
       [docId, oldestId],
     )
 
-    await pruneDocumentPublishHistory({}, buildPoolHelpers(pool))
+    await prunePublishHistory({}, buildPoolHelpers(pool))
 
     expect(await historyExists(handle.client, oldestId)).toBe(true)
   })
@@ -163,7 +181,7 @@ describe('pruneDocumentPublishHistory', () => {
        values ($1, $2)`,
       [docId, oldestId],
     )
-    const pruned = pruneDocumentPublishHistory({}, buildPoolHelpers(pool))
+    const pruned = prunePublishHistory({}, buildPoolHelpers(pool))
     await new Promise((resolve) => setTimeout(resolve, 300))
     await restore.client.query('commit')
     await pruned

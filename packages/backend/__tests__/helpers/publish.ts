@@ -71,13 +71,7 @@ export async function applySubmitted(
   ])
   await client.query(`select app_private.apply_tree_ops($1)`, [publishId])
   await client.query(
-    `select app_private.apply_publish_content(id) from app_private.list_pending_publish_ops($1)
-     where operation = 'publish_content'`,
-    [publishId],
-  )
-  await client.query(
-    `select app_private.apply_unpublish(id) from app_private.list_pending_publish_ops($1)
-     where operation = 'unpublish'`,
+    `select app_private.apply_publish_ops(array(select id from app_private.list_pending_publish_ops($1)))`,
     [publishId],
   )
   await client.query(`select app_private.finish_publish($1)`, [publishId])

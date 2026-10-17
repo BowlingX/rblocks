@@ -19,6 +19,8 @@ const API_REACHABLE = [
   'admin_audit_target_kind',
   'append_to_current_publish',
   'apply_collection_ops',
+  'apply_publish_op',
+  'apply_publish_ops',
   'apply_publish_content',
   'apply_tree_op',
   'apply_tree_ops',
