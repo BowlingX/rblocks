@@ -91,11 +91,11 @@ For one document there is a synchronous bypass: `publish_document(documentId, va
 
 ## Apply
 
-The worker runs `start_applying_publish`, which flips `pending → applying` (it also accepts already-`applying` for crash retries) and idempotently captures per-op pre-apply snapshots: `before_published_content`/`before_published_metadata` for content ops, `before_tree_state` for `move`/`rename_slug`/`update_metadata`.
+The worker runs `start_applying_publish`, which flips `pending → applying` (it also accepts already-`applying` for crash retries) and idempotently captures `before_tree_state` for `move`/`rename_slug`/`update_metadata` ops.
 
-`list_pending_publish_ops` fixes the order: `add` → `move`/`rename_slug`/`update_metadata` → `publish_content`/`unpublish` → `delete`, tie-broken by uuidv7 id (stable insertion order). Each op dispatches to `apply_publish_content`, `apply_unpublish`, or `apply_tree_op`.
+`list_pending_publish_ops` fixes the order: `add` → `move`/`rename_slug`/`update_metadata` → `publish_content`/`unpublish` → `delete`, tie-broken by uuidv7 id (stable insertion order). `apply_publish_op` dispatches each op to `apply_publish_content`, `apply_unpublish`, or `apply_tree_op`, and marks an op that is still pending afterwards as failed ("Was not applied").
 
-The worker first applies every tree op (`add`, `move`, `rename_slug`, `update_metadata`, `delete`) in one transaction through `apply_tree_ops`, with `published_tree_slug_path_unique` deferred, so only the final live URLs must be unique: swapped slugs, a path reused after a delete and a replaced homepage all apply. When the final state still collides, `apply_tree_ops` rolls the batch back and applies the ops one by one, which marks the op that breaks uniqueness as failed. Content ops follow individually.
+The worker first applies every tree op (`add`, `move`, `rename_slug`, `update_metadata`, `delete`) in one transaction through `apply_tree_ops`, with `published_tree_slug_path_unique` deferred, so only the final live URLs must be unique: swapped slugs, a path reused after a delete and a replaced homepage all apply. When the final state still collides, `apply_tree_ops` rolls the batch back and applies the ops one by one, which marks the op that breaks uniqueness as failed. Content ops follow in chunks of 50 through `apply_publish_ops`, one transaction per chunk (each op's exception block is a subtransaction, and more than 64 in one transaction would slow every other session's snapshots). The worker lists the pending op ids once and checks for an abort between chunks. When a chunk fails as a whole, it rolls back and replays its ops one at a time, marking the op that throws as failed.
 
 The optimistic prior-state check (`check_op_prior_state`) covers only `rename_slug` (live published slug must equal `expected_prior_state.slug`) and `move` (live parent must match); everything else fails through apply-time exceptions, caught per op so the loop continues. Tree ops on targets missing from `published_tree` are no-ops, and every apply function checks `status = 'pending'` first, so a resumed worker never re-applies.
 
@@ -103,7 +103,7 @@ After the loop, one transaction:
 
 - runs `finish_publish` (`failed` if any op failed, else `applied`),
 - compacts the Yjs binaries of this publish's history rows,
-- writes the audit with `write_publish_audit`, which the synchronous `publish_document` path shares: `PUBLISH_APPLIED` or `PUBLISH_FAILED`, with op counts, tree-change summaries, and before/after content diffs built from the captured snapshots.
+- writes the audit with `write_publish_audit`, which the synchronous `publish_document` path shares: `PUBLISH_APPLIED` or `PUBLISH_FAILED`, with op counts, tree-change summaries, and one `audit_publish_change` row per variant and collection item that went live or offline, pointing at its history entries before and after the publish.
 
 The audit write is idempotent per publish.
 
