@@ -69,20 +69,15 @@ function FormActions({ saving, isDirty, onReset }: FormActionsProps) {
 interface ActiveVariantPanelProps {
   documentId: string
   activeVariant: DocumentVariantData | null
-  loading: boolean
 }
 
 function VariantPublishAction({
   variant,
-  loading,
 }: {
   variant: DocumentVariantData | null
-  loading: boolean
 }) {
   if (!variant) {
-    return loading ? (
-      <span aria-hidden className={skeletonBar({ shape: 'button' })} />
-    ) : null
+    return <span aria-hidden className={skeletonBar({ shape: 'button' })} />
   }
   return variant.status === 'draft' ? (
     <PublishVariantButton variant={variant} />
@@ -94,7 +89,6 @@ function VariantPublishAction({
 function ActiveVariantPanel({
   documentId,
   activeVariant,
-  loading,
 }: ActiveVariantPanelProps) {
   const intl = useIntl()
   return (
@@ -102,7 +96,7 @@ function ActiveVariantPanel({
       <Panel.Header title={intl.formatMessage(messages.variantsTitle)} />
       <Panel.Body gap="lg">
         <VariantSwitcherSelect documentId={documentId} />
-        <VariantPublishAction variant={activeVariant} loading={loading} />
+        <VariantPublishAction variant={activeVariant} />
       </Panel.Body>
     </Panel.Root>
   )
@@ -163,7 +157,7 @@ export function VariantsSettingsSection({
 }: VariantsSettingsSectionProps) {
   const [params] = useSearchParams()
   const activeId = params.get('v')
-  const { variants, activeVariant, loading, loadFailed } = useDocumentVariants(
+  const { variants, activeVariant, loadFailed } = useDocumentVariants(
     documentId,
     activeId,
   )
@@ -183,11 +177,7 @@ export function VariantsSettingsSection({
   const empty = form.formData.variants.length === 0
   if (empty && loadFailed) return <VariantsLoadFailedPanel />
   const panel = (
-    <ActiveVariantPanel
-      documentId={documentId}
-      activeVariant={activeVariant}
-      loading={loading || form.loading}
-    />
+    <ActiveVariantPanel documentId={documentId} activeVariant={activeVariant} />
   )
   if (empty && form.loading) return panel
 
