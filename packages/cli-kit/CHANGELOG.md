@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.1] - 2026-10-17
+
+### 🐛 Bug Fixes
+
+- Restore re-homing, tree picker freshness and inspector follow-ups (#234)
+- Deepsec follow-ups on the symbol trash stack (#198)
+
+### ⚙️ Miscellaneous Tasks
+
+- Large-site seed package (@rblocks/perf-seed) and paging fixes (#232)
+- Bumped nextjs
 ## [0.11.0] - 2026-10-13
 
 ### 🚀 Features
