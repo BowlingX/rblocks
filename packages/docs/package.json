@@ -47,7 +47,7 @@
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {
-    "@rjsf/core": "^6.8.0",
+    "@rjsf/core": "^6.11.0",
     "@swc/plugin-formatjs": "^13",
     "@tailwindcss/postcss": "^4.3.1",
     "@types/mdx": "^2.0.13",

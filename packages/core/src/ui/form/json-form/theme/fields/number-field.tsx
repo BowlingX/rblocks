@@ -10,9 +10,9 @@ import {
 import type { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 /**
- * Enforce actual numbers for the number field
- * TODO: Revisit react-jsonschema-form releases later
- * Related issues https://github.com/rjsf-team/react-jsonschema-form/issues/5241;
+ * Passes numbers through to the number widget. RJSF's own field (6.11) still hands a
+ * locale-formatted string to `text` widgets in comma-decimal locales, and the theme renders
+ * numbers through the `text` widget.
  */
 export function NumberField<
   T,

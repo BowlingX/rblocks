@@ -490,14 +490,14 @@ importers:
         specifier: 1.4.2
         version: 1.4.2(@shikijs/themes@4.4.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@rjsf/core':
-        specifier: ^6.8.0
-        version: 6.8.0(@rjsf/utils@6.8.0(react@19.3.0))(react@19.3.0)
+        specifier: ^6.11.0
+        version: 6.11.0(@rjsf/utils@6.11.0(react@19.3.0))(react@19.3.0)
       '@rjsf/utils':
-        specifier: ^6.8.0
-        version: 6.8.0(react@19.3.0)
+        specifier: ^6.11.0
+        version: 6.11.0(react@19.3.0)
       '@rjsf/validator-ajv8':
-        specifier: ^6.8.0
-        version: 6.8.0(@rjsf/utils@6.8.0(react@19.3.0))
+        specifier: ^6.11.0
+        version: 6.11.0(@rjsf/utils@6.11.0(react@19.3.0))
       '@serwist/window':
         specifier: ^9.5.12
         version: 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
@@ -889,8 +889,8 @@ importers:
         version: 3.6.0
     devDependencies:
       '@rjsf/core':
-        specifier: ^6.8.0
-        version: 6.8.0(@rjsf/utils@6.8.0(react@19.3.0))(react@19.3.0)
+        specifier: ^6.11.0
+        version: 6.11.0(@rjsf/utils@6.11.0(react@19.3.0))(react@19.3.0)
       '@swc/plugin-formatjs':
         specifier: ^13
         version: 13.0.0
@@ -4835,24 +4835,24 @@ packages:
   '@repeaterjs/repeater@3.0.6':
     resolution: {integrity: sha512-Javneu5lsuhwNCryN+pXH93VPQ8g0dBX7wItHFgYiwQmzE1sVdg5tWHiOgHywzL2W21XQopa7IwIEnNbmeUJYA==}
 
-  '@rjsf/core@6.8.0':
-    resolution: {integrity: sha512-HZ2e/l/QNcz8PTslBXyGWkiycMe3LgIfwgXo0qO3DPgyFKj4G+obJTKBq/W+DaIUmz1HicvH5WtOdXWWqK+gbA==}
+  '@rjsf/core@6.11.0':
+    resolution: {integrity: sha512-8Hp3nd2RysjfmxHKy3/1GJtdAaDBt9VkU/c+pSXrs332BvliJM/Tp/QXTTnHYKYUSi1klFTygnvq1ujSefpcug==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@rjsf/utils': ^6.8.0
+      '@rjsf/utils': ^6.11.0
       react: 19.3.0
 
-  '@rjsf/utils@6.8.0':
-    resolution: {integrity: sha512-gHcqPFSHdOz29tZiLlzDvD+Gfq21zVIFBufprSYTiHpUdcVNJEK6+V5aw++FtQncHdDWnTf2YCky/e1Bol2NEQ==}
+  '@rjsf/utils@6.11.0':
+    resolution: {integrity: sha512-jWYFXmPR5OVehb66Z2RDJFEgI7b7YSXe0FIco5kb7noqaDmjMOMFu4MnDKXPJLLdOW6YRd3MYZCbIPWvJeua4g==}
     engines: {node: '>=20'}
     peerDependencies:
       react: 19.3.0
 
-  '@rjsf/validator-ajv8@6.8.0':
-    resolution: {integrity: sha512-F36I952/miMFZzWSlupwFHbl+j+5bVQ3tR6HtBS+vXV10kY5dT3OwTjbFRo4fQM1KpqrUZC0t3/E5CZRX1o1jA==}
+  '@rjsf/validator-ajv8@6.11.0':
+    resolution: {integrity: sha512-pTzuYODewEE3qkTC5UwGvVvG0eetq72/h+rP9PsjPhF1lp2KZ5WrR44a29ipSnMTP2vorO80AvC/O9AXvBfVYw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@rjsf/utils': ^6.8.0
+      '@rjsf/utils': ^6.11.0
 
   '@rolldown/binding-android-arm-eabi@1.2.6':
     resolution: {integrity: sha512-b+jTcARdTiFLI6jB4a5XjTm0RWd6KcRfQj/I2356fxUZemiho9zQLxo0RtCuMDAyKcLo6cEltkgbQp6d1+sjjQ==}
@@ -6676,8 +6676,8 @@ packages:
     resolution: {integrity: sha512-FNoYzHawTMk/6KMQoEG5O4PuioX19UbwdQKF44yw0nLfOypfQdjtfZzo/UIJWAJ23sNIFbD1Ug9lbaDGMwbqQA==}
     engines: {node: '>=8'}
 
-  '@x0k/json-schema-merge@1.0.3':
-    resolution: {integrity: sha512-lerJC4sI9CNUQWdff3PnU1YJOqazD6TjMcvxZIPXUBjn4j1cUiXE0LvzhMnGYzKKr271TkvXJtH7gEwksrtn+w==}
+  '@x0k/json-schema-merge@1.1.0':
+    resolution: {integrity: sha512-QA8fHqP7e+Lvi4ih8X9r1ZnITC2Lo0uhh5qpP8yM7l6HYs7KljtMfoljSRh52jfU55oXSyO4/GhMyjqh8rQjWQ==}
 
   '@xmldom/is-dom-node@1.0.1':
     resolution: {integrity: sha512-CJDxIgE5I0FH+ttq/Fxy6nRpxP70+e2O048EPe85J2use3XKdatVM7dDVvFNjQudd9B49NPoZ+8PG49zj4Er8Q==}
@@ -15203,37 +15203,30 @@ snapshots:
 
   '@repeaterjs/repeater@3.0.6': {}
 
-  '@rjsf/core@6.8.0(@rjsf/utils@6.8.0(react@19.3.0))(react@19.3.0)':
+  '@rjsf/core@6.11.0(@rjsf/utils@6.11.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@rjsf/utils': 6.8.0(react@19.3.0)
-      lodash: 4.18.1
-      lodash-es: 4.18.1
+      '@rjsf/utils': 6.11.0(react@19.3.0)
       markdown-to-jsx: 9.10.2(react@19.3.0)
-      prop-types: 15.8.1
       react: 19.3.0
     transitivePeerDependencies:
       - react-native
       - solid-js
       - vue
 
-  '@rjsf/utils@6.8.0(react@19.3.0)':
+  '@rjsf/utils@6.11.0(react@19.3.0)':
     dependencies:
-      '@x0k/json-schema-merge': 1.0.3
+      '@x0k/json-schema-merge': 1.1.0
       fast-equals: 6.0.0
       fast-uri: 4.1.4
       jsonpointer: 5.0.1
-      lodash: 4.18.1
-      lodash-es: 4.18.1
       react: 19.3.0
       react-is: 18.3.1
 
-  '@rjsf/validator-ajv8@6.8.0(@rjsf/utils@6.8.0(react@19.3.0))':
+  '@rjsf/validator-ajv8@6.11.0(@rjsf/utils@6.11.0(react@19.3.0))':
     dependencies:
-      '@rjsf/utils': 6.8.0(react@19.3.0)
+      '@rjsf/utils': 6.11.0(react@19.3.0)
       ajv: 8.20.0
       ajv-formats: 2.1.1(ajv@8.20.0)
-      lodash: 4.18.1
-      lodash-es: 4.18.1
 
   '@rolldown/binding-android-arm-eabi@1.2.6':
     optional: true
@@ -17004,7 +16997,7 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@x0k/json-schema-merge@1.0.3':
+  '@x0k/json-schema-merge@1.1.0':
     dependencies:
       '@types/json-schema': 7.0.15
 
