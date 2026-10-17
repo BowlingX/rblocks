@@ -73,6 +73,21 @@ export function pick<T>(world: World, items: Iterable<T>, count: number) {
   return world.faker.helpers.arrayElements(list, Math.min(count, list.length))
 }
 
+/** The site's content without what sits in the trash, as an editor's pickers offer it. */
+export function liveContent(world: World): SiteContent {
+  const { content } = world
+  const trashedAssets = new Set([...world.trashedAssets].map(({ id }) => id))
+  return {
+    ...content,
+    images: content.images.filter((id) => !trashedAssets.has(id)),
+    items: {
+      ...content.items,
+      posts: content.items.posts.filter((id) => !world.trashedItems.has(id)),
+    },
+    linkable: (page) => !world.trashed.has(page),
+  }
+}
+
 export function siteLinks(world: World) {
   return pageLinks(livePages(world))
 }

@@ -4,6 +4,8 @@ import { pool } from '@rblocks/backend/pg/pool'
 
 import type { SeedActor } from './db.js'
 
+import { SEED_EMAIL_DOMAIN } from './bootstrap/users.js'
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 const RESET_HINT = `Recreate the local database first (drops all data; close other connections such as TablePlus):
@@ -11,6 +13,17 @@ const RESET_HINT = `Recreate the local database first (drops all data; close oth
   pnpm --filter @rblocks/backend migrate-apply
   pnpm --filter @rblocks/backend fixtures:import
 Objects of earlier seeds stay in the bucket; recreate the rustfs-data volume to reclaim the space.`
+
+/** The database the seed and the worker utils write to, and the bucket's endpoint (AWS without one). */
+function remoteHosts() {
+  return [
+    config.DATABASE_URL,
+    config.OWNER_DATABASE_URL,
+    config.S3_ENDPOINT ?? 'https://s3.amazonaws.com',
+  ]
+    .map((url) => new URL(url).hostname)
+    .filter((hostname) => !LOCAL_HOSTS.has(hostname))
+}
 
 function env(name: string) {
   const value = process.env[name]
@@ -23,7 +36,9 @@ async function assertEmpty() {
     `select exists (select 1 from app_public.document)
          or exists (select 1 from app_public.collection_item)
          or exists (select 1 from app_public.asset)
-         or exists (select 1 from app_public.publish) as seeded`,
+         or exists (select 1 from app_public.publish)
+         or exists (select 1 from app_auth."user" where email like '%@' || $1) as seeded`,
+    [SEED_EMAIL_DOMAIN],
   )
   if (rows[0]?.seeded) {
     throw new Error(`The database already holds content.\n${RESET_HINT}`)
@@ -61,14 +76,14 @@ async function fixturesAdmin(): Promise<SeedActor> {
 
 /** Refuses anything but an empty local database with storage; returns the fixtures admin and machine client. */
 export async function preflight({ allowRemote }: { allowRemote: boolean }) {
-  const { hostname } = new URL(config.DATABASE_URL)
-  if (!allowRemote && !LOCAL_HOSTS.has(hostname)) {
-    throw new Error(
-      `Refusing to seed ${hostname}; pass --allow-remote to seed a non-local database.`,
-    )
-  }
   if (!isStorageConfigured()) {
     throw new Error('Object storage is not configured (S3_* variables).')
+  }
+  const remote = remoteHosts()
+  if (!allowRemote && remote.length > 0) {
+    throw new Error(
+      `Refusing to seed ${remote.join(', ')}; pass --allow-remote to seed non-local targets.`,
+    )
   }
   await assertEmpty()
   await assertNoBackend()

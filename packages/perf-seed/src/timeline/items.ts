@@ -1,12 +1,10 @@
-import type { PageLink } from '#content/richtext.js'
-
 import { times } from '#arrays.js'
 import { DescribeAsset } from '#bootstrap/originals.js'
 import { title } from '#content/text.js'
 import { graphql } from '#gql/gql.js'
 import { ImportItems, post } from '#write/items.js'
 
-import { eachAs, pick, siteLinks, type World } from './world.js'
+import { eachAs, liveContent, pick, siteLinks, type World } from './world.js'
 
 const UpdateItem = graphql(`
   mutation SeedUpdateCollectionItem($input: UpdateCollectionItemInput!) {
@@ -51,21 +49,30 @@ const RestoreAsset = graphql(`
 /** Post numbers past the initial import's, so new slugs never collide. */
 const LATER_POSTS = 1_000_000
 
-function postData(world: World, links: readonly PageLink[]) {
-  const { items, images } = world.content
-  return post(
-    world.faker,
-    LATER_POSTS + world.next(),
-    { categories: [...items.categories.values()], authors: items.authors },
-    { pages: links, images },
-  )
+/** What new post content may reference, gathered once per activity. */
+function postSources(world: World) {
+  const { items, images } = liveContent(world)
+  return {
+    refs: {
+      categories: [...items.categories.values()],
+      authors: items.authors,
+    },
+    sources: { pages: siteLinks(world), images },
+  }
+}
+
+function postData(
+  world: World,
+  { refs, sources }: ReturnType<typeof postSources>,
+) {
+  return post(world.faker, LATER_POSTS + world.next(), refs, sources)
 }
 
 export function addPosts(world: World, count: number) {
-  const links = siteLinks(world)
+  const sources = postSources(world)
   return world.api.as(world.actorAt(world.next()))(ImportItems, {
     collection: 'posts',
-    items: times(count, () => postData(world, links)),
+    items: times(count, () => postData(world, sources)),
   })
 }
 
@@ -83,9 +90,9 @@ function liveAssets(world: World, count: number) {
 
 /** Rewrites of existing posts; no revision, as the last write wins. */
 export function editPosts(world: World, count: number) {
-  const links = siteLinks(world)
+  const sources = postSources(world)
   return eachAs(world, livePosts(world, count), UpdateItem, (id) => ({
-    input: { pId: id, pData: postData(world, links) },
+    input: { pId: id, pData: postData(world, sources) },
   }))
 }
 

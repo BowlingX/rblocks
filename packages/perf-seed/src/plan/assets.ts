@@ -1,8 +1,9 @@
 import { slugify } from '@rblocks/core/internal/editor/create-node/slugify.js'
+import { generateNKeysBetween } from 'fractional-indexing'
 
 import { times } from '#arrays.js'
+import { BRAND_LIBRARY_KEY } from '#bootstrap/originals.js'
 import { title } from '#content/text.js'
-import { orderKey } from '#order-key.js'
 
 import { type Planner, scaled } from './planner.js'
 
@@ -43,25 +44,31 @@ const LIBRARIES = [
 function planFolders(planner: Planner) {
   const { faker } = planner
   const folders: PlannedAssetFolder[] = []
+  const rootKeys = generateNKeysBetween(
+    BRAND_LIBRARY_KEY,
+    null,
+    LIBRARIES.length,
+  )
   for (const [i, name] of LIBRARIES.entries()) {
     folders.push({
       key: name,
       parentKey: null,
       slug: slugify(name),
       name,
-      orderKey: orderKey(i + 1),
+      orderKey: rootKeys[i]!,
     })
     const children = faker.helpers.uniqueArray(
       faker.location.city,
       scaled(planner.scale, 10),
     )
+    const childKeys = generateNKeysBetween(null, null, children.length)
     for (const [j, child] of children.entries()) {
       folders.push({
         key: `${name}/${child}`,
         parentKey: name,
         slug: slugify(child),
         name: child,
-        orderKey: orderKey(j),
+        orderKey: childKeys[j]!,
       })
     }
   }
@@ -73,7 +80,13 @@ export function planAssets(planner: Planner, originals: number) {
   const { faker } = planner
   const folders = planFolders(planner)
   const leaves = folders.filter((folder) => folder.parentKey !== null)
-  const assets = times(scaled(planner.scale, 5000), (i): PlannedAsset => {
+  const count = scaled(planner.scale, 5000)
+  const keys = generateNKeysBetween(
+    null,
+    null,
+    Math.ceil(count / leaves.length),
+  )
+  const assets = times(count, (i): PlannedAsset => {
     const folder = leaves[i % leaves.length]!
     const name = title(faker)
     const index = Math.floor(i / leaves.length)
@@ -83,7 +96,7 @@ export function planAssets(planner: Planner, originals: number) {
       folderKey: folder.key,
       slug: `${slugify(name)}-${index + 1}`,
       name,
-      orderKey: orderKey(index),
+      orderKey: keys[index]!,
       source: faker.number.int({ min: 0, max: originals - 1 }),
       alt: `${name}, ${folder.name}`,
       tags: [slugify(folder.parentKey ?? ''), slugify(folder.name)],

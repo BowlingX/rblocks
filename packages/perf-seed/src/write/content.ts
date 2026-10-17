@@ -35,6 +35,8 @@ export interface SiteContent {
   symbols: readonly PlannedEntry<SymbolKind>[]
   templates: readonly PlannedEntry<Archetype>[]
   library: SymbolLibrary
+  /** Whether content may link the page; the timeline leaves out pages in the trash. */
+  linkable: (page: PlannedPage) => boolean
 }
 
 function collabContext(actor: SeedActor) {
@@ -87,14 +89,21 @@ export function pageLinks(pages: readonly PlannedPage[]) {
 }
 
 /** The page's neighbourhood plus the homepage and a couple of pages anywhere on the site. */
-function linksFor(faker: Faker, page: PlannedPage, site: readonly PageLink[]) {
+function linksFor(
+  content: SiteContent,
+  page: PlannedPage,
+  site: readonly PageLink[],
+) {
+  const { faker } = content
   const near = [
     page.parent,
     ...page.children.slice(0, 6),
     ...(page.parent?.children ?? []).slice(0, 6),
   ]
   return [
-    ...near.flatMap((node) => (node ? linkOf(node) : [])),
+    ...near.flatMap((node) =>
+      node && content.linkable(node) ? linkOf(node) : [],
+    ),
     site[0]!,
     faker.helpers.arrayElement(site),
     faker.helpers.arrayElement(site),
@@ -121,8 +130,14 @@ function symbolLibrary(symbols: readonly PlannedEntry<SymbolKind>[]) {
 type SymbolLibrary = ReturnType<typeof symbolLibrary>
 
 /** The site's content sources, with the symbol frames picked from computed once. */
-export function createSiteContent(fields: Omit<SiteContent, 'library'>) {
-  return { ...fields, library: symbolLibrary(fields.symbols) }
+export function createSiteContent(
+  fields: Omit<SiteContent, 'library' | 'linkable'>,
+) {
+  return {
+    ...fields,
+    library: symbolLibrary(fields.symbols),
+    linkable: () => true,
+  }
 }
 
 function frameFor(
@@ -156,7 +171,7 @@ function contentForPage(
     faker,
     catalog: content.catalog,
     images: content.images,
-    links: linksFor(faker, page, site),
+    links: linksFor(content, page, site),
     name: page.name,
     self: linkOf(page)[0] ?? null,
     symbols: frameFor(

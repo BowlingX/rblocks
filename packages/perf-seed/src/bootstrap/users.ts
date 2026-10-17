@@ -20,6 +20,8 @@ const InviteUser = graphql(`
 
 const MCP_CLIENT_ID = 'seed-content-assistant'
 
+export const SEED_EMAIL_DOMAIN = 'adonis-hotels.example'
+
 /** Invites people as `inviter` would from the admin UI; `offset` keeps emails unique across calls. */
 export async function inviteUsers(
   api: Api,
@@ -37,7 +39,7 @@ export async function inviteUsers(
       .email({
         firstName,
         lastName: `${lastName}${offset + index}`,
-        provider: 'adonis-hotels.example',
+        provider: SEED_EMAIL_DOMAIN,
       })
       .toLowerCase()
     const name = `${firstName} ${lastName}`

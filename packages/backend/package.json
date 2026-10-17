@@ -22,7 +22,8 @@
     "./lib/permissions": "./src/lib/permissions.ts",
     "./lib/storage": "./src/lib/storage/index.ts",
     "./lib/assets/exiftool": "./src/lib/assets/metadata/exiftool.ts",
-    "./worker/run": "./src/worker/run.ts"
+    "./worker/run": "./src/worker/run.ts",
+    "./worker/utils": "./src/worker/utils.ts"
   },
   "scripts": {
     "migrate": "dotenvx run -f .env -f .migrate.env -- graphile-migrate",

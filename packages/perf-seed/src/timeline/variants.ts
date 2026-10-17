@@ -6,6 +6,7 @@ import { createVariants, type PlannedVariant } from '#write/variants.js'
 import {
   asPublishers,
   eachAs,
+  liveContent,
   livePages,
   pick,
   siteLinks,
@@ -61,7 +62,7 @@ export function addVariants(world: World, count: number) {
   return createVariants(
     world.api,
     world.actorAt,
-    world.content,
+    liveContent(world),
     siteLinks(world),
     variants,
   )

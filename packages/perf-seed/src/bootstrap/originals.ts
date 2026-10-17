@@ -1,16 +1,19 @@
 import { pool } from '@rblocks/backend/pg/pool'
 import { drainJobs } from '@rblocks/backend/worker/run'
 import { splitExtension } from '@rblocks/core/cms/assets'
+import { generateNKeysBetween } from 'fractional-indexing'
 
 import type { Api } from '#api.js'
 import type { SeedActor } from '#db.js'
 
 import { graphql } from '#gql/gql.js'
-import { orderKey } from '#order-key.js'
 
 import type { SampleFile } from './images.js'
 
 import { putPresigned } from './put.js'
+
+/** The first root key in the asset tree; the planned folders follow it. */
+export const BRAND_LIBRARY_KEY = 'a0'
 
 const AddAssetFolder = graphql(`
   mutation SeedAddAssetFolder(
@@ -85,7 +88,7 @@ async function upload(
   actor: SeedActor,
   folderId: string,
   file: SampleFile,
-  index: number,
+  orderIndex: string,
 ) {
   const run = api.as(actor)
   const { createAssetUpload } = await run(CreateUpload, {
@@ -96,7 +99,7 @@ async function upload(
       filename: file.filename,
       contentType: file.contentType,
       sizeBytes: String(file.bytes.length),
-      orderIndex: orderKey(index),
+      orderIndex,
     },
   })
   await putPresigned(createAssetUpload!, file.bytes)
@@ -126,8 +129,9 @@ export async function uploadOriginals(
     slug: 'brand-library',
     name: 'Brand library',
     parentId: null,
-    orderIndex: 'a0',
+    orderIndex: BRAND_LIBRARY_KEY,
   })
+  const keys = generateNKeysBetween(null, null, files.length)
   const ids: string[] = []
   for (const [index, file] of files.entries()) {
     ids.push(
@@ -136,7 +140,7 @@ export async function uploadOriginals(
         uploaders[index % uploaders.length]!,
         folderId,
         file,
-        index,
+        keys[index]!,
       ),
     )
   }

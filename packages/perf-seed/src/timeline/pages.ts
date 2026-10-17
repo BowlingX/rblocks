@@ -13,6 +13,7 @@ import { CreatePage } from '#write/trees.js'
 import {
   eachAs,
   leafPages,
+  liveContent,
   livePages,
   pick,
   siteLinks,
@@ -91,10 +92,11 @@ function lastOrderKey(parent: PlannedPage) {
 /** Editors rework existing pages; the collaboration server stores each change. */
 export function editPages(world: World, count: number) {
   const site = siteLinks(world)
+  const content = liveContent(world)
   return storeDocuments(
     world.actorAt,
     pick(world, livePages(world), count),
-    (page) => pageState(world.content, page, site),
+    (page) => pageState(content, page, site),
   )
 }
 
@@ -158,8 +160,9 @@ export async function addPages(world: World, count: number) {
     created.push(...(await createCampaignPage(world, folder, index)))
   }
   const site = siteLinks(world)
+  const content = liveContent(world)
   await storeDocuments(world.actorAt, created, (page) =>
-    pageState(world.content, page, site),
+    pageState(content, page, site),
   )
 }
 

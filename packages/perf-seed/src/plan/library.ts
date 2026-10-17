@@ -1,11 +1,11 @@
 import { slugify } from '@rblocks/core/internal/editor/create-node/slugify.js'
 import { upperFirst } from 'es-toolkit'
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
 
 import type { SymbolKind } from '#content/symbols.js'
 
 import { times } from '#arrays.js'
 import { title } from '#content/text.js'
-import { orderKey } from '#order-key.js'
 
 import { type Planner, scaled } from './planner.js'
 import {
@@ -53,29 +53,34 @@ function slugsOf(names: readonly string[]) {
   })
 }
 
-/** Groups may share a folder; entries are numbered within their folder. */
+function appendKey(lastKeys: Map<string, string>, folder: string) {
+  const key = generateKeyBetween(lastKeys.get(folder) ?? null, null)
+  lastKeys.set(folder, key)
+  return key
+}
+
+/** Groups may share a folder; entries are ordered within their folder. */
 function planLibrary<K extends string>(
   planner: Planner,
   groups: readonly Group<K>[],
 ) {
   const names = [...new Set(groups.map((group) => group.folder))]
+  const folderKeys = generateNKeysBetween(null, null, names.length)
   const folders = names.map((name, i) => ({
     key: name,
     slug: slugify(name),
     name,
-    orderKey: orderKey(i),
+    orderKey: folderKeys[i]!,
   }))
-  const placed = new Map<string, number>()
+  const lastKeys = new Map<string, string>()
   const entries = groups.flatMap((group) => {
     const slugs = slugsOf(group.names)
-    const offset = placed.get(group.folder) ?? 0
-    placed.set(group.folder, offset + group.names.length)
     return group.names.map((name, i) => ({
       documentId: planner.nextId(),
       folder: group.folder,
       slug: slugs[i]!,
       name,
-      orderKey: orderKey(offset + i),
+      orderKey: appendKey(lastKeys, group.folder),
       kind: group.kind,
       topic: group.topics?.[i] ?? null,
     }))
@@ -114,7 +119,8 @@ export function planSymbols(planner: Planner, hotels: readonly PlannedPage[]) {
       kind: 'offers',
       names: times(
         scaled(planner.scale, 54),
-        (i) => `${SEASONS[i % SEASONS.length]} offers ${2024 + (i % 3)}`,
+        (i) =>
+          `${SEASONS[i % SEASONS.length]} offers ${2024 + (Math.floor(i / SEASONS.length) % 3)}`,
       ),
     },
   ])

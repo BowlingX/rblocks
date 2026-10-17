@@ -1,5 +1,6 @@
 import { shutdownExiftool } from '@rblocks/backend/lib/assets/exiftool'
 import { pool } from '@rblocks/backend/pg/pool'
+import { releaseWorkerUtils } from '@rblocks/backend/worker/utils'
 
 import { type ActorAt, rotation } from './actors.js'
 import { type Api, createApi } from './api.js'
@@ -85,7 +86,8 @@ async function seedSite({
     preflight({ allowRemote }),
   )
   const api = await phase('schema', () => createApi())
-  const clock = createClock(simulationStart())
+  const start = simulationStart()
+  const clock = createClock(start)
   try {
     const { team, mcp, originals } = await clock.session(
       { day: 0, hours: 2 },
@@ -95,7 +97,7 @@ async function seedSite({
       },
     )
     const actorAt = rotation(team, mcp)
-    const plan = planSeed(seed, scale, originals.length)
+    const plan = planSeed(seed, scale, originals.length, start)
     const { content, nodeIds } = await clock.session(
       { day: 1, hours: (LAUNCH_DAY - 1) * 24 },
       () => build(api, actorAt, plan, originals, seed),
@@ -119,6 +121,7 @@ async function seedSite({
     await report()
   } finally {
     await api.release()
+    await releaseWorkerUtils()
   }
 }
 

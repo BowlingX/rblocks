@@ -1,8 +1,8 @@
+import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { slugify } from '@rblocks/core/internal/editor/create-node/slugify.js'
 
 import { times } from '#arrays.js'
 import { title } from '#content/text.js'
-import { orderKey } from '#order-key.js'
 
 import { type Planner, scaled } from './planner.js'
 
@@ -184,7 +184,7 @@ function attach(
   const page: PlannedPage = {
     ...fields,
     parent,
-    orderKey: orderKey(siblings.length),
+    orderKey: nextOrderIndex(siblings.map((sibling) => sibling.orderKey)),
     children: [],
     variantIds: [],
   }

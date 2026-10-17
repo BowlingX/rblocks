@@ -1,12 +1,13 @@
 import type { Faker } from '@faker-js/faker'
 
+import { generateNKeysBetween } from 'fractional-indexing'
+
 import type { ActorAt } from '#actors.js'
 import type { Api } from '#api.js'
 import type { PageLink } from '#content/richtext.js'
 import type { PlannedPage } from '#plan/site.js'
 
 import { graphql } from '#gql/gql.js'
-import { orderKey } from '#order-key.js'
 import { DAY } from '#time.js'
 import { pageState, type SiteContent, storeDocuments } from '#write/content.js'
 
@@ -45,6 +46,12 @@ const WINDOWS: { weight: number; value: Window | null }[] = [
   { weight: 25, value: { start: [3, 120], length: [7, 60] } },
   { weight: 25, value: null },
 ]
+
+/** Keys after the baseline's `a0` by position in the page's variant list, where deleted ids keep their slot. */
+function variantKey(page: PlannedPage, variantId: string) {
+  const position = page.variantIds.indexOf(variantId)
+  return generateNKeysBetween('a0', null, position + 1)[position]!
+}
 
 function scheduleFor(faker: Faker, now: number) {
   const window = faker.helpers.weightedArrayElement(WINDOWS)
@@ -88,7 +95,7 @@ export async function createVariants(
         pDocumentId: page.documentId,
         pVariantId: variantId,
         pDisplayName: `${faker.helpers.arrayElement(NAMES)} ${new Date(now).getUTCFullYear()}`,
-        pOrderIndex: orderKey(page.variantIds.indexOf(variantId) + 1),
+        pOrderIndex: variantKey(page, variantId),
         ...scheduleFor(faker, now),
       },
     })

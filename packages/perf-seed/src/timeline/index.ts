@@ -124,8 +124,13 @@ const ERAS: Era[] = [
 
 async function launch(world: World, clock: Clock) {
   const batches = await launchBatches()
+  const spacing = (ERAS[0]!.from - LAUNCH_DAY) / batches.length
   for (const [index, batch] of batches.entries()) {
-    await clock.session({ day: LAUNCH_DAY + index * 0.25, hours: 0.2 }, () =>
+    const at = {
+      day: LAUNCH_DAY + index * spacing,
+      hours: Math.min(0.2, spacing * 12),
+    }
+    await clock.session(at, () =>
       publish(
         world.api,
         publisherAt(world, index),

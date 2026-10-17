@@ -13,8 +13,12 @@ export function simulationStart() {
 }
 
 /** Everything the seed writes, decided up front from the seed and the scale. */
-export function planSeed(seed: number, scale: number, originals: number) {
-  const start = simulationStart()
+export function planSeed(
+  seed: number,
+  scale: number,
+  originals: number,
+  start: number,
+) {
   const planner = createPlanner(
     fakerFor(seed, 'plan'),
     fakerFor(seed, 'ids'),

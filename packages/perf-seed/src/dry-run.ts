@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { times } from './arrays.js'
 import { ORIGINAL_COUNT } from './bootstrap/index.js'
 import { loadOfferCatalog } from './content/catalog.js'
-import { planSeed, type SeedPlan } from './plan/index.js'
+import { planSeed, type SeedPlan, simulationStart } from './plan/index.js'
 import { fakerFor } from './random.js'
 import { createSiteContent, pageLinks, pageState } from './write/content.js'
 
@@ -27,7 +27,7 @@ function planSummary(plan: SeedPlan) {
 
 /** Prints what the seed would write and times building pages with made-up references; writes nothing. */
 export async function dryRun(seed: number, scale: number) {
-  const plan = planSeed(seed, scale, ORIGINAL_COUNT)
+  const plan = planSeed(seed, scale, ORIGINAL_COUNT, simulationStart())
   console.table(planSummary(plan))
   const content = createSiteContent({
     faker: fakerFor(seed, 'content'),

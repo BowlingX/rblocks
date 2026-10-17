@@ -1257,6 +1257,9 @@ importers:
       es-toolkit:
         specifier: ^1.47.0
         version: 1.47.0
+      fractional-indexing:
+        specifier: ^3.2.0
+        version: 3.2.0
       graphql:
         specifier: ^16.14.2
         version: 16.14.2
