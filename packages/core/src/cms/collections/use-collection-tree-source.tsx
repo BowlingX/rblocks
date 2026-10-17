@@ -128,8 +128,12 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
     stop,
     Boolean(data),
   )
+  const connection = useMemo(
+    () => ({ pageInfo: { hasNextPage, endCursor: last } }),
+    [hasNextPage, last],
+  )
   const { loadMore, loadingMore } = useConnectionPagination(
-    { pageInfo: { hasNextPage, endCursor: last } },
+    connection,
     fetchAfter,
   )
   useEffect(() => {
