@@ -99,7 +99,7 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
   )
   const { data, error, fetchMore, refetch } = useQuery(
     CollectionTreeNodesQuery,
-    { variables, skip },
+    { variables, skip, fetchPolicy: 'cache-and-network' },
   )
   const [stop, setStop] = useState<PageStop | null>(null)
   const refetchAll = useCallback(() => {

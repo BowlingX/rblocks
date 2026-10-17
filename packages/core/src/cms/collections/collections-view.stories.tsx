@@ -172,6 +172,37 @@ export const OpensUnchanged = meta.story({
   },
 })
 
+async function restoreOlderVersion(
+  canvasElement: HTMLElement,
+  table: HTMLElement,
+  title: string,
+) {
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.click(
+    rowOf(table, title).getByRole('button', { name: 'Actions' }),
+  )
+  await userEvent.click(await body.findByRole('menuitem', { name: 'History…' }))
+  const dialog = await body.findByRole('dialog', { name: 'Version history' })
+  const [, older] = await within(dialog).findAllByRole('button', {
+    name: 'Actions',
+  })
+  await userEvent.click(older!)
+  await userEvent.click(await body.findByRole('menuitem', { name: 'Restore' }))
+  await userEvent.click(
+    within(await body.findByRole('alertdialog')).getByRole('button', {
+      name: 'Restore',
+    }),
+  )
+  return body
+}
+
+async function restoreAtRoot(body: ReturnType<typeof within>) {
+  await body.findByRole('dialog', { name: 'Choose a location' })
+  await userEvent.click(await body.findByText('Location'))
+  await userEvent.click(await body.findByRole('treeitem', { name: /root/iu }))
+  await userEvent.click(body.getByRole('button', { name: 'Restore' }))
+}
+
 /** "History…" lists a post's published versions; restoring one saves its data into the draft. */
 export const ItemHistory = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
@@ -180,26 +211,7 @@ export const ItemHistory = meta.story({
   },
   play: async ({ canvasElement }) => {
     const { table } = await openPosts(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(
-      rowOf(table, 'Post 059').getByRole('button', { name: 'Actions' }),
-    )
-    await userEvent.click(
-      await body.findByRole('menuitem', { name: 'History…' }),
-    )
-    const dialog = await body.findByRole('dialog', { name: 'Version history' })
-    const [, older] = await within(dialog).findAllByRole('button', {
-      name: 'Actions',
-    })
-    await userEvent.click(older!)
-    await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Restore' }),
-    )
-    await userEvent.click(
-      within(await body.findByRole('alertdialog')).getByRole('button', {
-        name: 'Restore',
-      }),
-    )
+    await restoreOlderVersion(canvasElement, table, 'Post 059')
     await waitFor(() =>
       expect(onWrite).toHaveBeenCalledWith(
         'update',
@@ -228,6 +240,15 @@ const trashStory = {
   }: {
     msw: { use: (...handlers: RequestHandler[]) => void }
   }) => msw.use(...collectionStoryHandlers(seedTrash(), { onWrite })),
+}
+
+const topicsStory = {
+  render: () => <CollectionsDemo initial="topics" />,
+  beforeEach: ({
+    msw,
+  }: {
+    msw: { use: (...handlers: RequestHandler[]) => void }
+  }) => msw.use(...collectionStoryHandlers(seedTopics(), { onWrite })),
 }
 
 async function trashRowAction(
@@ -457,10 +478,7 @@ export const DropAfterLoadedRows = meta.story({
 
 /** A `parentField` collection lists as a tree; dragging reorders an item among its siblings. */
 export const Tree = meta.story({
-  beforeEach({ msw }) {
-    msw.use(...collectionStoryHandlers(seedTopics(), { onWrite }))
-  },
-  render: () => <CollectionsDemo initial="topics" />,
+  ...topicsStory,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const table = await findGrid(canvas, 'Topics', 'Topic A2x')
@@ -540,10 +558,7 @@ export const TrashTree = meta.story({
       rowOf(table, 'Topic A').getByRole('button', { name: 'Expand row' }),
     )
     await trashRowAction(canvasElement, 'Topic A2', 'Restore')
-    await body.findByRole('dialog', { name: 'Choose a location' })
-    await userEvent.click(await body.findByText('Location'))
-    await userEvent.click(await body.findByRole('treeitem', { name: /root/iu }))
-    await userEvent.click(body.getByRole('button', { name: 'Restore' }))
+    await restoreAtRoot(body)
     await waitFor(() =>
       expect(onWrite).toHaveBeenLastCalledWith(
         'restore',
@@ -566,31 +581,9 @@ export const ItemHistoryParentGone = meta.story({
   },
   render: () => <CollectionsDemo initial="topics" />,
   play: async ({ canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body)
     const table = await findGrid(within(canvasElement), 'Topics', 'Topic A2x')
-    await userEvent.click(
-      rowOf(table, 'Topic A2x').getByRole('button', { name: 'Actions' }),
-    )
-    await userEvent.click(
-      await body.findByRole('menuitem', { name: 'History…' }),
-    )
-    const dialog = await body.findByRole('dialog', { name: 'Version history' })
-    const [, older] = await within(dialog).findAllByRole('button', {
-      name: 'Actions',
-    })
-    await userEvent.click(older!)
-    await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Restore' }),
-    )
-    await userEvent.click(
-      within(await body.findByRole('alertdialog')).getByRole('button', {
-        name: 'Restore',
-      }),
-    )
-    await body.findByRole('dialog', { name: 'Choose a location' })
-    await userEvent.click(await body.findByText('Location'))
-    await userEvent.click(await body.findByRole('treeitem', { name: /root/iu }))
-    await userEvent.click(body.getByRole('button', { name: 'Restore' }))
+    const body = await restoreOlderVersion(canvasElement, table, 'Topic A2x')
+    await restoreAtRoot(body)
     await waitFor(() =>
       expect(onWrite).toHaveBeenLastCalledWith(
         'update',
@@ -605,6 +598,38 @@ export const ItemHistoryParentGone = meta.story({
         body.queryByRole('dialog', { name: 'Version history' }),
       ).toBeNull(),
     )
+  },
+})
+
+/** The parent picker of a new item lists the items created since the tree was last read. */
+export const ParentPickerAfterCreate = meta.story({
+  ...topicsStory,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await findGrid(canvas, 'Topics', 'Topic A2x')
+    const openParentTree = async () => {
+      await userEvent.click(canvas.getByRole('button', { name: 'Add item' }))
+      const drawer = await canvas.findByRole('dialog', { name: 'New item' })
+      await userEvent.click(
+        within(drawer).getByRole('button', { name: 'Show options' }),
+      )
+      return { drawer, tree: within(await body.findByRole('tree')) }
+    }
+    const first = await openParentTree()
+    await first.tree.findByText('Topic B')
+    await userEvent.keyboard('{Escape}')
+    await userEvent.type(
+      within(first.drawer).getByRole('textbox', { name: 'Name' }),
+      'Topic C',
+    )
+    await userEvent.click(
+      within(first.drawer).getByRole('button', { name: 'Create' }),
+    )
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
+
+    const second = await openParentTree()
+    await expect(await second.tree.findByText('Topic C')).toBeInTheDocument()
   },
 })
 
