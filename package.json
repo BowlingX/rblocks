@@ -34,7 +34,7 @@
     "@vitest/browser-playwright": "^5.0.0",
     "badge-maker": "^6.0.0",
     "eslint-plugin-formatjs": "^8.1.1",
-    "fallow": "^3.32.0",
+    "fallow": "^3.33.1",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.85.0",
     "oxlint-plugin-react-doctor": "0.9.17",
