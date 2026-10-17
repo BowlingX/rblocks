@@ -2,9 +2,7 @@ import type { RJSFSchema } from '@rjsf/utils'
 
 import * as z from 'zod'
 
-import type { CMSFieldMetaWithControl } from '#schema/types.js'
-
-import { getFieldMeta, unwrapZodSchema } from '#schema/schema-utils.js'
+import { hasCustomControl, unwrapZodSchema } from '#schema/schema-utils.js'
 
 import {
   discriminatorValues,
@@ -19,8 +17,7 @@ export function transformJsonSchema(
 ) {
   // A custom control owns its whole value. Returning before `getRefTarget`
   // also keeps a shared `$defs` entry from being rewritten in place.
-  if ((getFieldMeta(zodSchema) as CMSFieldMetaWithControl | undefined)?.control)
-    return
+  if (hasCustomControl(zodSchema)) return
 
   const unwrapped = unwrapZodSchema(zodSchema)
   const target = getRefTarget(jsonNode, defs)

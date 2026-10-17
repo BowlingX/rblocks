@@ -1,19 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
-import { defineCollection } from '#schema/collection.js'
+import type { CollectionClient } from '#content/collections/client.js'
+import type { CollectionItem } from '#content/collections/types.js'
+
+import { asset } from '#fields/asset/asset.js'
+import { assetMarker } from '#fields/asset/helpers.js'
+import { itemReference } from '#fields/reference/helpers.js'
+import { reference } from '#fields/reference/reference.js'
+import { type CollectionSchema, defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 
-import type { CollectionClient } from './client.js'
-import type { CollectionItem } from './types.js'
-
-import {
-  CsvImportError,
-  csvItems,
-  csvRows,
-  exportCsv,
-  importCsv,
-} from './csv.js'
+import { exportCsv } from './export.js'
+import { CsvImportError, importCsv } from './import.js'
+import { csvItems } from './items.js'
+import { csvRows } from './rows.js'
 
 const events = defineCollection({
   name: 'events',
@@ -25,6 +26,8 @@ const events = defineCollection({
     tags: field.array(field.string()),
     seo: field.object({ slug: field.string() }),
     body: field.richtext(),
+    cover: asset(),
+    host: reference('people'),
   }),
 })
 
@@ -37,6 +40,20 @@ async function collect<T>(iterable: AsyncIterable<T>) {
   for await (const value of iterable) values.push(value)
   return values
 }
+
+const itemOf = <C extends CollectionSchema>(
+  data: CollectionItem<C>['data'],
+): CollectionItem<C> => ({
+  id: 'id-1',
+  revision: 1,
+  status: 'draft',
+  orderIndex: null,
+  createdAt: '2026-10-01T00:00:00Z',
+  updatedAt: '2026-10-02T00:00:00Z',
+  publishedAt: null,
+  tree: null,
+  data,
+})
 
 const header = '$id,title,seats,online,tags,seo.slug,body,color'
 const launch = 'x,Launch,40,yes,a|b,launch,"Hello\nWorld",red'
@@ -88,6 +105,8 @@ describe('csv', () => {
             { type: 'paragraph', content: [{ type: 'text', text: 'World' }] },
           ],
         },
+        cover: null,
+        host: null,
       },
     })
     expect(results[1]).toMatchObject({
@@ -97,6 +116,36 @@ describe('csv', () => {
       ]),
     })
     expect(unknown).toHaveBeenCalledWith(['color'])
+  })
+
+  it('writes references as item ids and reads them back', async () => {
+    const ada = '019a0000-0000-7000-8000-0000000000a1'
+    const bob = '019a0000-0000-7000-8000-0000000000b2'
+    const talks = defineCollection({
+      name: 'talks',
+      titleField: 'title',
+      fields: z.object({
+        title: field.string(),
+        host: reference('people'),
+        speakers: reference('people', { multiple: true }),
+      }),
+    })
+    const item = itemOf<typeof talks>({
+      title: 'Keynote',
+      host: itemReference('people', ada),
+      speakers: [itemReference('people', ada), itemReference('people', bob)],
+    })
+    const csv = (await collect(exportCsv(talks, chunks(item)))).join('')
+
+    expect(csv.split('\r\n')[1]).toBe(
+      `id-1,2026-10-01T00:00:00Z,2026-10-02T00:00:00Z,Keynote,${ada},${ada}|${bob}`,
+    )
+    const edited = `${csv}id-2,,,Keynote,${ada},${ada}||${bob}|\r\n`
+    const back = await collect(csvItems(talks)(csvRows()(chunks(edited))))
+    expect(back).toEqual([
+      { row: 1, item: item.data },
+      { row: 2, item: item.data },
+    ])
   })
 
   it('imports valid rows in batches and reports the others', async () => {
@@ -146,32 +195,24 @@ describe('csv', () => {
   })
 
   it('exports items in a shape the import reads back', async () => {
-    const item: CollectionItem<typeof events> = {
-      id: 'id-1',
-      revision: 1,
-      status: 'draft',
-      orderIndex: null,
-      createdAt: '2026-10-01T00:00:00Z',
-      updatedAt: '2026-10-02T00:00:00Z',
-      publishedAt: null,
-      tree: null,
-      data: {
-        title: 'Say "hi", world',
-        online: false,
-        tags: ['a', 'b|c'],
-        seo: { slug: 'hi' },
-        body: {
-          type: 'doc',
-          content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] },
-          ],
-        },
+    const item = itemOf<typeof events>({
+      title: 'Say "hi", world',
+      online: false,
+      tags: ['a', 'b|c'],
+      seo: { slug: 'hi' },
+      body: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] },
+        ],
       },
-    }
+      cover: assetMarker('019a0000-0000-7000-8000-0000000000aa', 'image'),
+      host: itemReference('people', '019a0000-0000-7000-8000-0000000000bb'),
+    })
     const csv = (await collect(exportCsv(events, chunks(item)))).join('')
 
     expect(csv.split('\r\n')[0]).toBe(
-      '$id,$createdAt,$updatedAt,title,seats,online,tags,seo.slug,body',
+      '$id,$createdAt,$updatedAt,title,seats,online,tags,seo.slug,body,cover,host',
     )
     const [back] = await collect(csvItems(events)(csvRows()(chunks(csv))))
     expect(back).toEqual({ row: 1, item: item.data })
@@ -179,23 +220,17 @@ describe('csv', () => {
 
   it('exports formula-like text so a spreadsheet keeps it as text, and imports it back unchanged', async () => {
     const titles = ['=HYPERLINK("x")', '@user', "'=quoted", '-5']
-    const items = titles.map((title, index): CollectionItem<typeof events> => ({
-      id: `id-${index}`,
-      revision: 1,
-      status: 'draft',
-      orderIndex: null,
-      createdAt: '2026-10-01T00:00:00Z',
-      updatedAt: '2026-10-02T00:00:00Z',
-      publishedAt: null,
-      tree: null,
-      data: {
+    const items = titles.map((title) =>
+      itemOf<typeof events>({
         title,
         online: false,
         tags: ['a'],
         seo: { slug: 's' },
         body: { type: 'doc', content: [{ type: 'paragraph' }] },
-      },
-    }))
+        cover: null,
+        host: null,
+      }),
+    )
     const csv = (await collect(exportCsv(events, chunks(...items)))).join('')
 
     expect(
