@@ -285,11 +285,18 @@ const matches = (term: string | null | undefined) => (item: StoryItem) =>
     String(value).toLowerCase().includes(term.toLowerCase()),
   )
 
-function written(item: StoryItem) {
+const draftRow = (item: StoryItem, treePath: TreePath) => ({
+  ...row(item),
+  orderKey: item.orderIndex,
+  treePath: treePath(item),
+  slugPath: null,
+})
+
+function written(item: StoryItem, treePath: TreePath) {
   item.revision += 1
   item.updatedAt = new Date().toISOString()
   if (item.status === 'published') item.status = 'changed'
-  return { item: { result: row(item) } }
+  return { item: { result: draftRow(item, treePath) } }
 }
 
 const UNIQUE_FIELDS: Record<string, readonly string[]> = { posts: ['slug'] }
@@ -690,7 +697,9 @@ function writeHandlers(
       )
       item.status = 'draft'
       store.items.push(item)
-      return HttpResponse.json({ data: { item: { result: row(item) } } })
+      return HttpResponse.json({
+        data: { item: { result: draftRow(item, store.treePath) } },
+      })
     }),
     mockContentUpdateCollectionItemMutationBlocks(({ variables }) => {
       const item = change('update', variables)
@@ -700,12 +709,14 @@ function writeHandlers(
           : STALE_REVISION
       return rejected
         ? HttpResponse.json(rejected)
-        : HttpResponse.json({ data: written(item) })
+        : HttpResponse.json({ data: written(item, store.treePath) })
     }),
     mockContentRestoreCollectionItemMutationBlocks(({ variables }) => {
       const item = change('restore', variables)
       const rejected = store.restore(item, variables)
-      return HttpResponse.json(rejected ?? { data: written(item) })
+      return HttpResponse.json(
+        rejected ?? { data: written(item, store.treePath) },
+      )
     }),
     mockPurgeCollectionItemMutationBlocks(({ variables }) => {
       const item = change('purge', variables)
@@ -720,12 +731,12 @@ function writeHandlers(
       for (const member of store.subtree(item, null)) {
         member.deletedAt = deletedAt
       }
-      return HttpResponse.json({ data: written(item) })
+      return HttpResponse.json({ data: written(item, store.treePath) })
     }),
     mockContentMoveCollectionItemMutationBlocks(({ variables }) => {
       const item = change('move', variables)
       item.orderIndex = variables.orderIndex
-      return HttpResponse.json({ data: written(item) })
+      return HttpResponse.json({ data: written(item, store.treePath) })
     }),
     mockContentUnpublishCollectionItemMutationBlocks(({ variables }) => {
       onWrite?.('unpublish', variables)

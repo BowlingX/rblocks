@@ -154,7 +154,7 @@ export const SearchChanges = meta.story({
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await openChanges(canvasElement, 'Autumn campaign')
-    const picker = within(dialog).getByRole('combobox', {
+    const picker = await within(dialog).findByRole('combobox', {
       name: 'Changed content',
     })
     await userEvent.click(picker)
