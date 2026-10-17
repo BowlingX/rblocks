@@ -86,8 +86,7 @@ function pagingState(
     last !== null && !stoppedHere && rows.length % PAGE_MAX === 0
   const pageError = stoppedHere ? stop.error : undefined
   return {
-    last,
-    hasNextPage,
+    connection: { pageInfo: { hasNextPage, endCursor: last } },
     pageError,
     complete: loaded && !hasNextPage && !pageError,
   }
@@ -123,19 +122,16 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
     },
     [fetchMore, variables],
   )
-  const { last, hasNextPage, pageError, complete } = pagingState(
-    rows,
-    stop,
-    Boolean(data),
-  )
-  const connection = useMemo(
-    () => ({ pageInfo: { hasNextPage, endCursor: last } }),
-    [hasNextPage, last],
+  const loaded = Boolean(data)
+  const { connection, pageError, complete } = useMemo(
+    () => pagingState(rows, stop, loaded),
+    [rows, stop, loaded],
   )
   const { loadMore, loadingMore } = useConnectionPagination(
     connection,
     fetchAfter,
   )
+  const { hasNextPage } = connection.pageInfo
   useEffect(() => {
     if (hasNextPage && !loadingMore) void loadMore()
   }, [hasNextPage, loadingMore, loadMore])
