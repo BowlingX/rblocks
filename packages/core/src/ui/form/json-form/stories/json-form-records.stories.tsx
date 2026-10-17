@@ -59,6 +59,24 @@ export const Entries = meta.story({
   },
 })
 
+/** Tabbing from a renamed key keeps focus in its row; the rename lands once focus leaves the row. */
+export const RenameKey = meta.story({
+  render: () => <RecordForm initial={{ utm_source: 'newsletter' }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const key = canvas.getByRole('textbox', { name: 'Key' })
+    await userEvent.clear(key)
+    await userEvent.type(key, 'utm_medium')
+    await userEvent.tab()
+    expect(canvas.getByRole('textbox', { name: 'utm_source' })).toHaveFocus()
+
+    await userEvent.click(canvasElement)
+    expect(
+      await canvas.findByRole('textbox', { name: 'utm_medium' }),
+    ).toHaveValue('newsletter')
+  },
+})
+
 /** A record without entries says so. */
 export const Empty = meta.story({
   render: () => <RecordForm initial={{}} />,
