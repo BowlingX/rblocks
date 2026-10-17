@@ -65,7 +65,12 @@ function usePickedLabels(collection: string, ids: string[]) {
     },
     skip: unread,
   })
-  useRefetchOnCollectionChange(collection, refetch, unread)
+  useRefetchOnCollectionChange(
+    collection,
+    `labels:${collection}:${ids.join()}`,
+    refetch,
+    unread,
+  )
   const rows = data?.collectionItemsList
   const labels = useMemo(
     () =>

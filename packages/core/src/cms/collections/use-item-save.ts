@@ -109,13 +109,14 @@ export function useItemSave({
       setSubmitting(true)
       setError(null)
       try {
-        const saved = await write(values)
-        if (saved) startTransition(onSaved)
+        if (await write(values)) {
+          startTransition(onSaved)
+          return
+        }
       } catch (cause) {
         startTransition(() => fail(cause))
-      } finally {
-        startTransition(() => setSubmitting(false))
       }
+      startTransition(() => setSubmitting(false))
     },
     [write, onSaved, fail, setSubmitting, setError],
   )

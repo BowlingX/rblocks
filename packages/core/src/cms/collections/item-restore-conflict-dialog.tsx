@@ -32,6 +32,8 @@ export interface ItemRestoreConflict {
   conflicts: readonly ValueConflict[]
   /** Where the item goes when its parent is gone. */
   place?: RestorePlace
+  /** Data to restore with, when the user already changed it. */
+  data?: unknown
 }
 
 /** New values for the conflicting fields by field key; null clears a taken reference. */

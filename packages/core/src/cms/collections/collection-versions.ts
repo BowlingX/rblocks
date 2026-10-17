@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import type { ApolloClient } from '@apollo/client'
 
@@ -13,6 +13,7 @@ interface CollectionVersions {
 }
 
 const byClient = new WeakMap<ApolloClient, CollectionVersions>()
+const readAt = new WeakMap<ApolloClient, Map<string, number>>()
 
 function createVersions(): CollectionVersions {
   const versions = new Map<string, number>()
@@ -53,17 +54,21 @@ export function useCollectionVersion(collection: string) {
   )
 }
 
-/** Calls `refetch` whenever `collection` changes while the query is active. */
+/** Calls `refetch` while the query is active whenever `collection` changed since the result cached under `key` was read, also when the query mounts after the change. */
 export function useRefetchOnCollectionChange(
   collection: string,
+  key: string,
   refetch: () => unknown,
   skip: boolean,
 ) {
+  const client = useApolloClient()
   const version = useCollectionVersion(collection)
-  const seen = useRef(version)
   useEffect(() => {
-    if (skip || seen.current === version) return
-    seen.current = version
-    void refetch()
-  }, [version, skip, refetch])
+    if (skip) return
+    const reads = readAt.get(client) ?? new Map<string, number>()
+    readAt.set(client, reads)
+    const read = reads.get(key)
+    reads.set(key, version)
+    if (read !== undefined && read !== version) void refetch()
+  }, [client, key, version, skip, refetch])
 }

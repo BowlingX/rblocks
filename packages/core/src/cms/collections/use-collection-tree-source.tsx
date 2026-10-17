@@ -99,14 +99,19 @@ function useAllTreeRows(collection: string, skip: boolean, paused: boolean) {
   )
   const { data, error, fetchMore, refetch } = useQuery(
     CollectionTreeNodesQuery,
-    { variables, skip, fetchPolicy: 'cache-and-network' },
+    { variables, skip },
   )
   const [stop, setStop] = useState<PageStop | null>(null)
   const refetchAll = useCallback(() => {
     setStop(null)
     return refetch()
   }, [refetch])
-  useRefetchOnCollectionChange(collection, refetchAll, skip || paused)
+  useRefetchOnCollectionChange(
+    collection,
+    `tree:${collection}`,
+    refetchAll,
+    skip || paused,
+  )
   const rows = useCompactNodes(data?.collectionItemsList)
   const fetchAfter = useCallback(
     async (after: string) => {

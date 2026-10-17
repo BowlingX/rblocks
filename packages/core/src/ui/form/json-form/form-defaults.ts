@@ -2,8 +2,7 @@ import { getDefaultFormState } from '@rjsf/utils'
 
 import type { ConvertedSchema } from './json-schema/create-form-schema.js'
 
-// Without 'never', RJSF re-merges array defaults index-wise into existing
-// rows, resurfacing removed values; initial defaults still populate.
+/** RJSF default-state options; `populate: 'never'` keeps removed array rows from coming back through index-wise default merges. */
 export const DEFAULT_FORM_STATE_BEHAVIOR = {
   arrayMinItems: { populate: 'never' },
 } as const
