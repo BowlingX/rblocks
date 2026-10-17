@@ -43,7 +43,7 @@ import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
 import { type CollectionTree, subRowsOf } from './collection-tree.js'
 import { messages as historyMessages } from './item-history.lang.js'
-import { ITEM_STATUS_LABELS, publishKind } from './item-status.js'
+import { ITEM_STATUS_LABELS, badgeStatus, publishKind } from './item-status.js'
 import { referencedItemLabel } from './item-title.js'
 
 const NO_IDS: ReadonlySet<string> = new Set()
@@ -56,14 +56,6 @@ const STATUS_BADGE = {
   publishing: { variant: 'info', label: messages.statusPublishing },
   unpublishing: { variant: 'warning', label: messages.statusUnpublishing },
 } as const
-
-function badgeStatus({ status, pendingOperation }: CollectionRow) {
-  if (pendingOperation === 'unpublish') return 'unpublishing'
-  if (status === 'draft' && pendingOperation === 'publish_content') {
-    return 'publishing'
-  }
-  return status ?? 'draft'
-}
 
 export interface CollectionRowActions {
   onOpen: (row: CollectionRow) => void
@@ -180,22 +172,29 @@ const PUBLISH_ACTIONS = {
   cancelUnpublish: { label: messages.cancelUnpublish, icon: <Undo2 /> },
 }
 
+type RowHandler = ((row: CollectionRow) => void) | false | undefined
+
+function optionalAction(
+  row: CollectionRow,
+  handler: RowHandler,
+  action: Omit<RowAction, 'onSelect'>,
+) {
+  return handler ? [{ ...action, onSelect: () => handler(row) }] : []
+}
+
 function publishAction(
   intl: IntlShape,
   row: CollectionRow,
-  onPublish: (row: CollectionRow) => void,
+  onPublish: RowHandler,
 ) {
   const kind = publishKind(row)
   if (!kind) return []
   const { label, icon } = PUBLISH_ACTIONS[kind]
-  return [
-    {
-      id: 'publish',
-      label: intl.formatMessage(label),
-      icon,
-      onSelect: () => onPublish(row),
-    },
-  ]
+  return optionalAction(row, onPublish, {
+    id: 'publish',
+    label: intl.formatMessage(label),
+    icon,
+  })
 }
 
 const unpublishes = (row: CollectionRow) =>
@@ -212,38 +211,23 @@ function rowActions(
       icon: <Pencil />,
       onSelect: () => onOpen(row),
     },
-    ...(onHistory
-      ? [
-          {
-            id: 'history',
-            label: intl.formatMessage(historyMessages.history),
-            icon: <History />,
-            onSelect: () => onHistory(row),
-          },
-        ]
-      : []),
-    ...(onPublish ? publishAction(intl, row, onPublish) : []),
-    ...(onUnpublish && unpublishes(row)
-      ? [
-          {
-            id: 'unpublish',
-            label: intl.formatMessage(messages.unpublish),
-            icon: <CloudOff />,
-            onSelect: () => onUnpublish(row),
-          },
-        ]
-      : []),
-    ...(onDelete
-      ? [
-          {
-            id: 'delete',
-            label: intl.formatMessage(messages.delete),
-            icon: <Trash2 />,
-            tone: 'destructive' as const,
-            onSelect: () => onDelete(row),
-          },
-        ]
-      : []),
+    ...optionalAction(row, onHistory, {
+      id: 'history',
+      label: intl.formatMessage(historyMessages.history),
+      icon: <History />,
+    }),
+    ...publishAction(intl, row, onPublish),
+    ...optionalAction(row, unpublishes(row) && onUnpublish, {
+      id: 'unpublish',
+      label: intl.formatMessage(messages.unpublish),
+      icon: <CloudOff />,
+    }),
+    ...optionalAction(row, onDelete, {
+      id: 'delete',
+      label: intl.formatMessage(messages.delete),
+      icon: <Trash2 />,
+      tone: 'destructive',
+    }),
   ]
 }
 

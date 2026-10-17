@@ -10,6 +10,17 @@ export const ITEM_STATUS_LABELS = {
   changed: messages.statusChanged,
 } satisfies Record<DocumentStatus, unknown>
 
+export function badgeStatus({
+  status,
+  pendingOperation,
+}: Pick<CollectionRow, 'status' | 'pendingOperation'>) {
+  if (pendingOperation === 'unpublish') return 'unpublishing'
+  if (status === 'draft' && pendingOperation === 'publish_content') {
+    return 'publishing'
+  }
+  return status ?? 'draft'
+}
+
 export function publishKind({ status, pendingOperation }: CollectionRow) {
   if (status === 'published') {
     return pendingOperation === 'unpublish' ? 'cancelUnpublish' : null
