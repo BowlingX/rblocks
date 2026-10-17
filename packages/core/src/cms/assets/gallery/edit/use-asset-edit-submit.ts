@@ -74,10 +74,15 @@ export function useAssetEditSubmit(target: AssetEditTarget) {
   const [dirty, setDirty] = useState(false)
   const [submitError, setSubmitError] = useState<SubmitError | null>(null)
 
-  const markDirty = useCallback(() => {
-    setDirty(true)
-    clearExtraErrors()
-  }, [clearExtraErrors])
+  const { saved } = target
+  const markDirty = useCallback(
+    (values: AssetMetadataFormValues) => {
+      const { name, metadata } = pendingChanges(values, saved)
+      setDirty(name !== null || metadata !== null)
+      clearExtraErrors()
+    },
+    [saved, clearExtraErrors],
+  )
 
   const clearState = useCallback(() => {
     setDirty(false)

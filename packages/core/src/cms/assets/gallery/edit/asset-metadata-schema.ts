@@ -1,6 +1,6 @@
 import type { IntlShape } from 'react-intl'
 
-import { isEqual, isPlainObject } from 'es-toolkit'
+import { isPlainObject } from 'es-toolkit'
 import * as z from 'zod'
 
 import type { Anchor } from '#cms/assets/anchor.js'
@@ -15,6 +15,7 @@ import {
 } from '#cms/assets/watermark-field.js'
 import { field } from '#schema'
 import { registerCmsMeta } from '#schema/registry.js'
+import { formDataDiffers } from '#ui/form/json-form'
 import {
   type ConvertedSchema,
   createFormSchemaProps,
@@ -147,6 +148,6 @@ export function pendingChanges(
   const metadata = splitFormData(values)
   return {
     name: name === nameOf(saved) ? null : name,
-    metadata: isEqual(metadata, splitFormData(saved)) ? null : metadata,
+    metadata: formDataDiffers(metadata, splitFormData(saved)) ? metadata : null,
   }
 }

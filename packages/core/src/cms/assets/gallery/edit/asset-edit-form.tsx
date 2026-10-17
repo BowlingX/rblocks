@@ -6,6 +6,7 @@ import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
+import type { ConvertedSchema } from '#ui/form/json-form/json-schema'
 
 import { FormActions } from '#app/ui/form-actions'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
@@ -14,7 +15,7 @@ import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { FormPane } from '#ui/form/form-pane'
-import { useJsonFormState } from '#ui/form/json-form'
+import { useJsonFormState, withFormDefaults } from '#ui/form/json-form'
 
 import { ReloadAssetGalleryAssetQuery } from '../operations.js'
 import { messages } from './asset-edit-dialog.lang.js'
@@ -84,8 +85,14 @@ function SubmitErrorAlert({
   )
 }
 
-function useAssetEditState({ nodeId, name, asset }: AssetEditFormProps) {
-  const initialData = useMemo(() => seedFormData(asset, name), [asset, name])
+function useAssetEditState(
+  { nodeId, name, asset }: AssetEditFormProps,
+  { validator, jsonSchema }: ConvertedSchema,
+) {
+  const initialData = useMemo(
+    () => withFormDefaults(validator, jsonSchema, seedFormData(asset, name)),
+    [validator, jsonSchema, asset, name],
+  )
   const [revision, setRevision] = useState(asset.revision)
   const submitState = useAssetEditSubmit({
     nodeId,
@@ -125,7 +132,7 @@ function AssetEditFormBody(
       }),
     [assetMetadataSchema, intl, watermarkConfig],
   )
-  const state = useAssetEditState(props)
+  const state = useAssetEditState(props, schemaProps)
 
   return (
     <FormPane.Root>

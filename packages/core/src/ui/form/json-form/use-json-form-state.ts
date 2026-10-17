@@ -4,7 +4,7 @@ import type { IChangeEvent } from '@rjsf/core'
 
 export function useJsonFormState<T>(
   initialData: T,
-  onValuesChange?: () => void,
+  onValuesChange?: (values: T) => void,
 ) {
   const [formData, setFormData] = useState<T>(initialData)
   const [formKey, setFormKey] = useState(0)
@@ -13,8 +13,9 @@ export function useJsonFormState<T>(
   const handleChange = useCallback(
     (event: IChangeEvent<T>) => {
       dirtyRef.current = true
-      setFormData(event.formData ?? initialData)
-      onValuesChange?.()
+      const values = event.formData ?? initialData
+      setFormData(values)
+      onValuesChange?.(values)
     },
     [initialData, onValuesChange],
   )
