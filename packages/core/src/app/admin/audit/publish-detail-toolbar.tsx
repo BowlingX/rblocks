@@ -1,24 +1,26 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { Ellipsis } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
+import type { AuditPublishChangeOptionFragment as ChangeOption } from '#gql/graphql.js'
+
 import { type DiffLayout, DiffLayoutToggle } from '#cms/content-diff'
 import { AvatarStack } from '#ui/avatar-stack'
-import { Select } from '#ui/form/select'
+import { AsyncCombobox } from '#ui/form/combobox'
 import { IconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
 import { Text } from '#ui/text'
 import { Toolbar } from '#ui/toolbar'
 import { BOT_BADGE, machineClientName } from '#ui/user-badge'
 
-import type { ContentDiff, PublishDetail } from './publish-detail-types.js'
+import type { PublishDetail } from './publish-detail-types.js'
 
-import { withVariantName } from './audit-event-format.js'
 import { messages } from './audit.lang.js'
 import styles from './audit.module.css'
+import { useChangeSearch } from './use-change-search.js'
 
 const SUMMARY_POSITIONER = { align: 'end' as const }
 
@@ -94,64 +96,62 @@ export function ContributorAvatars({ detail }: { detail: PublishDetail }) {
   )
 }
 
-function diffLabel(
-  diff: ContentDiff,
-  names: ReadonlyMap<string, string>,
-  intl: IntlShape,
-) {
-  const name =
-    names.get(diff.documentId) ?? intl.formatMessage(messages.untitled)
-  return withVariantName(name, diff.variantName, intl)
-}
-
 export interface DetailToolbarProps {
-  detail: PublishDetail
-  names: ReadonlyMap<string, string>
-  /** Variant of the shown diff. */
+  auditId: string
+  /** How many content changes the publish carried. */
+  count: number
+  /** The change shown first, which names the selection before any search. */
+  initial: ChangeOption | null
+  /** Row id of the change whose diff is shown. */
   selected: string | null
-  onSelect: (variantId: string | null) => void
+  onSelect: (rowId: string) => void
   layout: DiffLayout
   onLayoutChange: (layout: DiffLayout) => void
 }
 
 export function DetailToolbar({
-  detail,
-  names,
+  auditId,
+  count,
+  initial,
   selected,
   onSelect,
   layout,
   onLayoutChange,
 }: DetailToolbarProps) {
   const intl = useIntl()
-  const documentOptions = useMemo(
-    () =>
-      detail.contentDiffsList.map((diff) => ({
-        value: diff.variantId,
-        label: diffLabel(diff, names, intl),
-        description: diff.documentId,
-      })),
-    [detail.contentDiffsList, names, intl],
+  const changes = useChangeSearch(auditId, initial)
+  const select = useCallback(
+    (rowId: string | null) => {
+      if (rowId) onSelect(rowId)
+    },
+    [onSelect],
   )
-  const documentTrigger = useMemo(
-    () => ({ 'aria-label': intl.formatMessage(messages.detailDocument) }),
+  const inputProps = useMemo(
+    () => ({ 'aria-label': intl.formatMessage(messages.detailChange) }),
     [intl],
   )
-  const hasDiffs = documentOptions.length > 0
+  const hasChanges = count > 0
   return (
     <>
-      {hasDiffs ? (
-        <Select
-          options={documentOptions}
+      {hasChanges ? (
+        <AsyncCombobox<string>
+          search={changes.search}
+          resolve={changes.resolve}
           value={selected}
-          onValueChange={onSelect}
-          triggerProps={documentTrigger}
-          triggerWrapperClassName={styles['document']}
+          onValueChange={select}
+          minChars={0}
+          searchPrompt={null}
+          placeholder={intl.formatMessage(messages.detailSearchChanges, {
+            count,
+          })}
+          inputProps={inputProps}
+          className={styles['document']}
         />
       ) : null}
       <DiffLayoutToggle
         value={layout}
         onChange={onLayoutChange}
-        disabled={!hasDiffs}
+        disabled={!hasChanges}
       />
     </>
   )

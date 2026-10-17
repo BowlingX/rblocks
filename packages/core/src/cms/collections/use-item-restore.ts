@@ -28,6 +28,18 @@ type Outcome =
   | { kind: 'conflicts'; conflicts: readonly ValueConflict[] }
   | { kind: 'parentMissing' | 'failed'; error: unknown }
 
+/** Writes an item back, with new values for taken unique fields or a new location when asked for them. */
+export type RestoreWrite = (
+  item: StoredItem,
+  data?: unknown,
+  place?: RestorePlace,
+) => Promise<unknown>
+
+const PARENT_GONE = new Set<string | null>([
+  ErrorCode.RestoreParentMissing,
+  ErrorCode.CollectionParentInvalid,
+])
+
 /** What a failed restore needs: new unique values, a location, or nothing that would help; with `rowId`, only that item's conflicts ask for new values. */
 export function restoreOutcome(cause: unknown, rowId?: string): Outcome {
   const conflicts = valueConflicts(cause)
@@ -39,10 +51,7 @@ export function restoreOutcome(cause: unknown, rowId?: string): Outcome {
     return { kind: 'conflicts', conflicts }
   }
   return {
-    kind:
-      extractErrorCode(cause) === ErrorCode.RestoreParentMissing
-        ? 'parentMissing'
-        : 'failed',
+    kind: PARENT_GONE.has(extractErrorCode(cause)) ? 'parentMissing' : 'failed',
     error: cause,
   }
 }
@@ -53,10 +62,7 @@ function withValues(data: unknown, values: ConflictValues) {
   return next
 }
 
-function useRestoreFlow(
-  mutations: CollectionMutations,
-  onRestored?: () => void,
-) {
+function useRestoreFlow(write: RestoreWrite, onRestored?: () => void) {
   const failed = useFailureToast(messages.restoreFailed)
   const errorMessage = useErrorMessage()
   const [conflict, setConflict] = useState<ItemRestoreConflict | null>(null)
@@ -65,19 +71,20 @@ function useRestoreFlow(
   const attempt = useCallback(
     async (item: StoredItem, data?: unknown, place?: RestorePlace) => {
       try {
-        await mutations.restore(item, data, place)
-        onRestored?.()
+        await write(item, data, place)
         return { kind: 'restored' } as const
       } catch (cause) {
         return restoreOutcome(cause, item.rowId)
       }
     },
-    [mutations, onRestored],
+    [write],
   )
 
   const settle = useCallback(
     (item: StoredItem, outcome: Outcome, place?: RestorePlace) => {
-      if (outcome.kind === 'conflicts') {
+      if (outcome.kind === 'restored') {
+        onRestored?.()
+      } else if (outcome.kind === 'conflicts') {
         setConflict({ item, conflicts: outcome.conflicts, place })
       } else if (outcome.kind === 'parentMissing') {
         setPlacing({ item, message: errorMessage(outcome.error) })
@@ -85,7 +92,7 @@ function useRestoreFlow(
         failed(outcome.error)
       }
     },
-    [errorMessage, failed],
+    [errorMessage, failed, onRestored],
   )
   return {
     conflict,
@@ -140,21 +147,42 @@ function useLocationDialog(flow: ReturnType<typeof useRestoreFlow>) {
   return { placing, onResolve, onCancel }
 }
 
+/** Writes items back through `write`; `tryRestore` resolves with what follows: the dialog asking for new unique values or a location, or `onRestored`. */
+export function useItemRestoreFlow(
+  collection: CollectionSchema,
+  write: RestoreWrite,
+  onRestored?: () => void,
+) {
+  const flow = useRestoreFlow(write, onRestored)
+  const { attempt, settle } = flow
+  const tryRestore = useCallback(
+    async (item: StoredItem) => {
+      const outcome = await attempt(item)
+      return () => settle(item, outcome)
+    },
+    [attempt, settle],
+  )
+  return {
+    tryRestore,
+    conflictDialog: { collection, ...useConflictDialog(flow) },
+    locationDialog: { collection, ...useLocationDialog(flow) },
+  }
+}
+
 /** Restores deleted items, asking for new unique values or a location when a restore needs them. */
 export function useItemRestore(
   collection: CollectionSchema,
   mutations: CollectionMutations,
   onRestored?: () => void,
 ) {
-  const flow = useRestoreFlow(mutations, onRestored)
-  const { attempt, settle } = flow
-  const restore = useCallback(
-    async (item: StoredItem) => settle(item, await attempt(item)),
-    [attempt, settle],
+  const { tryRestore, ...dialogs } = useItemRestoreFlow(
+    collection,
+    mutations.restore,
+    onRestored,
   )
-  return {
-    restore,
-    conflictDialog: { collection, ...useConflictDialog(flow) },
-    locationDialog: { collection, ...useLocationDialog(flow) },
-  }
+  const restore = useCallback(
+    async (item: StoredItem) => (await tryRestore(item))(),
+    [tryRestore],
+  )
+  return { restore, ...dialogs }
 }

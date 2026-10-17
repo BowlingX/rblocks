@@ -403,7 +403,6 @@ export const AdminAuditEventsQuery = graphql(`
     $actorUserId: String
     $targetKind: AuditTargetKind
     $action: AuditEventAction
-    $publishId: UUID
     $from: Datetime
     $to: Datetime
     $sort: AuditEventSort
@@ -415,7 +414,6 @@ export const AdminAuditEventsQuery = graphql(`
       pActorUserId: $actorUserId
       pTargetKind: $targetKind
       pAction: $action
-      pPublishId: $publishId
       pFrom: $from
       pTo: $to
       pSort: $sort
@@ -464,8 +462,20 @@ export const AdminActorOptionsQuery = graphql(`
   }
 `)
 
+export const AuditPublishChangeOptionFragment = graphql(`
+  fragment AuditPublishChangeOption on AuditPublishChange {
+    rowId
+    operation
+    label
+    variantId
+    variantName
+    itemId
+    collectionName
+  }
+`)
+
 export const AuditPublishDetailQuery = graphql(`
-  query AuditPublishDetail($auditId: UUID!) {
+  query AuditPublishDetail($auditId: UUID!, $focusId: UUID) {
     auditPublishDetail(auditId: $auditId) {
       rowId
       comment
@@ -500,14 +510,59 @@ export const AuditPublishDetailQuery = graphql(`
           targetId
         }
       }
-      contentDiffsList {
-        documentId
-        variantId
-        variantName
-        before
-        after
-        beforeMetadata
-        afterMetadata
+      focused: changes(pTargetId: $focusId, first: 1) {
+        nodes {
+          ...AuditPublishChangeOption
+        }
+      }
+      changes(first: 1) {
+        totalCount
+        nodes {
+          ...AuditPublishChangeOption
+        }
+      }
+    }
+  }
+`)
+
+export const AuditPublishChangeOptionsQuery = graphql(`
+  query AuditPublishChangeOptions(
+    $auditId: UUID!
+    $search: String
+    $first: Int!
+  ) {
+    auditPublishDetail(auditId: $auditId) {
+      rowId
+      changes(pSearch: $search, first: $first) {
+        nodes {
+          ...AuditPublishChangeOption
+        }
+      }
+    }
+  }
+`)
+
+export const AuditPublishChangeDiffQuery = graphql(`
+  query AuditPublishChangeDiff($rowId: UUID!) {
+    auditPublishChange(rowId: $rowId) {
+      rowId
+      beforeDocumentHistory {
+        rowId
+        content
+        metadata
+      }
+      afterDocumentHistory {
+        rowId
+        content
+        metadata
+      }
+      beforeItemHistory {
+        rowId
+        data
+      }
+      afterItemHistory {
+        rowId
+        data
       }
     }
   }

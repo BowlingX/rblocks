@@ -285,25 +285,26 @@ begin
       if v_document_id is null then return; end if;
       -- The symbol's variants still carry published_data; clear it so the
       -- public renderer no longer inlines the deleted symbol.
-      update app_public.document_variant
-      set published_data        = null,
-          published_metadata    = null,
-          published_at          = null,
-          published_by          = null,
-          status                = 'draft',
-          updated_at            = now()
-      where document_id = v_document_id
-        and published_data is not null;
+      with offline as (
+        update app_public.document_variant
+        set published_data        = null,
+            published_metadata    = null,
+            published_at          = null,
+            published_by          = null,
+            status                = 'draft',
+            updated_at            = now()
+        where document_id = v_document_id
+          and published_data is not null
+        returning id, document_id
+      )
+      insert into app_public.document_publish_history
+        (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
+      select o.document_id, o.id, p_op.publish_id,
+             null, null, null, 'unpublish', p_op.created_by, app_private.publish_submitter(p_op.publish_id)
+      from offline o;
 
       -- After the variant update: every writer locks the variant before its refs.
       perform app_private.unpublish_variant_refs(v.id)
-      from app_public.document_variant v
-      where v.document_id = v_document_id;
-
-      insert into app_public.document_publish_history
-        (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
-      select v.document_id, v.id, p_op.publish_id,
-             null, null, null, 'unpublish', p_op.created_by, app_private.publish_submitter(p_op.publish_id)
       from app_public.document_variant v
       where v.document_id = v_document_id;
 
@@ -725,21 +726,9 @@ begin
     return result;
   end if;
 
-  -- Idempotent: fills nulls only, so retries after a partial apply don't
-  -- overwrite the captured pre-apply snapshot with post-apply state.
-  update app_public.publish_operation op
-  set before_published_content  = v.published_data,
-      before_published_metadata = v.published_metadata
-  from app_public.document_variant v
-  where op.publish_id = p_publish_id
-    and op.operation in ('publish_content', 'unpublish')
-    and op.before_published_content is null
-    and op.before_published_metadata is null
-    and v.id = op.target_id;
-
   -- Capture each tree-mutation op's pre-apply live row so a future undo can
-  -- restore the actual prior parent/order/slug/name/type. Same idempotency
-  -- guard pattern as the content capture above.
+  -- restore the actual prior parent/order/slug/name/type. Fills nulls only, so
+  -- retries after a partial apply keep the pre-apply state.
   update app_public.publish_operation op
   set before_tree_state = jsonb_build_object(
     'parent_id',   live.parent_id,
@@ -1021,10 +1010,12 @@ begin
         updated_at             = now()
     where id = v_variant.id;
 
-    insert into app_public.document_publish_history
-      (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
-    values (v_variant.document_id, v_variant.id, v_op.publish_id,
-            null, null, null, 'unpublish', v_op.created_by, v_publisher);
+    if v_variant.published_data is not null then
+      insert into app_public.document_publish_history
+        (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
+      values (v_variant.document_id, v_variant.id, v_op.publish_id,
+              null, null, null, 'unpublish', v_op.created_by, v_publisher);
+    end if;
 
     update app_public.publish_operation
     set status = 'applied', applied_at = now(), applied_by = v_publisher,
@@ -1040,6 +1031,46 @@ end;
 $$ language plpgsql volatile security definer;
 
 grant execute on function app_private.apply_unpublish(uuid) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.apply_publish_op(p_op_id uuid)
+returns void as $$
+declare
+  v_operation app_public.publish_op_kind := (select operation from app_public.publish_operation where id = p_op_id);
+begin
+  case v_operation
+    when 'publish_content' then perform app_private.apply_publish_content(p_op_id);
+    when 'unpublish' then perform app_private.apply_unpublish(p_op_id);
+    else perform app_private.apply_tree_op(p_op_id);
+  end case;
+  update app_public.publish_operation
+  set status = 'failed', error_reason = 'Was not applied', applied_at = now(), updated_at = now()
+  where id = p_op_id and status = 'pending';
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_private.apply_publish_op(uuid) is 'Applies one pending document or symbol operation; an operation that fails or stays pending is marked failed.';
+
+grant execute on function app_private.apply_publish_op(uuid) to ":DB_ROLE_USER";
+
+
+-- Each op's exception block is a subtransaction, and a transaction with more than 64 of them
+-- overflows the subxid cache, slowing every other session's snapshots: callers pass fewer ids.
+-- 12k content ops: 23.7 s at one op per round trip and commit, 11.7 s in chunks of 50.
+create or replace function app_private.apply_publish_ops(p_op_ids uuid[])
+returns void as $$
+declare
+  v_id uuid;
+begin
+  foreach v_id in array p_op_ids loop
+    perform app_private.apply_publish_op(v_id);
+  end loop;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_private.apply_publish_ops(uuid[]) is 'Applies the given pending operations in order, in one transaction.';
+
+grant execute on function app_private.apply_publish_ops(uuid[]) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.write_publish_audit(p_publish_id uuid)
@@ -1072,7 +1103,7 @@ begin
   insert into app_public.audit_publish_detail
     (audit_id, publish_id, comment, contributors,
      op_count, applied_count, failed_count, skipped_count,
-     affected_docs, tree_changes, content_diffs)
+     affected_docs, tree_changes)
   select v_audit_id, p_publish_id, v_pub.comment, v_pub.contributors,
          count(*),
          count(*) filter (where po.status = 'applied'),
@@ -1085,12 +1116,7 @@ begin
            'move',           coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'move'), '[]'),
            'renameSlug',     coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'rename_slug'), '[]'),
            'updateMetadata', coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'update_metadata'), '[]'),
-           'delete',         coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'delete'), '[]')),
-         coalesce(jsonb_agg(jsonb_build_object(
-           'documentId', coalesce(v.document_id, po.target_id), 'variantId', po.target_id, 'variantName', v.display_name,
-           'before', po.before_published_content, 'after', v.published_data,
-           'beforeMetadata', po.before_published_metadata, 'afterMetadata', v.published_metadata) order by po.id)
-           filter (where op.detailed and op.content), '[]')
+           'delete',         coalesce(jsonb_agg(op.change order by po.id) filter (where op.detailed and po.operation = 'delete'), '[]'))
   from app_public.publish_operation po
   cross join lateral (
     select po.status = 'applied' and po.tree <> 'collection' as detailed,
@@ -1103,10 +1129,12 @@ begin
   where po.publish_id = p_publish_id
   on conflict (publish_id) where publish_id is not null do nothing;
 
+  perform app_private.record_publish_changes(v_audit_id, p_publish_id);
+
   return v_audit_id;
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_private.write_publish_audit(uuid) is 'Writes the audit row of a finished publish from its operations: counts, tree changes and per-variant content diffs. Collection item operations only count.';
+comment on function app_private.write_publish_audit(uuid) is 'Writes the audit row of a finished publish from its operations: counts, tree changes and one change row per variant and item that went live or offline.';
 
 grant execute on function app_private.write_publish_audit(uuid) to ":DB_ROLE_USER";

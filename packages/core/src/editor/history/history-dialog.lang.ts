@@ -16,7 +16,6 @@ export const messages = {
     diffTitle: { defaultMessage: 'Version changes' },
     diffToolbar: { defaultMessage: 'Diff tools' },
     firstVersion: { defaultMessage: 'First published version' },
-    diffUnavailable: { defaultMessage: 'This version is no longer available.' },
     deletedVariant: { defaultMessage: 'Deleted variant' },
     restoreFailed: { defaultMessage: 'Couldn’t restore' },
     empty: { defaultMessage: 'No published versions yet.' },

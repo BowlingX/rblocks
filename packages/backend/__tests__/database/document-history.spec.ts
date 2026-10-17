@@ -36,6 +36,25 @@ describe('document publish history', () => {
       expect(rows[1]!.previous_id).toBeNull()
     }))
 
+  test('an entry outlives the user who submitted its publish', () =>
+    withRootDb(async (client) => {
+      await becomeUser(client)
+      const node = await addTreeNode(client, null, 'outlived')
+      const documentId = node.document_id!
+      await primeDefaultVariantCache(client, documentId, { hash: 'v1' })
+      await becomeOwner(client)
+      await becomePublisher(client)
+      await submitAndApplyDraft(client)
+      await becomeOwner(client)
+      await client.query(`delete from app_auth."user" where id = 'pub-user'`)
+
+      const { rows } = await client.query(
+        `select published_by from app_public.document_publish_history where document_id = $1`,
+        [documentId],
+      )
+      expect(rows).toEqual([{ published_by: null }])
+    }))
+
   test('an entry names the editor of the change and the submitter of the publish', () =>
     withRootDb(async (client) => {
       await becomeUser(client)

@@ -156,3 +156,67 @@ export const ItemReferenceOptionsQuery = graphql(`
     }
   }
 `)
+
+export const CollectionItemHistoryRowFragment = graphql(`
+  fragment CollectionItemHistoryRow on CollectionItemHistory {
+    rowId
+    action
+    createdAt
+    publishedByUser {
+      name
+      image
+      kind
+    }
+    createdByUser {
+      name
+      image
+      kind
+    }
+  }
+`)
+
+export const CollectionItemHistoryQuery = graphql(`
+  query CollectionItemHistory($itemId: UUID!, $first: Int!, $after: Cursor) {
+    collectionItem(rowId: $itemId) {
+      rowId
+      histories(
+        first: $first
+        after: $after
+        orderBy: [CREATED_AT_DESC, ROW_ID_DESC]
+      ) {
+        nodes {
+          ...CollectionItemHistoryRow
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        totalCount
+      }
+    }
+  }
+`)
+
+export const CollectionItemHistoryDiffQuery = graphql(`
+  query CollectionItemHistoryDiff($historyId: UUID!) {
+    collectionItemHistory(rowId: $historyId) {
+      rowId
+      createdAt
+      data
+      previous {
+        rowId
+        createdAt
+        data
+      }
+    }
+  }
+`)
+
+export const CollectionItemHistoryDataQuery = graphql(`
+  query CollectionItemHistoryData($historyId: UUID!) {
+    collectionItemHistory(rowId: $historyId) {
+      rowId
+      data
+    }
+  }
+`)

@@ -27,6 +27,7 @@ import { messageFor } from '#utils/message-for.js'
 import type { FormContextType } from './theme/templates/form-context.js'
 
 import { FieldLabelContext } from './field-label-context.js'
+import { DEFAULT_FORM_STATE_BEHAVIOR } from './form-defaults.js'
 import { messages } from './json-form.lang.js'
 import { localizeUiSchema } from './json-schema/ui-messages.js'
 import { ErrorsProvider, useErrors } from './theme/errors-context.js'
@@ -91,12 +92,6 @@ function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
   if (title === undefined) return uiSchema
   return { ...uiSchema, 'ui:title': title }
 }
-
-// Without 'never', RJSF re-merges array defaults index-wise into existing
-// rows, resurfacing removed values; initial defaults still populate.
-const DEFAULT_FORM_STATE_BEHAVIOR = {
-  arrayMinItems: { populate: 'never' },
-} as const
 
 export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
   return (

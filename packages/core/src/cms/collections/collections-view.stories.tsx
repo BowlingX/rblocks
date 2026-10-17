@@ -26,11 +26,13 @@ import { keyboardDragRow } from '#ui/data-grid/data-grid.story-fixtures.js'
 
 import {
   collectionStoryHandlers,
+  itemHistoryHandlers,
   seedItems,
   seedTopics,
   seedTopicTree,
   storyCollections,
   TOPIC_KEYS,
+  TOPIC_VERSIONS,
 } from './__fixtures__/collection-story-mocks.js'
 import { CollectionsView } from './collections-view.js'
 
@@ -153,6 +155,63 @@ export const RevalidatesOnReturn = meta.story({
   },
 })
 
+/** A post without a cover opens unchanged: the default the form fills in for the missing field is no edit. */
+export const OpensUnchanged = meta.story({
+  render: () => <CollectionsDemo initial="posts" />,
+  play: async ({ canvasElement }) => {
+    const { canvas } = await openPosts(canvasElement)
+    await userEvent.click(canvas.getByText('Post 058'))
+    const drawer = await canvas.findByRole('dialog', { name: 'Post 058' })
+    await within(drawer).findByRole('textbox', { name: 'Title' })
+    await expect(
+      within(drawer).getByRole('button', { name: 'Version history' }),
+    ).toBeEnabled()
+    await expect(
+      within(drawer).getByRole('button', { name: 'Save' }),
+    ).toBeDisabled()
+  },
+})
+
+/** "History…" lists a post's published versions; restoring one saves its data into the draft. */
+export const ItemHistory = meta.story({
+  render: () => <CollectionsDemo initial="posts" />,
+  beforeEach({ msw }) {
+    msw.use(...itemHistoryHandlers())
+  },
+  play: async ({ canvasElement }) => {
+    const { table } = await openPosts(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      rowOf(table, 'Post 059').getByRole('button', { name: 'Actions' }),
+    )
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'History…' }),
+    )
+    const dialog = await body.findByRole('dialog', { name: 'Version history' })
+    const [, older] = await within(dialog).findAllByRole('button', {
+      name: 'Actions',
+    })
+    await userEvent.click(older!)
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'Restore' }),
+    )
+    await userEvent.click(
+      within(await body.findByRole('alertdialog')).getByRole('button', {
+        name: 'Restore',
+      }),
+    )
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenCalledWith(
+        'update',
+        expect.objectContaining({
+          id: 'posts-059',
+          data: expect.objectContaining({ title: 'First title' }),
+        }),
+      ),
+    )
+  },
+})
+
 function seedTrash() {
   const items = seedItems(60, 0)
   const item = (rowId: string) => items.find((row) => row.rowId === rowId)!
@@ -264,7 +323,7 @@ export const RestoreConflict = meta.story({
   },
 })
 
-/** Saving a unique value another item holds marks the field. */
+/** Saving a unique value another item holds marks the field until it changes again. */
 export const SaveConflict = meta.story({
   render: () => <CollectionsDemo initial="posts" />,
   play: async ({ canvasElement }) => {
@@ -278,6 +337,9 @@ export const SaveConflict = meta.story({
     await within(canvasElement.ownerDocument.body).findByText(
       'Already used by “Post 057”.',
     )
+    await userEvent.tripleClick(input)
+    await userEvent.paste('post-58')
+    await waitFor(() => expect(input).not.toHaveAttribute('aria-invalid'))
   },
 })
 
@@ -490,6 +552,58 @@ export const TrashTree = meta.story({
     )
     await waitFor(() =>
       expect(within(table).queryByText('Topic A2')).toBeNull(),
+    )
+  },
+})
+
+/** Restoring a version whose parent is gone asks where the item goes. */
+export const ItemHistoryParentGone = meta.story({
+  beforeEach({ msw }) {
+    msw.use(
+      ...collectionStoryHandlers(seedTopics(), { onWrite }),
+      ...itemHistoryHandlers(TOPIC_VERSIONS),
+    )
+  },
+  render: () => <CollectionsDemo initial="topics" />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const table = await findGrid(within(canvasElement), 'Topics', 'Topic A2x')
+    await userEvent.click(
+      rowOf(table, 'Topic A2x').getByRole('button', { name: 'Actions' }),
+    )
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'History…' }),
+    )
+    const dialog = await body.findByRole('dialog', { name: 'Version history' })
+    const [, older] = await within(dialog).findAllByRole('button', {
+      name: 'Actions',
+    })
+    await userEvent.click(older!)
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: 'Restore' }),
+    )
+    await userEvent.click(
+      within(await body.findByRole('alertdialog')).getByRole('button', {
+        name: 'Restore',
+      }),
+    )
+    await body.findByRole('dialog', { name: 'Choose a location' })
+    await userEvent.click(await body.findByText('Location'))
+    await userEvent.click(await body.findByRole('treeitem', { name: /root/iu }))
+    await userEvent.click(body.getByRole('button', { name: 'Restore' }))
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenLastCalledWith(
+        'update',
+        expect.objectContaining({
+          id: 'topics-003',
+          data: { name: 'Topic A2x first', parent: null },
+        }),
+      ),
+    )
+    await waitFor(() =>
+      expect(
+        body.queryByRole('dialog', { name: 'Version history' }),
+      ).toBeNull(),
     )
   },
 })

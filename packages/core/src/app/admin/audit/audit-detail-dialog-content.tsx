@@ -5,63 +5,89 @@ import { useState } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
+import type { AuditPublishChangeDiffQuery as AuditPublishChangeDiffQueryData } from '#gql/graphql.js'
+
 import {
   DiffDialogFrame,
   type DiffLayout,
+  DiffState,
   DocumentDiff,
+  ItemDiff,
 } from '#cms/content-diff'
 import { Dialog } from '#ui/dialog'
 import { EmptyState } from '#ui/empty-state'
 
 import type { PublishDetail } from './publish-detail-types.js'
 
-import { AuditPublishDetailQuery } from '../operations.js'
+import {
+  AuditPublishChangeDiffQuery,
+  AuditPublishDetailQuery,
+} from '../operations.js'
 import { messages } from './audit.lang.js'
 import {
   ContributorAvatars,
   DetailToolbar,
   SummaryPopover,
 } from './publish-detail-toolbar.js'
-import { usePublishedDocumentNames } from './use-published-document-names.js'
+import { changesOf } from './use-change-search.js'
 
 export interface AuditDetailDialogContentProps {
   auditId: string
-  publishId: string | null
-  documentId: string | null
-  variantId: string | null
+  focusId: string | null
 }
 
-interface PublishDiffProps {
-  detail: PublishDetail
-  names: ReadonlyMap<string, string>
-  documentId: string | null
-  variantId: string | null
+type ChangeVersions = NonNullable<
+  AuditPublishChangeDiffQueryData['auditPublishChange']
+>
+
+const isRecorded = (versions: ChangeVersions) =>
+  Boolean(versions.afterDocumentHistory ?? versions.afterItemHistory)
+
+function ChangeDiff({ rowId, layout }: { rowId: string; layout: DiffLayout }) {
+  const { data, loading } = useQuery(AuditPublishChangeDiffQuery, {
+    variables: { rowId },
+  })
+  const versions = data?.auditPublishChange
+  if (!versions || !isRecorded(versions)) return <DiffState loading={loading} />
+  return versions.afterItemHistory ? (
+    <ItemDiff
+      before={versions.beforeItemHistory?.data}
+      after={versions.afterItemHistory.data}
+      layout={layout}
+    />
+  ) : (
+    <DocumentDiff
+      before={versions.beforeDocumentHistory}
+      after={versions.afterDocumentHistory}
+      layout={layout}
+    />
+  )
 }
 
-function PublishDiff({
+const firstChange = (detail: PublishDetail) =>
+  changesOf([...detail.focused.nodes, ...detail.changes.nodes])[0] ?? null
+
+function PublishChanges({
+  auditId,
   detail,
-  names,
-  documentId,
-  variantId,
-}: PublishDiffProps) {
+}: {
+  auditId: string
+  detail: PublishDetail
+}) {
   const intl = useIntl()
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [initial] = useState(() => firstChange(detail))
+  const [selected, setSelected] = useState(initial?.rowId ?? null)
   const [layout, setLayout] = useState<DiffLayout>('split')
-  const diffs = detail.contentDiffsList
-  const current =
-    diffs.find((diff) => diff.variantId === (chosen ?? variantId)) ??
-    diffs.find((diff) => diff.documentId === documentId) ??
-    diffs[0] ??
-    null
   return (
     <DiffDialogFrame
       toolbarLabel={intl.formatMessage(messages.detailToolbar)}
       toolbar={
         <DetailToolbar
-          detail={detail}
-          names={names}
-          selected={current?.variantId ?? null}
-          onSelect={setChosen}
+          auditId={auditId}
+          count={detail.changes.totalCount}
+          initial={initial}
+          selected={selected}
+          onSelect={setSelected}
           layout={layout}
           onLayoutChange={setLayout}
         />
@@ -73,8 +99,8 @@ function PublishDiff({
         </>
       }
     >
-      {current ? (
-        <DocumentDiff key={current.variantId} diff={current} layout={layout} />
+      {selected ? (
+        <ChangeDiff key={selected} rowId={selected} layout={layout} />
       ) : (
         <EmptyState title={intl.formatMessage(messages.detailNoDiffs)} />
       )}
@@ -84,27 +110,17 @@ function PublishDiff({
 
 export function AuditDetailDialogContent({
   auditId,
-  publishId,
-  documentId,
-  variantId,
+  focusId,
 }: AuditDetailDialogContentProps) {
   const intl = useIntl()
   const { data, loading } = useQuery(AuditPublishDetailQuery, {
-    variables: { auditId },
+    variables: { auditId, focusId },
   })
-  const names = usePublishedDocumentNames(publishId)
   const detail = data?.auditPublishDetail ?? null
 
   if (loading && !detail) return <Dialog.Loading />
   if (!detail) {
     return <EmptyState title={intl.formatMessage(messages.detailUnavailable)} />
   }
-  return (
-    <PublishDiff
-      detail={detail}
-      names={names}
-      documentId={documentId}
-      variantId={variantId}
-    />
-  )
+  return <PublishChanges auditId={auditId} detail={detail} />
 }

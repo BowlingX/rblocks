@@ -446,6 +446,35 @@ const nestedSchemaConfig: WorkspaceConfigValue = {
   }),
 }
 
+const defaultedSchemaConfig: WorkspaceConfigValue = {
+  schemaRegistry: {},
+  componentRegistry: {},
+  assetMetadataSchema: z.object({
+    licensed: field.boolean({ label: 'Licensed' }),
+  }),
+}
+
+/** A custom field the stored metadata lacks shows its default without counting as a change. */
+export const DefaultedCustomField = meta.story({
+  render: () => <DialogHost />,
+  decorators: [
+    (Story) => (
+      <WorkspaceConfigProvider value={defaultedSchemaConfig}>
+        <Story />
+      </WorkspaceConfigProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const body = await awaitForm(canvasElement)
+    const licensed = await body.findByRole('switch', { name: 'Licensed' })
+    const save = body.getByRole('button', { name: 'Save' })
+    await userEvent.click(licensed)
+    await waitFor(() => expect(save).toBeEnabled())
+    await userEvent.click(licensed)
+    await waitFor(() => expect(save).toBeDisabled())
+  },
+})
+
 /** Custom fields live in the Metadata group; a nested union opens in its own editor and reveals the position only once the switch is on. */
 export const NestedUnionSchema = meta.story({
   render: () => <DialogHost />,

@@ -537,6 +537,12 @@
       "value": " geändert"
     }
   ],
+  "1i30RV": [
+    {
+      "type": 0,
+      "value": "Version im Entwurf wiederhergestellt"
+    }
+  ],
   "1iEPTM": [
     {
       "type": 0,
@@ -1291,6 +1297,12 @@
     {
       "type": 0,
       "value": "Ansicht zurücksetzen"
+    }
+  ],
+  "7SDD7d": [
+    {
+      "type": 0,
+      "value": "Endgültig gelöscht"
     }
   ],
   "7TiA6s": [
@@ -4707,6 +4719,12 @@
       "value": "Die Passwort-Anmeldung kann noch nicht ausgeschaltet werden"
     }
   ],
+  "XDkOZg": [
+    {
+      "type": 0,
+      "value": "Geänderte Inhalte"
+    }
+  ],
   "XHVdjt": [
     {
       "type": 0,
@@ -5799,6 +5817,42 @@
       "value": "Der vorherige Link funktioniert nicht mehr."
     }
   ],
+  "eN/8Iz": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Änderung"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Änderungen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    },
+    {
+      "type": 0,
+      "value": " durchsuchen"
+    }
+  ],
   "eOL7ZU": [
     {
       "type": 0,
@@ -6344,6 +6398,12 @@
     {
       "type": 0,
       "value": "Admin"
+    }
+  ],
+  "iJMNSQ": [
+    {
+      "type": 0,
+      "value": "Felder"
     }
   ],
   "iMo1MH": [
@@ -7065,6 +7125,12 @@
     {
       "type": 0,
       "value": "Modus"
+    }
+  ],
+  "muh87+": [
+    {
+      "type": 0,
+      "value": "Wiederhergestellt"
     }
   ],
   "mwuTT3": [

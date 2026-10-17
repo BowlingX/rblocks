@@ -9,6 +9,7 @@ import { bootstrap } from './bootstrap/index.js'
 import { loadOfferCatalog } from './content/catalog.js'
 import { dryRun } from './dry-run.js'
 import { parseOptions, type SeedOptions } from './options.js'
+import { phase } from './phase.js'
 import { planSeed, type SeedPlan, simulationStart } from './plan/index.js'
 import { preflight } from './preflight.js'
 import { fakerFor } from './random.js'
@@ -23,13 +24,6 @@ import { createSiteContent, pageLinks, storeSite } from './write/content.js'
 import { importItems } from './write/items.js'
 import { createPages, createSymbols, createTemplates } from './write/trees.js'
 import { createVariants, plannedVariants } from './write/variants.js'
-
-async function phase<T>(name: string, run: () => Promise<T>) {
-  const start = performance.now()
-  const result = await run()
-  console.log(`${name}: ${((performance.now() - start) / 1000).toFixed(1)} s`)
-  return result
-}
 
 async function build(
   api: Api,
@@ -81,6 +75,7 @@ async function seedSite({
   scale,
   allowRemote,
   noRetention,
+  singleLaunch,
 }: SeedOptions) {
   const { admin, machineClientId } = await phase('preflight', () =>
     preflight({ allowRemote }),
@@ -113,6 +108,7 @@ async function seedSite({
       nodeIds,
       assets: plan.assets.assets,
       scale,
+      singleLaunch,
     })
     await phase('timeline', () => runTimeline(world, clock))
     await phase('backdate', () => backdate(clock.sessions))

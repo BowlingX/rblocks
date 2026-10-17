@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import { byOrderIndexAsc, useDocumentVariants } from '#cms/document-variants'
-import { type HistoryEntryRow, useRestoreActions } from '#cms/restore'
+import { type HistoryVersionRow, useRestoreActions } from '#cms/restore'
 import { hasGraphQLErrorCode } from '#cms/tree-core'
 import {
   type VariantOption,
@@ -16,7 +16,7 @@ import {
 import { ErrorCode } from '#errors'
 import { useErrorMessage } from '#errors/use-error-message.js'
 import { useFailureToast } from '#errors/use-failure-toast.js'
-import { useConfirmAction } from '#ui/dialog'
+import { type ConfirmFollowUp, useConfirmAction } from '#ui/dialog'
 import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
 import { messages } from './history-dialog.lang.js'
@@ -26,12 +26,21 @@ const CONFIRM_COPY = restoreConfirmCopy(
   messages.confirmRestoreDescription,
 )
 
+/** The confirm before restoring a published version, naming its date. */
+export function useVersionRestoreConfirm(
+  restore: (row: HistoryVersionRow) => Promise<ConfirmFollowUp>,
+) {
+  const intl = useIntl()
+  return useConfirmAction(CONFIRM_COPY, restore, (row) => ({
+    date: intl.formatDate(row.createdAt, DATETIME_DISPLAY_FORMAT),
+  }))
+}
+
 /** Confirmed restore of a history entry, with the variant conflict fallback when its variant is gone. */
 export function useHistoryRestore(
   documentId: string | null,
   onDone: () => void,
 ) {
-  const intl = useIntl()
   const { variants } = useDocumentVariants(documentId, null)
   const { restoreContentVersion } = useRestoreActions()
   const resolveError = useErrorMessage()
@@ -48,7 +57,7 @@ export function useHistoryRestore(
   )
 
   const restoreConfirmed = useCallback(
-    async (row: HistoryEntryRow) => {
+    async (row: HistoryVersionRow) => {
       try {
         await restoreContentVersion(row.rowId)
         return onDone
@@ -62,9 +71,7 @@ export function useHistoryRestore(
     },
     [restoreContentVersion, onDone, resolveError, failRestore],
   )
-  const confirm = useConfirmAction(CONFIRM_COPY, restoreConfirmed, (row) => ({
-    date: intl.formatDate(row.createdAt, DATETIME_DISPLAY_FORMAT),
-  }))
+  const confirm = useVersionRestoreConfirm(restoreConfirmed)
 
   const onResolveVariant = useCallback(
     async (variantId: string): Promise<VariantRestoreResult> => {

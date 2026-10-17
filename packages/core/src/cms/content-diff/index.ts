@@ -1,8 +1,5 @@
-export {
-  type ContentDiffInput,
-  type DiffLayout,
-  DocumentDiff,
-} from './document-diff.js'
+export { type DiffLayout, DocumentDiff, ItemDiff } from './document-diff.js'
+export { DiffState } from './diff-state.js'
 export { DiffLayoutToggle } from './diff-layout-toggle.js'
 export { DiffDialogFrame } from './diff-dialog-frame.js'
 export { diffDialogBodyClassName } from './diff-dialog-body.js'

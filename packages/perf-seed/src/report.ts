@@ -12,6 +12,9 @@ select
   (select count(distinct date_trunc('month', applied_at)) from app_public.publish)::int as publish_months,
   (select count(distinct date_trunc('month', published_at)) from app_public.collection_item)::int as item_months,
   (select count(*) from app_private.deleted_node_sources(null))::int as trashed_nodes,
+  exists (select 1 from app_public.collection_item_history) as item_versions,
+  exists (select 1 from app_public.audit_publish_change) as publish_changes,
+  exists (select 1 from app_public.audit_log where entity_type = 'collection_item') as item_audits,
   not exists (select 1 from graphile_worker.jobs
     where task_identifier not in ('flipVariantWindow', 'sendEmail')) as only_scheduled_jobs
 `

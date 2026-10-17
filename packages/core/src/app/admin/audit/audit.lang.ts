@@ -53,10 +53,12 @@ export const messages = {
     actionSecretRotated: { defaultMessage: 'Secret rotated' },
     actionConsentGranted: { defaultMessage: 'Access granted' },
     actionConsentRevoked: { defaultMessage: 'Access revoked' },
+    actionRestored: { defaultMessage: 'Restored' },
+    actionPurged: { defaultMessage: 'Deleted permanently' },
     showChanges: { defaultMessage: 'Show changes' },
     detailTitle: { defaultMessage: 'Publish changes' },
     detailNoComment: { defaultMessage: 'No publish comment' },
-    detailDocument: { defaultMessage: 'Document' },
+    detailChange: { defaultMessage: 'Changed content' },
     detailContributors: { defaultMessage: 'Contributors' },
     detailNoDiffs: {
       defaultMessage: 'This publish carried no content changes.',
@@ -67,6 +69,9 @@ export const messages = {
     detailToolbar: { defaultMessage: 'Diff tools' },
     detailSummary: { defaultMessage: 'Publish summary' },
     untitled: { defaultMessage: 'Untitled' },
+  }),
+  detailSearchChanges: defineMessage<{ readonly count: number | bigint }>({
+    defaultMessage: 'Search {count, plural, one {# change} other {# changes}}',
   }),
   eventCount: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage: '{count, plural, one {# event} other {# events}}',

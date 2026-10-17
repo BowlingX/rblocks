@@ -8,7 +8,6 @@ export const historyEntry = (
   variantId: null,
   publishId: crypto.randomUUID(),
   action: 'publish',
-  publishedBy: 'jane@example.com',
   publishedByUser: {
     __typename: 'UserProfile',
     name: 'Jane Doe',

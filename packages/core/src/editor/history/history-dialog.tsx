@@ -1,20 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import {
-  groupHistoryByVariant,
-  type HistoryEntryRow,
-  useDocumentHistory,
-} from '#cms/restore'
+import { groupHistoryByVariant, useDocumentHistory } from '#cms/restore'
 import { VariantRestoreConflictDialog } from '#editor/restore'
 import { Dialog } from '#ui/dialog'
 
 import { HistoryDialogView } from './history-dialog-view.js'
 import { messages } from './history-dialog.lang.js'
-import { HistoryDiffDialog } from './history-diff-dialog.js'
+import { HistoryDiffDialog, useVersionCompare } from './history-diff-dialog.js'
 import { useHistoryRestore } from './use-history-restore.js'
 
 interface HistoryDialogProps {
@@ -41,12 +37,7 @@ export function HistoryDialog({
   } = useDocumentHistory(documentId)
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const restore = useHistoryRestore(documentId, close)
-  const [compareId, setCompareId] = useState<string | null>(null)
-  const [compareOpen, setCompareOpen] = useState(false)
-  const compare = useCallback((row: HistoryEntryRow) => {
-    setCompareId(row.rowId)
-    setCompareOpen(true)
-  }, [])
+  const versions = useVersionCompare()
 
   useEffect(() => {
     if (open && documentId) void refetch()
@@ -66,7 +57,7 @@ export function HistoryDialog({
     <HistoryDialogView
       open={open}
       onOpenChange={onOpenChange}
-      groups={groups}
+      rows={groups}
       loading={loading}
       loadingMore={loadingMore}
       hasNextPage={hasNextPage}
@@ -75,13 +66,9 @@ export function HistoryDialog({
       totalCount={totalCount}
       loadedCount={rows.length}
       onRestore={restore.request}
-      onCompare={compare}
+      onCompare={versions.compare}
     >
-      <HistoryDiffDialog
-        historyId={compareId}
-        open={compareOpen}
-        onOpenChange={setCompareOpen}
-      />
+      <HistoryDiffDialog {...versions.dialog} />
       <Dialog.Confirm {...restore.confirmDialog} />
       <VariantRestoreConflictDialog
         conflict={restore.conflict}

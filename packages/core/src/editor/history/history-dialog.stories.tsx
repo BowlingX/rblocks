@@ -16,7 +16,7 @@ const meta = preview.meta({
   args: {
     open: true,
     onOpenChange: fn(),
-    groups: [],
+    rows: [],
     loading: false,
     loadingMore: false,
     hasNextPage: false,
@@ -32,7 +32,7 @@ export const WithVersions = meta.story({
   args: {
     totalCount: 3,
     loadedCount: 3,
-    groups: groupHistoryByVariant(
+    rows: groupHistoryByVariant(
       [
         entry({
           action: 'publish',
@@ -43,7 +43,6 @@ export const WithVersions = meta.story({
           action: 'unpublish',
           variantId: 'default',
           publishId: null,
-          publishedBy: 'system-user-id',
           publishedByUser: null,
           createdByUser: null,
           createdAt: new Date('2026-06-11T08:00:00Z').toISOString(),
@@ -69,7 +68,6 @@ export const WithVersions = meta.story({
     expect(grid.getByText('Campaign')).toBeInTheDocument()
     expect(grid.getAllByText('Jane Doe')).not.toHaveLength(0)
     expect(grid.getAllByText('Sam Editor')).toHaveLength(2)
-    expect(grid.getByText('system-user-id')).toBeInTheDocument()
     expect(grid.getAllByText('Current').length).toBeGreaterThanOrEqual(1)
 
     const publishedRows = grid
@@ -94,14 +92,16 @@ export const WithVersions = meta.story({
     await userEvent.click(
       await body.findByRole('menuitem', { name: 'Restore' }),
     )
-    await waitFor(() => expect(args.onRestore).toHaveBeenCalled())
-    const [restored] = args.onRestore.mock.calls[0]!
-    expect(restored.action).toBe('publish')
+    await waitFor(() =>
+      expect(args.onRestore).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'publish' }),
+      ),
+    )
   },
 })
 
 export const Empty = meta.story({
-  args: { groups: [] },
+  args: { rows: [] },
   play: async () => {
     await waitFor(() =>
       expect(

@@ -17,12 +17,8 @@ const AuditDetailDialogContent = lazy(() =>
 
 export interface AuditDetailSubject {
   auditId: string
-  /** Names the changed documents from the publish's own page and symbol events. */
-  publishId: string | null
-  /** Document to show first when no variant is given; the first change otherwise. */
-  documentId: string | null
-  /** Variant to show first. */
-  variantId: string | null
+  /** The variant, document or collection item whose change to show first; the first change otherwise. */
+  focusId: string | null
 }
 
 export interface AuditDetailDialogProps {
@@ -31,7 +27,7 @@ export interface AuditDetailDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-/** What a publish changed: its summary, contributors and a per-variant diff of the published content. */
+/** What a publish changed: its summary, contributors and a diff per variant or item it took live or offline. */
 export function AuditDetailDialog({
   subject,
   open,
@@ -50,9 +46,7 @@ export function AuditDetailDialog({
         <AuditDetailDialogContent
           key={subject.auditId}
           auditId={subject.auditId}
-          publishId={subject.publishId}
-          documentId={subject.documentId}
-          variantId={subject.variantId}
+          focusId={subject.focusId}
         />
       ) : null}
     </Dialog.LazyWindow>

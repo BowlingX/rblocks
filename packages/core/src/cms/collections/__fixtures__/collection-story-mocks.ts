@@ -11,6 +11,9 @@ import type { CollectionRegistry } from '#schema/collection.js'
 import {
   mockCollectionItemCountQueryBlocks,
   mockCollectionGridItemsQueryBlocks,
+  mockCollectionItemHistoryDataQueryBlocks,
+  mockCollectionItemHistoryDiffQueryBlocks,
+  mockCollectionItemHistoryQueryBlocks,
   mockCollectionTreeNodesQueryBlocks,
   mockCollectionCountsQueryBlocks,
   mockCollectionItemQueryBlocks,
@@ -63,6 +66,7 @@ export const storyCollections = {
     name: 'topics',
     label: 'Topics',
     titleField: 'name',
+    publishable: true,
     sortable: true,
     parentField: 'parent',
     fields: field.object({
@@ -281,11 +285,18 @@ const matches = (term: string | null | undefined) => (item: StoryItem) =>
     String(value).toLowerCase().includes(term.toLowerCase()),
   )
 
-function written(item: StoryItem) {
+const draftRow = (item: StoryItem, treePath: TreePath) => ({
+  ...row(item),
+  orderKey: item.orderIndex,
+  treePath: treePath(item),
+  slugPath: null,
+})
+
+function written(item: StoryItem, treePath: TreePath) {
   item.revision += 1
   item.updatedAt = new Date().toISOString()
   if (item.status === 'published') item.status = 'changed'
-  return { item: { result: row(item) } }
+  return { item: { result: draftRow(item, treePath) } }
 }
 
 const UNIQUE_FIELDS: Record<string, readonly string[]> = { posts: ['slug'] }
@@ -307,6 +318,12 @@ const valueTaken = (conflicts: readonly object[]) =>
     'Another item already uses this value for a unique field.',
     conflicts,
   )
+
+const PARENT_INVALID = gqlError(
+  'COLLECTION_PARENT_INVALID',
+  'An item’s parent must be another item of its collection.',
+  { field: 'parent', reason: 'missing' },
+)
 
 const PARENT_MISSING = gqlError(
   'RESTORE_PARENT_MISSING',
@@ -471,8 +488,13 @@ function createStoryStore(items: StoryItem[], registry: CollectionRegistry) {
           ]
         : []
     })
+  const parentGone = ({ parent }: Record<string, unknown>) => {
+    const target = isItemReference(parent) ? find(parent.id) : null
+    return target === undefined || Boolean(target?.deletedAt)
+  }
   const setData = (item: StoryItem, data: unknown) => {
     const next = data as Record<string, unknown>
+    if (parentGone(next)) return PARENT_INVALID
     const conflicts = takenValues(item, next)
     if (conflicts.length > 0) return valueTaken(conflicts)
     item.draftData = next
@@ -675,7 +697,9 @@ function writeHandlers(
       )
       item.status = 'draft'
       store.items.push(item)
-      return HttpResponse.json({ data: { item: { result: row(item) } } })
+      return HttpResponse.json({
+        data: { item: { result: draftRow(item, store.treePath) } },
+      })
     }),
     mockContentUpdateCollectionItemMutationBlocks(({ variables }) => {
       const item = change('update', variables)
@@ -685,12 +709,14 @@ function writeHandlers(
           : STALE_REVISION
       return rejected
         ? HttpResponse.json(rejected)
-        : HttpResponse.json({ data: written(item) })
+        : HttpResponse.json({ data: written(item, store.treePath) })
     }),
     mockContentRestoreCollectionItemMutationBlocks(({ variables }) => {
       const item = change('restore', variables)
       const rejected = store.restore(item, variables)
-      return HttpResponse.json(rejected ?? { data: written(item) })
+      return HttpResponse.json(
+        rejected ?? { data: written(item, store.treePath) },
+      )
     }),
     mockPurgeCollectionItemMutationBlocks(({ variables }) => {
       const item = change('purge', variables)
@@ -705,12 +731,12 @@ function writeHandlers(
       for (const member of store.subtree(item, null)) {
         member.deletedAt = deletedAt
       }
-      return HttpResponse.json({ data: written(item) })
+      return HttpResponse.json({ data: written(item, store.treePath) })
     }),
     mockContentMoveCollectionItemMutationBlocks(({ variables }) => {
       const item = change('move', variables)
       item.orderIndex = variables.orderIndex
-      return HttpResponse.json({ data: written(item) })
+      return HttpResponse.json({ data: written(item, store.treePath) })
     }),
     mockContentUnpublishCollectionItemMutationBlocks(({ variables }) => {
       onWrite?.('unpublish', variables)
@@ -736,5 +762,100 @@ export function collectionStoryHandlers(
   return [
     ...readHandlers(store, holdNextPages),
     ...writeHandlers(store, onWrite),
+  ]
+}
+
+const POST_VERSIONS: readonly Record<string, unknown>[] = [
+  {
+    title: 'First title',
+    slug: 'first-title',
+    featured: false,
+    category: null,
+  },
+  {
+    title: 'Second title',
+    slug: 'second-title',
+    featured: true,
+    category: null,
+  },
+]
+
+/** Versions of Topic A2x; the first one sits below a purged topic. */
+export const TOPIC_VERSIONS = [
+  {
+    name: 'Topic A2x first',
+    parent: itemReference('topics', '0199a000-0000-7000-8000-000000000001'),
+  },
+  { name: 'Topic A2x', parent: itemReference('topics', 'topics-002') },
+]
+
+function storyVersion(
+  versions: readonly Record<string, unknown>[],
+  itemId: string,
+  index: number,
+) {
+  return {
+    __typename: 'CollectionItemHistory' as const,
+    rowId: `${itemId}:v${index + 1}`,
+    action: 'publish' as const,
+    createdAt: new Date(Date.UTC(2026, 8, 1 + index)).toISOString(),
+    data: versions[index]!,
+    publishedByUser: null,
+    createdByUser: null,
+  }
+}
+
+function versionOf(historyId: string) {
+  const [itemId = '', version = ''] = historyId.split(':v')
+  return [itemId, Number(version) - 1] as const
+}
+
+/** Two published versions of every item, newest first. */
+export function itemHistoryHandlers(versions = POST_VERSIONS) {
+  return [
+    mockCollectionItemHistoryQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: {
+          collectionItem: {
+            __typename: 'CollectionItem',
+            rowId: variables.itemId,
+            histories: {
+              __typename: 'CollectionItemHistoryConnection',
+              nodes: [1, 0].map((index) =>
+                storyVersion(versions, variables.itemId, index),
+              ),
+              pageInfo: {
+                __typename: 'PageInfo',
+                hasNextPage: false,
+                endCursor: null,
+              },
+              totalCount: 2,
+            },
+          },
+        },
+      }),
+    ),
+    mockCollectionItemHistoryDiffQueryBlocks(({ variables }) => {
+      const [itemId, index] = versionOf(variables.historyId)
+      return HttpResponse.json({
+        data: {
+          collectionItemHistory: {
+            ...storyVersion(versions, itemId, index),
+            previous:
+              index > 0 ? storyVersion(versions, itemId, index - 1) : null,
+          },
+        },
+      })
+    }),
+    mockCollectionItemHistoryDataQueryBlocks(({ variables }) =>
+      HttpResponse.json({
+        data: {
+          collectionItemHistory: storyVersion(
+            versions,
+            ...versionOf(variables.historyId),
+          ),
+        },
+      }),
+    ),
   ]
 }

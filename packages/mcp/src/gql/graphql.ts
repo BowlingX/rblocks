@@ -755,6 +755,12 @@ export type AuditAction =
   | 'ASSET_UPDATED'
   | 'ASSET_UPLOADED'
   | 'AUTH_SETTINGS_UPDATED'
+  | 'COLLECTION_ITEM_CREATED'
+  | 'COLLECTION_ITEM_DELETED'
+  | 'COLLECTION_ITEM_MOVED'
+  | 'COLLECTION_ITEM_PURGED'
+  | 'COLLECTION_ITEM_RESTORED'
+  | 'COLLECTION_ITEM_UPDATED'
   | 'IDENTITY_PROVIDER_CREATED'
   | 'IDENTITY_PROVIDER_DELETED'
   | 'IDENTITY_PROVIDER_UPDATED'
@@ -794,7 +800,7 @@ export type AuditAdminDetail = AuditLog & Node & {
   createdAt: Scalars['Datetime']['output'];
   /** Action-specific summary such as the previous and new role. Null when the action carries no extra data. */
   detail?: Maybe<Scalars['JSON']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -880,7 +886,7 @@ export type AuditAssetDetail = AuditLog & Node & {
   /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
   clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -956,7 +962,7 @@ export type AuditAssetDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditAssetEvent = AuditEvent & Node & {
   __typename?: 'AuditAssetEvent';
   action?: Maybe<AuditEventAction>;
@@ -970,9 +976,9 @@ export type AuditAssetEvent = AuditEvent & Node & {
   assetId?: Maybe<Scalars['UUID']['output']>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -990,7 +996,7 @@ export type AuditAssetEvent = AuditEvent & Node & {
   publishDetail?: Maybe<AuditPublishDetail>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
@@ -1013,7 +1019,7 @@ export type AuditAssetEvent = AuditEvent & Node & {
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditAuthSettingsEvent = AuditEvent & Node & {
   __typename?: 'AuditAuthSettingsEvent';
   action?: Maybe<AuditEventAction>;
@@ -1025,9 +1031,9 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -1041,7 +1047,7 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   publishDetail?: Maybe<AuditPublishDetail>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -1062,7 +1068,83 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** Detail data for collection item audit entries: created, deleted, restored, moved and purged items, and saved edits in collections without a publish flow. Edits of publishable items are audited when published. */
+export type AuditCollectionItemDetail = AuditLog & Node & {
+  __typename?: 'AuditCollectionItemDetail';
+  /** The action that was performed. */
+  action: AuditAction;
+  /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
+  clientId?: Maybe<Scalars['String']['output']>;
+  /** The item's collection. */
+  collectionName: Scalars['String']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  entityId: Scalars['UUID']['output'];
+  /** The type of entity that was affected. */
+  entityType: AuditEntityType;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  rowId: Scalars['UUID']['output'];
+  /** The item's title when the action happened. Null when it had none. */
+  title?: Maybe<Scalars['String']['output']>;
+  /** The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session. */
+  userId?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * A condition to be used against `AuditCollectionItemDetail` object types. All
+ * fields are tested for equality and combined with a logical ‘and.’
+ */
+export type AuditCollectionItemDetailCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `entityId` field. */
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `entityType` field. */
+  entityType?: InputMaybe<AuditEntityType>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `userId` field. */
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AuditCollectionItemDetail` values. */
+export type AuditCollectionItemDetailConnection = {
+  __typename?: 'AuditCollectionItemDetailConnection';
+  /** A list of edges which contains the `AuditCollectionItemDetail` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditCollectionItemDetailEdge>>;
+  /** A list of `AuditCollectionItemDetail` objects. */
+  nodes: Array<Maybe<AuditCollectionItemDetail>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditCollectionItemDetail` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuditCollectionItemDetail` edge in the connection. */
+export type AuditCollectionItemDetailEdge = {
+  __typename?: 'AuditCollectionItemDetailEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditCollectionItemDetail` at the end of the edge. */
+  node?: Maybe<AuditCollectionItemDetail>;
+};
+
+/** Methods to use when ordering `AuditCollectionItemDetail`. */
+export type AuditCollectionItemDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
+
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditCollectionItemEvent = AuditEvent & Node & {
   __typename?: 'AuditCollectionItemEvent';
   action?: Maybe<AuditEventAction>;
@@ -1074,9 +1156,9 @@ export type AuditCollectionItemEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -1094,7 +1176,7 @@ export type AuditCollectionItemEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The publish operation behind a page, symbol or collection item event. */
   publishOperationId?: Maybe<Scalars['UUID']['output']>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -1115,41 +1197,24 @@ export type AuditCollectionItemEvent = AuditEvent & Node & {
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
-/**
- * Per-variant content + metadata diff captured at publish-apply time.
- * The before-fields hold the previously-published values (null on a
- * doc's first publish); the after-fields are what went live.
- */
-export type AuditContentDiff = {
-  __typename?: 'AuditContentDiff';
-  after?: Maybe<Scalars['JSON']['output']>;
-  afterMetadata?: Maybe<Scalars['JSON']['output']>;
-  before?: Maybe<Scalars['JSON']['output']>;
-  beforeMetadata?: Maybe<Scalars['JSON']['output']>;
-  documentId: Scalars['UUID']['output'];
-  /** The published or unpublished variant. */
-  variantId: Scalars['UUID']['output'];
-  /** Display name of the variant at publish time. Null when the variant was deleted before the audit was written. */
-  variantName?: Maybe<Scalars['String']['output']>;
-};
-
 export type AuditEntityType =
   | 'admin'
   | 'asset'
+  | 'collection_item'
   | 'publish'
   | 'template'
   | 'variant';
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditEvent = {
   action?: Maybe<AuditEventAction>;
   /** The user who performed the action. Null for system actions. */
   actor?: Maybe<UserProfile>;
   /** Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI. */
   actorUserId?: Maybe<Scalars['String']['output']>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -1157,7 +1222,7 @@ export type AuditEvent = {
   name?: Maybe<Scalars['String']['output']>;
   /** When the change took effect. */
   occurredAt?: Maybe<Scalars['Datetime']['output']>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -1184,7 +1249,9 @@ export type AuditEventAction =
   | 'publish_applied'
   | 'publish_failed'
   | 'published'
+  | 'purged'
   | 'renamed'
+  | 'restored'
   | 'role_changed'
   | 'secret_rotated'
   | 'sessions_revoked'
@@ -1220,7 +1287,7 @@ export type AuditEventSort =
   | 'occurred_at'
   | 'target_kind';
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditIdentityProviderEvent = AuditEvent & Node & {
   __typename?: 'AuditIdentityProviderEvent';
   action?: Maybe<AuditEventAction>;
@@ -1232,9 +1299,9 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -1248,7 +1315,7 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   publishDetail?: Maybe<AuditPublishDetail>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -1271,14 +1338,14 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
-/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads and variant settings are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline. */
+/** Audit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads, variant settings and collection item lifecycle changes are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline. */
 export type AuditLog = {
   /** The action that was performed. */
   action: AuditAction;
   /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
   clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -1342,7 +1409,7 @@ export type AuditLogOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditOauthClientEvent = AuditEvent & Node & {
   __typename?: 'AuditOauthClientEvent';
   action?: Maybe<AuditEventAction>;
@@ -1354,9 +1421,9 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -1370,7 +1437,7 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   publishDetail?: Maybe<AuditPublishDetail>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -1395,7 +1462,7 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditPageEvent = AuditEvent & Node & {
   __typename?: 'AuditPageEvent';
   action?: Maybe<AuditEventAction>;
@@ -1407,9 +1474,9 @@ export type AuditPageEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** The affected document. Null once nothing is known. */
   documentId?: Maybe<Scalars['UUID']['output']>;
@@ -1435,7 +1502,7 @@ export type AuditPageEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The publish operation behind a page, symbol or collection item event. */
   publishOperationId?: Maybe<Scalars['UUID']['output']>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
@@ -1460,25 +1527,87 @@ export type AuditPageEvent = AuditEvent & Node & {
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
-/** One row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes. */
+/** One content change of an applied publish: a document variant or a collection item that went live or offline, pointing at the history entries before and after it. Read through `AuditPublishDetail.changes`; needs `audit_read`, and its history entries need `content_read`. */
+export type AuditPublishChange = Node & {
+  __typename?: 'AuditPublishChange';
+  /** Reads a single `DocumentPublishHistory` that is related to this `AuditPublishChange`. */
+  afterDocumentHistory?: Maybe<DocumentPublishHistory>;
+  /** The variant's history entry this publish wrote. Null once it was purged with its document. */
+  afterDocumentHistoryId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `CollectionItemHistory` that is related to this `AuditPublishChange`. */
+  afterItemHistory?: Maybe<CollectionItemHistory>;
+  /** The item's history entry this publish wrote. Null once it was purged with its item. */
+  afterItemHistoryId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `AuditLog` that is related to this `AuditPublishChange`. */
+  audit?: Maybe<AuditLog>;
+  /** Reads a single `DocumentPublishHistory` that is related to this `AuditPublishChange`. */
+  beforeDocumentHistory?: Maybe<DocumentPublishHistory>;
+  /** The variant's history entry before the publish. Null for its first publish and once the entry was purged with its document. */
+  beforeDocumentHistoryId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads a single `CollectionItemHistory` that is related to this `AuditPublishChange`. */
+  beforeItemHistory?: Maybe<CollectionItemHistory>;
+  /** The item's history entry before the publish. Null for its first publish and once the entry was purged with its item. */
+  beforeItemHistoryId?: Maybe<Scalars['UUID']['output']>;
+  /** The collection of an item change. Null for variant changes. */
+  collectionName?: Maybe<Scalars['String']['output']>;
+  /** The document of a variant change. Null for item changes. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** The collection item that changed. Null for variant changes. */
+  itemId?: Maybe<Scalars['UUID']['output']>;
+  /** The document name or item title when the publish applied. Null when the target had none. */
+  label?: Maybe<Scalars['String']['output']>;
+  /** `publish_content` when the target went live, `unpublish` when it went offline, `delete` when a published item deletion went live. */
+  operation: PublishOpKind;
+  rowId: Scalars['UUID']['output'];
+  /** The variant that changed. Null for item changes. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
+  /** The variant's display name when the publish applied. Null for item changes. */
+  variantName?: Maybe<Scalars['String']['output']>;
+};
+
+/** A connection to a list of `AuditPublishChange` values. */
+export type AuditPublishChangeConnection = {
+  __typename?: 'AuditPublishChangeConnection';
+  /** A list of edges which contains the `AuditPublishChange` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditPublishChangeEdge>>;
+  /** A list of `AuditPublishChange` objects. */
+  nodes: Array<Maybe<AuditPublishChange>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditPublishChange` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AuditPublishChange` edge in the connection. */
+export type AuditPublishChangeEdge = {
+  __typename?: 'AuditPublishChangeEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditPublishChange` at the end of the edge. */
+  node?: Maybe<AuditPublishChange>;
+};
+
+/** One row per applied publish. Summarises which docs were affected and who contributed; its content changes are listed by `changes`. */
 export type AuditPublishDetail = AuditLog & Node & {
   __typename?: 'AuditPublishDetail';
   /** The action that was performed. */
   action: AuditAction;
   affectedDocs: Array<Maybe<Scalars['UUID']['output']>>;
   appliedCount: Scalars['Int']['output'];
+  /** The content changes of this publish ordered by label, optionally only those whose label contains `p_search` (case-insensitive) or that concern the variant, document or item `p_target_id`. */
+  changes: AuditPublishChangeConnection;
   /** The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions. */
   clientId?: Maybe<Scalars['String']['output']>;
   /** The publish comment at the time it was applied. */
   comment?: Maybe<Scalars['String']['output']>;
-  /** Per-variant content + metadata diffs that landed in this publish. */
-  contentDiffsList: Array<AuditContentDiff>;
   /** All users who contributed to this publish. */
   contributorProfiles: UserProfileConnection;
   /** All editors who contributed to this publish. */
   contributors: Array<Maybe<Scalars['String']['output']>>;
   createdAt: Scalars['Datetime']['output'];
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -1498,7 +1627,17 @@ export type AuditPublishDetail = AuditLog & Node & {
 };
 
 
-/** One row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes. */
+/** One row per applied publish. Summarises which docs were affected and who contributed; its content changes are listed by `changes`. */
+export type AuditPublishDetailChangesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pSearch?: InputMaybe<Scalars['String']['input']>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** One row per applied publish. Summarises which docs were affected and who contributed; its content changes are listed by `changes`. */
 export type AuditPublishDetailContributorProfilesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -1558,7 +1697,7 @@ export type AuditPublishDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditPublishEvent = AuditEvent & Node & {
   __typename?: 'AuditPublishEvent';
   action?: Maybe<AuditEventAction>;
@@ -1570,9 +1709,9 @@ export type AuditPublishEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -1588,7 +1727,7 @@ export type AuditPublishEvent = AuditEvent & Node & {
   publishId?: Maybe<Scalars['UUID']['output']>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -1609,7 +1748,7 @@ export type AuditPublishEvent = AuditEvent & Node & {
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditSymbolEvent = AuditEvent & Node & {
   __typename?: 'AuditSymbolEvent';
   action?: Maybe<AuditEventAction>;
@@ -1621,9 +1760,9 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** The affected document. Null once nothing is known. */
   documentId?: Maybe<Scalars['UUID']['output']>;
@@ -1649,7 +1788,7 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   publishOperation?: Maybe<PublishOperation>;
   /** The publish operation behind a page, symbol or collection item event. */
   publishOperationId?: Maybe<Scalars['UUID']['output']>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
@@ -1675,8 +1814,9 @@ export type AuditSymbolEvent = AuditEvent & Node & {
 };
 
 /**
- * What an audit event happened to. `page`, `symbol` and `collection_item` events
- * are derived from publish operations, the rest from `AuditLog` rows.
+ * What an audit event happened to. `page` and `symbol` events and
+ * `collection_item` events of a publish are derived from publish operations, the
+ * rest from `AuditLog` rows.
  */
 export type AuditTargetKind =
   | 'asset'
@@ -1700,7 +1840,7 @@ export type AuditTemplateDetail = AuditLog & Node & {
   clientId?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['Datetime']['output'];
   documentId?: Maybe<Scalars['UUID']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -1780,7 +1920,7 @@ export type AuditTemplateDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditTemplateEvent = AuditEvent & Node & {
   __typename?: 'AuditTemplateEvent';
   action?: Maybe<AuditEventAction>;
@@ -1792,9 +1932,9 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** The affected document. Null once nothing is known. */
   documentId?: Maybe<Scalars['UUID']['output']>;
@@ -1814,7 +1954,7 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   publishDetail?: Maybe<AuditPublishDetail>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known. */
   slugPath?: Maybe<Scalars['String']['output']>;
@@ -1855,7 +1995,7 @@ export type AuditTreeChanges = {
   updateMetadata: Array<AuditTreeChange>;
 };
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditUserEvent = AuditEvent & Node & {
   __typename?: 'AuditUserEvent';
   action?: Maybe<AuditEventAction>;
@@ -1867,9 +2007,9 @@ export type AuditUserEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
@@ -1883,7 +2023,7 @@ export type AuditUserEvent = AuditEvent & Node & {
   publishDetail?: Maybe<AuditPublishDetail>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -1918,7 +2058,7 @@ export type AuditVariantDetail = AuditLog & Node & {
   /** The document the variant belongs to. Kept as a plain id so the row outlives the document. */
   documentId: Scalars['UUID']['output'];
   endAt?: Maybe<Scalars['Datetime']['output']>;
-  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
+  /** For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`). */
   entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
   entityType: AuditEntityType;
@@ -1997,7 +2137,7 @@ export type AuditVariantDetailOrderBy =
   | 'USER_ID_ASC'
   | 'USER_ID_DESC';
 
-/** One entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
+/** One entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`. */
 export type AuditVariantEvent = AuditEvent & Node & {
   __typename?: 'AuditVariantEvent';
   action?: Maybe<AuditEventAction>;
@@ -2009,9 +2149,9 @@ export type AuditVariantEvent = AuditEvent & Node & {
   asset?: Maybe<Asset>;
   /** The live asset tree node of an asset event. Null for upload and metadata events and once the node was deleted. */
   assetNode?: Maybe<AssetTree>;
-  /** The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own. */
+  /** The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own. */
   auditAction?: Maybe<AuditAction>;
-  /** The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned. */
+  /** The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned. */
   auditId?: Maybe<Scalars['UUID']['output']>;
   /** The affected document. Null once nothing is known. */
   documentId?: Maybe<Scalars['UUID']['output']>;
@@ -2027,7 +2167,7 @@ export type AuditVariantEvent = AuditEvent & Node & {
   publishDetail?: Maybe<AuditPublishDetail>;
   /** The applied publish operation behind a page, symbol or collection item event. Null for other events. */
   publishOperation?: Maybe<PublishOperation>;
-  /** The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events. */
+  /** The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish. */
   rowId: Scalars['UUID']['output'];
   /** Action-specific extras such as publish counts, previous and new values, the previous variant settings, the role change, the affected user's `email` (kept after the user is gone), the `variantName` of content events (kept after the variant is gone), the `collection` of collection item events, or `draft` for edits not applied yet. */
   summary?: Maybe<Scalars['JSON']['output']>;
@@ -2263,6 +2403,8 @@ export type CollectionItem = Node & {
   draftData?: Maybe<Scalars['JSON']['output']>;
   /** The draft's title field. Null when the draft has none. Needs `content_read`. */
   draftTitle?: Maybe<Scalars['String']['output']>;
+  /** Reads and enables pagination through a set of `CollectionItemHistory`. */
+  histories: CollectionItemHistoryConnection;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** The live data: the published data, or the draft without a publish flow; with `pFields` only those top-level fields. Null while nothing is live. */
@@ -2305,6 +2447,18 @@ export type CollectionItemAncestorsListArgs = {
 /** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
 export type CollectionItemDraftDataArgs = {
   pFields?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** One item of a collection, with its draft and live data. Read through `collectionItemsList`. */
+export type CollectionItemHistoriesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<CollectionItemHistoryCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<CollectionItemHistoryOrderBy>>;
 };
 
 
@@ -2390,6 +2544,81 @@ export type CollectionItemEdge = {
   /** The `CollectionItem` at the end of the edge. */
   node?: Maybe<CollectionItem>;
 };
+
+/** The live versions of a publishable collection item: one entry per applied publish, unpublish or deletion. Read through `CollectionItem.histories`; needs `content_read`. */
+export type CollectionItemHistory = Node & {
+  __typename?: 'CollectionItemHistory';
+  /** `publish` when the entry made data live, `unpublish` when it took the item offline, including a published deletion. */
+  action: PublishHistoryAction;
+  createdAt: Scalars['Datetime']['output'];
+  /** The user who made the change this entry published. Null once the user is gone. */
+  createdByUser?: Maybe<UserProfile>;
+  /** The data that went live. Null for `unpublish` entries. */
+  data?: Maybe<Scalars['JSON']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Reads a single `CollectionItem` that is related to this `CollectionItemHistory`. */
+  item?: Maybe<CollectionItem>;
+  itemId: Scalars['UUID']['output'];
+  /** The publish entry of the same item right before this one, for comparing versions. Null for the first published version. */
+  previous?: Maybe<CollectionItemHistory>;
+  /** The publish that produced this entry. */
+  publishId: Scalars['UUID']['output'];
+  /** The user who submitted the publish. Null once the user is gone. */
+  publishedByUser?: Maybe<UserProfile>;
+  rowId: Scalars['UUID']['output'];
+};
+
+/**
+ * A condition to be used against `CollectionItemHistory` object types. All fields
+ * are tested for equality and combined with a logical ‘and.’
+ */
+export type CollectionItemHistoryCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `itemId` field. */
+  itemId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `publishId` field. */
+  publishId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** A connection to a list of `CollectionItemHistory` values. */
+export type CollectionItemHistoryConnection = {
+  __typename?: 'CollectionItemHistoryConnection';
+  /** A list of edges which contains the `CollectionItemHistory` and cursor to aid in pagination. */
+  edges: Array<Maybe<CollectionItemHistoryEdge>>;
+  /** A list of `CollectionItemHistory` objects. */
+  nodes: Array<Maybe<CollectionItemHistory>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `CollectionItemHistory` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `CollectionItemHistory` edge in the connection. */
+export type CollectionItemHistoryEdge = {
+  __typename?: 'CollectionItemHistoryEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `CollectionItemHistory` at the end of the edge. */
+  node?: Maybe<CollectionItemHistory>;
+};
+
+/** Methods to use when ordering `CollectionItemHistory`. */
+export type CollectionItemHistoryOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ITEM_ID_ASC'
+  | 'ITEM_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'PUBLISH_ID_ASC'
+  | 'PUBLISH_ID_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
 
 /** Methods to use when ordering `CollectionItem`. */
 export type CollectionItemOrderBy =
@@ -3468,9 +3697,9 @@ export type DocumentPublishHistory = Node & {
   previous?: Maybe<DocumentPublishHistory>;
   /** The publish (if any) that produced this history row. Null for unpublish entries. */
   publishId?: Maybe<Scalars['UUID']['output']>;
-  /** The user who submitted the publish that produced this entry. */
-  publishedBy: Scalars['String']['output'];
-  /** The user who submitted the publish that produced this entry. */
+  /** The user who submitted the publish that produced this entry. Null once the user was deleted. */
+  publishedBy?: Maybe<Scalars['String']['output']>;
+  /** The user who submitted the publish that produced this entry. Null once the user was deleted. */
   publishedByUser?: Maybe<UserProfile>;
   rowId: Scalars['UUID']['output'];
   /** Reads a single `DocumentVariant` that is related to this `DocumentPublishHistory`. */
@@ -4840,7 +5069,7 @@ export type Mutation = {
    * Confirm with `finalizeAvatarUpload`.
    */
   createAvatarUpload?: Maybe<CreateAvatarUploadPayload>;
-  /** Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. Needs `content_write`. */
+  /** Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`. */
   createCollectionItem?: Maybe<CreateCollectionItemPayload>;
   /** Creates a document by copying the baseline content and draft meta of an existing template, returning the new document id and the template's page type. */
   createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
@@ -4894,7 +5123,7 @@ export type Mutation = {
    * picture, replacing the previous one.
    */
   finalizeAvatarUpload?: Maybe<FinalizeAvatarUploadPayload>;
-  /** Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. Needs `content_write`. */
+  /** Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`. */
   importCollectionItems?: Maybe<ImportCollectionItemsPayload>;
   /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
   inviteUser?: Maybe<InviteUserPayload>;
@@ -4995,7 +5224,7 @@ export type Mutation = {
   updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Saves the login settings; null leaves a setting unchanged. Switching password sign-in off is refused while `passwordSignInBlockers` is not empty; requiring a second factor is refused until the acting admin has one. Requires the `user_manage` permission. */
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
-  /** Replaces an item's draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item's subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). Needs `content_write`. */
+  /** Replaces an item's draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item's subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). References to deleted items in `onDelete: remove` fields are dropped, also when restoring an earlier version. Needs `content_write`. */
   updateCollectionItem?: Maybe<UpdateCollectionItemPayload>;
   /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
@@ -6699,6 +6928,12 @@ export type Query = Node & {
   auditAssetEventById?: Maybe<AuditAssetEvent>;
   /** Reads a single `AuditAuthSettingsEvent` using its globally unique `ID`. */
   auditAuthSettingsEventById?: Maybe<AuditAuthSettingsEvent>;
+  /** Get a single `AuditCollectionItemDetail`. */
+  auditCollectionItemDetail?: Maybe<AuditCollectionItemDetail>;
+  /** Reads a single `AuditCollectionItemDetail` using its globally unique `ID`. */
+  auditCollectionItemDetailById?: Maybe<AuditCollectionItemDetail>;
+  /** Reads and enables pagination through a set of `AuditCollectionItemDetail`. */
+  auditCollectionItemDetails?: Maybe<AuditCollectionItemDetailConnection>;
   /** Reads a single `AuditCollectionItemEvent` using its globally unique `ID`. */
   auditCollectionItemEventById?: Maybe<AuditCollectionItemEvent>;
   /** The audit timeline, newest first unless `pSort` and `pDesc` say otherwise; ties break on the source row in the same direction, a cancelled draft's deletion counting as later than its creation. `pTargetId` also matches the consent events of a user. Every filter is optional; `pTo` is exclusive. `auditEventsCount` counts it. Requires the `audit_read` permission (raises otherwise). */
@@ -6713,6 +6948,10 @@ export type Query = Node & {
   auditOauthClientEventById?: Maybe<AuditOauthClientEvent>;
   /** Reads a single `AuditPageEvent` using its globally unique `ID`. */
   auditPageEventById?: Maybe<AuditPageEvent>;
+  /** Get a single `AuditPublishChange`. */
+  auditPublishChange?: Maybe<AuditPublishChange>;
+  /** Reads a single `AuditPublishChange` using its globally unique `ID`. */
+  auditPublishChangeById?: Maybe<AuditPublishChange>;
   /** Get a single `AuditPublishDetail`. */
   auditPublishDetail?: Maybe<AuditPublishDetail>;
   /** Reads a single `AuditPublishDetail` using its globally unique `ID`. */
@@ -6759,6 +6998,10 @@ export type Query = Node & {
   collectionItem?: Maybe<CollectionItem>;
   /** Reads a single `CollectionItem` using its globally unique `ID`. */
   collectionItemById?: Maybe<CollectionItem>;
+  /** Get a single `CollectionItemHistory`. */
+  collectionItemHistory?: Maybe<CollectionItemHistory>;
+  /** Reads a single `CollectionItemHistory` using its globally unique `ID`. */
+  collectionItemHistoryById?: Maybe<CollectionItemHistory>;
   /** References from documents and other items to the given items and to the items a delete would trash with them, ordered by referencing variant or item. Skips references among these items and from trashed documents or deleted items. Requires `content_read`. */
   collectionItemUsages?: Maybe<ContentRefConnection>;
   /** Pages of up to 100 collection queries, read like `collectionItemsList` in one statement and returned in query order; live items with `published`. */
@@ -7176,6 +7419,30 @@ export type QueryAuditAuthSettingsEventByIdArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryAuditCollectionItemDetailArgs = {
+  auditId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditCollectionItemDetailByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditCollectionItemDetailsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditCollectionItemDetailCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditCollectionItemDetailOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryAuditCollectionItemEventByIdArgs = {
   id: Scalars['ID']['input'];
 };
@@ -7238,6 +7505,18 @@ export type QueryAuditOauthClientEventByIdArgs = {
 
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditPageEventByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditPublishChangeArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAuditPublishChangeByIdArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -7394,6 +7673,18 @@ export type QueryCollectionItemArgs = {
 
 /** The root query type which gives access points into the data universe. */
 export type QueryCollectionItemByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemHistoryArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCollectionItemHistoryByIdArgs = {
   id: Scalars['ID']['input'];
 };
 

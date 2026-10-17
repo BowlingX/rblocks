@@ -37,12 +37,18 @@ const FetchAuditLogsQuery = graphql(`
               newSlug
             }
           }
-          contentDiffsList {
-            documentId
-            before
-            after
-            beforeMetadata
-            afterMetadata
+          changes {
+            nodes {
+              operation
+              documentId
+              beforeDocumentHistory {
+                content
+              }
+              afterDocumentHistory {
+                content
+                metadata
+              }
+            }
           }
         }
         ... on AuditTemplateDetail {
@@ -141,19 +147,24 @@ describe('audit_log GraphQL', () => {
     expect(publishEntry).toBeDefined()
     expect((publishEntry as { entityType: string }).entityType).toBe('publish')
     expect((publishEntry as { appliedCount: number }).appliedCount).toBe(1)
-    const diffs = (
+    const changes = (
       publishEntry as {
-        contentDiffsList: Array<{
-          documentId: string
-          after: unknown
-          afterMetadata: unknown
-        }>
+        changes: {
+          nodes: Array<{
+            documentId: string
+            beforeDocumentHistory: unknown
+            afterDocumentHistory: { content: unknown; metadata: unknown }
+          }>
+        }
       }
-    ).contentDiffsList
-    expect(diffs[0]).toMatchObject({
+    ).changes.nodes
+    expect(changes[0]).toMatchObject({
       documentId,
-      after: { root: [] },
-      afterMetadata: { name: 'Audit Test' },
+      beforeDocumentHistory: null,
+      afterDocumentHistory: {
+        content: { root: [] },
+        metadata: { name: 'Audit Test' },
+      },
     })
 
     expect(publishEntry).toMatchObject({

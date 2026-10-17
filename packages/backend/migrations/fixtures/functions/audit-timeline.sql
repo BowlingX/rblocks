@@ -38,6 +38,12 @@ language sql immutable parallel safe as $$
     when 'VARIANT_CREATED' then 'created'
     when 'VARIANT_UPDATED' then 'updated'
     when 'VARIANT_DELETED' then 'deleted'
+    when 'COLLECTION_ITEM_CREATED' then 'created'
+    when 'COLLECTION_ITEM_UPDATED' then 'updated'
+    when 'COLLECTION_ITEM_MOVED' then 'moved'
+    when 'COLLECTION_ITEM_DELETED' then 'deleted'
+    when 'COLLECTION_ITEM_RESTORED' then 'restored'
+    when 'COLLECTION_ITEM_PURGED' then 'purged'
   end::app_public.audit_event_action
 $$;
 
@@ -76,6 +82,7 @@ language sql immutable parallel safe as $$
     when 'asset' then 'asset'::app_public.audit_target_kind
     when 'variant' then 'variant'::app_public.audit_target_kind
     when 'publish' then 'publish'::app_public.audit_target_kind
+    when 'collection_item' then 'collection_item'::app_public.audit_target_kind
   end
 $$;
 
@@ -98,33 +105,36 @@ from (
          l.client_id as actor_client_id,
          case when l.entity_type = 'publish' then l.entity_id end as publish_id,
          l.entity_id, null::uuid as op_target_id, null::uuid as document_ref,
-         null::app_public.publish_op_kind as operation, null::app_public.publish_op_status as status, false as cancelled
+         null::app_public.publish_op_kind as operation, null::app_public.publish_op_status as status, false as cancelled,
+         null::app_public.publish_tree_kind as tree
   from app_public.audit_log l
   union all
   select 'tree', po.id, po.id, po.created_at, app_private.publish_tree_target_kind(po.tree),
          app_private.publish_op_event_action(po.operation), null, po.created_by, po.created_via, po.publish_id, null,
-         po.target_id, po.document_ref, po.operation, po.status, po.payload ? 'deleted_at'
+         po.target_id, po.document_ref, po.operation, po.status, po.payload ? 'deleted_at', po.tree
   from app_public.publish_operation po
   union all
   select 'cancel', po.id, md5(po.id::text || ':deleted')::uuid, (po.payload->>'deleted_at')::timestamptz,
          app_private.publish_tree_target_kind(po.tree), 'deleted', null, nullif(po.payload->>'deleted_by', ''),
          nullif(po.payload->>'deleted_via', ''), po.publish_id,
          null, po.target_id, nullif(po.payload->>'document_id', '')::uuid,
-         po.operation, po.status, po.payload ? 'deleted_at'
+         po.operation, po.status, po.payload ? 'deleted_at', po.tree
   from app_public.publish_operation po
   union all
   select 'content', po.id, po.id, po.applied_at, app_private.publish_tree_target_kind(po.tree),
          app_private.publish_op_event_action(po.operation), null, po.applied_by, po.applied_via, po.publish_id, null,
-         po.target_id, null, po.operation, po.status, false
+         po.target_id, null, po.operation, po.status, false, po.tree
   from app_public.publish_operation po
 ) s
+-- Collection ops are all content events. The raw `tree` column: the kind function per
+-- drafted op cost a count 9 ms on 12k ops.
 where (s.source <> 'tree' or (
-    s.operation not in ('publish_content', 'unpublish') and s.status <> 'failed'
+    s.operation not in ('publish_content', 'unpublish') and s.status <> 'failed' and s.tree <> 'collection'
     and (s.status <> 'skipped' or (s.operation = 'add' and s.cancelled))))
   and (s.source <> 'cancel' or (s.operation = 'add' and s.status = 'skipped' and s.cancelled))
-  and (s.source <> 'content' or (s.operation in ('publish_content', 'unpublish') and s.status = 'applied'));
+  and (s.source <> 'content' or ((s.operation in ('publish_content', 'unpublish') or s.tree = 'collection') and s.status = 'applied'));
 
-comment on view app_private.audit_event_core is 'The audit timeline before name resolution: `audit_log` rows plus page, symbol and collection item events from publish operations, with `row_id` keying the source row.';
+comment on view app_private.audit_event_core is 'The audit timeline before name resolution: `audit_log` rows plus page and symbol events and the collection item operations publishes applied, with `row_id` keying the source row.';
 
 create type app_private.audit_event_detail as (
   audit_id uuid, target_id text, name text, slug_path text, node_type text, document_id uuid, node_id uuid,
@@ -168,6 +178,12 @@ begin
                'previousEndAt', d.old_end_at, 'previousOrderIndex', d.old_order_index))
       into r
       from app_public.audit_log l join app_public.audit_variant_detail d on d.audit_id = l.id
+      where l.id = p_row_id;
+    elsif p_target_kind = 'collection_item' then
+      select l.id, l.entity_id::text, nullif(d.title, ''), null, null, null, null, null, null, null, null, null, null, null,
+             jsonb_build_object('collection', d.collection_name)
+      into r
+      from app_public.audit_log l join app_public.audit_collection_item_detail d on d.audit_id = l.id
       where l.id = p_row_id;
     elsif p_target_kind = 'publish' then
       select l.id, l.entity_id::text, nullif(d.comment, ''), null, null, null, null, null, null, null, null, null, null, null,
@@ -284,13 +300,13 @@ from app_private.audit_event_core c
 cross join lateral app_private.audit_event_detail_of(c.source, c.target_kind, c.row_id) d
 where app_private.require_permission('audit_read');
 
-comment on view app_public.audit_event is E'@interface mode:single type:target_kind\n@type page name:AuditPageEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type symbol name:AuditSymbolEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type collection_item name:AuditCollectionItemEvent attributes:publish_id,publish_operation_id\n@type variant name:AuditVariantEvent attributes:document_id,variant_id\n@type template name:AuditTemplateEvent attributes:document_id,node_id,slug_path,node_type\n@type asset name:AuditAssetEvent attributes:asset_id,node_id,slug_path,node_type\n@type publish name:AuditPublishEvent attributes:publish_id\n@type user name:AuditUserEvent attributes:target_user_id\n@type oauth_client name:AuditOauthClientEvent attributes:target_client_id,target_user_id\n@type identity_provider name:AuditIdentityProviderEvent attributes:target_provider_id\n@type auth_settings name:AuditAuthSettingsEvent\n@primaryKey id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection -query:resource:single -totalCount\nOne entry of the unified audit timeline: `AuditLog` rows plus page, symbol and collection item changes derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.';
-comment on column app_public.audit_event.id is 'The `AuditLog` row id, or the `PublishOperation` id for page, symbol and collection item events.';
+comment on view app_public.audit_event is E'@interface mode:single type:target_kind\n@type page name:AuditPageEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type symbol name:AuditSymbolEvent attributes:document_id,node_id,slug_path,node_type,variant_id,publish_id,publish_operation_id,history_id\n@type collection_item name:AuditCollectionItemEvent attributes:publish_id,publish_operation_id\n@type variant name:AuditVariantEvent attributes:document_id,variant_id\n@type template name:AuditTemplateEvent attributes:document_id,node_id,slug_path,node_type\n@type asset name:AuditAssetEvent attributes:asset_id,node_id,slug_path,node_type\n@type publish name:AuditPublishEvent attributes:publish_id\n@type user name:AuditUserEvent attributes:target_user_id\n@type oauth_client name:AuditOauthClientEvent attributes:target_client_id,target_user_id\n@type identity_provider name:AuditIdentityProviderEvent attributes:target_provider_id\n@type auth_settings name:AuditAuthSettingsEvent\n@primaryKey id\n@behavior -insert -update -delete -query:resource:list -query:resource:connection -query:resource:single -totalCount\nOne entry of the unified audit timeline: `AuditLog` rows plus page and symbol changes and applied collection item operations derived from publish operations, typed by what they happened to. Requires the `audit_read` permission (raises otherwise). Query it through `auditEvents`.';
+comment on column app_public.audit_event.id is 'The `AuditLog` row id, or the `PublishOperation` id for page and symbol events and collection item events of a publish.';
 comment on column app_public.audit_event.occurred_at is 'When the change took effect.';
-comment on column app_public.audit_event.audit_action is 'The underlying `AuditLog` action. Null for page, symbol and collection item events, which have no audit row of their own.';
+comment on column app_public.audit_event.audit_action is 'The underlying `AuditLog` action. Null for page and symbol events and collection item events of a publish, which have no audit row of their own.';
 comment on column app_public.audit_event.actor_user_id is 'Who performed the action; for published and unpublished page, symbol and collection item events the user who submitted the publish. Null for system actions and the ops CLI.';
 comment on column app_public.audit_event.via_client_id is 'The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.';
-comment on column app_public.audit_event.audit_id is 'The `AuditLog` row backing this event; for page, symbol and collection item events the row of the publish that applied them. Null while unpublished and once that row was pruned.';
+comment on column app_public.audit_event.audit_id is 'The `AuditLog` row backing this event; for page and symbol events and collection item events of a publish the row of the publish that applied them. Null while unpublished and once that row was pruned.';
 comment on column app_public.audit_event.target_id is 'Id of the affected entity, whatever its kind: a tree node, variant, collection item, asset or publish id, or the text id of a user, OAuth client or identity provider. Null for login settings.';
 comment on column app_public.audit_event.name is 'Display name of the target at the time of the event: the node or variant name, the collection item title, the asset file name, the publish comment, or the user, client or provider name. Null when nothing is known.';
 comment on column app_public.audit_event.slug_path is 'Slug path of the tree node at the time of the event. Null for folders without one and once nothing is known.';
@@ -410,7 +426,7 @@ language sql stable as $$
     and (p_to is null or c.occurred_at < p_to)
     and (p_target_id is null
       or c.op_target_id::text = p_target_id
-      or (c.source = 'log' and c.target_kind in ('template', 'asset', 'variant', 'publish') and c.entity_id::text = p_target_id)
+      or (c.source = 'log' and c.target_kind in ('template', 'asset', 'variant', 'publish', 'collection_item') and c.entity_id::text = p_target_id)
       or (c.source = 'log' and c.target_kind in ('user', 'oauth_client', 'identity_provider') and exists (
         select 1 from app_public.audit_admin_detail ad
         where ad.audit_id = c.id and p_target_id in (ad.target_user_id, ad.target_client_id, ad.target_provider_id))))

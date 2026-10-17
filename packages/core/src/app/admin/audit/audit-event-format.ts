@@ -5,13 +5,13 @@ import type {
   AuditEventRowFragment,
   AuditTargetKind,
 } from '#gql/graphql.js'
-import type { CollectionRegistry } from '#schema/collection.js'
 import type { BadgeProps } from '#ui/badge'
 
 import {
   type WorkspaceKind,
   workspaceBasePath,
 } from '#app/routes/editor/workspace-path.js'
+import { type CollectionRegistry, collectionLabel } from '#schema/collection.js'
 
 import { messages } from './audit.lang.js'
 
@@ -51,6 +51,8 @@ export const actionMessages: Record<AuditEventAction, TypedMessageDescriptor> =
     secret_rotated: messages.actionSecretRotated,
     consent_granted: messages.actionConsentGranted,
     consent_revoked: messages.actionConsentRevoked,
+    restored: messages.actionRestored,
+    purged: messages.actionPurged,
   }
 
 const ACTION_VARIANTS: Partial<
@@ -63,7 +65,9 @@ const ACTION_VARIANTS: Partial<
   unpublished: 'warning',
   invite_revoked: 'warning',
   consent_revoked: 'warning',
+  restored: 'success',
   deleted: 'destructive',
+  purged: 'destructive',
   publish_failed: 'destructive',
   banned: 'destructive',
 }
@@ -99,21 +103,20 @@ export function targetDetailOf(
     email?: string
     collection?: string
   } | null
-  if (summary?.collection) {
-    return collections?.[summary.collection]?.label ?? summary.collection
-  }
+  if (summary?.collection)
+    return collectionLabel(collections, summary.collection)
   return summary?.email ?? null
 }
 
-export function publishIdOf(event: AuditEventRowFragment) {
+function publishIdOf(event: AuditEventRowFragment) {
   return 'publishId' in event ? (event.publishId ?? null) : null
 }
 
-export function documentIdOf(event: AuditEventRowFragment) {
+function documentIdOf(event: AuditEventRowFragment) {
   return 'documentId' in event ? (event.documentId ?? null) : null
 }
 
-export function variantIdOf(event: AuditEventRowFragment) {
+function variantIdOf(event: AuditEventRowFragment) {
   return 'variantId' in event ? (event.variantId ?? null) : null
 }
 
@@ -144,14 +147,15 @@ export function targetHref(event: AuditEventRowFragment) {
   return kind && nodeId ? `#${workspaceBasePath(kind, nodeId)}` : null
 }
 
-const DETAIL_KINDS = new Set<AuditTargetKind>(['publish', 'page', 'symbol'])
+/** The variant, document or collection item of an event, to focus its change in the publish detail. */
+export function changeFocusOf(event: AuditEventRowFragment) {
+  if (event.targetKind === 'collection_item') return event.targetId ?? null
+  return variantIdOf(event) ?? documentIdOf(event)
+}
 
+/** Events of an applied publish open its changes. */
 export function hasPublishDetail(event: AuditEventRowFragment) {
-  return (
-    event.auditId != null &&
-    event.targetKind != null &&
-    DETAIL_KINDS.has(event.targetKind)
-  )
+  return event.auditId != null && publishIdOf(event) != null
 }
 
 const TREE_ACTIONS: readonly AuditEventAction[] = [
@@ -165,7 +169,16 @@ const TREE_ACTIONS: readonly AuditEventAction[] = [
 const ACTIONS_BY_KIND: Record<AuditTargetKind, readonly AuditEventAction[]> = {
   page: [...TREE_ACTIONS, 'published', 'unpublished'],
   symbol: [...TREE_ACTIONS, 'published', 'unpublished'],
-  collection_item: ['published', 'unpublished', 'deleted'],
+  collection_item: [
+    'created',
+    'updated',
+    'moved',
+    'deleted',
+    'restored',
+    'purged',
+    'published',
+    'unpublished',
+  ],
   variant: ['created', 'updated', 'deleted'],
   template: TREE_ACTIONS,
   asset: [...TREE_ACTIONS, 'uploaded'],

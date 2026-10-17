@@ -3,12 +3,14 @@
 import { useMemo } from 'react'
 
 import { MultiFileDiff } from '@pierre/diffs/react'
+import { cx } from 'cva'
 
 import { useResolvedColorScheme } from '#ui/theme'
 
 import type { DiffViewProps } from './diff-view.js'
 
 import { HIGHLIGHTER, THEMES } from './highlighter.js'
+import styles from './styles.module.css'
 
 export function DiffViewContent({
   before,
@@ -37,7 +39,7 @@ export function DiffViewContent({
       oldFile={oldFile}
       newFile={newFile}
       options={options}
-      className={className}
+      className={cx(styles['diff'], className)}
       disableWorkerPool
     />
   )

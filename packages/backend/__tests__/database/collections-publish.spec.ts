@@ -226,6 +226,15 @@ describe('collection publishing', () => {
           summary: { collection: 'redirects' },
         },
       ])
+      const { rows: changes } = await client.query(
+        `select operation, label from app_public.audit_publish_change
+         where audit_id = $1 order by label`,
+        [auditId],
+      )
+      expect(changes).toEqual([
+        { operation: 'delete', label: '/a' },
+        { operation: 'unpublish', label: '/b' },
+      ])
     })
   })
 

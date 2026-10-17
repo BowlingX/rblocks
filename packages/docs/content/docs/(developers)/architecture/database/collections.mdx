@@ -130,7 +130,7 @@ The worker applies collection operations (`apply_collection_ops`) before the tre
 - **Going live.** `set_collection_items_live` copies data, order key and search vector into the live columns and flags the value rows as live; deletions and unpublishes clear them.
 - **Stale operations** are skipped: their item is gone or no longer matches, such as a deletion restored after submitting.
 - **Slug paths.** Offline operations apply first, so freed live slug paths can be claimed in the same pass. An item whose live slug path another live item holds fails alone ("Its live path … belongs to another live item") and the pass retries once without it; any other error fails the whole pass.
-- Publishing keeps no earlier versions of an item.
+- Every applied operation adds a version to `collection_item_history` (see [history & restore](/architecture/history-restore#collection-item-versions)).
 
 Applied operations appear in the audit timeline as `collection_item` events (published, unpublished, deleted), count in the publish's audit row, and add the collection to `affectedTargets.collectionNames`, which `registerCacheInvalidations` maps to the `collection:<name>` tag. `collectionItemIds` names the items of collections with at most 1,000 changed items for their `collection-item:<id>` tags; `bulkCollectionNames` lists the others, which invalidate `collection-items:<name>`. Publishing 250k items takes about 50 ms to derive these sets; items a publish moves in a tree without an operation on them or above them, such as the children of a parent that went live again, count as changed.
 
@@ -216,7 +216,7 @@ Measured at 100k items in one tree (10×10×10×100 plus a 64-deep chain):
 - rewrites the rule fields in one statement (ids compare as uuids, whatever their case);
 - writes only changed rows with a new revision, reindexes them and queues their publish operations per collection, keeping a pending unpublish.
 
-More than 10,000 referring items raise `BL019`, keeping a delete one bounded transaction: 1k publishable referring items take 94 ms, 10k take 0.9 s, mostly reindexing and queueing. Collections without rules pay one `collection` lookup (a delete takes 1.4 ms). A restored item drops references in its own rule fields to items that are gone, since the delete that removed them elsewhere skipped the trashed item.
+More than 10,000 referring items raise `BL019`, keeping a delete one bounded transaction: 1k publishable referring items take 94 ms, 10k take 0.9 s, mostly reindexing and queueing. Collections without rules pay one `collection` lookup (a delete takes 1.4 ms). A restored item drops references in its own rule fields to items that are gone, since the delete that removed them elsewhere skipped the trashed item. Creates, updates and imports drop them as well (`without_gone_rule_refs`), so restoring an earlier version cannot bring them back.
 
 ## Not yet covered
 

@@ -7,12 +7,13 @@ Applying a publish overwrites the published mirror, but nothing is lost silently
 
 ## What a publish leaves behind
 
-| Record                                                                                                      | Where                                | Written when                                                     |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
-| Content snapshot per applied `publish_content` / `unpublish` op                                             | `document_publish_history`           | At op apply time                                                 |
-| `expected_prior_state` (node shape for `delete`), `before_tree_state`, `before_published_content/metadata`  | `publish_operation` columns          | At queue time / when the worker starts applying                  |
-| `deleted_subtree_snapshot` (published subtree incl. baseline published data; feeds the `deletedNode` field) | `publish_operation`                  | When a `delete` op applies                                       |
-| Audit record with op counts, tree-change buckets, and before/after content diffs                            | `audit_log` + `audit_publish_detail` | Once per finished publish (`PUBLISH_APPLIED` / `PUBLISH_FAILED`) |
+| Record                                                                                                                   | Where                                                         | Written when                                                     |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Content snapshot per applied `publish_content` / `unpublish` op                                                          | `document_publish_history`                                    | At op apply time                                                 |
+| Published data snapshot per applied collection item op                                                                   | `collection_item_history`                                     | When the collection pass applies the op                          |
+| `expected_prior_state` (node shape for `delete`), `before_tree_state`                                                    | `publish_operation` columns                                   | At queue time / when the worker starts applying                  |
+| `deleted_subtree_snapshot` (published subtree incl. baseline published data; feeds the `deletedNode` field)              | `publish_operation`                                           | When a `delete` op applies                                       |
+| Audit record with op counts, tree-change buckets, and one change row per variant or item (before/after history pointers) | `audit_log` + `audit_publish_detail` + `audit_publish_change` | Once per finished publish (`PUBLISH_APPLIED` / `PUBLISH_FAILED`) |
 
 The roads back are all `security definer` functions requiring `content_write` (`asset_write` for assets), except `orphaned_documents()`, which needs only `content_read` (`asset_read` for asset rows):
 
@@ -35,14 +36,18 @@ Right after the op loop, the worker compacts each history row's Yjs binary (`com
 
 The `previous` field of a history row (`document_publish_history_previous`) is the publish entry of the same variant right before it, so the editor's version history can show what a version changed as a content and metadata diff; the first published version has none.
 
+## Collection item versions
+
+`collection_item_history` gets one row per applied collection item operation of a publishable collection: `'publish'` rows carry the `data` that went live, `'unpublish'` rows (an unpublish or a published deletion) carry none. `CollectionItem.histories` pages through them newest first, and `previous` is the published version before, for comparing. Restoring a version is an ordinary `updateCollectionItem` with that version's data at the item's current revision: it is validated against the current schema and lands in the draft like any edit, to go live with the next publish. In a tree collection the version's parent comes back too: when that parent is gone (`COLLECTION_PARENT_INVALID`) the client asks for a new location, and taken unique values ask for new ones, as restoring from the trash does. Purging an item purges its versions.
+
 ## Retention
 
-The `pruneDocumentPublishHistory` worker task runs daily at 03:00 and deletes history per document in two tiers:
+The `prunePublishHistory` worker task runs daily at 03:15, after the audit prune has freed the versions its changes pointed at, and deletes document history per document, and collection item history per item, in two tiers:
 
 1. The newest `PUBLISH_HISTORY_KEEP_RECENT` rows (default 20) are always kept.
 2. Among older rows created within the last `PUBLISH_HISTORY_KEEP_MONTHLY_FOR_DAYS` days (default 365), one row per calendar month is kept.
 
-Everything else is deleted, except the rows queued content restores still have to load. A prune that races a restore deletes nothing and leaves the work to the next run.
+Everything else is deleted, except each variant's newest row (the next publish of that variant compares against it), the rows queued content restores still have to load and the rows a publish audit change points at (those go once audit retention removes the audit). A document prune that races a content restore deletes no document rows and leaves them to the next run.
 
 <Callout type="warn">
   `restore_document_content` can only reach versions the pruner has kept. Raise
@@ -95,7 +100,7 @@ Every finished publish writes one `audit_log` row (`PUBLISH_APPLIED` or `PUBLISH
 - op counts (applied / failed / skipped)
 - affected document ids
 - per-op tree-change buckets
-- before/after content diffs, built from the pre-apply snapshots plus the live post-apply state
+- one `audit_publish_change` per variant or item that went live or offline, pointing at the history entries before and after it
 
 A unique index on `publish_id` guarantees exactly one detail row per publish, making the write idempotent under worker retries.
 
@@ -107,9 +112,9 @@ The detail table deliberately has **no foreign key** on `publish_id`: audit reco
 
 - publish, template, asset, variant and administration events map 1:1 to `audit_log` rows;
 - page and symbol events are derived from **publish operations**: tree edits (created, moved, renamed, updated, deleted) appear when the editor queued them and carry a `draft` marker until the publish applies them, so a page created and never published, or deleted again before publishing, is still on record; content events (published, unpublished) appear when the publish applied them and link back to the publish's audit record so the UI can open the content diff for that document. A create cancelled by a delete in the same draft keeps its skipped `add` op, onto which the delete folds the final state, the deleting user and the time;
-- collection item events (published, unpublished, deleted) are derived from `collection` publish operations the same way; their name (the item title at queue time) and `summary.collection` survive the item's purge.
+- collection item lifecycle events (created, deleted, restored, moved, permanently deleted, and saved edits in collections without a publish flow) are `audit_log` rows written by triggers on `collection_item`, a tree delete or restore once at its root, with the title and collection in `audit_collection_item_detail`; published, unpublished and deleted items going live are derived from applied `collection` publish operations, whose name (the item title at queue time) and `summary.collection` survive the item's purge. Edits of publishable items show up when published, with a diff among the publish's changes. Deleting a live item therefore shows twice: when an editor deletes it and when the publish takes it offline.
 
-Nothing is duplicated: pages and symbols keep their history in `publish_operation` and `document_publish_history`, and the view joins it at read time.
+No event table duplicates the sources: pages and symbols keep their history in `publish_operation` and `document_publish_history`, and the view joins it at read time.
 
 - Sorting and filtering run on `audit_event_core`, a union of the sources reduced to their sort and filter columns; `audit_event_detail_of` resolves names, paths and summaries only for the rows a page returns, so page loads stay cheap at any volume.
 - The connection has no `totalCount`, since counting the ordered timeline would merge-sort every event; `auditEventsCount` counts the same filters unordered (about 25 ms for 550k events). Sorting by actor name still sorts every matching event (about 1.5 s for 550k).
@@ -119,4 +124,4 @@ In GraphQL `AuditEvent` is an interface keyed on the target kind: `AuditPageEven
 
 ### Audit retention
 
-The `pruneAuditLog` worker task runs daily at 03:15 and deletes `audit_log` rows (and their detail rows) older than `AUDIT_LOG_RETENTION_DAYS` (default 365). `TEMPLATE_DELETED` and `ASSET_DELETED` rows whose node is still absent from its tree are kept regardless of age, because the trash restores from them. Publish operations are never pruned, so page and symbol events outlive the audit row of their publish; their `auditId` then reads as null.
+The `pruneAuditLog` worker task runs daily at 03:00 and deletes `audit_log` rows (and their detail rows) older than `AUDIT_LOG_RETENTION_DAYS` (default 365). `TEMPLATE_DELETED` and `ASSET_DELETED` rows whose node is still absent from its tree are kept regardless of age, because the trash restores from them. Publish operations are never pruned, so page and symbol events outlive the audit row of their publish; their `auditId` then reads as null.

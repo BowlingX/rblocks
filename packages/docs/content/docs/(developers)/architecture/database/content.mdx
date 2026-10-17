@@ -91,11 +91,11 @@ One row per applied publish or unpublish, written by the apply pipeline (see [pu
 | `ref_kinds` / `ref_ids` | Parallel arrays of the references the published content held. Restored with the content; hidden from GraphQL.                                      |
 | `action`                | `publish \| unpublish` (enum `publish_history_action`).                                                                                            |
 | `created_by`            | FK → `app_auth."user"`, set null. Who made the change: the author of the publish or unpublish operation, or of the symbol delete.                  |
-| `published_by`          | FK → `app_auth."user"`, not null. Who submitted the publish.                                                                                       |
+| `published_by`          | FK → `app_auth."user"`, set null on user deletion. Who submitted the publish.                                                                      |
 
 The table is select-only: no insert/update/delete grants exist.
 
-Retention is handled by the `pruneDocumentPublishHistory` worker: recent rows are always kept, older ones thinned to one per month. See [history &amp; restore](/architecture/history-restore) for the tiers and settings.
+Retention is handled by the `prunePublishHistory` worker: recent rows are always kept, older ones thinned to one per month. See [history &amp; restore](/architecture/history-restore) for the tiers and settings.
 
 `restore_document_content(history_id, variant_id)` copies a history entry's data, content, and metadata back into a variant's draft, syncs its draft references from the entry, nulls its `content_hash`, and queues a `publish_content` op. The full flow is on [history &amp; restore](/architecture/history-restore).
 

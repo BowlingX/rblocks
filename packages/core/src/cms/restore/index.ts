@@ -8,9 +8,9 @@ export {
 } from './use-document-history.js'
 export {
   groupHistoryByVariant,
-  type HistoryEntryRow,
   type HistoryGridRow,
-  type HistoryGroupRow,
+  type HistoryVersionRow,
+  toVersionRows,
 } from './group-history-by-variant.js'
 export { useRestoreActions } from './use-restore-actions.js'
 export { DocumentContentRestoredSubscription } from './operations.js'

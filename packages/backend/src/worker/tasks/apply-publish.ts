@@ -1,42 +1,55 @@
 import type { Task } from 'graphile-worker'
 import type { PoolClient } from 'pg'
 
-import type { PublishTreeKind } from '#gql-types.js'
-
 import { compactYjsBinary } from '#lib/serialize.js'
 
 type Helpers = Parameters<Task<'applyPublish'>>[1]
 
 const COLLECTION_OP_CHUNK = 10_000
+const CONTENT_OP_CHUNK = 50
 
-interface PendingOp {
-  id: string
-  operation: string
-  tree: PublishTreeKind
-  target_id: string
-  payload: Record<string, unknown>
-}
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : 'Unknown error'
 
-function applyFunctionFor(operation: string) {
-  if (operation === 'publish_content')
-    return 'app_private.apply_publish_content'
-  if (operation === 'unpublish') return 'app_private.apply_unpublish'
-  return 'app_private.apply_tree_op'
-}
-
-async function applyOp(helpers: Helpers, op: PendingOp) {
+async function applyOp(helpers: Helpers, id: string) {
   try {
-    await helpers.query(`select ${applyFunctionFor(op.operation)}($1)`, [op.id])
+    await helpers.query(`select app_private.apply_publish_op($1)`, [id])
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Unknown error'
-    helpers.logger.error(
-      `applyPublish: op ${op.id} (${op.operation}) failed: ${msg}`,
-    )
+    const message = errorMessage(e)
+    helpers.logger.error(`applyPublish: op ${id} failed: ${message}`)
     await helpers.query(`select app_private.mark_op_failed($1, $2)`, [
-      op.id,
-      msg,
+      id,
+      message,
     ])
   }
+}
+
+async function applyChunk(helpers: Helpers, ids: string[]) {
+  try {
+    await helpers.query(`select app_private.apply_publish_ops($1)`, [ids])
+  } catch (e) {
+    helpers.logger.warn(
+      `applyPublish: a chunk failed (${errorMessage(e)}); applying it one operation at a time`,
+    )
+    for (const id of ids) {
+      // oxlint-disable-next-line no-await-in-loop
+      await applyOp(helpers, id)
+    }
+  }
+}
+
+async function applyPendingOps(helpers: Helpers, publishId: string) {
+  const { rows } = await helpers.query<{ id: string }>(
+    `select id from app_private.list_pending_publish_ops($1)`,
+    [publishId],
+  )
+  for (let start = 0; start < rows.length; start += CONTENT_OP_CHUNK) {
+    if (helpers.abortSignal?.aborted) return false
+    const ids = rows.slice(start, start + CONTENT_OP_CHUNK).map((row) => row.id)
+    // oxlint-disable-next-line no-await-in-loop
+    await applyChunk(helpers, ids)
+  }
+  return true
 }
 
 async function applyCollectionOps(helpers: Helpers, publishId: string) {
@@ -51,8 +64,22 @@ async function applyCollectionOps(helpers: Helpers, publishId: string) {
   }
 }
 
+function phaseTimer() {
+  let last = performance.now()
+  const phases: string[] = []
+  return {
+    lap(name: string) {
+      const now = performance.now()
+      phases.push(`${name} ${Math.round(now - last)} ms`)
+      last = now
+    },
+    summary: () => phases.join(', '),
+  }
+}
+
 export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
   const { publishId } = payload
+  const timer = phaseTimer()
 
   const startRes = await helpers.query<{ id: string }>(
     `select id from app_private.start_applying_publish($1)`,
@@ -72,30 +99,25 @@ export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
     )
     return
   }
+  timer.lap('collections')
   await helpers.query(`select app_private.apply_tree_ops($1)`, [publishId])
+  timer.lap('tree')
 
-  const { rows: ops } = await helpers.query<PendingOp>(
-    `select id, operation, tree, target_id, payload
-     from app_private.list_pending_publish_ops($1)`,
-    [publishId],
-  )
-
-  for (const op of ops) {
-    if (helpers.abortSignal?.aborted) {
-      helpers.logger.info(
-        `applyPublish: ${publishId} aborted mid-loop; will resume on retry`,
-      )
-      return
-    }
-    // oxlint-disable-next-line no-await-in-loop
-    await applyOp(helpers, op)
+  if (!(await applyPendingOps(helpers, publishId))) {
+    helpers.logger.info(
+      `applyPublish: ${publishId} aborted between chunks; will resume on retry`,
+    )
+    return
   }
 
+  timer.lap('content')
   await helpers.withPgClient(async (client) => {
     await client.query('begin')
     try {
       await client.query(`select app_private.finish_publish($1)`, [publishId])
+      timer.lap('finish')
       await compactHistoryBinaries(client, publishId, helpers)
+      timer.lap('compact')
       await client.query(`select app_private.write_publish_audit($1)`, [
         publishId,
       ])
@@ -105,7 +127,10 @@ export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
       throw e
     }
   })
-  helpers.logger.info(`applyPublish: finished ${publishId}`)
+  timer.lap('audit')
+  helpers.logger.info(
+    `applyPublish: finished ${publishId} (${timer.summary()})`,
+  )
 }
 
 async function compactHistoryBinaries(
@@ -127,9 +152,8 @@ async function compactHistoryBinaries(
       datas.push(compactYjsBinary(row.data))
       ids.push(row.id)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Unknown error'
       helpers.logger.warn(
-        `compactHistoryBinaries: skipping row ${row.id} (${msg})`,
+        `compactHistoryBinaries: skipping row ${row.id} (${errorMessage(e)})`,
       )
     }
   }

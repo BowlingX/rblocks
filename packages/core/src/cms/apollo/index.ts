@@ -90,6 +90,7 @@ const POSSIBLE_TYPES = {
     'AuditAssetDetail',
     'AuditAdminDetail',
     'AuditVariantDetail',
+    'AuditCollectionItemDetail',
   ],
   PublishOperation: [...PUBLISH_OP_VARIANTS],
   AuditEvent: [
@@ -123,8 +124,9 @@ const ROW_ID_TYPES = [
   ...POSSIBLE_TYPES.ContentRef,
   ...PUBLISH_OP_VARIANTS,
   'DocumentPublishHistory',
+  'CollectionItemHistory',
   'Collection',
-  'CollectionItem',
+  ...POSSIBLE_TYPES.AuditLog,
 ]
 
 /**
@@ -152,6 +154,10 @@ export function createCmsCache() {
             merge: mergeNodesConnection,
           },
         },
+      },
+      CollectionItem: {
+        keyFields: ['rowId'],
+        fields: { histories: cursorConnection },
       },
       OrphanedDocument: { keyFields: ['nodeId'] },
       Publish: {

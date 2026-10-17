@@ -5,7 +5,7 @@ import { defineCollection, field } from '@rblocks/core/schema'
 import { describe, expect, test } from 'vitest'
 import * as z from 'zod'
 
-import { createItem, deleteItem } from '../helpers/collections.js'
+import { createItem, deleteItem, updateItem } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { withOwner } from '../helpers/pg-session.js'
 import { currentDraftId, withPublisher } from '../helpers/publish.js'
@@ -164,6 +164,37 @@ describe('delete rules', () => {
         tag: null,
         tags: [],
       })
+    }))
+
+  test('takes references to deleted items out of written data', () =>
+    withPublisher(async (client) => {
+      await begin(client)
+      const news = await createItem(client, 'rule-tags', { name: 'News' })
+      await deleteItem(client, news.id)
+      const refs = {
+        tag: tagRef(news.id),
+        tags: [tagRef(news.id)],
+        kept: tagRef(news.id),
+      }
+      const created = await createItem(client, 'rule-posts', {
+        title: 'Created',
+        ...refs,
+      })
+      const updated = await createItem(client, 'rule-posts', {
+        title: 'Updated',
+        tag: null,
+        tags: [],
+        kept: null,
+      })
+      await updateItem(client, updated.id, { title: 'Updated', ...refs })
+
+      for (const id of [created.id, updated.id]) {
+        expect((await rowOf(client, id)).data).toMatchObject({
+          tag: null,
+          tags: [],
+          kept: tagRef(news.id),
+        })
+      }
     }))
 
   test('makes the children of a deleted parent roots when the parent field removes references', () =>

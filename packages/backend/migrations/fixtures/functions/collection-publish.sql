@@ -167,6 +167,7 @@ declare
   v_detail jsonb;
   v_live uuid[];
   v_offline uuid[];
+  v_changed uuid[];
 begin
   perform app_private.lock_collection_tree(c.id)
   from app_public.collection c
@@ -185,6 +186,10 @@ begin
     begin
       with ops as (
         select po.id, po.target_id, po.operation,
+               exists (
+                 select 1 from app_public.collection_item i
+                 where i.id = po.target_id and i.published_data is not null
+               ) as was_live,
                case
                  when not exists (
                    select 1 from app_public.collection_item i
@@ -218,8 +223,9 @@ begin
         where po.id = o.id
       )
       select array_agg(target_id) filter (where outcome = 'applied' and operation = 'publish_content'),
-             array_agg(target_id) filter (where outcome = 'applied' and operation <> 'publish_content')
-      into v_live, v_offline
+             array_agg(target_id) filter (where outcome = 'applied' and operation <> 'publish_content'),
+             array_agg(id) filter (where outcome = 'applied' and (operation = 'publish_content' or was_live))
+      into v_live, v_offline, v_changed
       from ops;
 
       perform app_private.set_collection_items_live(v_offline, false);
@@ -235,6 +241,7 @@ begin
       ) refreshed
       cross join lateral unnest(refreshed.ids) as moved(id)
       on conflict do nothing;
+      perform app_private.record_collection_item_history(p_publish_id, v_changed);
       exit;
     exception when others then
       if sqlstate = 'BL015' and cardinality(v_taken) = 0 then

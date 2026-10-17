@@ -27,6 +27,8 @@ export interface World {
   /** Variants deleted along the way; their ids stay in the page's list so order keys never repeat. */
   deletedVariants: Set<string>
   scale: number
+  /** Launches the whole site in one publish. */
+  singleLaunch: boolean
   /** A counter for slugs and emails that must not repeat. */
   next: () => number
 }

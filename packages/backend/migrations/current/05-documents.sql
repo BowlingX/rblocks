@@ -291,7 +291,7 @@ create table app_public.document_publish_history (
   ref_ids      uuid[] not null default '{}',
   action       app_public.publish_history_action not null,
   created_by   text references app_auth."user"(id) on delete set null,
-  published_by text not null references app_auth."user"(id),
+  published_by text references app_auth."user"(id) on delete set null,
   created_at   timestamptz not null default now()
 );
 
@@ -307,7 +307,7 @@ comment on column app_public.document_publish_history.metadata is 'Metadata snap
 comment on column app_public.document_publish_history.ref_kinds is E'@behavior -attribute:select -attribute:insert -attribute:update -attribute:filterBy -attribute:orderBy\nKinds of the references the published content held, parallel to `ref_ids`. Restored with the content.';
 comment on column app_public.document_publish_history.ref_ids is E'@behavior -attribute:select -attribute:insert -attribute:update -attribute:filterBy -attribute:orderBy\nTargets of the references the published content held, parallel to `ref_kinds`.';
 comment on column app_public.document_publish_history.created_by is 'The user who made the change this entry published or unpublished. Null once the user was deleted.';
-comment on column app_public.document_publish_history.published_by is 'The user who submitted the publish that produced this entry.';
+comment on column app_public.document_publish_history.published_by is 'The user who submitted the publish that produced this entry. Null once the user was deleted.';
 comment on column app_public.document_publish_history.data is 'Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries.';
 
 alter table app_public.document_publish_history enable row level security;

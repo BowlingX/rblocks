@@ -53,8 +53,6 @@ create table app_public.publish_operation (
   target_id                 uuid not null,
   payload                   jsonb not null default '{}',
   expected_prior_state      jsonb,
-  before_published_content  jsonb,
-  before_published_metadata jsonb,
   before_tree_state         jsonb,
   deleted_subtree_snapshot  jsonb,
   status                    app_public.publish_op_status not null default 'pending',
@@ -84,8 +82,6 @@ comment on column app_public.publish_operation.created_via is E'@behavior -attri
 comment on column app_public.publish_operation.applied_via is E'@behavior -attribute:select\nThe OAuth client the submitter of the applying publish acted through. Null for first-party sessions and operations not applied.';
 comment on column app_public.publish_operation.payload is E'@behavior -attribute:select\nOp-specific input. Hidden from GraphQL; consumers use typed per-variant fields (e.g. PublishOperationRenameSlug.newSlug).';
 comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot; for `publish_content`, the content fingerprint recorded at submit.';
-comment on column app_public.publish_operation.before_published_content is E'@behavior -attribute:select\nPre-apply audit snapshot, internal.';
-comment on column app_public.publish_operation.before_published_metadata is E'@behavior -attribute:select\nPre-apply audit snapshot, internal.';
 comment on column app_public.publish_operation.before_tree_state is E'@behavior -attribute:select\nPre-apply snapshot of the published_tree row that this op mutated. Captured by start_applying_publish to enable a future undo path.';
 comment on column app_public.publish_operation.deleted_subtree_snapshot is E'@behavior -attribute:select\nFor delete ops: serialised snapshot of the deleted subtree + each wrapped document''s published_data/metadata/data. Captured by apply_op_delete before the row is removed. Surfaced to GraphQL via the `deletedNode` computed column (root entry) and the future undo path.';
 
@@ -99,16 +95,16 @@ create index publish_operation_target_idx
 -- only its own arm's ops (250k-item collection publish: draft-order page 22 ms -> 2 ms).
 create index publish_operation_applied_idx
   on app_public.publish_operation (applied_at desc, id desc)
-  where status = 'applied' and operation in ('publish_content', 'unpublish');
+  where status = 'applied' and (operation in ('publish_content', 'unpublish') or tree = 'collection');
 create index publish_operation_drafted_idx
   on app_public.publish_operation (created_at desc, id desc)
-  where status <> 'failed' and operation not in ('publish_content', 'unpublish');
+  where status <> 'failed' and operation not in ('publish_content', 'unpublish') and tree <> 'collection';
 create index publish_operation_author_idx
   on app_public.publish_operation (created_by, created_at desc, id desc)
-  where status <> 'failed' and operation not in ('publish_content', 'unpublish');
+  where status <> 'failed' and operation not in ('publish_content', 'unpublish') and tree <> 'collection';
 create index publish_operation_applier_idx
   on app_public.publish_operation (applied_by, applied_at desc, id desc)
-  where status = 'applied' and operation in ('publish_content', 'unpublish');
+  where status = 'applied' and (operation in ('publish_content', 'unpublish') or tree = 'collection');
 create index publish_operation_via_idx
   on app_public.publish_operation (created_via) where created_via is not null;
 create index publish_operation_applied_via_idx

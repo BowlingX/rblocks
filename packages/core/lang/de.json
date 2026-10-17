@@ -3631,5 +3631,23 @@
   },
   "KOQe5s": {
     "defaultMessage": "Noch keine autorisierten Apps"
+  },
+  "7SDD7d": {
+    "defaultMessage": "Endgültig gelöscht"
+  },
+  "XDkOZg": {
+    "defaultMessage": "Geänderte Inhalte"
+  },
+  "eN/8Iz": {
+    "defaultMessage": "{count, plural, one {# Änderung} other {# Änderungen}} durchsuchen"
+  },
+  "iJMNSQ": {
+    "defaultMessage": "Felder"
+  },
+  "muh87+": {
+    "defaultMessage": "Wiederhergestellt"
+  },
+  "1i30RV": {
+    "defaultMessage": "Version im Entwurf wiederhergestellt"
   }
 }

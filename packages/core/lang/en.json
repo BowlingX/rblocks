@@ -227,6 +227,9 @@
   "1f3pJG": {
     "defaultMessage": "Role of {name} changed to {role}"
   },
+  "1i30RV": {
+    "defaultMessage": "Version restored to the draft"
+  },
   "1iEPTM": {
     "defaultMessage": "General"
   },
@@ -544,6 +547,9 @@
   },
   "7M8VZy": {
     "defaultMessage": "Reset View"
+  },
+  "7SDD7d": {
+    "defaultMessage": "Deleted permanently"
   },
   "7TiA6s": {
     "defaultMessage": "Please enter your current password."
@@ -1961,6 +1967,9 @@
   "XB3qk9": {
     "defaultMessage": "Password sign-in cannot be switched off yet"
   },
+  "XDkOZg": {
+    "defaultMessage": "Changed content"
+  },
   "XHVdjt": {
     "defaultMessage": "Your email domain is not allowed for this sign-in method."
   },
@@ -2444,6 +2453,9 @@
   "eMmmeJ": {
     "defaultMessage": "The previous link stops working."
   },
+  "eN/8Iz": {
+    "defaultMessage": "Search {count, plural, one {# change} other {# changes}}"
+  },
   "eOL7ZU": {
     "defaultMessage": "Crop left edge"
   },
@@ -2647,6 +2659,9 @@
   },
   "iHN12u": {
     "defaultMessage": "Admin"
+  },
+  "iJMNSQ": {
+    "defaultMessage": "Fields"
   },
   "iMo1MH": {
     "defaultMessage": "Asset metadata"
@@ -2908,6 +2923,9 @@
   },
   "mrOnjM": {
     "defaultMessage": "Mode"
+  },
+  "muh87+": {
+    "defaultMessage": "Restored"
   },
   "mwuTT3": {
     "defaultMessage": "Choose a new name"

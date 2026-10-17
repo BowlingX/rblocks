@@ -230,6 +230,35 @@ describe('applyPublish worker', () => {
     expect(pubTree.slug_path).toBe('hero')
   })
 
+  test('applies more content operations than fit one chunk', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+    const docIds: string[] = []
+    let draftId = ''
+    for (let i = 0; i < 60; i++) {
+      const seeded = await seedPublishableDoc(
+        client,
+        `chunked-${i}`,
+        `Chunked ${i}`,
+      )
+      docIds.push(seeded.docId)
+      draftId = seeded.draftId
+    }
+    await client.query(`select app_public.submit_publish($1, 'chunked')`, [
+      draftId,
+    ])
+    await applyPublish({ publishId: draftId }, buildPoolHelpers(pool))
+
+    const { rows } = await client.query<{ status: string; n: number }>(
+      `select status, count(*)::int as n from app_public.document_variant
+       where document_id = any ($1) group by status`,
+      [docIds],
+    )
+    expect(rows).toEqual([{ status: 'published', n: 60 }])
+  })
+
   test('cross-publish conflict: delete then republish_content — delete wins, content op applies but URL is gone', async () => {
     const pool = getDbPool()
     await using handle = await openTestClient()

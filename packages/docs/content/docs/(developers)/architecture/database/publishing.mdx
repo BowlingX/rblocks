@@ -10,6 +10,9 @@ erDiagram
   publish ||--o{ publish_operation : "ops (cascade)"
   publish |o..o| audit_publish_detail : "publish_id, no FK"
   audit_log ||--o| audit_publish_detail : "detail (PK = FK)"
+  audit_log ||--o{ audit_publish_change : "content changes (cascade)"
+  audit_publish_change }o--o| document_publish_history : "before / after (set null)"
+  audit_publish_change }o--o| collection_item_history : "before / after (set null)"
   audit_log ||--o| audit_template_detail : "detail (PK = FK)"
   audit_log ||--o| audit_asset_detail : "detail (PK = FK)"
   document_tree |o..o| published_tree : "same id, no FK"
@@ -55,13 +58,12 @@ Ops are dedup-keyed by a unique index on `(publish_id, tree, target_id, operatio
 
 ### Snapshot columns
 
-Three pre-apply snapshots with two different capture points:
+Two pre-apply snapshots with two different capture points:
 
-| Column                                                   | Captured by                                                                                                                             | Contents and consumers                                                                                                                                                                                                                                                              |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `before_published_content` / `before_published_metadata` | `start_applying_publish`, for `publish_content` / `unpublish` ops                                                                       | The variant's live `published_*` payloads. Fills nulls only, so a worker retry never overwrites the original capture. Feeds the audit content diff.                                                                                                                                 |
-| `before_tree_state`                                      | `start_applying_publish`, for `move` / `rename_slug` / `update_metadata` / `delete` ops                                                 | Prior `parent_id`, `order_index`, `slug`, `slug_path`, `name`, `type`, `icon`, `node_type`, `document_id` from the live `published_tree` or `published_symbol_tree` row. Consumed by `revert_publish_operation` / `revert_symbol_publish_operation` and `publish_affected_targets`. |
-| `deleted_subtree_snapshot`                               | **`apply_op_delete`**, immediately before the `published_tree` row is deleted (null-guarded so a retry never overwrites a good capture) | jsonb array of every subtree row plus each wrapped document's baseline `published_data` / `published_metadata` / base64-encoded `data`. Feeds the `deletedNode` computed field and the `wasPublished` flag of `orphaned_documents()`.                                               |
+| Column                     | Captured by                                                                                                                             | Contents and consumers                                                                                                                                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `before_tree_state`        | `start_applying_publish`, for `move` / `rename_slug` / `update_metadata` / `delete` ops                                                 | Prior `parent_id`, `order_index`, `slug`, `slug_path`, `name`, `type`, `icon`, `node_type`, `document_id` from the live `published_tree` or `published_symbol_tree` row. Consumed by `revert_publish_operation` / `revert_symbol_publish_operation` and `publish_affected_targets`. |
+| `deleted_subtree_snapshot` | **`apply_op_delete`**, immediately before the `published_tree` row is deleted (null-guarded so a retry never overwrites a good capture) | jsonb array of every subtree row plus each wrapped document's baseline `published_data` / `published_metadata` / base64-encoded `data`. Feeds the `deletedNode` computed field and the `wasPublished` flag of `orphaned_documents()`.                                               |
 
 ## `published_tree`
 
@@ -86,16 +88,22 @@ Documents and symbols are audited at **publish-apply** time: one row per applied
 
 ### `audit_log`
 
-| Column        | Notes                                                                                                                                                                                                                                                                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `action`      | `PUBLISH_APPLIED` / `PUBLISH_FAILED` (written by the apply worker and the synchronous `publish_document` path), `TEMPLATE_*` and `ASSET_*` tree edits, `ASSET_UPLOADED` / `ASSET_METADATA_UPDATED`, `VARIANT_*`, and the `admin` actions (`USER_*`, `INVITE_*`, `IDENTITY_PROVIDER_*`, `OAUTH_CLIENT_*`, `OAUTH_CONSENT_*`, `AUTH_SETTINGS_UPDATED`). |
-| `entity_type` | `publish`, `template`, `asset`, `variant` or `admin`: a relational-mode interface that routes to the detail tables.                                                                                                                                                                                                                                   |
-| `entity_id`   | The `Publish` row id, the tree node id, the `Asset` id (upload and metadata rows), the `DocumentVariant` id, or the audit row's own id for `admin` rows (their targets have text ids).                                                                                                                                                                |
-| `user_id`     | → user, on delete set null. Null for system actions.                                                                                                                                                                                                                                                                                                  |
+| Column        | Notes                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action`      | `PUBLISH_APPLIED` / `PUBLISH_FAILED` (written by the apply worker and the synchronous `publish_document` path), `TEMPLATE_*` and `ASSET_*` tree edits, `ASSET_UPLOADED` / `ASSET_METADATA_UPDATED`, `VARIANT_*`, `COLLECTION_ITEM_*` (created, updated, moved, deleted, restored, purged), and the `admin` actions (`USER_*`, `INVITE_*`, `IDENTITY_PROVIDER_*`, `OAUTH_CLIENT_*`, `OAUTH_CONSENT_*`, `AUTH_SETTINGS_UPDATED`). |
+| `entity_type` | `publish`, `template`, `asset`, `variant`, `collection_item` or `admin`: a relational-mode interface that routes to the detail tables.                                                                                                                                                                                                                                                                                          |
+| `entity_id`   | The `Publish` row id, the tree node id, the `Asset` id (upload and metadata rows), the `DocumentVariant` id, the `CollectionItem` id, or the audit row's own id for `admin` rows (their targets have text ids).                                                                                                                                                                                                                 |
+| `user_id`     | → user, on delete set null. Null for system actions.                                                                                                                                                                                                                                                                                                                                                                            |
 
 ### `audit_publish_detail`
 
-One row per applied publish: `comment`, `contributors`, `op_count` / `applied_count` / `failed_count` / `skipped_count`, `affected_docs`, and raw `tree_changes` / `content_diffs` jsonb (hidden; read via the typed `treeChangesDetail` / `contentDiffsList` fields). Collection item operations appear only in the counts; their items have their own timeline events.
+One row per applied publish: `comment`, `contributors`, `op_count` / `applied_count` / `failed_count` / `skipped_count`, `affected_docs`, and the raw `tree_changes` jsonb (hidden; read via the typed `treeChangesDetail` field).
+
+### `audit_publish_change`
+
+One row per document variant and collection item the publish took live or offline: the operation, a label (document name or item title), the variant name or collection name, and pointers to the history entries before and after the change (`document_publish_history` or `collection_item_history`). "Before" is the target's previous history entry, looked up when the audit is written. `AuditPublishDetail.changes(pSearch)` pages through them by label, and each change resolves its versions on demand, so even a site-wide publish keeps a small audit row. Reading changes needs `audit_read`; the versions they point at also need `content_read`.
+
+History pruning keeps every entry a change points at, so a diff lives as long as its audit row. Purging a document or item purges its history, and the change's pointers become null.
 
 Durability guarantees:
 
