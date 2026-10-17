@@ -2,24 +2,10 @@ import type { Plugin } from 'vite'
 
 import { config as loadEnvFiles } from '@dotenvx/dotenvx'
 import react from '@vitejs/plugin-react-swc'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { defineConfig } from 'vite'
 
-import { nodeExternals } from '../../vite-config.blocks.ts'
-
-const resolvePackage = createRequire(import.meta.url).resolve
-
-const mediainfoDir = dirname(resolvePackage('mediainfo.js/package.json'))
-
-/** vite-node can only externalize what Node itself could import; these ship an ESM `module` entry it cannot, so resolve them the way Node does. */
-const nodeEntryAliases = {
-  'mediainfo.js': join(mediainfoDir, 'dist/esm/index.js'),
-  '@aws-sdk/client-s3': resolvePackage('@aws-sdk/client-s3'),
-  '@aws-sdk/s3-request-presigner': resolvePackage(
-    '@aws-sdk/s3-request-presigner',
-  ),
-}
+import { nodeEntryAliases, nodeExternals } from '../../vite-config.blocks.ts'
 
 function dotenvReload(): Plugin {
   return {
@@ -65,7 +51,7 @@ export default defineConfig({
     }),
     dotenvReload(),
   ],
-  resolve: { alias: nodeEntryAliases },
+  resolve: { alias: nodeEntryAliases(import.meta.dirname) },
   build: {
     lib: {
       entry: { server: 'src/server-entry.ts', cli: 'src/cli-entry.ts' },

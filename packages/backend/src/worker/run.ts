@@ -1,4 +1,12 @@
-import { run, type Runner, type Task, WorkerPreset } from 'graphile-worker'
+import type { Pool } from 'pg'
+
+import {
+  run,
+  runOnce,
+  type Runner,
+  type Task,
+  WorkerPreset,
+} from 'graphile-worker'
 
 import type { Collaboration } from '../hocuspocus/instance.js'
 
@@ -90,6 +98,36 @@ const tasks = {
   sendEmail: lazyTask(() =>
     import('./tasks/send-email.js').then((m) => m.sendEmail),
   ),
+}
+
+async function hasRunnableJobs(pgPool: Pool, names: readonly string[]) {
+  const { rows } = await pgPool.query<{ runnable: boolean }>(
+    `select exists (
+       select 1 from graphile_worker.jobs
+       where task_identifier = any($1) and run_at <= now()
+         and locked_at is null and attempts < max_attempts
+     ) as runnable`,
+    [names],
+  )
+  return rows[0]?.runnable ?? false
+}
+
+/**
+ * Runs the due jobs of the given tasks until none is left; a failing job is rescheduled for later.
+ * One `runOnce` can stop early: its next fetch skips a named queue the previous completion still locks.
+ */
+export async function drainJobs(
+  pgPool: Pool,
+  names: readonly (keyof typeof tasks)[],
+): Promise<void> {
+  if (!(await hasRunnableJobs(pgPool, names))) return
+  await runOnce({
+    pgPool,
+    noHandleSignals: true,
+    preset: { extends: [WorkerPreset] },
+    taskList: Object.fromEntries(names.map((name) => [name, tasks[name]])),
+  })
+  await drainJobs(pgPool, names)
 }
 
 function lazyTaskList(hocuspocus: Collaboration) {

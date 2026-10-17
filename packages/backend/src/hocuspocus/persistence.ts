@@ -191,25 +191,45 @@ async function syncVariantRefs(
   }
 }
 
-export async function storeDocumentState(
+export interface VariantState {
+  variantId: string
+  state: Buffer
+}
+
+/** Stores several variants in one transaction; a missing variant rolls back all of them. */
+export async function storeDocumentStates(
+  pool: Pool,
+  states: readonly VariantState[],
+  context: CollabContext,
+): Promise<void> {
+  const serialized = states.map(({ variantId, state }) => ({
+    variantId,
+    state,
+    snapshot: trySerialize(state, variantId),
+  }))
+
+  await withUser(pool, context, async (client) => {
+    for (const { variantId, state, snapshot } of serialized) {
+      // oxlint-disable-next-line no-await-in-loop
+      const updated = await updateVariant(client, variantId, state, snapshot)
+      if (updated.rowCount === 0) {
+        throw new Error(`storeDocumentState: variant ${variantId} not found`)
+      }
+      if (snapshot && updated.rows[0]?.content_changed) {
+        // oxlint-disable-next-line no-await-in-loop
+        await syncVariantRefs(client, variantId, snapshot.refs)
+      }
+    }
+  })
+}
+
+export function storeDocumentState(
   pool: Pool,
   variantId: string,
   state: Buffer,
   context: CollabContext,
-): Promise<void> {
-  const snapshot = trySerialize(state, variantId)
-
-  const result = await withUser(pool, context, async (client) => {
-    const updated = await updateVariant(client, variantId, state, snapshot)
-    if (snapshot && updated.rows[0]?.content_changed) {
-      await syncVariantRefs(client, variantId, snapshot.refs)
-    }
-    return updated
-  })
-
-  if (result.rowCount === 0) {
-    throw new Error(`storeDocumentState: variant ${variantId} not found`)
-  }
+) {
+  return storeDocumentStates(pool, [{ variantId, state }], context)
 }
 
 export function createDatabaseExtension(pool: Pool) {

@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "license": "MPL-2.0",
+  "exports": {
+    "./cms/schema-registry": "./src/lib/cms/schema-registry.ts",
+    "./cms/document-types": "./src/lib/cms/document-types/index.ts",
+    "./cms/collections": "./src/lib/cms/collections.ts",
+    "./cms/richtext-defaults": "./src/lib/cms/schemas/richtext-defaults.ts",
+    "./mock-api/hotels": "./src/lib/mock-api/hotels.ts",
+    "./mock-api/offers": "./src/lib/mock-api/offers.ts"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "dev-https": "dotenvx run -f .env.https --overload -- next dev --turbopack --experimental-https",

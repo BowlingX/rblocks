@@ -10,6 +10,21 @@
     "#*.js": "./src/*.ts",
     "#*.jsx": "./src/*.tsx"
   },
+  "exports": {
+    "./config": "./src/config.ts",
+    "./hocuspocus/context": "./src/hocuspocus/context.ts",
+    "./hocuspocus/persistence": "./src/hocuspocus/persistence.ts",
+    "./lib/auth": "./src/lib/auth.ts",
+    "./pg/graphile-config": "./src/pg/graphile-config.ts",
+    "./pg/pgl": "./src/pg/pgl.ts",
+    "./pg/pool": "./src/pg/pool.ts",
+    "./lib/pg-actor": "./src/lib/pg-actor.ts",
+    "./lib/permissions": "./src/lib/permissions.ts",
+    "./lib/storage": "./src/lib/storage/index.ts",
+    "./lib/assets/exiftool": "./src/lib/assets/metadata/exiftool.ts",
+    "./worker/run": "./src/worker/run.ts",
+    "./worker/utils": "./src/worker/utils.ts"
+  },
   "scripts": {
     "migrate": "dotenvx run -f .env -f .migrate.env -- graphile-migrate",
     "migrate:watch": "dotenvx run -f .env -f .migrate.env -- graphile-migrate watch",
@@ -21,7 +36,6 @@
     "email": "email dev --dir ./src/emails/preview",
     "build": "vite build",
     "start": "dotenvx run --convention=nextjs -f .env.local -- node dist/server.js",
-    "perf:seed": "dotenvx run --convention=nextjs -f .migrate.env --overload -- vite-node ./perf/seed.mts",
     "fixtures:import": "dotenvx run --convention=nextjs -f .migrate.env --overload -- sh -c 'vite-node ./src/scripts/load-auth-fixtures.ts && vite-node ./src/scripts/load-oauth-fixtures.ts && vite-node ./src/scripts/load-sso-fixtures.ts'",
     "auth:generate-schema": "dotenvx run -f .env -f .migrate.env -- npx auth@1.7.7 generate --config ./src/scripts/auth-schema-config.ts --output .generated/auth-schema.sql -y",
     "codegen": "vite-node ./src/scripts/codegen.ts",
@@ -71,7 +85,7 @@
     "react-dom": "^19.3.0",
     "react-email": "^6.9.5",
     "react-intl": "^12.1.4",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.5",
     "thumbhash": "^0.1.1",
     "tsx": "^4.21.0",
     "ws": "^8.21.0",
