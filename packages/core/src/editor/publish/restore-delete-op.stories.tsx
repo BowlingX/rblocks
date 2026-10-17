@@ -10,12 +10,14 @@ import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { Toast } from '#ui/toast'
 
+import type { TreeDeleteOp } from './publish-op-format.js'
+
 import { deleteOp } from './publish.story-fixtures.js'
 import { useRestoreDeleteOp } from './use-restore-delete-op.js'
 
 const client = createStoryApolloClient()
 
-const DELETE_OP = deleteOp()
+const DELETE_OP = deleteOp() as TreeDeleteOp
 
 function RestoreDeleteOpHost() {
   const { onRestoreDelete, confirmDialog, conflictDialog } =

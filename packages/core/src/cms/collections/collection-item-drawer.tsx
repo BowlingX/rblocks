@@ -116,6 +116,17 @@ function DeletedItemPanel({
   )
 }
 
+function useOpenHistory(
+  item: StoredItem | null,
+  onHistory: ItemPanelProps['onHistory'],
+  reload: () => Promise<void>,
+) {
+  const open = useCallback(() => {
+    if (item) onHistory?.(item, () => void reload())
+  }, [item, onHistory, reload])
+  return onHistory ? open : undefined
+}
+
 function StoredItemPanel({
   itemId,
   title,
@@ -134,9 +145,7 @@ function StoredItemPanel({
     await refetch()
     setReloads((count) => count + 1)
   }, [refetch])
-  const openHistory = useCallback(() => {
-    if (item) onHistory?.(item, () => void reload())
-  }, [item, onHistory, reload])
+  const openHistory = useOpenHistory(item, onHistory, reload)
 
   if (!item && loading) {
     return (
@@ -170,7 +179,7 @@ function StoredItemPanel({
       {...editor}
       title={title}
       headerActions={CLOSE}
-      onHistory={onHistory ? openHistory : undefined}
+      onHistory={openHistory}
       item={item}
       onReload={reload}
     />

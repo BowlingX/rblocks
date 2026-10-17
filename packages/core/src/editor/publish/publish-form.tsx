@@ -125,7 +125,7 @@ export function PublishForm(props: PublishFormProps) {
           {draft && selectedCount > 0 && !readOnly
             ? renderWarnings?.(draft.rowId, submission)
             : null}
-          {error ? <Alert variant="destructive">{error}</Alert> : null}
+          <SubmitError error={error} />
         </Panel.Body>
         {showOps && !readOnly ? <SubmitFooter disabled={!canSubmit} /> : null}
       </Panel.Root>
@@ -177,6 +177,10 @@ function OpsSection({
       )}
     </>
   )
+}
+
+function SubmitError({ error }: { error: string | null }) {
+  return error ? <Alert variant="destructive">{error}</Alert> : null
 }
 
 function SubmitFooter({ disabled }: { disabled: boolean }) {

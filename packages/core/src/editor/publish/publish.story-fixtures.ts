@@ -1,7 +1,5 @@
 import type { PublishOp } from '#cms/publish'
 
-import type { TreeDeleteOp } from './publish-op-format.js'
-
 export const op = (overrides: Partial<PublishOp>): PublishOp =>
   ({
     rowId: crypto.randomUUID(),
@@ -36,4 +34,4 @@ export const deleteOp = () =>
       slugPath: 'campaigns/winter-campaign',
       documentId: crypto.randomUUID(),
     },
-  } as Partial<PublishOp>) as TreeDeleteOp
+  } as Partial<PublishOp>)
