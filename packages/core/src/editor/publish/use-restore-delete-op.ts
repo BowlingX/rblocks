@@ -1,11 +1,14 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { useRestoreActions } from '#cms/restore'
-import { restoreConfirmCopy } from '#editor/restore'
+import {
+  restoreConfirmCopy,
+  type RestoreTarget,
+  useRestoreConflict,
+} from '#editor/restore'
 import { useConfirmAction } from '#ui/dialog'
 
 import { messages } from './publish-button.lang.js'
@@ -16,21 +19,22 @@ const CONFIRM_COPY = restoreConfirmCopy(
   messages.confirmRestoreDescription,
 )
 
+const restoreTargetOf = (op: TreeDeleteOp): RestoreTarget => ({
+  tree: op.tree,
+  nodeId: op.targetId,
+  nodeType:
+    op.__typename === 'PublishOperationDelete'
+      ? (op.deletedNode?.nodeType ?? null)
+      : null,
+})
+
+/** Restores a node a pending delete removed, asking for a location, slug or name when the restore needs one. */
 export function useRestoreDeleteOp() {
   const intl = useIntl()
-  const { restoreDeletedNode } = useRestoreActions()
-  const [restoreError, setRestoreError] = useState<string | null>(null)
-
+  const { restoreConfirmed, conflictDialog } = useRestoreConflict()
   const restore = useCallback(
-    async (op: TreeDeleteOp) => {
-      setRestoreError(null)
-      try {
-        await restoreDeletedNode({ tree: op.tree, nodeId: op.targetId })
-      } catch {
-        setRestoreError(intl.formatMessage(messages.restoreFailed))
-      }
-    },
-    [restoreDeletedNode, intl],
+    (op: TreeDeleteOp) => restoreConfirmed(restoreTargetOf(op)),
+    [restoreConfirmed],
   )
   const confirm = useConfirmAction(CONFIRM_COPY, restore, (op) => ({
     name: sourceLabel(op, intl),
@@ -38,7 +42,7 @@ export function useRestoreDeleteOp() {
 
   return {
     onRestoreDelete: confirm.request,
-    restoreError,
     confirmDialog: confirm.dialog,
+    conflictDialog,
   }
 }

@@ -48,8 +48,6 @@ interface PublishFormProps {
   onClose: () => void
   /** When provided, `delete` rows gain a "Restore" row action. */
   onRestoreDelete?: (op: TreeDeleteOp) => void
-  /** Error surfaced when a restore fails. */
-  restoreError?: string | null
   /** Show the ops list without selection, comment or submit (viewer lacks the publish permission). */
   readOnly?: boolean
   /** Warnings about the selected ops, shown above the submit button. */
@@ -73,7 +71,6 @@ export function PublishForm(props: PublishFormProps) {
     onSubmitNow,
     onClose,
     onRestoreDelete,
-    restoreError,
     readOnly = false,
     renderWarnings,
   } = props
@@ -128,7 +125,7 @@ export function PublishForm(props: PublishFormProps) {
           {draft && selectedCount > 0 && !readOnly
             ? renderWarnings?.(draft.rowId, submission)
             : null}
-          <FormAlerts error={error} restoreError={restoreError} />
+          {error ? <Alert variant="destructive">{error}</Alert> : null}
         </Panel.Body>
         {showOps && !readOnly ? <SubmitFooter disabled={!canSubmit} /> : null}
       </Panel.Root>
@@ -179,23 +176,6 @@ function OpsSection({
         </Field>
       )}
     </>
-  )
-}
-
-function FormAlerts({
-  error,
-  restoreError,
-}: {
-  error: string | null
-  restoreError?: string | null
-}) {
-  const alerts = { submit: error, restore: restoreError }
-  return Object.entries(alerts).map(([key, message]) =>
-    message ? (
-      <Alert key={key} variant="destructive">
-        {message}
-      </Alert>
-    ) : null,
   )
 }
 
