@@ -9,6 +9,8 @@ export interface SeedOptions {
   allowRemote: boolean
   /** Skips the retention jobs, keeping every audit row and trashed item. */
   noRetention: boolean
+  /** Launches the whole site in one publish, as a large import would. */
+  singleLaunch: boolean
 }
 
 function positiveNumber(name: string, value: string) {
@@ -28,6 +30,7 @@ export function parseOptions(args: readonly string[]): SeedOptions {
       'dry-run': { type: 'boolean', default: false },
       'allow-remote': { type: 'boolean', default: false },
       'no-retention': { type: 'boolean', default: false },
+      'single-launch': { type: 'boolean', default: false },
     },
   })
   return {
@@ -36,5 +39,6 @@ export function parseOptions(args: readonly string[]): SeedOptions {
     dryRun: values['dry-run'],
     allowRemote: values['allow-remote'],
     noRetention: values['no-retention'],
+    singleLaunch: values['single-launch'],
   }
 }

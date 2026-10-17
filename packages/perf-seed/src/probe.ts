@@ -4,6 +4,8 @@ import { pool } from '@rblocks/backend/pg/pool'
 import {
   AdminAuditEventsCountQuery,
   AdminAuditEventsQuery,
+  AuditPublishChangeDiffQuery,
+  AuditPublishChangeOptionsQuery,
   AuditPublishDetailQuery,
 } from '@rblocks/core/internal/app/admin/operations.js'
 import {
@@ -11,6 +13,7 @@ import {
   AssetSearchNodesQuery,
 } from '@rblocks/core/internal/cms/assets/gallery/operations.js'
 import {
+  CollectionItemHistoryQuery,
   CollectionTreeNodesQuery,
   DeletedCollectionItemsQuery,
 } from '@rblocks/core/internal/cms/collections/operations.js'
@@ -40,6 +43,8 @@ interface Targets {
   hotSymbol: string
   assetFolder: string
   largestPublishAudit: string
+  largestPublishChange: string
+  mostPublishedItem: string
 }
 
 interface Probe {
@@ -49,6 +54,9 @@ interface Probe {
 }
 
 const TARGETS_SQL = `
+with largest as (
+  select d.audit_id from app_public.audit_publish_detail d order by d.op_count desc limit 1
+)
 select
   (select json_build_object('userId', id, 'email', email, 'name', name, 'role', role, 'clientId', null)
      from app_auth."user" where role = 'admin' order by "createdAt" limit 1) as admin,
@@ -60,7 +68,12 @@ select
      group by t.id order by count(*) desc limit 1) as "hotSymbol",
   (select t.parent_id from app_public.asset_tree t where t.node_type = 'asset'
      group by t.parent_id order by count(*) desc limit 1) as "assetFolder",
-  (select d.audit_id from app_public.audit_publish_detail d order by d.op_count desc limit 1) as "largestPublishAudit"
+  (select audit_id from largest) as "largestPublishAudit",
+  (select c.id from app_public.audit_publish_change c
+     where c.audit_id = (select audit_id from largest)
+     order by c.label, c.id limit 1) as "largestPublishChange",
+  (select h.item_id from app_public.collection_item_history h
+     group by h.item_id order by count(*) desc limit 1) as "mostPublishedItem"
 `
 
 function probes(targets: Targets): Probe[] {
@@ -144,6 +157,23 @@ function probes(targets: Targets): Probe[] {
     }),
     probe('publish detail: largest', AuditPublishDetailQuery, {
       auditId: targets.largestPublishAudit,
+    }),
+    probe('publish detail: search', AuditPublishChangeOptionsQuery, {
+      auditId: targets.largestPublishAudit,
+      search: 'a',
+      first: 50,
+    }),
+    probe('publish detail: diff', AuditPublishChangeDiffQuery, {
+      rowId: targets.largestPublishChange,
+    }),
+    probe('item history', CollectionItemHistoryQuery, {
+      itemId: targets.mostPublishedItem,
+      first: 30,
+    }),
+    probe('audit: collection items', AdminAuditEventsQuery, {
+      first: 50,
+      desc: true,
+      targetKind: 'collection_item',
     }),
   ]
 }

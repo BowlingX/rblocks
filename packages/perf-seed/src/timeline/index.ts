@@ -1,3 +1,4 @@
+import { phase } from '#phase.js'
 import { scaled } from '#plan/planner.js'
 
 import type { Clock } from './clock.js'
@@ -122,7 +123,16 @@ const ERAS: Era[] = [
   },
 ]
 
+function launchAtOnce(world: World, clock: Clock) {
+  return phase('launch publish', () =>
+    clock.session({ day: LAUNCH_DAY, hours: 0.5 }, () =>
+      publish(world.api, publisherAt(world, 0), 'Launch'),
+    ),
+  )
+}
+
 async function launch(world: World, clock: Clock) {
+  if (world.singleLaunch) return launchAtOnce(world, clock)
   const batches = await launchBatches()
   const spacing = (ERAS[0]!.from - LAUNCH_DAY) / batches.length
   for (const [index, batch] of batches.entries()) {

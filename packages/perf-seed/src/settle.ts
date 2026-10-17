@@ -3,7 +3,7 @@ import { drainJobs } from '@rblocks/backend/worker/run'
 
 const RETENTION = [
   'pruneAuditLog',
-  'pruneDocumentPublishHistory',
+  'prunePublishHistory',
   'purgeDeletedAssets',
   'purgeDeletedCollectionItems',
   'reconcileVariantWindows',
