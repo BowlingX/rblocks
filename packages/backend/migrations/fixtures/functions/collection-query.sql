@@ -671,11 +671,23 @@ comment on function app_public.collection_item_deleted_by_user(app_public.collec
 grant execute on function app_public.collection_item_deleted_by_user(app_public.collection_item) to ":DB_ROLE_USER";
 
 
+create or replace function app_private.collection_title_field(p_collection_id uuid) returns text
+language sql stable as $$
+  select c.title_field
+  from app_public.collection c
+  where c.id = p_collection_id and app_private.require_permission('content_read')
+$$;
+
+comment on function app_private.collection_title_field(uuid) is 'The data key holding the titles of the collection''s items. Needs `content_read`.';
+
+grant execute on function app_private.collection_title_field(uuid) to ":DB_ROLE_USER";
+
+
+-- No FROM, so the planner inlines it and reads `data` of returned rows only; called with the whole row,
+-- a by-id batch (a seq scan under RLS) detoasted every item: 250 ms for 18 usages among 28k items.
 create or replace function app_public.collection_item_draft_title(p_item app_public.collection_item) returns text
 language sql stable as $$
-  select p_item.data ->> c.title_field
-  from app_public.collection c
-  where c.id = p_item.collection_id and app_private.require_permission('content_read')
+  select p_item.data ->> app_private.collection_title_field(p_item.collection_id)
 $$;
 
 comment on function app_public.collection_item_draft_title(app_public.collection_item) is 'The draft''s title field. Null when the draft has none. Needs `content_read`.';
