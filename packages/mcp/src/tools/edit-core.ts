@@ -43,9 +43,13 @@ export function editDescription(target: string, readTool: string) {
   ].join(' ')
 }
 
+/** Bounds the backend work and the document copy one batch can cause. */
+const MAX_BATCH_OPS = 200
+
 export const EditOpsSchema = z
   .array(EditOp)
   .min(1)
+  .max(MAX_BATCH_OPS)
   .describe('Applied in order, as one transaction.')
 
 const CreatedNodeSchema = z.object({

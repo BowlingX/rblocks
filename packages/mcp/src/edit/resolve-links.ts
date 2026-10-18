@@ -1,6 +1,8 @@
 import { isLinkValue, linkMarker } from '@rblocks/core/fields'
+import { mapWithConcurrency } from '@rblocks/core/schema'
 import { LINK_MARK_NAME } from '@rblocks/core/tiptap/schema'
 import { isUuid } from '@rblocks/core/utils/uuid'
+import { chunk } from 'es-toolkit'
 
 import type { GraphQLClient } from '#graphql/client.js'
 
@@ -8,6 +10,7 @@ import { ResolveLinkTargetsQuery } from '#graphql/operations.js'
 
 import type { JsonNode } from './pm-json.js'
 
+import { RESOLVE_CONCURRENCY } from './ops.js'
 import { walkRichText } from './pm-json.js'
 import { idOf } from './reference-targets.js'
 
@@ -77,12 +80,10 @@ export async function fetchLinkTargets(gql: GraphQLClient, ids: string[]) {
   const rowIds = ids.filter((id) => isUuid(id))
   if (rowIds.length === 0) return byRowId
 
-  const chunks: string[][] = []
-  for (let at = 0; at < rowIds.length; at += CHUNK) {
-    chunks.push(rowIds.slice(at, at + CHUNK))
-  }
-  const settled = await Promise.all(
-    chunks.map((chunk) => gql(ResolveLinkTargetsQuery, { ids: chunk })),
+  const settled = await mapWithConcurrency(
+    chunk(rowIds, CHUNK),
+    (part) => gql(ResolveLinkTargetsQuery, { ids: part }),
+    RESOLVE_CONCURRENCY,
   )
   for (const data of settled) {
     for (const node of data.documentLinkTargets?.nodes ?? []) {

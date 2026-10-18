@@ -46,6 +46,11 @@ const SetPropsOp = z.object({
     ),
 })
 
+/** Requests one batch sends to the backend or a lookup at once. */
+export const RESOLVE_CONCURRENCY = 4
+const MAX_RICHTEXT_EDITS = 100
+const MAX_RICHTEXT_BLOCKS = 200
+
 const RichTextBlock = z
   .record(z.string(), z.unknown())
   .describe(
@@ -74,7 +79,10 @@ const RichTextEdit = z.object({
       'The current plain text of the block at `index`, or its leading part; on mismatch the batch is refused. Recommended for replace and delete.',
     ),
   content: z
-    .union([RichTextBlock, z.array(RichTextBlock).min(1)])
+    .union([
+      RichTextBlock,
+      z.array(RichTextBlock).min(1).max(MAX_RICHTEXT_BLOCKS),
+    ])
     .optional()
     .describe('Block(s) to write; required except for delete.'),
 })
@@ -91,6 +99,7 @@ const EditRichTextOp = z.object({
   edits: z
     .array(RichTextEdit)
     .min(1)
+    .max(MAX_RICHTEXT_EDITS)
     .describe(
       'Applied together to one field; only the addressed blocks change, so parallel human edits elsewhere survive. Prefer this over set_props once a field holds content.',
     ),

@@ -6,6 +6,7 @@ import {
   type LookupTransport,
 } from '@rblocks/core/cms/lookups'
 import { failureMessage } from '@rblocks/core/internal/utils/failure-message.js'
+import { mapWithConcurrency } from '@rblocks/core/schema'
 import { chunk } from 'es-toolkit'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
@@ -13,6 +14,7 @@ import type { ComponentDescriptor } from '#registry/project-schema.js'
 import type { EditOp } from './ops.js'
 
 import { lookupTargets } from './lookup-check.js'
+import { RESOLVE_CONCURRENCY } from './ops.js'
 import { type Candidate, opTargets } from './reference-ids.js'
 import { entriesOf } from './reference-targets.js'
 
@@ -44,28 +46,20 @@ function writtenLookups(
   return written
 }
 
-async function resolveWritten(
+async function resolvePart(
   transport: LookupTransport | undefined,
   lookup: string,
   values: unknown[],
   signal: AbortSignal,
 ) {
   if (!transport) throw new Error('this server has no lookups configured')
-  const responses = await Promise.all(
-    chunk(values, LOOKUP_RESOLVE_MAX).map((part) =>
-      transport({ op: 'resolve', lookup, values: part }, signal),
-    ),
-  )
-  return new Map(
-    responses.flatMap((response) =>
-      response.options.map((option) => [lookupValueKey(option.value), option]),
-    ),
-  )
+  const response = await transport({ op: 'resolve', lookup, values }, signal)
+  return response.options
 }
 
 /**
- * Resolves every lookup value a batch writes, one request per lookup, before the room opens.
- * `set_props` targets are speculative, so only a target that uses a failed lookup reports it.
+ * Resolves every lookup value a batch writes before the room opens, in parts the endpoint
+ * accepts. `set_props` targets are speculative, so only a target that uses a failed lookup reports it.
  */
 export async function fetchLookupResolutions(
   transport: LookupTransport | undefined,
@@ -75,20 +69,29 @@ export async function fetchLookupResolutions(
 ) {
   const resolutions: LookupResolutions = new Map()
   const signal = AbortSignal.timeout(LOOKUP_TIMEOUT_MS)
-  const written = [...writtenLookups(ops, components, documentTypes)].filter(
-    ([, values]) => values.size > 0,
+  const parts = [...writtenLookups(ops, components, documentTypes)].flatMap(
+    ([lookup, values]) =>
+      chunk([...values.values()], LOOKUP_RESOLVE_MAX).map((part) => ({
+        lookup,
+        part,
+      })),
   )
-  await Promise.all(
-    written.map(async ([lookup, values]) => {
+  await mapWithConcurrency(
+    parts,
+    async ({ lookup, part }) => {
       try {
-        resolutions.set(
-          lookup,
-          await resolveWritten(transport, lookup, [...values.values()], signal),
-        )
+        const options = await resolvePart(transport, lookup, part, signal)
+        const known = resolutions.get(lookup) ?? new Map()
+        if (typeof known === 'string') return
+        for (const option of options) {
+          known.set(lookupValueKey(option.value), option)
+        }
+        resolutions.set(lookup, known)
       } catch (error) {
         resolutions.set(lookup, failureMessage(error))
       }
-    }),
+    },
+    RESOLVE_CONCURRENCY,
   )
   return resolutions
 }
