@@ -130,6 +130,65 @@ jobs:
           name: Test Results
           path: '**/junit.xml'
           reporter: java-junit
+  test-e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      checks: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @rblocks/next-integration exec playwright install --with-deps chromium --only-shell
+      - name: Build workspace libraries
+        run: pnpm exec turbo run build-lib --filter=@rblocks/next
+      - name: Run preview E2E tests with server coverage
+        run: pnpm --filter @rblocks/next-integration test-e2e:coverage
+
+      - name: Upload Playwright HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: packages/next-integration/playwright-report/
+          retention-days: 30
+      - name: Upload Playwright test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-test-results
+          path: packages/next-integration/test-results/
+          retention-days: 30
+      - name: Upload E2E server coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-e2e-next-integration
+          path: packages/next-integration/coverage/e2e/
+          retention-days: 7
+      - name: E2E test report
+        # Forks still get native Playwright annotations and downloadable reports.
+        if: >-
+          ${{ !cancelled() &&
+              hashFiles('packages/next-integration/test-results/junit.xml') != '' &&
+              (github.event_name != 'pull_request' ||
+               github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        with:
+          name: Playwright E2E Results
+          path: packages/next-integration/test-results/junit.xml
+          reporter: java-junit
+          # Playwright's github reporter already supplies failure annotations.
+          max-annotations: 0
+
   badges:
     name: Update badges
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'

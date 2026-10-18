@@ -20,6 +20,7 @@
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm intl:verify",
     "test": "vitest",
     "test-e2e": "playwright test",
+    "test-e2e:coverage": "node e2e/coverage.mts",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\"",
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
     "intl:extract": "formatjs extract 'src/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --out-file src/lib/i18n/lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
