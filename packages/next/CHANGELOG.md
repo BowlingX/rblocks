@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.15.0] - 2026-10-18
+
+### 🚀 Features
+
+- Added collection publish/unpublishing, improved query performance (#237)
+
+### 🐛 Bug Fixes
+
+- External data and union scope, schema guards, MCP edit checks (#221, #222, #216) (#238)
+- #228, fixed that concurrent schema syncs can leave a stale index spec
 ## [0.14.0] - 2026-10-18
 
 ### 🚀 Features
