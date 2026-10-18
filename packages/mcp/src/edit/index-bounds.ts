@@ -1,7 +1,5 @@
 import { parseIndexSegment } from '@rblocks/core/internal/utils/index-segment.js'
 
-import type { EditOp } from './ops.js'
-
 type ListAppends = Map<string, { length: number; indices: Set<number> }>
 
 function recordAppend(
@@ -49,39 +47,18 @@ function walkPath(root: unknown, path: string, appends: ListAppends) {
   return null
 }
 
-/** Paths earlier ops in the batch write on `node`; their appends count as already made. */
-export function pathsWrittenBefore(
-  ops: readonly EditOp[],
-  index: number,
-  node: string,
-) {
-  return ops.slice(0, index).flatMap((op) => {
-    if (op.op === 'set_props' && op.node === node) return Object.keys(op.patch)
-    if (op.op === 'edit_richtext' && op.node === node) return [op.path]
-    return []
-  })
-}
-
 /** `set` pads a list up to any index it is given, so new items must continue it without a gap. */
-export function indexBoundProblems(
-  root: unknown,
-  paths: readonly string[],
-  earlier: readonly string[] = [],
-) {
-  const batch: ListAppends = new Map()
-  for (const path of earlier) walkPath(root, path, batch)
-  const own: ListAppends = new Map()
+export function indexBoundProblems(root: unknown, paths: readonly string[]) {
+  const appends: ListAppends = new Map()
   const misaddressed = new Set<string>()
   for (const path of paths) {
-    walkPath(root, path, batch)
-    const list = walkPath(root, path, own)
+    const list = walkPath(root, path, appends)
     if (list !== null) misaddressed.add(list)
   }
   const problems = [...misaddressed].map(
     (prefix) => `"${prefix}" is a list; address its items by index`,
   )
-  for (const prefix of own.keys()) {
-    const { length, indices } = batch.get(prefix)!
+  for (const [prefix, { length, indices }] of appends) {
     if (Math.max(...indices) >= length + indices.size) {
       problems.push(
         `"${prefix}" holds ${length} item(s); new items continue at index ${length} without gaps`,

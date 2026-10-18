@@ -16,7 +16,11 @@ import type { McpEndpointsOptions } from '@rblocks/mcp'
 
 import { defaultLocaleContext } from '@rblocks/core/app/intl/server'
 import { resolveRegistryInput } from '@rblocks/core/app/registry'
-import { deriveSchemaRegistry } from '@rblocks/core/cms'
+import {
+  assertRegistryKeys,
+  deriveSchemaRegistry,
+  type RegistryKeys,
+} from '@rblocks/core/cms'
 import {
   buildContentIndexSpec,
   type ContentIndexSpec,
@@ -27,6 +31,7 @@ import {
   missingLookups,
 } from '@rblocks/core/cms/lookups'
 import { documentFieldProblems } from '@rblocks/core/cms/resolvers'
+import { misfiledEntries } from '@rblocks/core/internal/utils/index-by-name.js'
 
 import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
@@ -169,9 +174,7 @@ function assertDocumentFields({
 }
 
 function assertCollectionKeys(collections: CollectionRegistry) {
-  const misfiled = Object.entries(collections).filter(
-    ([key, collection]) => key !== collection.name,
-  )
+  const misfiled = misfiledEntries(collections, (collection) => collection.name)
   if (misfiled.length > 0) {
     throw new Error(
       `@rblocks/next: register each collection under its name: ${misfiled.map(([key, { name }]) => `"${key}" holds "${name}"`).join(', ')}.`,
@@ -181,7 +184,7 @@ function assertCollectionKeys(collections: CollectionRegistry) {
 }
 
 export function defineApp<
-  TSchemas extends SchemaRegistry,
+  TSchemas extends SchemaRegistry & RegistryKeys<TSchemas>,
   TDocs extends DocumentTypeRegistry,
   TCollections extends CollectionRegistry = Record<never, never>,
 >(options: AppOptions<TSchemas, TDocs, TCollections>) {
@@ -193,10 +196,10 @@ export function defineApp<
     options.documentTypeRegistry,
     ctx,
   )
-  const schemaRegistry = resolveRegistryInput(
-    options.schemaRegistry ?? deriveSchemaRegistry(componentRegistry),
-    ctx,
-  )
+  const derivedSchemas = deriveSchemaRegistry(componentRegistry)
+  const schemaRegistry = options.schemaRegistry
+    ? assertRegistryKeys(resolveRegistryInput(options.schemaRegistry, ctx))
+    : derivedSchemas
   const collections = assertCollectionKeys(
     resolveRegistryInput(options.collections ?? {}, ctx),
   ) as TCollections

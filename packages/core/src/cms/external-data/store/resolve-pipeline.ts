@@ -1,5 +1,4 @@
 import { pathKey } from '#cms/wildcard-paths.js'
-import { LRUMap } from '#utils/lru-map.js'
 
 import type {
   Batches,
@@ -9,34 +8,32 @@ import type {
   ResolveAction,
 } from '../types.js'
 
-import { makeEntry, makeFieldKey, wrapResolverInput } from '../entry.js'
+import { errorEntry, makeFieldKey, wrapResolverInput } from '../entry.js'
 import { entryBuilderFor, type LoadingEntryBuilder } from './entry-builders.js'
 
 type BatchEntry = [string, FetchItem[]]
 type EntryBuilder = ReturnType<typeof entryBuilderFor>
 
-function seedGenerations(
-  fieldGenerations: LRUMap<string, number>,
-  items: FetchItem[],
-) {
-  const itemGenerations = new Map<string, number>()
-  for (const item of items) {
-    const key = makeFieldKey(item.nodeId, pathKey(item.path))
-    const gen = (fieldGenerations.get(key) ?? 0) + 1
-    fieldGenerations.set(key, gen)
-    itemGenerations.set(key, gen)
+function createRequestTokens() {
+  const pending = new Map<string, object>()
+
+  return function claim(items: FetchItem[]) {
+    const token = {}
+    for (const item of items) {
+      pending.set(makeFieldKey(item.nodeId, pathKey(item.path)), token)
+    }
+    return (key: string) => pending.get(key) === token && pending.delete(key)
   }
-  return (key: string) => fieldGenerations.get(key) === itemGenerations.get(key)
 }
 
 function* fieldUpdates(
   items: FetchItem[],
   build: EntryBuilder,
-  isCurrent: (fieldKey: string) => boolean,
+  settle: (fieldKey: string) => boolean,
 ): Generator<FieldUpdate> {
   for (const [i, item] of items.entries()) {
     const fieldPath = pathKey(item.path)
-    if (isCurrent(makeFieldKey(item.nodeId, fieldPath))) {
+    if (settle(makeFieldKey(item.nodeId, fieldPath))) {
       yield { nodeId: item.nodeId, fieldPath, entry: build(item, i) }
     }
   }
@@ -57,8 +54,7 @@ async function requestEntryBuilders(
     )
     return (batchIndex: number) => entryBuilderFor(responses[batchIndex])
   } catch (error) {
-    const failed: EntryBuilder = (item) =>
-      makeEntry('error', undefined, error, item.input)
+    const failed: EntryBuilder = (item) => errorEntry(item, error)
     return () => failed
   }
 }
@@ -69,7 +65,7 @@ export function createResolvePipeline(deps: {
   loadingEntry: LoadingEntryBuilder
 }) {
   const { data, resolve, loadingEntry } = deps
-  const fieldGenerations = new LRUMap<string, number>(2000)
+  const claimTokens = createRequestTokens()
 
   async function* resolveItems(
     batches: Batches,
@@ -79,17 +75,20 @@ export function createResolvePipeline(deps: {
     if (batchEntries.length === 0) return
 
     const allItems = batchEntries.flatMap(([, items]) => items)
-    for (const { nodeId, path, descriptor, input } of allItems) {
-      const fieldPath = pathKey(path)
-      const existing = data.get(nodeId)?.[fieldPath]
-      const entry = loadingEntry(descriptor, existing, input)
-      yield { nodeId, fieldPath, entry }
+    const settle = claimTokens(allItems)
+    for (const item of allItems) {
+      const fieldPath = pathKey(item.path)
+      const existing = data.get(item.nodeId)?.[fieldPath]
+      yield {
+        nodeId: item.nodeId,
+        fieldPath,
+        entry: loadingEntry(item, existing),
+      }
     }
 
-    const isCurrent = seedGenerations(fieldGenerations, allItems)
     const builderAt = await requestEntryBuilders(resolve, batchEntries, refresh)
     for (const [batchIndex, [, items]] of batchEntries.entries()) {
-      yield* fieldUpdates(items, builderAt(batchIndex), isCurrent)
+      yield* fieldUpdates(items, builderAt(batchIndex), settle)
     }
   }
 

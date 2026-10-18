@@ -11,6 +11,7 @@ type ExternalFieldOptions = Omit<
   'widget' | 'resolver' | 'resolverConfig'
 >
 
+/** A field resolved through `input`'s resolver; a null or missing value is never resolved. */
 export function externalField<TInput extends z.ZodType, TData>(
   input: ResolverInput<TInput, TData>,
   meta?: ExternalFieldOptions,

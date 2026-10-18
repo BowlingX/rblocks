@@ -81,8 +81,9 @@ export const DESCRIBE_DESCRIPTION = [
   'null; the stored object is built from the row. `lookups` are props whose',
   'value must be an option `value` from search_lookup, written exactly as',
   'returned; `list` and `tree` lookups list every option without a query. A `*`',
-  'in a path stands for any array index. An entry with `scope` applies only in',
-  'the union branch it names, so two entries may share a path.',
+  'in a path stands for any array index. An entry with `branches` applies only',
+  'where, for every entry, the value at `path` + `key` is one of `values` (or',
+  'holds a value, when `values` is absent). Two entries may share a path.',
 ].join(' ')
 
 export function listComponents(components: ComponentDescriptor[]) {

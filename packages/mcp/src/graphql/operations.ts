@@ -488,6 +488,20 @@ export const AssetPreviewsQuery = graphql(`
   }
 `)
 
+/** The asset a library entry holds, so a rename cannot reach an entry of another asset or a folder. */
+export const AssetEntryQuery = graphql(`
+  query McpAssetEntry($nodeId: UUID!) {
+    assetTrees(condition: { rowId: $nodeId }, first: 1) {
+      nodes {
+        __typename
+        ... on AssetNode {
+          assetId
+        }
+      }
+    }
+  }
+`)
+
 /** `updateAssetMetadata` replaces every field, so a patch has to read first. */
 export const AssetMetadataQuery = graphql(`
   query McpAssetMetadata($assetId: UUID!) {

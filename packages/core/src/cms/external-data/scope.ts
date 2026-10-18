@@ -3,33 +3,92 @@ import type * as z from 'zod'
 import { get } from 'es-toolkit/compat'
 
 import {
+  expandWildcardPaths,
+  matchesWildcardPath,
+  pathKey,
+  withIndicesOf,
+} from '#cms/wildcard-paths.js'
+import {
   type ComponentSchemaInput,
   type ExternalFieldDescriptor,
+  type UnionScope,
   unwrapZodSchema,
 } from '#schema'
 
-import { expandWildcardPaths, pathKey } from '../wildcard-paths.js'
 import { toPlainInput } from './entry.js'
 
-/** Takes only what it reads, so a path/scope pair from any field walk can ask. */
+function holdsAt(
+  props: Record<string, unknown>,
+  path: string[],
+  concretePath: string[] | undefined,
+  test: (value: unknown) => boolean,
+) {
+  const paths = concretePath
+    ? [withIndicesOf(path, concretePath)]
+    : expandWildcardPaths(props, path)
+  return paths.some((candidate) => test(get(props, candidate)))
+}
+
+/**
+ * `concretePath` checks one array item; without it, any item counts. With
+ * `openWhenUnset`, a discriminator missing from `props` keeps its branch open.
+ */
 export function isDescriptorInScope(
   props: Record<string, unknown>,
-  descriptor: Pick<ExternalFieldDescriptor, 'path' | 'scope'>,
+  { branches = [] }: UnionScope,
+  concretePath?: string[],
+  { openWhenUnset = false } = {},
 ) {
-  if (!descriptor.scope) return true
-  if ('discriminatorPath' in descriptor.scope) {
-    return (
-      get(props, descriptor.scope.discriminatorPath) ===
-      descriptor.scope.discriminatorValue
-    )
+  return branches.every(({ path, key, values }) =>
+    holdsAt(props, [...path, key], concretePath, (value) =>
+      values
+        ? (openWhenUnset && value === undefined) ||
+          (values as readonly unknown[]).includes(value)
+        : value != null,
+    ),
+  )
+}
+
+/** The in-scope descriptor at `path`, and whether a union decides it; undefined when no field is declared there. */
+export function fieldAt(
+  props: Record<string, unknown>,
+  descriptors: readonly ExternalFieldDescriptor[],
+  path: string[],
+) {
+  let declared = false
+  let scoped = false
+  let field: ExternalFieldDescriptor | undefined
+  for (const descriptor of descriptors) {
+    if (!matchesWildcardPath(path, descriptor.path)) continue
+    declared = true
+    scoped ||= !!descriptor.branches?.length
+    if (!field && isDescriptorInScope(props, descriptor, path)) {
+      field = descriptor
+    }
   }
-  const fieldKey = descriptor.path[descriptor.scope.unionPath.length]
-  if (!fieldKey) return true
-  const concretePaths = expandWildcardPaths(props, [
-    ...descriptor.scope.unionPath,
-    fieldKey,
-  ])
-  return concretePaths.some((path) => get(props, path) != null)
+  return declared ? { field, scoped } : undefined
+}
+
+export const descriptorAt = (
+  props: Record<string, unknown>,
+  descriptors: readonly ExternalFieldDescriptor[],
+  path: string[],
+) => fieldAt(props, descriptors, path)?.field
+
+/** A refetch names its input, so the only field declared at `path` serves it even outside the node's union branch. */
+export function refetchDescriptorAt(
+  props: Record<string, unknown>,
+  descriptors: readonly ExternalFieldDescriptor[],
+  path: string[],
+) {
+  const declared = descriptors.filter((descriptor) =>
+    matchesWildcardPath(path, descriptor.path),
+  )
+  return declared.length === 1
+    ? declared[0]
+    : declared.find((descriptor) =>
+        isDescriptorInScope(props, descriptor, path),
+      )
 }
 
 export interface ScopedFieldPath {
@@ -40,12 +99,13 @@ export interface ScopedFieldPath {
 
 export function* scopedFieldPaths(
   props: Record<string, unknown>,
-  descriptors: ExternalFieldDescriptor[],
+  descriptors: readonly ExternalFieldDescriptor[],
 ) {
   for (const descriptor of descriptors) {
-    if (!isDescriptorInScope(props, descriptor)) continue
     for (const path of expandWildcardPaths(props, descriptor.path)) {
-      yield { descriptor, path, fieldPath: pathKey(path) }
+      if (isDescriptorInScope(props, descriptor, path)) {
+        yield { descriptor, path, fieldPath: pathKey(path) }
+      }
     }
   }
 }

@@ -6,13 +6,13 @@ import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
+import { checkBatch } from '#edit/batch-check.js'
 import { projectDocumentTypeRegistry } from '#registry/document-types.js'
 import { collectReferenceFields } from '#registry/reference-fields.js'
 
 import type { RuntimeCheckContext } from '../check-context.js'
 import type { EditOp } from '../ops.js'
 
-import { runtimeOpProblems } from '../runtime-checks.js'
 import { PAGE_ROW, PAGE_TARGET, READY_IMAGE } from './resolutions.js'
 
 const registry = {
@@ -52,6 +52,39 @@ const registry = {
     }),
     externalFields: [],
   },
+  range: {
+    type: 'range',
+    props: z
+      .object({
+        min: z.number().optional(),
+        max: z.number().optional(),
+        label: z.string().trim().optional(),
+        pair: z.object({ a: z.string(), b: z.string() }).optional(),
+        tags: z
+          .array(z.object({ title: z.string() }))
+          .optional()
+          .superRefine((tags = [], ctx) => {
+            for (const [index, tag] of tags.entries()) {
+              if (
+                tags.findIndex((other) => other.title === tag.title) < index
+              ) {
+                ctx.addIssue({
+                  code: 'custom',
+                  message: 'tag titles repeat',
+                  path: [index, 'title'],
+                })
+              }
+            }
+          }),
+      })
+      .refine(
+        ({ min, max }) => min === undefined || max === undefined || min <= max,
+        {
+          message: 'min exceeds max',
+        },
+      ),
+    externalFields: [],
+  },
 } as unknown as SchemaRegistry
 
 function descriptor(type: string, extra: Partial<ComponentDescriptor> = {}) {
@@ -89,6 +122,7 @@ const components: ComponentDescriptor[] = [
   }),
   descriptor('stack', { slots: [{ name: 'children', allowedTypes: [] }] }),
   descriptor('list', { richText: [richTextAt('items.*.body')] }),
+  descriptor('range'),
 ]
 
 const documentTypeRegistry: DocumentTypeRegistry = {
@@ -100,6 +134,18 @@ const documentTypeRegistry: DocumentTypeRegistry = {
       summary: field.richtext({ assets: {} }),
       seo: z.object({ title: z.string().optional() }).optional(),
     }),
+    externalFields: [],
+  },
+  event: {
+    type: 'event',
+    meta: z
+      .object({ from: z.number().optional(), to: z.number().optional() })
+      .refine(
+        ({ from, to }) => from === undefined || to === undefined || from <= to,
+        {
+          message: 'from exceeds to',
+        },
+      ),
     externalFields: [],
   },
   restrictedPage: {
@@ -137,5 +183,5 @@ export function checkContext(
 }
 
 export function check(doc: ReturnType<typeof makeDoc>, ...ops: EditOp[]) {
-  return runtimeOpProblems(doc, ops, checkContext())
+  return checkBatch(doc, ops, checkContext()).problems
 }

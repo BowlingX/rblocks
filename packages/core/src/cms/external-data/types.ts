@@ -35,6 +35,8 @@ export type ExternalPreview = (value: unknown, config: unknown) => unknown
 
 export interface ExternalFieldEntry extends ExternalField<unknown, unknown> {
   inputKey: string
+  /** The field whose resolver produced the entry; set on every store entry. */
+  descriptor?: ExternalFieldDescriptor
 }
 
 export type NodeExternalData = Record<string, ExternalFieldEntry>

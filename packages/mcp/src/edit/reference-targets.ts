@@ -1,16 +1,17 @@
-import type { FieldPathScope } from '@rblocks/core/schema/meta'
-
-import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
 import { isIndexSegment } from '@rblocks/core/internal/utils/index-segment.js'
 import { setPath } from '@rblocks/core/utils/set-path'
 import { serializeWithFragments } from '@rblocks/core/yjs'
-import { get } from 'es-toolkit/compat'
 
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 
-import { fieldTargets, replacerAt, writeBelowField } from './value-paths.js'
+import {
+  branchTargets,
+  inWrittenBranch,
+  replacerAt,
+  writeBelowField,
+} from './value-paths.js'
 
 export interface ReferenceTarget {
   /** Concrete path of the reference field, for the problem message. */
@@ -41,11 +42,13 @@ const AUTHORED_SUBPATHS: Record<ReferenceFieldConstraint['kind'], string[]> = {
 function insideWrites(
   constraints: readonly ReferenceFieldConstraint[],
   path: string,
+  props: Record<string, unknown>,
 ) {
   return constraints.flatMap((constraint) => {
     const below = writeBelowField(constraint.path, path)
     if (!below) return []
     const { fieldPath, rest } = below
+    if (!inWrittenBranch(props, { constraint, path: fieldPath })) return []
     const inside =
       constraint.multiple && isIndexSegment(rest[0] ?? '') ? rest[1] : rest[0]
     if (inside && AUTHORED_SUBPATHS[constraint.kind].includes(inside)) return []
@@ -55,33 +58,37 @@ function insideWrites(
 
 /**
  * A write may also address a field INSIDE the stored reference (`image.id`), which builds half
- * a reference and is refused; the authored keys are the exception.
+ * a reference and is refused; the authored keys are the exception. Only fields in the union
+ * branch `props` takes count.
  */
 export function scanReferences(
   descriptor: Pick<FieldConstraints, 'references'> | undefined,
   path: string,
   value: unknown,
   replace: (next: unknown) => void,
+  props: Record<string, unknown>,
 ) {
   const constraints = descriptor?.references ?? []
 
-  const targets = fieldTargets(constraints, path, value).flatMap((target) => {
-    const write =
-      target.segments.length === 0
-        ? replace
-        : replacerAt(value, target.segments)
-    if (!write) return []
-    return [
-      {
-        path: target.path,
-        value: target.value,
-        constraint: target.constraint,
-        replace: write,
-      },
-    ]
-  })
+  const targets = branchTargets(constraints, path, value, props).flatMap(
+    (target) => {
+      const write =
+        target.segments.length === 0
+          ? replace
+          : replacerAt(value, target.segments)
+      if (!write) return []
+      return [
+        {
+          path: target.path,
+          value: target.value,
+          constraint: target.constraint,
+          replace: write,
+        },
+      ]
+    },
+  )
 
-  return { targets, inside: insideWrites(constraints, path) }
+  return { targets, inside: insideWrites(constraints, path, props) }
 }
 
 export function idOf(entry: unknown): string | null {
@@ -114,44 +121,13 @@ export function propsFrom(
   return props
 }
 
-/** A write that leaves out a discriminator keeps every branch possible. */
-export function inWrittenBranch(
-  props: Record<string, unknown>,
-  { path, scope }: { path: string; scope?: FieldPathScope },
-) {
-  const absent =
-    scope &&
-    'discriminatorPath' in scope &&
-    get(props, scope.discriminatorPath) === undefined
-  if (absent) return true
-  return isDescriptorInScope(props, { path: path.split('.'), scope })
-}
-
 /** Union options share the path they sit at, so one write can match two fields of different kinds. */
-function narrowToBranch(
-  targets: ReferenceTarget[],
-  props: Record<string, unknown>,
-): { targets: ReferenceTarget[]; ambiguous: ReferenceTarget[][] } {
-  const byPath = Map.groupBy(targets, (target) => target.path)
-
-  const resolved: ReferenceTarget[] = []
-  const ambiguous: ReferenceTarget[][] = []
-
-  for (const group of byPath.values()) {
-    if (group.length === 1) {
-      resolved.push(group[0]!)
-      continue
-    }
-    const inScope = group.filter((target) =>
-      isDescriptorInScope(props, {
-        path: target.constraint.path.split('.'),
-        scope: target.constraint.scope,
-      }),
-    )
-    if (inScope.length === 1) resolved.push(inScope[0]!)
-    else ambiguous.push(group)
+function splitAmbiguous(targets: ReferenceTarget[]) {
+  const groups = [...Map.groupBy(targets, (target) => target.path).values()]
+  return {
+    targets: groups.filter((group) => group.length === 1).flat(),
+    ambiguous: groups.filter((group) => group.length > 1),
   }
-  return { targets: resolved, ambiguous }
 }
 
 export interface BagScan extends ReferenceScan {
@@ -164,17 +140,18 @@ export function scanBag(
   props = propsFrom(bag),
 ): BagScan {
   const scans = Object.keys(bag).map((path) =>
-    scanReferences(descriptor, path, bag[path], (next) => {
-      bag[path] = next
-    }),
-  )
-  const narrowed = narrowToBranch(
-    scans.flatMap((scan) => scan.targets),
-    props,
+    scanReferences(
+      descriptor,
+      path,
+      bag[path],
+      (next) => {
+        bag[path] = next
+      },
+      props,
+    ),
   )
   return {
-    targets: narrowed.targets,
-    ambiguous: narrowed.ambiguous,
+    ...splitAmbiguous(scans.flatMap((scan) => scan.targets)),
     inside: scans.flatMap((scan) => scan.inside),
   }
 }

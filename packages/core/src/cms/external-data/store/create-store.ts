@@ -2,11 +2,10 @@ import type { PageDocument, SchemaRegistry } from '#cms/document.js'
 import type { ExternalFieldDescriptor, ExternalRefetchMode } from '#schema'
 
 import { allDocsOf } from '#cms/document/create-page-document.js'
-import { expandWildcardPaths, pathKey } from '#cms/wildcard-paths.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
-import { responseDataAt, toPlainInput, wrapResolverInput } from '../entry.js'
-import { getInputAtPath, isDescriptorInScope } from '../scope.js'
+import { ownEntry, resolveOne, toPlainInput } from '../entry.js'
+import { getInputAtPath, scopedFieldPaths } from '../scope.js'
 import {
   type Batches,
   DEFAULT_OBSERVE_DEBOUNCE_MS,
@@ -34,15 +33,13 @@ function needsFetch(
   props: Record<string, unknown>,
   nodeData: NodeExternalData | undefined,
 ) {
-  const hasAlways = externalFields.some(
-    (d) => d.refetch === 'always' && isDescriptorInScope(props, d),
-  )
-  const hasUnfetched = externalFields.some((d) => {
-    if (!isDescriptorInScope(props, d)) return false
-    const paths = expandWildcardPaths(props, d.path)
-    return paths.some((p) => !nodeData?.[pathKey(p)])
-  })
-  return hasAlways || hasUnfetched
+  for (const { descriptor, fieldPath } of scopedFieldPaths(
+    props,
+    externalFields,
+  )) {
+    if (descriptor.refetch === 'always' || !nodeData?.[fieldPath]) return true
+  }
+  return false
 }
 
 function partitionByRefetchMode(nodeIds: Set<string>, index: NodeFieldIndex) {
@@ -100,6 +97,8 @@ async function resolveBatches(
   const updates = ctx.pipeline.resolveItems(batches, refresh)
   for await (const { nodeId, fieldPath, entry } of updates) {
     if (ctx.disposed) return
+    const found = ctx.index.findFieldDescriptor(nodeId, fieldPath)
+    if (!found || !ownEntry(entry, found.descriptor)) continue
     ctx.data.set(nodeId, { ...ctx.data.get(nodeId), [fieldPath]: entry })
     ctx.staleTracker.update(nodeId)
     notify(ctx, nodeId)
@@ -202,18 +201,12 @@ function fieldRefreshes(ctx: StoreContext, resolve: ResolveAction) {
   const { data, index } = ctx
   return {
     /** Resolves the field at `fieldPath` with another input and returns its data, leaving the field's state as it is. */
-    async resolveField(nodeId: string, fieldPath: string, input: unknown) {
-      const found = index.findFieldDescriptor(nodeId, fieldPath)
-      if (!found) throw new Error(`No external field "${fieldPath}"`)
-      const { descriptor } = found
-      const responses = await resolve([
-        {
-          resolver: descriptor.resolver,
-          inputs: [wrapResolverInput(descriptor, input)],
-        },
-      ])
-      const resolved = responseDataAt(responses[0], 0)
-      return descriptor.select ? descriptor.select(resolved, input) : resolved
+    resolveField(nodeId: string, fieldPath: string, input: unknown) {
+      const descriptor = index.findRefetchDescriptor(nodeId, fieldPath)
+      if (!descriptor) {
+        return Promise.reject(new Error(`No external field "${fieldPath}"`))
+      }
+      return resolveOne(resolve, descriptor, input)
     },
 
     async refreshField(
@@ -266,6 +259,9 @@ function storeLifecycle(ctx: StoreContext, debounceMs: number | undefined) {
     onNodeEvent: (nodeId) => onNodeValueEvent(ctx, nodeId, scheduler.schedule),
     scheduleFetch: scheduler.schedule,
   })
+  const observers = new Map<object, number>()
+  const applyDebounce = () =>
+    scheduler.setDebounce(Math.min(...observers.values()))
 
   function stopObserving() {
     observation.stop()
@@ -274,20 +270,28 @@ function storeLifecycle(ctx: StoreContext, debounceMs: number | undefined) {
   }
 
   return {
+    /** Starts observing on the first call, at the shortest debounce any observer asks for; the release of the last caller stops it. */
     observe(options?: { debounceMs?: number }) {
       if (ctx.disposed) return () => {}
 
-      stopObserving()
-      scheduler.setDebounce(
+      const observer = {}
+      observers.set(
+        observer,
         options?.debounceMs ?? debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS,
       )
-      observation.start()
+      applyDebounce()
+      if (observers.size === 1) observation.start()
 
-      return stopObserving
+      return () => {
+        if (!observers.delete(observer)) return
+        if (observers.size === 0) stopObserving()
+        else applyDebounce()
+      }
     },
 
     dispose() {
       ctx.disposed = true
+      observers.clear()
       stopObserving()
       ctx.data.clear()
       ctx.listeners.clear()

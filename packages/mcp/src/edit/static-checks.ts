@@ -193,10 +193,7 @@ function overlapsField(patchPath: string, fieldPath: string) {
   )
 }
 
-/**
- * Section edits are assembled from the field as it is when the batch starts, so another write
- * to the same field in the same batch would clobber them (or be clobbered) wholesale.
- */
+/** A whole-value write and section edits of one field would clobber each other, and two section edits of a field belong in one op. */
 function crossFieldProblems(ops: EditOp[]) {
   const problems: OpProblem[] = []
   const patches = ops.flatMap((op, index) =>

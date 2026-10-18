@@ -5,12 +5,13 @@ import type { Simplify } from 'type-fest'
 import * as z from 'zod'
 
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
-import type { FieldPathScope } from './field-paths.js'
+import type { FieldPathBranch, UnionScope } from './field-paths.js'
 import type { SymbolRefAllowed } from './symbol-ref.js'
 import type { ExternalFieldSelect, ExternalRefetchMode } from './types.js'
 
 import { validateEditorConfig } from './editor/index.js'
-import { collectMetaFields } from './field-paths.js'
+import { collectMetaFields, unionScopeOf } from './field-paths.js'
+import { getSchemaAtPath, optionsOf, unwrapZodSchema } from './schema-utils.js'
 
 export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,
@@ -84,14 +85,11 @@ export type InferSlots<TSlots extends Record<string, SlotDef>> = Simplify<{
   [K in keyof TSlots]: SlotContent<K & string>
 }>
 
-export type ExternalFieldScope = FieldPathScope
-
-export interface ExternalFieldDescriptor {
+export interface ExternalFieldDescriptor extends UnionScope {
   path: string[]
   resolver: string
   inputSchema: z.ZodType
   refetch: ExternalRefetchMode
-  scope?: ExternalFieldScope
   resolverConfig?: unknown
   select?: ExternalFieldSelect
 }
@@ -104,8 +102,75 @@ export const seededSlots = (
   given?: unknown,
 ) => (given ?? schema.defaultSlots) as SeededSlots | undefined
 
+const branchKey = (branch: FieldPathBranch) =>
+  [...branch.path, branch.key].join('.')
+
+function excludeEachOther(
+  a: ExternalFieldDescriptor,
+  b: ExternalFieldDescriptor,
+) {
+  return (a.branches ?? []).some(({ values: left, ...branch }) =>
+    (b.branches ?? []).some(
+      ({ values: right, ...other }) =>
+        !!left &&
+        !!right &&
+        branchKey(branch) === branchKey(other) &&
+        new Set(left).isDisjointFrom(new Set(right)),
+    ),
+  )
+}
+
+function areExclusiveBranches(group: ExternalFieldDescriptor[]) {
+  return group.every((a, i) =>
+    group.slice(i + 1).every((b) => excludeEachOther(a, b)),
+  )
+}
+
+function sharedMember(
+  schema: z.ZodType,
+  prefix: readonly string[],
+  { path, key, values }: FieldPathBranch,
+) {
+  if (values) return false
+  const at = path
+    .slice(prefix.length)
+    .map((segment) => (segment === '*' ? '0' : segment))
+  const union = unwrapZodSchema(getSchemaAtPath(schema, at) ?? z.never())
+  if (!(union instanceof z.ZodUnion)) return false
+  const owners = optionsOf(union).filter((option) => {
+    const { shape } = unwrapZodSchema(option) as { shape?: object }
+    return !!shape && Object.hasOwn(shape, key)
+  })
+  return owners.length > 1
+}
+
+function assertDistinguishable(
+  fields: ExternalFieldDescriptor[],
+  schema: z.ZodType,
+  prefix: readonly string[],
+) {
+  for (const field of fields) {
+    const shared = field.branches?.find((branch) =>
+      sharedMember(schema, prefix, branch),
+    )
+    if (shared) {
+      throw new Error(
+        `External field "${field.path.join('.')}" sits in a union option whose "${shared.key}" another option of "${shared.path.join('.')}" also declares: use a discriminated union whose options have distinct literals.`,
+      )
+    }
+  }
+  const byPath = Map.groupBy(fields, (field) => field.path.join('.'))
+  for (const [key, group] of byPath) {
+    if (group.length > 1 && !areExclusiveBranches(group)) {
+      throw new Error(
+        `External field "${key}" is declared in several union options that its value cannot tell apart: use a discriminated union whose options have distinct literals.`,
+      )
+    }
+  }
+}
+
 export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
-  return collectMetaFields<ExternalFieldDescriptor>(
+  const fields = collectMetaFields<ExternalFieldDescriptor>(
     schema,
     (meta, visit) =>
       meta.widget === 'external'
@@ -114,13 +179,15 @@ export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
             resolver: meta.resolver,
             inputSchema: visit.schema,
             refetch: meta.refetch ?? 'initial',
-            scope: visit.scope,
+            ...unionScopeOf(visit),
             resolverConfig: meta.resolverConfig,
             select: meta.select,
           }
         : null,
     path,
   )
+  assertDistinguishable(fields, schema, path)
+  return fields
 }
 
 type ValidSlotNames<TSlots> = {

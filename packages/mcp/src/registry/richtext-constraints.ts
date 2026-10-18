@@ -1,11 +1,15 @@
 import type {
   CMSFieldMeta,
-  FieldPathScope,
   FieldPathVisit,
   RichTextFieldMeta,
+  UnionScope,
 } from '@rblocks/core/schema/meta'
 
-import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
+import {
+  collectFieldPaths,
+  getFieldMeta,
+  unionScopeOf,
+} from '@rblocks/core/schema/meta'
 import {
   ASSET_NODE_NAME,
   HEADING_LEVELS,
@@ -22,7 +26,7 @@ import {
 } from './asset-overrides.js'
 
 /** What a field accepts, and nothing more; decoupled from fields that exist only to be advertised. */
-export interface RichTextSchemaConstraint {
+export interface RichTextSchemaConstraint extends UnionScope {
   /** Dot-separated path of the richtext field within the component's props; a `*` segment stands for any array index. */
   path: string
   /** Enabled editor features in toolbar order, or `'auto'` for all; an empty array disables all optional features. */
@@ -35,8 +39,6 @@ export interface RichTextSchemaConstraint {
   imageEdit?: false
   /** Set when an image placed here may override asset metadata through `metadata`. */
   overridable?: OverridableConstraint
-  /** Set when the field sits in one branch of a union. */
-  scope?: FieldPathScope
 }
 
 export interface RichTextConstraint extends RichTextSchemaConstraint {
@@ -160,7 +162,7 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
     ...assetConstraints(meta),
     ...(levels ? { headingLevels: levels } : {}),
     ...(links ? { linkKinds: links } : {}),
-    ...(visit.scope ? { scope: visit.scope } : {}),
+    ...unionScopeOf(visit),
     example: exampleDoc(meta.singleBlock, kinds !== undefined, links),
   }
 }

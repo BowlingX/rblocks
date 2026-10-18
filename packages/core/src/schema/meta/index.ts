@@ -10,7 +10,12 @@ export type {
   RichTextToolbarConfig,
   SingleBlockConfig,
 } from '../types.js'
-export type { FieldPathScope, FieldPathVisit } from '../field-paths.js'
+export type {
+  FieldPathBranch,
+  FieldPathVisit,
+  UnionScope,
+} from '../field-paths.js'
+export { unionScopeOf } from '../field-paths.js'
 export { collectFieldPaths, collectMetaFields } from '../field-paths.js'
 export type { LookupFieldDescriptor } from '../lookups.js'
 export { collectLookupFields } from '../lookups.js'

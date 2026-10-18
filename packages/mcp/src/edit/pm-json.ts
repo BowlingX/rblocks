@@ -9,17 +9,18 @@ export interface JsonNode {
   marks?: unknown
 }
 
+const isJsonNode = (value: unknown): value is JsonNode =>
+  typeof value === 'object' && value !== null
+
+const jsonNodesIn = (value: unknown) =>
+  Array.isArray(value) ? value.filter((entry) => isJsonNode(entry)) : []
+
 export function walkPmJson(node: JsonNode, visit: (node: JsonNode) => void) {
   visit(node)
-  if (Array.isArray(node.content)) {
-    for (const child of node.content) walkPmJson(child as JsonNode, visit)
-  }
-  if (Array.isArray(node.marks)) {
-    for (const mark of node.marks) visit(mark as JsonNode)
-  }
+  for (const child of jsonNodesIn(node.content)) walkPmJson(child, visit)
+  for (const mark of jsonNodesIn(node.marks)) visit(mark)
 }
 
 export function walkRichText(value: unknown, visit: (node: JsonNode) => void) {
-  if (typeof value !== 'object' || value === null) return
-  walkPmJson(value as JsonNode, visit)
+  if (isJsonNode(value)) walkPmJson(value, visit)
 }

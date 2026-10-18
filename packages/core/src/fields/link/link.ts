@@ -3,6 +3,7 @@ import * as z from 'zod'
 import type { Indexed, IndexFlag, WithIndex } from '#schema/indexed.js'
 import type { BaseFieldMeta, IndexableFieldMeta } from '#schema/types.js'
 
+import { SLUG_PATH_PATTERN } from '#cms/tree-core/slug-pattern.js'
 import { createCustomField } from '#schema'
 import { uuidSchema } from '#utils/uuid'
 
@@ -26,7 +27,7 @@ export const linkValueSchema = z
   .object({
     $link: z.literal(true),
     id: uuidSchema,
-    slugPath: z.string(),
+    slugPath: z.string().regex(SLUG_PATH_PATTERN),
   })
   .meta({ id: LINK_REFERENCE_SCHEMA_ID })
 

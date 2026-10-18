@@ -94,6 +94,24 @@ describe('collectionQuery', () => {
     )
   })
 
+  it('does not mistake inherited names for fixed filters', () => {
+    const flags = defineCollection({
+      name: 'flags',
+      titleField: 'title',
+      publicRead: true,
+      fields: z.object({
+        title: field.string({ index: true }),
+        __defineGetter__: field.boolean({ index: true }),
+      }),
+    })
+    expect(() =>
+      collectionQuery(flags, {
+        where: { title: 'a' },
+        editable: { where: ['__defineGetter__'] },
+      }),
+    ).not.toThrow()
+  })
+
   it('lets editors filter by several references with the item picker', () => {
     const list = collectionQuery(posts, {
       editable: { where: ['category', 'kind', 'featured'] },

@@ -10,7 +10,8 @@ import {
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 
-import { defineTestApp } from './__fixtures__/app.js'
+import { defineTestApp, resolve } from './__fixtures__/app.js'
+import { defineApp } from './define.js'
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
 const seasons = defineLookup({
@@ -183,6 +184,26 @@ describe('defineApp', () => {
       lookups: [hotelsResolver],
     })
     expect(site.indexSpec.collections['posts']?.values).toHaveLength(1)
+  })
+
+  test('checks that registry keys name their component type', () => {
+    expect(() => defineTestApp({ schemaRegistry: { wrong: offer } })).toThrow(
+      'Register each component under its type: "wrong" holds "offer"',
+    )
+    expect(() =>
+      defineApp({
+        // @ts-expect-error -- a key must name its schema's type
+        componentRegistry: { wrong: { schema: offer, component: () => null } },
+        documentTypeRegistry: {},
+        resolve,
+      }),
+    ).toThrow('"wrong" holds "offer"')
+    expect(() =>
+      defineTestApp({
+        schemaRegistry: { offer },
+        componentRegistry: { promo: { schema: offer, component: () => null } },
+      }),
+    ).toThrow('"promo" holds "offer"')
   })
 
   test('resolves registry factories with the default-locale catalog', () => {

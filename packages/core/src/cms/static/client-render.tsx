@@ -10,6 +10,11 @@ import {
   NODE_TYPE_SYMBOL_REF,
   type SchemaRegistry,
 } from '#cms/document/types.js'
+import { resolveOne } from '#cms/external-data/entry.js'
+import {
+  externalFieldsOf,
+  refetchDescriptorAt,
+} from '#cms/external-data/scope.js'
 import { ownValue } from '#utils/own-value.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
@@ -20,12 +25,8 @@ import {
   collectStaticExternalData,
 } from './external-collect.js'
 import {
-  buildRefetchMaps,
-  hasExternalFields,
   groupChildrenBySlot,
   prepareNodeProps,
-  refetchDescriptor,
-  runRefetch,
   slotElement,
 } from './render-shared.js'
 import { type CachedResolve } from './resolve-external-fields.js'
@@ -100,7 +101,12 @@ async function renderNode<TRegistry extends SchemaRegistry>(
       ? renderSlots(node, Object.keys(entry.schema.slots), context)
       : undefined,
   ])
-  const props = attachRefetch(preparedProps, entry.schema, context.resolve)
+  const props = attachRefetch(
+    preparedProps,
+    node.props,
+    entry.schema,
+    context.resolve,
+  )
 
   return createElement(entry.component as ComponentType<object>, {
     ...props,
@@ -111,19 +117,22 @@ async function renderNode<TRegistry extends SchemaRegistry>(
 
 function attachRefetch(
   props: Record<string, unknown>,
+  nodeProps: Record<string, unknown>,
   schema: ComponentSchemaInput,
   resolve: ResolveAction | undefined,
 ) {
-  if (!resolve || !hasExternalFields(schema)) return props
-  const maps = buildRefetchMaps(schema)
-  const refetch = (fieldPath: string, input: Record<string, unknown>) =>
-    runRefetch(
-      maps,
-      resolve,
-      fieldPath,
-      input,
-      refetchDescriptor(schema, fieldPath)?.select,
+  const fields = externalFieldsOf(schema)
+  if (!resolve || fields.length === 0) return props
+  const refetch = (fieldPath: string, input: Record<string, unknown>) => {
+    const descriptor = refetchDescriptorAt(
+      nodeProps,
+      fields,
+      fieldPath.split('.'),
     )
+    return descriptor
+      ? resolveOne(resolve, descriptor, input)
+      : Promise.reject(new Error(`No resolver for field "${fieldPath}"`))
+  }
   return { ...props, refetch }
 }
 

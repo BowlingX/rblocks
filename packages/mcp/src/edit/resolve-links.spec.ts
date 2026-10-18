@@ -6,6 +6,7 @@ import { answer, recordingClient } from '#tools/__fixtures__/tool-harness.js'
 import type { ResolvedLink } from './resolve-links.js'
 
 import { linkedDoc as linked } from './__fixtures__/pm.js'
+import { RESOLVE_CONCURRENCY } from './ops.js'
 import {
   applyLinkResolutions,
   embeddedLinkRowIds,
@@ -130,6 +131,22 @@ describe('fetchLinkTargets', () => {
     const byRowId = await fetchLinkTargets(client.gql, ids)
     expect(client.sent).toHaveLength(2)
     expect(byRowId.size).toBe(101)
+  })
+
+  it('keeps a few chunk requests in flight at once', async () => {
+    const ids = Array.from({ length: 1000 }, () => crypto.randomUUID())
+    let inFlight = 0
+    let peak = 0
+    const gql = (async () => {
+      inFlight += 1
+      peak = Math.max(peak, inFlight)
+      await Promise.resolve()
+      inFlight -= 1
+      return connection([])
+    }) as unknown as Parameters<typeof fetchLinkTargets>[0]
+
+    await fetchLinkTargets(gql, ids)
+    expect(peak).toBeLessThanOrEqual(RESOLVE_CONCURRENCY)
   })
 
   it('omits a row the server did not return', async () => {

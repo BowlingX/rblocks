@@ -52,13 +52,13 @@ it('reports every union option at the path they share, with its branch', () => {
       path: 'media.image',
       kind: 'asset',
       multiple: false,
-      scope: { unionPath: ['media'] },
+      branches: [{ path: ['media'], key: 'image' }],
     },
     {
       path: 'media.image',
       kind: 'link',
       multiple: false,
-      scope: { unionPath: ['media'] },
+      branches: [{ path: ['media'], key: 'image' }],
     },
   ])
 })
@@ -75,19 +75,13 @@ it('reports the discriminator branch a field belongs to', () => {
       path: 'block.media',
       kind: 'asset',
       multiple: false,
-      scope: {
-        discriminatorPath: ['block', 'kind'],
-        discriminatorValue: 'photo',
-      },
+      branches: [{ path: ['block'], key: 'kind', values: ['photo'] }],
     },
     {
       path: 'block.media',
       kind: 'link',
       multiple: false,
-      scope: {
-        discriminatorPath: ['block', 'kind'],
-        discriminatorValue: 'page',
-      },
+      branches: [{ path: ['block'], key: 'kind', values: ['page'] }],
     },
   ])
 })

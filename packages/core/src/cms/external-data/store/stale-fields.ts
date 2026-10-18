@@ -1,7 +1,13 @@
-import type { NodeDataMap, NodeExternalData } from '../types.js'
+import type { ExternalFieldDescriptor } from '#schema'
+
+import type {
+  NodeDataMap,
+  ExternalFieldEntry,
+  NodeExternalData,
+} from '../types.js'
 import type { NodeFieldIndex, ScopedFieldPath } from './node-field-index.js'
 
-import { inputCacheKey } from '../entry.js'
+import { inputCacheKey, ownEntry } from '../entry.js'
 import { getInputAtPath } from '../scope.js'
 
 interface TrackerDeps {
@@ -15,7 +21,7 @@ const sameFields = (a: readonly string[], b: readonly string[]) =>
   a === b || (a.length === b.length && a.every((field, i) => field === b[i]))
 
 function differsFromLiveInput(
-  entry: NodeExternalData[string] | undefined,
+  entry: ExternalFieldEntry | undefined,
   liveInput: unknown,
 ) {
   if (liveInput == null) return false
@@ -68,14 +74,15 @@ function isFieldStale(
 function dropOutOfScopeEntries({ data, index }: TrackerDeps, nodeId: string) {
   const nodeData = data.get(nodeId)
   if (!nodeData) return false
-  const validPaths = new Set<string>()
-  for (const { fieldPath } of index.inScopeFieldPaths(nodeId)) {
-    validPaths.add(fieldPath)
+  const inScope = new Map<string, ExternalFieldDescriptor>()
+  for (const { fieldPath, descriptor } of index.inScopeFieldPaths(nodeId)) {
+    inScope.set(fieldPath, descriptor)
   }
   let changed = false
   const next: NodeExternalData = {}
   for (const [path, entry] of Object.entries(nodeData)) {
-    if (validPaths.has(path)) next[path] = entry
+    const owner = inScope.get(path)
+    if (owner && ownEntry(entry, owner)) next[path] = entry
     else changed = true
   }
   if (!changed) return false
@@ -93,7 +100,7 @@ export function createStaleTracker(deps: TrackerDeps) {
     if (newStale === emptyStaleFields) {
       staleFieldsCache.delete(nodeId)
     } else {
-      staleFieldsCache.set(nodeId, newStale)
+      staleFieldsCache.set(nodeId, Object.freeze(newStale))
     }
     return true
   }

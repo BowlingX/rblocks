@@ -6,14 +6,16 @@ import { isRichText } from '@rblocks/core/yjs'
 import type { RichTextConstraint } from '#registry/richtext-constraints.js'
 
 import type { RuntimeCheckContext } from './check-context.js'
-import type { EditOp, OpProblem, RichTextEditStep } from './ops.js'
+import type { EditOp, RichTextEditStep } from './ops.js'
 import type { JsonNode } from './pm-json.js'
 
 import { resolvedRichTextProblems } from './bag-checks.js'
-import { indexBoundProblems, pathsWrittenBefore } from './index-bounds.js'
+import { problems } from './check-context.js'
+import { indexBoundProblems } from './index-bounds.js'
 import { editContentBlocks } from './ops.js'
 import { walkPmJson } from './pm-json.js'
 import { resolvePropsTarget } from './props-checks.js'
+import { inWrittenBranch, replacerAt } from './value-paths.js'
 
 type EditRichTextOp = Extract<EditOp, { op: 'edit_richtext' }>
 
@@ -21,23 +23,6 @@ export interface RichTextEditTarget {
   json: { type: 'doc'; content: unknown[] }
   /** Final indices of the blocks the op wrote. */
   changed: number[]
-}
-
-export interface PreparedRichTextEdits {
-  problems: OpProblem[]
-  targets: Map<number, RichTextEditTarget>
-}
-
-function fieldConstraint(
-  constraints: readonly RichTextConstraint[],
-  path: string,
-): RichTextConstraint | null {
-  const written = path.split('.')
-  return (
-    constraints.find((constraint) =>
-      matchesWildcardPath(written, constraint.path.split('.')),
-    ) ?? null
-  )
 }
 
 function normalize(text: string): string {
@@ -167,19 +152,28 @@ function assemble(op: EditRichTextOp, blocks: unknown[]): PreparedOp {
   }
 }
 
-function constraintFor(
+function constraintsFor(
   op: EditRichTextOp,
   constraints: readonly RichTextConstraint[],
   type: string,
-): RichTextConstraint | string {
-  const constraint = fieldConstraint(constraints, op.path)
-  if (!constraint) {
+  props: Record<string, unknown>,
+): RichTextConstraint[] | string {
+  const written = op.path.split('.')
+  const declared = constraints.filter((constraint) =>
+    matchesWildcardPath(written, constraint.path.split('.')),
+  )
+  if (declared.length === 0) {
     const known = constraints.map((entry) => entry.path).join(', ')
     return known
       ? `not a richtext prop of "${type}". Richtext paths: ${known} (a \`*\` takes a concrete index).`
       : `not a richtext prop of "${type}", which declares none.`
   }
-  return constraint
+  const open = declared.filter((constraint) =>
+    inWrittenBranch(props, { constraint, path: op.path }),
+  )
+  return open.length > 0
+    ? open
+    : 'is not rich text in the union branch this node is in.'
 }
 
 /** A singleBlock field holds exactly one block, so only replacing it applies. */
@@ -198,77 +192,72 @@ function singleBlockProblem(
   return `holds exactly one ${singleBlock.tag} block, so \`${invalid.action}\` does not apply. Use \`replace\` at index 0, or rewrite the field whole with set_props`
 }
 
+function missingParentProblem(props: unknown, path: string) {
+  const segments = path.split('.')
+  if (segments.length === 1 || replacerAt(props, segments)) return null
+  return `sits inside "${segments.slice(0, -1).join('.')}", which this node does not hold; create it with set_props first.`
+}
+
 function prepareOne(
   doc: PageDocument<SchemaRegistry>,
   op: EditRichTextOp,
   constraints: readonly RichTextConstraint[],
   type: string,
   ctx: RuntimeCheckContext,
-  earlier: readonly string[],
 ): PreparedOp {
-  const constraint = constraintFor(op, constraints, type)
-  if (typeof constraint === 'string') {
-    return { problems: [constraint], target: null }
-  }
-  const bounds = indexBoundProblems(
-    doc.getNodeProps(op.node),
-    [op.path],
-    earlier,
-  )
+  const props = doc.getNodeProps(op.node)
+  const open = constraintsFor(op, constraints, type, props ?? {})
+  if (typeof open === 'string') return { problems: [open], target: null }
+  const bounds = indexBoundProblems(props, [op.path])
   if (bounds.length > 0) return { problems: bounds, target: null }
+  const missing = missingParentProblem(props, op.path)
+  if (missing) return { problems: [missing], target: null }
 
   const blocks = currentBlocks(doc, op)
   if (typeof blocks === 'string') return { problems: [blocks], target: null }
 
-  const guard = singleBlockProblem(op, constraint, blocks)
+  const guard = open
+    .map((constraint) => singleBlockProblem(op, constraint, blocks))
+    .find((problem) => problem !== null)
   if (guard) return { problems: [guard], target: null }
 
   const assembled = assemble(op, blocks)
   if (!assembled.target) return assembled
 
   const { json, changed } = assembled.target
-  const found = resolvedRichTextProblems(
-    changed.map((index) => json.content[index]),
-    json,
-    constraint,
-    ctx,
+  const found = open.flatMap((constraint) =>
+    resolvedRichTextProblems(
+      changed.map((index) => json.content[index]),
+      json,
+      constraint,
+      ctx,
+    ),
   )
-  if (found.length > 0) return { problems: found, target: null }
+  if (found.length > 0) return { problems: [...new Set(found)], target: null }
   return assembled
 }
 
-/**
- * Builds targets from the LIVE fragment so unaddressed blocks round-trip byte-identical and emit
- * no Yjs ops. Runs after sync and before the transact, both synchronous, so nothing lands between.
- */
-export function prepareRichTextEdits(
+/** Builds the target from the copy, whose fragment matches the live one once the ops before it replay. */
+export function richTextEditProblems(
   doc: PageDocument<SchemaRegistry>,
-  ops: EditOp[],
+  op: EditRichTextOp,
+  index: number,
   ctx: RuntimeCheckContext,
-): PreparedRichTextEdits {
-  const problems: OpProblem[] = []
-  const targets = new Map<number, RichTextEditTarget>()
-
-  ops.forEach((op, index) => {
-    if (op.op !== 'edit_richtext') return
-    const resolved = resolvePropsTarget(doc, op.node, ctx)
-    if (typeof resolved === 'string') {
-      problems.push({ index, op: op.op, message: resolved })
-      return
-    }
-    const prepared = prepareOne(
-      doc,
-      op,
-      resolved.descriptor?.richText ?? [],
-      resolved.type,
-      ctx,
-      pathsWrittenBefore(ops, index, op.node),
-    )
-    for (const message of prepared.problems) {
-      problems.push({ index, op: op.op, message: `"${op.path}": ${message}` })
-    }
-    if (prepared.target) targets.set(index, prepared.target)
-  })
-
-  return { problems, targets }
+  targets: Map<number, RichTextEditTarget>,
+) {
+  const resolved = resolvePropsTarget(doc, op.node, ctx)
+  if (typeof resolved === 'string') return problems(index, op.op, resolved)
+  const prepared = prepareOne(
+    doc,
+    op,
+    resolved.descriptor?.richText ?? [],
+    resolved.type,
+    ctx,
+  )
+  if (prepared.target) targets.set(index, prepared.target)
+  return problems(
+    index,
+    op.op,
+    ...prepared.problems.map((message) => `"${op.path}": ${message}`),
+  )
 }

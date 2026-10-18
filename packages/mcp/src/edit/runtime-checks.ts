@@ -5,9 +5,9 @@ import { NODE_TYPE_SLOT, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
 import type { RuntimeCheckContext } from './check-context.js'
 import type { EditOp, OpProblem } from './ops.js'
 import type { SymbolResolutions } from './resolve-symbols.js'
+import type { RichTextEditTarget } from './richtext-edit.js'
 
 import { problems } from './check-context.js'
-import { pathsWrittenBefore } from './index-bounds.js'
 import { metaProblems } from './meta-checks.js'
 import {
   disallowedChildMessage,
@@ -15,6 +15,7 @@ import {
 } from './move-placement.js'
 import { createPropsProblems, propProblems } from './props-checks.js'
 import { isRefAddress } from './refs.js'
+import { richTextEditProblems } from './richtext-edit.js'
 
 const ROOT = 'root'
 
@@ -94,43 +95,32 @@ function moveProblems(
   return placement ? problems(index, op.op, placement) : []
 }
 
-/**
- * Runs after sync and before the transaction opens: `Y.transact` does not roll back, so an op
- * that throws halfway leaves the document partly edited.
- */
-export function runtimeOpProblems(
+export function opRuntimeProblems(
   doc: PageDocument<SchemaRegistry>,
-  ops: EditOp[],
+  op: EditOp,
+  index: number,
   ctx: RuntimeCheckContext,
+  richtext: Map<number, RichTextEditTarget>,
 ): OpProblem[] {
-  return ops.flatMap((op, index) => {
-    switch (op.op) {
-      case 'add_component':
-        return [
-          ...dropProblems(doc, op, index),
-          ...createPropsProblems(op, index, ctx),
-        ]
-      case 'add_symbol_ref':
-        return symbolRefProblems(doc, op, index, ctx.symbols)
-      case 'set_props':
-        return propProblems(
-          doc,
-          op,
-          index,
-          ctx,
-          pathsWrittenBefore(ops, index, op.node),
-        )
-      case 'set_document_meta':
-        return metaProblems(doc, op, index, ctx)
-      case 'set_node_name':
-      case 'delete':
-      case 'duplicate':
-        return nodeMustExist(doc, op.node, index, op.op)
-      case 'move':
-        return moveProblems(doc, op, index, ctx)
-      // edit_richtext is deliberately absent: prepareRichTextEdits checks it.
-      default:
-        return []
-    }
-  })
+  switch (op.op) {
+    case 'add_component':
+      return [
+        ...dropProblems(doc, op, index),
+        ...createPropsProblems(op, index, ctx),
+      ]
+    case 'add_symbol_ref':
+      return symbolRefProblems(doc, op, index, ctx.symbols)
+    case 'set_props':
+      return propProblems(doc, op, index, ctx)
+    case 'set_document_meta':
+      return metaProblems(doc, op, index, ctx)
+    case 'set_node_name':
+    case 'delete':
+    case 'duplicate':
+      return nodeMustExist(doc, op.node, index, op.op)
+    case 'move':
+      return moveProblems(doc, op, index, ctx)
+    case 'edit_richtext':
+      return richTextEditProblems(doc, op, index, ctx, richtext)
+  }
 }

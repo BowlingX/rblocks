@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { editContext } from './__fixtures__/edit-context.js'
-import { applyBatch } from './edit-core.js'
+import { applyBatch, EditOpsSchema } from './edit-core.js'
 
 const NO_RESOLUTIONS = {
   symbols: new Map(),
@@ -66,4 +66,11 @@ it('refuses a move whose target an earlier op removed', () => {
     },
   ])
   expect(Y.encodeStateVector(doc.ydoc)).toEqual(before)
+})
+
+it('caps the ops of one batch', () => {
+  const ops = (count: number) =>
+    Array.from({ length: count }, () => ({ op: 'delete', node: 'n1' }))
+  expect(EditOpsSchema.safeParse(ops(200)).success).toBe(true)
+  expect(EditOpsSchema.safeParse(ops(201)).success).toBe(false)
 })

@@ -1,8 +1,15 @@
+import { isEqual } from 'es-toolkit'
+
 import type { ExternalFieldDescriptor } from '#schema'
 
 import { resolveErrorOf } from '#schema/resolvers.js'
 
-import type { Batches, ExternalFieldEntry, FetchItem } from './types.js'
+import type {
+  Batches,
+  FetchItem,
+  ResolveAction,
+  ExternalFieldEntry,
+} from './types.js'
 
 export function inputCacheKey(input: unknown) {
   return JSON.stringify(input)
@@ -45,14 +52,62 @@ export function wrapResolverInput(
     : { value, config: descriptor.resolverConfig }
 }
 
-export function makeEntry(
-  status: ExternalFieldEntry['status'],
-  data: unknown,
-  error: unknown,
+export async function resolveOne(
+  resolve: ResolveAction,
+  descriptor: Pick<
+    ExternalFieldDescriptor,
+    'resolver' | 'resolverConfig' | 'select'
+  >,
   input: unknown,
 ) {
-  return { status, data, error, input, inputKey: inputCacheKey(input) }
+  const responses = await resolve([
+    {
+      resolver: descriptor.resolver,
+      inputs: [wrapResolverInput(descriptor, input)],
+    },
+  ])
+  const data = responseDataAt(responses[0], 0)
+  return descriptor.select ? descriptor.select(data, input) : data
 }
+
+export function makeEntry(
+  { descriptor, input }: FetchItem,
+  status: ExternalFieldEntry['status'],
+  data: unknown,
+  error?: unknown,
+) {
+  return {
+    status,
+    data,
+    error,
+    input,
+    inputKey: inputCacheKey(input),
+    descriptor,
+  }
+}
+
+/** Two fields resolve a value the same way, so an entry of one serves the other. */
+export const sameResolution = (
+  a: ExternalFieldDescriptor,
+  b: ExternalFieldDescriptor,
+) =>
+  a === b ||
+  (a.resolver === b.resolver &&
+    a.select === b.select &&
+    isEqual(a.resolverConfig, b.resolverConfig))
+
+export function ownEntry(
+  entry: ExternalFieldEntry | undefined,
+  descriptor: ExternalFieldDescriptor,
+) {
+  return entry?.descriptor === undefined ||
+    sameResolution(entry.descriptor, descriptor)
+    ? entry
+    : undefined
+}
+
+export const errorEntry = (item: FetchItem, error: unknown) =>
+  makeEntry(item, 'error', undefined, error)
 
 export function appendBatchItem(batches: Batches, item: FetchItem) {
   const { resolver } = item.descriptor

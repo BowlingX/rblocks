@@ -13,7 +13,7 @@ import {
   checkContext,
   makeDoc,
 } from './__fixtures__/runtime-check-doc.js'
-import { runtimeOpProblems } from './runtime-checks.js'
+import { checkBatch } from './batch-check.js'
 
 it('allows adding at the document root', () => {
   const doc = makeDoc()
@@ -41,7 +41,7 @@ it('rejects a type the document root does not accept', () => {
 
 it('rejects a symbol ref at a root that does not list $symbol-ref', () => {
   const doc = makeDoc('restrictedPage')
-  const problems = runtimeOpProblems(
+  const problems = checkBatch(
     doc,
     [{ op: 'add_symbol_ref', parent: 'root', symbol: 'row-1' }],
     checkContext({
@@ -49,7 +49,7 @@ it('rejects a symbol ref at a root that does not list $symbol-ref', () => {
       assets: new Map(),
       links: new Map(),
     }),
-  )
+  ).problems
   expect(problems[0]?.message).toContain(
     'does not accept symbol references at its root',
   )
@@ -108,7 +108,7 @@ it('leaves a ref parent to the static checks', () => {
     check(doc, { op: 'add_component', parent: '@s:slides', type: 'hero' }),
   ).toEqual([])
   expect(
-    runtimeOpProblems(
+    checkBatch(
       doc,
       [{ op: 'add_symbol_ref', parent: '@s:slides', symbol: 'row-1' }],
       checkContext({
@@ -116,7 +116,7 @@ it('leaves a ref parent to the static checks', () => {
         assets: new Map(),
         links: new Map(),
       }),
-    ),
+    ).problems,
   ).toEqual([])
 })
 
@@ -187,6 +187,14 @@ describe('set_document_meta', () => {
   function checkMeta(patch: Record<string, unknown>) {
     return check(makeDoc('page'), { op: 'set_document_meta', patch })
   }
+
+  it('runs the refinements of the document type', () => {
+    const found = check(makeDoc('event'), {
+      op: 'set_document_meta',
+      patch: { from: 10, to: 5 },
+    })
+    expect(found[0]?.message).toContain('from exceeds to')
+  })
 
   it('builds an asset reference in metadata from a bare id', () => {
     const patch = { ogImageUrl: READY_IMAGE.id }

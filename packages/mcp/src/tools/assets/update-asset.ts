@@ -8,8 +8,10 @@ import type { GraphQLClient } from '#graphql/client.js'
 import type { McpAssetMetadataSchema } from '#registry/asset-metadata.js'
 import type { ToolServer } from '#tools/guard.js'
 
+import { addedIssueProblems } from '#edit/new-issues.js'
 import { patchProblems } from '#edit/undeclared-keys.js'
 import {
+  AssetEntryQuery,
   AssetMetadataQuery,
   UpdateAssetMetadataMutation,
 } from '#graphql/operations.js'
@@ -98,18 +100,19 @@ const OutputSchema = z.object({
   customMetadata: z.unknown(),
 })
 
+function assertTagOptions(input: UpdateAssetInput) {
+  if (input.replaceTags && (input.addTags || input.removeTags)) {
+    throw new ToolError(
+      '`replaceTags` already sets the whole list; drop `addTags` and `removeTags`.',
+    )
+  }
+}
+
 function mergeTags(
   current: readonly (string | null)[],
   input: UpdateAssetInput,
 ) {
-  if (input.replaceTags) {
-    if (input.addTags || input.removeTags) {
-      throw new ToolError(
-        '`replaceTags` already sets the whole list; drop `addTags` and `removeTags`.',
-      )
-    }
-    return [...new Set(input.replaceTags)]
-  }
+  if (input.replaceTags) return [...new Set(input.replaceTags)]
   const removed = new Set(input.removeTags ?? [])
   const kept = current.filter(
     (tag): tag is string => typeof tag === 'string' && !removed.has(tag),
@@ -119,7 +122,7 @@ function mergeTags(
 
 function mergeCustomMetadata(
   current: unknown,
-  patch: Record<string, unknown> | undefined,
+  patch?: Record<string, unknown>,
 ) {
   const base =
     typeof current === 'object' && current !== null && !Array.isArray(current)
@@ -170,16 +173,38 @@ function metadataWrite(current: CurrentAsset, input: UpdateAssetInput) {
   }
 }
 
-/** The patch is applied to what it read; a concurrent write in between re-reads and applies it once more. */
-function writeMetadata(gql: GraphQLClient, input: UpdateAssetInput) {
-  const attempt = async () => {
-    const write = metadataWrite(await readCurrent(gql, input.assetId), input)
-    return { write, data: await gql(UpdateAssetMetadataMutation, write) }
+const schemaMismatch = (messages: string[]) =>
+  new ToolError(
+    `Custom metadata does not match this project's schema.\n${messages.join('\n')}`,
+  )
+
+/** The patch is applied to what was read; a concurrent write in between re-reads and applies it once more. */
+async function writeMetadata(
+  gql: GraphQLClient,
+  input: UpdateAssetInput,
+  schema: McpAssetMetadataSchema | undefined,
+  read: CurrentAsset,
+) {
+  const attempt = async (current: CurrentAsset) => {
+    const write = metadataWrite(current, input)
+    if (schema && input.customMetadata) {
+      const problems = addedIssueProblems(
+        schema,
+        write.customMetadata,
+        () => mergeCustomMetadata(current.customMetadata),
+        'The custom metadata',
+      )
+      if (problems.length > 0) throw schemaMismatch(problems)
+    }
+    const data = await gql(UpdateAssetMetadataMutation, write)
+    return data.updateAssetMetadata?.result ?? write
   }
-  return attempt().catch((error: unknown) => {
+  try {
+    return await attempt(read)
+  } catch (error) {
     if (!hasErrorCode(error, ErrorCode.AssetConflict)) throw error
-    return attempt()
-  })
+    return attempt(await readCurrent(gql, input.assetId))
+  }
 }
 
 const WRITTEN_KEYS = [
@@ -191,28 +216,57 @@ const WRITTEN_KEYS = [
   'customMetadata',
 ] as const
 
-function assertPatchMatchesSchema(
+const ENTRY_KEYS = new Set(['assetId', 'nodeRowId', 'name'])
+
+const writesMetadata = (input: UpdateAssetInput) =>
+  Object.entries(input).some(
+    ([key, value]) => value !== undefined && !ENTRY_KEYS.has(key),
+  )
+
+/** Key by key against the project schema; accepted values come back parsed, and a null still deletes. */
+function parsedCustomMetadata(
   schema: McpAssetMetadataSchema | undefined,
   patch: Record<string, unknown> | undefined,
 ) {
-  if (!schema || !patch) return
+  if (!schema || !patch) return patch
   const shape = schema.shape as Record<string, z.ZodType>
-  // A null means delete, so it never has to satisfy a field.
   const written = Object.fromEntries(
     Object.entries(patch).filter(([, value]) => value !== null),
   )
-  const messages = patchProblems(
+  const { messages, parsed } = patchProblems(
     written,
     (key) => shape[key],
     (path) =>
       `"${path}" is not a field this project defines. Call describe_asset_metadata for the schema.`,
   )
+  if (messages.length > 0) throw schemaMismatch(messages)
+  return { ...patch, ...parsed }
+}
 
-  if (messages.length > 0) {
+/** Checked before anything is written, so a rename never reaches another asset's entry or a folder. */
+async function assertEntryOf(
+  gql: GraphQLClient,
+  { nodeId }: { nodeId: string },
+  assetId: string,
+) {
+  const read = await gql(AssetEntryQuery, { nodeId })
+  const entry = read.assetTrees?.nodes?.[0]
+  const owner = entry?.__typename === 'AssetNode' ? entry.assetId : null
+  if (owner?.toLowerCase() !== assetId.toLowerCase()) {
     throw new ToolError(
-      `Custom metadata does not match this project's schema.\n${messages.join('\n')}`,
+      `"${nodeId}" is not a library entry of asset "${assetId}". find_assets reports both on one row.`,
     )
   }
+}
+
+function renameOf({ nodeRowId, name }: UpdateAssetInput) {
+  if (name === undefined) return null
+  if (!nodeRowId) {
+    throw new ToolError(
+      'Renaming needs `nodeRowId`, the library entry find_assets reports alongside `assetId`.',
+    )
+  }
+  return { nodeId: nodeRowId, name }
 }
 
 async function runUpdate(
@@ -220,27 +274,30 @@ async function runUpdate(
   input: UpdateAssetInput,
   metadataSchema?: McpAssetMetadataSchema,
 ) {
-  assertPatchMatchesSchema(metadataSchema, input.customMetadata)
-
-  if (input.name !== undefined && !input.nodeRowId) {
-    throw new ToolError(
-      'Renaming needs `nodeRowId`, the library entry find_assets reports alongside `assetId`.',
-    )
-  }
-
-  const { write, data } = await writeMetadata(gql, input)
-
-  if (input.nodeRowId && input.name !== undefined) {
-    await gql(RenameAssetNodeMutation, {
-      nodeId: input.nodeRowId,
-      name: input.name,
-    })
-  }
+  assertTagOptions(input)
+  const customMetadata = parsedCustomMetadata(
+    metadataSchema,
+    input.customMetadata,
+  )
+  const rename = renameOf(input)
+  const [, current] = await Promise.all([
+    rename && assertEntryOf(gql, rename, input.assetId),
+    readCurrent(gql, input.assetId),
+  ])
+  const result = writesMetadata(input)
+    ? await writeMetadata(
+        gql,
+        { ...input, customMetadata },
+        metadataSchema,
+        current,
+      )
+    : current
+  if (rename) await gql(RenameAssetNodeMutation, rename)
 
   return jsonResult({
     assetId: input.assetId,
-    ...(input.name !== undefined && { name: input.name }),
-    ...pick(data.updateAssetMetadata?.result ?? write, WRITTEN_KEYS),
+    ...(rename && { name: rename.name }),
+    ...pick(result, WRITTEN_KEYS),
   })
 }
 

@@ -7,7 +7,7 @@ import * as z from 'zod'
 import { projectSchemaRegistry } from '#registry/project-schema.js'
 
 import { checkContext } from './__fixtures__/runtime-check-doc.js'
-import { runtimeOpProblems } from './runtime-checks.js'
+import { checkBatch } from './batch-check.js'
 
 const registry = {
   card: defineComponent({
@@ -19,6 +19,28 @@ const registry = {
           kind: z.literal('plain'),
           content: field.object({ text: field.string() }),
         }),
+      ]),
+    }),
+  }),
+  note: defineComponent({
+    type: 'note',
+    props: field.object({
+      body: field.discriminatedUnion('kind', [
+        field.object({ kind: z.literal('rich'), content: field.richtext() }),
+        field.object({
+          kind: z.literal('bare'),
+          content: field.richtext({ features: [] }),
+        }),
+      ]),
+    }),
+  }),
+  plainNote: defineComponent({
+    type: 'plainNote',
+    props: field.object({
+      title: field.string(),
+      body: field.union([
+        field.object({ url: field.string() }),
+        field.object({ content: field.richtext() }),
       ]),
     }),
   }),
@@ -45,7 +67,7 @@ function problemsFor(
     node,
     patch,
   }))
-  return runtimeOpProblems(doc, ops, ctx).map((problem) => problem.message)
+  return checkBatch(doc, ops, ctx).problems.map((problem) => problem.message)
 }
 
 it('checks rich text only in the union branch the node is in', () => {
@@ -59,7 +81,7 @@ it('checks rich text only in the union branch the node is in', () => {
   )
 })
 
-it('checks a later op against every branch once an earlier op of the batch wrote the node', () => {
+it('checks a later op against the branch an earlier op of the batch switched to', () => {
   const plain = { kind: 'plain', content: { text: 'a' } } as const
   const misaligned = {
     type: 'doc',
@@ -78,4 +100,49 @@ it('checks a later op against every branch once an earlier op of the batch wrote
       { 'body.content': misaligned },
     ).join(' '),
   ).toContain('unknown text alignment')
+})
+
+const bold = {
+  type: 'paragraph',
+  content: [{ type: 'text', text: 'b', marks: [{ type: 'bold' }] }],
+}
+
+function editProblems(kind: 'rich' | 'bare', patch?: Record<string, unknown>) {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
+  const node = doc.addNode('root', 'note', { body: { kind, content: richDoc } })
+  const edit = {
+    op: 'edit_richtext' as const,
+    node,
+    path: 'body.content',
+    edits: [{ action: 'replace' as const, index: 0, content: bold }],
+  }
+  const ops = patch ? [{ op: 'set_props' as const, node, patch }, edit] : [edit]
+  return checkBatch(doc, ops, ctx).problems
+}
+
+it('edits rich text against the field of the branch the node is in', () => {
+  expect(editProblems('rich')).toEqual([])
+  expect(editProblems('bare')).not.toEqual([])
+})
+
+it('edits rich text against the branch an earlier op of the batch switched to', () => {
+  expect(editProblems('rich', { 'body.kind': 'bare' })).not.toEqual([])
+  expect(editProblems('bare', { 'body.kind': 'rich' })).toEqual([])
+})
+
+it('refuses rich text a plain union option the node is not in declares', () => {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
+  const node = doc.addNode('root', 'plainNote', {
+    title: 'a',
+    body: { url: 'https://example.com' },
+  })
+  const op = {
+    op: 'edit_richtext' as const,
+    node,
+    path: 'body.content',
+    edits: [{ action: 'append' as const, content: richDoc.content[0] }],
+  }
+  expect(checkBatch(doc, [op], ctx).problems.map((p) => p.message)).toEqual([
+    '"body.content": is not rich text in the union branch this node is in.',
+  ])
 })

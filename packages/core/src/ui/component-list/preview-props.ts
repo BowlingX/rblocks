@@ -8,17 +8,13 @@ import type {
   ComponentRegistryEntry,
   SchemaRegistry,
 } from '#cms'
-import type {
-  ComponentSchemaInput,
-  ExternalField,
-  ExternalFieldDescriptor,
-} from '#schema'
+import type { ComponentSchemaInput, ExternalField } from '#schema'
 
 import {
-  expandWildcardPaths,
-  isDescriptorInScope,
+  externalFieldsOf,
   processPropsForRender,
   renderStaticRichText,
+  scopedFieldPaths,
   slotFixture,
 } from '#cms'
 import {
@@ -92,25 +88,15 @@ function applyExternalFieldStubs(
   props: Record<string, unknown>,
   schema: ComponentSchemaInput,
 ) {
-  const schemaWithExternal = schema as ComponentSchemaInput & {
-    externalFields?: ExternalFieldDescriptor[]
-  }
-  const externalFields = schemaWithExternal.externalFields
-  if (!externalFields?.length) return
-
-  for (const descriptor of externalFields) {
-    if (!isDescriptorInScope(props, descriptor)) continue
-
-    const concretePaths = expandWildcardPaths(props, descriptor.path)
-    for (const path of concretePaths) {
-      const input = get(props, path) as Record<string, unknown> | undefined
-      setPath(props, path, {
-        input: input ?? {},
-        status: 'loading',
-        data: undefined,
-        error: undefined,
-      } satisfies ExternalField)
-    }
+  const scoped = [...scopedFieldPaths(props, externalFieldsOf(schema))]
+  for (const { path } of scoped) {
+    const input = get(props, path) as Record<string, unknown> | undefined
+    setPath(props, path, {
+      input: input ?? {},
+      status: 'loading',
+      data: undefined,
+      error: undefined,
+    } satisfies ExternalField)
   }
 }
 
