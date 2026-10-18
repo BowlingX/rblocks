@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.18.0] - 2026-10-18
+
+### 🚀 Features
+
+- Added collection publish/unpublishing, improved query performance (#237)
 ## [0.17.0] - 2026-10-18
 
 ### 🚀 Features
