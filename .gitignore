@@ -30,6 +30,7 @@ yarn-error.log*
 !.env.local
 !.env.test
 !.env.https
+!.env.development
 
 # vercel
 .vercel

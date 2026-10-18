@@ -21,6 +21,7 @@ describe('summaryLines', () => {
     expect(lines).toContain('Login:   admin@example.com')
     expect(lines).toContain('Editor:  http://localhost:3000/rblocks/editor')
     expect(lines).toContain('MCP:     http://localhost:3000/api/rblocks/mcp')
+    expect(lines).toContain('Traces:  http://localhost:16686')
     expect(lines).not.toContain('docker compose run')
   })
 

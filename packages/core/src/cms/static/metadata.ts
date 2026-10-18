@@ -3,6 +3,7 @@ import { get, unset } from 'es-toolkit/compat'
 import type { DocumentTypeRegistry, MetaPropsOf } from '#schema'
 
 import { storedMeta } from '#content/documents/meta.js'
+import { diagnostics } from '#observability'
 import { ownValue } from '#utils/own-value.js'
 
 import {
@@ -32,9 +33,9 @@ export async function resolveDocumentMeta<
   const stored = storedMeta(docType, fields)
   const parsed = docType.meta.safeParse(stored)
   if (!parsed.success) {
-    console.warn(
-      `[rblocks] ${label}: meta no longer fits type "${type}" and is shaped as stored.`,
-      parsed.error.issues,
+    diagnostics.warn(
+      { label, type, issues: parsed.error.issues },
+      'Document metadata no longer fits its schema',
     )
   }
   const data = parsed.success ? parsed.data : stored

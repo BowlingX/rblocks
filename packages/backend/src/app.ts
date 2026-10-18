@@ -8,20 +8,21 @@ import {
   oauthProviderAuthServerMetadata,
   oauthProviderOpenIdConfigMetadata,
 } from '@better-auth/oauth-provider'
+import { logger } from '@rblocks/core/logger'
 import { cors } from 'hono/cors'
+import { HTTPException } from 'hono/http-exception'
 import { makePgAdaptorWithPgClient } from 'postgraphile/adaptors/pg'
 import { grafserv } from 'postgraphile/grafserv/hono/v4'
 
-import type { Auth, AuthApi } from './lib/auth.js'
+import type { Auth, AuthApi } from '#lib/auth.js'
 
-import { registerAvatarRoute } from './assets/avatar-route.js'
-import { registerAssetDownloadRoute } from './assets/download-route.js'
-import { registerAssetProxyRoute } from './assets/proxy-route.js'
-import { config } from './config.js'
-import { withClientIp } from './lib/client-ip.js'
-import { listenForRevocations } from './lib/revocation-listener.js'
-import { refuseUntrustedUpgrade } from './lib/trusted-origin.js'
-import { RBLOCKS_VERSION } from './version.js'
+import { registerAvatarRoute } from '#assets/avatar-route.js'
+import { registerAssetDownloadRoute } from '#assets/download-route.js'
+import { registerAssetProxyRoute } from '#assets/proxy-route.js'
+import { config } from '#config.js'
+import { withClientIp } from '#lib/client-ip.js'
+import { listenForRevocations } from '#lib/revocation-listener.js'
+import { refuseUntrustedUpgrade } from '#lib/trusted-origin.js'
 
 // Token-authenticated endpoints of the OAuth flow: no cookie is ever read, so
 // the Origin carries no authority and browser MCP clients from origins we
@@ -62,20 +63,29 @@ function registerGraphqlRoute(app: Hono, { pgl, upgradeWebSocket }: AppDeps) {
   })
   app.use('/api/graphql', refuseUntrustedUpgrade)
   const ready = serv.addTo(app).catch((e) => {
-    console.error(e)
-    process.exit(1)
+    logger.fatal({ err: e }, 'GraphQL server initialization failed')
+    throw e
   })
   return { serv, ready }
 }
 
 export function createApp(app: Hono, deps: AppDeps) {
+  app.onError((error, c) =>
+    error instanceof HTTPException
+      ? error.getResponse()
+      : c.text('Internal Server Error', 500),
+  )
   const { auth, pool } = deps
-  app.get('/healthz', (c) => c.json({ status: 'ok', version: RBLOCKS_VERSION }))
+  app.get('/healthz', (c) =>
+    c.json({ status: 'ok', version: config.RBLOCKS_VERSION }),
+  )
 
-  const publicCors = cors({ origin: '*' })
+  const exposeHeaders = ['x-request-id', 'x-trace-id', 'x-span-id']
+  const publicCors = cors({ origin: '*', exposeHeaders })
   const trustedCors = cors({
     origin: [...config.TRUSTED_ORIGINS],
     credentials: true,
+    exposeHeaders,
   })
   app.use('/api/*', (c, next) =>
     PUBLIC_OAUTH_PATHS.has(c.req.path)

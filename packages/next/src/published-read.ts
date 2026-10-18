@@ -1,4 +1,6 @@
-import { isProductionBuild } from './env.js'
+import { logger } from '@rblocks/core/logger'
+
+import { isProductionBuild } from '#env.js'
 
 export const CMS_UNREACHABLE = Symbol('cms-unreachable')
 
@@ -8,9 +10,9 @@ export async function readPublished<T>(scope: string, read: () => Promise<T>) {
     return await read()
   } catch (error) {
     if (!isProductionBuild()) throw error
-    console.error(
-      `[rblocks] CMS unreachable during build, ${scope} degraded:`,
-      error,
+    logger.error(
+      { err: error, scope, component: 'render' },
+      'CMS unreachable during build; content degraded',
     )
     return CMS_UNREACHABLE
   }

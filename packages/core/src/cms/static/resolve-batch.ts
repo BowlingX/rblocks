@@ -4,6 +4,7 @@ import type {
 } from '#cms/external-data/types.js'
 
 import { responseDataAt } from '#cms/external-data/entry.js'
+import { traceEvent, withSpan } from '#observability'
 import { failureMessage } from '#utils/failure-message.js'
 
 import {
@@ -49,11 +50,22 @@ function settleBatch(
 function send(resolve: ResolveAction, batches: ResolverBatch[]) {
   Promise.resolve()
     .then(() =>
-      resolve(
-        batches.map(([resolver, calls]) => ({
-          resolver,
-          inputs: calls.map((call) => call.input),
-        })),
+      withSpan(
+        'rblocks.resolver.batch',
+        {
+          'rblocks.resolver.count': batches.length,
+          'rblocks.resolver.input_count': batches.reduce(
+            (sum, [, calls]) => sum + calls.length,
+            0,
+          ),
+        },
+        () =>
+          resolve(
+            batches.map(([resolver, calls]) => ({
+              resolver,
+              inputs: calls.map((call) => call.input),
+            })),
+          ),
       ),
     )
     .then(
@@ -115,6 +127,11 @@ export function createResolveBatcher(resolve: ResolveAction) {
       inFlight.set(resolverName, byInput)
     }
     const existing = byInput.get(inputJson)
+    traceEvent('rblocks.cache.lookup', {
+      'rblocks.cache.name': 'resolver',
+      'rblocks.resolver.name': resolverName,
+      'rblocks.cache.hit': existing !== undefined,
+    })
     if (existing) return existing
 
     const pending = enqueue(resolverName, input)

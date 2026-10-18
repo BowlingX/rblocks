@@ -65,6 +65,11 @@ test('scaffold renames template files, pins versions and renders the env', () =>
   expect(env).toContain('RBLOCKS_APP_NAME=my-site')
   expect(env).toContain('RBLOCKS_BACKEND_PORT=9006')
   expect(env).toContain('BLOCKS_BASE_URL=http://localhost:9006')
+  expect(env).toContain('OTEL_SERVICE_NAME=my-site-next')
+  expect(env).toContain('OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318')
+  expect(read(dir, 'docker-compose.yaml')).toContain(
+    'OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318',
+  )
   expect(read(dir, '.env.example')).toContain(
     `RBLOCKS_BACKEND_IMAGE=${backendImage}`,
   )

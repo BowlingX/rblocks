@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { RBLOCKS_VERSION } from '#version.js'
+import { config } from '#config.js'
 
 import { getTestApp, setup } from '../helpers/utils.js'
 
@@ -13,7 +13,7 @@ describe('healthz', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       status: 'ok',
-      version: RBLOCKS_VERSION,
+      version: config.RBLOCKS_VERSION,
     })
   })
 })

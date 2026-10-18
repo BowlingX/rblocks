@@ -38,7 +38,7 @@ Requires Node 22+, [pnpm](https://pnpm.io), and Docker.
 
 ```bash
 pnpm install
-docker compose up -d                            # Postgres, RustFS (S3), imgproxy, Mailcrab, Dex (OIDC)
+docker compose up -d                            # Postgres, RustFS (S3), imgproxy, Mailcrab, Dex (OIDC), Jaeger
 pnpm --filter @rblocks/backend migrate-apply    # apply database migrations
 pnpm --filter @rblocks/backend fixtures:import  # local users & OAuth clients
 pnpm --filter @rblocks/backend dev              # API + collaboration server on :9005
@@ -48,6 +48,8 @@ pnpm --filter @rblocks/next-integration dev     # editor + site on :3000
 Log in at `http://localhost:3000/rblocks/editor` with the local fixtures user `admin@localhost.com` / `admin`.
 
 The fixtures also register the local Dex identity provider (`dex`, role mapping on the `groups` claim). Its users in [`dex/config.yaml`](dex/config.yaml) sign in with the password `password` once they are invited.
+
+Local traces appear in [Jaeger](http://localhost:16686). The backend and Next.js app enable OTLP in development and share structured logs with trace IDs. See the [observability guide](https://bowlingx.github.io/rblocks/self-hosting/observability) for log levels, sampling, resolver inputs and production setup.
 
 The documentation lives in [`packages/docs`](packages/docs) (`pnpm --filter @rblocks/docs dev`).
 

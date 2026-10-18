@@ -43,9 +43,10 @@ describe('pickPorts', () => {
   })
 
   test('skips ports taken or already assigned to another service', async () => {
-    const defaults = { backend: 9005, s3: 9006, imgproxy: 9020, mail: 1080 }
+    const defaults = { ...DEFAULT_PORTS, s3: 9006 }
     const ports = await pickPorts(defaults, takenBy([9005, 9007]))
     expect(ports).toEqual({
+      ...DEFAULT_PORTS,
       backend: 9006,
       s3: 9008,
       imgproxy: 9020,

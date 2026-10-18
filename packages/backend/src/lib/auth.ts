@@ -1,6 +1,7 @@
 import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import type { Pool } from 'pg'
 
+import { logger } from '@rblocks/core/logger'
 import { betterAuth, type BetterAuthPlugin } from 'better-auth'
 
 import { config } from '../config.js'
@@ -36,6 +37,20 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     overrides?.clientMetadataFetch ?? fetchClientMetadataResource
   return betterAuth({
     appName: config.APP_NAME,
+    telemetry: { enabled: false },
+    logger: {
+      level: 'debug',
+      log: (level, message, ...details: unknown[]) => {
+        logger[level](
+          {
+            component: 'auth',
+            err: details.find((item) => item instanceof Error),
+            details: details.filter((item) => !(item instanceof Error)),
+          },
+          message,
+        )
+      },
+    },
     basePath: '/api/auth',
     baseURL: {
       allowedHosts: config.ALLOWED_HOSTS as string[],

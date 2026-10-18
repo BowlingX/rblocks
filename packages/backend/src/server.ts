@@ -1,26 +1,28 @@
 import 'zod/compile'
 import { serve, upgradeWebSocket } from '@hono/node-server'
+import { logger } from '@rblocks/core/logger'
 import { Hono } from 'hono'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { setTimeout as delay } from 'node:timers/promises'
 import { WebSocketServer } from 'ws'
 
-import { createApp } from './app.js'
-import { config } from './config.js'
+import { createApp } from '#app.js'
+import { config } from '#config.js'
 import {
   createCollaboration,
   destroyCollaboration,
-} from './hocuspocus/instance.js'
-import { registerCollaborationRoute } from './hocuspocus/route.js'
-import { shutdownExiftool } from './lib/assets/metadata/exiftool.js'
-import { createAuth } from './lib/auth.js'
-import { closeListener } from './lib/close-listener.js'
-import { createPgl, releaseDatabase } from './pg/pgl.js'
-import { authPool, pool } from './pg/pool.js'
-import { RBLOCKS_VERSION } from './version.js'
-import { startWorker } from './worker/run.js'
-import { registerWorkerAddJob, releaseWorkerUtils } from './worker/utils.js'
+} from '#hocuspocus/instance.js'
+import { registerCollaborationRoute } from '#hocuspocus/route.js'
+import { shutdownExiftool } from '#lib/assets/metadata/exiftool.js'
+import { createAuth } from '#lib/auth.js'
+import { closeListener } from '#lib/close-listener.js'
+import { shutdownTelemetry } from '#observability/instrumentation.js'
+import { requestLogging } from '#observability/request.js'
+import { createPgl, releaseDatabase } from '#pg/pgl.js'
+import { authPool, pool } from '#pg/pool.js'
+import { startWorker } from '#worker/run.js'
+import { registerWorkerAddJob, releaseWorkerUtils } from '#worker/utils.js'
 
 const resources = new AsyncDisposableStack()
 const auth = createAuth(authPool)
@@ -32,6 +34,7 @@ const hocuspocus = resources.adopt(
 )
 
 const app = new Hono()
+app.use('*', requestLogging)
 const wss = new WebSocketServer({ noServer: true })
 
 registerCollaborationRoute(app, upgradeWebSocket, { auth, pool, hocuspocus })
@@ -67,8 +70,12 @@ const options = {
 resources.adopt(
   serve(https ? { ...options, ...https } : options, (info) => {
     const scheme = https ? 'https' : 'http'
-    console.log(
-      `rblocks ${RBLOCKS_VERSION} listening on ${scheme}://[${info.address}]:${info.port}`,
+    logger.info(
+      {
+        version: config.RBLOCKS_VERSION,
+        url: `${scheme}://[${info.address}]:${info.port}`,
+      },
+      'Server listening',
     )
   }),
   (listener) => closeListener(listener, wss),
@@ -90,14 +97,16 @@ const shutdownSignals = [
 
 function onShutdownSignal(signal: NodeJS.Signals) {
   if (shutdownPromise) return
-  console.log(`Received ${signal}, shutting down gracefully`)
-  shutdown().then(
-    () => process.exit(0),
-    (error) => {
-      console.error(error)
-      process.exit(1)
-    },
-  )
+  logger.info({ signal }, 'Shutting down gracefully')
+  shutdown()
+    .then(shutdownTelemetry)
+    .then(
+      () => process.exit(0),
+      (error) => {
+        logger.error({ err: error }, 'Shutdown failed')
+        void shutdownTelemetry().finally(() => process.exit(1))
+      },
+    )
 }
 
 const signals = import.meta.hot
@@ -119,11 +128,11 @@ import.meta.hot?.on('vite:beforeFullReload', async () => {
   const settled = shutdown().then(
     () => true,
     (error: unknown) => {
-      console.error(error)
+      logger.error({ err: error }, 'Reload teardown failed')
       return true
     },
   )
   if (!(await Promise.race([settled, delay(HMR_TEARDOWN_TIMEOUT, false)]))) {
-    console.warn('Shutdown did not finish in time, reloading anyway')
+    logger.warn('Shutdown did not finish in time, reloading anyway')
   }
 })

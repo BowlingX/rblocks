@@ -7,6 +7,7 @@ import type {
 import type { Pool } from 'pg'
 
 import { SsoSignInError } from '@rblocks/core/auth-actions'
+import { logger } from '@rblocks/core/logger'
 
 import type { RoleName } from '../permissions.js'
 
@@ -110,7 +111,10 @@ async function applyRoleMapping(
       role,
     ])
   } catch (error) {
-    console.warn('[sso] role mapping skipped', user.id, error)
+    logger.warn(
+      { err: error, userId: user.id, component: 'sso' },
+      'Role mapping skipped',
+    )
   }
 }
 

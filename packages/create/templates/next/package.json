@@ -20,6 +20,7 @@
     "@types/node": "^25.6.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "pino-pretty": "^13.2.0",
     "typescript": "^7.0.2"
   },
   "browserslist": [

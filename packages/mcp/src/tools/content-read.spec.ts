@@ -2,6 +2,7 @@ import type { Client } from '@modelcontextprotocol/client'
 import type { SchemaRegistry } from '@rblocks/core/cms'
 
 import { ErrorCode } from '@rblocks/core/errors'
+import { logger } from '@rblocks/core/logger'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
@@ -240,7 +241,7 @@ describe('error redaction', () => {
   let errorLog: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
-    errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    errorLog = vi.spyOn(logger, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {

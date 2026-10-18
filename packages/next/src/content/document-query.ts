@@ -3,12 +3,16 @@ import type { DocumentQuery, Page } from '@rblocks/core/content'
 import { createDocumentResolver } from '@rblocks/core/cms/resolvers'
 import { createDocumentBatchReader } from '@rblocks/core/content'
 import { DOCUMENTS_RESOLVER_NAME } from '@rblocks/core/schema'
-import { cacheTag } from 'next/cache'
 
-import { appById } from '../apps.js'
-import { listingTags } from './documents.js'
-import { declaredFor, propsConfigOf, settleBatch } from './read.js'
-import { publishedContentSource } from './source.js'
+import { appById } from '#apps.js'
+import { listingTags } from '#content/documents.js'
+import {
+  declaredFor,
+  propsConfigOf,
+  cacheBatch,
+  readCached,
+} from '#content/read.js'
+import { publishedContentSource } from '#content/source.js'
 
 export async function cachedDocumentQueries(
   appId: string,
@@ -16,13 +20,13 @@ export async function cachedDocumentQueries(
 ): Promise<PromiseSettledResult<Page<unknown>>[]> {
   'use cache'
   const { documentTypeRegistry } = appById(appId)
-  cacheTag(
+  const tags = [
     ...new Set(
       queries.flatMap((query) => listingTags(documentTypeRegistry, query)),
     ),
-  )
-  return settleBatch(
-    await createDocumentBatchReader(
+  ]
+  return await cacheBatch('documents', tags, () =>
+    createDocumentBatchReader(
       publishedContentSource,
       documentTypeRegistry,
     )(queries),
@@ -33,7 +37,10 @@ export async function cachedDocumentQueries(
 export function documentQueryResolver(appId: string) {
   return createDocumentResolver({
     documentTypes: () => appById(appId).documentTypeRegistry,
-    read: (queries) => cachedDocumentQueries(appId, queries) as never,
+    read: (queries) =>
+      readCached('documents', 'batch', () =>
+        cachedDocumentQueries(appId, queries),
+      ) as never,
     props: propsConfigOf(appId, 'pages of a document field'),
     declared: (config) =>
       declaredFor(appById(appId), DOCUMENTS_RESOLVER_NAME)(config),

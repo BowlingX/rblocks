@@ -10,6 +10,7 @@ import type {
 import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/collections/operations.js'
 import { ContentDocumentIndexChangedSubscription as DocumentIndexDoc } from '#content/documents/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
+import { logger } from '#logger'
 import { LRUMap } from '#utils/lru-map.js'
 
 import {
@@ -121,7 +122,7 @@ function listen<TData, TVars>(
   return subscriber.subscribe(document, {} as TVars, {
     next,
     error: (err) => {
-      console.error(`[rblocks] ${label} subscription error:`, err)
+      logger.error({ err, subscription: label }, 'Cache subscription failed')
     },
   })
 }
@@ -262,10 +263,16 @@ export function createRetryQueue(
 
   function requeue(group: [string, number][], err: unknown) {
     if (isPermanentFailure(err)) {
-      console.error(`[rblocks] failed to ${label}, giving up:`, err)
+      logger.error(
+        { err, operation: label },
+        'Cache invalidation failed permanently',
+      )
       return false
     }
-    console.error(`[rblocks] failed to ${label}:`, err)
+    logger.warn(
+      { err, operation: label },
+      'Cache invalidation failed; retrying',
+    )
     for (const [key, failures] of group) {
       if (failures < RETRIES && !failuresByKey.has(key)) {
         failuresByKey.set(key, failures + 1)

@@ -53,7 +53,7 @@ test('pullImages pulls the infra services', () => {
   const { calls, run } = runner({})
   pullImages(run, '/app')
   expect(calls).toEqual([
-    'compose pull pod postgres rustfs rustfs-init imgproxy mailcrab',
+    'compose pull pod postgres rustfs rustfs-init imgproxy mailcrab jaeger',
   ])
   expect(() => pullImages(runner({ 'compose pull': 1 }).run, '/app')).toThrow(
     'docker compose pull failed',

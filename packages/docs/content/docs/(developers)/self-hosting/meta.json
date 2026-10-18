@@ -3,6 +3,7 @@
   "pages": [
     "deployment",
     "configuration",
+    "observability",
     "storage",
     "cli",
     "auth",

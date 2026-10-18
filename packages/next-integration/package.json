@@ -53,6 +53,7 @@
     "@swc/plugin-formatjs": "^13",
     "@vitest/coverage-v8": "^5.0.0",
     "jsdom": "^27.4.0",
+    "pino-pretty": "^13.2.0",
     "serwist": "^9.5.12",
     "typescript": "^7.0.2",
     "typescript-plugin-css-modules": "^5.2.0",

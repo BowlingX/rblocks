@@ -3,47 +3,81 @@ import type { PropsResolverConfig } from '@rblocks/core/cms/static'
 import { isTransientRequestError } from '@rblocks/core/cms'
 import { declaredIn } from '@rblocks/core/cms/resolvers'
 import { failureMessage } from '@rblocks/core/cms/static'
-import { cacheLife, cacheTag } from 'next/cache'
+import { withSpan } from '@rblocks/core/observability'
+import { cacheLife } from 'next/cache'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
 
-import { appById } from '../apps.js'
-import { reportDegraded } from '../pages/degraded.js'
-import { CMS_UNREACHABLE, readPublished } from '../published-read.js'
+import { appById } from '#apps.js'
+import { cacheTag } from '#cache-tags.js'
+import { reportDegraded } from '#pages/degraded.jsx'
+import { CMS_UNREACHABLE, readPublished } from '#published-read.js'
 
 export type ReadMethod = 'find' | 'count'
 
 const UNREACHABLE = { find: { items: [], nextCursor: null }, count: 0 }
 
-export async function taggedRead(
+export function taggedRead(
   scope: string,
   method: ReadMethod,
   read: () => Promise<unknown>,
   tagsOf: (result: unknown) => readonly string[],
 ) {
-  const result = await readPublished(scope, read)
-  const value = result === CMS_UNREACHABLE ? UNREACHABLE[method] : result
-  cacheTag(...tagsOf(value))
-  if (result === CMS_UNREACHABLE) cacheLife('cms-unreachable')
-  return value
+  return withSpan(
+    'rblocks.cache.fill',
+    { 'rblocks.cache.name': scope, 'rblocks.content.method': method },
+    async () => {
+      const result = await readPublished(scope, read)
+      const value = result === CMS_UNREACHABLE ? UNREACHABLE[method] : result
+      cacheTag(...tagsOf(value))
+      if (result === CMS_UNREACHABLE) cacheLife('cms-unreachable')
+      return value
+    },
+  )
+}
+
+export function readCached<T>(
+  scope: string,
+  method: ReadMethod | 'batch',
+  read: () => Promise<T>,
+) {
+  return withSpan(
+    'rblocks.cache.read',
+    { 'rblocks.cache.name': scope, 'rblocks.content.method': method },
+    read,
+  )
 }
 
 /** The settled reads of a cached batch with failures as messages, cached briefly when the CMS was unreachable. */
-export function settleBatch<P>(
-  settled: readonly PromiseSettledResult<P>[],
-): PromiseSettledResult<P>[] {
-  if (
-    settled.some(
-      (result) =>
-        result.status === 'rejected' && isTransientRequestError(result.reason),
-    )
-  ) {
-    cacheLife('cms-unreachable')
-  }
-  return settled.map((result) =>
-    result.status === 'fulfilled'
-      ? result
-      : { status: 'rejected', reason: failureMessage(result.reason) },
+export function cacheBatch<P>(
+  scope: string,
+  tags: readonly string[],
+  read: () => Promise<readonly PromiseSettledResult<P>[]>,
+) {
+  return withSpan(
+    'rblocks.cache.fill',
+    { 'rblocks.cache.name': scope, 'rblocks.content.method': 'batch' },
+    async () => {
+      cacheTag(...tags)
+      const settled = await read()
+      if (
+        settled.some(
+          (result) =>
+            result.status === 'rejected' &&
+            isTransientRequestError(result.reason),
+        )
+      ) {
+        cacheLife('cms-unreachable')
+      }
+      return settled.map((result) =>
+        result.status === 'fulfilled'
+          ? result
+          : {
+              status: 'rejected' as const,
+              reason: failureMessage(result.reason),
+            },
+      )
+    },
   )
 }
 

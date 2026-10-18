@@ -32,6 +32,7 @@ import {
 } from '@rblocks/core/cms/lookups'
 import { documentFieldProblems } from '@rblocks/core/cms/resolvers'
 import { misfiledEntries } from '@rblocks/core/internal/utils/index-by-name.js'
+import { logger } from '@rblocks/core/logger'
 
 import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
@@ -107,7 +108,7 @@ export interface App<
 }
 
 const logDegraded: DegradedReporter = (scope, failures) => {
-  console.error(`[rblocks] ${scope} degraded:`, failures)
+  logger.error({ scope, failures, component: 'render' }, 'Content degraded')
 }
 
 function serviceWorkerOptions(

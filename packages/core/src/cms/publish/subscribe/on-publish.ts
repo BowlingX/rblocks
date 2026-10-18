@@ -4,6 +4,8 @@ import type {
   PublishStatus,
 } from '#gql/graphql.js'
 
+import { logger } from '#logger'
+
 import { PublishChangedSubscription as PublishChangedDoc } from '../operations.js'
 import {
   hydratePublish,
@@ -107,7 +109,7 @@ export function onPublish(
       )
     },
     error: (err) => {
-      console.error('[rblocks] publish subscription error:', err)
+      logger.error({ err }, 'Publish subscription failed')
     },
   })
 
@@ -153,7 +155,7 @@ async function hydrated(
       fetchFn: ctx.fetchFn,
     })
   } catch (err) {
-    console.error('[rblocks] failed to hydrate publish', publishId, err)
+    logger.error({ err, publishId }, 'Failed to hydrate publish')
     return null
   }
 }
@@ -170,6 +172,6 @@ async function handlePublishChanged(
   try {
     await callback({ ...publish, status, event })
   } catch (err) {
-    console.error('[rblocks] publish callback failed', publishId, err)
+    logger.error({ err, publishId }, 'Publish callback failed')
   }
 }

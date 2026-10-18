@@ -2,29 +2,24 @@ import {
   fetchDocumentBySlug,
   resolveDocumentMeta,
   fetchSymbolBySlug,
-  slugCacheTags,
-  symbolSlugCacheTag,
 } from '@rblocks/core/cms/static'
-import { cacheTag } from 'next/cache'
 import { notFound } from 'next/navigation'
 
-import { appById } from '../apps.js'
-import { propsConfigOf } from '../content/read.js'
-import { StaticDocumentBody } from './document-body.js'
-import { resolvePublishedDocument } from './document-cache.js'
+import { appById } from '#apps.js'
+import { propsConfigOf } from '#content/read.js'
+import { StaticDocumentBody } from '#pages/document-body.jsx'
+import { resolvePublishedDocument } from '#pages/document-cache.js'
 
 async function cachedSymbol(slug: string) {
   'use cache'
-  cacheTag(symbolSlugCacheTag(slug))
-  return await resolvePublishedDocument('symbol', (options) =>
+  return await resolvePublishedDocument('symbol', slug, (options) =>
     fetchSymbolBySlug(slug, options),
   )
 }
 
 async function cachedPage(slug: string) {
   'use cache'
-  cacheTag(...slugCacheTags(slug))
-  return await resolvePublishedDocument('page', (options) =>
+  return await resolvePublishedDocument('page', slug, (options) =>
     fetchDocumentBySlug(slug, options),
   )
 }

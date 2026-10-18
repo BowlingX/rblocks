@@ -1,5 +1,7 @@
-import { registerCssNoopLoader } from './node-css-hook.js'
+import { registerCssNoopLoader } from '#node-css-hook.js'
+import { startTelemetry } from '#observability/instrumentation.js'
 
 registerCssNoopLoader()
 process.setSourceMapsEnabled(true)
-await import('./server.js')
+startTelemetry()
+await import('#server.js')

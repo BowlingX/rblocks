@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react'
 
+import { isSpanContextValid, type SpanContext } from '@opentelemetry/api'
+
 import type { ResolveAction } from '#cms/external-data/types.js'
 import type { ComponentRegistry } from '#cms/renderer/types.js'
 import type { ComponentSchemaInput } from '#schema'
@@ -10,6 +12,7 @@ import {
   NODE_TYPE_SYMBOL_REF,
   type SchemaRegistry,
 } from '#cms/document/types.js'
+import { withSpan } from '#observability'
 import { ownValue } from '#utils/own-value.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
@@ -54,6 +57,7 @@ export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
       {renderNodes(document.root, {
         registry,
         cachedResolve: externalData?.cachedResolve ?? null,
+        externalSpan: externalData?.spanContext,
         resolve,
         resolveDocumentHref,
       })}
@@ -64,6 +68,7 @@ export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
 interface RenderContext<TRegistry extends SchemaRegistry> {
   registry: ComponentRegistry<TRegistry>
   cachedResolve: CachedResolve | null
+  externalSpan?: SpanContext
   resolve?: ResolveAction
   resolveDocumentHref?: DocumentHrefResolver
 }
@@ -143,14 +148,29 @@ async function ComponentNodeRenderer<TRegistry extends SchemaRegistry>({
   entry: ComponentRegistry<TRegistry>[string]
   context: RenderContext<TRegistry>
 }) {
-  const processedProps = await prepareNodeProps(node, schema, context)
-  const slots =
-    schema.slots && renderSlots(node, Object.keys(schema.slots), context)
-  const props = {
-    ...withRefetch(processedProps, node.props, schema, context.resolve),
-    ...(slots && { slots }),
-  }
+  return await withSpan(
+    'rblocks.node.prepare',
+    {
+      'rblocks.node.id': node.id,
+      'rblocks.node.type': node.type,
+    },
+    async () => {
+      const processedProps = await prepareNodeProps(node, schema, context)
+      const slots =
+        schema.slots && renderSlots(node, Object.keys(schema.slots), context)
+      const props = {
+        ...withRefetch(processedProps, node.props, schema, context.resolve),
+        ...(slots && { slots }),
+      }
 
-  // @ts-expect-error -- registry types are validated at the call site
-  return <Component {...props} />
+      // @ts-expect-error -- registry types are validated at the call site
+      return <Component {...props} />
+    },
+    {
+      links:
+        context.externalSpan && isSpanContextValid(context.externalSpan)
+          ? [{ context: context.externalSpan }]
+          : [],
+    },
+  )
 }

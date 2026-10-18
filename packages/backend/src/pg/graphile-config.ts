@@ -3,24 +3,28 @@ import type { Pool } from 'pg'
 
 import { PgSimplifyInflectionPreset } from '@graphile/simplify-inflection'
 import { classifyAuthzPgError, findKnownPgError } from '@rblocks/core/errors'
+import { logger } from '@rblocks/core/logger'
 import { GraphQLError } from 'graphql'
 import { makePgService } from 'postgraphile/adaptors/pg'
-import { defaultMaskError } from 'postgraphile/grafserv'
 import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
-import type { AppAuthInstance } from '../lib/auth.js'
-import type { AppPgSettings } from './types.js'
+import type { AppAuthInstance } from '#lib/auth.js'
+import type { AppPgSettings } from '#pg/types.js'
 
-import { config } from '../config.js'
-import { resolveAllowedOrigin } from '../lib/allowed-host.js'
+import { config } from '#config.js'
+import { resolveAllowedOrigin } from '#lib/allowed-host.js'
 import {
   FORBIDDEN_CODE,
   FORBIDDEN_MESSAGE,
   UNAUTHENTICATED_CODE,
   UNAUTHENTICATED_MESSAGE,
   UnauthenticatedError,
-} from '../lib/graphql-errors.js'
-import { revalidateSocket } from '../lib/socket-revalidation.js'
+} from '#lib/graphql-errors.js'
+import { revalidateSocket } from '#lib/socket-revalidation.js'
+import {
+  ObservabilityPlugin,
+  maskInternalError,
+} from '#observability/graphql.js'
 import {
   anonPgSettings,
   bearerPgSettings,
@@ -28,29 +32,29 @@ import {
   hasSessionCookie,
   INVALID_BEARER_MESSAGE,
   sessionPgSettings,
-} from './pg-settings.js'
-import { AdminPlugin } from './plugins/admin/index.js'
-import { AssetDeliveryPlugin } from './plugins/assets/delivery.js'
-import { AssetExifPlugin } from './plugins/assets/exif.js'
-import { AssetsPlugin } from './plugins/assets/index.js'
-import { AssetResolveDeliveryPlugin } from './plugins/assets/resolve-delivery.js'
-import { AuditEventInterfacePlugin } from './plugins/audit-event-interface.js'
-import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
-import { CollectionNestingPlugin } from './plugins/collection-nesting.js'
-import { CollectionValidationPlugin } from './plugins/collection-validation.js'
-import { CollectionItemsBatchPlugin } from './plugins/collections/items-batch.js'
-import { CollectionReferencedByPlugin } from './plugins/collections/referenced-by.js'
-import { DocumentItemsBatchPlugin } from './plugins/documents/items-batch.js'
-import { IndexSpecPlugin } from './plugins/index-spec.js'
-import { ListPageArgsPlugin } from './plugins/list-page-args.js'
-import { PublishOperationExtensionPlugin } from './plugins/publish-operation-extension.js'
-import { ResolveDocumentPlugin } from './plugins/resolve-document/index.js'
-import { SubscriptionsPlugin } from './plugins/subscriptions.js'
-import { TsvectorCodecPlugin } from './plugins/tsvector-codec.js'
+} from '#pg/pg-settings.js'
+import { AdminPlugin } from '#pg/plugins/admin/index.js'
+import { AssetDeliveryPlugin } from '#pg/plugins/assets/delivery.js'
+import { AssetExifPlugin } from '#pg/plugins/assets/exif.js'
+import { AssetsPlugin } from '#pg/plugins/assets/index.js'
+import { AssetResolveDeliveryPlugin } from '#pg/plugins/assets/resolve-delivery.js'
+import { AuditEventInterfacePlugin } from '#pg/plugins/audit-event-interface.js'
+import { AuditPublishDetailPlugin } from '#pg/plugins/audit-publish-detail.js'
+import { CollectionNestingPlugin } from '#pg/plugins/collection-nesting.js'
+import { CollectionValidationPlugin } from '#pg/plugins/collection-validation.js'
+import { CollectionItemsBatchPlugin } from '#pg/plugins/collections/items-batch.js'
+import { CollectionReferencedByPlugin } from '#pg/plugins/collections/referenced-by.js'
+import { DocumentItemsBatchPlugin } from '#pg/plugins/documents/items-batch.js'
+import { IndexSpecPlugin } from '#pg/plugins/index-spec.js'
+import { ListPageArgsPlugin } from '#pg/plugins/list-page-args.js'
+import { PublishOperationExtensionPlugin } from '#pg/plugins/publish-operation-extension.js'
+import { ResolveDocumentPlugin } from '#pg/plugins/resolve-document/index.js'
+import { SubscriptionsPlugin } from '#pg/plugins/subscriptions.js'
+import { TsvectorCodecPlugin } from '#pg/plugins/tsvector-codec.js'
 import {
   AvatarUrlPlugin,
   UserAssetsPlugin,
-} from './plugins/user-assets/index.js'
+} from '#pg/plugins/user-assets/index.js'
 import 'postgraphile/grafserv/hono/v4'
 import 'postgraphile/grafserv/node'
 
@@ -102,8 +106,9 @@ function isUnauthenticated(error: GraphQLError) {
 function maskAuthzPgError(error: GraphQLError, pgMeta: PgLikeError) {
   const authz = classifyAuthzPgError(pgMeta.code, pgMeta.message)
   if (!authz) return null
-  console.warn(
-    `[authz] masked ${pgMeta.code} as ${authz}: ${pgMeta.message ?? ''}`,
+  logger.warn(
+    { code: pgMeta.code, authz, component: 'graphql' },
+    'Authorization error masked',
   )
   const [message, code] =
     authz === 'unauthenticated'
@@ -133,7 +138,7 @@ function maskError(error: GraphQLError) {
     })
   }
   const pgMeta = readPgErrorMeta(error.originalError)
-  return (pgMeta && maskPgError(error, pgMeta)) ?? defaultMaskError(error)
+  return (pgMeta && maskPgError(error, pgMeta)) ?? maskInternalError(error)
 }
 
 function getHeaders(requestContext: Partial<Grafast.RequestContext>) {
@@ -161,6 +166,7 @@ function getRequestOrigin(
 }
 
 const plugins = [
+  ObservabilityPlugin,
   TsvectorCodecPlugin,
   IndexSpecPlugin,
   CollectionValidationPlugin,

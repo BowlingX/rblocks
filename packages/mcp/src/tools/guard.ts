@@ -9,6 +9,7 @@ import type {
 } from '@modelcontextprotocol/server'
 
 import { isCallToolResult } from '@modelcontextprotocol/server'
+import { logger } from '@rblocks/core/logger'
 
 import { MCP_REQUIRED_SCOPES } from '#scopes.js'
 import { coversTool, securitySchemesFor } from '#tool-scopes.js'
@@ -66,7 +67,7 @@ export function guardToolCallback(name: string, cb: AnyToolHandler) {
     try {
       return await invoke(cb, args)
     } catch (error) {
-      console.error('[mcp]', name, error)
+      logger.error({ err: error, tool: name, component: 'mcp' }, 'Tool failed')
       const { text, code } = toolFailure(name, error)
       return errorResult(text, code)
     }

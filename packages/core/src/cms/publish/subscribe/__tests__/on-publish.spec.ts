@@ -2,6 +2,8 @@ import type { Client, ClientOptions } from 'graphql-ws'
 
 import { describe, expect, test, vi } from 'vitest'
 
+import { logger } from '#logger'
+
 import { onPublish, type PublishEvent } from '../on-publish.js'
 import { hydratePublishPayload } from './mock-payloads.js'
 
@@ -178,7 +180,7 @@ describe('onPublish', () => {
   )
 
   test('logs a rejected callback instead of leaving an unhandled rejection', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
     const { handle, ws } = createHarness({
       callback: () => Promise.reject(new Error('boom')),
     })
@@ -194,9 +196,8 @@ describe('onPublish', () => {
       })
 
       expect(error).toHaveBeenCalledWith(
-        '[rblocks] publish callback failed',
-        'pub-1',
-        expect.any(Error),
+        { err: expect.any(Error), publishId: 'pub-1' },
+        'Publish callback failed',
       )
     } finally {
       error.mockRestore()

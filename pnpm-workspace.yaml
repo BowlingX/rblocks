@@ -13,6 +13,7 @@ allowBuilds:
   esbuild: true
   less: true
   msw: true
+  protobufjs: true
   sharp: true
 
 ignoredBuiltDependencies:

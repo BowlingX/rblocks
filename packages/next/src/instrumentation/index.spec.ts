@@ -1,7 +1,10 @@
 import { registerCacheInvalidations } from '@rblocks/core/cms/cache-invalidation'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createRegister } from './index.js'
+import { createRegister } from '#instrumentation/index.js'
+import { registerTelemetry } from '#instrumentation/telemetry.js'
+
+vi.mock('#instrumentation/telemetry.js', () => ({ registerTelemetry: vi.fn() }))
 
 vi.mock('@rblocks/core/cms/cache-invalidation', () => ({
   registerCacheInvalidations: vi.fn(),
@@ -16,6 +19,7 @@ describe('createRegister', () => {
     vi.stubEnv('NEXT_RUNTIME', 'edge')
     await createRegister()()
     expect(registerCacheInvalidations).not.toHaveBeenCalled()
+    expect(registerTelemetry).not.toHaveBeenCalled()
   })
 
   it("posts invalidations to this instance's own port, or the configured instance URL", async () => {
@@ -23,6 +27,11 @@ describe('createRegister', () => {
     vi.stubEnv('BLOCKS_SELF_URL', 'https://example.com')
     vi.stubEnv('PORT', '4123')
     await createRegister({ paths: { api: '/api/cms' } })()
+    expect(
+      vi.mocked(registerTelemetry).mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      vi.mocked(registerCacheInvalidations).mock.invocationCallOrder[0]!,
+    )
     vi.stubEnv('BLOCKS_INSTANCE_URL', 'https://10.0.0.7:8443')
     await createRegister({ paths: { api: '/api/cms' } })()
     expect(

@@ -21,14 +21,15 @@ import {
   withinCollections,
 } from '@rblocks/core/content'
 
-import { appById } from '../apps.js'
+import { appById } from '#apps.js'
 import {
   normalizedRead,
+  readCached,
   propsConfigOf,
   type ReadMethod,
   taggedRead,
-} from './read.js'
-import { publishedContentSource } from './source.js'
+} from '#content/read.js'
+import { publishedContentSource } from '#content/source.js'
 
 type Read = DocumentQuery & { cap?: number }
 
@@ -96,10 +97,9 @@ async function cachedDocumentRead(
 
 export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
   const find = ((args: Read = {}) =>
-    cachedDocumentRead(appId, 'find', normalized(args))) as DocumentFind<
-    MetasOf<R>,
-    PublishedContext
-  >
+    readCached('documents', 'find', () =>
+      cachedDocumentRead(appId, 'find', normalized(args)),
+    )) as DocumentFind<MetasOf<R>, PublishedContext>
   return {
     find,
     count: <
@@ -107,7 +107,9 @@ export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
     >(
       args: DocumentCountArgs<MetasOf<R>, PublishedContext, T> = {},
     ) =>
-      cachedDocumentRead(appId, 'count', normalized(args)) as Promise<number>,
+      readCached('documents', 'count', () =>
+        cachedDocumentRead(appId, 'count', normalized(args)),
+      ) as Promise<number>,
     ...documentReads(find),
     /** The pages with their meta fields, or those in `paths`, shaped like component props under `props`; call it in the cached function that reads them. */
     resolve: <

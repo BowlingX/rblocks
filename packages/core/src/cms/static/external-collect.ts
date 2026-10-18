@@ -1,5 +1,7 @@
 import type * as z from 'zod'
 
+import { SpanStatusCode, type SpanContext } from '@opentelemetry/api'
+
 import type { ResolveAction } from '#cms/external-data/types.js'
 import type { ComponentRegistry } from '#cms/renderer/types.js'
 import type { ExternalFieldDescriptor } from '#schema'
@@ -11,6 +13,7 @@ import {
 } from '#cms/document/types.js'
 import { externalFieldsOf } from '#cms/external-data/scope.js'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
+import { getTracer, traceEvent, recordError } from '#observability'
 import { failureMessage } from '#utils/failure-message.js'
 import { ownValue } from '#utils/own-value.js'
 
@@ -58,6 +61,7 @@ export interface ResolveFailure extends ResolverFailure {
 export interface StaticExternalData {
   cachedResolve: CachedResolve
   failures: Promise<ResolveFailure[]>
+  spanContext?: SpanContext
 }
 
 /**
@@ -65,7 +69,7 @@ export interface StaticExternalData {
  * richtext-asset resolver call, so the batch is complete before rendering and
  * failures land in one ledger instead of per-field logs.
  */
-export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
+function collectData<TRegistry extends SchemaRegistry>(
   document: StaticDocument,
   registry: ComponentRegistry<TRegistry>,
   resolve: ResolveAction,
@@ -84,6 +88,11 @@ export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
           cachedResolve,
         )
         for (const { resolver, fieldPath, pending } of calls) {
+          traceEvent('rblocks.node.external_field', {
+            'rblocks.node.id': node.id,
+            'rblocks.field.path': fieldPath,
+            'rblocks.resolver.name': resolver,
+          })
           tracked.push(
             pending.then(
               () => null,
@@ -111,4 +120,32 @@ export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
     entries.filter((entry) => entry !== null),
   )
   return { cachedResolve, failures }
+}
+
+export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
+  document: StaticDocument,
+  registry: ComponentRegistry<TRegistry>,
+  resolve: ResolveAction,
+): StaticExternalData {
+  return getTracer().startActiveSpan('rblocks.external.collect', (span) => {
+    try {
+      const result = collectData(document, registry, resolve)
+      return {
+        cachedResolve: result.cachedResolve,
+        spanContext: span.spanContext(),
+        failures: result.failures
+          .then((failures) => {
+            span.setAttribute('rblocks.resolver.error_count', failures.length)
+            if (failures.length > 0)
+              span.setStatus({ code: SpanStatusCode.ERROR })
+            return failures
+          })
+          .finally(() => span.end()),
+      }
+    } catch (error) {
+      recordError(span, error)
+      span.end()
+      throw error
+    }
+  })
 }

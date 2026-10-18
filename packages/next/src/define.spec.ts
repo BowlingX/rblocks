@@ -1,4 +1,5 @@
 import { documentQuery } from '@rblocks/core/fields'
+import { logger } from '@rblocks/core/logger'
 import {
   defineCollection,
   defineComponent,
@@ -82,10 +83,13 @@ describe('defineApp', () => {
     expect(defineTestApp().serviceWorker.enabled).toBe(true)
   })
 
-  test('reports degraded renders to the console by default', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  test('logs degraded renders with structured context', () => {
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
     defineTestApp().onDegraded('page "/x"', [])
-    expect(error).toHaveBeenCalledWith('[rblocks] page "/x" degraded:', [])
+    expect(error).toHaveBeenCalledWith(
+      { scope: 'page "/x"', failures: [], component: 'render' },
+      'Content degraded',
+    )
   })
 
   test('registers lookups and refuses any the schemas use without a resolver', () => {

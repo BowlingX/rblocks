@@ -4,6 +4,8 @@ import { assertType, describe, expect, it, vi } from 'vitest'
 
 import type { SchemaRegistry } from '#cms/document/types.js'
 
+import { diagnostics } from '#observability'
+
 import type { ComponentSchemaInput } from '../component.js'
 import type { PropsOf } from '../type-utils.js'
 import type { EditorAction } from './actions.js'
@@ -246,7 +248,7 @@ describe('validateEditorConfig', () => {
   })
 
   it('warns when a knob field is shadowed by overrideProps', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = vi.spyOn(diagnostics, 'warn').mockImplementation(() => {})
     defineComponent({
       type: 'shadowed',
       props: sliderProps(),
@@ -256,6 +258,7 @@ describe('validateEditorConfig', () => {
       },
     })
     expect(warn).toHaveBeenCalledWith(
+      { component: 'shadowed', field: 'interval' },
       expect.stringContaining('shadowed by overrideProps'),
     )
     warn.mockRestore()

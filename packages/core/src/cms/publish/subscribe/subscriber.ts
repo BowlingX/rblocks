@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { WebSocket as NodeWebSocket } from 'ws'
 
 import { UNAUTHENTICATED_CODE } from '#auth-actions'
+import { logger } from '#logger'
 
 import type { OAuthTokenClient } from './token-client.js'
 
@@ -72,9 +73,22 @@ function bearerWebSocket(tokenClient: OAuthTokenClient) {
   }
 }
 
+function socketError(event: unknown) {
+  if (event instanceof Error) return event
+  const error: unknown =
+    event && typeof event === 'object' && Reflect.get(event, 'error')
+  return error instanceof Error
+    ? error
+    : new Error('WebSocket connection failed')
+}
+
 function connectionLifecycle(options: SubscriberOptions) {
   const { name, wsEndpoint, tokenClient } = options
-  const logPrefix = `[rblocks] subscriber${name ? `[${name}]` : ''}`
+  const log = logger.child({
+    component: 'subscriber',
+    name,
+    endpoint: wsEndpoint,
+  })
   let attempts = 0
   let wasConnected = false
   let handshakeOk = false
@@ -84,10 +98,9 @@ function connectionLifecycle(options: SubscriberOptions) {
   return {
     on: {
       connected: () => {
-        console.info(
-          `${logPrefix} ${wasConnected ? 'reconnected' : 'connected'}`,
-          wsEndpoint,
-          `(attempt ${attempts})`,
+        log.info(
+          { attempt: attempts, reconnected: wasConnected },
+          'Subscription connected',
         )
         wasConnected = true
         handshakeOk = true
@@ -110,17 +123,20 @@ function connectionLifecycle(options: SubscriberOptions) {
         if (rejected) tokenClient.invalidate()
       },
       error: (err) => {
-        console.error(`${logPrefix} error (attempt ${attempts}):`, err)
+        log.error(
+          { err: socketError(err), attempt: attempts },
+          'Subscription error',
+        )
       },
     } satisfies ClientOptions['on'],
     url: async () => {
       attempts++
       handshakeOk = false
-      console.info(`${logPrefix} connect attempt (${attempts})`, wsEndpoint)
+      log.debug({ attempt: attempts }, 'Connecting subscription')
       try {
         await tokenClient.getAccessToken()
       } catch (err) {
-        console.error(`${logPrefix} connect attempt (${attempts}) failed:`, err)
+        log.error({ err, attempt: attempts }, 'Subscription connection failed')
       }
       return wsEndpoint
     },
