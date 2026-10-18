@@ -140,7 +140,7 @@ export async function resolveEditInputs(ctx: EditContext, ops: EditOp[]) {
 
 /**
  * Stays synchronous end to end: remote Yjs updates apply on the event loop, so nothing
- * can land between reading the live fragments and the transact that writes them.
+ * can land between copying the live document for the checks and the transact that writes it.
  */
 export function applyBatch(
   doc: PageDocument<SchemaRegistry>,

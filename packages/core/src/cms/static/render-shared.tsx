@@ -4,38 +4,30 @@ import type { ResolveAction } from '#cms/external-data/types.js'
 import type { ComponentSchemaInput, ExternalFieldDescriptor } from '#schema'
 
 import { NODE_TYPE_SLOT } from '#cms/document/types.js'
-import { responseDataAt, wrapResolverInput } from '#cms/external-data/entry.js'
+import { resolveOne } from '#cms/external-data/entry.js'
 import { externalFieldsOf, scopedFieldPaths } from '#cms/external-data/scope.js'
 import { matchesWildcardPath, pathKey } from '#cms/wildcard-paths.js'
-import { ownValue } from '#utils/own-value.js'
 
 import type { StaticNode } from './types.js'
 
 import styles from './renderer.module.css'
 import { type PrepareContext, prepareProps } from './resolve-props.js'
 
-export interface RefetchMaps {
-  resolvers: Record<string, string>
-  configs: Record<string, unknown>
-  /** Fields projected by a `select`, which a server closure cannot carry. */
-  selected: string[]
-}
+/** Refetch targets by field path; null marks a field projected by a `select`, which a server closure cannot carry. */
+export type RefetchMaps = Record<
+  string,
+  Pick<ExternalFieldDescriptor, 'resolver' | 'resolverConfig'> | null
+>
 
 export function hasExternalFields(schema: ComponentSchemaInput) {
   return externalFieldsOf(schema).length > 0
 }
 
-function addTarget(
-  maps: RefetchMaps,
-  key: string,
-  descriptor: ExternalFieldDescriptor,
-) {
-  maps.resolvers[key] = descriptor.resolver
-  if (descriptor.resolverConfig != null) {
-    maps.configs[key] = descriptor.resolverConfig
-  }
-  if (descriptor.select) maps.selected.push(key)
-}
+const targetOf = ({
+  select,
+  resolver,
+  resolverConfig,
+}: ExternalFieldDescriptor) => (select ? null : { resolver, resolverConfig })
 
 const schemaMapsCache = new WeakMap<
   ComponentSchemaInput,
@@ -45,11 +37,11 @@ const schemaMapsCache = new WeakMap<
 function schemaRefetchMaps(schema: ComponentSchemaInput) {
   const cached = schemaMapsCache.get(schema)
   if (cached) return cached
-  const maps: RefetchMaps = { resolvers: {}, configs: {}, selected: [] }
+  const maps: RefetchMaps = {}
   const shared: ExternalFieldDescriptor[] = []
   const byPath = Map.groupBy(externalFieldsOf(schema), (d) => pathKey(d.path))
   for (const [key, group] of byPath) {
-    if (group.length === 1) addTarget(maps, key, group[0]!)
+    if (group.length === 1) maps[key] = targetOf(group[0]!)
     else shared.push(...group)
   }
   const result = { maps, shared }
@@ -63,40 +55,34 @@ export function buildRefetchMaps(
 ) {
   const { maps, shared } = schemaRefetchMaps(schema)
   if (shared.length === 0) return maps
-  const nodeMaps: RefetchMaps = {
-    resolvers: { ...maps.resolvers },
-    configs: { ...maps.configs },
-    selected: [...maps.selected],
-  }
+  const nodeMaps = { ...maps }
   for (const { descriptor, fieldPath } of scopedFieldPaths(props, shared)) {
-    addTarget(nodeMaps, fieldPath, descriptor)
+    nodeMaps[fieldPath] = targetOf(descriptor)
   }
   return nodeMaps
 }
 
 /** Resolves an external field with another input and returns its data; the field state stays as it is. */
-export async function runRefetch(
+export function runRefetch(
   maps: RefetchMaps,
   resolve: ResolveAction,
   fieldPath: string,
   input: Record<string, unknown>,
 ) {
   const path = fieldPath.split('.')
-  const key = Object.keys(maps.resolvers).find((candidate) =>
+  const key = Object.keys(maps).find((candidate) =>
     matchesWildcardPath(path, candidate.split('.')),
   )
-  if (key === undefined) throw new Error(`No resolver for field "${fieldPath}"`)
-  if (maps.selected.includes(key)) {
-    throw new Error(`Field "${fieldPath}" cannot be refetched in static render`)
+  const target = key === undefined ? undefined : maps[key]
+  if (target === undefined) {
+    return Promise.reject(new Error(`No resolver for field "${fieldPath}"`))
   }
-  const resolverConfig = ownValue(maps.configs, key)
-  const responses = await resolve([
-    {
-      resolver: maps.resolvers[key]!,
-      inputs: [wrapResolverInput({ resolverConfig }, input)],
-    },
-  ])
-  return responseDataAt(responses[0], 0)
+  if (target === null) {
+    return Promise.reject(
+      new Error(`Field "${fieldPath}" cannot be refetched in static render`),
+    )
+  }
+  return resolveOne(resolve, target, input)
 }
 
 export type PrepareNodeContext = PrepareContext

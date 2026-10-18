@@ -265,7 +265,7 @@ it.each(['a.b', '*', '__proto__'])('refuses the field name "%s"', (name) => {
   ).toThrow(`Field "nested.${name}" has a reserved name`)
 })
 
-it('refuses external fields in record values', () => {
+it('refuses fields that need a fixed path in record values', () => {
   const images = defineResolverInput<null>()({
     name: 'images',
     input: field.object({ id: field.string() }),
@@ -276,6 +276,12 @@ it('refuses external fields in record values', () => {
       props: field.object({ media: field.record(field.external(images)) }),
     }),
   ).toThrow('Field "media" is a record')
+  expect(() =>
+    defineComponent({
+      type: 'box',
+      props: field.object({ notes: field.record(field.richtext()) }),
+    }),
+  ).toThrow('Field "notes" is a record')
 })
 
 it.each(['', 'a:b'])('refuses the slot name "%s"', (slotName) => {

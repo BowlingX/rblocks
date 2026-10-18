@@ -14,3 +14,9 @@ export function indexByName<T>(
   }
   return index
 }
+
+/** Entries registered under a key other than the name they carry. */
+export const misfiledEntries = <T>(
+  record: Readonly<Record<string, T>>,
+  nameOf: (item: T) => string,
+) => Object.entries(record).filter(([key, item]) => key !== nameOf(item))

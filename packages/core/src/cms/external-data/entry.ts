@@ -50,11 +50,12 @@ export function wrapResolverInput(
     : { value, config: descriptor.resolverConfig }
 }
 
-type EntrySource = Pick<FetchItem, 'descriptor' | 'input'>
-
 export async function resolveOne(
   resolve: ResolveAction,
-  descriptor: ExternalFieldDescriptor,
+  descriptor: Pick<
+    ExternalFieldDescriptor,
+    'resolver' | 'resolverConfig' | 'select'
+  >,
   input: unknown,
 ) {
   const responses = await resolve([
@@ -68,11 +69,11 @@ export async function resolveOne(
 }
 
 export function makeEntry(
-  { descriptor, input }: EntrySource,
+  { descriptor, input }: FetchItem,
   status: ExternalFieldEntry['status'],
   data: unknown,
   error?: unknown,
-): ExternalFieldEntry {
+) {
   return {
     status,
     data,
@@ -83,7 +84,6 @@ export function makeEntry(
   }
 }
 
-/** `entry` unless another union option's field produced it. */
 export function ownEntry(
   entry: ExternalFieldEntry | undefined,
   descriptor: ExternalFieldDescriptor,
@@ -93,7 +93,7 @@ export function ownEntry(
     : undefined
 }
 
-export const errorEntry = (item: EntrySource, error: unknown) =>
+export const errorEntry = (item: FetchItem, error: unknown) =>
   makeEntry(item, 'error', undefined, error)
 
 export function appendBatchItem(batches: Batches, item: FetchItem) {

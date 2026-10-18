@@ -102,6 +102,20 @@ describe('mergeExternalData', () => {
     expect(result.content.media.status).toBe('loading')
   })
 
+  it('leaves a value of a branch without the external field raw', () => {
+    const image = {
+      ...field(['content', 'media'], 'images'),
+      branches: [{ path: ['content'], key: 'kind', values: ['image'] }],
+    }
+    const props = { content: { kind: 'video', media: 'clip.mp4' } }
+
+    const result = mergeExternalData(props, undefined, [image]) as {
+      content: { media: unknown }
+    }
+
+    expect(result.content.media).toBe('clip.mp4')
+  })
+
   it('drops a stale resolved entry when the value is cleared to null', () => {
     const props = { weather: null }
     const data: NodeExternalData = {

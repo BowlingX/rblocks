@@ -116,7 +116,7 @@ function excludeEachOther(
         !!left &&
         !!right &&
         branchKey(branch) === branchKey(other) &&
-        !left.some((value) => right.includes(value)),
+        new Set(left).isDisjointFrom(new Set(right)),
     ),
   )
 }

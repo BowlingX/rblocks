@@ -22,7 +22,6 @@ import {
   collectStaticExternalData,
 } from './external-collect.js'
 import {
-  hasExternalFields,
   groupChildrenBySlot,
   prepareNodeProps,
   slotElement,
@@ -119,8 +118,8 @@ function attachRefetch(
   schema: ComponentSchemaInput,
   resolve: ResolveAction | undefined,
 ) {
-  if (!resolve || !hasExternalFields(schema)) return props
   const fields = externalFieldsOf(schema)
+  if (!resolve || fields.length === 0) return props
   const refetch = (fieldPath: string, input: Record<string, unknown>) => {
     const descriptor = descriptorAt(nodeProps, fields, fieldPath.split('.'))
     return descriptor

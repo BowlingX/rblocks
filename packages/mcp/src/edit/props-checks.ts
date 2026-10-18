@@ -90,9 +90,10 @@ export function propProblems(
     ),
   ]
   if (messages.length === 0 && current) {
-    const before = serializeWithFragments(current) as Record<string, unknown>
+    const read = () =>
+      serializeWithFragments(current) as Record<string, unknown>
     messages.push(
-      ...newIssueProblems(schema.props, before, op.patch, 'The props'),
+      ...newIssueProblems(schema.props, read, op.patch, 'The props'),
     )
   }
   return problems(index, op.op, ...messages)

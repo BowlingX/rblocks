@@ -2,26 +2,26 @@ import { isValidElement } from 'react'
 
 import type { ExternalField, ExternalFieldDescriptor } from '#schema'
 
+import {
+  inputCacheKey,
+  ownEntry,
+  toPlainInput,
+} from '#cms/external-data/entry.js'
+import { descriptorAt, fieldAt } from '#cms/external-data/scope.js'
+import { pathKey } from '#cms/wildcard-paths.js'
+
 import type {
   ExternalFieldEntry,
   ExternalPreview,
   NodeExternalData,
 } from '../external-data/index.js'
 
-import {
-  inputCacheKey,
-  ownEntry,
-  toPlainInput,
-} from '../external-data/entry.js'
-import { descriptorAt } from '../external-data/scope.js'
-import { matchesWildcardPath, pathKey } from '../wildcard-paths.js'
-
 type Slot = ExternalField<unknown, unknown>
 
 interface UsedField {
-  path: string[]
   field: ExternalFieldDescriptor | undefined
   entry: ExternalFieldEntry | undefined
+  scopedPath?: string[]
 }
 
 type EntryRecord = Map<string, UsedField>
@@ -37,7 +37,6 @@ interface CachedWrap {
 interface WrapCtx {
   props: Record<string, unknown>
   fields: ExternalFieldDescriptor[]
-  hasSharedPaths: boolean
   externalData: NodeExternalData | undefined
   previews: Record<string, ExternalPreview> | undefined
 }
@@ -107,15 +106,16 @@ function usedFieldsStillMatch(used: EntryRecord, ctx: WrapCtx) {
   for (const [key, { entry }] of used) {
     if (ctx.externalData?.[key] !== entry) return false
   }
-  if (!ctx.hasSharedPaths) return true
-  for (const { path, field } of used.values()) {
-    if (descriptorAt(ctx.props, ctx.fields, path) !== field) return false
+  for (const { scopedPath, field } of used.values()) {
+    if (
+      scopedPath &&
+      descriptorAt(ctx.props, ctx.fields, scopedPath) !== field
+    ) {
+      return false
+    }
   }
   return true
 }
-
-const isExternalPath = (fields: ExternalFieldDescriptor[], path: string[]) =>
-  fields.some((field) => matchesWildcardPath(path, field.path))
 
 function wrapMatchedField(
   rawValue: unknown,
@@ -136,11 +136,16 @@ function wrapField(
   ctx: WrapCtx,
   parentEntries: EntryRecord,
 ) {
-  const field = descriptorAt(ctx.props, ctx.fields, path)
-  if (field || (ctx.hasSharedPaths && isExternalPath(ctx.fields, path))) {
+  const at = fieldAt(ctx.props, ctx.fields, path)
+  if (at) {
     const key = pathKey(path)
     const entry = ctx.externalData?.[key]
-    parentEntries.set(key, { path, field, entry })
+    const { field, scoped } = at
+    parentEntries.set(key, {
+      field,
+      entry,
+      ...(scoped && { scopedPath: path }),
+    })
     if (field) {
       return wrapMatchedField(rawValue, field, ownEntry(entry, field), ctx)
     }
@@ -215,15 +220,7 @@ export function mergeExternalData(
   previews?: Record<string, ExternalPreview>,
 ) {
   if (!externalFields?.length) return props
-  const ctx: WrapCtx = {
-    props,
-    fields: externalFields,
-    hasSharedPaths:
-      new Set(externalFields.map((field) => pathKey(field.path))).size <
-      externalFields.length,
-    externalData,
-    previews,
-  }
+  const ctx: WrapCtx = { props, fields: externalFields, externalData, previews }
   const root: EntryRecord = new Map()
   const result = wrapContainer(props, [], ctx, root)
   return result as Record<string, unknown>

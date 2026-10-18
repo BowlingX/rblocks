@@ -51,12 +51,10 @@ export function metaProblems(
     ),
   ]
   if (messages.length === 0) {
-    const before = storedMeta(
-      schema,
-      serializeWithFragments(doc.getMetaFields()),
-    )
+    const read = () =>
+      storedMeta(schema, serializeWithFragments(doc.getMetaFields()))
     messages.push(
-      ...newIssueProblems(schema.meta, before, op.patch, 'The metadata'),
+      ...newIssueProblems(schema.meta, read, op.patch, 'The metadata'),
     )
   }
   return problems(index, op.op, ...messages)

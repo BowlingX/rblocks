@@ -9,26 +9,23 @@ function issuesOf(schema: z.ZodType, value: unknown) {
 const issueKey = (issue: z.core.$ZodIssue) =>
   JSON.stringify([issue.path, issue.code, issue.message])
 
-/**
- * Parses the whole value before and after the patch, so refinements across fields and on the
- * root run too; damage the value already had does not block a patch that leaves it as it was.
- */
+/** Whole-value parses run refinements across fields too; issues the value had before the patch do not count. */
 export function newIssueProblems(
   schema: z.ZodType,
-  before: Record<string, unknown>,
+  read: () => Record<string, unknown>,
   patch: Record<string, unknown>,
   label: string,
 ) {
-  const after = structuredClone(before)
+  const after = read()
   for (const [path, value] of Object.entries(patch)) {
     setPath(after, path.split('.'), value)
   }
+  const issues = issuesOf(schema, after)
+  if (issues.length === 0) return []
   const known = new Set(
-    issuesOf(schema, before).map((issue) => issueKey(issue)),
+    issuesOf(schema, read()).map((issue) => issueKey(issue)),
   )
-  const added = issuesOf(schema, after).filter(
-    (issue) => !known.has(issueKey(issue)),
-  )
+  const added = issues.filter((issue) => !known.has(issueKey(issue)))
   if (added.length === 0) return []
   return [
     `${label} would not be valid after this patch: ${z.prettifyError(new z.ZodError(added))}`,

@@ -2,7 +2,6 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
 import { matchesWildcardPath } from '@rblocks/core/cms'
 import { isRichText } from '@rblocks/core/yjs'
-import { get } from 'es-toolkit/compat'
 
 import type { RichTextConstraint } from '#registry/richtext-constraints.js'
 
@@ -16,7 +15,7 @@ import { indexBoundProblems } from './index-bounds.js'
 import { editContentBlocks } from './ops.js'
 import { walkPmJson } from './pm-json.js'
 import { resolvePropsTarget } from './props-checks.js'
-import { inWrittenBranch } from './value-paths.js'
+import { inWrittenBranch, replacerAt } from './value-paths.js'
 
 type EditRichTextOp = Extract<EditOp, { op: 'edit_richtext' }>
 
@@ -153,7 +152,6 @@ function assemble(op: EditRichTextOp, blocks: unknown[]): PreparedOp {
   }
 }
 
-/** Every rich-text field the node's union branch leaves open at the path. */
 function constraintsFor(
   op: EditRichTextOp,
   constraints: readonly RichTextConstraint[],
@@ -195,11 +193,9 @@ function singleBlockProblem(
 }
 
 function missingParentProblem(props: unknown, path: string) {
-  const parent = path.split('.').slice(0, -1)
-  if (parent.length === 0) return null
-  const container: unknown = get(props, parent)
-  if (typeof container === 'object' && container !== null) return null
-  return `sits inside "${parent.join('.')}", which this node does not hold; create it with set_props first.`
+  const segments = path.split('.')
+  if (segments.length === 1 || replacerAt(props, segments)) return null
+  return `sits inside "${segments.slice(0, -1).join('.')}", which this node does not hold; create it with set_props first.`
 }
 
 function prepareOne(
@@ -241,7 +237,7 @@ function prepareOne(
   return assembled
 }
 
-/** Builds the target from the fragment as the batch leaves it before this op, which static checks keep equal to the live one. */
+/** Builds the target from the copy, whose fragment matches the live one once the ops before it replay. */
 export function richTextEditProblems(
   doc: PageDocument<SchemaRegistry>,
   op: EditRichTextOp,

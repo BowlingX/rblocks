@@ -85,7 +85,6 @@ export function inWrittenBranch(
   props: Record<string, unknown>,
   { constraint, path }: { constraint: UnionScope; path: string },
 ) {
-  if (!constraint.branches) return true
   return isDescriptorInScope(props, constraint, path.split('.'), {
     openWhenUnset: true,
   })

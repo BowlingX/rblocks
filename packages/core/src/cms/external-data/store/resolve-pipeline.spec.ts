@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import type { FetchItem } from '../types.js'
+import type { FetchItem } from '#cms/external-data/types.js'
 
 import { createLoadingEntryBuilder } from './entry-builders.js'
 import { createResolvePipeline } from './resolve-pipeline.js'

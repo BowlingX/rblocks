@@ -31,6 +31,7 @@ import {
   missingLookups,
 } from '@rblocks/core/cms/lookups'
 import { documentFieldProblems } from '@rblocks/core/cms/resolvers'
+import { misfiledEntries } from '@rblocks/core/internal/utils/index-by-name.js'
 
 import type { Paths, PathsInput } from './paths.js'
 import type { DocumentHrefResolver } from './routing.js'
@@ -173,9 +174,7 @@ function assertDocumentFields({
 }
 
 function assertCollectionKeys(collections: CollectionRegistry) {
-  const misfiled = Object.entries(collections).filter(
-    ([key, collection]) => key !== collection.name,
-  )
+  const misfiled = misfiledEntries(collections, (collection) => collection.name)
   if (misfiled.length > 0) {
     throw new Error(
       `@rblocks/next: register each collection under its name: ${misfiled.map(([key, { name }]) => `"${key}" holds "${name}"`).join(', ')}.`,

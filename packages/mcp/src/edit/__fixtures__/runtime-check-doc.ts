@@ -6,13 +6,13 @@ import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
+import { checkBatch } from '#edit/batch-check.js'
 import { projectDocumentTypeRegistry } from '#registry/document-types.js'
 import { collectReferenceFields } from '#registry/reference-fields.js'
 
 import type { RuntimeCheckContext } from '../check-context.js'
 import type { EditOp } from '../ops.js'
 
-import { checkBatch } from '../batch-check.js'
 import { PAGE_ROW, PAGE_TARGET, READY_IMAGE } from './resolutions.js'
 
 const registry = {

@@ -39,8 +39,8 @@ const registry = {
     props: field.object({
       title: field.string(),
       body: field.union([
-        field.object({ content: field.richtext() }),
         field.object({ url: field.string() }),
+        field.object({ content: field.richtext() }),
       ]),
     }),
   }),
@@ -130,22 +130,19 @@ it('edits rich text against the branch an earlier op of the batch switched to', 
   expect(editProblems('bare', { 'body.kind': 'rich' })).toEqual([])
 })
 
-it('edits plain union rich text after an unrelated op of the batch wrote the node', () => {
+it('refuses rich text a plain union option the node is not in declares', () => {
   const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
   const node = doc.addNode('root', 'plainNote', {
     title: 'a',
-    body: { content: richDoc },
+    body: { url: 'https://example.com' },
   })
-  const ops = [
-    { op: 'set_props' as const, node, patch: { title: 'b' } },
-    {
-      op: 'edit_richtext' as const,
-      node,
-      path: 'body.content',
-      edits: [
-        { action: 'replace' as const, index: 0, content: richDoc.content[0] },
-      ],
-    },
-  ]
-  expect(checkBatch(doc, ops, ctx).problems).toEqual([])
+  const op = {
+    op: 'edit_richtext' as const,
+    node,
+    path: 'body.content',
+    edits: [{ action: 'append' as const, content: richDoc.content[0] }],
+  }
+  expect(checkBatch(doc, [op], ctx).problems.map((p) => p.message)).toEqual([
+    '"body.content": is not rich text in the union branch this node is in.',
+  ])
 })

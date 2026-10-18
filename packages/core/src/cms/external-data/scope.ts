@@ -3,20 +3,19 @@ import type * as z from 'zod'
 import { get } from 'es-toolkit/compat'
 
 import {
-  type ComponentSchemaInput,
-  type ExternalFieldDescriptor,
-  unwrapZodSchema,
-} from '#schema'
-
-import {
   expandWildcardPaths,
   matchesWildcardPath,
   pathKey,
   withIndicesOf,
-} from '../wildcard-paths.js'
-import { toPlainInput } from './entry.js'
+} from '#cms/wildcard-paths.js'
+import {
+  type ComponentSchemaInput,
+  type ExternalFieldDescriptor,
+  type UnionScope,
+  unwrapZodSchema,
+} from '#schema'
 
-type ScopeTarget = Pick<ExternalFieldDescriptor, 'branches'>
+import { toPlainInput } from './entry.js'
 
 function holdsAt(
   props: Record<string, unknown>,
@@ -31,47 +30,50 @@ function holdsAt(
 }
 
 /**
- * Takes only what it reads, so the branches of any field walk can ask.
  * `concretePath` checks one array item; without it, any item counts. With
- * `openWhenUnset`, a union member missing from `props` keeps its branch open.
+ * `openWhenUnset`, a discriminator missing from `props` keeps its branch open.
  */
 export function isDescriptorInScope(
   props: Record<string, unknown>,
-  { branches = [] }: ScopeTarget,
+  { branches = [] }: UnionScope,
   concretePath?: string[],
   { openWhenUnset = false } = {},
 ) {
   return branches.every(({ path, key, values }) =>
-    holdsAt(
-      props,
-      [...path, key],
-      concretePath,
-      (value) =>
-        (openWhenUnset && value === undefined) ||
-        (values
-          ? (values as readonly unknown[]).includes(value)
-          : value != null),
+    holdsAt(props, [...path, key], concretePath, (value) =>
+      values
+        ? (openWhenUnset && value === undefined) ||
+          (values as readonly unknown[]).includes(value)
+        : value != null,
     ),
   )
 }
 
-const variesPerItem = ({ branches }: ScopeTarget) =>
-  !!branches?.some((branch) => branch.path.includes('*'))
-
-export function descriptorAt(
+/** The in-scope descriptor at `path`, and whether a union decides it; undefined when no field is declared there. */
+export function fieldAt(
   props: Record<string, unknown>,
   descriptors: readonly ExternalFieldDescriptor[],
   path: string[],
 ) {
-  const candidates = descriptors.filter((descriptor) =>
-    matchesWildcardPath(path, descriptor.path),
-  )
-  return candidates.length > 1
-    ? candidates.find((descriptor) =>
-        isDescriptorInScope(props, descriptor, path),
-      )
-    : candidates[0]
+  let declared = false
+  let scoped = false
+  let field: ExternalFieldDescriptor | undefined
+  for (const descriptor of descriptors) {
+    if (!matchesWildcardPath(path, descriptor.path)) continue
+    declared = true
+    scoped ||= !!descriptor.branches?.length
+    if (!field && isDescriptorInScope(props, descriptor, path)) {
+      field = descriptor
+    }
+  }
+  return declared ? { field, scoped } : undefined
 }
+
+export const descriptorAt = (
+  props: Record<string, unknown>,
+  descriptors: readonly ExternalFieldDescriptor[],
+  path: string[],
+) => fieldAt(props, descriptors, path)?.field
 
 export interface ScopedFieldPath {
   descriptor: ExternalFieldDescriptor
@@ -84,10 +86,8 @@ export function* scopedFieldPaths(
   descriptors: readonly ExternalFieldDescriptor[],
 ) {
   for (const descriptor of descriptors) {
-    const perItem = variesPerItem(descriptor)
-    if (!perItem && !isDescriptorInScope(props, descriptor)) continue
     for (const path of expandWildcardPaths(props, descriptor.path)) {
-      if (!perItem || isDescriptorInScope(props, descriptor, path)) {
+      if (isDescriptorInScope(props, descriptor, path)) {
         yield { descriptor, path, fieldPath: pathKey(path) }
       }
     }

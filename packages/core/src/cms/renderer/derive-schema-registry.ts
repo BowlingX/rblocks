@@ -1,3 +1,5 @@
+import { misfiledEntries } from '#utils/index-by-name.js'
+
 import type { SchemaRegistry } from '../document.js'
 import type { ComponentRegistry } from './types.js'
 
@@ -15,9 +17,10 @@ export type RegistryKeys<T> = {
 }
 
 export function assertRegistryKeys<T extends SchemaRegistry>(registry: T) {
-  const misfiled = Object.entries(registry).filter(
-    ([key, schema]) => key.startsWith('$') || key !== schema.type,
-  )
+  const misfiled = [
+    ...misfiledEntries(registry, (schema) => schema.type),
+    ...Object.entries(registry).filter(([key]) => key.startsWith('$')),
+  ]
   if (misfiled.length > 0) {
     throw new Error(
       `Register each component under its type: ${misfiled.map(([key, { type }]) => `"${key}" holds "${type}"`).join(', ')}; keys starting with "$" are reserved.`,

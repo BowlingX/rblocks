@@ -53,7 +53,7 @@ export function entryBuilderFor(
 }
 
 export type LoadingEntryBuilder = (
-  item: Pick<FetchItem, 'descriptor' | 'input'>,
+  item: FetchItem,
   stored: ExternalFieldEntry | undefined,
 ) => ExternalFieldEntry
 

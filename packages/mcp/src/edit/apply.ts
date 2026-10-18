@@ -76,7 +76,7 @@ export function applyOp(
       return null
     }
     case 'edit_richtext': {
-      // Assembled from the live fragment, so the diff-in-place write emits no Yjs op for unaddressed blocks.
+      // Assembled from the batch copy, whose fragment matches this one, so the diff-in-place write emits no Yjs op for unaddressed blocks.
       const target = ctx.richtext.get(index)
       if (target) doc.setNodeField(op.node, op.path, target.json)
       return null
