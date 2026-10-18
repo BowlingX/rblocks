@@ -6,6 +6,7 @@ import {
   validateNodeProps,
 } from '@rblocks/core/cms'
 import { getSchemaAtPath } from '@rblocks/core/schema/meta'
+import { serializeWithFragments } from '@rblocks/core/yjs'
 import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
@@ -17,7 +18,7 @@ import { resolvedBagProblems } from './bag-checks.js'
 import { blankStringProblems } from './blank-strings.js'
 import { problems } from './check-context.js'
 import { indexBoundProblems } from './index-bounds.js'
-import { isTouchedIssue, mergedProps } from './merged-props.js'
+import { newIssueProblems } from './new-issues.js'
 import { propsFrom } from './reference-targets.js'
 import {
   droppedKeyPaths,
@@ -29,35 +30,6 @@ const PATH_HINT = '; array items are addressed by index, as in `items.0.title`'
 
 function notAPropOf(path: string, type: string, hint = '') {
   return `"${path}" is not a prop of "${type}". Call describe_component for the schema${hint}.`
-}
-
-/**
- * The leaf schema a dot path names says nothing about the value the write leaves behind
- * (`image.id` alone stores an asset reference with no `kind`), so the merged prop is parsed too.
- */
-function mergedPatchProblems(
-  props: Record<string, unknown>,
-  op: Extract<EditOp, { op: 'set_props' }>,
-  schema: SchemaRegistry[string],
-): string[] {
-  const messages: string[] = []
-
-  for (const merged of mergedProps(props, op.patch)) {
-    const fieldSchema = getSchemaAtPath(schema.props, merged.path)
-    if (!fieldSchema) continue
-
-    const result = fieldSchema.safeParse(merged.value)
-    if (result.success) continue
-
-    const issues = result.error.issues.filter((issue) =>
-      isTouchedIssue(merged.touched, issue.path),
-    )
-    if (issues.length === 0) continue
-    messages.push(
-      `"${merged.path}" would not be valid after this patch: ${z.prettifyError(new z.ZodError(issues))}`,
-    )
-  }
-  return messages
 }
 
 export interface PropsTarget {
@@ -98,30 +70,32 @@ export function propProblems(
   op: Extract<EditOp, { op: 'set_props' }>,
   index: number,
   ctx: RuntimeCheckContext,
-  earlier: readonly string[] = [],
 ): OpProblem[] {
   const resolved = resolvePropsTarget(doc, op.node, ctx)
   if (typeof resolved === 'string') return problems(index, op.op, resolved)
   const { type, schema, descriptor } = resolved
   const current = doc.getNodeProps(op.node)
-  const bounds = indexBoundProblems(current, Object.keys(op.patch), earlier)
+  const bounds = indexBoundProblems(current, Object.keys(op.patch))
   if (bounds.length > 0) return problems(index, op.op, ...bounds)
-  const merged = propsFrom(op.patch, current)
-  const props = earlier.length > 0 ? propsFrom(op.patch) : merged
+  const props = propsFrom(op.patch, current)
   const bag = resolvedBagProblems(op.patch, descriptor, ctx, props)
   if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
-  return problems(
-    index,
-    op.op,
+  const messages = [
     ...bag.messages,
     ...patchProblems(
       op.patch,
       (path) => getSchemaAtPath(schema.props, path, props) ?? undefined,
       (path) => notAPropOf(path, type, PATH_HINT),
     ),
-    ...(current ? mergedPatchProblems(merged, op, schema) : []),
-  )
+  ]
+  if (messages.length === 0 && current) {
+    const before = serializeWithFragments(current) as Record<string, unknown>
+    messages.push(
+      ...newIssueProblems(schema.props, before, op.patch, 'The props'),
+    )
+  }
+  return problems(index, op.op, ...messages)
 }
 
 function notAPath(key: string) {

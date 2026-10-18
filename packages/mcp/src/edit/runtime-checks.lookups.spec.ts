@@ -20,8 +20,8 @@ import type { RuntimeCheckContext } from './check-context.js'
 import type { LookupResolutions } from './lookup-values.js'
 import type { EditOp } from './ops.js'
 
+import { checkBatch } from './batch-check.js'
 import { fetchLookupResolutions } from './lookup-values.js'
-import { runtimeOpProblems } from './runtime-checks.js'
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
 const rooms = defineLookup({ name: 'rooms', value: z.number(), mode: 'tree' })
@@ -106,7 +106,7 @@ function problemsOn(
   })
   const node = doc.addNode('root', type)
   for (const op of ops) if (op.op === 'set_props') op.node = node
-  return runtimeOpProblems(doc, ops, { ...ctx, lookups: resolutions }).map(
+  return checkBatch(doc, ops, { ...ctx, lookups: resolutions }).problems.map(
     (problem) => problem.message,
   )
 }

@@ -39,6 +39,19 @@ it('accepts a doc with no blocks as the empty field', () => {
   }
 })
 
+it('reports a null block or mark instead of throwing', () => {
+  expect(richTextProblems(doc(null), AUTO)).not.toEqual([])
+  expect(
+    richTextProblems(
+      doc({
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'a', marks: [null] }],
+      }),
+      AUTO,
+    ),
+  ).not.toEqual([])
+})
+
 it('still rejects a doc whose blocks do not fit the field', () => {
   expect(richTextProblems(doc({ type: 'nope' }), AUTO).join(' ')).toContain(
     "does not fit this field's schema",

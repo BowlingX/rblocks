@@ -1,5 +1,7 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { storedMeta } from '@rblocks/core/content'
+import { serializeWithFragments } from '@rblocks/core/yjs'
 import * as z from 'zod'
 
 import type { RuntimeCheckContext } from './check-context.js'
@@ -7,6 +9,7 @@ import type { EditOp, OpProblem } from './ops.js'
 
 import { resolvedBagProblems } from './bag-checks.js'
 import { problems } from './check-context.js'
+import { newIssueProblems } from './new-issues.js'
 import { patchProblems } from './undeclared-keys.js'
 
 export function metaProblems(
@@ -38,9 +41,7 @@ export function metaProblems(
 
   const shape = (schema.meta as unknown as z.ZodObject<z.ZodRawShape>)
     .shape as Record<string, z.ZodType>
-  return problems(
-    index,
-    op.op,
+  const messages = [
     ...bag.messages,
     ...patchProblems(
       op.patch,
@@ -48,5 +49,15 @@ export function metaProblems(
       (path) =>
         `"${path}" is not a metadata field of document type "${docType}". Call list_document_types for the schema.`,
     ),
-  )
+  ]
+  if (messages.length === 0) {
+    const before = storedMeta(
+      schema,
+      serializeWithFragments(doc.getMetaFields()),
+    )
+    messages.push(
+      ...newIssueProblems(schema.meta, before, op.patch, 'The metadata'),
+    )
+  }
+  return problems(index, op.op, ...messages)
 }

@@ -16,8 +16,8 @@ import type { ResolvedLink } from './resolve-links.js'
 import { linkedParagraph } from './__fixtures__/pm.js'
 import { READY_IMAGE } from './__fixtures__/resolutions.js'
 import { applyOp } from './apply.js'
+import { checkBatch } from './batch-check.js'
 import { walkPmJson } from './pm-json.js'
-import { prepareRichTextEdits } from './richtext-edit.js'
 
 const registry = {
   article: {
@@ -119,7 +119,7 @@ function prepareAndApply(
   assets?: Map<string, ResolvedAsset>,
   links?: Map<string, ResolvedLink>,
 ) {
-  const prepared = prepareRichTextEdits(doc, [op], checkCtx(assets, links))
+  const prepared = checkBatch(doc, [op], checkCtx(assets, links))
   expect(prepared.problems).toEqual([])
   applyOp(doc, op, 0, {
     symbols: new Map(),
@@ -153,7 +153,7 @@ function problemsFor(
   assets?: Map<string, ResolvedAsset>,
   links?: Map<string, ResolvedLink>,
 ): string[] {
-  return prepareRichTextEdits(doc, [op], checkCtx(assets, links)).problems.map(
+  return checkBatch(doc, [op], checkCtx(assets, links)).problems.map(
     (problem) => problem.message,
   )
 }
@@ -250,6 +250,21 @@ it('edits a richtext field inside a list item', () => {
   expect(blockTexts(doc, id, 'items.0.body')).toEqual(['Alpha', 'Gamma'])
 })
 
+it('refuses an edit inside a list item the node does not hold', () => {
+  const doc = makeDoc()
+  const id = doc.addNode('root', 'list', {
+    items: [{ body: paragraphs('Alpha') }],
+  })
+  const op = edit(
+    id,
+    [{ action: 'append', content: paragraph('x') }],
+    'items.1.body',
+  )
+  expect(problemsFor(doc, op).join(' ')).toContain(
+    'sits inside "items.1", which this node does not hold',
+  )
+})
+
 it('refuses a list index past the end of the list', () => {
   const doc = makeDoc()
   const id = doc.addNode('root', 'list', {
@@ -287,7 +302,7 @@ it('accepts a matching, prefix and whitespace-normalized expect', () => {
     body: paragraphs('Hello World'),
   })
   for (const expected of ['Hello World', 'Hello', '  Hello   World ']) {
-    const prepared = prepareRichTextEdits(
+    const prepared = checkBatch(
       doc,
       [
         edit(id, [
@@ -517,7 +532,7 @@ it('does not re-resolve pre-existing asset blocks', () => {
       ],
     },
   })
-  const prepared = prepareRichTextEdits(
+  const prepared = checkBatch(
     doc,
     [
       edit(

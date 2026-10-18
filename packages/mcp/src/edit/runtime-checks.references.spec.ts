@@ -117,6 +117,5 @@ it('refuses a patch that addresses a field inside a reference', () => {
     'addresses a field inside an asset reference',
   )
   expect(problems[0]?.message).toContain('{"image": "<id>"}')
-  expect(problems[1]?.message).toContain('would not be valid')
-  expect(problems[1]?.message).toContain('at kind')
+  expect(problems).toHaveLength(1)
 })

@@ -224,13 +224,63 @@ it('refuses a document link naming a row that has no page', () => {
 
 it('reports what a dot path would leave the prop looking like', () => {
   const doc = makeDoc()
-  const list = doc.addNode('root', 'list', { items: [{ body: {} }] })
+  const range = doc.addNode('root', 'range')
   const problems = check(doc, {
     op: 'set_props',
-    node: list,
-    patch: { 'items.0.body': 'not an object' },
+    node: range,
+    patch: { 'pair.a': 'x' },
   })
   expect(problems.at(-1)?.message).toContain('would not be valid')
+  expect(problems.at(-1)?.message).toContain('at pair.b')
+})
+
+it('runs refinements on the whole props and across fields', () => {
+  const doc = makeDoc()
+  const range = doc.addNode('root', 'range', {
+    min: 1,
+    max: 5,
+    tags: [{ title: 'a' }, { title: 'b' }],
+  })
+  const messagesOf = (patch: Record<string, unknown>) =>
+    check(doc, { op: 'set_props', node: range, patch }).map(
+      (problem) => problem.message,
+    )
+  expect(messagesOf({ min: 10 }).join(' ')).toContain('min exceeds max')
+  expect(messagesOf({ 'tags.0.title': 'b' }).join(' ')).toContain(
+    'tag titles repeat',
+  )
+})
+
+it('checks each op against the props the earlier ops of the batch leave', () => {
+  const doc = makeDoc()
+  const range = doc.addNode('root', 'range', { min: 1, max: 5 })
+  const set = (patch: Record<string, unknown>) => ({
+    op: 'set_props' as const,
+    node: range,
+    patch,
+  })
+  expect(check(doc, set({ min: 4 }), set({ max: 3 }))).toHaveLength(1)
+  expect(check(doc, set({ max: 20 }), set({ min: 10 }))).toEqual([])
+
+  const list = doc.addNode('root', 'list', { items: [{ body: {} }] })
+  const replaced = check(
+    doc,
+    { op: 'set_props', node: list, patch: { items: [] } },
+    { op: 'set_props', node: list, patch: { 'items.1.body': {} } },
+  )
+  expect(replaced[0]?.message).toContain('holds 0 item(s)')
+})
+
+it('stores the parsed value of a write', () => {
+  const doc = makeDoc()
+  const range = doc.addNode('root', 'range')
+  const op = {
+    op: 'set_props' as const,
+    node: range,
+    patch: { label: '  padded  ' },
+  }
+  expect(check(doc, op)).toEqual([])
+  expect(op.patch.label).toBe('padded')
 })
 
 it('ignores damage the patch does not touch', () => {

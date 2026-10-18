@@ -1,3 +1,4 @@
+import { getFieldMeta } from '@rblocks/core/schema/meta'
 import { isPlainObject } from 'es-toolkit'
 import * as z from 'zod'
 
@@ -50,7 +51,8 @@ export function withUnionNote(message: string) {
 /**
  * Key by key, so naming one never demands the schema's other required ones.
  * `lookup` is what differs between schema kinds: a flat shape for document meta
- * and asset metadata, a dot path for component props.
+ * and asset metadata, a dot path for component props. An accepted value is
+ * replaced by its parsed output, as creation stores it; rich text stays as written.
  */
 export function patchProblems(
   patch: Record<string, unknown>,
@@ -74,6 +76,7 @@ export function patchProblems(
       messages.push(withUnionNote(undeclared(dropped)))
     }
     messages.push(...blankStringProblems(field, value, key))
+    if (!getFieldMeta(field)?.yjs) patch[key] = result.data
   }
 
   return messages

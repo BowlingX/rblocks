@@ -7,8 +7,7 @@ import * as z from 'zod'
 import { projectSchemaRegistry } from '#registry/project-schema.js'
 
 import { checkContext } from './__fixtures__/runtime-check-doc.js'
-import { prepareRichTextEdits } from './richtext-edit.js'
-import { runtimeOpProblems } from './runtime-checks.js'
+import { checkBatch } from './batch-check.js'
 
 const registry = {
   card: defineComponent({
@@ -68,7 +67,7 @@ function problemsFor(
     node,
     patch,
   }))
-  return runtimeOpProblems(doc, ops, ctx).map((problem) => problem.message)
+  return checkBatch(doc, ops, ctx).problems.map((problem) => problem.message)
 }
 
 it('checks rich text only in the union branch the node is in', () => {
@@ -82,7 +81,7 @@ it('checks rich text only in the union branch the node is in', () => {
   )
 })
 
-it('checks a later op against every branch once an earlier op of the batch wrote the node', () => {
+it('checks a later op against the branch an earlier op of the batch switched to', () => {
   const plain = { kind: 'plain', content: { text: 'a' } } as const
   const misaligned = {
     type: 'doc',
@@ -118,7 +117,7 @@ function editProblems(kind: 'rich' | 'bare', patch?: Record<string, unknown>) {
     edits: [{ action: 'replace' as const, index: 0, content: bold }],
   }
   const ops = patch ? [{ op: 'set_props' as const, node, patch }, edit] : [edit]
-  return prepareRichTextEdits(doc, ops, ctx).problems
+  return checkBatch(doc, ops, ctx).problems
 }
 
 it('edits rich text against the field of the branch the node is in', () => {
@@ -126,8 +125,9 @@ it('edits rich text against the field of the branch the node is in', () => {
   expect(editProblems('bare')).not.toEqual([])
 })
 
-it('edits rich text against every branch once an earlier op of the batch wrote the node', () => {
+it('edits rich text against the branch an earlier op of the batch switched to', () => {
   expect(editProblems('rich', { 'body.kind': 'bare' })).not.toEqual([])
+  expect(editProblems('bare', { 'body.kind': 'rich' })).toEqual([])
 })
 
 it('edits plain union rich text after an unrelated op of the batch wrote the node', () => {
@@ -147,5 +147,5 @@ it('edits plain union rich text after an unrelated op of the batch wrote the nod
       ],
     },
   ]
-  expect(prepareRichTextEdits(doc, ops, ctx).problems).toEqual([])
+  expect(checkBatch(doc, ops, ctx).problems).toEqual([])
 })

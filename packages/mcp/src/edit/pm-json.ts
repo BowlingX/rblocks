@@ -9,13 +9,18 @@ export interface JsonNode {
   marks?: unknown
 }
 
+const isJsonNode = (value: unknown): value is JsonNode =>
+  typeof value === 'object' && value !== null
+
 export function walkPmJson(node: JsonNode, visit: (node: JsonNode) => void) {
   visit(node)
   if (Array.isArray(node.content)) {
-    for (const child of node.content) walkPmJson(child as JsonNode, visit)
+    for (const child of node.content) {
+      if (isJsonNode(child)) walkPmJson(child, visit)
+    }
   }
   if (Array.isArray(node.marks)) {
-    for (const mark of node.marks) visit(mark as JsonNode)
+    for (const mark of node.marks) if (isJsonNode(mark)) visit(mark)
   }
 }
 
