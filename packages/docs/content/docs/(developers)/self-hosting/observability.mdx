@@ -101,6 +101,16 @@ When `REDIS_URL` enables Hocuspocus's Redis extension, `@opentelemetry/instrumen
 
 Each worker attempt is a separate consumer trace. Jobs enqueued from JavaScript carry a W3C link to the enqueue span in reserved `_rblocksTrace` metadata; it is removed before the task runs. SQL-triggered and cron jobs have no originating JavaScript context and start independent traces. All attempts remain searchable by task and job ID.
 
+### MCP server
+
+The MCP server uses the host's OpenTelemetry provider. With the Next.js integration, MCP spans appear under `rblocks-next` alongside the HTTP request. Other Node hosts should initialize their SDK and HTTP/fetch instrumentation before mounting the MCP endpoints.
+
+Every tool callback has a `tools/call <tool>` span, and resource reads have a `resources/read` span. They cover the full callback lifetime, including streamed responses. The spans record the method, request ID and tool name or registered resource URI. Both returned `isError` results and thrown tool failures mark the span as failed. GraphQL and resolver spans nest beneath the tool, and fetch instrumentation propagates context to the backend.
+
+Following [MCP's trace context convention](https://modelcontextprotocol.io/community/seps/414-request-meta), a valid `params._meta.traceparent` supplies the operation's parent. The current HTTP span is linked when its context differs. Without valid MCP trace metadata, the operation inherits the active span or incoming HTTP trace headers. Clients that do not send trace context still produce server-side traces. Protocol negotiation and listings remain covered by HTTP instrumentation.
+
+`RBLOCKS_TRACE_INPUTS` also controls `gen_ai.tool.call.arguments`, using the same redaction and size limits as resolver inputs. Tool results and authentication context are not captured. For calls carrying separate MCP and HTTP contexts, the response's `x-trace-id` identifies the HTTP trace; follow the operation's span link to correlate the two.
+
 ## Production
 
 Point both services at your collector, use distinct service names, select a sampling ratio and disable input capture. Keep `LOG_FORMAT=json` for aggregation. The generated Compose file is a local setup: replace the backend's `http://jaeger:4318` endpoint when deploying to a different collector. Logs remain in Pino; this integration does not export OTLP logs or metrics.

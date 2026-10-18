@@ -18,8 +18,7 @@
     "packages/backend/src/emails/preview/*.tsx"
   ],
   "dynamicallyLoaded": [
-    "packages/backend/src/cli/*.ts",
-    "packages/backend/src/cli/{user,oauth-client,identity-provider}/*.ts",
+    "packages/backend/src/cli/**/*.ts",
     "packages/docs/content/**/*.mdx",
     "packages/core/src/**/*.mdx",
     "packages/docs/src/components/examples/**",
@@ -94,7 +93,14 @@
     "serwist",
     "@serwist/next",
     "@apollo/client",
-    "react-dom"
+    "react-dom",
+    "pino-pretty",
+    "esbuild",
+    "@opentelemetry/api-logs",
+    "@opentelemetry/instrumentation",
+    "@opentelemetry/resources",
+    "@opentelemetry/sdk-logs",
+    "@opentelemetry/sdk-metrics"
   ],
   "health": {
     "thresholdOverrides": [

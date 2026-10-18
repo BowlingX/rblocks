@@ -316,8 +316,10 @@ it('CORS: answers preflight without authentication', async () => {
   )
   expect(response.status).toBe(204)
   expect(response.headers.get('access-control-allow-origin')).toBe('*')
-  expect(response.headers.get('access-control-allow-headers')).toContain(
-    'authorization',
+  expect(
+    response.headers.get('access-control-allow-headers')?.split(','),
+  ).toEqual(
+    expect.arrayContaining(['authorization', 'traceparent', 'tracestate']),
   )
 })
 
@@ -327,10 +329,10 @@ it('CORS: makes the challenge readable cross-origin', async () => {
   expect(response.headers.get('access-control-allow-origin')).toBe('*')
 })
 
-it('CORS: exposes the session header to browser clients', async () => {
+it('CORS: exposes session and tracing headers to browser clients', async () => {
   const response = await post(createHandler(), VALID)
   expect(response.headers.get('access-control-expose-headers')).toBe(
-    'mcp-session-id',
+    'mcp-session-id,x-trace-id,x-span-id',
   )
 })
 
