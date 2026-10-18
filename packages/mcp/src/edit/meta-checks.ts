@@ -41,15 +41,14 @@ export function metaProblems(
 
   const shape = (schema.meta as unknown as z.ZodObject<z.ZodRawShape>)
     .shape as Record<string, z.ZodType>
-  const messages = [
-    ...bag.messages,
-    ...patchProblems(
-      op.patch,
-      (key) => shape[key],
-      (path) =>
-        `"${path}" is not a metadata field of document type "${docType}". Call list_document_types for the schema.`,
-    ),
-  ]
+  const patch = patchProblems(
+    op.patch,
+    (key) => shape[key],
+    (path) =>
+      `"${path}" is not a metadata field of document type "${docType}". Call list_document_types for the schema.`,
+  )
+  Object.assign(op.patch, patch.parsed)
+  const messages = [...bag.messages, ...patch.messages]
   if (messages.length === 0) {
     const read = () =>
       storedMeta(schema, serializeWithFragments(doc.getMetaFields()))

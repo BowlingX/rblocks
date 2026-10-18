@@ -20,10 +20,19 @@ export function newIssueProblems(
   for (const [path, value] of Object.entries(patch)) {
     setPath(after, path.split('.'), value)
   }
+  return addedIssueProblems(schema, after, read, label)
+}
+
+export function addedIssueProblems(
+  schema: z.ZodType,
+  after: unknown,
+  readBefore: () => unknown,
+  label: string,
+) {
   const issues = issuesOf(schema, after)
   if (issues.length === 0) return []
   const known = new Set(
-    issuesOf(schema, read()).map((issue) => issueKey(issue)),
+    issuesOf(schema, readBefore()).map((issue) => issueKey(issue)),
   )
   const added = issues.filter((issue) => !known.has(issueKey(issue)))
   if (added.length === 0) return []

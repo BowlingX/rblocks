@@ -51,15 +51,16 @@ export function withUnionNote(message: string) {
 /**
  * Key by key, so naming one never demands the schema's other required ones.
  * `lookup` is what differs between schema kinds: a flat shape for document meta
- * and asset metadata, a dot path for component props. An accepted value is
- * replaced by its parsed output, as creation stores it; rich text stays as written.
+ * and asset metadata, a dot path for component props. `parsed` holds the parsed
+ * output of every accepted value, as creation stores it; rich text stays as written.
  */
 export function patchProblems(
   patch: Record<string, unknown>,
   lookup: (key: string) => z.ZodType | undefined,
   undeclared: (path: string) => string,
-): string[] {
+) {
   const messages: string[] = []
+  const parsed: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(patch)) {
     const field = lookup(key)
@@ -76,8 +77,8 @@ export function patchProblems(
       messages.push(withUnionNote(undeclared(dropped)))
     }
     messages.push(...blankStringProblems(field, value, key))
-    if (!getFieldMeta(field)?.yjs) patch[key] = result.data
+    if (!getFieldMeta(field)?.yjs) parsed[key] = result.data
   }
 
-  return messages
+  return { messages, parsed }
 }

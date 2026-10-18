@@ -81,14 +81,13 @@ export function propProblems(
   const bag = resolvedBagProblems(op.patch, descriptor, ctx, props)
   if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
-  const messages = [
-    ...bag.messages,
-    ...patchProblems(
-      op.patch,
-      (path) => getSchemaAtPath(schema.props, path, props) ?? undefined,
-      (path) => notAPropOf(path, type, PATH_HINT),
-    ),
-  ]
+  const patch = patchProblems(
+    op.patch,
+    (path) => getSchemaAtPath(schema.props, path, props) ?? undefined,
+    (path) => notAPropOf(path, type, PATH_HINT),
+  )
+  Object.assign(op.patch, patch.parsed)
+  const messages = [...bag.messages, ...patch.messages]
   if (messages.length === 0 && current) {
     const read = () =>
       serializeWithFragments(current) as Record<string, unknown>

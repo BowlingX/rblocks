@@ -54,7 +54,9 @@ describe('patchProblems', () => {
       z.object({ image: z.string() }),
     ])
 
-    const [message] = patchProblems(
+    const {
+      messages: [message],
+    } = patchProblems(
       { block: { image: 'x' } },
       () => block,
       (path) => `"${path}" is undeclared.`,
@@ -73,7 +75,7 @@ describe('patchProblems', () => {
     })
     const lookup = (key: string) => card.shape[key as keyof typeof card.shape]
     const problemsOf = (patch: Record<string, unknown>) =>
-      patchProblems(patch, lookup, (path) => path)
+      patchProblems(patch, lookup, (path) => path).messages
 
     expect(problemsOf({ title: '', note: '' })).toEqual([])
     expect(problemsOf({ subtitle: '', tags: [{ label: '' }] })).toEqual([

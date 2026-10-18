@@ -4,6 +4,7 @@ import { beforeEach, expect, it } from 'vitest'
 import * as z from 'zod'
 
 import {
+  AssetEntryQuery,
   AssetMetadataQuery,
   UpdateAssetMetadataMutation,
 } from '#graphql/operations.js'
@@ -66,6 +67,11 @@ const written = answer(UpdateAssetMetadataMutation, {
 })
 
 const renamed = answer(RenameAssetNodeMutation, {})
+
+const entryOf = (assetId: string) =>
+  answer(AssetEntryQuery, {
+    assetTrees: { nodes: [{ __typename: 'AssetNode', assetId }] },
+  })
 
 function writtenVariables() {
   return client.lastCall().variables
@@ -175,15 +181,35 @@ it('clears alt text when it is explicitly null', async () => {
 })
 
 it('renames the library entry, which is where the display name lives', async () => {
-  client.queue(existing(), written, renamed)
+  client.queue(entryOf('a1'), existing(), renamed)
 
-  await updateAsset({ assetId: 'a1', nodeRowId: 'n1', name: 'Hero shot' })
-
-  expect(client.lastCall().query).toContain('McpRenameAssetNode')
-  expect(writtenVariables()).toMatchObject({
-    nodeId: 'n1',
+  const result = await updateAsset({
+    assetId: 'a1',
+    nodeRowId: 'n1',
     name: 'Hero shot',
   })
+
+  expect(result.isError).toBeFalsy()
+  expect(client.operationNames()).toEqual([
+    'McpAssetEntry',
+    'McpAssetMetadata',
+    'McpRenameAssetNode',
+  ])
+})
+
+it('refuses to rename an entry of another asset before writing anything', async () => {
+  client.queue(entryOf('other'), existing())
+
+  const result = await updateAsset({
+    assetId: 'a1',
+    nodeRowId: 'n1',
+    name: 'Hero shot',
+    altText: 'x',
+  })
+
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('is not a library entry of asset')
+  expect(client.operationNames()).toEqual(['McpAssetEntry', 'McpAssetMetadata'])
 })
 
 it('asks for the entry id when renaming without one', async () => {
@@ -263,4 +289,35 @@ it('against the project metadata schema: accepts a partial patch, and a null tha
   )
 
   expect(result.isError).toBeFalsy()
+})
+
+it('against the project metadata schema: stores the parsed value of a field', async () => {
+  client.queue(existing(), written)
+
+  await updateAsset(
+    { assetId: 'a1', customMetadata: { credit: '  Ada  ' } },
+    z.object({ credit: z.string().trim().optional() }),
+  )
+
+  expect(writtenVariables()['customMetadata']).toMatchObject({ credit: 'Ada' })
+})
+
+it('against the project metadata schema: refuses a patch that breaks a refinement', async () => {
+  client.queue(existing())
+
+  const result = await updateAsset(
+    { assetId: 'a1', customMetadata: { from: 10, to: 5 } },
+    z
+      .object({ from: z.number().optional(), to: z.number().optional() })
+      .loose()
+      .refine(
+        ({ from, to }) => from === undefined || to === undefined || from <= to,
+        {
+          message: 'from exceeds to',
+        },
+      ),
+  )
+
+  expect(result.isError).toBe(true)
+  expect(result.content[0]!.text).toContain('from exceeds to')
 })
