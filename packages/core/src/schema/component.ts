@@ -4,8 +4,6 @@ import type { Simplify } from 'type-fest'
 
 import * as z from 'zod'
 
-import { pathKey } from '#cms/wildcard-paths.js'
-
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
 import type { FieldPathBranch, UnionScope } from './field-paths.js'
 import type { SymbolRefAllowed } from './symbol-ref.js'
@@ -105,7 +103,7 @@ export const seededSlots = (
 ) => (given ?? schema.defaultSlots) as SeededSlots | undefined
 
 const branchKey = (branch: FieldPathBranch) =>
-  pathKey([...branch.path, branch.key])
+  [...branch.path, branch.key].join('.')
 
 function excludeEachOther(
   a: ExternalFieldDescriptor,
@@ -157,11 +155,11 @@ function assertDistinguishable(
     )
     if (shared) {
       throw new Error(
-        `External field "${pathKey(field.path)}" sits in a union option whose "${shared.key}" another option of "${pathKey(shared.path)}" also declares: use a discriminated union whose options have distinct literals.`,
+        `External field "${field.path.join('.')}" sits in a union option whose "${shared.key}" another option of "${shared.path.join('.')}" also declares: use a discriminated union whose options have distinct literals.`,
       )
     }
   }
-  const byPath = Map.groupBy(fields, (field) => pathKey(field.path))
+  const byPath = Map.groupBy(fields, (field) => field.path.join('.'))
   for (const [key, group] of byPath) {
     if (group.length > 1 && !areExclusiveBranches(group)) {
       throw new Error(

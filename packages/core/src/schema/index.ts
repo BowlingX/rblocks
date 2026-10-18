@@ -94,10 +94,9 @@ export type {
   ResolverDefinition,
   ResolverInput,
 } from './resolvers.js'
+export { defineResolver, mapWithConcurrency } from './define-resolver.js'
 export {
-  defineResolver,
   defineResolverInput,
-  mapWithConcurrency,
   resolveError,
   resolveErrorOf,
 } from './resolvers.js'
