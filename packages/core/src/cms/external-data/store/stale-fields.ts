@@ -7,7 +7,7 @@ import type {
 } from '../types.js'
 import type { NodeFieldIndex, ScopedFieldPath } from './node-field-index.js'
 
-import { inputCacheKey } from '../entry.js'
+import { inputCacheKey, ownEntry } from '../entry.js'
 import { getInputAtPath } from '../scope.js'
 
 interface TrackerDeps {
@@ -81,7 +81,8 @@ function dropOutOfScopeEntries({ data, index }: TrackerDeps, nodeId: string) {
   let changed = false
   const next: NodeExternalData = {}
   for (const [path, entry] of Object.entries(nodeData)) {
-    if (inScope.get(path) === entry.descriptor) next[path] = entry
+    const owner = inScope.get(path)
+    if (owner && ownEntry(entry, owner)) next[path] = entry
     else changed = true
   }
   if (!changed) return false

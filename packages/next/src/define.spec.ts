@@ -198,6 +198,12 @@ describe('defineApp', () => {
         resolve,
       }),
     ).toThrow('"wrong" holds "offer"')
+    expect(() =>
+      defineTestApp({
+        schemaRegistry: { offer },
+        componentRegistry: { promo: { schema: offer, component: () => null } },
+      }),
+    ).toThrow('"promo" holds "offer"')
   })
 
   test('resolves registry factories with the default-locale catalog', () => {

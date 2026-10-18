@@ -71,10 +71,11 @@ function discriminatorBranches(
   path: string[],
 ) {
   return keys.flatMap((key) => {
-    const values = literalValues(shape[key]).filter((literal) =>
-      isBranchValue(literal),
+    const values = new Set(
+      literalValues(shape[key]).filter((literal) => isBranchValue(literal)),
     )
-    return values.length > 0 ? [{ path, key, values }] : []
+    if (shape[key]?.safeParse(null).success) values.add(null)
+    return values.size > 0 ? [{ path, key, values: [...values] }] : []
   })
 }
 
@@ -83,6 +84,7 @@ function* walkDiscriminatedOptions<T>(
   keys: readonly string[],
   visit: Walk<T>,
 ): Generator<T> {
+  const discriminators = new Set(keys)
   for (const option of optionsOf(union)) {
     const unwrapped = unwrapZodSchema(option)
     if (unwrapped instanceof z.ZodDiscriminatedUnion) {
@@ -91,24 +93,14 @@ function* walkDiscriminatedOptions<T>(
       continue
     }
     const shape = (unwrapped as z.ZodObject).shape as Record<string, z.ZodType>
-    const inOption = {
-      ...visit,
-      branches: [
-        ...visit.branches,
-        ...discriminatorBranches(shape, keys, visit.path),
-      ],
-    }
-    const discriminators = new Set(keys)
+    const branches = [
+      ...visit.branches,
+      ...discriminatorBranches(shape, keys, visit.path),
+    ]
     for (const [child, childSchema] of Object.entries(shape)) {
       const path = childPath(visit.path, child)
       if (discriminators.has(child)) continue
-      yield* walkFieldPaths({
-        ...inOption,
-        schema: childSchema,
-        path,
-        branches: memberBranches(inOption, child),
-        unionOption: false,
-      })
+      yield* walkFieldPaths({ ...visit, schema: childSchema, path, branches })
     }
   }
 }

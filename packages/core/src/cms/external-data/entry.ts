@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit'
+
 import type { ExternalFieldDescriptor } from '#schema'
 
 import { resolveErrorOf } from '#schema/resolvers.js'
@@ -84,11 +86,22 @@ export function makeEntry(
   }
 }
 
+/** Two fields resolve a value the same way, so an entry of one serves the other. */
+export const sameResolution = (
+  a: ExternalFieldDescriptor,
+  b: ExternalFieldDescriptor,
+) =>
+  a === b ||
+  (a.resolver === b.resolver &&
+    a.select === b.select &&
+    isEqual(a.resolverConfig, b.resolverConfig))
+
 export function ownEntry(
   entry: ExternalFieldEntry | undefined,
   descriptor: ExternalFieldDescriptor,
 ) {
-  return entry?.descriptor === undefined || entry.descriptor === descriptor
+  return entry?.descriptor === undefined ||
+    sameResolution(entry.descriptor, descriptor)
     ? entry
     : undefined
 }

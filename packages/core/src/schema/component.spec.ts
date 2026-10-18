@@ -265,6 +265,24 @@ it.each(['a.b', '*', '__proto__'])('refuses the field name "%s"', (name) => {
   ).toThrow(`Field "nested.${name}" has a reserved name`)
 })
 
+it('refuses an external field whose name another plain union option also uses', () => {
+  const images = defineResolverInput<null>()({
+    name: 'images',
+    input: field.object({ id: field.string() }),
+  })
+  expect(() =>
+    defineComponent({
+      type: 'box',
+      props: field.object({
+        media: field.union([
+          field.object({ src: field.external(images) }),
+          field.object({ src: field.string() }),
+        ]),
+      }),
+    }),
+  ).toThrow('External field "media.src" sits in a union option whose "src"')
+})
+
 it('refuses fields that need a fixed path in record values', () => {
   const images = defineResolverInput<null>()({
     name: 'images',

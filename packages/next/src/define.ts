@@ -196,9 +196,10 @@ export function defineApp<
     options.documentTypeRegistry,
     ctx,
   )
+  const derivedSchemas = deriveSchemaRegistry(componentRegistry)
   const schemaRegistry = options.schemaRegistry
     ? assertRegistryKeys(resolveRegistryInput(options.schemaRegistry, ctx))
-    : deriveSchemaRegistry(componentRegistry)
+    : derivedSchemas
   const collections = assertCollectionKeys(
     resolveRegistryInput(options.collections ?? {}, ctx),
   ) as TCollections

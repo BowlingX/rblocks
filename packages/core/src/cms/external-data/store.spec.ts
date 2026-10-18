@@ -246,6 +246,16 @@ const mediaSwitchSchema = defineComponent({
   }),
 })
 
+const mediaPairSchema = defineComponent({
+  type: 'mediaPair',
+  props: field.object({
+    content: field.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('a'), media: field.external(imagesInput) }),
+      z.object({ kind: z.literal('b'), media: field.external(imagesInput) }),
+    ]),
+  }),
+})
+
 const mediaKindsSchema = defineComponent({
   type: 'mediaKinds',
   props: field.object({
@@ -321,6 +331,7 @@ const testRegistry = {
   discriminatedArray: discriminatedArraySchema,
   mediaSwitch: mediaSwitchSchema,
   mediaKinds: mediaKindsSchema,
+  mediaPair: mediaPairSchema,
   selective: selectiveSchema,
   placement: placementSchema,
 } satisfies SchemaRegistry
@@ -1443,6 +1454,20 @@ describe('ExternalDataStore', () => {
       expect(resolver).toHaveBeenCalledOnce()
     })
 
+    it('restores the debounce when a faster observer leaves', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => ({ price: 1 })),
+      )
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe()
+      store.observe({ debounceMs: 0 })()
+      doc.addNode('root', 'product', { name: 'A', details: { sku: 'A' } })
+      await flush()
+
+      expect(resolver).not.toHaveBeenCalled()
+    })
+
     it('applies the debounce of the latest observer', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
         inputs.map(() => ({ price: 1 })),
@@ -2008,6 +2033,25 @@ describe('ExternalDataStore', () => {
 
       expect(videos).toHaveBeenCalledOnce()
       expect(store.getFieldData(nodeId, 'content.media')?.data).toBe('video')
+    })
+
+    it('keeps the result when another option resolves the field the same way', async () => {
+      const images = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'image'),
+      )
+      const { doc, store } = setup({ images })
+
+      const nodeId = doc.addNode('root', 'mediaPair', {
+        content: { kind: 'a', media: { id: 'x' } },
+      })
+      store.fetchAll([nodeId])
+      store.observe({ debounceMs: 0 })
+      await flush()
+      doc.updateNode(nodeId, { content: { kind: 'b', media: { id: 'x' } } })
+      await flush()
+
+      expect(images).toHaveBeenCalledOnce()
+      expect(store.getFieldData(nodeId, 'content.media')?.data).toBe('image')
     })
 
     it('scopes options with several discriminator values', async () => {

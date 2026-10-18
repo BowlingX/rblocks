@@ -338,6 +338,25 @@ describe('collectExternalFields', () => {
     ])
   })
 
+  it('counts null for a nullable discriminator', () => {
+    const schema = defineComponent({
+      type: 'nullableKind',
+      props: field.object({
+        content: z.discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('a').nullable(),
+            media: field.external(imagesInput),
+          }),
+          z.object({ kind: z.literal('b'), media: field.external(mediaInput) }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields[0]!.branches).toEqual([
+      { path: ['content'], key: 'kind', values: ['a', null] },
+    ])
+  })
+
   it('scopes an option whose discriminator is null', () => {
     const schema = defineComponent({
       type: 'nullable',

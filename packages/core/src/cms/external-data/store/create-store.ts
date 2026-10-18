@@ -4,7 +4,7 @@ import type { ExternalFieldDescriptor, ExternalRefetchMode } from '#schema'
 import { allDocsOf } from '#cms/document/create-page-document.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
-import { resolveOne, toPlainInput } from '../entry.js'
+import { ownEntry, resolveOne, toPlainInput } from '../entry.js'
 import { getInputAtPath, scopedFieldPaths } from '../scope.js'
 import {
   type Batches,
@@ -98,7 +98,7 @@ async function resolveBatches(
   for await (const { nodeId, fieldPath, entry } of updates) {
     if (ctx.disposed) return
     const found = ctx.index.findFieldDescriptor(nodeId, fieldPath)
-    if (found?.descriptor !== entry.descriptor) continue
+    if (!found || !ownEntry(entry, found.descriptor)) continue
     ctx.data.set(nodeId, { ...ctx.data.get(nodeId), [fieldPath]: entry })
     ctx.staleTracker.update(nodeId)
     notify(ctx, nodeId)
@@ -259,7 +259,9 @@ function storeLifecycle(ctx: StoreContext, debounceMs: number | undefined) {
     onNodeEvent: (nodeId) => onNodeValueEvent(ctx, nodeId, scheduler.schedule),
     scheduleFetch: scheduler.schedule,
   })
-  const observers = new Set<object>()
+  const observers = new Map<object, number>()
+  const applyDebounce = () =>
+    scheduler.setDebounce(Math.min(...observers.values()))
 
   function stopObserving() {
     observation.stop()
@@ -268,19 +270,22 @@ function storeLifecycle(ctx: StoreContext, debounceMs: number | undefined) {
   }
 
   return {
-    /** Starts observing on the first call, and the latest call sets the debounce; the release of the last caller stops it. */
+    /** Starts observing on the first call, at the shortest debounce any observer asks for; the release of the last caller stops it. */
     observe(options?: { debounceMs?: number }) {
       if (ctx.disposed) return () => {}
 
       const observer = {}
-      observers.add(observer)
-      scheduler.setDebounce(
+      observers.set(
+        observer,
         options?.debounceMs ?? debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS,
       )
+      applyDebounce()
       if (observers.size === 1) observation.start()
 
       return () => {
-        if (observers.delete(observer) && observers.size === 0) stopObserving()
+        if (!observers.delete(observer)) return
+        if (observers.size === 0) stopObserving()
+        else applyDebounce()
       }
     },
 

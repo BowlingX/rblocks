@@ -13,6 +13,7 @@ import type { ExternalFieldSelect, ExternalRefetchMode } from './types.js'
 
 import { validateEditorConfig } from './editor/index.js'
 import { collectMetaFields, unionScopeOf } from './field-paths.js'
+import { getSchemaAtPath, optionsOf, unwrapZodSchema } from './schema-utils.js'
 
 export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,
@@ -127,7 +128,39 @@ function areExclusiveBranches(group: ExternalFieldDescriptor[]) {
   )
 }
 
-function assertDistinguishable(fields: ExternalFieldDescriptor[]) {
+function sharedMember(
+  schema: z.ZodType,
+  prefix: readonly string[],
+  { path, key, values }: FieldPathBranch,
+) {
+  if (values) return false
+  const at = path
+    .slice(prefix.length)
+    .map((segment) => (segment === '*' ? '0' : segment))
+  const union = unwrapZodSchema(getSchemaAtPath(schema, at) ?? z.never())
+  if (!(union instanceof z.ZodUnion)) return false
+  const owners = optionsOf(union).filter((option) => {
+    const { shape } = unwrapZodSchema(option) as { shape?: object }
+    return !!shape && Object.hasOwn(shape, key)
+  })
+  return owners.length > 1
+}
+
+function assertDistinguishable(
+  fields: ExternalFieldDescriptor[],
+  schema: z.ZodType,
+  prefix: readonly string[],
+) {
+  for (const field of fields) {
+    const shared = field.branches?.find((branch) =>
+      sharedMember(schema, prefix, branch),
+    )
+    if (shared) {
+      throw new Error(
+        `External field "${pathKey(field.path)}" sits in a union option whose "${shared.key}" another option of "${pathKey(shared.path)}" also declares: use a discriminated union whose options have distinct literals.`,
+      )
+    }
+  }
   const byPath = Map.groupBy(fields, (field) => pathKey(field.path))
   for (const [key, group] of byPath) {
     if (group.length > 1 && !areExclusiveBranches(group)) {
@@ -155,7 +188,7 @@ export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
         : null,
     path,
   )
-  assertDistinguishable(fields)
+  assertDistinguishable(fields, schema, path)
   return fields
 }
 
