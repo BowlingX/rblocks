@@ -165,7 +165,7 @@
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/coverage-v8": "^5.0.0",
     "concurrently": "^10.0.4",
-    "next": "^16.4.1",
+    "next": "^16.4.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "serwist": "^9.5.12",
