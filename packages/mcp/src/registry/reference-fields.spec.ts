@@ -52,13 +52,13 @@ it('reports every union option at the path they share, with its branch', () => {
       path: 'media.image',
       kind: 'asset',
       multiple: false,
-      scope: { unionPath: ['media'] },
+      branches: [{ path: ['media'], key: 'image' }],
     },
     {
       path: 'media.image',
       kind: 'link',
       multiple: false,
-      scope: { unionPath: ['media'] },
+      branches: [{ path: ['media'], key: 'image' }],
     },
   ])
 })

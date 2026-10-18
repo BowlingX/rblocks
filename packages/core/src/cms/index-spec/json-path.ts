@@ -2,8 +2,8 @@ import type { FieldPathBranch } from '#schema/field-paths.js'
 
 function filtersAt(branches: readonly FieldPathBranch[], depth: number) {
   return branches
-    .filter((branch) => branch.path.length === depth)
-    .map(({ key, values }) => {
+    .filter((branch) => branch.path.length === depth && branch.values)
+    .map(({ key, values = [] }) => {
       const tests = values.map(
         (value) => `@.${JSON.stringify(key)} == ${JSON.stringify(value)}`,
       )

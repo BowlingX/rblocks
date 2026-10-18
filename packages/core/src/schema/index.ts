@@ -3,7 +3,6 @@ export type {
   ComponentSchemaInput,
   DefaultSlotChild,
   ExternalFieldDescriptor,
-  ExternalFieldScope,
   InferSlots,
   SlotContent,
   SlotDef,
@@ -44,7 +43,11 @@ export type {
 export { createCustomField } from './custom-field.js'
 export type { CollectionRegistry, CollectionSchema } from './collection.js'
 export { COLLECTION_RESOLVER_NAME, defineCollection } from './collection.js'
-export type { FieldPathScope, FieldPathVisit } from './field-paths.js'
+export type {
+  FieldPathBranch,
+  FieldPathVisit,
+  UnionScope,
+} from './field-paths.js'
 export { collectFieldPaths } from './field-paths.js'
 export { field } from './fields/index.js'
 export type { LookupFieldOptions } from './fields/lookup.js'

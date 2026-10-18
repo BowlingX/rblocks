@@ -192,10 +192,9 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(1)
     expect(schema.externalFields[0]!.path).toEqual(['content', 'product'])
     expect(schema.externalFields[0]!.resolver).toBe('products')
-    expect(schema.externalFields[0]!.scope).toEqual({
-      discriminatorPath: ['content', 'kind'],
-      discriminatorValue: 'product',
-    })
+    expect(schema.externalFields[0]!.branches).toEqual([
+      { path: ['content'], key: 'kind', values: ['product'] },
+    ])
   })
 
   it('does not set scope on external fields outside discriminatedUnion', () => {
@@ -218,12 +217,11 @@ describe('collectExternalFields', () => {
 
     expect(schema.externalFields).toHaveLength(2)
     expect(schema.externalFields[0]!.path).toEqual(['hero'])
-    expect(schema.externalFields[0]!.scope).toBeUndefined()
+    expect(schema.externalFields[0]!.branches).toBeUndefined()
     expect(schema.externalFields[1]!.path).toEqual(['content', 'media'])
-    expect(schema.externalFields[1]!.scope).toEqual({
-      discriminatorPath: ['content', 'kind'],
-      discriminatorValue: 'media',
-    })
+    expect(schema.externalFields[1]!.branches).toEqual([
+      { path: ['content'], key: 'kind', values: ['media'] },
+    ])
   })
 
   it('collects external fields from multiple branches with different resolvers at the same path', () => {
@@ -246,16 +244,14 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(2)
     expect(schema.externalFields[0]!.path).toEqual(['content', 'data'])
     expect(schema.externalFields[0]!.resolver).toBe('images')
-    expect(schema.externalFields[0]!.scope).toEqual({
-      discriminatorPath: ['content', 'kind'],
-      discriminatorValue: 'image',
-    })
+    expect(schema.externalFields[0]!.branches).toEqual([
+      { path: ['content'], key: 'kind', values: ['image'] },
+    ])
     expect(schema.externalFields[1]!.path).toEqual(['content', 'data'])
     expect(schema.externalFields[1]!.resolver).toBe('media')
-    expect(schema.externalFields[1]!.scope).toEqual({
-      discriminatorPath: ['content', 'kind'],
-      discriminatorValue: 'media',
-    })
+    expect(schema.externalFields[1]!.branches).toEqual([
+      { path: ['content'], key: 'kind', values: ['media'] },
+    ])
   })
 
   it('finds external fields inside union branches', () => {
@@ -276,9 +272,9 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(1)
     expect(schema.externalFields[0]!.path).toEqual(['content', 'product'])
     expect(schema.externalFields[0]!.resolver).toBe('products')
-    expect(schema.externalFields[0]!.scope).toEqual({
-      unionPath: ['content'],
-    })
+    expect(schema.externalFields[0]!.branches).toEqual([
+      { path: ['content'], key: 'product' },
+    ])
   })
 
   it('collects external fields from multiple union branches', () => {
@@ -302,14 +298,63 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(2)
     expect(schema.externalFields[0]!.path).toEqual(['content', 'image'])
     expect(schema.externalFields[0]!.resolver).toBe('images')
-    expect(schema.externalFields[0]!.scope).toEqual({
-      unionPath: ['content'],
-    })
+    expect(schema.externalFields[0]!.branches).toEqual([
+      { path: ['content'], key: 'image' },
+    ])
     expect(schema.externalFields[1]!.path).toEqual(['content', 'media'])
     expect(schema.externalFields[1]!.resolver).toBe('media')
-    expect(schema.externalFields[1]!.scope).toEqual({
-      unionPath: ['content'],
+    expect(schema.externalFields[1]!.branches).toEqual([
+      { path: ['content'], key: 'media' },
+    ])
+  })
+
+  it('scopes fields of a discriminated union nested as an option', () => {
+    const schema = defineComponent({
+      type: 'nested',
+      props: field.object({
+        content: z.discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('a'),
+            media: field.external(imagesInput),
+          }),
+          z.discriminatedUnion('variant', [
+            z.object({
+              kind: z.literal('b'),
+              variant: z.literal('x'),
+              media: field.external(mediaInput),
+            }),
+            z.object({ kind: z.literal('b'), variant: z.literal('y') }),
+          ]),
+        ]),
+      }),
     })
+
+    expect(schema.externalFields.map((f) => f.branches)).toEqual([
+      [{ path: ['content'], key: 'kind', values: ['a'] }],
+      [
+        { path: ['content'], key: 'kind', values: ['b'] },
+        { path: ['content'], key: 'variant', values: ['x'] },
+      ],
+    ])
+  })
+
+  it('scopes an option whose discriminator is null', () => {
+    const schema = defineComponent({
+      type: 'nullable',
+      props: field.object({
+        content: z.discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal(null),
+            media: field.external(imagesInput),
+          }),
+          z.object({ kind: z.literal('b'), media: field.external(mediaInput) }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields[0]!.branches).toEqual([
+      { path: ['content'], key: 'kind', values: [null] },
+    ])
   })
 
   it('rejects one external field path in several plain union options', () => {
@@ -364,9 +409,9 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(1)
     expect(schema.externalFields[0]!.path).toEqual(['items', '*', 'link'])
     expect(schema.externalFields[0]!.resolver).toBe('links')
-    expect(schema.externalFields[0]!.scope).toEqual({
-      unionPath: ['items', '*'],
-    })
+    expect(schema.externalFields[0]!.branches).toEqual([
+      { path: ['items', '*'], key: 'link' },
+    ])
   })
 
   it('works with collectExternalFields directly on a sub-schema', () => {

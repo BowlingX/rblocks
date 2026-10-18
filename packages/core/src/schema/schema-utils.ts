@@ -107,7 +107,18 @@ export function hasCustomControl(schema: z.ZodType) {
   )
 }
 
-const optionsByTag = new WeakMap<z.ZodType, Map<unknown, z.ZodObject>>()
+const optionsByTag = new WeakMap<z.ZodType, Map<unknown, z.ZodType>>()
+
+const optionsOf = (union: z.ZodUnion) => union.options as readonly z.ZodType[]
+
+function acceptsTag(option: z.ZodType, key: string, tag: unknown): boolean {
+  const unwrapped = unwrapZodSchema(option)
+  if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+    return optionsOf(unwrapped).some((nested) => acceptsTag(nested, key, tag))
+  }
+  const shape = (unwrapped as { shape?: Record<string, z.ZodType> }).shape
+  return !!shape?.[key]?.safeParse(tag).success
+}
 
 function optionForTag(union: z.ZodDiscriminatedUnion, tag: unknown) {
   let byTag = optionsByTag.get(union)
@@ -118,20 +129,30 @@ function optionForTag(union: z.ZodDiscriminatedUnion, tag: unknown) {
   const cached = byTag.get(tag)
   if (cached) return cached
   const key = union.def.discriminator
-  const option = (union.options as z.ZodObject[]).find(
-    (candidate) => candidate.shape[key]?.safeParse(tag).success,
+  const option = optionsOf(union).find((candidate) =>
+    acceptsTag(candidate, key, tag),
   )
   if (option) byTag.set(tag, option)
   return option
 }
 
-/** The option of a discriminated union that `value` belongs to, by its discriminator; `schema` itself otherwise. */
-export function schemaForValue(schema: z.ZodType, value: unknown) {
-  const unwrapped = unwrapZodSchema(schema)
-  if (!(unwrapped instanceof z.ZodDiscriminatedUnion)) return schema
-  if (typeof value !== 'object' || value === null) return schema
-  const tag = (value as Record<string, unknown>)[unwrapped.def.discriminator]
-  return optionForTag(unwrapped, tag) ?? schema
+function unionOptionFor(unwrapped: z.ZodType, value: unknown) {
+  if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+    if (typeof value !== 'object' || value === null) return
+    const tag = (value as Record<string, unknown>)[unwrapped.def.discriminator]
+    return optionForTag(unwrapped, tag)
+  }
+  if (unwrapped instanceof z.ZodUnion && value !== undefined) {
+    return optionsOf(unwrapped).find(
+      (option) => option.safeParse(value).success,
+    )
+  }
+}
+
+/** The union option `value` belongs to: by its discriminator, or the first plain option that parses it; `schema` itself otherwise. */
+export function schemaForValue(schema: z.ZodType, value: unknown): z.ZodType {
+  const option = unionOptionFor(unwrapZodSchema(schema), value)
+  return option ? schemaForValue(option, value) : schema
 }
 
 function shapeChild(object: { shape?: unknown }, part: string) {
@@ -143,13 +164,13 @@ function recordChild(record: z.ZodRecord, part: string) {
   return isPrototypeKey(part) ? null : (record.valueType as z.ZodType)
 }
 
-function childSchemaFor(unwrapped: z.ZodType, part: string) {
+function childSchemaFor(unwrapped: z.ZodType, part: string): z.ZodType | null {
   if ('shape' in unwrapped && unwrapped.shape) {
     return shapeChild(unwrapped, part)
   }
-  if (unwrapped instanceof z.ZodDiscriminatedUnion) {
-    for (const option of unwrapped.options as z.ZodObject[]) {
-      const child = shapeChild(option, part)
+  if (unwrapped instanceof z.ZodUnion) {
+    for (const option of optionsOf(unwrapped)) {
+      const child = childSchemaFor(unwrapZodSchema(option), part)
       if (child) return child
     }
     return null

@@ -2,8 +2,6 @@ import type * as z from 'zod'
 
 import { get } from 'es-toolkit/compat'
 
-import type { FieldPathBranch } from '#schema/field-paths.js'
-
 import {
   type ComponentSchemaInput,
   type ExternalFieldDescriptor,
@@ -18,19 +16,7 @@ import {
 } from '../wildcard-paths.js'
 import { toPlainInput } from './entry.js'
 
-type ScopeTarget = Pick<ExternalFieldDescriptor, 'path' | 'scope' | 'branches'>
-
-function discriminatorsOf({ scope, branches }: ScopeTarget) {
-  if (branches) return branches
-  if (!scope || !('discriminatorPath' in scope)) return []
-  const path = scope.discriminatorPath
-  const branch: FieldPathBranch = {
-    path: path.slice(0, -1),
-    key: path.at(-1) ?? '',
-    values: [scope.discriminatorValue],
-  }
-  return [branch]
-}
+type ScopeTarget = Pick<ExternalFieldDescriptor, 'branches'>
 
 function holdsAt(
   props: Record<string, unknown>,
@@ -45,45 +31,32 @@ function holdsAt(
 }
 
 /**
- * Takes only what it reads, so a path/scope pair from any field walk can ask.
+ * Takes only what it reads, so the branches of any field walk can ask.
  * `concretePath` checks one array item; without it, any item counts. With
- * `openWhenUnset`, a discriminator missing from `props` keeps its branch open.
+ * `openWhenUnset`, a union member missing from `props` keeps its branch open.
  */
 export function isDescriptorInScope(
   props: Record<string, unknown>,
-  descriptor: ScopeTarget,
+  { branches = [] }: ScopeTarget,
   concretePath?: string[],
   { openWhenUnset = false } = {},
 ) {
-  const inBranches = discriminatorsOf(descriptor).every((branch) =>
+  return branches.every(({ path, key, values }) =>
     holdsAt(
       props,
-      [...branch.path, branch.key],
+      [...path, key],
       concretePath,
       (value) =>
         (openWhenUnset && value === undefined) ||
-        (branch.values as readonly unknown[]).includes(value),
+        (values
+          ? (values as readonly unknown[]).includes(value)
+          : value != null),
     ),
-  )
-  const { scope } = descriptor
-  if (!inBranches || !scope || !('unionPath' in scope)) return inBranches
-  const fieldKey = descriptor.path[scope.unionPath.length]
-  if (!fieldKey) return true
-  return holdsAt(
-    props,
-    [...scope.unionPath, fieldKey],
-    concretePath,
-    (value) => value != null,
   )
 }
 
-function variesPerItem(descriptor: ScopeTarget) {
-  const { scope } = descriptor
-  return (
-    discriminatorsOf(descriptor).some((branch) => branch.path.includes('*')) ||
-    (!!scope && 'unionPath' in scope && scope.unionPath.includes('*'))
-  )
-}
+const variesPerItem = ({ branches }: ScopeTarget) =>
+  !!branches?.some((branch) => branch.path.includes('*'))
 
 export function descriptorAt(
   props: Record<string, unknown>,

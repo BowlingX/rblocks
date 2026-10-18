@@ -35,6 +35,16 @@ const registry = {
       ]),
     }),
   }),
+  plainNote: defineComponent({
+    type: 'plainNote',
+    props: field.object({
+      title: field.string(),
+      body: field.union([
+        field.object({ content: field.richtext() }),
+        field.object({ url: field.string() }),
+      ]),
+    }),
+  }),
 }
 
 const ctx = checkContext({
@@ -118,4 +128,24 @@ it('edits rich text against the field of the branch the node is in', () => {
 
 it('edits rich text against every branch once an earlier op of the batch wrote the node', () => {
   expect(editProblems('rich', { 'body.kind': 'bare' })).not.toEqual([])
+})
+
+it('edits plain union rich text after an unrelated op of the batch wrote the node', () => {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry })
+  const node = doc.addNode('root', 'plainNote', {
+    title: 'a',
+    body: { content: richDoc },
+  })
+  const ops = [
+    { op: 'set_props' as const, node, patch: { title: 'b' } },
+    {
+      op: 'edit_richtext' as const,
+      node,
+      path: 'body.content',
+      edits: [
+        { action: 'replace' as const, index: 0, content: richDoc.content[0] },
+      ],
+    },
+  ]
+  expect(prepareRichTextEdits(doc, ops, ctx).problems).toEqual([])
 })

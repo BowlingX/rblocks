@@ -123,9 +123,13 @@ describe('collectLookupFields', () => {
       {
         ...search,
         path: ['either', 'hotel'],
-        scope: { unionPath: ['either'] },
+        branches: [{ path: ['either'], key: 'hotel' }],
       },
-      { ...tree, path: ['either', 'room'], scope: { unionPath: ['either'] } },
+      {
+        ...tree,
+        path: ['either', 'room'],
+        branches: [{ path: ['either'], key: 'room' }],
+      },
       { ...search, path: ['primitive'] },
       { ...tree, path: ['primitive'] },
       { ...search, path: ['offer', 'hotels'], multiple: true },

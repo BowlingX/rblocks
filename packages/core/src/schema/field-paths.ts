@@ -9,79 +9,76 @@ import {
   walkZodWrappers,
 } from './schema-utils.js'
 
-/**
- * Which union branch a path belongs to. Only one applies to a stored value,
- * and which one is unknown until the value exists.
- */
-export type FieldPathScope =
-  | { discriminatorPath: string[]; discriminatorValue: string }
-  | { unionPath: string[] }
+type BranchValue = string | number | boolean | null
 
-/** A discriminated union branch on the way to a path. */
+/**
+ * A union option on the way to a path. A discriminated option holds while the
+ * value at `path` + `key` is one of `values`; a plain union option, without
+ * `values`, while that member holds a value.
+ */
 export interface FieldPathBranch {
   path: string[]
   key: string
-  values: readonly (string | number | boolean)[]
+  values?: readonly BranchValue[]
 }
 
 export interface FieldPathVisit {
   path: string[]
   schema: z.ZodType
-  scope?: FieldPathScope
   branches: readonly FieldPathBranch[]
 }
 
 /** The unions a field sits in. */
 export interface UnionScope {
-  /** Set when the field sits in a plain union option. */
-  scope?: Extract<FieldPathScope, { unionPath: string[] }>
-  /** Set when the field sits in discriminated union options: every option on the way to it. */
+  /** Every union option on the way to the field. */
   branches?: readonly FieldPathBranch[]
 }
 
-export function unionScopeOf({ scope, branches }: FieldPathVisit) {
-  return {
-    ...(scope && 'unionPath' in scope ? { scope } : {}),
-    ...(branches.length > 0 ? { branches } : {}),
-  }
+export const unionScopeOf = ({ branches }: FieldPathVisit) =>
+  branches.length > 0 ? { branches } : {}
+
+const isBranchValue = (literal: unknown): literal is BranchValue =>
+  literal === null || ['string', 'number', 'boolean'].includes(typeof literal)
+
+interface DiscriminatedDef {
+  options: z.ZodType[]
+  discriminator: string
 }
 
-function* walkDiscriminatedUnion<T>(
-  unwrapped: z.ZodType,
+const discriminatedDef = (union: z.ZodType) =>
+  (union as unknown as { _zod: { def: DiscriminatedDef } })._zod.def
+
+function* walkDiscriminatedOptions<T>(
+  options: readonly z.ZodType[],
+  keys: readonly string[],
   visit: Walk<T>,
 ): Generator<T> {
-  const def = (
-    unwrapped as unknown as {
-      _zod: {
-        def: { options: z.ZodObject<z.ZodRawShape>[]; discriminator: string }
-      }
+  for (const option of options) {
+    const unwrapped = unwrapZodSchema(option)
+    if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+      const def = discriminatedDef(unwrapped)
+      yield* walkDiscriminatedOptions(
+        def.options,
+        [...keys, def.discriminator],
+        visit,
+      )
+      continue
     }
-  )._zod.def
-  const key = def.discriminator
-
-  for (const option of def.options) {
-    const shape = option.shape as Record<string, z.ZodType>
-    const values = literalValues(shape[key]).filter(
-      (literal): literal is FieldPathBranch['values'][number] =>
-        ['string', 'number', 'boolean'].includes(typeof literal),
-    )
-    const [value] = values
-    const optionScope: FieldPathScope | undefined =
-      values.length === 1 && typeof value === 'string'
-        ? { discriminatorPath: [...visit.path, key], discriminatorValue: value }
-        : undefined
-    const branches =
-      values.length > 0
-        ? [...visit.branches, { path: visit.path, key, values }]
-        : visit.branches
-
+    const shape = (unwrapped as z.ZodObject).shape as Record<string, z.ZodType>
+    const branches: WalkBranch[] = [...visit.branches]
+    for (const key of keys) {
+      const values = literalValues(shape[key]).filter((literal) =>
+        isBranchValue(literal),
+      )
+      if (values.length > 0) branches.push({ path: visit.path, key, values })
+    }
+    const discriminators = new Set(keys)
     for (const [child, childSchema] of Object.entries(shape)) {
-      if (child === key) continue
+      if (discriminators.has(child)) continue
       yield* walkFieldPaths({
         ...visit,
         schema: childSchema,
         path: [...visit.path, child],
-        scope: optionScope ?? visit.scope,
         branches,
       })
     }
@@ -95,19 +92,29 @@ function* walkUnion<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
 
   for (const option of options) {
     const unwrappedOption = unwrapZodSchema(option)
-    const optionScope =
-      'shape' in unwrappedOption && unwrappedOption.shape
-        ? ({ unionPath: visit.path } satisfies FieldPathScope)
-        : visit.scope
+    const isObject = 'shape' in unwrappedOption && !!unwrappedOption.shape
     yield* walkFieldPaths({
       ...visit,
       schema: option,
-      scope: optionScope,
+      branches: isObject
+        ? [...visit.branches, { unionPath: visit.path }]
+        : visit.branches,
     })
   }
 }
 
-interface Walk<T> extends FieldPathVisit {
+type WalkBranch = FieldPathBranch | { unionPath: string[] }
+
+function resolvedBranches(branches: readonly WalkBranch[], path: string[]) {
+  return branches.flatMap((branch): FieldPathBranch[] => {
+    if (!('unionPath' in branch)) return [branch]
+    const key = path[branch.unionPath.length]
+    return key === undefined ? [] : [{ path: branch.unionPath, key }]
+  })
+}
+
+interface Walk<T> extends Omit<FieldPathVisit, 'branches'> {
+  branches: readonly WalkBranch[]
   claim: (visit: FieldPathVisit) => T | null
   visited: ReadonlySet<z.ZodType>
 }
@@ -129,7 +136,8 @@ function* walkChildren<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
   if ('shape' in unwrapped && unwrapped.shape) {
     yield* walkObject(unwrapped.shape as Record<string, z.ZodType>, visit)
   } else if (unwrapped instanceof z.ZodDiscriminatedUnion) {
-    yield* walkDiscriminatedUnion(unwrapped, visit)
+    const def = discriminatedDef(unwrapped)
+    yield* walkDiscriminatedOptions(def.options, [def.discriminator], visit)
   } else if (unwrapped instanceof z.ZodUnion) {
     yield* walkUnion(unwrapped, visit)
   } else if ('element' in unwrapped && unwrapped.element) {
@@ -149,8 +157,7 @@ function* walkFieldPaths<T>(visit: Walk<T>): Generator<T> {
   const claimed = claim({
     path: visit.path,
     schema,
-    scope: visit.scope,
-    branches: visit.branches,
+    branches: resolvedBranches(visit.branches, visit.path),
   })
   if (claimed !== null) {
     yield claimed

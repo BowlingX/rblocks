@@ -79,6 +79,40 @@ describe('getSchemaAtPath', () => {
     expect(getSchemaAtPath(schema, ['count'])).toBeInstanceOf(z.ZodNumber)
   })
 
+  it('navigates plain unions, by the option the value parses as', () => {
+    const text = z.string()
+    const count = z.number()
+    const schema = z.object({
+      content: z.union([
+        z.object({ size: text, sku: z.string() }),
+        z.object({ size: count, url: z.string() }),
+      ]),
+    })
+
+    expect(getSchemaAtPath(schema, 'content.url')).toBeInstanceOf(z.ZodString)
+    expect(
+      getSchemaAtPath(schema, 'content.size', {
+        content: { size: 2, url: 'u' },
+      }),
+    ).toBe(count)
+  })
+
+  it('navigates a discriminated union nested as an option', () => {
+    const media = z.string()
+    const schema = z.object({
+      content: z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('a'), label: z.string() }),
+        z.discriminatedUnion('variant', [
+          z.object({ kind: z.literal('b'), variant: z.literal('x'), media }),
+          z.object({ kind: z.literal('b'), variant: z.literal('y') }),
+        ]),
+      ]),
+    })
+
+    const value = { content: { kind: 'b', variant: 'x', media: 'm' } }
+    expect(getSchemaAtPath(schema, 'content.media', value)).toBe(media)
+  })
+
   it('returns null for missing keys', () => {
     const schema = z.object({ a: z.string() })
     expect(getSchemaAtPath(schema, 'missing')).toBeNull()

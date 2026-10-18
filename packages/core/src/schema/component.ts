@@ -7,12 +7,12 @@ import * as z from 'zod'
 import { pathKey } from '#cms/wildcard-paths.js'
 
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
-import type { FieldPathBranch, FieldPathScope } from './field-paths.js'
+import type { FieldPathBranch, UnionScope } from './field-paths.js'
 import type { SymbolRefAllowed } from './symbol-ref.js'
 import type { ExternalFieldSelect, ExternalRefetchMode } from './types.js'
 
 import { validateEditorConfig } from './editor/index.js'
-import { collectMetaFields } from './field-paths.js'
+import { collectMetaFields, unionScopeOf } from './field-paths.js'
 
 export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,
@@ -86,16 +86,11 @@ export type InferSlots<TSlots extends Record<string, SlotDef>> = Simplify<{
   [K in keyof TSlots]: SlotContent<K & string>
 }>
 
-export type ExternalFieldScope = FieldPathScope
-
-export interface ExternalFieldDescriptor {
+export interface ExternalFieldDescriptor extends UnionScope {
   path: string[]
   resolver: string
   inputSchema: z.ZodType
   refetch: ExternalRefetchMode
-  scope?: ExternalFieldScope
-  /** Every discriminated union option on the way to the field. */
-  branches?: readonly FieldPathBranch[]
   resolverConfig?: unknown
   select?: ExternalFieldSelect
 }
@@ -115,11 +110,13 @@ function excludeEachOther(
   a: ExternalFieldDescriptor,
   b: ExternalFieldDescriptor,
 ) {
-  return (a.branches ?? []).some((left) =>
+  return (a.branches ?? []).some(({ values: left, ...branch }) =>
     (b.branches ?? []).some(
-      (right) =>
-        branchKey(left) === branchKey(right) &&
-        !left.values.some((value) => right.values.includes(value)),
+      ({ values: right, ...other }) =>
+        !!left &&
+        !!right &&
+        branchKey(branch) === branchKey(other) &&
+        !left.some((value) => right.includes(value)),
     ),
   )
 }
@@ -151,8 +148,7 @@ export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
             resolver: meta.resolver,
             inputSchema: visit.schema,
             refetch: meta.refetch ?? 'initial',
-            scope: visit.scope,
-            branches: visit.branches,
+            ...unionScopeOf(visit),
             resolverConfig: meta.resolverConfig,
             select: meta.select,
           }

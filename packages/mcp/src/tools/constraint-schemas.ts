@@ -19,16 +19,15 @@ const OverridableSchema = z
   .object({ keys: z.array(z.string()).readonly(), schema: z.unknown() })
   .optional()
 
-const ScopeSchema = z.object({ unionPath: z.array(z.string()) }).optional()
-
 const BranchesSchema = z
   .array(
     z.object({
       path: z.array(z.string()),
       key: z.string(),
       values: z
-        .array(z.union([z.string(), z.number(), z.boolean()]))
-        .readonly(),
+        .array(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+        .readonly()
+        .optional(),
     }),
   )
   .readonly()
@@ -47,7 +46,6 @@ export const RichTextConstraintSchema = z.object({
   overridable: OverridableSchema,
   headingLevels: z.array(z.number()).readonly().optional(),
   linkKinds: z.array(z.enum(LINK_KINDS)).readonly().optional(),
-  scope: ScopeSchema,
   branches: BranchesSchema,
   example: z.unknown(),
 }) satisfies z.ZodType<RichTextConstraint>
@@ -61,7 +59,6 @@ export const ReferenceFieldSchema = z.object({
     .readonly()
     .optional()
     .describe('A link field that takes only pages of these document types.'),
-  scope: ScopeSchema,
   branches: BranchesSchema,
   overridable: OverridableSchema,
 }) satisfies z.ZodType<ReferenceFieldConstraint>
@@ -71,6 +68,5 @@ export const LookupFieldSchema = z.object({
   lookup: z.string(),
   mode: z.enum(LOOKUP_MODES),
   multiple: z.boolean(),
-  scope: ScopeSchema,
   branches: BranchesSchema,
 }) satisfies z.ZodType<LookupFieldConstraint>

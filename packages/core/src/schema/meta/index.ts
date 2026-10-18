@@ -11,7 +11,7 @@ export type {
   SingleBlockConfig,
 } from '../types.js'
 export type {
-  FieldPathScope,
+  FieldPathBranch,
   FieldPathVisit,
   UnionScope,
 } from '../field-paths.js'

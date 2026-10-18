@@ -83,17 +83,10 @@ export function fieldTargets<TConstraint extends { path: string }>(
 /** A write that leaves out a discriminator keeps that branch open; `path` is the concrete field path. */
 export function inWrittenBranch(
   props: Record<string, unknown>,
-  {
-    constraint,
-    path,
-  }: { constraint: UnionScope & { path: string }; path: string },
+  { constraint, path }: { constraint: UnionScope; path: string },
 ) {
-  const { scope, branches } = constraint
-  if (!scope && !branches) return true
-  return isDescriptorInScope(
-    props,
-    { path: constraint.path.split('.'), scope, branches },
-    path.split('.'),
-    { openWhenUnset: true },
-  )
+  if (!constraint.branches) return true
+  return isDescriptorInScope(props, constraint, path.split('.'), {
+    openWhenUnset: true,
+  })
 }
