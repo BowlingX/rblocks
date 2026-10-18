@@ -6,6 +6,9 @@ import type { FieldPathList } from '@rjsf/utils'
  * Generic configuration to control certain ui/behavior of the form and it's widgets
  */
 export interface FormContextType {
+  /** Use nonmodal, fixed selects for forms inside floating public-site controls. */
+  selectModal?: boolean
+  selectPositionMethod?: 'absolute' | 'fixed'
   /** The position of the first popover level */
   popoverPosition?: 'left' | 'bottom'
 

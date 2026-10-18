@@ -33,6 +33,7 @@ import {
 import type { App } from '#define.js'
 
 import { appById } from '#apps.js'
+import { cacheTag } from '#cache-tags.js'
 import {
   normalizedRead,
   readCached,
@@ -173,10 +174,13 @@ async function resolveItems<
   R extends string,
 >(
   appId: string,
-  collection: C,
+  name: string,
   items: readonly I[],
   paths: readonly R[] | undefined,
 ) {
+  'use cache'
+  const collection = collectionOf(appById(appId), name)
+  cacheTag(collectionCacheTag(name))
   const resolved = await resolveCollectionItems(
     collection,
     items,
@@ -218,7 +222,7 @@ export function cachedCollection<C extends CollectionSchema>(
         cachedRead(appId, collection.name, 'count', normalizedRead(args)),
       ) as Promise<number>,
     ...collectionReads(find),
-    /** The items with their fields, or those along `paths`, shaped like component props under `props`; call it in the cached function that reads them. */
+    /** The items with their fields, or those along `paths`, shaped like component props under `props`; published field resolution is cached independently of the read. */
     resolve: <
       I extends { id: string; data: object },
       const R extends ItemResolvePath<C, I> = ItemResolvePath<C, I> &
@@ -226,7 +230,7 @@ export function cachedCollection<C extends CollectionSchema>(
     >(
       items: readonly I[],
       paths?: readonly R[],
-    ) => resolveItems(appId, collection, items, paths),
+    ) => resolveItems<C, I, R>(appId, collection.name, items, paths),
   }
 }
 

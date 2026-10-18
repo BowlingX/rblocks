@@ -204,6 +204,7 @@ type Documents = {
     "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n": typeof types.AssetFieldPreviewsDocument,
     "\n  query AssetWatermarkConfig {\n    assetWatermarkConfig {\n      enabled\n      position\n      positions\n    }\n  }\n": typeof types.AssetWatermarkConfigDocument,
     "\n  subscription AssetRecordChanged {\n    assetChanged {\n      event\n      id\n    }\n  }\n": typeof types.AssetRecordChangedDocument,
+    "\n  query PreviewAccess {\n    currentUserId\n    currentUserPermissions\n  }\n": typeof types.PreviewAccessDocument,
 };
 const documents: Documents = {
     "\n  fragment ManagedUserRow on ManagedUser {\n    id\n    rowId\n    name\n    email\n    image\n    role\n    status\n    banned\n    banReason\n    createdAt\n    lastSeenAt\n    hasPassword\n    linkedProviderIds\n  }\n": types.ManagedUserRowFragmentDoc,
@@ -396,6 +397,7 @@ const documents: Documents = {
     "\n  query AssetFieldPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      ...AssetFieldEnrichment\n    }\n  }\n": types.AssetFieldPreviewsDocument,
     "\n  query AssetWatermarkConfig {\n    assetWatermarkConfig {\n      enabled\n      position\n      positions\n    }\n  }\n": types.AssetWatermarkConfigDocument,
     "\n  subscription AssetRecordChanged {\n    assetChanged {\n      event\n      id\n    }\n  }\n": types.AssetRecordChangedDocument,
+    "\n  query PreviewAccess {\n    currentUserId\n    currentUserPermissions\n  }\n": types.PreviewAccessDocument,
 };
 
 /**
@@ -1172,6 +1174,10 @@ export function graphql(source: "\n  query AssetWatermarkConfig {\n    assetWate
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription AssetRecordChanged {\n    assetChanged {\n      event\n      id\n    }\n  }\n"): (typeof documents)["\n  subscription AssetRecordChanged {\n    assetChanged {\n      event\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PreviewAccess {\n    currentUserId\n    currentUserPermissions\n  }\n"): (typeof documents)["\n  query PreviewAccess {\n    currentUserId\n    currentUserPermissions\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

@@ -82,7 +82,7 @@ export function createDocumentClient<R extends DocumentTypeRegistry>(
         ContentDocumentItemsCountQuery,
         {
           published: reader.published,
-          context: variantContextInput(args.context),
+          context: variantContextInput(args.context ?? options.context),
           filter: whereVariable(args.where),
           cap: args.cap ?? null,
         },

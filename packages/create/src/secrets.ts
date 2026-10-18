@@ -21,6 +21,7 @@ export function generateSecrets(): Record<string, string> {
   return {
     BLOCKS_MCP_APP_SECRET: token(),
     BLOCKS_REVALIDATE_SECRET: token(),
+    BLOCKS_PREVIEW_SECRET: token(),
     BETTER_AUTH_SECRET: token(),
     POSTGRES_PASSWORD: alphanumeric(),
     DB_OWNER_PASSWORD: alphanumeric(),

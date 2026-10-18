@@ -31,6 +31,7 @@
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
+    max-inline-size: calc(100% - 2 * var(--blocks-spacing-md));
   }
 
   .end {
@@ -40,5 +41,20 @@
     gap: var(--blocks-spacing-sm);
     flex: 1;
     min-width: 0;
+  }
+
+  @container blocks-topbar (inline-size < 64rem) {
+    .start,
+    .end {
+      flex: 0 0 auto;
+    }
+
+    .center {
+      position: static;
+      transform: none;
+      flex: 1;
+      min-inline-size: 0;
+      margin-inline: var(--blocks-spacing-sm);
+    }
   }
 }

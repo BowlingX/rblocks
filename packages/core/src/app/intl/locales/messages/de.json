@@ -737,6 +737,12 @@
       "value": "Rollenzuordnung"
     }
   ],
+  "3BoBbl": [
+    {
+      "type": 0,
+      "value": "Öffne die Vorschau erneut im Editor."
+    }
+  ],
   "3FQ5/k": [
     {
       "type": 0,
@@ -1079,6 +1085,12 @@
     {
       "type": 0,
       "value": " aufgehoben"
+    }
+  ],
+  "54T7hw": [
+    {
+      "type": 0,
+      "value": "Datum simulieren"
     }
   ],
   "577R2r": [
@@ -1425,6 +1437,12 @@
       "value": "Inspektor"
     }
   ],
+  "8decZs": [
+    {
+      "type": 0,
+      "value": "Für diese Route gibt es keine Seitenvariante zur Auswahl."
+    }
+  ],
   "8hkiCY": [
     {
       "type": 1,
@@ -1467,6 +1485,12 @@
     {
       "type": 0,
       "value": "Bitte gib dein Passwort ein."
+    }
+  ],
+  "8y8CiO": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag hat zum gewählten Zeitpunkt, für die Variante oder im Veröffentlichungsstatus keine Seite."
     }
   ],
   "8ys1JJ": [
@@ -2019,6 +2043,12 @@
       "value": "Seiten"
     }
   ],
+  "CyCZ8V": [
+    {
+      "type": 0,
+      "value": "Entwurfsvorschau"
+    }
+  ],
   "D+ZFS/": [
     {
       "type": 0,
@@ -2375,6 +2405,12 @@
       "value": "Block einfügen"
     }
   ],
+  "FlBZU7": [
+    {
+      "type": 0,
+      "value": "Vorschau abgelaufen"
+    }
+  ],
   "FpeYfR": [
     {
       "type": 0,
@@ -2462,6 +2498,12 @@
     {
       "type": 0,
       "value": "Mobil"
+    }
+  ],
+  "GXlhTF": [
+    {
+      "type": 0,
+      "value": "Die Vorschau konnte nicht autorisiert werden. Bitte erneut anmelden und noch einmal versuchen."
     }
   ],
   "GgXBPh": [
@@ -2592,6 +2634,12 @@
       "value": "Symbole"
     }
   ],
+  "HaCluc": [
+    {
+      "type": 0,
+      "value": "Erlaube Pop-ups, um die Website-Vorschau zu öffnen."
+    }
+  ],
   "HdZdru": [
     {
       "type": 0,
@@ -2670,6 +2718,12 @@
       "value": "Die Varianten konnten nicht gespeichert werden. Bitte versuche es erneut."
     }
   ],
+  "IEPEE9": [
+    {
+      "type": 0,
+      "value": "Entwurf öffnen"
+    }
+  ],
   "IGhwse": [
     {
       "type": 0,
@@ -2680,6 +2734,12 @@
     {
       "type": 0,
       "value": "Farben suchen…"
+    }
+  ],
+  "IPTMd5": [
+    {
+      "type": 0,
+      "value": "Die Seiten-URL muss zur Vorschau-Website gehören."
     }
   ],
   "IPhZlo": [
@@ -3098,6 +3158,12 @@
       "value": "Das Dokument konnte nicht umbenannt werden. Bitte versuche es erneut."
     }
   ],
+  "Ky5YNj": [
+    {
+      "type": 0,
+      "value": "Bestimmt"
+    }
+  ],
   "L11NPD": [
     {
       "type": 0,
@@ -3437,6 +3503,18 @@
     {
       "type": 0,
       "value": " gelöscht"
+    }
+  ],
+  "NXI/XL": [
+    {
+      "type": 0,
+      "value": "Auto"
+    }
+  ],
+  "NeXU4v": [
+    {
+      "type": 0,
+      "value": "Die Vorschaueinstellungen konnten nicht angewendet werden. Deine Änderungen bleiben erhalten. Bitte versuche es erneut."
     }
   ],
   "NkNBgB": [
@@ -3864,6 +3942,12 @@
     {
       "type": 0,
       "value": "Obere Zuschnittkante"
+    }
+  ],
+  "R1Kgl9": [
+    {
+      "type": 0,
+      "value": "Für dieses Dokument festgelegt"
     }
   ],
   "R3R1/S": [
@@ -4477,6 +4561,12 @@
       "value": "client"
     }
   ],
+  "UzgjyD": [
+    {
+      "type": 0,
+      "value": "Nach Zeitplan ausgewählt"
+    }
+  ],
   "Uzzhfy": [
     {
       "type": 0,
@@ -4617,6 +4707,12 @@
       "value": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
     }
   ],
+  "W/6Bmu": [
+    {
+      "type": 0,
+      "value": "Website-Vorschau öffnen"
+    }
+  ],
   "W/V6+Y": [
     {
       "type": 0,
@@ -4687,6 +4783,12 @@
     {
       "type": 0,
       "value": "Öffentlicher Client: Er braucht kein Geheimnis."
+    }
+  ],
+  "WXvQBg": [
+    {
+      "type": 0,
+      "value": "Angezeigte Variante"
     }
   ],
   "Wcr1kq": [
@@ -4927,6 +5029,12 @@
     {
       "type": 0,
       "value": "Leer lassen, um diese Seite zur Startseite (/) zu machen."
+    }
+  ],
+  "Yndgg/": [
+    {
+      "type": 0,
+      "value": "Simuliertes Datum und Uhrzeit"
     }
   ],
   "Yp7v0H": [
@@ -5559,6 +5667,12 @@
       "value": "Client-Secret ausstellen"
     }
   ],
+  "cnvg81": [
+    {
+      "type": 0,
+      "value": "Eine festgelegte Variante gilt überall, wo dieses Dokument verwendet wird. Andere Dokumente folgen ihrer eigenen Auswahl. Die Festlegung bleibt beim Verlassen dieser Seite erhalten."
+    }
+  ],
   "cqGuEn": [
     {
       "type": 6,
@@ -5687,6 +5801,12 @@
       "value": "“ verwendet."
     }
   ],
+  "dETvw6": [
+    {
+      "type": 0,
+      "value": "Der Vorschauzugriff konnte nicht erneuert werden. Melde dich im Editor an und klicke anschließend erneut auf Anwenden."
+    }
+  ],
   "dF3WgL": [
     {
       "type": 0,
@@ -5803,6 +5923,12 @@
     {
       "type": 0,
       "value": "Adresse"
+    }
+  ],
+  "e7hCZc": [
+    {
+      "type": 0,
+      "value": "Für andere Dokumente sind Varianten festgelegt. Sie überschreiben die Auswahl dieser Seite nicht."
     }
   ],
   "e9nmYn": [
@@ -6522,6 +6648,12 @@
       "value": "Gib den sechsstelligen Code aus deiner Authenticator-App ein, um die Einrichtung zu bestätigen."
     }
   ],
+  "isZXYe": [
+    {
+      "type": 0,
+      "value": "Wird angewendet…"
+    }
+  ],
   "itPgxd": [
     {
       "type": 0,
@@ -7213,6 +7345,12 @@
     {
       "type": 0,
       "value": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
+    }
+  ],
+  "nbmgSM": [
+    {
+      "type": 0,
+      "value": "Vorschau konnte nicht geöffnet werden"
     }
   ],
   "ncrjHU": [
@@ -8716,6 +8854,12 @@
       "value": "Zusammenfassung der Veröffentlichung"
     }
   ],
+  "yFygjg": [
+    {
+      "type": 0,
+      "value": "Live-Seite öffnen"
+    }
+  ],
   "yI5QLG": [
     {
       "type": 0,
@@ -8850,6 +8994,12 @@
     {
       "type": 0,
       "value": " ausgestellt"
+    }
+  ],
+  "zmai/p": [
+    {
+      "type": 0,
+      "value": "Automatik und simuliertes Datum gelten für die gesamte Website und heben alle Variantenfestlegungen auf."
     }
   ],
   "zpPXXn": [

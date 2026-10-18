@@ -175,11 +175,16 @@
   }
 
   .menuControls,
+  .expandedControls,
   .viewportSelection,
   .menuSkeleton {
     display: flex;
     align-items: center;
     gap: var(--blocks-spacing-sm);
+  }
+
+  .compactControls {
+    display: none;
   }
 
   .menuSkeletonControl {
@@ -227,7 +232,16 @@
     visibility: hidden;
   }
 
+  .simulationTrigger {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: nowrap;
+  }
+
   .triggerVariant {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--blocks-muted-foreground);
 
     &::before {
@@ -246,8 +260,9 @@
 @layer blocks.modifiers {
   .simulationPopup {
     padding: 0;
-    min-width: 22rem;
-    max-width: none;
+    width: 26rem;
+    min-width: 0;
+    max-width: calc(100vw - 2rem);
   }
 
   .frameRoot {
@@ -269,9 +284,30 @@
     --blocks-number-field-button-width: 1.125rem;
   }
 
-  @container blocks-topbar (inline-size < 40rem) {
-    .dimensionField {
+  @container blocks-topbar (inline-size < 64rem) {
+    .dimensionField,
+    .expandedControls {
       display: none;
     }
+
+    .compactControls {
+      display: flex;
+    }
+  }
+}
+@layer blocks.components {
+  .simulationForm {
+    /* Reserve the source, selection and optional date/variant row in both modes. */
+    min-block-size: calc(
+      3 * var(--blocks-control-height) + 2 * var(--blocks-spacing-lg)
+    );
+  }
+
+  .simulationHint {
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
+    min-block-size: 2lh;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

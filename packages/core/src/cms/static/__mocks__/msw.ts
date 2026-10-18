@@ -12378,6 +12378,11 @@ export type AssetRecordChangedSubscriptionVariables = Exact<{ [key: string]: nev
 
 export type AssetRecordChangedSubscription = { __typename?: 'Subscription', assetChanged?: { __typename?: 'AssetChangedPayload', event: string, id?: string | null } | null };
 
+export type PreviewAccessQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PreviewAccessQuery = { __typename?: 'Query', currentUserId?: string | null, currentUserPermissions?: Array<Permission | null> | null };
+
 const blocks = graphql.link('/api/graphql')
 
 /**
@@ -15572,3 +15577,24 @@ export const mockAssetWatermarkConfigQueryBlocks = (resolver: GraphQLResponseRes
     options
   )
 
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockPreviewAccessQueryBlocks(
+ *   ({ query, variables }) => {
+ *     return HttpResponse.json({
+ *       data: { currentUserId, currentUserPermissions }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockPreviewAccessQueryBlocks = (resolver: GraphQLResponseResolver<PreviewAccessQuery, PreviewAccessQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<PreviewAccessQuery, PreviewAccessQueryVariables>(
+    'PreviewAccess',
+    resolver,
+    options
+  )

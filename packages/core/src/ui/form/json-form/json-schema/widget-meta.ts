@@ -36,6 +36,8 @@ const PASSTHROUGH_OPTIONS = [
   'secretIsSet',
   'mono',
   'copy',
+  'clearable',
+  'enumDescriptions',
 ] as const
 
 function uiOptionsOf(meta: CMSFieldMeta) {

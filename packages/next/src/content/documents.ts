@@ -22,6 +22,7 @@ import {
 } from '@rblocks/core/content'
 
 import { appById } from '#apps.js'
+import { cacheTag } from '#cache-tags.js'
 import {
   normalizedRead,
   readCached,
@@ -95,6 +96,21 @@ async function cachedDocumentRead(
   )
 }
 
+async function resolveItems(
+  appId: string,
+  items: readonly DocumentItem<DocumentMetas>[],
+  paths: readonly string[] | undefined,
+) {
+  'use cache'
+  cacheTag(documentsCacheTag())
+  return await resolveDocumentItems(
+    appById(appId).documentTypeRegistry,
+    items,
+    paths,
+    propsConfigOf(appId, 'pages'),
+  )
+}
+
 export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
   const find = ((args: Read = {}) =>
     readCached('documents', 'find', () =>
@@ -111,7 +127,7 @@ export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
         cachedDocumentRead(appId, 'count', normalized(args)),
       ) as Promise<number>,
     ...documentReads(find),
-    /** The pages with their meta fields, or those in `paths`, shaped like component props under `props`; call it in the cached function that reads them. */
+    /** The pages with their meta fields, or those in `paths`, shaped like component props under `props`; published field resolution is cached independently of the read. */
     resolve: <
       I extends DocumentItem<MetasOf<R>>,
       const P extends keyof I['data'] & string = keyof I['data'] & string,
@@ -119,12 +135,9 @@ export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
       items: readonly I[],
       paths?: readonly P[],
     ) =>
-      resolveDocumentItems(
-        appById(appId).documentTypeRegistry,
-        items,
-        paths,
-        propsConfigOf(appId, 'pages'),
-      ) as Promise<DocumentWithProps<MetasOf<R>, I, P>[]>,
+      resolveItems(appId, items, paths) as Promise<
+        DocumentWithProps<MetasOf<R>, I, P>[]
+      >,
   }
 }
 

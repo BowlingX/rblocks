@@ -102,19 +102,24 @@ export function Item({
 export interface SubmenuProps {
   /** Label of the row that opens the submenu */
   label: ReactNode
+  /** Leading icon, sized like an item icon */
+  icon?: ReactNode
   disabled?: boolean
   children: ReactNode
 }
 
 /** A row styled like `Item` that opens its children in a menu beside it. */
-export function Submenu({ label, disabled, children }: SubmenuProps) {
+export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
   return (
     <BaseMenu.SubmenuRoot>
       <BaseMenu.SubmenuTrigger
         className={menuItemSurface()}
         disabled={disabled}
       >
-        <span className={styles['label']}>{label}</span>
+        <span className={styles['label']}>
+          {icon ? <span className={styles['icon']}>{icon}</span> : null}
+          {label}
+        </span>
         <ChevronRight className={styles['submenuArrow']} aria-hidden />
       </BaseMenu.SubmenuTrigger>
       <Portal>

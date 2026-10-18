@@ -11,6 +11,10 @@ export {
   type McpOptions,
 } from './define.js'
 export { createResolvers } from './resolvers.js'
+export { Page, pageMetadata, PreviewExpired } from './preview/page.js'
+export { PreviewToolbar } from './preview/toolbar.js'
+export { getPreviewSession } from './preview/session.js'
+export { getPreviewRuntime } from './preview/runtime.js'
 export type { PathsInput } from './paths.js'
 export type { DocumentHrefResolver } from './routing.js'
 export {

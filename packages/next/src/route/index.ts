@@ -7,6 +7,7 @@ import { revalidateTag } from 'next/cache'
 import type { App } from '../define.js'
 
 import { PROTECTED_RESOURCE_WELL_KNOWN, SEGMENTS } from '../paths.js'
+import { previewRoute } from '../preview/route.js'
 import { createEditorSessionCheck } from './editor-session.js'
 
 interface RouteContext {
@@ -54,6 +55,15 @@ function buildRoutes(app: App): Route[] {
     revalidate: (tag) => revalidateTag(tag, { expire: 0 }),
   })
   return [
+    ...(app.preview
+      ? [
+          {
+            segment: SEGMENTS.preview,
+            methods: ['GET', 'POST'],
+            handle: previewRoute(app),
+          },
+        ]
+      : []),
     {
       segment: SEGMENTS.mcp,
       methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],

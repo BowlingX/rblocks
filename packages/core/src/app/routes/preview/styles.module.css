@@ -30,6 +30,7 @@
 
   .topbarControls {
     display: flex;
+    min-inline-size: 0;
     align-items: center;
     gap: var(--blocks-spacing-sm);
   }

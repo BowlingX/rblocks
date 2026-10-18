@@ -23,6 +23,7 @@ import type { CollectionMutations } from './use-collection-mutations.js'
 
 import { CollectionItemContext } from './collection-item-context.js'
 import { messages } from './collection-item.lang.js'
+import { CollectionPreviewActions } from './collection-preview-actions.js'
 import { ItemHistoryButton } from './item-history-dialog.js'
 import {
   type ItemSaveOptions,
@@ -192,6 +193,13 @@ export function CollectionItemEditor({
               title={title}
               titleSuffix={
                 <HeaderActions onHistory={onHistory} dirty={form.dirty}>
+                  {item ? (
+                    <CollectionPreviewActions
+                      collection={collection}
+                      itemId={item.rowId}
+                      disabled={form.submitting}
+                    />
+                  ) : null}
                   {headerActions}
                 </HeaderActions>
               }

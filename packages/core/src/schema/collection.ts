@@ -37,6 +37,8 @@ export interface CollectionSchema<
   publishable?: TPublishable
   /** Published items are readable with published-content access; without it only editors read them. */
   publicRead?: boolean
+  /** Page URL for an item, enabling Open draft / Open live in the editor. Uses saved data from the selected source; null when the item has no page. */
+  previewUrl?(item: { id: string; data: z.output<TFields> }): string | null
   /** Items keep a manual order editors arrange, sortable by `$order`. */
   sortable?: TSortable
   /** Makes the collection a tree: the indexed self-reference naming each item's parent. */

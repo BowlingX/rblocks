@@ -31,6 +31,8 @@ import {
 export interface DocumentClientOptions {
   /** Reads drafts of every variant; the source's token needs `content:read`. */
   drafts?: boolean
+  /** Default variant context for every read, including get/iterate and batches. */
+  context?: VariantContext
   /** Called for a page of an unknown type or whose meta no longer fits its schema, which is skipped; defaults to a console warning. */
   onInvalidItem?: (id: string, error: z.ZodError) => void
 }
@@ -101,6 +103,7 @@ export function createDocumentPageReader(
   }
   return {
     published: !options.drafts,
+    context: options.context,
     parsePage(
       listed: readonly (PageRow | null)[] | undefined,
       query: DocumentQuery,
@@ -136,7 +139,7 @@ export async function readDocumentPages(
     queries: queries.map((query) => ({
       ...pagingVariables(query),
       fields: query.fields ? [...query.fields] : null,
-      context: variantContextInput(query.context),
+      context: variantContextInput(query.context ?? reader.context),
     })),
     published: reader.published,
     ancestors,

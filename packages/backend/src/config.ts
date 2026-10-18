@@ -30,6 +30,17 @@ const appConfig = parseEnv(process.env, {
   AUTH_AUDIENCE: httpUrl,
   /** URL of the app hosting the editor SPA, the OAuth login and consent screens live there. */
   APP_URL: httpUrl,
+  /** Exact site origins allowed to receive editor preview credentials. */
+  PREVIEW_ORIGINS: z
+    .array(httpUrl)
+    .default([])
+    .transform((urls) => urls.map((url) => new URL(url).origin)),
+  PREVIEW_TOKEN_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(3600)
+    .default(900),
   /** Extra RFC 8707 resources tokens may be audience-bound to, e.g. an MCP endpoint. */
   MCP_RESOURCES: z.array(httpUrl).default([]),
   /** Derive the request origin from `x-forwarded-*`. Only enable behind a proxy that overwrites them. */

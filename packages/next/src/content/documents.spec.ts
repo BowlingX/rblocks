@@ -1,4 +1,9 @@
-import { collectionCacheTag, documentsCacheTag } from '@rblocks/core/content'
+import {
+  type DocumentItem,
+  type MetasOf,
+  collectionCacheTag,
+  documentsCacheTag,
+} from '@rblocks/core/content'
 import { reference } from '@rblocks/core/fields'
 import { defineCollection, defineDocument, field } from '@rblocks/core/schema'
 import { cacheLife, cacheTag } from 'next/cache'
@@ -91,6 +96,28 @@ afterEach(() => {
 })
 
 describe('cachedDocuments', () => {
+  it('resolves metadata inside the published cache and invalidates it on document changes', async () => {
+    const item: DocumentItem<MetasOf<typeof documentTypeRegistry>> = {
+      ...page('resolved'),
+      name: 'Resolved',
+      type: 'page',
+      data: { title: 'Resolved', noIndex: false },
+      status: 'published',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      publishedAt: '2026-01-01T00:00:00Z',
+      variant: {
+        id: 'v-resolved',
+        name: 'Default',
+        startAt: null,
+        endAt: null,
+      },
+    }
+    const [resolved] = await documents.resolve([item])
+    expect(resolved?.props).toEqual({ title: 'Resolved', noIndex: false })
+    expect(cacheTag).toHaveBeenCalledWith(documentsCacheTag())
+  })
+
   it('tags listings, counts and misses with the document listings tag', async () => {
     find.mockResolvedValueOnce({ items: [page('a')], nextCursor: null })
     find.mockResolvedValueOnce({ items: [], nextCursor: null })

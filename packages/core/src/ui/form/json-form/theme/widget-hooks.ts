@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 
 import {
   type EnumOptionsType,
@@ -69,8 +69,14 @@ export function useEnumSelectionWidget<
 
   const items = useMemo(
     () =>
-      buildEnumItems<S>(enumOptions, enumDisabled, multiple, indexNullOption),
-    [enumOptions, enumDisabled, multiple, indexNullOption],
+      buildEnumItems<S>(
+        enumOptions,
+        enumDisabled,
+        multiple,
+        indexNullOption,
+        options['enumDescriptions'] as readonly ReactNode[] | undefined,
+      ),
+    [enumOptions, enumDisabled, multiple, indexNullOption, options],
   )
 
   const handleValueChange = useCallback(

@@ -1,10 +1,8 @@
-import { content } from '../content'
+import { getContent } from '../content'
 import { postSummary, TEASER_READ } from './post'
 
-const { posts } = content.collections
-
 export async function blogPost(slug: string) {
-  'use cache'
+  const { posts } = (await getContent()).collections
   const found = await posts.findOne({
     where: { slug },
     expand: TEASER_READ.expand,

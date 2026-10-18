@@ -7,6 +7,7 @@ import type { Env } from '#env.js'
 
 import { withTelemetryEnvironment } from '#env.js'
 import { httpInstrumentations } from '#instrumentation/http.js'
+import { previewRedaction } from '#instrumentation/preview-redaction.js'
 
 const key = Symbol.for('@rblocks/next-telemetry')
 const shared = globalThis as typeof globalThis & { [key]?: string }
@@ -48,6 +49,10 @@ export function registerTelemetry(
   withTelemetryEnvironment(serviceName, () =>
     registerOTel({
       ...options,
+      spanProcessors: [
+        previewRedaction,
+        ...(options.spanProcessors ?? ['auto']),
+      ],
       instrumentations:
         options.instrumentations ?? httpInstrumentations(fetchConfig),
       serviceName,

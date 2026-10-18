@@ -10,6 +10,7 @@ import type {
 } from '#cms/tree-core'
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
+import { useOpenSitePreview } from '#app/routes/preview/use-open-site-preview.js'
 import {
   type SettingsNode,
   useTreeNodeSettings,
@@ -56,6 +57,20 @@ export function useTreeBrowserActions<
   const { requestDelete, showReferencedBy } = references
   const { openSettings, duplicate } = settings
   const openHistory = withHistory ? history.openHistory : undefined
+  const { open, enabled, pending } = useOpenSitePreview()
+  const openDraft = useCallback(
+    (id: string) => {
+      void open({ documentId: id }, false)
+    },
+    [open],
+  )
+  const openLive = useCallback(
+    (id: string) => {
+      void open({ documentId: id }, true)
+    },
+    [open],
+  )
+  const canOpenSite = kind === 'document' && enabled && !pending
 
   const renderNodeActions = useCallback(
     (nodeId: string) => (
@@ -67,6 +82,8 @@ export function useTreeBrowserActions<
         onDuplicate={duplicate}
         onHistory={openHistory}
         onReferencedBy={showReferencedBy}
+        onOpenDraft={canOpenSite ? openDraft : undefined}
+        onOpenLive={canOpenSite ? openLive : undefined}
       />
     ),
     [
@@ -76,6 +93,9 @@ export function useTreeBrowserActions<
       duplicate,
       openHistory,
       showReferencedBy,
+      canOpenSite,
+      openDraft,
+      openLive,
     ],
   )
 

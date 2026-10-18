@@ -11,6 +11,7 @@ import type {
 } from '#cms'
 import type { LookupTransport } from '#cms/lookups'
 import type { AssetMetadataSchema } from '#fields/asset/types.js'
+import type { PreviewLaunchOptions } from '#preview'
 import type { CollectionRegistry, DocumentTypeRegistry } from '#schema'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 import type { CustomControls } from '#ui/form/json-form'
@@ -37,6 +38,7 @@ export interface WorkspaceConfigValue {
   customControls?: CustomControls
   /** Turns a document link into a URL, for editor affordances that follow one. Defaults to `/<slugPath>`. */
   resolveDocumentHref?: DocumentHrefResolver
+  preview?: PreviewLaunchOptions
 }
 
 const WorkspaceConfigContext = createContext<WorkspaceConfigValue | null>(null)

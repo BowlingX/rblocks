@@ -21,6 +21,7 @@
         "src/app/robots.ts",
         "postcss.config.mjs",
         "next.config.ts",
+        "playwright.config.ts",
         "serwist.config.mts"
       ],
       "rules": {

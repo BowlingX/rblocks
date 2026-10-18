@@ -56,6 +56,8 @@ const postsOf = (
     name: 'posts',
     label: label('posts'),
     titleField: 'title',
+    previewUrl: ({ data }) =>
+      data.slug ? `/blog/${encodeURIComponent(data.slug)}` : null,
     publishable: true,
     publicRead: true,
     fields: field.object({

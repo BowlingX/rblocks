@@ -1,10 +1,14 @@
 import 'server-only'
+import type { SchemaRegistry } from '@rblocks/core/cms'
 import type {
   CollectionRegistry,
   DocumentTypeRegistry,
 } from '@rblocks/core/schema'
 
+import type { App } from '../define.js'
+
 import { DEFAULT_APP_ID } from '../apps.js'
+import { getPreviewRuntime } from '../preview/runtime.js'
 import { type CachedCollection, cachedCollection } from './collections.js'
 import { cachedDocuments } from './documents.js'
 
@@ -36,3 +40,12 @@ export type ContentApi<
   TCollections extends CollectionRegistry,
   TDocs extends DocumentTypeRegistry = DocumentTypeRegistry,
 > = ReturnType<typeof createContentApi<TCollections, TDocs>>
+
+/** Resolve outside `use cache`; live reads keep their caches and preview reads use the request's credentials and date. */
+export async function getContentApi<
+  C extends CollectionRegistry,
+  D extends DocumentTypeRegistry,
+>(app: App<SchemaRegistry, D, C>): Promise<ContentApi<C, D>> {
+  const runtime = await getPreviewRuntime(app)
+  return runtime ? (runtime.content as ContentApi<C, D>) : createContentApi(app)
+}

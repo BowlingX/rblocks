@@ -7,6 +7,7 @@ import type { Metadata } from 'next'
 
 import type { App } from '../define.js'
 
+import { PreviewSymbol } from '../preview/page.js'
 import { slugPathOf } from '../routing.js'
 import { CachedPageBody, CachedSymbol, cachedPageMeta } from './cached.js'
 
@@ -58,5 +59,11 @@ export interface LayoutSymbolProps {
 }
 
 export function LayoutSymbol({ app, slug, as = 'div' }: LayoutSymbolProps) {
+  if (app.preview)
+    return (
+      <Suspense fallback={null}>
+        <PreviewSymbol app={app} slug={slug} as={as} />
+      </Suspense>
+    )
   return <CachedSymbol appId={app.id} slug={slug} as={as} />
 }

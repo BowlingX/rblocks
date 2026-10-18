@@ -14,6 +14,13 @@ import {
 } from '#ui/form/json-form/theme/widget-hooks.js'
 import { Select } from '#ui/form/select'
 
+import type { FormContextType as WidgetContext } from '../templates/form-context.js'
+
+const POSITIONERS = {
+  fixed: { positionMethod: 'fixed' as const },
+  absolute: { positionMethod: 'absolute' as const },
+}
+
 function useSelectTriggerProps<
   T,
   S extends StrictRJSFSchema,
@@ -67,6 +74,7 @@ export function SelectWidget<
     placeholder,
   } = props
   const { enumOptions, enumDisabled, placeholder: optionsPlaceholder } = options
+  const context: WidgetContext = props.registry.formContext
 
   const {
     emptyValue,
@@ -102,6 +110,12 @@ export function SelectWidget<
       onClear={handleClear}
       placeholder={placeholder ?? (optionsPlaceholder as string)}
       triggerProps={triggerProps}
+      modal={context.selectModal}
+      positionerProps={
+        context.selectPositionMethod
+          ? POSITIONERS[context.selectPositionMethod]
+          : undefined
+      }
     />
   )
 }

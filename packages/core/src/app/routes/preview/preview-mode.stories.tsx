@@ -210,28 +210,29 @@ export const Menubar = meta.story({
     expect(trigger).toHaveTextContent('Draft')
 
     await userEvent.click(trigger)
-    const dateInput = await body.findByLabelText('Simulated date')
+    await userEvent.click(body.getByRole('combobox', { name: 'Selection' }))
+    await userEvent.click(
+      await body.findByRole('option', { name: 'Simulate Date' }),
+    )
+    const dateInput = await body.findByLabelText('Simulated date and time')
     await fireEvent.change(dateInput, {
       target: { value: '2031-12-15T12:00' },
     })
     await fireEvent.focusOut(dateInput)
 
-    const variantSelect = await body.findByRole('combobox')
-    await waitFor(() => {
-      expect(variantSelect).toHaveAttribute('data-disabled')
-      expect(variantSelect).toHaveTextContent('Christmas')
-    })
-    expect(
-      body.getByText(
-        'The simulated date determines the rendered variant: Christmas',
-      ),
-    ).toBeVisible()
-
+    await waitFor(() =>
+      expect(
+        body.getByText(
+          'The simulated date determines the rendered variant: Christmas',
+        ),
+      ).toBeVisible(),
+    )
+    expect(body.queryByRole('combobox', { name: 'Variant' })).toBeNull()
     await userEvent.click(body.getByRole('button', { name: 'Clear' }))
-    await waitFor(() => {
-      expect(variantSelect).not.toHaveAttribute('data-disabled')
-    })
-
+    await waitFor(() => expect(trigger).toHaveTextContent('Baseline'))
+    await userEvent.click(body.getByRole('combobox', { name: 'Selection' }))
+    await userEvent.click(await body.findByRole('option', { name: 'Specific' }))
+    const variantSelect = await body.findByRole('combobox', { name: 'Variant' })
     await userEvent.click(variantSelect)
     const christmas = await body.findByRole('option', { name: /Christmas/u })
     expect(christmas).toHaveTextContent('Dec 1, 2031')
@@ -561,12 +562,12 @@ async function switchSource(
   text: string,
 ) {
   const body = within(document.body)
-  if (!body.queryByRole('radiogroup')) {
+  if (!body.queryByRole('radiogroup', { name: 'Source' })) {
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: /Preview settings/u }),
     )
   }
-  const sources = await body.findByRole('radiogroup')
+  const sources = await body.findByRole('radiogroup', { name: 'Source' })
   const option = within(sources).getByText(name)
   await waitFor(() => {
     expect(getComputedStyle(option).pointerEvents).not.toBe('none')

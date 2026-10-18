@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 
 import type { ServiceWorkerOptions } from '@rblocks/core/app'
 import type { NamedResolver, ResolveAction } from '@rblocks/core/cms'
+import type { PreviewLaunchOptions } from '@rblocks/core/preview'
 import type { Metadata } from 'next'
 
 import { ReauthPopupCallback } from '@rblocks/core/app/auth/sso/reauth-popup-callback.js'
@@ -28,6 +29,7 @@ export interface EditorProps {
   /** Path of the app's lookup route, requested from the editor's origin. */
   lookupUrl: string
   serviceWorker: ServiceWorkerOptions
+  preview?: PreviewLaunchOptions
 }
 
 export interface McpAppProps {
@@ -93,12 +95,17 @@ async function Dispatch({
   if (segment === EDITOR && nested === REAUTH) return <ReauthPopupCallback />
   if (segment === EDITOR) {
     await connection()
+    // oxlint-disable-next-line react-perf/jsx-no-new-object-as-prop -- Created in a server component and serialized once for the editor.
+    const preview = app.preview
+      ? { url: new URL(app.paths.preview, app.env.BLOCKS_SELF_URL).href }
+      : undefined
     return (
       <Editor
         baseURL={app.env.BLOCKS_BASE_URL}
         resolve={editorResolve(app.resolve)}
         lookupUrl={app.paths.lookup}
         serviceWorker={app.serviceWorker}
+        preview={preview}
       />
     )
   }

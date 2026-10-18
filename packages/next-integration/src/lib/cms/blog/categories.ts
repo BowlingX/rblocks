@@ -1,7 +1,5 @@
-import { content } from '../content'
+import { getContent } from '../content'
 import { TEASER_READ } from './post'
-
-const { categories, posts } = content.collections
 
 const CATEGORY_POSTS = 24
 const CHILD_POSTS = 3
@@ -14,7 +12,7 @@ export const categoryHref = ({
 
 /** The live category at the slug path with its ancestors, children and newest posts; null when there is none. */
 export async function blogCategory(path: readonly string[]) {
-  'use cache'
+  const { categories, posts } = (await getContent()).collections
   const category = await categories.findOne({
     where: { $slugPath: path.join('/') },
     expand: ['$ancestors'],

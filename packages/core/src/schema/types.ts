@@ -93,14 +93,19 @@ export interface BooleanFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
 export interface EnumOption<T extends string = string> {
   readonly value: T
   readonly label: ReactNode
+  readonly description?: ReactNode
 }
 
 export interface EnumFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget?: 'select' | 'combobox' | 'radio'
   enumNames?: ReactNode[]
+  enumDescriptions?: ReactNode[]
 }
 
-export type EnumBaseOptions = Omit<EnumFieldMeta, 'enumNames'>
+export type EnumBaseOptions = Omit<
+  EnumFieldMeta,
+  'enumNames' | 'enumDescriptions'
+>
 
 export interface ColorFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget: 'color'
@@ -116,6 +121,7 @@ export type ColorBaseOptions = Omit<
 
 export interface DateFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget: 'date' | 'datetime'
+  clearable?: boolean
   minDate?: string
   maxDate?: string
 }

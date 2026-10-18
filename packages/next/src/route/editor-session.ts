@@ -14,7 +14,7 @@ export function createEditorSessionCheck(env: Env) {
         jwks,
         { issuer: env.BLOCKS_AUTH_ISSUER, audience: env.BLOCKS_BASE_URL },
       )
-      return payload['azp'] === undefined
+      return payload['azp'] === undefined && payload['purpose'] === undefined
     } catch {
       return false
     }

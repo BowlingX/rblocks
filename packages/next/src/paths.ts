@@ -12,6 +12,7 @@ export interface Paths {
   mcpAppVerify: string
   revalidate: string
   lookup: string
+  preview: string
   protectedResource: string
   editor: string
   mcpApp: string
@@ -24,6 +25,7 @@ export const SEGMENTS = {
   mcpAppVerify: 'mcp-app/verify',
   revalidate: 'revalidate',
   lookup: 'lookup',
+  preview: 'preview',
   protectedResource: 'oauth-protected-resource',
   editor: 'editor',
   mcpApp: 'mcp-app',
@@ -51,6 +53,7 @@ export function resolvePaths(input: PathsInput = {}): Paths {
     mcpAppVerify: `${api}/${SEGMENTS.mcpAppVerify}`,
     revalidate: `${api}/${SEGMENTS.revalidate}`,
     lookup: `${api}/${SEGMENTS.lookup}`,
+    preview: `${api}/${SEGMENTS.preview}`,
     protectedResource: `${api}/${SEGMENTS.protectedResource}`,
     editor: `${pages}/${SEGMENTS.editor}`,
     mcpApp: `${pages}/${SEGMENTS.mcpApp}`,

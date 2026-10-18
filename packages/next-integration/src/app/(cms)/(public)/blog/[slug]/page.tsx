@@ -2,6 +2,8 @@ import { Suspense } from 'react'
 
 import type { Metadata } from 'next'
 
+import { PreviewAccessError } from '@rblocks/core/preview'
+import { getPreviewSession, PreviewExpired } from '@rblocks/next'
 import { notFound } from 'next/navigation'
 
 import { blogPost } from '@/lib/cms/blog/posts'
@@ -10,6 +12,7 @@ import {
   blogKickerClassName,
   PostByline,
 } from '@/lib/cms/components/blog-posts/BlogPostCard'
+import { app } from '@/rblocks'
 
 export function generateStaticParams() {
   return [{ slug: '__placeholder' }]
@@ -21,12 +24,31 @@ const slugOf = (params: PageProps<'/blog/[slug]'>['params']) =>
 export async function generateMetadata({
   params,
 }: PageProps<'/blog/[slug]'>): Promise<Metadata> {
-  const post = await blogPost(await slugOf(params))
-  return post ? { title: post.title } : {}
+  try {
+    const session = await getPreviewSession(app)
+    const post = await blogPost(await slugOf(params))
+    return {
+      ...(post ? { title: post.title } : {}),
+      ...(session ? { robots: { index: false, follow: false } } : {}),
+    }
+  } catch (error) {
+    if (error instanceof PreviewAccessError)
+      return {
+        title: 'Preview expired',
+        robots: { index: false, follow: false },
+      }
+    throw error
+  }
 }
 
 async function BlogArticle({ slug }: { slug: Promise<string> }) {
-  const post = await blogPost(await slug)
+  let post
+  try {
+    post = await blogPost(await slug)
+  } catch (error) {
+    if (error instanceof PreviewAccessError) return <PreviewExpired app={app} />
+    throw error
+  }
   if (!post) notFound()
   return (
     <article className="bg-sand">

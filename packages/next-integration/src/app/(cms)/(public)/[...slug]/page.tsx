@@ -1,4 +1,4 @@
-import { PublishedPage, publishedPageMetadata } from '@rblocks/next'
+import { Page, pageMetadata } from '@rblocks/next'
 
 import { documentMetaToMetadata } from '@/lib/cms/metadata'
 import { app } from '@/rblocks'
@@ -8,7 +8,7 @@ export function generateStaticParams() {
 }
 
 export function generateMetadata({ params }: PageProps<'/[...slug]'>) {
-  return publishedPageMetadata(
+  return pageMetadata(
     app,
     documentMetaToMetadata,
     params.then(({ slug }) => slug),
@@ -16,5 +16,5 @@ export function generateMetadata({ params }: PageProps<'/[...slug]'>) {
 }
 
 export default function PublicPage({ params }: PageProps<'/[...slug]'>) {
-  return <PublishedPage app={app} segments={params.then(({ slug }) => slug)} />
+  return <Page app={app} segments={params.then(({ slug }) => slug)} />
 }

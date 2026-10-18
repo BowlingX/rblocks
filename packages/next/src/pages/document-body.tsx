@@ -1,3 +1,4 @@
+import type { ResolveAction } from '@rblocks/core/cms'
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import {
@@ -12,12 +13,19 @@ export function StaticDocumentBody({
   appId,
   staticDoc,
   scope,
+  resolve: resolveOverride,
 }: {
   appId: string
   staticDoc: StaticDocument
   scope: string
+  resolve?: ResolveAction
 }) {
-  const { componentRegistry, resolve, resolveDocumentHref } = appById(appId)
+  const {
+    componentRegistry,
+    resolve: appResolve,
+    resolveDocumentHref,
+  } = appById(appId)
+  const resolve = resolveOverride ?? appResolve
   const external = collectStaticExternalData(
     staticDoc,
     componentRegistry,

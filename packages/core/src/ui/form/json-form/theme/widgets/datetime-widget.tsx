@@ -7,6 +7,8 @@ import type {
   WidgetProps,
 } from '@rjsf/utils'
 
+import type { EmptyValue } from '#ui/form/json-form/json-schema'
+
 import { Input } from '#ui/form/input'
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
 import {
@@ -15,14 +17,23 @@ import {
   isoToDateTimeLocalInput,
 } from '#utils/format-datetime.js'
 
-/**
- * DatetimeWidget renders a `datetime-local` input and serialises to ISO
- * strings on change. Use `meta.widget = 'datetime'` to opt in.
- */
-export function DatetimeWidget<
+import { resolveEmptyValue } from '../widget-utils.js'
+
+const formats = {
+  date: {
+    display: isoToDateInput,
+    serialize: (value: string) => value || undefined,
+  },
+  'datetime-local': {
+    display: isoToDateTimeLocalInput,
+    serialize: (value: string) => dateTimeLocalInputToIso(value) ?? undefined,
+  },
+}
+
+function TemporalWidget<
   T,
-  S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = FormContextType,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
 >({
   id,
   disabled,
@@ -32,89 +43,61 @@ export function DatetimeWidget<
   onBlur,
   onFocus,
   placeholder,
-}: WidgetProps<T, S, F>) {
-  const handleChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      onChange(dateTimeLocalInputToIso(e.target.value) ?? undefined)
-    },
-    [onChange],
+  options,
+  type,
+}: WidgetProps<T, S, F> & { type: keyof typeof formats }) {
+  const format = formats[type]
+  const emptyValue = resolveEmptyValue(
+    options['emptyValue'] as EmptyValue | undefined,
   )
-
+  const clear = useCallback(() => onChange(emptyValue), [onChange, emptyValue])
+  const change = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      onChange(format.serialize(event.target.value))
+    },
+    [format, onChange],
+  )
   const { handleFocus, handleBlur } = useWidgetFocusHandlers(
     id,
     value,
     onFocus,
     onBlur,
   )
-
   const inputValue = useMemo(
-    () => isoToDateTimeLocalInput(value as string | null | undefined),
-    [value],
+    () => format.display(value as string | null | undefined),
+    [format, value],
   )
-
   return (
     <Input
       id={id}
-      type="datetime-local"
+      type={type}
       value={inputValue}
-      onChange={handleChange}
+      onChange={change}
       onFocus={handleFocus}
       onBlur={handleBlur}
       disabled={disabled}
       readOnly={readonly}
       placeholder={placeholder}
+      clearable={options['clearable'] === true}
+      onClear={clear}
     />
   )
 }
 
-/**
- * DateWidget renders a `date` input (no time component) and serialises to
- * ISO strings on change. Use `meta.widget = 'date'` to opt in.
- */
+/** A local date/time input serialized to an ISO instant. */
+export function DatetimeWidget<
+  T,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>(props: WidgetProps<T, S, F>) {
+  return <TemporalWidget {...props} type="datetime-local" />
+}
+
+/** A calendar date, without a time component. */
 export function DateWidget<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({
-  id,
-  disabled,
-  readonly,
-  value,
-  onChange,
-  onBlur,
-  onFocus,
-  placeholder,
-}: WidgetProps<T, S, F>) {
-  const handleChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      onChange(e.target.value || undefined)
-    },
-    [onChange],
-  )
-
-  const { handleFocus, handleBlur } = useWidgetFocusHandlers(
-    id,
-    value,
-    onFocus,
-    onBlur,
-  )
-
-  const inputValue = useMemo(
-    () => isoToDateInput(value as string | null | undefined),
-    [value],
-  )
-
-  return (
-    <Input
-      id={id}
-      type="date"
-      value={inputValue}
-      onChange={handleChange}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
-      disabled={disabled}
-      readOnly={readonly}
-      placeholder={placeholder}
-    />
-  )
+>(props: WidgetProps<T, S, F>) {
+  return <TemporalWidget {...props} type="date" />
 }

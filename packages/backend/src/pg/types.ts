@@ -15,6 +15,8 @@ export interface TypedFieldArgs<TArgs> {
 export interface AppPgSettings extends Record<string, string | undefined> {
   role?: string
   'jwt.claims.user_id'?: string
+  /** Bearers cannot exercise first-party account privileges, even without an OAuth client. */
+  'jwt.claims.credential_kind'?: 'session' | 'bearer'
   'jwt.claims.email'?: string
   'jwt.claims.name'?: string
   'jwt.claims.role'?: SessionRole
