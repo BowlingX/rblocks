@@ -11,7 +11,10 @@ import {
   type SchemaRegistry,
 } from '#cms/document/types.js'
 import { resolveOne } from '#cms/external-data/entry.js'
-import { descriptorAt, externalFieldsOf } from '#cms/external-data/scope.js'
+import {
+  externalFieldsOf,
+  refetchDescriptorAt,
+} from '#cms/external-data/scope.js'
 import { ownValue } from '#utils/own-value.js'
 
 import type { StaticDocument, StaticNode } from './types.js'
@@ -121,7 +124,11 @@ function attachRefetch(
   const fields = externalFieldsOf(schema)
   if (!resolve || fields.length === 0) return props
   const refetch = (fieldPath: string, input: Record<string, unknown>) => {
-    const descriptor = descriptorAt(nodeProps, fields, fieldPath.split('.'))
+    const descriptor = refetchDescriptorAt(
+      nodeProps,
+      fields,
+      fieldPath.split('.'),
+    )
     return descriptor
       ? resolveOne(resolve, descriptor, input)
       : Promise.reject(new Error(`No resolver for field "${fieldPath}"`))

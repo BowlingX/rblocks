@@ -2092,6 +2092,22 @@ describe('ExternalDataStore', () => {
       expect(store.getFieldData(nodeId, 'content.media')?.data).toBeUndefined()
     })
 
+    it('refetches the only field declared at a path outside the node branch', async () => {
+      const images = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'image'),
+      )
+      const { doc, store } = setup({ images })
+
+      const nodeId = doc.addNode('root', 'unionArray', {
+        heading: 'Text only',
+        blocks: [{ text: 'a' }],
+      })
+
+      await expect(
+        store.resolveField(nodeId, 'blocks.0.image', { id: 'x' }),
+      ).resolves.toBe('image')
+    })
+
     it('drops an old branch response that lands after the switch', async () => {
       let resolveImages: (value: unknown[]) => void = () => {}
       const images = vi.fn<ExternalResolver>(

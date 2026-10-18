@@ -6,14 +6,14 @@ import {
   type SchemaRegistry,
 } from '#cms/document.js'
 import { allDocsOf } from '#cms/document/create-page-document.js'
-import { ownValue } from '#utils/own-value.js'
-
 import {
   type ScopedFieldPath as ScopedFieldPathBase,
   descriptorAt,
   externalFieldsOf,
+  refetchDescriptorAt,
   scopedFieldPaths,
-} from '../scope.js'
+} from '#cms/external-data/scope.js'
+import { ownValue } from '#utils/own-value.js'
 
 export interface ScopedFieldPath extends ScopedFieldPathBase {
   props: Record<string, unknown>
@@ -89,11 +89,18 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
     return { ext, path, descriptor }
   }
 
+  function findRefetchDescriptor(nodeId: string, fieldPath: string) {
+    const ext = getNodeExternalFields(nodeId)
+    const path = fieldPath.split('.')
+    return ext && refetchDescriptorAt(ext.props, ext.fields, path)
+  }
+
   return {
     invalidateDocCache: docs.invalidate,
     getNodeExternalFields,
     inScopeFieldPaths,
     findFieldDescriptor,
+    findRefetchDescriptor,
   }
 }
 

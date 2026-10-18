@@ -75,6 +75,22 @@ export const descriptorAt = (
   path: string[],
 ) => fieldAt(props, descriptors, path)?.field
 
+/** A refetch names its input, so the only field declared at `path` serves it even outside the node's union branch. */
+export function refetchDescriptorAt(
+  props: Record<string, unknown>,
+  descriptors: readonly ExternalFieldDescriptor[],
+  path: string[],
+) {
+  const declared = descriptors.filter((descriptor) =>
+    matchesWildcardPath(path, descriptor.path),
+  )
+  return declared.length === 1
+    ? declared[0]
+    : declared.find((descriptor) =>
+        isDescriptorInScope(props, descriptor, path),
+      )
+}
+
 export interface ScopedFieldPath {
   descriptor: ExternalFieldDescriptor
   path: string[]

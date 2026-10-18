@@ -202,11 +202,11 @@ function fieldRefreshes(ctx: StoreContext, resolve: ResolveAction) {
   return {
     /** Resolves the field at `fieldPath` with another input and returns its data, leaving the field's state as it is. */
     resolveField(nodeId: string, fieldPath: string, input: unknown) {
-      const found = index.findFieldDescriptor(nodeId, fieldPath)
-      if (!found) {
+      const descriptor = index.findRefetchDescriptor(nodeId, fieldPath)
+      if (!descriptor) {
         return Promise.reject(new Error(`No external field "${fieldPath}"`))
       }
-      return resolveOne(resolve, found.descriptor, input)
+      return resolveOne(resolve, descriptor, input)
     },
 
     async refreshField(
