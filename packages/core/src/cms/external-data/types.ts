@@ -39,7 +39,13 @@ export interface ExternalFieldEntry extends ExternalField<unknown, unknown> {
 
 export type NodeExternalData = Record<string, ExternalFieldEntry>
 
-export type NodeDataMap = Map<string, NodeExternalData>
+export interface StoredFieldEntry extends ExternalFieldEntry {
+  descriptor: ExternalFieldDescriptor
+}
+
+export type StoredNodeData = Record<string, StoredFieldEntry>
+
+export type NodeDataMap = Map<string, StoredNodeData>
 
 export type Listener = () => void
 
@@ -53,7 +59,7 @@ export interface FetchItem {
 export interface FieldUpdate {
   nodeId: string
   fieldPath: string
-  entry: ExternalFieldEntry
+  entry: StoredFieldEntry
 }
 
 export type Batches = Map<string, FetchItem[]>

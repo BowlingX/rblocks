@@ -4,8 +4,10 @@ import type { Simplify } from 'type-fest'
 
 import * as z from 'zod'
 
+import { pathKey } from '#cms/wildcard-paths.js'
+
 import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
-import type { FieldPathScope } from './field-paths.js'
+import type { FieldPathBranch, FieldPathScope } from './field-paths.js'
 import type { SymbolRefAllowed } from './symbol-ref.js'
 import type { ExternalFieldSelect, ExternalRefetchMode } from './types.js'
 
@@ -92,6 +94,8 @@ export interface ExternalFieldDescriptor {
   inputSchema: z.ZodType
   refetch: ExternalRefetchMode
   scope?: ExternalFieldScope
+  /** Every discriminated union option on the way to the field. */
+  branches?: readonly FieldPathBranch[]
   resolverConfig?: unknown
   select?: ExternalFieldSelect
 }
@@ -104,8 +108,41 @@ export const seededSlots = (
   given?: unknown,
 ) => (given ?? schema.defaultSlots) as SeededSlots | undefined
 
+const branchKey = (branch: FieldPathBranch) =>
+  pathKey([...branch.path, branch.key])
+
+function excludeEachOther(
+  a: ExternalFieldDescriptor,
+  b: ExternalFieldDescriptor,
+) {
+  return (a.branches ?? []).some((left) =>
+    (b.branches ?? []).some(
+      (right) =>
+        branchKey(left) === branchKey(right) &&
+        !left.values.some((value) => right.values.includes(value)),
+    ),
+  )
+}
+
+function areExclusiveBranches(group: ExternalFieldDescriptor[]) {
+  return group.every((a, i) =>
+    group.slice(i + 1).every((b) => excludeEachOther(a, b)),
+  )
+}
+
+function assertDistinguishable(fields: ExternalFieldDescriptor[]) {
+  const byPath = Map.groupBy(fields, (field) => pathKey(field.path))
+  for (const [key, group] of byPath) {
+    if (group.length > 1 && !areExclusiveBranches(group)) {
+      throw new Error(
+        `External field "${key}" is declared in several union options that its value cannot tell apart: use a discriminated union whose options have distinct literals.`,
+      )
+    }
+  }
+}
+
 export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
-  return collectMetaFields<ExternalFieldDescriptor>(
+  const fields = collectMetaFields<ExternalFieldDescriptor>(
     schema,
     (meta, visit) =>
       meta.widget === 'external'
@@ -115,12 +152,15 @@ export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
             inputSchema: visit.schema,
             refetch: meta.refetch ?? 'initial',
             scope: visit.scope,
+            branches: visit.branches,
             resolverConfig: meta.resolverConfig,
             select: meta.select,
           }
         : null,
     path,
   )
+  assertDistinguishable(fields)
+  return fields
 }
 
 type ValidSlotNames<TSlots> = {

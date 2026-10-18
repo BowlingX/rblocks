@@ -225,6 +225,61 @@ const unionArraySchema = defineComponent({
   }),
 })
 
+const videosInput = defineResolverInput<null>()({
+  name: 'videos',
+  input: field.object({ id: field.string({ label: 'Video ID' }) }),
+})
+
+const mediaSwitchSchema = defineComponent({
+  type: 'mediaSwitch',
+  props: field.object({
+    content: field.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('image'),
+        media: field.external(imagesInput),
+      }),
+      z.object({
+        kind: z.literal('video'),
+        media: field.external(videosInput),
+      }),
+    ]),
+  }),
+})
+
+const mediaKindsSchema = defineComponent({
+  type: 'mediaKinds',
+  props: field.object({
+    content: field.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal(['image', 'photo']),
+        media: field.external(imagesInput),
+      }),
+      z.object({
+        kind: z.literal('video'),
+        media: field.external(videosInput),
+      }),
+    ]),
+  }),
+})
+
+const discriminatedArraySchema = defineComponent({
+  type: 'discriminatedArray',
+  props: field.object({
+    blocks: field.array(
+      field.discriminatedUnion('kind', [
+        z.object({
+          kind: z.literal('image'),
+          media: field.external(imagesInput),
+        }),
+        z.object({
+          kind: z.literal('product'),
+          media: field.external(productsInput),
+        }),
+      ]),
+    ),
+  }),
+})
+
 const selectiveSchema = defineComponent({
   type: 'selective',
   props: field.object({
@@ -263,6 +318,9 @@ const testRegistry = {
   union: unionSchema,
   unionAlways: unionAlwaysSchema,
   unionArray: unionArraySchema,
+  discriminatedArray: discriminatedArraySchema,
+  mediaSwitch: mediaSwitchSchema,
+  mediaKinds: mediaKindsSchema,
   selective: selectiveSchema,
   placement: placementSchema,
 } satisfies SchemaRegistry
@@ -902,6 +960,7 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(store.getStaleFields(nodeId)).toEqual(['details'])
+      expect(Object.isFrozen(store.getStaleFields(nodeId))).toBe(true)
     })
 
     it('clears after refreshNode resolves', async () => {
@@ -1363,6 +1422,27 @@ describe('ExternalDataStore', () => {
   })
 
   describe('observe', () => {
+    it('keeps observing until every observer released', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => ({ price: 1 })),
+      )
+      const { doc, store } = setup({ products: resolver })
+
+      const release = store.observe({ debounceMs: 0 })
+      const releaseOther = store.observe({ debounceMs: 0 })
+      release()
+      release()
+
+      doc.addNode('root', 'product', { name: 'A', details: { sku: 'A' } })
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+
+      releaseOther()
+      doc.addNode('root', 'product', { name: 'B', details: { sku: 'B' } })
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+    })
+
     it('auto-fetches new nodes', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
         inputs.map(() => ({ price: 99 })),
@@ -1856,6 +1936,110 @@ describe('ExternalDataStore', () => {
       expect(store.getFieldData(nodeId, 'blocks.0.product')).toBeUndefined()
       expect(store.getFieldData(nodeId, 'blocks.3.image')).toBeUndefined()
       expect(store.getFieldData(nodeId, 'blocks.3.product')).toBeUndefined()
+    })
+
+    it('resolves each discriminated item with its own branch resolver', async () => {
+      const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `image-${(i as { id: string }).id}`),
+      )
+      const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `product-${(i as { sku: string }).sku}`),
+      )
+
+      const { doc, store } = setup({
+        images: imageResolver,
+        products: productResolver,
+      })
+
+      const nodeId = doc.addNode('root', 'discriminatedArray', {
+        blocks: [
+          { kind: 'image', media: { id: 'a' } },
+          { kind: 'product', media: { sku: 'b' } },
+        ],
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(imageResolver).toHaveBeenCalledOnce()
+      expect(imageResolver.mock.calls[0]![0]).toEqual([{ id: 'a' }])
+      expect(productResolver).toHaveBeenCalledOnce()
+      expect(productResolver.mock.calls[0]![0]).toEqual([{ sku: 'b' }])
+      expect(store.getFieldData(nodeId, 'blocks.0.media')?.data).toBe('image-a')
+      expect(store.getFieldData(nodeId, 'blocks.1.media')?.data).toBe(
+        'product-b',
+      )
+    })
+
+    it('refetches a shared path with the new branch resolver', async () => {
+      const images = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'image'),
+      )
+      const videos = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'video'),
+      )
+      const { doc, store } = setup({ images, videos })
+
+      const nodeId = doc.addNode('root', 'mediaSwitch', {
+        content: { kind: 'image', media: { id: 'x' } },
+      })
+      store.fetchAll([nodeId])
+      store.observe({ debounceMs: 0 })
+      await flush()
+      expect(store.getFieldData(nodeId, 'content.media')?.data).toBe('image')
+
+      doc.updateNode(nodeId, { content: { kind: 'video', media: { id: 'x' } } })
+      expect(store.getFieldData(nodeId, 'content.media')).toBeUndefined()
+      await flush()
+
+      expect(videos).toHaveBeenCalledOnce()
+      expect(store.getFieldData(nodeId, 'content.media')?.data).toBe('video')
+    })
+
+    it('scopes options with several discriminator values', async () => {
+      const images = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'image'),
+      )
+      const videos = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'video'),
+      )
+      const { doc, store } = setup({ images, videos })
+
+      const nodeId = doc.addNode('root', 'mediaKinds', {
+        content: { kind: 'video', media: { id: 'x' } },
+      })
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(images).not.toHaveBeenCalled()
+      expect(store.getFieldData(nodeId, 'content.media')?.data).toBe('video')
+    })
+
+    it('drops an old branch response that lands after the switch', async () => {
+      let resolveImages: (value: unknown[]) => void = () => {}
+      const images = vi.fn<ExternalResolver>(
+        () =>
+          new Promise((resolve) => {
+            resolveImages = resolve
+          }),
+      )
+      const videos = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'video'),
+      )
+      const { doc, store } = setup({ images, videos })
+
+      const nodeId = doc.addNode('root', 'mediaSwitch', {
+        content: { kind: 'image', media: { id: 'x' } },
+      })
+      store.fetchAll([nodeId])
+      store.observe({ debounceMs: 100 })
+      doc.updateNode(nodeId, { content: { kind: 'video', media: { id: 'x' } } })
+      resolveImages(['image'])
+      await flush()
+
+      expect(store.getFieldData(nodeId, 'content.media')).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(store.getFieldData(nodeId, 'content.media')?.data).toBe('video')
     })
 
     it('does not create phantom entries for union branches without the field', async () => {

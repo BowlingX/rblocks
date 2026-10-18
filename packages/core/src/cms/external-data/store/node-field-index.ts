@@ -6,11 +6,11 @@ import {
   type SchemaRegistry,
 } from '#cms/document.js'
 import { allDocsOf } from '#cms/document/create-page-document.js'
-import { matchesWildcardPath } from '#cms/wildcard-paths.js'
 import { ownValue } from '#utils/own-value.js'
 
 import {
   type ScopedFieldPath as ScopedFieldPathBase,
+  descriptorAt,
   externalFieldsOf,
   scopedFieldPaths,
 } from '../scope.js'
@@ -19,21 +19,8 @@ export interface ScopedFieldPath extends ScopedFieldPathBase {
   props: Record<string, unknown>
 }
 
-export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
+function createNodeDocLookup(doc: PageDocument<SchemaRegistry>) {
   const nodeDocCache = new Map<string, PageDocument<SchemaRegistry>>()
-
-  function getExternalFieldsForType(
-    nodeType: string,
-  ): ExternalFieldDescriptor[] | null {
-    const schema = ownValue(doc.registry, nodeType)
-    if (!schema) return null
-    const fields = externalFieldsOf(schema)
-    return fields.length > 0 ? fields : null
-  }
-
-  function invalidateDocCache() {
-    nodeDocCache.clear()
-  }
 
   function docForNode(nodeId: string): PageDocument<SchemaRegistry> | null {
     const cached = nodeDocCache.get(nodeId)
@@ -49,11 +36,26 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
     return null
   }
 
+  return { docForNode, invalidate: () => nodeDocCache.clear() }
+}
+
+export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
+  const docs = createNodeDocLookup(doc)
+
+  function getExternalFieldsForType(
+    nodeType: string,
+  ): ExternalFieldDescriptor[] | null {
+    const schema = ownValue(doc.registry, nodeType)
+    if (!schema) return null
+    const fields = externalFieldsOf(schema)
+    return fields.length > 0 ? fields : null
+  }
+
   function getNodeExternalFields(nodeId: string): {
     fields: ExternalFieldDescriptor[]
     props: Record<string, unknown>
   } | null {
-    const ownerDoc = docForNode(nodeId)
+    const ownerDoc = docs.docForNode(nodeId)
     if (!ownerDoc) return null
 
     const type = ownerDoc.getNodeType(nodeId)
@@ -81,14 +83,14 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
     if (!ext) return null
 
     const path = fieldPath.split('.')
-    const descriptor = ext.fields.find((d) => matchesWildcardPath(path, d.path))
+    const descriptor = descriptorAt(ext.props, ext.fields, path)
     if (!descriptor) return null
 
     return { ext, path, descriptor }
   }
 
   return {
-    invalidateDocCache,
+    invalidateDocCache: docs.invalidate,
     getNodeExternalFields,
     inScopeFieldPaths,
     findFieldDescriptor,

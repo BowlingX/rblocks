@@ -79,11 +79,12 @@ function renderNodes<TRegistry extends SchemaRegistry>(
 
 function withRefetch(
   props: Record<string, unknown>,
+  nodeProps: Record<string, unknown>,
   schema: ComponentSchemaInput,
   resolve: ResolveAction | undefined,
 ) {
   if (!resolve || !hasExternalFields(schema)) return props
-  const maps = buildRefetchMaps(schema)
+  const maps = buildRefetchMaps(schema, nodeProps)
   const refetch = async (fieldPath: string, input: Record<string, unknown>) => {
     'use server'
     return await runRefetch(maps, resolve, fieldPath, input)
@@ -146,7 +147,7 @@ async function ComponentNodeRenderer<TRegistry extends SchemaRegistry>({
   const slots =
     schema.slots && renderSlots(node, Object.keys(schema.slots), context)
   const props = {
-    ...withRefetch(processedProps, schema, context.resolve),
+    ...withRefetch(processedProps, node.props, schema, context.resolve),
     ...(slots && { slots }),
   }
 

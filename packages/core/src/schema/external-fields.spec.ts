@@ -312,6 +312,38 @@ describe('collectExternalFields', () => {
     })
   })
 
+  it('rejects one external field path in several plain union options', () => {
+    expect(() =>
+      defineComponent({
+        type: 'ambiguous',
+        props: field.object({
+          content: field.union([
+            field.object({ data: field.external(imagesInput) }),
+            field.object({ data: field.external(mediaInput) }),
+          ]),
+        }),
+      }),
+    ).toThrow('External field "content.data"')
+  })
+
+  it('accepts one union reused in several options of an outer union', () => {
+    const media = field.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('image'), src: field.external(imagesInput) }),
+      z.object({ kind: z.literal('video'), src: field.external(mediaInput) }),
+    ])
+    const schema = defineComponent({
+      type: 'layouts',
+      props: field.object({
+        content: field.discriminatedUnion('layout', [
+          z.object({ layout: z.literal('a'), media }),
+          z.object({ layout: z.literal('b'), media }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(4)
+  })
+
   it('finds external fields in nested union inside array', () => {
     const schema = defineComponent({
       type: 'list',

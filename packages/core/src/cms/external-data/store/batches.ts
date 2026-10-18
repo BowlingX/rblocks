@@ -2,15 +2,16 @@ import type { ExternalFieldDescriptor, ExternalRefetchMode } from '#schema'
 
 import { pathKey } from '#cms/wildcard-paths.js'
 
-import type { Batches, ExternalFieldEntry, NodeDataMap } from '../types.js'
+import type { Batches, NodeDataMap, StoredFieldEntry } from '../types.js'
 import type { LoadingEntryBuilder } from './entry-builders.js'
 import type { NodeFieldIndex } from './node-field-index.js'
 
 import { appendBatchItem, inputCacheKey } from '../entry.js'
 import { getInputAtPath } from '../scope.js'
+import { dropOutOfScopeEntries } from './stale-fields.js'
 
 type SkipPredicate = (
-  existing: ExternalFieldEntry | undefined,
+  existing: StoredFieldEntry | undefined,
   input: unknown,
   descriptor: ExternalFieldDescriptor,
 ) => boolean
@@ -23,6 +24,7 @@ function collectBatches(
 ) {
   const batches: Batches = new Map()
   for (const nodeId of nodeIds) {
+    dropOutOfScopeEntries({ data, index }, nodeId)
     for (const {
       descriptor,
       path,
@@ -89,7 +91,7 @@ export function createBatchCollector(deps: {
         const existing = data.get(item.nodeId)
         data.set(item.nodeId, {
           ...existing,
-          [fp]: loadingEntry(item.descriptor, existing?.[fp], item.input),
+          [fp]: loadingEntry(item, existing?.[fp]),
         })
       }
     }

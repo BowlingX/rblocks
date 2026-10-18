@@ -9,11 +9,18 @@ import type {
 } from '../external-data/index.js'
 
 import { inputCacheKey, toPlainInput } from '../external-data/entry.js'
+import { descriptorAt } from '../external-data/scope.js'
 import { matchesWildcardPath, pathKey } from '../wildcard-paths.js'
 
 type Slot = ExternalField<unknown, unknown>
 
-type EntryRecord = Map<string, ExternalFieldEntry | undefined>
+interface UsedField {
+  path: string[]
+  field: ExternalFieldDescriptor | undefined
+  entry: ExternalFieldEntry | undefined
+}
+
+type EntryRecord = Map<string, UsedField>
 
 interface CachedWrap {
   wrapped: unknown
@@ -24,7 +31,9 @@ interface CachedWrap {
 }
 
 interface WrapCtx {
+  props: Record<string, unknown>
   fields: ExternalFieldDescriptor[]
+  hasBranches: boolean
   externalData: NodeExternalData | undefined
   previews: Record<string, ExternalPreview> | undefined
 }
@@ -90,22 +99,19 @@ function buildSlot(existing: unknown, entry: ExternalFieldEntry | undefined) {
   }
 }
 
-function entriesStillMatch(
-  used: EntryRecord,
-  externalData: NodeExternalData | undefined,
-) {
-  if (used.size === 0) return true
-  for (const [key, recorded] of used) {
-    if (externalData?.[key] !== recorded) return false
+function usedFieldsStillMatch(used: EntryRecord, ctx: WrapCtx) {
+  for (const [key, { entry }] of used) {
+    if (ctx.externalData?.[key] !== entry) return false
+  }
+  if (!ctx.hasBranches) return true
+  for (const { path, field } of used.values()) {
+    if (descriptorAt(ctx.props, ctx.fields, path) !== field) return false
   }
   return true
 }
 
-function findMatchingField(fields: ExternalFieldDescriptor[], path: string[]) {
-  for (const field of fields) {
-    if (matchesWildcardPath(path, field.path)) return field
-  }
-}
+const isExternalPath = (fields: ExternalFieldDescriptor[], path: string[]) =>
+  fields.some((field) => matchesWildcardPath(path, field.path))
 
 function wrapMatchedField(
   rawValue: unknown,
@@ -126,12 +132,12 @@ function wrapField(
   ctx: WrapCtx,
   parentEntries: EntryRecord,
 ) {
-  const field = findMatchingField(ctx.fields, path)
-  if (field) {
+  const field = descriptorAt(ctx.props, ctx.fields, path)
+  if (field || (ctx.hasBranches && isExternalPath(ctx.fields, path))) {
     const key = pathKey(path)
     const entry = ctx.externalData?.[key]
-    parentEntries.set(key, entry)
-    return wrapMatchedField(rawValue, field, entry, ctx)
+    parentEntries.set(key, { path, field, entry })
+    if (field) return wrapMatchedField(rawValue, field, entry, ctx)
   }
   if (rawValue === null || typeof rawValue !== 'object') return rawValue
   // Rendered richtext values are React elements — walking them would recurse
@@ -177,7 +183,7 @@ function wrapContainer(
     cached.fields === ctx.fields &&
     cached.previews === ctx.previews &&
     cached.pathKey === path.join('.') &&
-    entriesStillMatch(cached.entriesUsed, ctx.externalData)
+    usedFieldsStillMatch(cached.entriesUsed, ctx)
   ) {
     for (const [k, v] of cached.entriesUsed) parentEntries.set(k, v)
     return cached.wrapped
@@ -203,7 +209,13 @@ export function mergeExternalData(
   previews?: Record<string, ExternalPreview>,
 ) {
   if (!externalFields?.length) return props
-  const ctx: WrapCtx = { fields: externalFields, externalData, previews }
+  const ctx: WrapCtx = {
+    props,
+    fields: externalFields,
+    hasBranches: externalFields.some((field) => !!field.branches?.length),
+    externalData,
+    previews,
+  }
   const root: EntryRecord = new Map()
   const result = wrapContainer(props, [], ctx, root)
   return result as Record<string, unknown>

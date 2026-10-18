@@ -2,34 +2,93 @@ import type * as z from 'zod'
 
 import { get } from 'es-toolkit/compat'
 
+import type { FieldPathBranch } from '#schema/field-paths.js'
+
 import {
   type ComponentSchemaInput,
   type ExternalFieldDescriptor,
   unwrapZodSchema,
 } from '#schema'
 
-import { expandWildcardPaths, pathKey } from '../wildcard-paths.js'
+import {
+  expandWildcardPaths,
+  matchesWildcardPath,
+  pathKey,
+  withIndicesOf,
+} from '../wildcard-paths.js'
 import { toPlainInput } from './entry.js'
 
-/** Takes only what it reads, so a path/scope pair from any field walk can ask. */
+type ScopeTarget = Pick<ExternalFieldDescriptor, 'path' | 'scope' | 'branches'>
+
+function discriminatorsOf({ scope, branches }: ScopeTarget) {
+  if (branches) return branches
+  if (!scope || !('discriminatorPath' in scope)) return []
+  const path = scope.discriminatorPath
+  const branch: FieldPathBranch = {
+    path: path.slice(0, -1),
+    key: path.at(-1) ?? '',
+    values: [scope.discriminatorValue],
+  }
+  return [branch]
+}
+
+function holdsAt(
+  props: Record<string, unknown>,
+  path: string[],
+  concretePath: string[] | undefined,
+  test: (value: unknown) => boolean,
+) {
+  const paths = concretePath
+    ? [withIndicesOf(path, concretePath)]
+    : expandWildcardPaths(props, path)
+  return paths.some((candidate) => test(get(props, candidate)))
+}
+
+/**
+ * Takes only what it reads, so a path/scope pair from any field walk can ask.
+ * `concretePath` checks one array item; without it, any item counts.
+ */
 export function isDescriptorInScope(
   props: Record<string, unknown>,
-  descriptor: Pick<ExternalFieldDescriptor, 'path' | 'scope'>,
+  descriptor: ScopeTarget,
+  concretePath?: string[],
 ) {
-  if (!descriptor.scope) return true
-  if ('discriminatorPath' in descriptor.scope) {
-    return (
-      get(props, descriptor.scope.discriminatorPath) ===
-      descriptor.scope.discriminatorValue
-    )
-  }
-  const fieldKey = descriptor.path[descriptor.scope.unionPath.length]
+  const inBranches = discriminatorsOf(descriptor).every((branch) =>
+    holdsAt(props, [...branch.path, branch.key], concretePath, (value) =>
+      (branch.values as readonly unknown[]).includes(value),
+    ),
+  )
+  const { scope } = descriptor
+  if (!inBranches || !scope || !('unionPath' in scope)) return inBranches
+  const fieldKey = descriptor.path[scope.unionPath.length]
   if (!fieldKey) return true
-  const concretePaths = expandWildcardPaths(props, [
-    ...descriptor.scope.unionPath,
-    fieldKey,
-  ])
-  return concretePaths.some((path) => get(props, path) != null)
+  return holdsAt(
+    props,
+    [...scope.unionPath, fieldKey],
+    concretePath,
+    (value) => value != null,
+  )
+}
+
+function variesPerItem(descriptor: ScopeTarget) {
+  const { scope } = descriptor
+  return (
+    discriminatorsOf(descriptor).some((branch) => branch.path.includes('*')) ||
+    (!!scope && 'unionPath' in scope && scope.unionPath.includes('*'))
+  )
+}
+
+/** The in-scope descriptor of the external field at the concrete `path`. */
+export function descriptorAt(
+  props: Record<string, unknown>,
+  descriptors: readonly ExternalFieldDescriptor[],
+  path: string[],
+) {
+  return descriptors.find(
+    (descriptor) =>
+      matchesWildcardPath(path, descriptor.path) &&
+      isDescriptorInScope(props, descriptor, path),
+  )
 }
 
 export interface ScopedFieldPath {
@@ -40,12 +99,15 @@ export interface ScopedFieldPath {
 
 export function* scopedFieldPaths(
   props: Record<string, unknown>,
-  descriptors: ExternalFieldDescriptor[],
+  descriptors: readonly ExternalFieldDescriptor[],
 ) {
   for (const descriptor of descriptors) {
-    if (!isDescriptorInScope(props, descriptor)) continue
+    const perItem = variesPerItem(descriptor)
+    if (!perItem && !isDescriptorInScope(props, descriptor)) continue
     for (const path of expandWildcardPaths(props, descriptor.path)) {
-      yield { descriptor, path, fieldPath: pathKey(path) }
+      if (!perItem || isDescriptorInScope(props, descriptor, path)) {
+        yield { descriptor, path, fieldPath: pathKey(path) }
+      }
     }
   }
 }

@@ -2,7 +2,12 @@ import type { ExternalFieldDescriptor } from '#schema'
 
 import { resolveErrorOf } from '#schema/resolvers.js'
 
-import type { Batches, ExternalFieldEntry, FetchItem } from './types.js'
+import type {
+  Batches,
+  FetchItem,
+  ResolveAction,
+  StoredFieldEntry,
+} from './types.js'
 
 export function inputCacheKey(input: unknown) {
   return JSON.stringify(input)
@@ -45,14 +50,42 @@ export function wrapResolverInput(
     : { value, config: descriptor.resolverConfig }
 }
 
-export function makeEntry(
-  status: ExternalFieldEntry['status'],
-  data: unknown,
-  error: unknown,
+type EntrySource = Pick<FetchItem, 'descriptor' | 'input'>
+
+/** Resolves one input through `descriptor`'s resolver and applies its `select`. */
+export async function resolveOne(
+  resolve: ResolveAction,
+  descriptor: ExternalFieldDescriptor,
   input: unknown,
 ) {
-  return { status, data, error, input, inputKey: inputCacheKey(input) }
+  const responses = await resolve([
+    {
+      resolver: descriptor.resolver,
+      inputs: [wrapResolverInput(descriptor, input)],
+    },
+  ])
+  const data = responseDataAt(responses[0], 0)
+  return descriptor.select ? descriptor.select(data, input) : data
 }
+
+export function makeEntry(
+  { descriptor, input }: EntrySource,
+  status: StoredFieldEntry['status'],
+  data: unknown,
+  error?: unknown,
+): StoredFieldEntry {
+  return {
+    status,
+    data,
+    error,
+    input,
+    inputKey: inputCacheKey(input),
+    descriptor,
+  }
+}
+
+export const errorEntry = (item: EntrySource, error: unknown) =>
+  makeEntry(item, 'error', undefined, error)
 
 export function appendBatchItem(batches: Batches, item: FetchItem) {
   const { resolver } = item.descriptor

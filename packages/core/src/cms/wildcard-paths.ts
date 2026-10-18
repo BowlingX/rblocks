@@ -10,6 +10,12 @@ export function matchesWildcardPath(concrete: string[], wildcard: string[]) {
   return true
 }
 
+export function withIndicesOf(wildcard: string[], concrete: string[]) {
+  return wildcard.map((segment, i) =>
+    segment === '*' ? (concrete[i] ?? segment) : segment,
+  )
+}
+
 export function expandWildcardPaths(
   obj: Record<string, unknown>,
   path: string[],

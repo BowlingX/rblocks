@@ -3,66 +3,58 @@ import type { ExternalFieldDescriptor } from '#schema'
 import { resolveErrorOf } from '#schema/resolvers.js'
 
 import type {
-  ExternalFieldEntry,
   ExternalPreview,
   FetchItem,
   ResolveResponse,
+  StoredFieldEntry,
 } from '../types.js'
 
-import { inputCacheKey, makeEntry, toPlainInput } from '../entry.js'
+import { errorEntry, inputCacheKey, makeEntry, toPlainInput } from '../entry.js'
 
 function resolvedEntry(
   responseData: unknown[],
   item: FetchItem,
   index: number,
-): ExternalFieldEntry {
+) {
   const { select } = item.descriptor
   const failed = resolveErrorOf(responseData[index])
   if (failed !== undefined) {
-    return makeEntry('error', undefined, failed, item.input)
+    return errorEntry(item, failed)
   }
   try {
     return makeEntry(
+      item,
       'resolved',
       select ? select(responseData[index], item.input) : responseData[index],
-      undefined,
-      item.input,
     )
   } catch (error) {
-    return makeEntry('error', undefined, error, item.input)
+    return errorEntry(item, error)
   }
 }
 
 export function entryBuilderFor(
   response: ResolveResponse | undefined,
-): (item: FetchItem, index: number) => ExternalFieldEntry {
+): (item: FetchItem, index: number) => StoredFieldEntry {
   if (response?.error !== undefined) {
     const { error } = response
-    return (item) => makeEntry('error', undefined, error, item.input)
+    return (item) => errorEntry(item, error)
   }
   const responseData = response?.data
   if (!responseData) {
-    return (item) =>
-      makeEntry(
-        'error',
-        undefined,
-        'Resolver returned an empty response',
-        item.input,
-      )
+    return (item) => errorEntry(item, 'Resolver returned an empty response')
   }
   return (item, index) => resolvedEntry(responseData, item, index)
 }
 
 export type LoadingEntryBuilder = (
-  descriptor: ExternalFieldDescriptor,
-  existing: ExternalFieldEntry | undefined,
-  input: unknown,
-) => ExternalFieldEntry
+  item: Pick<FetchItem, 'descriptor' | 'input'>,
+  existing: StoredFieldEntry | undefined,
+) => StoredFieldEntry
 
 function previewData(
   preview: ExternalPreview,
   descriptor: ExternalFieldDescriptor,
-  existing: ExternalFieldEntry | undefined,
+  existing: StoredFieldEntry | undefined,
   input: unknown,
 ): unknown {
   try {
@@ -77,17 +69,18 @@ function previewData(
 export function createLoadingEntryBuilder(
   previews: Record<string, ExternalPreview> | undefined,
 ): LoadingEntryBuilder {
-  return function loadingEntry(descriptor, existing, input) {
+  return function loadingEntry(item, existing) {
+    const { descriptor, input } = item
     if (
       existing?.data !== undefined &&
       existing.inputKey === inputCacheKey(input)
     ) {
-      return makeEntry('loading', existing.data, undefined, input)
+      return makeEntry(item, 'loading', existing.data)
     }
     const preview = previews?.[descriptor.resolver]
     const preliminary = preview
       ? previewData(preview, descriptor, existing, input)
       : existing?.data
-    return makeEntry('loading', preliminary, undefined, input)
+    return makeEntry(item, 'loading', preliminary)
   }
 }
