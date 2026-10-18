@@ -8,7 +8,11 @@ import type {
   NodeExternalData,
 } from '../external-data/index.js'
 
-import { inputCacheKey, toPlainInput } from '../external-data/entry.js'
+import {
+  inputCacheKey,
+  ownEntry,
+  toPlainInput,
+} from '../external-data/entry.js'
 import { descriptorAt } from '../external-data/scope.js'
 import { matchesWildcardPath, pathKey } from '../wildcard-paths.js'
 
@@ -33,7 +37,7 @@ interface CachedWrap {
 interface WrapCtx {
   props: Record<string, unknown>
   fields: ExternalFieldDescriptor[]
-  hasBranches: boolean
+  hasSharedPaths: boolean
   externalData: NodeExternalData | undefined
   previews: Record<string, ExternalPreview> | undefined
 }
@@ -103,7 +107,7 @@ function usedFieldsStillMatch(used: EntryRecord, ctx: WrapCtx) {
   for (const [key, { entry }] of used) {
     if (ctx.externalData?.[key] !== entry) return false
   }
-  if (!ctx.hasBranches) return true
+  if (!ctx.hasSharedPaths) return true
   for (const { path, field } of used.values()) {
     if (descriptorAt(ctx.props, ctx.fields, path) !== field) return false
   }
@@ -133,11 +137,13 @@ function wrapField(
   parentEntries: EntryRecord,
 ) {
   const field = descriptorAt(ctx.props, ctx.fields, path)
-  if (field || (ctx.hasBranches && isExternalPath(ctx.fields, path))) {
+  if (field || (ctx.hasSharedPaths && isExternalPath(ctx.fields, path))) {
     const key = pathKey(path)
     const entry = ctx.externalData?.[key]
     parentEntries.set(key, { path, field, entry })
-    if (field) return wrapMatchedField(rawValue, field, entry, ctx)
+    if (field) {
+      return wrapMatchedField(rawValue, field, ownEntry(entry, field), ctx)
+    }
   }
   if (rawValue === null || typeof rawValue !== 'object') return rawValue
   // Rendered richtext values are React elements — walking them would recurse
@@ -212,7 +218,9 @@ export function mergeExternalData(
   const ctx: WrapCtx = {
     props,
     fields: externalFields,
-    hasBranches: externalFields.some((field) => !!field.branches?.length),
+    hasSharedPaths:
+      new Set(externalFields.map((field) => pathKey(field.path))).size <
+      externalFields.length,
     externalData,
     previews,
   }

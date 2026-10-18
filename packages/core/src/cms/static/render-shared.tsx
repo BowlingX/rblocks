@@ -57,10 +57,6 @@ function schemaRefetchMaps(schema: ComponentSchemaInput) {
   return result
 }
 
-/**
- * Refetch targets by field path, shared by every node of a schema. Paths that
- * several union options declare get the node's in-scope option per item.
- */
 export function buildRefetchMaps(
   schema: ComponentSchemaInput,
   props: Record<string, unknown>,

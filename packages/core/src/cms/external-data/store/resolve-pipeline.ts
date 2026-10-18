@@ -75,6 +75,7 @@ export function createResolvePipeline(deps: {
     if (batchEntries.length === 0) return
 
     const allItems = batchEntries.flatMap(([, items]) => items)
+    const settle = claimTokens(allItems)
     for (const item of allItems) {
       const fieldPath = pathKey(item.path)
       const existing = data.get(item.nodeId)?.[fieldPath]
@@ -85,7 +86,6 @@ export function createResolvePipeline(deps: {
       }
     }
 
-    const settle = claimTokens(allItems)
     const builderAt = await requestEntryBuilders(resolve, batchEntries, refresh)
     for (const [batchIndex, [, items]] of batchEntries.entries()) {
       yield* fieldUpdates(items, builderAt(batchIndex), settle)

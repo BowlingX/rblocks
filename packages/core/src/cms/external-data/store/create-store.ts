@@ -16,7 +16,6 @@ import {
   type NodeDataMap,
   type NodeExternalData,
   type ResolveAction,
-  type StoredNodeData,
 } from '../types.js'
 import { createBatchCollector } from './batches.js'
 import { createLoadingEntryBuilder } from './entry-builders.js'
@@ -32,7 +31,7 @@ import { createStaleTracker } from './stale-fields.js'
 function needsFetch(
   externalFields: ExternalFieldDescriptor[],
   props: Record<string, unknown>,
-  nodeData: StoredNodeData | undefined,
+  nodeData: NodeExternalData | undefined,
 ) {
   for (const { descriptor, fieldPath } of scopedFieldPaths(
     props,
@@ -269,18 +268,16 @@ function storeLifecycle(ctx: StoreContext, debounceMs: number | undefined) {
   }
 
   return {
-    /** Starts observing on the first call; the release of the last caller stops it. */
+    /** Starts observing on the first call, and the latest call sets the debounce; the release of the last caller stops it. */
     observe(options?: { debounceMs?: number }) {
       if (ctx.disposed) return () => {}
 
       const observer = {}
       observers.add(observer)
-      if (observers.size === 1) {
-        scheduler.setDebounce(
-          options?.debounceMs ?? debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS,
-        )
-        observation.start()
-      }
+      scheduler.setDebounce(
+        options?.debounceMs ?? debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS,
+      )
+      if (observers.size === 1) observation.start()
 
       return () => {
         if (observers.delete(observer) && observers.size === 0) stopObserving()

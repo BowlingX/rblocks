@@ -6,7 +6,7 @@ import type {
   Batches,
   FetchItem,
   ResolveAction,
-  StoredFieldEntry,
+  ExternalFieldEntry,
 } from './types.js'
 
 export function inputCacheKey(input: unknown) {
@@ -52,7 +52,6 @@ export function wrapResolverInput(
 
 type EntrySource = Pick<FetchItem, 'descriptor' | 'input'>
 
-/** Resolves one input through `descriptor`'s resolver and applies its `select`. */
 export async function resolveOne(
   resolve: ResolveAction,
   descriptor: ExternalFieldDescriptor,
@@ -70,10 +69,10 @@ export async function resolveOne(
 
 export function makeEntry(
   { descriptor, input }: EntrySource,
-  status: StoredFieldEntry['status'],
+  status: ExternalFieldEntry['status'],
   data: unknown,
   error?: unknown,
-): StoredFieldEntry {
+): ExternalFieldEntry {
   return {
     status,
     data,
@@ -82,6 +81,16 @@ export function makeEntry(
     inputKey: inputCacheKey(input),
     descriptor,
   }
+}
+
+/** `entry` unless another union option's field produced it. */
+export function ownEntry(
+  entry: ExternalFieldEntry | undefined,
+  descriptor: ExternalFieldDescriptor,
+) {
+  return entry?.descriptor === undefined || entry.descriptor === descriptor
+    ? entry
+    : undefined
 }
 
 export const errorEntry = (item: EntrySource, error: unknown) =>

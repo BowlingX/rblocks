@@ -1,6 +1,10 @@
 import type { ExternalFieldDescriptor } from '#schema'
 
-import type { NodeDataMap, StoredFieldEntry, StoredNodeData } from '../types.js'
+import type {
+  NodeDataMap,
+  ExternalFieldEntry,
+  NodeExternalData,
+} from '../types.js'
 import type { NodeFieldIndex, ScopedFieldPath } from './node-field-index.js'
 
 import { inputCacheKey } from '../entry.js'
@@ -17,7 +21,7 @@ const sameFields = (a: readonly string[], b: readonly string[]) =>
   a === b || (a.length === b.length && a.every((field, i) => field === b[i]))
 
 function differsFromLiveInput(
-  entry: StoredFieldEntry | undefined,
+  entry: ExternalFieldEntry | undefined,
   liveInput: unknown,
 ) {
   if (liveInput == null) return false
@@ -28,7 +32,7 @@ function differsFromLiveInput(
 }
 
 function fieldIsStale(
-  nodeData: StoredNodeData | undefined,
+  nodeData: NodeExternalData | undefined,
   { descriptor, fieldPath, props, path }: ScopedFieldPath,
 ) {
   if (descriptor.refetch === 'always') return false
@@ -67,11 +71,7 @@ function isFieldStale(
   )
 }
 
-/** Drops entries no in-scope descriptor owns, so another union branch's result never counts as fetched. */
-export function dropOutOfScopeEntries(
-  { data, index }: TrackerDeps,
-  nodeId: string,
-) {
+function dropOutOfScopeEntries({ data, index }: TrackerDeps, nodeId: string) {
   const nodeData = data.get(nodeId)
   if (!nodeData) return false
   const inScope = new Map<string, ExternalFieldDescriptor>()
@@ -79,7 +79,7 @@ export function dropOutOfScopeEntries(
     inScope.set(fieldPath, descriptor)
   }
   let changed = false
-  const next: StoredNodeData = {}
+  const next: NodeExternalData = {}
   for (const [path, entry] of Object.entries(nodeData)) {
     if (inScope.get(path) === entry.descriptor) next[path] = entry
     else changed = true

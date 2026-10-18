@@ -35,17 +35,13 @@ export type ExternalPreview = (value: unknown, config: unknown) => unknown
 
 export interface ExternalFieldEntry extends ExternalField<unknown, unknown> {
   inputKey: string
+  /** The field whose resolver produced the entry; set on every store entry. */
+  descriptor?: ExternalFieldDescriptor
 }
 
 export type NodeExternalData = Record<string, ExternalFieldEntry>
 
-export interface StoredFieldEntry extends ExternalFieldEntry {
-  descriptor: ExternalFieldDescriptor
-}
-
-export type StoredNodeData = Record<string, StoredFieldEntry>
-
-export type NodeDataMap = Map<string, StoredNodeData>
+export type NodeDataMap = Map<string, NodeExternalData>
 
 export type Listener = () => void
 
@@ -59,7 +55,7 @@ export interface FetchItem {
 export interface FieldUpdate {
   nodeId: string
   fieldPath: string
-  entry: StoredFieldEntry
+  entry: ExternalFieldEntry
 }
 
 export type Batches = Map<string, FetchItem[]>

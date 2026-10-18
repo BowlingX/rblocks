@@ -6,10 +6,16 @@ import type {
   ExternalPreview,
   FetchItem,
   ResolveResponse,
-  StoredFieldEntry,
+  ExternalFieldEntry,
 } from '../types.js'
 
-import { errorEntry, inputCacheKey, makeEntry, toPlainInput } from '../entry.js'
+import {
+  errorEntry,
+  inputCacheKey,
+  makeEntry,
+  ownEntry,
+  toPlainInput,
+} from '../entry.js'
 
 function resolvedEntry(
   responseData: unknown[],
@@ -34,7 +40,7 @@ function resolvedEntry(
 
 export function entryBuilderFor(
   response: ResolveResponse | undefined,
-): (item: FetchItem, index: number) => StoredFieldEntry {
+): (item: FetchItem, index: number) => ExternalFieldEntry {
   if (response?.error !== undefined) {
     const { error } = response
     return (item) => errorEntry(item, error)
@@ -48,13 +54,13 @@ export function entryBuilderFor(
 
 export type LoadingEntryBuilder = (
   item: Pick<FetchItem, 'descriptor' | 'input'>,
-  existing: StoredFieldEntry | undefined,
-) => StoredFieldEntry
+  stored: ExternalFieldEntry | undefined,
+) => ExternalFieldEntry
 
 function previewData(
   preview: ExternalPreview,
   descriptor: ExternalFieldDescriptor,
-  existing: StoredFieldEntry | undefined,
+  existing: ExternalFieldEntry | undefined,
   input: unknown,
 ): unknown {
   try {
@@ -69,8 +75,9 @@ function previewData(
 export function createLoadingEntryBuilder(
   previews: Record<string, ExternalPreview> | undefined,
 ): LoadingEntryBuilder {
-  return function loadingEntry(item, existing) {
+  return function loadingEntry(item, stored) {
     const { descriptor, input } = item
+    const existing = ownEntry(stored, descriptor)
     if (
       existing?.data !== undefined &&
       existing.inputKey === inputCacheKey(input)

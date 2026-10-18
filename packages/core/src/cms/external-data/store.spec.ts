@@ -1443,6 +1443,20 @@ describe('ExternalDataStore', () => {
       expect(resolver).toHaveBeenCalledOnce()
     })
 
+    it('applies the debounce of the latest observer', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => ({ price: 1 })),
+      )
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe()
+      store.observe({ debounceMs: 0 })
+      doc.addNode('root', 'product', { name: 'A', details: { sku: 'A' } })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+    })
+
     it('auto-fetches new nodes', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
         inputs.map(() => ({ price: 99 })),
@@ -2013,6 +2027,41 @@ describe('ExternalDataStore', () => {
 
       expect(images).not.toHaveBeenCalled()
       expect(store.getFieldData(nodeId, 'content.media')?.data).toBe('video')
+    })
+
+    it('keeps another branch result out of a refresh', async () => {
+      const images = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'image'),
+      )
+      const videos = vi.fn<ExternalResolver>(() => new Promise(() => {}))
+      const { doc, store } = setup({ images, videos })
+
+      const nodeId = doc.addNode('root', 'mediaSwitch', {
+        content: { kind: 'image', media: { id: 'x' } },
+      })
+      store.fetchAll([nodeId])
+      await flush()
+      doc.updateNode(nodeId, { content: { kind: 'video', media: { id: 'x' } } })
+      void store.refreshField(nodeId, 'content.media')
+      await flush()
+
+      expect(store.getFieldData(nodeId, 'content.media')?.data).toBeUndefined()
+    })
+
+    it('resolves a field of another plain union option on request', async () => {
+      const images = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'image'),
+      )
+      const { doc, store } = setup({ images })
+
+      const nodeId = doc.addNode('root', 'unionArray', {
+        heading: 'Text only',
+        blocks: [{ text: 'a' }],
+      })
+
+      await expect(
+        store.resolveField(nodeId, 'blocks.0.image', { id: 'x' }),
+      ).resolves.toBe('image')
     })
 
     it('drops an old branch response that lands after the switch', async () => {

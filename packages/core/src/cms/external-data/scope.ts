@@ -85,17 +85,19 @@ function variesPerItem(descriptor: ScopeTarget) {
   )
 }
 
-/** The in-scope descriptor of the external field at the concrete `path`. */
 export function descriptorAt(
   props: Record<string, unknown>,
   descriptors: readonly ExternalFieldDescriptor[],
   path: string[],
 ) {
-  return descriptors.find(
-    (descriptor) =>
-      matchesWildcardPath(path, descriptor.path) &&
-      isDescriptorInScope(props, descriptor, path),
+  const candidates = descriptors.filter((descriptor) =>
+    matchesWildcardPath(path, descriptor.path),
   )
+  return candidates.length > 1
+    ? candidates.find((descriptor) =>
+        isDescriptorInScope(props, descriptor, path),
+      )
+    : candidates[0]
 }
 
 export interface ScopedFieldPath {

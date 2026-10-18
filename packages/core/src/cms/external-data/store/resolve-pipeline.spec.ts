@@ -13,28 +13,45 @@ const descriptor = {
   refetch: 'initial' as const,
 }
 
-describe('createResolvePipeline', () => {
-  it('resolves every field of a batch larger than 2000 fields', async () => {
-    const items: FetchItem[] = Array.from({ length: 2001 }, (_, i) => ({
-      descriptor,
-      nodeId: 'node',
-      path: ['items', String(i), 'product'],
-      input: i,
-    }))
-    const pipeline = createResolvePipeline({
-      data: new Map(),
-      resolve: async (requests) =>
-        requests.map(({ inputs }) => ({ data: inputs })),
-      loadingEntry: createLoadingEntryBuilder({}),
-    })
+const item = (key: string, input: unknown): FetchItem => ({
+  descriptor,
+  nodeId: 'node',
+  path: ['items', key, 'product'],
+  input,
+})
 
-    const resolved = []
+function createPipeline() {
+  const pipeline = createResolvePipeline({
+    data: new Map(),
+    resolve: async (requests) =>
+      requests.map(({ inputs }) => ({ data: inputs })),
+    loadingEntry: createLoadingEntryBuilder({}),
+  })
+  return async (items: FetchItem[]) => {
+    const resolved: unknown[] = []
     for await (const update of pipeline.resolveItems(
       new Map([['products', items]]),
     )) {
-      if (update.entry.status === 'resolved') resolved.push(update)
+      if (update.entry.status === 'resolved') resolved.push(update.entry.data)
     }
+    return resolved
+  }
+}
 
-    expect(resolved).toHaveLength(2001)
+describe('createResolvePipeline', () => {
+  it('resolves every field of a batch larger than 2000 fields', async () => {
+    const run = createPipeline()
+    const items = Array.from({ length: 2001 }, (_, i) => item(String(i), i))
+    expect(await run(items)).toHaveLength(2001)
+  })
+
+  it('lets the later of two overlapping requests own the field', async () => {
+    const run = createPipeline()
+    const [older, newer] = await Promise.all([
+      run([item('a', 'old'), item('b', 'b')]),
+      run([item('a', 'new')]),
+    ])
+    expect(newer).toEqual(['new'])
+    expect(older).toEqual(['b'])
   })
 })

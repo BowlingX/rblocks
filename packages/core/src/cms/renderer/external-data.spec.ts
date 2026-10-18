@@ -75,6 +75,33 @@ describe('mergeExternalData', () => {
     })
   })
 
+  it('ignores an entry another union option produced at the same path', () => {
+    const branch = (kind: string) => [
+      { path: ['content'], key: 'kind', values: [kind] },
+    ]
+    const image = {
+      ...field(['content', 'media'], 'images'),
+      branches: branch('image'),
+    }
+    const video = {
+      ...field(['content', 'media'], 'videos'),
+      branches: branch('video'),
+    }
+    const props = { content: { kind: 'video', media: { id: 'x' } } }
+    const data: NodeExternalData = {
+      'content.media': {
+        ...resolvedEntry({ id: 'x' }, 'image'),
+        descriptor: image,
+      },
+    }
+
+    const result = mergeExternalData(props, data, [image, video]) as {
+      content: { media: { status: string } }
+    }
+
+    expect(result.content.media.status).toBe('loading')
+  })
+
   it('drops a stale resolved entry when the value is cleared to null', () => {
     const props = { weather: null }
     const data: NodeExternalData = {
