@@ -5,12 +5,15 @@ import type { RuntimeCheckContext } from './check-context.js'
 
 import { lookupProblems } from './lookup-check.js'
 import { referenceProblems } from './reference-check.js'
-import { inWrittenBranch, propsFrom } from './reference-targets.js'
+import { propsFrom } from './reference-targets.js'
 import { applyAssetResolutions } from './resolve-assets.js'
 import { applyLinkResolutions } from './resolve-links.js'
 import { richTextProblems } from './richtext-check.js'
-import { richTextTargets } from './richtext-targets.js'
-import { writeBelowField } from './value-paths.js'
+import {
+  fieldTargets,
+  inWrittenBranch,
+  writeBelowField,
+} from './value-paths.js'
 
 /** Resolves before validating: the schema describes the resolved marker, not what a caller writes. */
 export function resolvedRichTextProblems(
@@ -30,36 +33,44 @@ export function resolvedRichTextProblems(
   return richTextProblems(validate, constraint)
 }
 
+function insideRichTextMessages(
+  richText: readonly RichTextSchemaConstraint[],
+  props: Record<string, unknown>,
+  path: string,
+) {
+  return richText.flatMap((constraint) => {
+    const below = writeBelowField(constraint.path, path)
+    if (
+      !below ||
+      !inWrittenBranch(props, { constraint, path: below.fieldPath })
+    ) {
+      return []
+    }
+    return [
+      `"${path}" writes inside the rich-text field "${below.fieldPath}". Write the whole document there or use edit_richtext.`,
+    ]
+  })
+}
+
 function richTextBagProblems(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'richText'> | undefined,
   ctx: RuntimeCheckContext,
   props: Record<string, unknown>,
 ): string[] {
+  const richText = descriptor?.richText ?? []
   const messages: string[] = []
-  const richText = (descriptor?.richText ?? []).filter((constraint) =>
-    inWrittenBranch(props, constraint),
-  )
-
   for (const [path, value] of Object.entries(bag)) {
-    for (const constraint of richText) {
-      const below = writeBelowField(constraint.path, path)
-      if (below) {
-        messages.push(
-          `"${path}" writes inside the rich-text field "${below.fieldPath}". Write the whole document there or use edit_richtext.`,
-        )
-      }
-    }
-    for (const target of richTextTargets({ richText }, path, value)) {
+    messages.push(...insideRichTextMessages(richText, props, path))
+    for (const target of fieldTargets(richText, path, value)) {
+      if (!inWrittenBranch(props, target)) continue
       const found = resolvedRichTextProblems(
         [target.value],
         target.value,
         target.constraint,
         ctx,
       )
-      for (const message of found) {
-        messages.push(`"${target.path}": ${message}`)
-      }
+      for (const message of found) messages.push(`"${target.path}": ${message}`)
     }
   }
   return messages

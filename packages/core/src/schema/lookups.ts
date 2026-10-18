@@ -1,8 +1,10 @@
 import type * as z from 'zod'
 
-import type { FieldPathScope } from './field-paths.js'
-
-import { collectMetaFields } from './field-paths.js'
+import {
+  collectMetaFields,
+  type UnionScope,
+  unionScopeOf,
+} from './field-paths.js'
 import {
   assertLookupList,
   matchLookupOptions,
@@ -177,12 +179,11 @@ export function flattenLookupTree<T, V>(
   return options
 }
 
-export interface LookupFieldDescriptor {
+export interface LookupFieldDescriptor extends UnionScope {
   path: string[]
   lookup: string
   mode: LookupMode
   multiple: boolean
-  scope?: FieldPathScope
 }
 
 export function collectLookupFields(schema: z.ZodType) {
@@ -193,7 +194,7 @@ export function collectLookupFields(schema: z.ZodType) {
           lookup: meta.lookup.name,
           mode: meta.lookup.mode,
           multiple: meta.multiple ?? false,
-          ...(visit.scope ? { scope: visit.scope } : {}),
+          ...unionScopeOf(visit),
         }
       : null,
   )

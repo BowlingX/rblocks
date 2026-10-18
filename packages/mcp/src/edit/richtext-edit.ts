@@ -14,6 +14,7 @@ import { indexBoundProblems, pathsWrittenBefore } from './index-bounds.js'
 import { editContentBlocks } from './ops.js'
 import { walkPmJson } from './pm-json.js'
 import { resolvePropsTarget } from './props-checks.js'
+import { inWrittenBranch } from './value-paths.js'
 
 type EditRichTextOp = Extract<EditOp, { op: 'edit_richtext' }>
 
@@ -26,18 +27,6 @@ export interface RichTextEditTarget {
 export interface PreparedRichTextEdits {
   problems: OpProblem[]
   targets: Map<number, RichTextEditTarget>
-}
-
-function fieldConstraint(
-  constraints: readonly RichTextConstraint[],
-  path: string,
-): RichTextConstraint | null {
-  const written = path.split('.')
-  return (
-    constraints.find((constraint) =>
-      matchesWildcardPath(written, constraint.path.split('.')),
-    ) ?? null
-  )
 }
 
 function normalize(text: string): string {
@@ -167,19 +156,29 @@ function assemble(op: EditRichTextOp, blocks: unknown[]): PreparedOp {
   }
 }
 
-function constraintFor(
+/** Every rich-text field the node's union branch leaves open at the path. */
+function constraintsFor(
   op: EditRichTextOp,
   constraints: readonly RichTextConstraint[],
   type: string,
-): RichTextConstraint | string {
-  const constraint = fieldConstraint(constraints, op.path)
-  if (!constraint) {
+  props: Record<string, unknown>,
+): RichTextConstraint[] | string {
+  const written = op.path.split('.')
+  const declared = constraints.filter((constraint) =>
+    matchesWildcardPath(written, constraint.path.split('.')),
+  )
+  if (declared.length === 0) {
     const known = constraints.map((entry) => entry.path).join(', ')
     return known
       ? `not a richtext prop of "${type}". Richtext paths: ${known} (a \`*\` takes a concrete index).`
       : `not a richtext prop of "${type}", which declares none.`
   }
-  return constraint
+  const open = declared.filter((constraint) =>
+    inWrittenBranch(props, { constraint, path: op.path }),
+  )
+  return open.length > 0
+    ? open
+    : 'is not rich text in the union branch this node is in.'
 }
 
 /** A singleBlock field holds exactly one block, so only replacing it applies. */
@@ -206,34 +205,34 @@ function prepareOne(
   ctx: RuntimeCheckContext,
   earlier: readonly string[],
 ): PreparedOp {
-  const constraint = constraintFor(op, constraints, type)
-  if (typeof constraint === 'string') {
-    return { problems: [constraint], target: null }
-  }
-  const bounds = indexBoundProblems(
-    doc.getNodeProps(op.node),
-    [op.path],
-    earlier,
-  )
+  const props = doc.getNodeProps(op.node)
+  const branchProps = earlier.length > 0 ? {} : (props ?? {})
+  const open = constraintsFor(op, constraints, type, branchProps)
+  if (typeof open === 'string') return { problems: [open], target: null }
+  const bounds = indexBoundProblems(props, [op.path], earlier)
   if (bounds.length > 0) return { problems: bounds, target: null }
 
   const blocks = currentBlocks(doc, op)
   if (typeof blocks === 'string') return { problems: [blocks], target: null }
 
-  const guard = singleBlockProblem(op, constraint, blocks)
+  const guard = open
+    .map((constraint) => singleBlockProblem(op, constraint, blocks))
+    .find((problem) => problem !== null)
   if (guard) return { problems: [guard], target: null }
 
   const assembled = assemble(op, blocks)
   if (!assembled.target) return assembled
 
   const { json, changed } = assembled.target
-  const found = resolvedRichTextProblems(
-    changed.map((index) => json.content[index]),
-    json,
-    constraint,
-    ctx,
+  const found = open.flatMap((constraint) =>
+    resolvedRichTextProblems(
+      changed.map((index) => json.content[index]),
+      json,
+      constraint,
+      ctx,
+    ),
   )
-  if (found.length > 0) return { problems: found, target: null }
+  if (found.length > 0) return { problems: [...new Set(found)], target: null }
   return assembled
 }
 

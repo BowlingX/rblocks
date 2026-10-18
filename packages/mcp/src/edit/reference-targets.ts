@@ -1,16 +1,17 @@
-import type { FieldPathScope } from '@rblocks/core/schema/meta'
-
-import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
 import { isIndexSegment } from '@rblocks/core/internal/utils/index-segment.js'
 import { setPath } from '@rblocks/core/utils/set-path'
 import { serializeWithFragments } from '@rblocks/core/yjs'
-import { get } from 'es-toolkit/compat'
 
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 
-import { fieldTargets, replacerAt, writeBelowField } from './value-paths.js'
+import {
+  fieldTargets,
+  inWrittenBranch,
+  replacerAt,
+  writeBelowField,
+} from './value-paths.js'
 
 export interface ReferenceTarget {
   /** Concrete path of the reference field, for the problem message. */
@@ -114,44 +115,21 @@ export function propsFrom(
   return props
 }
 
-/** A write that leaves out a discriminator keeps every branch possible. */
-export function inWrittenBranch(
-  props: Record<string, unknown>,
-  { path, scope }: { path: string; scope?: FieldPathScope },
-) {
-  const absent =
-    scope &&
-    'discriminatorPath' in scope &&
-    get(props, scope.discriminatorPath) === undefined
-  if (absent) return true
-  return isDescriptorInScope(props, { path: path.split('.'), scope })
-}
-
 /** Union options share the path they sit at, so one write can match two fields of different kinds. */
 function narrowToBranch(
   targets: ReferenceTarget[],
   props: Record<string, unknown>,
-): { targets: ReferenceTarget[]; ambiguous: ReferenceTarget[][] } {
-  const byPath = Map.groupBy(targets, (target) => target.path)
-
-  const resolved: ReferenceTarget[] = []
-  const ambiguous: ReferenceTarget[][] = []
-
-  for (const group of byPath.values()) {
-    if (group.length === 1) {
-      resolved.push(group[0]!)
-      continue
-    }
-    const inScope = group.filter((target) =>
-      isDescriptorInScope(props, {
-        path: target.constraint.path.split('.'),
-        scope: target.constraint.scope,
-      }),
-    )
-    if (inScope.length === 1) resolved.push(inScope[0]!)
-    else ambiguous.push(group)
+) {
+  const groups = [
+    ...Map.groupBy(
+      targets.filter((target) => inWrittenBranch(props, target)),
+      (target) => target.path,
+    ).values(),
+  ]
+  return {
+    targets: groups.filter((group) => group.length === 1).flat(),
+    ambiguous: groups.filter((group) => group.length > 1),
   }
-  return { targets: resolved, ambiguous }
 }
 
 export interface BagScan extends ReferenceScan {
@@ -175,6 +153,13 @@ export function scanBag(
   return {
     targets: narrowed.targets,
     ambiguous: narrowed.ambiguous,
-    inside: scans.flatMap((scan) => scan.inside),
+    inside: scans
+      .flatMap((scan) => scan.inside)
+      .filter((write) =>
+        inWrittenBranch(props, {
+          constraint: write.constraint,
+          path: write.referencePath,
+        }),
+      ),
   }
 }

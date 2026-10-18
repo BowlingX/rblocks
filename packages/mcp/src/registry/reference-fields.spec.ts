@@ -75,19 +75,13 @@ it('reports the discriminator branch a field belongs to', () => {
       path: 'block.media',
       kind: 'asset',
       multiple: false,
-      scope: {
-        discriminatorPath: ['block', 'kind'],
-        discriminatorValue: 'photo',
-      },
+      branches: [{ path: ['block'], key: 'kind', values: ['photo'] }],
     },
     {
       path: 'block.media',
       kind: 'link',
       multiple: false,
-      scope: {
-        discriminatorPath: ['block', 'kind'],
-        discriminatorValue: 'page',
-      },
+      branches: [{ path: ['block'], key: 'kind', values: ['page'] }],
     },
   ])
 })

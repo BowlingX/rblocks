@@ -103,11 +103,6 @@ describe('field.lookup', () => {
 
 describe('collectLookupFields', () => {
   it('finds lookups behind wrappers, in arrays, unions and external inputs', () => {
-    const hotelBranch = {
-      discriminatorPath: ['target', 'kind'],
-      discriminatorValue: 'hotel',
-    }
-    const roomBranch = { ...hotelBranch, discriminatorValue: 'room' }
     expect(collectLookupFields(lookupsSchema.props)).toEqual([
       { ...search, path: ['single'] },
       { ...search, path: ['many'], multiple: true },
@@ -115,8 +110,16 @@ describe('collectLookupFields', () => {
       { ...tree, path: ['optional'] },
       { ...search, path: ['withDefault'] },
       { ...search, path: ['rows', '*', 'hotel'] },
-      { ...search, path: ['target', 'hotel'], scope: hotelBranch },
-      { ...tree, path: ['target', 'room'], scope: roomBranch },
+      {
+        ...search,
+        path: ['target', 'hotel'],
+        branches: [{ path: ['target'], key: 'kind', values: ['hotel'] }],
+      },
+      {
+        ...tree,
+        path: ['target', 'room'],
+        branches: [{ path: ['target'], key: 'kind', values: ['room'] }],
+      },
       {
         ...search,
         path: ['either', 'hotel'],
@@ -131,18 +134,16 @@ describe('collectLookupFields', () => {
       {
         ...search,
         path: ['scoped', 'target', 'hotel'],
-        scope: {
-          discriminatorPath: ['scoped', 'target', 'kind'],
-          discriminatorValue: 'hotel',
-        },
+        branches: [
+          { path: ['scoped', 'target'], key: 'kind', values: ['hotel'] },
+        ],
       },
       {
         ...tree,
         path: ['scoped', 'target', 'room'],
-        scope: {
-          discriminatorPath: ['scoped', 'target', 'kind'],
-          discriminatorValue: 'room',
-        },
+        branches: [
+          { path: ['scoped', 'target'], key: 'kind', values: ['room'] },
+        ],
       },
     ])
   })

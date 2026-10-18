@@ -6,8 +6,8 @@ import type { FieldConstraints } from '#registry/field-constraints.js'
 
 import type { LookupResolutions } from './lookup-values.js'
 
-import { entriesOf, inWrittenBranch } from './reference-targets.js'
-import { fieldTargets } from './value-paths.js'
+import { entriesOf } from './reference-targets.js'
+import { fieldTargets, inWrittenBranch } from './value-paths.js'
 
 export function lookupTargets(
   bag: Record<string, unknown>,
@@ -57,7 +57,7 @@ export function lookupProblems(
   props: Record<string, unknown>,
 ) {
   const targets = lookupTargets(bag, descriptor).filter((target) =>
-    inWrittenBranch(props, target.constraint),
+    inWrittenBranch(props, target),
   )
   return [...Map.groupBy(targets, (target) => target.path)].flatMap(
     ([path, group]) => {

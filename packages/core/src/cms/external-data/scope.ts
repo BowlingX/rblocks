@@ -46,16 +46,23 @@ function holdsAt(
 
 /**
  * Takes only what it reads, so a path/scope pair from any field walk can ask.
- * `concretePath` checks one array item; without it, any item counts.
+ * `concretePath` checks one array item; without it, any item counts. With
+ * `openWhenUnset`, a discriminator missing from `props` keeps its branch open.
  */
 export function isDescriptorInScope(
   props: Record<string, unknown>,
   descriptor: ScopeTarget,
   concretePath?: string[],
+  { openWhenUnset = false } = {},
 ) {
   const inBranches = discriminatorsOf(descriptor).every((branch) =>
-    holdsAt(props, [...branch.path, branch.key], concretePath, (value) =>
-      (branch.values as readonly unknown[]).includes(value),
+    holdsAt(
+      props,
+      [...branch.path, branch.key],
+      concretePath,
+      (value) =>
+        (openWhenUnset && value === undefined) ||
+        (branch.values as readonly unknown[]).includes(value),
     ),
   )
   const { scope } = descriptor

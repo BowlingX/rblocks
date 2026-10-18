@@ -27,16 +27,11 @@ export interface FieldConstraints {
 }
 
 function lookupConstraints(schema: z.ZodType) {
-  return collectLookupFields(schema).map((field) => {
-    const constraint: LookupFieldConstraint = {
-      path: field.path.join('.'),
-      lookup: field.lookup,
-      mode: field.mode,
-      multiple: field.multiple,
-    }
-    if (field.scope) constraint.scope = field.scope
-    return constraint
-  })
+  const constraints: LookupFieldConstraint[] = []
+  for (const { path, ...field } of collectLookupFields(schema)) {
+    constraints.push({ ...field, path: path.join('.') })
+  }
+  return constraints
 }
 
 export function projectFieldSchema(

@@ -1,14 +1,18 @@
 import type {
   CMSFieldMetaWithControl,
   ExternalFieldMeta,
-  FieldPathScope,
+  UnionScope,
 } from '@rblocks/core/schema/meta'
 
 import {
   type LinkControlOptions,
   REFERENCE_CONTROLS,
 } from '@rblocks/core/fields'
-import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
+import {
+  collectFieldPaths,
+  getFieldMeta,
+  unionScopeOf,
+} from '@rblocks/core/schema/meta'
 import * as z from 'zod'
 
 import {
@@ -16,7 +20,7 @@ import {
   overridableConstraint,
 } from './asset-overrides.js'
 
-export interface ReferenceFieldConstraint {
+export interface ReferenceFieldConstraint extends UnionScope {
   /** Dot-separated path within the component's props; a `*` segment stands for any array index. */
   path: string
   /** `asset` takes an asset id from find_assets; `link` a page tree row id from find_documents. */
@@ -24,8 +28,6 @@ export interface ReferenceFieldConstraint {
   multiple: boolean
   /** Set on a link field limited to these document types. */
   documentTypes?: readonly string[]
-  /** Set when the field sits in one branch of a union. */
-  scope?: FieldPathScope
   /** Set when an image in this asset field may override asset metadata through `metadata`. */
   overridable?: OverridableConstraint
 }
@@ -46,7 +48,7 @@ export function collectReferenceFields(schema: z.ZodType) {
       kind: match.kind,
       multiple: match.multiple,
       ...(documentTypes ? { documentTypes } : {}),
-      ...(visit.scope ? { scope: visit.scope } : {}),
+      ...unionScopeOf(visit),
       ...overridableConstraint((meta as Partial<ExternalFieldMeta>).overrides),
     }
   })

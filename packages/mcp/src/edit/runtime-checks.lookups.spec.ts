@@ -125,10 +125,7 @@ describe('lookup descriptors', () => {
       lookup: 'rooms',
       mode: 'tree',
       multiple: false,
-      scope: {
-        discriminatorPath: ['target', 'kind'],
-        discriminatorValue: 'room',
-      },
+      branches: [{ path: ['target'], key: 'kind', values: ['room'] }],
     })
     expect(plain).not.toHaveProperty('lookups')
     expect(ctx.documentTypes[0]?.lookups).toEqual([

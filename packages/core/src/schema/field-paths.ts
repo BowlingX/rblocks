@@ -31,6 +31,21 @@ export interface FieldPathVisit {
   branches: readonly FieldPathBranch[]
 }
 
+/** The unions a field sits in. */
+export interface UnionScope {
+  /** Set when the field sits in a plain union option. */
+  scope?: Extract<FieldPathScope, { unionPath: string[] }>
+  /** Set when the field sits in discriminated union options: every option on the way to it. */
+  branches?: readonly FieldPathBranch[]
+}
+
+export function unionScopeOf({ scope, branches }: FieldPathVisit) {
+  return {
+    ...(scope && 'unionPath' in scope ? { scope } : {}),
+    ...(branches.length > 0 ? { branches } : {}),
+  }
+}
+
 function* walkDiscriminatedUnion<T>(
   unwrapped: z.ZodType,
   visit: Walk<T>,

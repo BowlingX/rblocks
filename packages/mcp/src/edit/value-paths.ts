@@ -1,4 +1,7 @@
+import type { UnionScope } from '@rblocks/core/schema/meta'
+
 import { expandWildcardPaths, matchesWildcardPath } from '@rblocks/core/cms'
+import { isDescriptorInScope } from '@rblocks/core/cms/external-data'
 import { setPath } from '@rblocks/core/utils/set-path'
 import { get } from 'es-toolkit/compat'
 
@@ -75,4 +78,22 @@ export function fieldTargets<TConstraint extends { path: string }>(
     }
   }
   return targets
+}
+
+/** A write that leaves out a discriminator keeps that branch open; `path` is the concrete field path. */
+export function inWrittenBranch(
+  props: Record<string, unknown>,
+  {
+    constraint,
+    path,
+  }: { constraint: UnionScope & { path: string }; path: string },
+) {
+  const { scope, branches } = constraint
+  if (!scope && !branches) return true
+  return isDescriptorInScope(
+    props,
+    { path: constraint.path.split('.'), scope, branches },
+    path.split('.'),
+    { openWhenUnset: true },
+  )
 }
