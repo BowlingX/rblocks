@@ -24,6 +24,9 @@ function answer(graphql: () => Response | Promise<Response>) {
   )
 }
 
+const ok = () =>
+  Response.json({ data: { syncContentIndexSpec: { changed: 1 } } })
+
 const synced = () =>
   fetchMock.mock.calls
     .filter(([input]) => String(input).endsWith('/api/graphql'))
@@ -36,9 +39,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubEnv('NEXT_RUNTIME', 'nodejs')
   vi.stubGlobal('fetch', fetchMock)
-  answer(() =>
-    Response.json({ data: { syncContentIndexSpec: { changed: 1 } } }),
-  )
+  answer(ok)
 })
 
 afterEach(() => {
@@ -62,6 +63,21 @@ test('pushes the merged spec of every app, again only when it changes', async ()
     ['posts'],
     ['posts', 'faqs'],
   ])
+})
+
+test('sends a newer spec only after the running push finished', async () => {
+  const held = Promise.withResolvers<void>()
+  answer(() => held.promise.then(ok))
+  defineTestApp({ collections: { posts } })
+  await vi.advanceTimersByTimeAsync(0)
+  defineTestApp()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(synced()).toHaveLength(1)
+
+  held.resolve()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(synced()).toHaveLength(2)
+  expect(synced()[1]).not.toHaveProperty('posts')
 })
 
 test('retries a failed request and reports a refused one', async () => {

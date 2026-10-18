@@ -18,14 +18,15 @@ const OWNER_KINDS = ['components', 'documents', 'collections'] as const
 
 interface SyncState {
   pushed: string | null
-  timer: ReturnType<typeof setTimeout> | null
+  timer?: ReturnType<typeof setTimeout>
+  queue: Promise<void>
 }
 
 const STATE_KEY = Symbol.for('@rblocks/next/index-sync')
 
 function syncState() {
   const holder = globalThis as { [STATE_KEY]?: SyncState }
-  holder[STATE_KEY] ??= { pushed: null, timer: null }
+  holder[STATE_KEY] ??= { pushed: null, queue: Promise.resolve() }
   return holder[STATE_KEY]
 }
 
@@ -62,8 +63,11 @@ function mergedSpec(): ContentIndexSpec {
 
 function schedule(app: App, delayMs: number, retryMs: number) {
   const state = syncState()
-  if (state.timer) clearTimeout(state.timer)
-  state.timer = setTimeout(() => void push(app, retryMs), delayMs)
+  const run = () => push(app, retryMs)
+  clearTimeout(state.timer)
+  state.timer = setTimeout(() => {
+    state.queue = state.queue.then(run, run)
+  }, delayMs)
   state.timer.unref?.()
 }
 
@@ -77,7 +81,6 @@ async function sendSpec(app: App, spec: ContentIndexSpec) {
 
 async function push(app: App, retryMs: number) {
   const state = syncState()
-  state.timer = null
   const spec = mergedSpec()
   const body = canonicalJson(spec)
   if (body === state.pushed) return

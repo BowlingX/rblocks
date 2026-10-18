@@ -126,7 +126,9 @@ The [content API](/content-api) queries collections by their indexed fields, and
 ## Syncing the schema
 
 The Next server pushes the index spec of all schemas to the backend at startup and whenever a
-reload changes it; the backend reindexes what changed in the background. The push needs the
+reload changes it; the backend reindexes what changed in the background. If a server of the
+previous version starts after one of the new version, for example during a rolling deploy, the
+backend keeps the older spec until a server of the new version restarts. The push needs the
 `schema:sync` scope on the app's [OAuth client](/self-hosting/cli#rblocks-create-oauth-client):
 
 ```sh
