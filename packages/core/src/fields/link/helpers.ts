@@ -1,4 +1,5 @@
 import { isReferenceMarker } from '#cms/reference-marker.js'
+import { SLUG_PATH_PATTERN } from '#cms/tree-core/slug-pattern.js'
 
 import type { LinkFieldValue } from './types.js'
 
@@ -22,9 +23,9 @@ export const documentLink = (page: {
   tree: { slugPath: string }
 }) => linkMarker(page.id, page.tree.slugPath)
 
-/** Core's default href of a page link; integrations override it via `resolveDocumentHref`. */
+/** Core's default href of a page link, null for a slug path no page can have; integrations override it via `resolveDocumentHref`. */
 export function documentHref(value: LinkFieldValue) {
-  return `/${value.slugPath}`
+  return SLUG_PATH_PATTERN.test(value.slugPath) ? `/${value.slugPath}` : null
 }
 
 export interface LinkControlOptions extends Record<string, unknown> {

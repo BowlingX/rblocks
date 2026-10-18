@@ -54,12 +54,14 @@ export {
   wrapResolverInput,
 } from './external-data/index.js'
 export {
+  assertRegistryKeys,
   type ComponentRegistry,
   type ComponentRegistryEntry,
   deriveSchemaRegistry,
   getFormSnapshot,
   PageRenderer,
   type PageRendererProps,
+  type RegistryKeys,
   slotFixture,
   useNode,
   useSlotChildCount,

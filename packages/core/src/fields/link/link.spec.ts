@@ -6,7 +6,7 @@ import { createCustomField } from '#schema'
 import type { BuiltinControls } from '../controls/index.js'
 import type { LinkFieldValue } from './types.js'
 
-import { isLinkValue } from './helpers.js'
+import { documentHref, isLinkValue } from './helpers.js'
 import { link } from './link.js'
 
 const customField = createCustomField<BuiltinControls>()
@@ -104,5 +104,21 @@ describe('isLinkValue', () => {
     )
     expect(isLinkValue({ $link: true })).toBe(false)
     expect(isLinkValue('products/widgets')).toBe(false)
+  })
+})
+
+describe('documentHref', () => {
+  const linkTo = (slugPath: string) => ({
+    $link: true as const,
+    id: '00000000-0000-4000-8000-000000000000',
+    slugPath,
+  })
+
+  it('links only slug paths a page can have', () => {
+    expect(documentHref(linkTo('blog/post-1'))).toBe('/blog/post-1')
+    expect(documentHref(linkTo(''))).toBe('/')
+    expect(documentHref(linkTo('/evil.com'))).toBeNull()
+    expect(documentHref(linkTo('\\evil.com'))).toBeNull()
+    expect(link().safeParse(linkTo('/evil.com')).success).toBe(false)
   })
 })

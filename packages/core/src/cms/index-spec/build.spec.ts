@@ -452,7 +452,7 @@ describe('buildContentIndexSpec', () => {
         body: field.richtext({ search: true }),
         flag: field.boolean({ search: true }),
         tags: field.array(field.string({ index: 'unique' })),
-        'a.b': field.string({ index: true }),
+        'a b': field.string({ index: true }),
         either: field.discriminatedUnion('kind', [
           z.object({
             kind: z.literal('a'),
@@ -479,7 +479,7 @@ describe('buildContentIndexSpec', () => {
       'Collection "posts" field "flag": search needs a text, number or richtext value.',
       'Collection "posts" field "secret": index needs a text, number, boolean, date or reference value.',
       'Collection "posts" field "tags.*": unique needs a single text or reference value.',
-      'Collection "posts" field "a.b": indexed field names may only contain letters, digits, "-" and "_".',
+      'Collection "posts" field "a b": indexed field names may only contain letters, digits, "-" and "_".',
       'Collection "posts" field "either.value": its union branches index different kinds or uniqueness.',
     ])
   })

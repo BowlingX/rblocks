@@ -1,10 +1,12 @@
 import { assertType, describe, expect, it } from 'vitest'
+import * as z from 'zod'
 
 import type { DefaultSlotChild } from './component.js'
 
 import { defineComponent } from './component.js'
 import { defineDocument } from './document.js'
 import { field } from './fields/index.js'
+import { defineResolverInput } from './resolvers.js'
 import { symbolRef } from './symbol-ref.js'
 
 const textSchema = defineComponent({
@@ -252,6 +254,28 @@ describe('defineComponent allowedTypes', () => {
     })
     assertType<{ type: 'page' }>(result)
   })
+})
+
+it.each(['a.b', '*', '__proto__'])('refuses the field name "%s"', (name) => {
+  expect(() =>
+    defineComponent({
+      type: 'box',
+      props: field.object({ nested: z.object({ [name]: field.string() }) }),
+    }),
+  ).toThrow(`Field "nested.${name}" has a reserved name`)
+})
+
+it('refuses external fields in record values', () => {
+  const images = defineResolverInput<null>()({
+    name: 'images',
+    input: field.object({ id: field.string() }),
+  })
+  expect(() =>
+    defineComponent({
+      type: 'box',
+      props: field.object({ media: field.record(field.external(images)) }),
+    }),
+  ).toThrow('Field "media" is a record')
 })
 
 it.each(['', 'a:b'])('refuses the slot name "%s"', (slotName) => {

@@ -1,5 +1,7 @@
 import * as z from 'zod'
 
+import { isPrototypeKey } from '#utils/set-path'
+
 import type { CMSFieldMeta } from './types.js'
 
 import { cms } from './registry.js'
@@ -36,6 +38,15 @@ export interface UnionScope {
 
 export const unionScopeOf = ({ branches }: FieldPathVisit) =>
   branches.length > 0 ? { branches } : {}
+
+function childPath(path: string[], key: string) {
+  if (key.includes('.') || key === '*' || isPrototypeKey(key)) {
+    throw new Error(
+      `Field "${[...path, key].join('.')}" has a reserved name: field names cannot contain "." or be "*", "__proto__", "constructor" or "prototype".`,
+    )
+  }
+  return [...path, key]
+}
 
 const isBranchValue = (literal: unknown): literal is BranchValue =>
   literal === null || ['string', 'number', 'boolean'].includes(typeof literal)
@@ -78,7 +89,7 @@ function* walkDiscriminatedOptions<T>(
       yield* walkFieldPaths({
         ...visit,
         schema: childSchema,
-        path: [...visit.path, child],
+        path: childPath(visit.path, child),
         branches,
       })
     }
@@ -127,8 +138,21 @@ function* walkObject<T>(
     yield* walkFieldPaths({
       ...visit,
       schema: childSchema,
-      path: [...visit.path, child],
+      path: childPath(visit.path, child),
     })
+  }
+}
+
+function assertPlainRecordValues<T>(record: z.ZodRecord, visit: Walk<T>) {
+  const inside = walkFieldPaths({
+    ...visit,
+    schema: record.valueType as z.ZodType,
+    path: [...visit.path, '*'],
+  })
+  if (!inside.next().done) {
+    throw new Error(
+      `Field "${visit.path.join('.')}" is a record: its values cannot hold external, lookup, reference or rich-text fields, which need a fixed path.`,
+    )
   }
 }
 
@@ -137,9 +161,12 @@ function* walkChildren<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
     yield* walkObject(unwrapped.shape as Record<string, z.ZodType>, visit)
   } else if (unwrapped instanceof z.ZodDiscriminatedUnion) {
     const def = discriminatedDef(unwrapped)
+    childPath(visit.path, def.discriminator)
     yield* walkDiscriminatedOptions(def.options, [def.discriminator], visit)
   } else if (unwrapped instanceof z.ZodUnion) {
     yield* walkUnion(unwrapped, visit)
+  } else if (unwrapped instanceof z.ZodRecord) {
+    assertPlainRecordValues(unwrapped, visit)
   } else if ('element' in unwrapped && unwrapped.element) {
     yield* walkFieldPaths({
       ...visit,

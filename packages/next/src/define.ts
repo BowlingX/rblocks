@@ -16,7 +16,11 @@ import type { McpEndpointsOptions } from '@rblocks/mcp'
 
 import { defaultLocaleContext } from '@rblocks/core/app/intl/server'
 import { resolveRegistryInput } from '@rblocks/core/app/registry'
-import { deriveSchemaRegistry } from '@rblocks/core/cms'
+import {
+  assertRegistryKeys,
+  deriveSchemaRegistry,
+  type RegistryKeys,
+} from '@rblocks/core/cms'
 import {
   buildContentIndexSpec,
   type ContentIndexSpec,
@@ -181,7 +185,7 @@ function assertCollectionKeys(collections: CollectionRegistry) {
 }
 
 export function defineApp<
-  TSchemas extends SchemaRegistry,
+  TSchemas extends SchemaRegistry & RegistryKeys<TSchemas>,
   TDocs extends DocumentTypeRegistry,
   TCollections extends CollectionRegistry = Record<never, never>,
 >(options: AppOptions<TSchemas, TDocs, TCollections>) {
@@ -193,10 +197,9 @@ export function defineApp<
     options.documentTypeRegistry,
     ctx,
   )
-  const schemaRegistry = resolveRegistryInput(
-    options.schemaRegistry ?? deriveSchemaRegistry(componentRegistry),
-    ctx,
-  )
+  const schemaRegistry = options.schemaRegistry
+    ? assertRegistryKeys(resolveRegistryInput(options.schemaRegistry, ctx))
+    : deriveSchemaRegistry(componentRegistry)
   const collections = assertCollectionKeys(
     resolveRegistryInput(options.collections ?? {}, ctx),
   ) as TCollections

@@ -131,7 +131,7 @@ function whereControl(
 ) {
   const controls = keys.flatMap((key) => {
     const column = fields.columns.find((candidate) => candidate.key === key)
-    if (fixed && key in fixed) {
+    if (fixed && Object.hasOwn(fixed, key)) {
       problems.push(`filter "${key}" is also fixed in where.`)
     }
     if (!column?.indexed) {
