@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.17.0] - 2026-10-18
+
+### 🚀 Features
+
+- Added collection publish/unpublishing, improved query performance (#237)
 ## [0.16.1] - 2026-10-17
 
 Released because its dependency `@rblocks/core` was updated.
