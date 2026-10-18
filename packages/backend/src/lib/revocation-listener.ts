@@ -1,5 +1,7 @@
 import type { PostGraphileInstance } from 'postgraphile'
 
+import { logger } from '@rblocks/core/logger'
+
 import { revalidateOwners } from './socket-revalidation.js'
 
 const CHANNEL = 'credential_revoked'
@@ -27,6 +29,9 @@ export function listenForRevocations(pgl: PostGraphileInstance) {
       revalidateOwners(revoked)
     }
   })().catch((error: unknown) => {
-    console.error('[revocations] listener stopped', error)
+    logger.error(
+      { err: error, component: 'revocations' },
+      'Revocation listener stopped',
+    )
   })
 }

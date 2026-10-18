@@ -1,5 +1,7 @@
 import type * as z from 'zod'
 
+import { diagnostics } from '#observability'
+
 import { PAGE_MAX } from './page.js'
 
 export interface PagingArgs {
@@ -71,8 +73,8 @@ export function pageItems<R, I>(
 
 export const warnInvalid =
   (label: string) => (id: string, error: z.ZodError) => {
-    console.warn(
-      `[rblocks] ${label}: item ${id} no longer fits the schema and is skipped.`,
-      error.issues,
+    diagnostics.warn(
+      { label, id, issues: error.issues },
+      'Item no longer fits its schema; skipping',
     )
   }

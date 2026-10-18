@@ -5,6 +5,8 @@ export const DEFAULT_PORTS = {
   s3: 9010,
   imgproxy: 9020,
   mail: 1080,
+  jaeger: 16686,
+  otlp: 4318,
 }
 
 export type StackPorts = typeof DEFAULT_PORTS
@@ -18,4 +20,5 @@ export const INFRA_SERVICES = [
   'rustfs-init',
   'imgproxy',
   'mailcrab',
+  'jaeger',
 ]

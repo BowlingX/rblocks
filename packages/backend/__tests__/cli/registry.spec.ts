@@ -38,3 +38,20 @@ test('building help never reads the environment', async () => {
   expect(result.exitCode).toBe(0)
   expect(result.stdout).toContain('rblocks user set-role')
 })
+
+test.each([
+  [undefined, 'dev'],
+  ['', 'dev'],
+  ['0.17.0-release', '0.17.0-release'],
+])(
+  'reports version %s without loading application settings',
+  async (version, expected) => {
+    const result = await $({
+      cwd: new URL('../../', import.meta.url),
+      env: { RBLOCKS_VERSION: version, TRUSTED_ORIGINS: '***not-json***' },
+      preferLocal: true,
+    })`vite-node --mode test ./src/cli.ts --version`
+
+    expect(result.stdout).toBe(expected)
+  },
+)

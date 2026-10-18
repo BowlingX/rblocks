@@ -1,5 +1,6 @@
 import * as z from 'zod'
 
+import { captureInput, traceEvent, withSpan } from '#observability'
 import { failureMessage } from '#utils/failure-message.js'
 
 import type {
@@ -45,6 +46,11 @@ function withParsedInputs<TInput extends z.ZodType>(
     const valid = parsed.flatMap((result) =>
       result.success ? [result.data] : [],
     )
+    if (valid.length !== parsed.length)
+      traceEvent('resolver.validation_failed', {
+        'rblocks.resolver.name': name,
+        'rblocks.resolver.invalid_count': parsed.length - valid.length,
+      })
     const resolved = valid.length > 0 ? await adapter(valid, context) : []
     let next = 0
     return parsed.map((result) =>
@@ -70,6 +76,7 @@ export function defineResolver<
       options: ResolveOptions,
     ) => Promise<TData>
     concurrency?: number
+    traceInput?: (input: z.infer<TInput>) => unknown
   },
 ): ResolverDefinition<TInput, TData>
 export function defineResolver<
@@ -85,6 +92,7 @@ export function defineResolver<
       options: ResolveOptions,
     ) => Promise<TData[]>
     concurrency?: number
+    traceInput?: (input: z.infer<TInput>) => unknown
   },
 ): ResolverDefinition<TInput, TData>
 export function defineResolver<
@@ -105,23 +113,50 @@ export function defineResolver<
       options: ResolveOptions,
     ) => Promise<TData[]>
     concurrency?: number
+    traceInput?: (input: z.infer<TInput>) => unknown
   },
 ): ResolverDefinition<TInput, TData> {
-  const { load, resolve, concurrency: defaultConcurrency } = config
+  const { load, resolve, traceInput, concurrency: defaultConcurrency } = config
 
   const adapter: ResolverAdapter<z.infer<TInput>> = load
     ? (inputs, { ctx, signal, refresh }) =>
-        load(inputs, ctx as TContext, { signal, refresh })
+        withSpan(
+          'rblocks.resolver.load',
+          {
+            'rblocks.resolver.name': input.name,
+            'rblocks.resolver.input_count': inputs.length,
+          },
+          (span) => {
+            captureInput(
+              span,
+              'rblocks.resolver.validated_inputs',
+              inputs,
+              traceInput
+                ? (values) => values.map((value) => traceInput(value))
+                : undefined,
+            )
+            return load(inputs, ctx as TContext, { signal, refresh })
+          },
+        )
     : (inputs, { ctx, signal, refresh, concurrency }) => {
         const resolveFn = resolve as NonNullable<typeof resolve>
         const limit = concurrency ?? defaultConcurrency ?? inputs.length
         return mapWithConcurrency(
           inputs,
           (item) =>
-            resolveFn(item, ctx as TContext, {
-              signal,
-              refresh,
-            }).catch((error: unknown) => resolveError(failureMessage(error))),
+            withSpan(
+              'rblocks.resolver.resolve',
+              { 'rblocks.resolver.name': input.name },
+              (span) => {
+                captureInput(
+                  span,
+                  'rblocks.resolver.validated_input',
+                  item,
+                  traceInput,
+                )
+                return resolveFn(item, ctx as TContext, { signal, refresh })
+              },
+            ).catch((error: unknown) => resolveError(failureMessage(error))),
           limit,
         )
       }

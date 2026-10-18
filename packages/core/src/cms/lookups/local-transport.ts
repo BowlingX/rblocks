@@ -2,6 +2,8 @@ import * as z from 'zod'
 
 import type { LookupResolver } from '#schema'
 
+import { captureInput, withSpan } from '#observability'
+
 import {
   LookupError,
   lookupOptionSchema,
@@ -68,15 +70,26 @@ export function createLocalLookupTransport(
     if (!lookup) {
       throw new LookupError(`Unknown lookup "${request.lookup}".`, 404)
     }
-    const options = parsed(
-      lookup.options.safeParse(await run(lookup, request, signal)),
-      502,
-      `Lookup "${request.lookup}" returned options that do not match its contract.`,
+    return await withSpan(
+      'rblocks.lookup',
+      {
+        'rblocks.resolver.name': request.lookup,
+        'rblocks.lookup.operation': request.op,
+      },
+      async (span) => {
+        captureInput(span, 'rblocks.lookup.input', request)
+        const result = await run(lookup, request, signal)
+        const options = parsed(
+          lookup.options.safeParse(result),
+          502,
+          `Lookup "${request.lookup}" returned options that do not match its contract.`,
+        )
+        const complete =
+          request.op === 'search' &&
+          lookup.resolver.contract.mode !== 'search' &&
+          !request.query.trim()
+        return { options, complete }
+      },
     )
-    const complete =
-      request.op === 'search' &&
-      lookup.resolver.contract.mode !== 'search' &&
-      !request.query.trim()
-    return { options, complete }
   }
 }

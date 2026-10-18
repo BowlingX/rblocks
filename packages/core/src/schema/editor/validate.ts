@@ -1,5 +1,7 @@
 import * as z from 'zod'
 
+import { diagnostics } from '#observability'
+
 import type { ComponentEditorConfig } from './config.js'
 
 import { getSchemaAtPath, unwrapZodSchema } from '../schema-utils.js'
@@ -33,7 +35,8 @@ export function validateEditorConfig(
     }
     const rootKey = knob.field.split('.')[0]!
     if (editor.overrideProps && rootKey in editor.overrideProps) {
-      console.warn(
+      diagnostics.warn(
+        { component: type, field: knob.field },
         `Spacing knob field "${knob.field}" in component "${type}" is shadowed by overrideProps; drags will not be visible in the canvas.`,
       )
     }

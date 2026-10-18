@@ -1,3 +1,5 @@
+import { diagnostics } from '#observability'
+
 import { createLocalLookupTransport } from './local-transport.js'
 import {
   LookupError,
@@ -26,7 +28,7 @@ function failure(error: unknown, signal: AbortSignal) {
       ? error
       : new LookupError('Lookup failed.', 500, { cause: error })
   if (known.status >= 500)
-    console.error('[rblocks] lookup failed:', known.cause)
+    diagnostics.error({ err: known.cause }, 'Lookup failed')
   return json({ error: known.message }, known.status)
 }
 

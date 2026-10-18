@@ -29,19 +29,19 @@ import {
   referrerNames,
   withinKeys,
 } from '@rblocks/core/content'
-import { cacheTag } from 'next/cache'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
 
-import { appById } from '../apps.js'
+import { appById } from '#apps.js'
 import {
   normalizedRead,
+  readCached,
   propsConfigOf,
   type ReadMethod,
-  settleBatch,
+  cacheBatch,
   taggedRead,
-} from './read.js'
-import { publishedContentSource } from './source.js'
+} from '#content/read.js'
+import { publishedContentSource } from '#content/source.js'
 
 function collectionOf(app: App, name: string) {
   const collection = app.collections[name]
@@ -152,15 +152,15 @@ export async function cachedCollectionQueries(
 ): Promise<PromiseSettledResult<Page<unknown>>[]> {
   'use cache'
   const app = appById(appId)
-  cacheTag(
+  const tags = [
     ...new Set(
       queries.flatMap((query) =>
         readTags(app, collectionOf(app, query.collection), query),
       ),
     ),
-  )
-  return settleBatch(
-    await createCollectionBatchReader(
+  ]
+  return await cacheBatch('collections', tags, () =>
+    createCollectionBatchReader(
       publishedContentSource,
       app.collections,
     )(queries),
@@ -198,25 +198,24 @@ export function cachedCollection<C extends CollectionSchema>(
   >(
     args: CollectionFindArgs<C, K, E, R> = {},
   ) =>
-    cachedRead(
-      appId,
-      collection.name,
-      'find',
-      normalizedRead({
-        ...args,
-        expand: expandPaths(collection, args.expand ?? []),
-        referencedBy: referrerNames(args.referencedBy),
-      }),
+    readCached(collection.name, 'find', () =>
+      cachedRead(
+        appId,
+        collection.name,
+        'find',
+        normalizedRead({
+          ...args,
+          expand: expandPaths(collection, args.expand ?? []),
+          referencedBy: referrerNames(args.referencedBy),
+        }),
+      ),
     ) as Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
   return {
     collection,
     find,
     count: (args: CollectionCountArgs<C> = {}) =>
-      cachedRead(
-        appId,
-        collection.name,
-        'count',
-        normalizedRead(args),
+      readCached(collection.name, 'count', () =>
+        cachedRead(appId, collection.name, 'count', normalizedRead(args)),
       ) as Promise<number>,
     ...collectionReads(find),
     /** The items with their fields, or those along `paths`, shaped like component props under `props`; call it in the cached function that reads them. */

@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from 'pg'
 
 import { Database } from '@hocuspocus/extension-database'
+import { logger } from '@rblocks/core/logger'
 
 import { config } from '#config.js'
 import { contentHash } from '#lib/content-hash.js'
@@ -112,9 +113,9 @@ function trySerialize(
       hash: contentHash({ content: staticDoc, metadata }),
     }
   } catch (err) {
-    console.warn(
-      `[hocuspocus] serializeFromBinary failed for variant=${variantId}; persisting binary only`,
-      err,
+    logger.warn(
+      { err, variantId, component: 'collaboration' },
+      'Serialization failed; persisting binary only',
     )
     return null
   }
@@ -184,9 +185,9 @@ async function syncVariantRefs(
     await client.query('release savepoint refs')
   } catch (err) {
     await client.query('rollback to savepoint refs')
-    console.warn(
-      `[hocuspocus] sync_variant_refs failed for variant=${variantId}; the next content change retries`,
-      err,
+    logger.warn(
+      { err, variantId, component: 'collaboration' },
+      'Reference synchronization failed; retrying on the next content change',
     )
   }
 }

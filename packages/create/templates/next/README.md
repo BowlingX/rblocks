@@ -1,6 +1,6 @@
 # {{APP_NAME}}
 
-A [rblocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the rblocks backend (http://localhost:{{BACKEND_PORT}}), PostgreSQL, RustFS, imgproxy and Mailcrab (http://localhost:{{MAIL_PORT}}, catches outgoing mail).
+A [rblocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the rblocks backend (http://localhost:{{BACKEND_PORT}}), PostgreSQL, RustFS, imgproxy, Jaeger (http://localhost:{{JAEGER_PORT}}) and Mailcrab (http://localhost:{{MAIL_PORT}}, catches outgoing mail).
 
 Open the app at `http://localhost:3000`, not `127.0.0.1`: the backend and the S3 store only trust that exact origin.
 
@@ -24,6 +24,16 @@ docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIEN
 Put the printed `clientId` and `clientSecret` into `.env` as `BLOCKS_OAUTH_CLIENT_ID` and `BLOCKS_OAUTH_CLIENT_SECRET`.
 
 After changing `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD` or `DB_CLIENT_PASSWORD` in `.env`, apply them to the running database with `docker compose up -d postgres && docker compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh`. To rotate `BETTER_AUTH_SECRET`, add `BETTER_AUTH_SECRETS="2:<new>,1:<old>"` to the backend environment instead of replacing it (see Better Auth's [secret rotation](https://better-auth.com/docs/reference/security#secret-rotation) and the [`secrets` option](https://better-auth.com/docs/reference/options#secrets)); if the old secret is lost, run `docker compose run --rm -T backend reset-jwks`, restart the backend, and have users re-enrol two-factor authentication.
+
+## Logs and traces
+
+Open http://localhost:{{JAEGER_PORT}} to inspect traces from `{{APP_NAME}}-next` and `{{APP_NAME}}-backend`. `src/instrumentation.ts` enables Next.js instrumentation and propagates context to the backend; GraphQL and PostgreSQL spans show the internal queries. External resolver spans show validated, redacted inputs. Jaeger stores local traces in memory.
+
+Use `LOG_LEVEL=debug` for more detail. The Next.js dev server uses `pino-pretty`; backend container logs are JSON. Logs include the active `trace_id` and `span_id`.
+
+The selected tracing ports are `RBLOCKS_JAEGER_PORT` and `RBLOCKS_OTLP_PORT` in `.env`. If you change the latter, update `OTEL_EXPORTER_OTLP_ENDPOINT` too. Add owned external API origins to `RBLOCKS_TRACE_PROPAGATION_ORIGINS` to continue traces into them.
+
+Before deployment, set `RBLOCKS_TRACE_INPUTS=false`, point both services at your collector and configure sampling. The backend's collector address is set separately in `docker-compose.yaml`. See the [observability guide](https://bowlingx.github.io/rblocks/self-hosting/observability).
 
 ## Start over
 

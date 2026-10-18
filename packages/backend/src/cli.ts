@@ -3,18 +3,21 @@ import { emit, reportError } from '@rblocks/cli-kit'
 
 import { dispatch } from '#cli/lib/dispatch.js'
 import { rootSpec } from '#cli/registry.js'
-import { RBLOCKS_VERSION } from '#version.js'
+import { telemetryConfig } from '#observability/env.js'
 
 const PROG = process.env['RBLOCKS_CLI_NAME'] ?? 'cli'
-const argv = process.argv.slice(2)
 
-if (argv[0] === '--version' || argv[0] === '-V') {
-  emit(RBLOCKS_VERSION)
-  process.exit(0)
+async function main(argv: string[]) {
+  if (argv[0] === '--version' || argv[0] === '-V') {
+    emit(telemetryConfig.RBLOCKS_VERSION)
+    return
+  }
+
+  await dispatch(rootSpec, argv, PROG)
 }
 
 try {
-  await dispatch(rootSpec, argv, PROG)
+  await main(process.argv.slice(2))
 } catch (error) {
-  process.exit(reportError(error, `${PROG} --help`))
+  process.exitCode = reportError(error, `${PROG} --help`)
 }

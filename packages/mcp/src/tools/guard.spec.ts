@@ -1,3 +1,4 @@
+import { logger } from '@rblocks/core/logger'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { guardToolCallback } from './guard.js'
@@ -11,7 +12,7 @@ interface ErrorShape {
 let errorLog: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
-  errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+  errorLog = vi.spyOn(logger, 'error').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -30,7 +31,10 @@ describe('guardToolCallback', () => {
     expect(result.isError).toBe(true)
     expect(result.content[0]!.text).not.toContain('ECONNREFUSED')
     expect(result.content[0]!.text).toContain('get_document')
-    expect(errorLog).toHaveBeenCalledWith('[mcp]', 'get_document', thrown)
+    expect(errorLog).toHaveBeenCalledWith(
+      { err: thrown, tool: 'get_document', component: 'mcp' },
+      'Tool failed',
+    )
   })
 
   it('passes successful results and arguments through untouched', async () => {

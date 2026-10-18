@@ -4,6 +4,14 @@ x-target-labels: &target-labels
   dev.rblocks.target: '{{TARGET_DIR}}'
 
 services:
+  jaeger:
+    labels: *target-labels
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.22.0@sha256:836b967b5abcf1f7758066aa6b348619267a2f1459f72d472840570f9bd88a17
+    ports:
+      - '127.0.0.1:${RBLOCKS_JAEGER_PORT}:16686'
+      - '127.0.0.1:${RBLOCKS_OTLP_PORT}:4318'
+    restart: unless-stopped
+
   pod:
     labels: *target-labels
     image: registry.k8s.io/pause:3.10@sha256:ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a
@@ -139,6 +147,15 @@ services:
       SMTP_PORT: '1025'
       APP_NAME: ${RBLOCKS_APP_NAME}
       EMAIL_FROM: '${RBLOCKS_APP_NAME} <no-reply@localhost>'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      OTEL_SERVICE_NAME: ${RBLOCKS_APP_NAME}-backend
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1}
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-false}
+      RBLOCKS_TRACE_INPUTS: ${RBLOCKS_TRACE_INPUTS:-false}
     restart: unless-stopped
 
 volumes:

@@ -28,6 +28,7 @@ export function summaryLines(options: SummaryOptions) {
     `Editor:  ${APP_URL}/rblocks/editor`,
     `Login:   ${options.admin?.email ?? 'the admin account you create'}`,
     `Mail:    ${localUrl(options.ports.mail)}`,
+    `Traces:  ${localUrl(options.ports.jaeger)}`,
     `MCP:     ${APP_URL}/api/rblocks/mcp`,
     '',
   )

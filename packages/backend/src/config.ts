@@ -7,12 +7,14 @@ import {
 } from '@rblocks/core/cms/assets'
 import * as z from 'zod'
 
+import { telemetryConfig } from '#observability/env.js'
+
 /** http(s) with any host: `z.httpUrl()` demands a public domain, which rules out localhost. */
 const httpUrl = z.url({ protocol: /^https?$/u })
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/u })
 const redisUrl = z.url({ protocol: /^rediss?$/u })
 
-export const config = parseEnv(process.env, {
+const appConfig = parseEnv(process.env, {
   TRUSTED_ORIGINS: z.array(z.string()),
   ALLOWED_HOSTS: z.array(z.string()),
   DATABASE_URL: postgresUrl,
@@ -180,3 +182,5 @@ export const config = parseEnv(process.env, {
     .nonnegative()
     .default(5000),
 })
+
+export const config = { ...appConfig, ...telemetryConfig }

@@ -245,9 +245,8 @@ export function defineLibConfig({
       sourcemap: true,
       rolldownOptions: {
         external: (id) =>
-          !id.startsWith('.') &&
-          !id.startsWith('/') &&
-          // include local `.module.scss` files
+          id !== '#package.json' &&
+          !/^[./]/u.test(id) &&
           !(id.startsWith('#') && id.endsWith('.module.css')),
         output: {
           entryFileNames: '[name].js',

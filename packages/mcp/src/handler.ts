@@ -101,8 +101,10 @@ const corsPolicy = cors({
     'mcp-protocol-version',
     'mcp-session-id',
     'last-event-id',
+    'traceparent',
+    'tracestate',
   ],
-  exposeHeaders: ['mcp-session-id'],
+  exposeHeaders: ['mcp-session-id', 'x-trace-id', 'x-span-id'],
 })
 
 export function createMcpRouteHandler<

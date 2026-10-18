@@ -76,7 +76,7 @@ describe('bootstrap', () => {
     expect(calls.map((call) => call.args.join(' '))).toEqual([
       'compose up -d --wait postgres',
       'compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh',
-      'compose up -d pod postgres rustfs rustfs-init imgproxy mailcrab',
+      'compose up -d pod postgres rustfs rustfs-init imgproxy mailcrab jaeger',
       'compose run --rm -T backend migrate --current',
       'compose run --rm -T backend reset-jwks',
       'compose run --rm -T backend create-user --email admin@example.com --role admin --password-stdin --exists-ok',

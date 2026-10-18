@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { SchemaRegistry } from '#cms/document/types.js'
 
+import { diagnostics } from '#observability'
+
 import {
   type PrepareStaticRenderOptions,
   prepareStaticRender,
@@ -29,7 +31,7 @@ function prepare<TRegistry extends SchemaRegistry>(
   return prepareStaticRender(options).then(
     ({ node }): RenderState => ({ status: 'ready', node }),
     (error: unknown): RenderState => {
-      console.error('[rblocks] static preview render failed:', error)
+      diagnostics.error({ err: error }, 'Static preview render failed')
       return { status: 'error' }
     },
   )

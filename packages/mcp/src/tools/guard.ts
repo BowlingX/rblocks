@@ -9,12 +9,15 @@ import type {
 } from '@modelcontextprotocol/server'
 
 import { isCallToolResult } from '@modelcontextprotocol/server'
+import { SpanStatusCode, trace } from '@opentelemetry/api'
+import { logger } from '@rblocks/core/logger'
+import { captureInput, recordError } from '@rblocks/core/observability'
 
+import { withMcpSpan } from '#observability.js'
 import { MCP_REQUIRED_SCOPES } from '#scopes.js'
 import { coversTool, securitySchemesFor } from '#tool-scopes.js'
-
-import { toolFailure } from './failure-text.js'
-import { errorResult } from './result.js'
+import { toolFailure } from '#tools/failure-text.js'
+import { errorResult } from '#tools/result.js'
 
 type Parsed<Schema extends StandardSchemaWithJSON> =
   StandardSchemaWithJSON.InferOutput<Schema>
@@ -66,7 +69,9 @@ export function guardToolCallback(name: string, cb: AnyToolHandler) {
     try {
       return await invoke(cb, args)
     } catch (error) {
-      console.error('[mcp]', name, error)
+      const span = trace.getActiveSpan()
+      if (span) recordError(span, error)
+      logger.error({ err: error, tool: name, component: 'mcp' }, 'Tool failed')
       const { text, code } = toolFailure(name, error)
       return errorResult(text, code)
     }
@@ -101,6 +106,7 @@ export class ToolServer {
     cb: ToolHandler<Input, Output>,
   ) => {
     if (this.offered && !coversTool(name, this.offered)) return
+    const guarded = guardToolCallback(name, cb)
     this.server.registerTool<StandardSchemaWithJSON, StandardSchemaWithJSON>(
       name,
       {
@@ -110,7 +116,24 @@ export class ToolServer {
           securitySchemes: securitySchemesFor(name, this.required),
         },
       },
-      guardToolCallback(name, cb),
+      (...args: [unknown, ServerContext] | [ServerContext]) => {
+        const ctx = args.length === 2 ? args[1] : args[0]
+        return withMcpSpan(
+          'tools/call',
+          ctx,
+          { 'gen_ai.tool.name': name, 'gen_ai.operation.name': 'execute_tool' },
+          async (span) => {
+            if (args.length === 2)
+              captureInput(span, 'gen_ai.tool.call.arguments', args[0])
+            const result = await guarded(...args)
+            if (result.isError) {
+              span.setStatus({ code: SpanStatusCode.ERROR })
+              span.setAttribute('error.type', 'tool_error')
+            }
+            return result
+          },
+        )
+      },
     )
   }
 
@@ -119,5 +142,10 @@ export class ToolServer {
     uri: string,
     config: ResourceMetadata,
     read: ReadResourceCallback,
-  ) => this.server.registerResource(name, uri, config, read)
+  ) =>
+    this.server.registerResource(name, uri, config, (url, ctx) =>
+      withMcpSpan('resources/read', ctx, { 'mcp.resource.uri': uri }, () =>
+        read(url, ctx),
+      ),
+    )
 }

@@ -1,5 +1,6 @@
 import 'server-only'
 import { parseEnv as parseEnvWith, type Schemas } from '@henriquecarv/znv'
+import { observabilityEnvSchema } from '@rblocks/core/observability/env'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import * as z from 'zod'
 
@@ -15,6 +16,19 @@ function secret(placeholder: string) {
 }
 
 export const envSchema = {
+  ...observabilityEnvSchema,
+  OTEL_SERVICE_NAME: z.string().default('rblocks-next'),
+  PORT: z.coerce.number().int().positive().max(65535).default(3000),
+  RBLOCKS_TRACE_PROPAGATION_ORIGINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((url) => url.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.url({ protocol: /^https?$/u }))),
   BLOCKS_BASE_URL: z.url().default('http://localhost:9005'),
   BLOCKS_GRAPHQL_URL: z.url().default('http://localhost:9005/api/graphql'),
   BLOCKS_COLLAB_URL: z
@@ -41,3 +55,22 @@ export function parseEnv(
 }
 
 export type Env = ReturnType<typeof parseEnv>
+
+export function withTelemetryEnvironment<T>(
+  serviceName: string,
+  register: () => T,
+): T {
+  const service = process.env['OTEL_SERVICE_NAME']
+  const disabled = process.env['OTEL_SDK_DISABLED']
+  process.env['OTEL_SERVICE_NAME'] = serviceName
+  // @vercel/otel treats any nonempty OTEL_SDK_DISABLED value, including "false", as disabled.
+  delete process.env['OTEL_SDK_DISABLED']
+  try {
+    return register()
+  } finally {
+    if (service === undefined) delete process.env['OTEL_SERVICE_NAME']
+    else process.env['OTEL_SERVICE_NAME'] = service
+    if (disabled === undefined) delete process.env['OTEL_SDK_DISABLED']
+    else process.env['OTEL_SDK_DISABLED'] = disabled
+  }
+}

@@ -7,6 +7,7 @@ import type {
 } from '#schema'
 
 import { focalPointOf, outputSizeOf } from '#cms/assets/image-options.js'
+import { diagnostics } from '#observability'
 
 import type {
   AssetDeliveryRaw,
@@ -65,10 +66,7 @@ function applyMap(
   } catch (error) {
     if (!warnedMaps.has(map)) {
       warnedMaps.add(map)
-      console.warn(
-        '[rblocks] An asset `map` threw, its result is ignored.',
-        error,
-      )
+      diagnostics.warn({ err: error }, 'Asset map failed; ignoring its result')
     }
     return {}
   }

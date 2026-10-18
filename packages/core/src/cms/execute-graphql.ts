@@ -1,10 +1,16 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
-import { type DocumentNode, type ExecutionResult, print } from 'graphql'
+import {
+  type DocumentNode,
+  type ExecutionResult,
+  print,
+  getOperationAST,
+} from 'graphql'
 
 import type { TokenClient } from '#utils/cached-token-client.js'
 
 import { FORBIDDEN_CODE, UNAUTHENTICATED_CODE } from '#auth-actions'
+import { withSpan } from '#observability'
 
 export interface GraphQLErrorEntry {
   message: string
@@ -164,12 +170,25 @@ async function sendGraphQL<TData, TVars>(
   options: ExecuteGraphQLOptions | undefined,
   authToken: string | undefined,
 ) {
-  const init = requestInit(
-    printDocument(document),
-    variables,
-    options?.fetchInit,
-    authToken,
+  const operation = getOperationAST(document)
+  return await withSpan(
+    'rblocks.graphql.request',
+    {
+      'graphql.operation.name': operation?.name?.value ?? 'anonymous',
+      'graphql.operation.type': operation?.operation ?? 'query',
+    },
+    async () => {
+      const init = requestInit(
+        printDocument(document),
+        variables,
+        options?.fetchInit,
+        authToken,
+      )
+      const response = await (options?.fetchFn ?? fetch)(
+        endpointOf(options),
+        init,
+      )
+      return await dataOf<TData>(response)
+    },
   )
-  const response = await (options?.fetchFn ?? fetch)(endpointOf(options), init)
-  return dataOf<TData>(response)
 }

@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 
 import { Redis as HocuspocusRedis } from '@hocuspocus/extension-redis'
 import { type Extension, Hocuspocus } from '@hocuspocus/server'
+import { logger } from '@rblocks/core/logger'
 import { MAX_ROOMS_PER_SOCKET } from '@rblocks/core/sync/room-limit'
 import { Redis as IORedis } from 'ioredis'
 
@@ -81,7 +82,10 @@ export async function destroyCollaboration(hocuspocus: Collaboration) {
       hocuspocus.closeConnections()
       hocuspocus.flushPendingStores()
     } catch (error) {
-      console.error(error)
+      logger.error(
+        { err: error, component: 'collaboration' },
+        'Failed to flush pending stores',
+      )
       resolve()
     }
   })

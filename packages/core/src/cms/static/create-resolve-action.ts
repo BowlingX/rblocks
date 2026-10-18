@@ -1,9 +1,13 @@
+import { SpanStatusCode } from '@opentelemetry/api'
+
 import type {
   NamedResolver,
   ResolveAction,
   ResolveRequest,
 } from '#cms/external-data/types.js'
 
+import { captureInput, withSpan } from '#observability'
+import { resolveErrorOf } from '#schema/resolvers.js'
 import { failureMessage } from '#utils/failure-message.js'
 import { indexByName } from '#utils/index-by-name.js'
 
@@ -71,13 +75,32 @@ export function createResolveAction(
   return async (requests) => {
     assertWithinLimits(requests)
     const settled = await Promise.allSettled(
-      requests.map(async ({ resolver: name, inputs, refresh }) => {
-        const resolver = registry.get(name)
-        if (!resolver) throw new Error(`Resolver "${name}" not found`)
-        return await withDeadline(name, timeoutMs, (signal) =>
-          resolver.adapter(inputs, { signal, refresh }),
-        )
-      }),
+      requests.map(({ resolver: name, inputs, refresh }) =>
+        withSpan(
+          'rblocks.resolver',
+          {
+            'rblocks.resolver.name': name,
+            'rblocks.resolver.input_count': inputs.length,
+            'rblocks.resolver.refresh': refresh ?? false,
+          },
+          async (span) => {
+            const resolver = registry.get(name)
+            if (!resolver) throw new Error(`Resolver "${name}" not found`)
+            if (!('inputSchema' in resolver))
+              captureInput(span, 'rblocks.resolver.inputs', inputs)
+            const result = await withDeadline(name, timeoutMs, (signal) =>
+              resolver.adapter(inputs, { signal, refresh }),
+            )
+            const failures = result.filter(
+              (value) => resolveErrorOf(value) !== undefined,
+            ).length
+            span.setAttribute('rblocks.resolver.result_count', result.length)
+            span.setAttribute('rblocks.resolver.error_count', failures)
+            if (failures) span.setStatus({ code: SpanStatusCode.ERROR })
+            return result
+          },
+        ),
+      ),
     )
     return settled.map((r) =>
       r.status === 'fulfilled'

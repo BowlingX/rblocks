@@ -6,6 +6,13 @@ import type { OAuthTokenClient } from '../token-client.js'
 
 import { createSubscriber } from '../subscriber.js'
 
+const log = vi.hoisted(() => ({
+  debug: vi.fn(),
+  info: vi.fn(),
+  error: vi.fn(),
+}))
+vi.mock('#logger', () => ({ logger: { child: () => log } }))
+
 interface StubFactoryHandle {
   factory: (options: ClientOptions) => Client
   capturedOptions(): ClientOptions
@@ -81,8 +88,8 @@ describe('createSubscriber url callback', () => {
   let errorSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
-    infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
-    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    infoSpy = vi.spyOn(log, 'debug').mockImplementation(() => {})
+    errorSpy = vi.spyOn(log, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -103,10 +110,29 @@ describe('createSubscriber url callback', () => {
     const resolved = await url()
     expect(resolved).toBe(WS_ENDPOINT)
 
-    const infoCall = infoSpy.mock.calls.find((args: unknown[]) =>
-      String(args[0] ?? '').includes('connect attempt'),
+    const infoCall = infoSpy.mock.calls.find(
+      (args: unknown[]) => args[1] === 'Connecting subscription',
     )
     expect(infoCall).toBeDefined()
+  })
+
+  test('socket errors log the underlying error without the socket or headers', () => {
+    const stub = stubWsFactory()
+    createSubscriber({
+      wsEndpoint: WS_ENDPOINT,
+      tokenClient: resolvingTokenClient(),
+      createWsClient: stub.factory,
+    })
+    const err = new Error('connection failed')
+    stub.capturedOptions().on?.error?.({
+      error: err,
+      target: { headers: { authorization: 'never-log-this' } },
+    })
+    expect(errorSpy).toHaveBeenCalledWith(
+      { err, attempt: 0 },
+      'Subscription error',
+    )
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('never-log-this')
   })
 
   test('token fetch failure: url still resolves, logs the error, never rejects', async () => {
@@ -126,11 +152,11 @@ describe('createSubscriber url callback', () => {
     // Must resolve, never reject — rejection is what surfaces as Node's unhandled-rejection log.
     await expect(url()).resolves.toBe(WS_ENDPOINT)
 
-    const failureLog = errorSpy.mock.calls.find((args: unknown[]) =>
-      String(args[0] ?? '').includes('connect attempt (1) failed'),
+    const failureLog = errorSpy.mock.calls.find(
+      (args: unknown[]) => args[1] === 'Subscription connection failed',
     )
     expect(failureLog).toBeDefined()
-    expect(failureLog?.[1]).toBe(fetchErr)
+    expect(failureLog?.[0]).toMatchObject({ err: fetchErr, attempt: 1 })
   })
 
   test('attempt counter increments on each url() call', async () => {
@@ -147,13 +173,13 @@ describe('createSubscriber url callback', () => {
     await url()
     await url()
 
-    const attemptLogs = infoSpy.mock.calls.filter((args: unknown[]) =>
-      String(args[0] ?? '').includes('connect attempt'),
+    const attemptLogs = infoSpy.mock.calls.filter(
+      (args: unknown[]) => args[1] === 'Connecting subscription',
     )
-    expect(attemptLogs.map((c: unknown[]) => String(c[0]))).toEqual([
-      '[rblocks] subscriber connect attempt (1)',
-      '[rblocks] subscriber connect attempt (2)',
-      '[rblocks] subscriber connect attempt (3)',
+    expect(attemptLogs.map((call: unknown[]) => call[0])).toEqual([
+      { attempt: 1 },
+      { attempt: 2 },
+      { attempt: 3 },
     ])
   })
 })
@@ -162,7 +188,7 @@ describe('createSubscriber close handling', () => {
   let infoSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
-    infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    infoSpy = vi.spyOn(log, 'debug').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -258,7 +284,7 @@ describe('createSubscriber close handling', () => {
 describe('createSubscriber operation errors', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.spyOn(console, 'info').mockImplementation(() => {})
+    vi.spyOn(log, 'debug').mockImplementation(() => {})
   })
   afterEach(() => {
     vi.useRealTimers()
