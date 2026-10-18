@@ -7,7 +7,7 @@ import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 
 import {
-  fieldTargets,
+  branchTargets,
   inWrittenBranch,
   replacerAt,
   writeBelowField,
@@ -42,11 +42,13 @@ const AUTHORED_SUBPATHS: Record<ReferenceFieldConstraint['kind'], string[]> = {
 function insideWrites(
   constraints: readonly ReferenceFieldConstraint[],
   path: string,
+  props: Record<string, unknown>,
 ) {
   return constraints.flatMap((constraint) => {
     const below = writeBelowField(constraint.path, path)
     if (!below) return []
     const { fieldPath, rest } = below
+    if (!inWrittenBranch(props, { constraint, path: fieldPath })) return []
     const inside =
       constraint.multiple && isIndexSegment(rest[0] ?? '') ? rest[1] : rest[0]
     if (inside && AUTHORED_SUBPATHS[constraint.kind].includes(inside)) return []
@@ -56,33 +58,37 @@ function insideWrites(
 
 /**
  * A write may also address a field INSIDE the stored reference (`image.id`), which builds half
- * a reference and is refused; the authored keys are the exception.
+ * a reference and is refused; the authored keys are the exception. Only fields in the union
+ * branch `props` takes count.
  */
 export function scanReferences(
   descriptor: Pick<FieldConstraints, 'references'> | undefined,
   path: string,
   value: unknown,
   replace: (next: unknown) => void,
+  props: Record<string, unknown>,
 ) {
   const constraints = descriptor?.references ?? []
 
-  const targets = fieldTargets(constraints, path, value).flatMap((target) => {
-    const write =
-      target.segments.length === 0
-        ? replace
-        : replacerAt(value, target.segments)
-    if (!write) return []
-    return [
-      {
-        path: target.path,
-        value: target.value,
-        constraint: target.constraint,
-        replace: write,
-      },
-    ]
-  })
+  const targets = branchTargets(constraints, path, value, props).flatMap(
+    (target) => {
+      const write =
+        target.segments.length === 0
+          ? replace
+          : replacerAt(value, target.segments)
+      if (!write) return []
+      return [
+        {
+          path: target.path,
+          value: target.value,
+          constraint: target.constraint,
+          replace: write,
+        },
+      ]
+    },
+  )
 
-  return { targets, inside: insideWrites(constraints, path) }
+  return { targets, inside: insideWrites(constraints, path, props) }
 }
 
 export function idOf(entry: unknown): string | null {
@@ -116,16 +122,8 @@ export function propsFrom(
 }
 
 /** Union options share the path they sit at, so one write can match two fields of different kinds. */
-function narrowToBranch(
-  targets: ReferenceTarget[],
-  props: Record<string, unknown>,
-) {
-  const groups = [
-    ...Map.groupBy(
-      targets.filter((target) => inWrittenBranch(props, target)),
-      (target) => target.path,
-    ).values(),
-  ]
+function splitAmbiguous(targets: ReferenceTarget[]) {
+  const groups = [...Map.groupBy(targets, (target) => target.path).values()]
   return {
     targets: groups.filter((group) => group.length === 1).flat(),
     ambiguous: groups.filter((group) => group.length > 1),
@@ -142,24 +140,18 @@ export function scanBag(
   props = propsFrom(bag),
 ): BagScan {
   const scans = Object.keys(bag).map((path) =>
-    scanReferences(descriptor, path, bag[path], (next) => {
-      bag[path] = next
-    }),
-  )
-  const narrowed = narrowToBranch(
-    scans.flatMap((scan) => scan.targets),
-    props,
+    scanReferences(
+      descriptor,
+      path,
+      bag[path],
+      (next) => {
+        bag[path] = next
+      },
+      props,
+    ),
   )
   return {
-    targets: narrowed.targets,
-    ambiguous: narrowed.ambiguous,
-    inside: scans
-      .flatMap((scan) => scan.inside)
-      .filter((write) =>
-        inWrittenBranch(props, {
-          constraint: write.constraint,
-          path: write.referencePath,
-        }),
-      ),
+    ...splitAmbiguous(scans.flatMap((scan) => scan.targets)),
+    inside: scans.flatMap((scan) => scan.inside),
   }
 }

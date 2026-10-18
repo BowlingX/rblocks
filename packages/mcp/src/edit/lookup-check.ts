@@ -7,14 +7,19 @@ import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { LookupResolutions } from './lookup-values.js'
 
 import { entriesOf } from './reference-targets.js'
-import { fieldTargets, inWrittenBranch } from './value-paths.js'
+import { branchTargets, fieldTargets } from './value-paths.js'
 
+/** With `props`, only the lookups in the union branch they take. */
 export function lookupTargets(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'lookups'> | undefined,
+  props?: Record<string, unknown>,
 ) {
+  const lookups = descriptor?.lookups ?? []
   return Object.entries(bag).flatMap(([path, value]) =>
-    fieldTargets(descriptor?.lookups ?? [], path, value),
+    props
+      ? branchTargets(lookups, path, value, props)
+      : fieldTargets(lookups, path, value),
   )
 }
 
@@ -56,9 +61,7 @@ export function lookupProblems(
   resolutions: LookupResolutions,
   props: Record<string, unknown>,
 ) {
-  const targets = lookupTargets(bag, descriptor).filter((target) =>
-    inWrittenBranch(props, target),
-  )
+  const targets = lookupTargets(bag, descriptor, props)
   return [...Map.groupBy(targets, (target) => target.path)].flatMap(
     ([path, group]) => {
       const lookups = [...new Set(group.map((t) => t.constraint.lookup))]

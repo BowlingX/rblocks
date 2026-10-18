@@ -10,7 +10,7 @@ import { applyAssetResolutions } from './resolve-assets.js'
 import { applyLinkResolutions } from './resolve-links.js'
 import { richTextProblems } from './richtext-check.js'
 import {
-  fieldTargets,
+  branchTargets,
   inWrittenBranch,
   writeBelowField,
 } from './value-paths.js'
@@ -62,8 +62,7 @@ function richTextBagProblems(
   const messages: string[] = []
   for (const [path, value] of Object.entries(bag)) {
     messages.push(...insideRichTextMessages(richText, props, path))
-    for (const target of fieldTargets(richText, path, value)) {
-      if (!inWrittenBranch(props, target)) continue
+    for (const target of branchTargets(richText, path, value, props)) {
       const found = resolvedRichTextProblems(
         [target.value],
         target.value,

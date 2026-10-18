@@ -89,3 +89,17 @@ export function inWrittenBranch(
     openWhenUnset: true,
   })
 }
+
+/** `fieldTargets` limited to the fields in the union branch `props` takes. */
+export function branchTargets<
+  TConstraint extends UnionScope & { path: string },
+>(
+  constraints: readonly TConstraint[],
+  path: string,
+  value: unknown,
+  props: Record<string, unknown>,
+) {
+  return fieldTargets(constraints, path, value).filter((target) =>
+    inWrittenBranch(props, target),
+  )
+}

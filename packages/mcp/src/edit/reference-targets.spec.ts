@@ -24,7 +24,7 @@ const descriptor: ComponentDescriptor = {
 }
 
 function insidePaths(path: string, value: unknown = 'x') {
-  return scanReferences(descriptor, path, value, () => {}).inside.map(
+  return scanReferences(descriptor, path, value, () => {}, {}).inside.map(
     (write) => write.path,
   )
 }
@@ -58,7 +58,7 @@ describe('scanReferences', () => {
   })
 
   it('treats the reference path itself as a target, not an inside write', () => {
-    const scan = scanReferences(descriptor, 'image', 'some-id', () => {})
+    const scan = scanReferences(descriptor, 'image', 'some-id', () => {}, {})
     expect(scan.inside).toEqual([])
     expect(scan.targets.map((target) => target.path)).toEqual(['image'])
   })
