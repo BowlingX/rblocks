@@ -10,19 +10,18 @@ import type { PreviewStore } from './preview-store.js'
 
 import { usePreviewStoreApi } from './preview-context.js'
 
-const FRAME_TRANSITION_TYPES = ['blocks-preview-frame']
+const FRAME_TRANSITION_SCOPE = 'preview-frame'
 
 /** Store actions that morph the frame; drags and container resizes stay instant. */
 export function useAnimatedPreviewActions() {
   const storeApi = usePreviewStoreApi()
   return useMemo(() => {
-    const animate = (mutate: (state: PreviewStore) => void) => {
+    const animate = (mutate: (state: PreviewStore) => void) =>
       withReactViewTransition(
         document,
         () => mutate(storeApi.getState()),
-        FRAME_TRANSITION_TYPES,
+        FRAME_TRANSITION_SCOPE,
       )
-    }
     return {
       selectDevice: (id: ViewportPresetId) =>
         animate((state) => state.selectDevice(id)),

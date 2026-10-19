@@ -5,6 +5,7 @@ import preview from '#.storybook/preview'
 import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
 import {
   ADMIN_SESSION,
+  requestHold,
   sessionHandler,
   updateUserHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
@@ -18,10 +19,12 @@ import { AppearanceSection } from './appearance-section.js'
 
 const updateUserRequests = fn()
 
-const savedAppearanceSession = sessionHandler({
+const savedAppearance = () => ({
   ...ADMIN_SESSION,
   user: { ...ADMIN_SESSION.user, theme: 'light', colorScheme: 'cobalt' },
 })
+
+const savedAppearanceSession = sessionHandler(savedAppearance())
 
 function saveAnswering(status: number) {
   return updateUserHandler(async ({ request }) => {
@@ -106,5 +109,46 @@ export const RevertsFailedSave = meta.story({
       "Couldn't save your appearance settings",
     )
     expect(cobalt).toHaveAttribute('aria-checked', 'true')
+  },
+})
+
+const colorSchemeSave = requestHold()
+
+/** A session refresh that confirms only the earlier change keeps the later color scheme on screen. */
+export const KeepsLatestChoiceAcrossRefreshes = meta.story({
+  beforeEach: ({ msw }) => {
+    const session = savedAppearance()
+    colorSchemeSave.hold()
+    msw.use(
+      sessionHandler(session),
+      updateUserHandler(async ({ request }) => {
+        const change = (await request.json()) as Partial<typeof session.user>
+        if (change.colorScheme) await colorSchemeSave.wait()
+        Object.assign(session.user, change)
+        return HttpResponse.json({ status: true })
+      }),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const { dark, ember } = await findRadios(canvasElement)
+    const themeRoot = dark.closest<HTMLElement>('[data-theme]')!
+    const schemes: (string | undefined)[] = []
+    const observer = new MutationObserver(() => {
+      schemes.push(themeRoot.dataset['colorScheme'])
+    })
+    observer.observe(themeRoot, {
+      attributes: true,
+      attributeFilter: ['data-color-scheme'],
+    })
+
+    await userEvent.click(dark)
+    await userEvent.click(ember)
+    await waitFor(() => expect(localStorage.getItem(THEME_KEY)).toBe('dark'))
+    colorSchemeSave.release()
+    await waitFor(() =>
+      expect(localStorage.getItem(COLOR_SCHEME_KEY)).toBe('ember'),
+    )
+    observer.disconnect()
+    expect(schemes).toEqual(['ember'])
   },
 })

@@ -2,9 +2,10 @@
 
 import {
   type PropsWithChildren,
+  startTransition,
   useCallback,
   useEffect,
-  useState,
+  useOptimistic,
   useSyncExternalStore,
 } from 'react'
 
@@ -30,7 +31,10 @@ interface Appearance {
   colorScheme: ColorSchemeName
 }
 
-const NO_PENDING: Partial<Appearance> = {}
+const withChange = (current: Appearance, change: Partial<Appearance>) => ({
+  ...current,
+  ...change,
+})
 
 function toAppearance(
   theme: string | null | undefined,
@@ -48,13 +52,20 @@ function subscribeToStorage(onChange: () => void) {
   return () => controller.abort()
 }
 
+function storeAppearance(change: Partial<Appearance>) {
+  if (change.theme) writeLocalStorage(THEME_KEY, change.theme)
+  if (change.colorScheme)
+    writeLocalStorage(COLOR_SCHEME_KEY, change.colorScheme)
+  window.dispatchEvent(new StorageEvent('storage'))
+}
+
 const readStoredTheme = () => readLocalStorage(THEME_KEY)
 const readStoredColorScheme = () => readLocalStorage(COLOR_SCHEME_KEY)
 const readNothingOnServer = () => null
 
 /** The session's appearance once signed in, else this browser's copy of it, which follows the session. */
 function useSavedAppearance() {
-  const { data } = useSession()
+  const { data, refetch } = useSession()
   const storedTheme = useSyncExternalStore(
     subscribeToStorage,
     readStoredTheme,
@@ -76,6 +87,7 @@ function useSavedAppearance() {
 
   return {
     signedIn,
+    refetch,
     saved: signedIn ? session : toAppearance(storedTheme, storedColorScheme),
   }
 }
@@ -84,48 +96,45 @@ function useSavedAppearance() {
 export function SessionThemeProvider({ children }: PropsWithChildren) {
   const authClient = useAuthClient()
   const toast = useToast()
-  const { signedIn, saved } = useSavedAppearance()
-  const [pending, setPending] = useState(NO_PENDING)
-  const theme = pending.theme ?? saved.theme
-  const colorScheme = pending.colorScheme ?? saved.colorScheme
-
-  useEffect(() => {
-    setPending(NO_PENDING)
-  }, [saved.theme, saved.colorScheme])
+  const { signedIn, refetch, saved } = useSavedAppearance()
+  const [appearance, showAppearance] = useOptimistic(saved, withChange)
 
   const save = useCallback(
-    async (next: Partial<Appearance>) => {
-      setPending((current) => ({ ...current, ...next }))
-      if (!signedIn) return
-      const { error } = await authClient.updateUser(next)
-      if (!error) return
-      setPending(NO_PENDING)
-      toast.add({
-        type: 'error',
-        title: (
-          <FormattedMessage defaultMessage="Couldn't save your appearance settings" />
-        ),
-      })
-    },
-    [authClient, signedIn, toast],
+    (change: Partial<Appearance>) =>
+      startTransition(async () => {
+        showAppearance(change)
+        if (!signedIn) return storeAppearance(change)
+        const { error } = await authClient.updateUser({
+          ...change,
+          fetchOptions: { disableSignal: true },
+        })
+        if (!error) return refetch()
+        toast.add({
+          type: 'error',
+          title: (
+            <FormattedMessage defaultMessage="Couldn't save your appearance settings" />
+          ),
+        })
+      }),
+    [authClient, signedIn, refetch, showAppearance, toast],
   )
 
   const onThemeChange = useCallback(
-    (next: ThemeName) => void save({ theme: next }),
+    (next: ThemeName) => save({ theme: next }),
     [save],
   )
 
   const onColorSchemeChange = useCallback(
     (next: string) => {
-      if (isColorScheme(next)) void save({ colorScheme: next })
+      if (isColorScheme(next)) save({ colorScheme: next })
     },
     [save],
   )
 
   return (
     <ThemeProvider
-      theme={theme}
-      colorScheme={colorScheme}
+      theme={appearance.theme}
+      colorScheme={appearance.colorScheme}
       onThemeChange={onThemeChange}
       onColorSchemeChange={onColorSchemeChange}
     >
