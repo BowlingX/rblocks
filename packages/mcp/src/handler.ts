@@ -1,6 +1,10 @@
 import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { ContentIndexSpec } from '@rblocks/core/cms/index-spec'
 import type { LookupRegistry } from '@rblocks/core/cms/lookups'
-import type { DocumentTypeRegistry } from '@rblocks/core/schema'
+import type {
+  CollectionRegistry,
+  DocumentTypeRegistry,
+} from '@rblocks/core/schema'
 
 import { hostHeaderValidation } from '@modelcontextprotocol/hono'
 import {
@@ -19,6 +23,7 @@ import { grantableScopesLoader } from './auth/grantable-scopes.js'
 import { stepUpGate, type StepUpEnv } from './auth/step-up.js'
 import { createJwksVerifier } from './auth/verifier.js'
 import { type McpAssetMetadataSchema } from './registry/asset-metadata.js'
+import { projectCollectionRegistry } from './registry/collections.js'
 import { projectDocumentTypeRegistry } from './registry/document-types.js'
 import { projectSchemaRegistry } from './registry/project-schema.js'
 import { initialScopes } from './scopes.js'
@@ -42,6 +47,10 @@ export interface McpServerOptions<
   uploadAllowedHosts?: readonly string[]
   /** The app's lookup resolvers; enables `search_lookup` and checks written lookup values. */
   lookups?: LookupRegistry
+  /** The app's collections; enables the collection tools. */
+  collections?: CollectionRegistry
+  /** The app's content index spec, as the backend syncs it; derived from `collections` when left out. */
+  indexSpec?: ContentIndexSpec
   /** Mount of `@rblocks/mcp/app`; enables the MCP Apps preview tools. */
   app?: McpAppOptions
   /** GraphQL endpoint the content tools query as the requesting user. */
@@ -80,6 +89,11 @@ function serverFactoryOptions(options: McpRouteHandlerOptions) {
     requiredScopes: options.requiredScopes,
     schemaRegistry: options.schemaRegistry,
     documentTypeRegistry: options.documentTypeRegistry ?? {},
+    collections: projectCollectionRegistry(
+      options.collections ?? {},
+      options.indexSpec,
+    ),
+    collectionRegistry: options.collections ?? {},
     assetMetadataSchema: options.assetMetadataSchema,
     uploadAllowedHosts: options.uploadAllowedHosts,
     serverInfo: options.serverInfo,

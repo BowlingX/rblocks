@@ -2413,6 +2413,8 @@ export type CollectionItem = Node & {
   orderIndex?: Maybe<Scalars['String']['output']>;
   /** Fractional order key in a sortable collection; the draft one (needs `content_read`) or with `pPublished` the live one. Null outside sortable collections and while not live. */
   orderKey?: Maybe<Scalars['String']['output']>;
+  /** The operation queued for the item in the draft publish: `publish_content`, `unpublish` or `delete`. Null when nothing is queued or without `publish_read`. */
+  pendingOperation?: Maybe<PublishOpKind>;
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Live order key of a publishable, sortable collection. Null otherwise. */
   publishedOrderIndex?: Maybe<Scalars['String']['output']>;
@@ -2631,6 +2633,13 @@ export type CollectionItemOrderBy =
   | 'ROW_ID_DESC'
   | 'UPDATED_AT_ASC'
   | 'UPDATED_AT_DESC';
+
+export type CollectionItemWritePayload = {
+  __typename?: 'CollectionItemWritePayload';
+  /** Whether the write added the item. */
+  created: Scalars['Boolean']['output'];
+  result?: Maybe<CollectionItem>;
+};
 
 /** The page one query of `collectionItemsBatch` reads. */
 export type CollectionItemsBatchEntry = {
@@ -4428,28 +4437,22 @@ export type ImageDeliveryInput = {
   widths?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
-/** All input for the `importCollectionItems` mutation. */
 export type ImportCollectionItemsInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  pCollection?: InputMaybe<Scalars['String']['input']>;
-  pItems?: InputMaybe<Scalars['JSON']['input']>;
+  collection: Scalars['String']['input'];
+  /** Up to 10,000 item data objects or, with `upsert`, `{ data, fields }` entries. */
+  items: Scalars['JSON']['input'];
+  /** A unique indexed field: items whose key another item holds patch that item. */
+  upsert?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** The output of our `importCollectionItems` mutation. */
 export type ImportCollectionItemsPayload = {
   __typename?: 'ImportCollectionItemsPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-  result?: Maybe<Scalars['Int']['output']>;
+  created: Scalars['Int']['output'];
+  /** The written item of each input, in order. */
+  ids: Array<Scalars['UUID']['output']>;
+  /** Matched items whose data the import left as it was. */
+  unchanged: Scalars['Int']['output'];
+  updated: Scalars['Int']['output'];
 };
 
 export type InvitationInput = {
@@ -5123,7 +5126,7 @@ export type Mutation = {
    * picture, replacing the previous one.
    */
   finalizeAvatarUpload?: Maybe<FinalizeAvatarUploadPayload>;
-  /** Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`. */
+  /** Adds up to 10,000 items in order, validated and written all or nothing; with `upsert`, items whose key another item holds patch it instead. Needs `content_write`. */
   importCollectionItems?: Maybe<ImportCollectionItemsPayload>;
   /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
   inviteUser?: Maybe<InviteUserPayload>;
@@ -5137,10 +5140,14 @@ export type Mutation = {
   moveTemplateNode?: Maybe<MoveTemplateNodePayload>;
   /** Moves a page node to a new parent (or to root level if `null`). Updates `path`, `sortPath`, and `slugPath` for the node and all its descendants. Optionally sets a new order index. Raises an error if the move would create a cycle. */
   moveTreeNode?: Maybe<MoveTreeNodePayload>;
+  /** Replaces top-level fields of an item's draft, keeping the others, and validates the merged item. In publishable collections the change is queued in the draft publish. Needs `content_write`. */
+  patchCollectionItem?: Maybe<CollectionItemWritePayload>;
   /** Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant. */
   publishDocument?: Maybe<PublishDocumentPayload>;
   /** Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`. */
   purgeCollectionItem?: Maybe<PurgeCollectionItemPayload>;
+  /** Queues making the draft of an item of a publishable collection live with the draft publish, replacing its pending unpublish, e.g. after it was taken offline. Returns the queued operation; null when the draft is live already or deleted. Needs `content_write`. */
+  queueCollectionItemPublish?: Maybe<QueueCollectionItemPublishPayload>;
   /** Queues taking a live item of a publishable collection offline with the draft publish, replacing its pending publish. Returns the queued operation; null when the item is not live. Needs `content_write`. */
   queueCollectionItemUnpublish?: Maybe<QueueCollectionItemUnpublishPayload>;
   /** Adds a `publish_content` op for the document's default variant. Convenience wrapper around `queueVariantPublishContent`. */
@@ -5238,6 +5245,8 @@ export type Mutation = {
   updateTemplateNode?: Maybe<UpdateTemplateNodePayload>;
   /** Updates the name, slug and icon of a page tree node in one step. A null `pName` or `pSlug` keeps the current value; folders never take a slug. A null `pIcon` resets to the default icon. */
   updateTreeNode?: Maybe<UpdateTreeNodePayload>;
+  /** Creates an item or patches the one holding its value of the unique field `key`, in its draft or live data. Needs `content_write`. */
+  upsertCollectionItem?: Maybe<CollectionItemWritePayload>;
 };
 
 
@@ -5490,6 +5499,12 @@ export type MutationMoveTreeNodeArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationPatchCollectionItemArgs = {
+  input: PatchCollectionItemInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationPublishDocumentArgs = {
   input: PublishDocumentInput;
 };
@@ -5498,6 +5513,12 @@ export type MutationPublishDocumentArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationPurgeCollectionItemArgs = {
   input: PurgeCollectionItemInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationQueueCollectionItemPublishArgs = {
+  input: QueueCollectionItemPublishInput;
 };
 
 
@@ -5786,6 +5807,12 @@ export type MutationUpdateTreeNodeArgs = {
   input: UpdateTreeNodeInput;
 };
 
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpsertCollectionItemArgs = {
+  input: UpsertCollectionItemInput;
+};
+
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
@@ -6030,6 +6057,17 @@ export type PageNodeResolvedDocumentArgs = {
 export type PasswordSignInBlocker =
   | 'no_admin_with_external_account'
   | 'no_enabled_provider';
+
+export type PatchCollectionItemInput = {
+  collection: Scalars['String']['input'];
+  /** Values of the fields to change. */
+  data: Scalars['JSON']['input'];
+  /** Top-level fields to replace, default the keys of `data`; a named field `data` lacks is removed. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  id: Scalars['UUID']['input'];
+  /** Refuses the patch when the item moved past this revision; null patches the current draft. */
+  revision?: InputMaybe<Scalars['Int']['input']>;
+};
 
 /** Catalogue of application permissions. Each value names a resource and the action it allows, as `resource_action`. */
 export type Permission =
@@ -8459,6 +8497,37 @@ export type QueryVideoAssetByIdArgs = {
   id: Scalars['ID']['input'];
 };
 
+/** All input for the `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishPayload = {
+  __typename?: 'QueueCollectionItemPublishPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `PublishOperation`. May be used by Relay 1. */
+  publishOperationEdge?: Maybe<PublishOperationEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<PublishOperation>;
+};
+
+
+/** The output of our `queueCollectionItemPublish` mutation. */
+export type QueueCollectionItemPublishPayloadPublishOperationEdgeArgs = {
+  orderBy?: Array<PublishOperationOrderBy>;
+};
+
 /** All input for the `queueCollectionItemUnpublish` mutation. */
 export type QueueCollectionItemUnpublishInput = {
   /**
@@ -10342,6 +10411,16 @@ export type UpdateTreeNodePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
+export type UpsertCollectionItemInput = {
+  collection: Scalars['String']['input'];
+  /** The whole item; an item holding its key gets only the fields `fields` names. */
+  data: Scalars['JSON']['input'];
+  /** Top-level fields a matched item takes from `data`, default the keys of `data`. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** A unique indexed field, dot-separated when nested. */
+  key: Scalars['String']['input'];
+};
+
 /** Public profile of a referenced user. */
 export type UserProfile = {
   __typename?: 'UserProfile';
@@ -10665,7 +10744,7 @@ export type SeedImportCollectionItemsMutationVariables = Exact<{
 }>;
 
 
-export type SeedImportCollectionItemsMutation = { __typename?: 'Mutation', importCollectionItems?: { __typename?: 'ImportCollectionItemsPayload', result?: number | null } | null };
+export type SeedImportCollectionItemsMutation = { __typename?: 'Mutation', importCollectionItems?: { __typename?: 'ImportCollectionItemsPayload', created: number } | null };
 
 export type SeedListCollectionItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
@@ -10769,7 +10848,7 @@ export const SeedSubmitPublishDocument = {"kind":"Document","definitions":[{"kin
 export const SeedUpdateVariantSettingsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedUpdateVariantSettings"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateDocumentVariantSettingsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateDocumentVariantSettings"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"clientMutationId"}}]}}]}}]} as unknown as DocumentNode<SeedUpdateVariantSettingsMutation, SeedUpdateVariantSettingsMutationVariables>;
 export const SeedDeleteDocumentVariantDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedDeleteDocumentVariant"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DeleteDocumentVariantInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteDocumentVariant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"clientMutationId"}}]}}]}}]} as unknown as DocumentNode<SeedDeleteDocumentVariantMutation, SeedDeleteDocumentVariantMutationVariables>;
 export const SeedUnpublishVariantDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedUnpublishVariant"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"QueueVariantUnpublishInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queueVariantUnpublish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"clientMutationId"}}]}}]}}]} as unknown as DocumentNode<SeedUnpublishVariantMutation, SeedUnpublishVariantMutationVariables>;
-export const SeedImportCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedImportCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"items"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"importCollectionItems"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pItems"},"value":{"kind":"Variable","name":{"kind":"Name","value":"items"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"}}]}}]}}]} as unknown as DocumentNode<SeedImportCollectionItemsMutation, SeedImportCollectionItemsMutationVariables>;
+export const SeedImportCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedImportCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"items"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"importCollectionItems"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"collection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"items"},"value":{"kind":"Variable","name":{"kind":"Name","value":"items"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"created"}}]}}]}}]} as unknown as DocumentNode<SeedImportCollectionItemsMutation, SeedImportCollectionItemsMutationVariables>;
 export const SeedListCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SeedListCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"collectionItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":false}},{"kind":"Argument","name":{"kind":"Name","value":"pFirst"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"pAfter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"draftTitle"}}]}}]}}]} as unknown as DocumentNode<SeedListCollectionItemsQuery, SeedListCollectionItemsQueryVariables>;
 export const SeedCreatePageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreatePage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePageWithDocumentInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createPageWithDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedCreatePageMutation, SeedCreatePageMutationVariables>;
 export const SeedAddPageFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedAddPageFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AddTreeNodeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedAddPageFolderMutation, SeedAddPageFolderMutationVariables>;

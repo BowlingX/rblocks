@@ -1,4 +1,4 @@
-import { asset, link } from '@rblocks/core/fields'
+import { asset, link, reference } from '@rblocks/core/fields'
 import { expect, it } from 'vitest'
 import * as z from 'zod'
 
@@ -91,4 +91,12 @@ it('ignores an object that merely looks like a stored reference', () => {
     image: z.object({ $asset: z.literal(true), id: z.uuid() }).nullable(),
   })
   expect(collectReferenceFields(props)).toEqual([])
+})
+
+it('reports item fields with their collection only when asked for items', () => {
+  const props = z.object({ topic: reference('topics') })
+  expect(collectReferenceFields(props)).toEqual([])
+  expect(collectReferenceFields(props, { items: true })).toEqual([
+    { path: 'topic', kind: 'item', multiple: false, collection: 'topics' },
+  ])
 })

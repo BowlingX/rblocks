@@ -60,6 +60,20 @@ it('forwards backend-masked messages for known error codes', () => {
   expect(toolFailure('create_document', error).text).toBe(SLUG_CONFLICT_MESSAGE)
 })
 
+it('adds the reason the backend gave for a refused request', () => {
+  const error = new GraphQLRequestError('GraphQL errors: …', 200, [
+    {
+      message: 'This query does not fit.',
+      code: ErrorCode.ContentRequestInvalid,
+      reason: 'Field color is not indexed',
+    },
+  ])
+
+  expect(toolFailure('find_collection_items', error).text).toBe(
+    'This query does not fit. (Field color is not indexed)',
+  )
+})
+
 it('forwards only the known entries when unknown ones ride along', () => {
   const error = new GraphQLRequestError('GraphQL errors: …', 200, [
     { message: SLUG_CONFLICT_MESSAGE, code: ErrorCode.SlugConflict },

@@ -268,6 +268,8 @@ comment on constraint content_ref_item_fkey on app_public.content_ref is E'@fore
 
 --!include functions/collection-items.sql
 
+--!include functions/collection-writes.sql
+
 --!include functions/collection-publish.sql
 
 --!include functions/collection-query.sql

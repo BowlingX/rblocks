@@ -95,6 +95,7 @@ export { REFERENCE_CONTROLS } from './reference-controls.js'
 export {
   ITEM_CONTROL_NAME,
   ITEM_LIST_CONTROL_NAME,
+  ITEM_REFERENCE_SCHEMA_ID,
 } from './reference/control-names.js'
 export { isItemReference, itemReference } from './reference/helpers.js'
 export { reference, type ReferenceFieldOptions } from './reference/reference.js'

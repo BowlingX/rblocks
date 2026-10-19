@@ -3743,5 +3743,17 @@
   },
   "DKSviW": {
     "defaultMessage": "Mindestens eine Version ist erforderlich."
+  },
+  "rUiRY3": {
+    "defaultMessage": "Dieser Eintrag liegt im Papierkorb. Stelle ihn wieder her, bevor du ihn änderst, oder veröffentliche seine Löschung, um seine eindeutigen Werte freizugeben."
+  },
+  "wfoPAl": {
+    "defaultMessage": "Das Backend kennt diese Sammlung noch nicht. Sie wird angelegt, sobald die App ihr Schema synchronisiert."
+  },
+  "lyJohB": {
+    "defaultMessage": "Dieser Export ist größer als {size} MB. Chrome und Edge speichern ihn direkt."
+  },
+  "OUokT2": {
+    "defaultMessage": "Ein Dokument hat höchstens 100 Varianten. Lösche eine, bevor du eine weitere anlegst."
   }
 }

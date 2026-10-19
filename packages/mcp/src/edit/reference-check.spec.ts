@@ -48,6 +48,7 @@ const resolutions: ReferenceResolutions = {
     [VIDEO_ID, READY_VIDEO],
   ]),
   links: new Map([[PAGE_ROW, PAGE_TARGET]]),
+  items: new Map(),
 }
 
 function resolve(bag: Record<string, unknown>) {

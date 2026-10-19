@@ -54,6 +54,19 @@ describe('createLookupClient', () => {
     expect(transport).toHaveBeenCalledTimes(1)
   })
 
+  it('resolves each value once, in requests the handler accepts', async () => {
+    const transport = fakeTransport()
+    const handle = createLookupClient(transport).handle('rooms', 'search')
+    const values = Array.from({ length: 150 }, (_, index) => index)
+
+    await handle.resolve([...values, 11], signal)
+    expect(
+      transport.mock.calls.map(([request]) =>
+        request.op === 'resolve' ? request.values.length : 0,
+      ),
+    ).toEqual([100, 50])
+  })
+
   it('loads a tree once and filters it locally', async () => {
     const transport = fakeTransport()
     const handle = createLookupClient(transport).handle('rooms', 'tree')

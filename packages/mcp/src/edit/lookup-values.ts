@@ -9,13 +9,10 @@ import { failureMessage } from '@rblocks/core/internal/utils/failure-message.js'
 import { mapWithConcurrency } from '@rblocks/core/schema'
 import { chunk } from 'es-toolkit'
 
-import type { ComponentDescriptor } from '#registry/project-schema.js'
-
-import type { EditOp } from './ops.js'
+import type { FieldWrite } from './reference-ids.js'
 
 import { lookupTargets } from './lookup-check.js'
 import { RESOLVE_CONCURRENCY } from './ops.js'
-import { type Candidate, opTargets } from './reference-ids.js'
 import { entriesOf } from './reference-targets.js'
 
 export const LOOKUP_TIMEOUT_MS = 10_000
@@ -23,19 +20,10 @@ export const LOOKUP_TIMEOUT_MS = 10_000
 /** The options each lookup knows among the written values, by value key; the reason when it could not be asked. */
 export type LookupResolutions = Map<string, Map<string, LookupOption> | string>
 
-function writtenLookups(
-  ops: EditOp[],
-  components: ComponentDescriptor[],
-  documentTypes: Candidate[],
-) {
+function writtenLookups(writes: readonly FieldWrite[]) {
   const written = new Map<string, Map<string, unknown>>()
-  for (const op of ops) {
-    for (const target of opTargets(
-      op,
-      components,
-      documentTypes,
-      lookupTargets,
-    )) {
+  for (const { bag, descriptor } of writes) {
+    for (const target of lookupTargets(bag, descriptor)) {
       const values = written.get(target.constraint.lookup) ?? new Map()
       for (const value of entriesOf(target.value)) {
         if (value != null) values.set(lookupValueKey(value), value)
@@ -58,23 +46,20 @@ async function resolvePart(
 }
 
 /**
- * Resolves every lookup value a batch writes before the room opens, in parts the endpoint
+ * Resolves every lookup value the writes hold before anything is written, in parts the endpoint
  * accepts. `set_props` targets are speculative, so only a target that uses a failed lookup reports it.
  */
 export async function fetchLookupResolutions(
   transport: LookupTransport | undefined,
-  ops: EditOp[],
-  components: ComponentDescriptor[],
-  documentTypes: Candidate[],
+  writes: readonly FieldWrite[],
 ) {
   const resolutions: LookupResolutions = new Map()
   const signal = AbortSignal.timeout(LOOKUP_TIMEOUT_MS)
-  const parts = [...writtenLookups(ops, components, documentTypes)].flatMap(
-    ([lookup, values]) =>
-      chunk([...values.values()], LOOKUP_RESOLVE_MAX).map((part) => ({
-        lookup,
-        part,
-      })),
+  const parts = [...writtenLookups(writes)].flatMap(([lookup, values]) =>
+    chunk([...values.values()], LOOKUP_RESOLVE_MAX).map((part) => ({
+      lookup,
+      part,
+    })),
   )
   await mapWithConcurrency(
     parts,

@@ -3650,6 +3650,12 @@
       "value": "Created"
     }
   ],
+  "OUokT2": [
+    {
+      "type": 0,
+      "value": "A document holds at most 100 variants. Delete one before adding another."
+    }
+  ],
   "OXwmiu": [
     {
       "type": 0,
@@ -7239,6 +7245,20 @@
       "value": "Password sign-in is switched off, so at least one admin must keep a working identity provider."
     }
   ],
+  "lyJohB": [
+    {
+      "type": 0,
+      "value": "This export is over "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    },
+    {
+      "type": 0,
+      "value": " MB. Chrome and Edge save it directly."
+    }
+  ],
   "lziheh": [
     {
       "type": 0,
@@ -7908,6 +7928,12 @@
     {
       "type": 0,
       "value": "Emerald"
+    }
+  ],
+  "rUiRY3": [
+    {
+      "type": 0,
+      "value": "This item is in the trash. Restore it before changing it, or publish its deletion to free its unique values."
     }
   ],
   "rbrahO": [
@@ -8612,6 +8638,12 @@
     {
       "type": 1,
       "value": "email"
+    }
+  ],
+  "wfoPAl": [
+    {
+      "type": 0,
+      "value": "The backend does not know this collection yet. It is added when the app syncs its schema."
     }
   ],
   "widiWd": [

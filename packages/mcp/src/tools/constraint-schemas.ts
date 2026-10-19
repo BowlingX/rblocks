@@ -52,13 +52,17 @@ export const RichTextConstraintSchema = z.object({
 
 export const ReferenceFieldSchema = z.object({
   path: z.string(),
-  kind: z.enum(['asset', 'link']),
+  kind: z.enum(['asset', 'link', 'item']),
   multiple: z.boolean(),
   documentTypes: z
     .array(z.string())
     .readonly()
     .optional()
     .describe('A link field that takes only pages of these document types.'),
+  collection: z
+    .string()
+    .optional()
+    .describe('The collection an item field takes ids from.'),
   branches: BranchesSchema,
   overridable: OverridableSchema,
 }) satisfies z.ZodType<ReferenceFieldConstraint>

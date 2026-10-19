@@ -5,6 +5,10 @@ export const messages = {
     importFailed: { defaultMessage: 'Could not import the file' },
     exportFailed: { defaultMessage: 'Could not export the items' },
   }),
+  exportTooLarge: defineMessage<{ readonly size: MessageValue }>({
+    defaultMessage:
+      'This export is over {size} MB. Chrome and Edge save it directly.',
+  }),
   imported: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
       '{count, plural, one {Imported # item} other {Imported # items}}',

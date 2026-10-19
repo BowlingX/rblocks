@@ -563,19 +563,54 @@ await client.update(
 )
 ```
 
-| Write                          | Effect                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `create(data, { orderIndex })` | Adds an item; a sortable collection appends it unless given an order key.                        |
-| `update(id, data, revision)`   | Replaces the draft if it is still at `revision`; otherwise fails with `BL011`.                   |
-| `delete(id, revision)`         | Deletes the draft; a publishable collection keeps the item live until the deletion is published. |
-| `restore(id, revision, data)`  | Brings a deleted draft back, with `data` when given, e.g. for a unique value taken meanwhile.    |
-| `move(id, orderIndex)`         | Places an item of a sortable collection at a key from `orderIndexBetween`.                       |
-| `publish(id)`                  | Queues making the draft live with the next publish; on a live item it drops a queued unpublish.  |
-| `unpublish(id)`                | Queues taking a live item offline with the next publish.                                         |
-| `import(items)`                | Adds items in order, validating all of them first and sending up to 10,000 per request.          |
+| Write                               | Effect                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `create(data, { orderIndex })`      | Adds an item; a sortable collection appends it unless given an order key.                        |
+| `update(id, data, revision)`        | Replaces the draft if it is still at `revision`; otherwise fails with `BL011`.                   |
+| `patch(id, data, revision?)`        | Replaces the top-level fields `data` names and keeps the others; `revision` guards it.           |
+| `upsert(key, data)`                 | Adds the item, or patches the one holding its value of the unique field `key`.                   |
+| `delete(id, revision)`              | Deletes the draft; a publishable collection keeps the item live until the deletion is published. |
+| `restore(id, revision, data)`       | Brings a deleted draft back, with `data` when given, e.g. for a unique value taken meanwhile.    |
+| `move(id, orderIndex)`              | Places an item of a sortable collection at a key from `orderIndexBetween`.                       |
+| `publish(id)`                       | Queues making the draft live with the next publish; on a live item it drops a queued unpublish.  |
+| `unpublish(id)`                     | Queues taking a live item offline with the next publish.                                         |
+| `import(items, { upsert, fields })` | Adds items in order, up to 10,000 per request; with `upsert` it patches the items holding a key. |
 
 Writes validate their input with the collection's schema before sending it. In publishable
 collections every write lands in the draft publish; the next publish makes it live.
+
+Patches merge on the server, in one transaction with the write:
+
+- Only top-level fields merge; a named object or list field is replaced whole. An own `undefined`
+  removes a field, `null` is stored as a value.
+- Stored fields the schema no longer defines are dropped, so a patch also repairs an item synced
+  against an older schema. Refinements of the whole object do not run on a merged item.
+- In a tree, patching the parent field moves the item and patching the slug field renames the
+  paths below it.
+
+Upserts match on fields marked `index: 'unique'`, in draft or live data. A matched item takes the
+fields its input names; a new one gets the whole input with defaults. A key held only by a deleted,
+still live item is refused until the item is restored or its deletion published. The API retries
+an upsert once when a concurrent write takes its key. `import` with `upsert` refuses a batch that
+leaves a key empty or repeats one; `fields` names what a matched item takes, by default each
+input's own keys. It returns the written `ids` in input order with `created`, `updated` and
+`unchanged` counts.
+
+`collectionWriteFailure(error)` reads what the API reported about a refused write: field errors,
+the items holding a taken unique value, the reason a tree parent does not fit, the deleted items a
+write needed, or the current revision.
+
+```ts
+import { collectionWriteFailure } from '@rblocks/core/content'
+
+try {
+  await client.upsert('slug', { slug: 'hello', title: 'Hello' })
+} catch (error) {
+  const failure = collectionWriteFailure(error)
+  if (failure?.code === 'COLLECTION_VALUE_TAKEN')
+    console.log(failure.conflicts.map((conflict) => conflict.holderId))
+}
+```
 
 `createCollectionBatchReader` reads pages of several queries, of any collections, in one request.
 Each query takes the arguments of `find` plus its `collection`, and each result settles on its own,
@@ -643,6 +678,9 @@ valid rows in batches of 1,000:
   such as assets and links, take one column holding their stored value as JSON, e.g.
   `{"$asset":true,"id":"…","kind":"image"}`.
 - Rows that do not fit the schema are skipped and reported with their row number.
+- `upsert: 'slug'` updates the items holding a row's key instead of adding new ones, setting only
+  the fields the header names. Rows without a key, or repeating one, are reported. The result
+  counts what was `created`, `updated` and left `unchanged`.
 - `dryRun: true` validates a file without importing anything.
 
 ```ts

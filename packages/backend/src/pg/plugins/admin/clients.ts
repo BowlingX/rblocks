@@ -32,7 +32,7 @@ import {
 /** Only the validation failures are safe to surface; anything else would leak driver internals. */
 function asSafeError(error: unknown) {
   if (error instanceof ClientFieldError) {
-    return invalidInput([{ path: error.field, message: error.message }])
+    return invalidInput([{ path: [error.field], message: error.message }])
   }
   return isClientInputError(error) ? new SafeError(error.message) : error
 }

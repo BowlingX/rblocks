@@ -4,13 +4,11 @@ import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type { DocumentTypeDescriptor } from '#registry/document-types.js'
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
-import type { LookupResolutions } from './lookup-values.js'
+import type { FieldResolutions } from './field-resolutions.js'
 import type { OpProblem } from './ops.js'
-import type { ResolvedAsset } from './resolve-assets.js'
-import type { ResolvedLink } from './resolve-links.js'
 import type { SymbolResolutions } from './resolve-symbols.js'
 
-export interface RuntimeCheckContext {
+export interface RuntimeCheckContext extends FieldResolutions {
   components: ComponentDescriptor[]
   /** Live zod schemas: what actually validates props. */
   schemaRegistry: SchemaRegistry
@@ -18,9 +16,6 @@ export interface RuntimeCheckContext {
   /** Live zod schemas: what actually validates metadata. */
   documentTypeRegistry: DocumentTypeRegistry
   symbols: SymbolResolutions
-  assets: Map<string, ResolvedAsset>
-  links: Map<string, ResolvedLink>
-  lookups: LookupResolutions
 }
 
 export function problems(

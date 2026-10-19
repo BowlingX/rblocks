@@ -302,10 +302,10 @@ describe('pg_notify subscription triggers', () => {
         ])
         await becomePublisher(client)
         await client.query(
-          `select app_public.import_collection_items('sub-notes', '[{"title": "a"}, {"title": "b"}]')`,
+          `select app_private.write_collection_items('sub-notes', '[{"title": "a"}, {"title": "b"}]')`,
         )
         await client.query(
-          `select app_public.import_collection_items('sub-notes', (
+          `select app_private.write_collection_items('sub-notes', (
              select jsonb_agg(jsonb_build_object('title', n::text)) from generate_series(1, 101) n
            ))`,
         )

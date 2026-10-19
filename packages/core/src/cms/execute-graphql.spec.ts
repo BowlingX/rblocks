@@ -1,7 +1,7 @@
 import { parse } from 'graphql'
 import { describe, expect, it, vi } from 'vitest'
 
-import { executeGraphQL } from './execute-graphql.js'
+import { executeGraphQL, GraphQLRequestError } from './execute-graphql.js'
 
 const query = parse('query { ok }')
 
@@ -29,5 +29,35 @@ describe('executeGraphQL', () => {
     expect(
       new Headers(fetchFn.mock.calls[1]![1]!.headers).get('authorization'),
     ).toBe('Bearer fresh')
+  })
+
+  it('keeps the detail, field errors and reason of each error entry', async () => {
+    const error = {
+      message: 'taken',
+      extensions: {
+        code: 'INVALID_INPUT',
+        detail: [{ itemId: 'a' }],
+        fieldErrors: [{ path: 'title', message: 'Required' }],
+        reason: 'Field title is not unique',
+      },
+    }
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(answer(200, { errors: [error] }))
+
+    const failure = await executeGraphQL(query, {}, { fetchFn }).catch(
+      (thrown: unknown) => thrown,
+    )
+
+    expect(failure).toBeInstanceOf(GraphQLRequestError)
+    expect((failure as GraphQLRequestError).errors).toEqual([
+      {
+        message: 'taken',
+        code: 'INVALID_INPUT',
+        detail: [{ itemId: 'a' }],
+        fieldErrors: [{ path: 'title', message: 'Required' }],
+        reason: 'Field title is not unique',
+      },
+    ])
   })
 })

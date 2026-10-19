@@ -14,7 +14,7 @@ import {
   TemplateChildOrdersQuery,
   TreeChildOrdersQuery,
 } from '#graphql/operations.js'
-import { mapNodes, pageOf } from '#tools/paging.js'
+import { pageOf } from '#tools/paging.js'
 import { STAMP_SHAPE, stampOf } from '#tools/stamps.js'
 
 import {
@@ -145,10 +145,11 @@ interface TreeDescriptor {
     gql: GraphQLClient,
     rootId: string | null,
   ) => Promise<readonly (RawRow | null)[]>
-  childOrders: (
+  /** The greatest order key below `parentId`, which an append goes after. */
+  lastChildOrder: (
     gql: GraphQLClient,
     parentId: string | null,
-  ) => Promise<readonly string[]>
+  ) => Promise<string | null>
   move: (
     gql: GraphQLClient,
     args: VariablesOf<typeof MoveDocumentNodeMutation>,
@@ -182,8 +183,6 @@ interface TreeDescriptor {
   ) => Promise<Duplicated | null>
 }
 
-const orderIndexOf = (node: { orderIndex: string }) => node.orderIndex
-
 function defineTree(
   scope: TreeDescriptor['scope'],
   folderSlug: TreeDescriptor['folderSlug'],
@@ -202,11 +201,9 @@ function defineTree(
           ),
         ),
       ),
-    childOrders: async (gql, parentId) =>
-      mapNodes(
-        (await gql(docs.children, { parentId })).children?.nodes,
-        orderIndexOf,
-      ),
+    lastChildOrder: async (gql, parentId) =>
+      (await gql(docs.children, { parentId })).children?.nodes[0]?.orderIndex ??
+      null,
     move: (gql, args) => gql(docs.move, args),
     rename: async (gql, args) =>
       (await gql(docs.rename, args)).renamed?.result?.rowId ?? null,

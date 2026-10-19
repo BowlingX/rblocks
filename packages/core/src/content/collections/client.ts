@@ -1,11 +1,11 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
-import { chunk } from 'es-toolkit'
-
 import type {
   CollectionRegistry,
   CollectionSchema,
 } from '#schema/collection.js'
+
+import { parsePatch } from '#content/pick-schema.js'
 
 import type { Page } from '../page.js'
 import type {
@@ -28,13 +28,14 @@ import {
   referencedByVariables,
   referrerReads,
 } from './expand.js'
+import { keyedWrites } from './keyed-writes.js'
 import {
   ContentCollectionItemsCountQuery,
   ContentCollectionItemsQuery,
   ContentCreateCollectionItemMutation,
   ContentDeleteCollectionItemMutation,
-  ContentImportCollectionItemsMutation,
   ContentMoveCollectionItemMutation,
+  ContentPatchCollectionItemMutation,
   ContentPublishCollectionItemMutation,
   ContentRestoreCollectionItemMutation,
   ContentUnpublishCollectionItemMutation,
@@ -45,12 +46,9 @@ import {
   createPageReader,
   filterVariables,
   pageVariables,
-  type DraftRow,
+  type PageReader,
+  type WriteResult,
 } from './page-reader.js'
-
-const IMPORT_CHUNK = 10_000
-
-type WriteResult = { item?: { result?: DraftRow | null } | null }
 
 /** A collection's `find`: one page of items with their `expand` and `referencedBy` reads. */
 export type CollectionFind<C extends CollectionSchema> = <
@@ -97,8 +95,6 @@ export function restoreVariables(place: RestorePlace | undefined) {
   }
 }
 
-type PageReader = ReturnType<typeof createPageReader>
-
 function collectionFind<C extends CollectionSchema>(
   collection: C,
   source: ContentSource,
@@ -131,23 +127,6 @@ function collectionFind<C extends CollectionSchema>(
   return find
 }
 
-function writtenItem<C extends CollectionSchema>(
-  reader: PageReader,
-  collection: C,
-  data: WriteResult,
-) {
-  const row = data.item?.result
-  const item = row
-    ? (reader.writtenItem(row, collection) as CollectionItem<C> | null)
-    : null
-  if (!item) {
-    throw new Error(
-      `Collection "${collection.name}": the write returned no item that fits the schema.`,
-    )
-  }
-  return item
-}
-
 function itemWrites<C extends CollectionSchema>(
   collection: C,
   source: ContentSource,
@@ -157,10 +136,9 @@ function itemWrites<C extends CollectionSchema>(
     document: TypedDocumentNode<WriteResult, V>,
     variables: V,
   ) =>
-    writtenItem(
-      reader,
-      collection,
+    reader.writtenItem(
       await contentRequest(source, document, variables),
+      collection,
     )
   const parse = (input: CollectionInput<C>) => collection.fields.parse(input)
 
@@ -182,6 +160,19 @@ function itemWrites<C extends CollectionSchema>(
         data: parse(input),
         revision,
       }),
+    /** Replaces the top-level fields `input` names in an item's draft and keeps the others; an own `undefined` removes a field. With `revision` it refuses an item that changed since. */
+    async patch(
+      id: string,
+      input: Partial<CollectionInput<C>>,
+      revision?: number,
+    ) {
+      return await write(ContentPatchCollectionItemMutation, {
+        collection: collection.name,
+        id,
+        ...parsePatch(collection.fields, input),
+        revision: revision ?? null,
+      })
+    },
     /** Deletes an item's draft at `revision` with its tree subtree; live items stay until the deletion is published. */
     delete: (id: string, revision: number) =>
       write(ContentDeleteCollectionItemMutation, { id, revision }),
@@ -233,6 +224,7 @@ export function createCollectionClient<C extends CollectionSchema>(
       return data.collectionItemsCount ?? 0
     },
     ...itemWrites(collection, source, reader),
+    ...keyedWrites(collection, source, reader),
     /** Queues making the draft live with the next publish; on a live item it drops a queued unpublish. False when nothing was queued. */
     async publish(id: string) {
       const data = await contentRequest(
@@ -250,21 +242,6 @@ export function createCollectionClient<C extends CollectionSchema>(
         { id },
       )
       return Boolean(data.queueCollectionItemUnpublish?.result)
-    },
-    /** Adds items in order, 10,000 per request, validating all before the first; returns the added count. */
-    async import(inputs: readonly CollectionInput<C>[]) {
-      const items = inputs.map((input) => collection.fields.parse(input))
-      let added = 0
-      for (const batch of chunk(items, IMPORT_CHUNK)) {
-        // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop
-        const data = await contentRequest(
-          source,
-          ContentImportCollectionItemsMutation,
-          { collection: collection.name, items: batch },
-        )
-        added += data.importCollectionItems?.result ?? 0
-      }
-      return added
     },
   }
 }

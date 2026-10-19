@@ -51,6 +51,8 @@ export type PageRow = FragmentType<typeof ContentCollectionPageItemFragment>
 
 export type DraftRow = FragmentType<typeof ContentCollectionItemDraftFragment>
 
+export type WriteResult = { item?: { result?: DraftRow | null } | null }
+
 type ReferrerRow = FragmentType<typeof ContentCollectionReferrerFragment>
 
 type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
@@ -291,12 +293,44 @@ const pageParser =
     )
   }
 
+export type PageReader = ReturnType<typeof createPageReader>
+
+/** A write was saved, but the item it stored no longer fits the collection schema; `issues` says why. */
+export class WrittenItemUnfitError extends Error {
+  readonly collection: string
+  readonly itemId: string
+  readonly issues: z.ZodError
+
+  constructor(collection: string, itemId: string, issues: z.ZodError) {
+    super(
+      `Collection "${collection}": item ${itemId} was saved but no longer fits the schema.`,
+    )
+    this.name = 'WrittenItemUnfitError'
+    this.collection = collection
+    this.itemId = itemId
+    this.issues = issues
+  }
+}
+
 export function createPageReader(options: CollectionClientOptions) {
   return {
     published: !options.drafts,
-    writtenItem: (row: DraftRow, of: CollectionSchema) => {
+    writtenItem: <C extends CollectionSchema>(data: WriteResult, of: C) => {
+      const row = data.item?.result
+      if (!row) {
+        throw new Error(`Collection "${of.name}": the write returned no item.`)
+      }
       const read = unmask(ContentCollectionItemDraftFragment, row)
-      return toItem(options, read, read.draftData, of)
+      const unfit = (id: string, issues: z.ZodError) => {
+        throw new WrittenItemUnfitError(of.name, id, issues)
+      }
+      const item = toItem(
+        { ...options, onInvalidItem: unfit },
+        read,
+        read.draftData,
+        of,
+      )
+      return item as CollectionItem<C>
     },
     parsePage: pageParser(options),
   }

@@ -6,3 +6,4 @@ export {
   findKnownPgError,
   getErrorCode,
 } from './codes.js'
+export type { FieldError } from './details.js'

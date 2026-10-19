@@ -23,7 +23,7 @@ export type ValidateNodePropsResult =
       shape: Record<string, z.ZodType>
       parsedProps: Record<string, unknown>
     }
-  | { success: false; message: string }
+  | { success: false; message: string; error: z.ZodError }
 
 /**
  * Merges a component's defaults into `providedProps` and validates against
@@ -46,6 +46,7 @@ export function validateNodeProps(
     return {
       success: false,
       message: `Invalid props for "${type}":\n\n${z.prettifyError(result.error)}`,
+      error: result.error,
     }
   }
   return {

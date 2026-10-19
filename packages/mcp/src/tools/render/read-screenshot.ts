@@ -4,6 +4,8 @@ import type { ToolServer } from '#tools/guard.js'
 
 import { errorResult, imageResult } from '#tools/result.js'
 
+import type { CaptureOwner } from './capture-store.js'
+
 import { CAPTURE_PENDING, waitForCapture } from './capture-store.js'
 import { CapturedImageSchema } from './target.js'
 
@@ -19,7 +21,7 @@ const OutputSchema = CapturedImageSchema.pick({
   cropped: true,
 })
 
-async function readScreenshot(owner: string, captureId: string) {
+async function readScreenshot(owner: CaptureOwner, captureId: string) {
   const result = await waitForCapture(owner, captureId, WAIT_MS)
   if (result === null) {
     return errorResult(
@@ -37,7 +39,10 @@ async function readScreenshot(owner: string, captureId: string) {
   return imageResult(result.image)
 }
 
-export function registerReadScreenshotTool(server: ToolServer, owner: string) {
+export function registerReadScreenshotTool(
+  server: ToolServer,
+  owner: CaptureOwner,
+) {
   server.registerTool(
     'read_preview_screenshot',
     {

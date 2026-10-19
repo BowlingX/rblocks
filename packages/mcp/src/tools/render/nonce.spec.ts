@@ -30,6 +30,7 @@ describe('preview nonce', () => {
     )
     expect(verify(`${payload}x.${signature}`)).toBe(false)
     expect(verify(`${payload}.${signature}x`)).toBe(false)
+    expect(verify(`${nonce}.again`)).toBe(false)
     expect(verify('nope')).toBe(false)
     expect(verify('')).toBe(false)
   })

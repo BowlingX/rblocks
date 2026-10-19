@@ -110,8 +110,9 @@ as well as in collections.
   richtext are searchable by default; ids, urls, enums, colors, numbers, dates, links and assets
   are not. `search: false` leaves a text field out, `search: true` adds a number or an enum.
 - **`index`** (collections and document meta) makes a field filterable and sortable. `index: 'unique'` also
-  allows each value on one item only, for text and reference fields of collections. Links and assets index the
-  referenced id; arrays of values match when any value does.
+  allows each value on one item only, for text and reference fields of collections, and makes the field a key
+  for `upsert` and upserting imports. Links and assets index the referenced id; arrays of values match when any
+  value does.
 
 The collection's `titleField` ranks highest in search, then the other fields of an item. Fields
 inside discriminated unions are indexed per branch, and the same key in several branches is one

@@ -1,3 +1,5 @@
+import { chunk } from 'es-toolkit'
+
 import type { LookupMode, LookupOption } from '#schema'
 
 import {
@@ -8,6 +10,8 @@ import {
 import { LRUMap } from '#utils/lru-map.js'
 
 import type { LookupHandle, LookupTransport } from './types.js'
+
+import { LOOKUP_RESOLVE_MAX } from './types.js'
 
 const LABEL_CACHE_SIZE = 500
 
@@ -21,22 +25,24 @@ function searchHandle(name: string, transport: LookupTransport): LookupHandle {
       cache.set(lookupValueKey(option.value), option)
     return options
   }
+  const request = (part: [string, unknown][]) => {
+    const sent = transport(
+      { op: 'resolve', lookup: name, values: part.map(([, value]) => value) },
+      unaborted,
+    )
+      .then((response) => void remember(response.options))
+      .finally(() => {
+        for (const [key] of part) pending.delete(key)
+      })
+    for (const [key] of part) pending.set(key, sent)
+  }
   const load = (values: unknown[]) => {
-    const fresh = values.filter((value) => {
+    const fresh = new Map<string, unknown>()
+    for (const value of values) {
       const key = lookupValueKey(value)
-      return !cache.has(key) && !pending.has(key)
-    })
-    if (fresh.length > 0) {
-      const request = transport(
-        { op: 'resolve', lookup: name, values: fresh },
-        unaborted,
-      )
-        .then((response) => void remember(response.options))
-        .finally(() => {
-          for (const value of fresh) pending.delete(lookupValueKey(value))
-        })
-      for (const value of fresh) pending.set(lookupValueKey(value), request)
+      if (!cache.has(key) && !pending.has(key)) fresh.set(key, value)
     }
+    for (const part of chunk([...fresh], LOOKUP_RESOLVE_MAX)) request(part)
     return Promise.all(
       values.map((value) => pending.get(lookupValueKey(value))),
     )

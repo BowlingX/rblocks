@@ -5,7 +5,7 @@ declare
 begin
   select * into v_collection from app_public.collection where name = p_name;
   if not found then
-    raise exception 'Collection % does not exist', p_name using errcode = 'P0002';
+    raise exception 'Collection % does not exist', p_name using errcode = 'BL024';
   end if;
   perform app_private.assert_content_read(p_published and v_collection.public_read);
   return v_collection;

@@ -3,6 +3,7 @@ import type { ToolServer } from '#tools/guard.js'
 import { previewShellHtml } from '#app-shell/shell-html.js'
 
 import type { McpAppOptions } from './app-options.js'
+import type { CaptureOwner } from './capture-store.js'
 import type { SnapshotDeps } from './component-snapshot.js'
 
 import { registerPreviewComponentTool } from './preview-component.js'
@@ -37,7 +38,7 @@ export function preparePreviewApp(app: McpAppOptions): PreviewApp {
 
 interface RenderDeps extends SnapshotDeps {
   preview: PreviewApp
-  captureOwner: string
+  captureOwner: CaptureOwner
 }
 
 export function registerRenderTools(server: ToolServer, deps: RenderDeps) {

@@ -177,6 +177,7 @@ export function checkContext(
     symbols: new Map(),
     assets: new Map([[READY_IMAGE.id, READY_IMAGE]]),
     links: new Map([[PAGE_ROW, PAGE_TARGET]]),
+    items: new Map(),
     lookups: new Map(),
     ...overrides,
   }

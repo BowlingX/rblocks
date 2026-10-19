@@ -29,6 +29,28 @@ export type CollectionInput<C extends CollectionSchema> = z.input<C['fields']>
 /** Keys of the fields marked `index`, dot-separated for nested fields. */
 export type CollectionIndexedKey<C extends CollectionSchema> = Entries<C>['key']
 
+/** Keys of the fields marked `index: 'unique'`, the keys upserts match items on. */
+export type CollectionUniqueKey<C extends CollectionSchema> = Extract<
+  Entries<C>,
+  { unique: true }
+>['key']
+
+export interface CollectionImportOptions<C extends CollectionSchema> {
+  /** A unique field; an item holding an input's value of it is patched instead of a new one added. */
+  upsert?: CollectionUniqueKey<C>
+  /** Top-level fields a patched item takes from its input. Defaults to the input's own keys. */
+  fields?: readonly CollectionFieldKey<C>[]
+}
+
+export interface CollectionImportResult {
+  /** The written item of each input, in order. */
+  ids: string[]
+  created: number
+  updated: number
+  /** Matched items the import left as they were. */
+  unchanged: number
+}
+
 type Names<
   C extends CollectionSchema,
   K extends 'parentField' | 'slugField',

@@ -2632,6 +2632,13 @@ export type CollectionItemOrderBy =
   | 'UPDATED_AT_ASC'
   | 'UPDATED_AT_DESC';
 
+export type CollectionItemWritePayload = {
+  __typename?: 'CollectionItemWritePayload';
+  /** Whether the write added the item. */
+  created: Scalars['Boolean']['output'];
+  result?: Maybe<CollectionItem>;
+};
+
 /** The page one query of `collectionItemsBatch` reads. */
 export type CollectionItemsBatchEntry = {
   __typename?: 'CollectionItemsBatchEntry';
@@ -4428,28 +4435,22 @@ export type ImageDeliveryInput = {
   widths?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
-/** All input for the `importCollectionItems` mutation. */
 export type ImportCollectionItemsInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  pCollection?: InputMaybe<Scalars['String']['input']>;
-  pItems?: InputMaybe<Scalars['JSON']['input']>;
+  collection: Scalars['String']['input'];
+  /** Up to 10,000 item data objects or, with `upsert`, `{ data, fields }` entries. */
+  items: Scalars['JSON']['input'];
+  /** A unique indexed field: items whose key another item holds patch that item. */
+  upsert?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** The output of our `importCollectionItems` mutation. */
 export type ImportCollectionItemsPayload = {
   __typename?: 'ImportCollectionItemsPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-  result?: Maybe<Scalars['Int']['output']>;
+  created: Scalars['Int']['output'];
+  /** The written item of each input, in order. */
+  ids: Array<Scalars['UUID']['output']>;
+  /** Matched items whose data the import left as it was. */
+  unchanged: Scalars['Int']['output'];
+  updated: Scalars['Int']['output'];
 };
 
 export type InvitationInput = {
@@ -5123,7 +5124,7 @@ export type Mutation = {
    * picture, replacing the previous one.
    */
   finalizeAvatarUpload?: Maybe<FinalizeAvatarUploadPayload>;
-  /** Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`. */
+  /** Adds up to 10,000 items in order, validated and written all or nothing; with `upsert`, items whose key another item holds patch it instead. Needs `content_write`. */
   importCollectionItems?: Maybe<ImportCollectionItemsPayload>;
   /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
   inviteUser?: Maybe<InviteUserPayload>;
@@ -5137,6 +5138,8 @@ export type Mutation = {
   moveTemplateNode?: Maybe<MoveTemplateNodePayload>;
   /** Moves a page node to a new parent (or to root level if `null`). Updates `path`, `sortPath`, and `slugPath` for the node and all its descendants. Optionally sets a new order index. Raises an error if the move would create a cycle. */
   moveTreeNode?: Maybe<MoveTreeNodePayload>;
+  /** Replaces top-level fields of an item's draft, keeping the others, and validates the merged item. In publishable collections the change is queued in the draft publish. Needs `content_write`. */
+  patchCollectionItem?: Maybe<CollectionItemWritePayload>;
   /** Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant. */
   publishDocument?: Maybe<PublishDocumentPayload>;
   /** Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`. */
@@ -5240,6 +5243,8 @@ export type Mutation = {
   updateTemplateNode?: Maybe<UpdateTemplateNodePayload>;
   /** Updates the name, slug and icon of a page tree node in one step. A null `pName` or `pSlug` keeps the current value; folders never take a slug. A null `pIcon` resets to the default icon. */
   updateTreeNode?: Maybe<UpdateTreeNodePayload>;
+  /** Creates an item or patches the one holding its value of the unique field `key`, in its draft or live data. Needs `content_write`. */
+  upsertCollectionItem?: Maybe<CollectionItemWritePayload>;
 };
 
 
@@ -5488,6 +5493,12 @@ export type MutationMoveTemplateNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTreeNodeArgs = {
   input: MoveTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationPatchCollectionItemArgs = {
+  input: PatchCollectionItemInput;
 };
 
 
@@ -5794,6 +5805,12 @@ export type MutationUpdateTreeNodeArgs = {
   input: UpdateTreeNodeInput;
 };
 
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpsertCollectionItemArgs = {
+  input: UpsertCollectionItemInput;
+};
+
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
@@ -6038,6 +6055,17 @@ export type PageNodeResolvedDocumentArgs = {
 export type PasswordSignInBlocker =
   | 'no_admin_with_external_account'
   | 'no_enabled_provider';
+
+export type PatchCollectionItemInput = {
+  collection: Scalars['String']['input'];
+  /** Values of the fields to change. */
+  data: Scalars['JSON']['input'];
+  /** Top-level fields to replace, default the keys of `data`; a named field `data` lacks is removed. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  id: Scalars['UUID']['input'];
+  /** Refuses the patch when the item moved past this revision; null patches the current draft. */
+  revision?: InputMaybe<Scalars['Int']['input']>;
+};
 
 /** Catalogue of application permissions. Each value names a resource and the action it allows, as `resource_action`. */
 export type Permission =
@@ -10379,6 +10407,16 @@ export type UpdateTreeNodePayload = {
 /** The output of our `updateTreeNode` mutation. */
 export type UpdateTreeNodePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
+};
+
+export type UpsertCollectionItemInput = {
+  collection: Scalars['String']['input'];
+  /** The whole item; an item holding its key gets only the fields `fields` names. */
+  data: Scalars['JSON']['input'];
+  /** Top-level fields a matched item takes from `data`, default the keys of `data`. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** A unique indexed field, dot-separated when nested. */
+  key: Scalars['String']['input'];
 };
 
 /** Public profile of a referenced user. */

@@ -146,7 +146,7 @@ it('create_document: advertises a flat input schema with the configured types, a
 })
 
 it('create_document: appends after the existing siblings instead of colliding on the default', async () => {
-  gql.queue(pageOrders(['a0', 'a1']), treeNode('r1', 'x'))
+  gql.queue(pageOrders(['a1']), treeNode('r1', 'x'))
   const client = await connect(WRITER)
 
   await createDocument(client, {

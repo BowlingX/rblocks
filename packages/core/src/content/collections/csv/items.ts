@@ -1,6 +1,11 @@
 import type * as z from 'zod'
 
-import type { CollectionData } from '#content/collections/types.js'
+import { uniq } from 'es-toolkit'
+
+import type {
+  CollectionData,
+  CollectionFieldKey,
+} from '#content/collections/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
 import { itemReference } from '#fields/reference/helpers.js'
@@ -101,7 +106,11 @@ function recordOf(columns: readonly Column[], cells: readonly string[]) {
 /** Turns CSV rows under a header of field keys (`seo.slug` for nested) into validated items; empty cells take defaults, lists split on `|`, references take item ids, `$` columns are ignored. */
 export function csvItems<C extends CollectionSchema>(
   collection: C,
-  options: { onUnknownColumns?: (keys: string[]) => void } = {},
+  options: {
+    onUnknownColumns?: (keys: string[]) => void
+    /** Receives the top-level fields the header's known columns name. */
+    onFields?: (fields: CollectionFieldKey<C>[]) => void
+  } = {},
 ) {
   return async function* items(
     rows: AsyncIterable<string[]>,
@@ -119,6 +128,11 @@ export function csvItems<C extends CollectionSchema>(
           .filter((c) => !c.schema && !c.key.startsWith('$'))
           .map((c) => c.key)
         if (unknown.length > 0) options.onUnknownColumns?.(unknown)
+        options.onFields?.(
+          uniq(
+            columns.filter((c) => c.schema).map((c) => c.path[0]!),
+          ) as CollectionFieldKey<C>[],
+        )
         continue
       }
       row += 1

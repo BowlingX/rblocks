@@ -1,3 +1,4 @@
+import { GraphQLRequestError } from '@rblocks/core/cms'
 import { beforeEach, expect, it } from 'vitest'
 
 import {
@@ -10,6 +11,7 @@ import { STAMPS } from '#tools/__fixtures__/stamps.js'
 import {
   answer,
   callTool,
+  failure,
   recordingClient,
 } from '#tools/__fixtures__/tool-harness.js'
 
@@ -163,4 +165,23 @@ it('refuses a row that carries no document', async () => {
 
   expect(result.isError).toBe(true)
   expect(result.content[0]!.text).toContain('kind')
+})
+
+it('names what to do once a document holds the most variants it can', async () => {
+  client.queue(
+    PAGE,
+    answer(HighestVariantOrderQuery, {}),
+    failure(
+      new GraphQLRequestError('refused', 200, [
+        {
+          message: 'A document holds at most 100 variants.',
+          code: 'VARIANT_LIMIT',
+        },
+      ]),
+    ),
+  )
+
+  const result = await createVariant({ rowId: 'r1', displayName: 'X' })
+
+  expect(result.content[0]!.text).toContain('update_variant')
 })

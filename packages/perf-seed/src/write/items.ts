@@ -20,8 +20,8 @@ const POST_IDS = 1000
 
 export const ImportItems = graphql(`
   mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {
-    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {
-      result
+    importCollectionItems(input: { collection: $collection, items: $items }) {
+      created
     }
   }
 `)

@@ -1,4 +1,10 @@
-import { defineLookup, defineLookupResolver } from '@rblocks/core/schema'
+import {
+  defineCollection,
+  defineLookup,
+  defineLookupResolver,
+  field,
+} from '@rblocks/core/schema'
+import { createMcpEndpoints } from '@rblocks/mcp'
 import { exportJWK, generateKeyPair, type JWTPayload, SignJWT } from 'jose'
 import { revalidateTag } from 'next/cache'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -8,6 +14,10 @@ import { defineTestApp } from '../__fixtures__/app.js'
 import { createRouteHandler } from './index.js'
 
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
+vi.mock('@rblocks/mcp', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@rblocks/mcp')>()
+  return { ...actual, createMcpEndpoints: vi.fn(actual.createMcpEndpoints) }
+})
 
 const site = defineTestApp()
 const handlers = createRouteHandler(site)
@@ -139,6 +149,22 @@ it('explains a route file mounted under another prefix', async () => {
       params: Promise.resolve({ rblocks: ['mcp'] }),
     }),
   ).rejects.toThrow('paths.api is /api/rblocks')
+})
+
+it('hands the app collections and their index spec to the MCP endpoints', () => {
+  const posts = defineCollection({
+    name: 'posts',
+    titleField: 'title',
+    fields: z.object({ title: field.string() }),
+  })
+  const app = defineTestApp({ id: 'collections', collections: { posts } })
+  createRouteHandler(app)
+  expect(createMcpEndpoints).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      collections: { posts },
+      indexSpec: app.indexSpec,
+    }),
+  )
 })
 
 it('answers lookup requests that carry an editor session token', async () => {

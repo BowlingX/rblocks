@@ -44,6 +44,7 @@ import { CollectionNestingPlugin } from '#pg/plugins/collection-nesting.js'
 import { CollectionValidationPlugin } from '#pg/plugins/collection-validation.js'
 import { CollectionItemsBatchPlugin } from '#pg/plugins/collections/items-batch.js'
 import { CollectionReferencedByPlugin } from '#pg/plugins/collections/referenced-by.js'
+import { CollectionWritesPlugin } from '#pg/plugins/collections/writes.js'
 import { DocumentItemsBatchPlugin } from '#pg/plugins/documents/items-batch.js'
 import { IndexSpecPlugin } from '#pg/plugins/index-spec.js'
 import { ListPageArgsPlugin } from '#pg/plugins/list-page-args.js'
@@ -126,7 +127,13 @@ function maskPgError(error: GraphQLError, pgMeta: PgLikeError) {
   return new GraphQLError(known.message, {
     ...errorLocation(error),
     originalError: error.originalError,
-    extensions: { code: known.code, ...jsonDetail(pgMeta.detail) },
+    extensions: {
+      code: known.code,
+      ...jsonDetail(pgMeta.detail),
+      ...(known.forwardReason && pgMeta.message
+        ? { reason: pgMeta.message }
+        : {}),
+    },
   })
 }
 
@@ -170,6 +177,7 @@ const plugins = [
   TsvectorCodecPlugin,
   IndexSpecPlugin,
   CollectionValidationPlugin,
+  CollectionWritesPlugin,
   CollectionNestingPlugin,
   CollectionItemsBatchPlugin,
   CollectionReferencedByPlugin,

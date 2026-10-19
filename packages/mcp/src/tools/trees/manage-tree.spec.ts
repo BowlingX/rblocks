@@ -9,6 +9,7 @@ import {
 
 import type { ManageTreeInput } from './manage-tree.js'
 
+import { TREE_KINDS, TREES } from './descriptors.js'
 import { registerManageTreeTool } from './manage-tree.js'
 import {
   AddAssetFolderMutation,
@@ -477,3 +478,15 @@ it('manage_tree validation: names the field an action is missing', async () => {
   expect(result.isError).toBe(true)
   expect(result.content[0]!.text).toContain('`node` is required')
 })
+
+it.each(TREE_KINDS)(
+  '%s: reads only the greatest sibling key for an append',
+  async (tree) => {
+    client.respondWith({
+      data: { children: { nodes: [{ orderIndex: 'a5' }] } },
+    })
+    expect(await TREES[tree].lastChildOrder(client.gql, null)).toBe('a5')
+    expect(client.sent[0]?.query).toContain('orderBy: [ORDER_INDEX_DESC]')
+    expect(client.sent[0]?.variables).toEqual({ parentId: null })
+  },
+)

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { EditOp } from './ops.js'
+
 import { linkedDoc } from './__fixtures__/pm.js'
 import {
   PAGE_ROW,
@@ -14,6 +16,23 @@ import {
   makeDoc,
 } from './__fixtures__/runtime-check-doc.js'
 import { checkBatch } from './batch-check.js'
+
+it.each<[string, EditOp]>([
+  ['metadata', { op: 'set_document_meta', patch: { summary: 'plain' } }],
+  [
+    'creation props',
+    {
+      op: 'add_component',
+      parent: 'root',
+      type: 'list',
+      props: { items: [{ body: 'plain' }] },
+    },
+  ],
+])('reports rich text that is no document once, in %s', (_, op) => {
+  const problems = check(makeDoc('page'), op)
+  expect(problems).toHaveLength(1)
+  expect(problems[0]?.message).toContain('expects a ProseMirror document')
+})
 
 it('allows adding at the document root', () => {
   const doc = makeDoc()

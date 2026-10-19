@@ -159,6 +159,14 @@ export async function rejectionOf(write: Promise<unknown>) {
   throw new Error('The write succeeded')
 }
 
+/** The error `run` rejects with, rolled back to a savepoint so the transaction stays usable. */
+export async function refusal(client: PoolClient, run: () => Promise<unknown>) {
+  await client.query('savepoint refusal')
+  const error = await rejectionOf(run())
+  await client.query('rollback to savepoint refusal')
+  return error
+}
+
 export async function readAsSite(client: PoolClient) {
   await client.query(
     `select set_config('jwt.claims.permissions', 'content_read_published', true)`,

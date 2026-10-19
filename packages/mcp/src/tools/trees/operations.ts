@@ -423,7 +423,11 @@ export const AddAssetFolderMutation = graphql(`
 
 export const AssetChildOrdersQuery = graphql(`
   query McpAssetChildOrders($parentId: UUID) {
-    children: assetChildren(pParentId: $parentId, first: 500) {
+    children: assetTrees(
+      condition: { parentId: $parentId }
+      orderBy: [ORDER_INDEX_DESC]
+      first: 1
+    ) {
       nodes {
         orderIndex
       }

@@ -31,6 +31,14 @@ export async function dropItems(ids: readonly string[]) {
   )
 }
 
+export async function dropCollection(name: string) {
+  await using owner = await openOwnerClient()
+  await owner.client.query(
+    'delete from app_public.collection where name = $1',
+    [name],
+  )
+}
+
 export async function race(
   first: (client: PoolClient) => Promise<unknown>,
   second: (client: PoolClient) => Promise<unknown>,

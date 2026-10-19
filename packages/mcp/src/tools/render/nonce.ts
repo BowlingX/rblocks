@@ -53,8 +53,8 @@ export function verifyPreviewNonce(
   nonce: string,
   now = Date.now(),
 ) {
-  const [payload, signature] = nonce.split('.')
-  if (!payload || !signature) return false
+  const [payload, signature, ...rest] = nonce.split('.')
+  if (!payload || !signature || rest.length > 0) return false
   if (!constantTimeEqual(signature, sign(secret, payload))) return false
   const claims = claimsOf(payload)
   return claims !== null && claims.aud === audience && claims.exp > now

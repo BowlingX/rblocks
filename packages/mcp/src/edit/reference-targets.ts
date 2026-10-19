@@ -37,6 +37,7 @@ export interface ReferenceScan {
 const AUTHORED_SUBPATHS: Record<ReferenceFieldConstraint['kind'], string[]> = {
   asset: [...AUTHORED_ASSET_KEYS],
   link: [],
+  item: [],
 }
 
 function insideWrites(

@@ -223,7 +223,7 @@ it('read_render_snapshot: builds a component snapshot', async () => {
   })
 })
 
-const owner = 'client:user'
+const owner = { id: 'client:user', quota: 'user' }
 
 function screenshot(args: Record<string, unknown>) {
   const { deps } = snapshotDeps()

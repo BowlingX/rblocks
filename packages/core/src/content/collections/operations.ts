@@ -244,10 +244,66 @@ export const ContentUnpublishCollectionItemMutation = graphql(`
   }
 `)
 
+export const ContentPatchCollectionItemMutation = graphql(`
+  mutation ContentPatchCollectionItem(
+    $collection: String!
+    $id: UUID!
+    $data: JSON!
+    $fields: [String!]!
+    $revision: Int
+  ) {
+    item: patchCollectionItem(
+      input: {
+        collection: $collection
+        id: $id
+        data: $data
+        fields: $fields
+        revision: $revision
+      }
+    ) {
+      result {
+        ...ContentCollectionItemDraft
+      }
+    }
+  }
+`)
+
+export const ContentUpsertCollectionItemMutation = graphql(`
+  mutation ContentUpsertCollectionItem(
+    $collection: String!
+    $key: String!
+    $data: JSON!
+    $fields: [String!]!
+  ) {
+    item: upsertCollectionItem(
+      input: {
+        collection: $collection
+        key: $key
+        data: $data
+        fields: $fields
+      }
+    ) {
+      created
+      result {
+        ...ContentCollectionItemDraft
+      }
+    }
+  }
+`)
+
 export const ContentImportCollectionItemsMutation = graphql(`
-  mutation ContentImportCollectionItems($collection: String!, $items: JSON!) {
-    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {
-      result
+  mutation ContentImportCollectionItems(
+    $collection: String!
+    $items: JSON!
+    $upsert: String
+  ) {
+    importCollectionItems(
+      input: { collection: $collection, items: $items, upsert: $upsert }
+    ) {
+      ids
+      created
+      updated
+      unchanged
     }
   }
 `)

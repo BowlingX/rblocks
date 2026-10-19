@@ -4,6 +4,8 @@ import type { ToolServer } from '#tools/guard.js'
 
 import { errorResult, jsonResult } from '#tools/result.js'
 
+import type { CaptureOwner } from './capture-store.js'
+
 import { fulfilCapture } from './capture-store.js'
 import { CapturedImageSchema } from './target.js'
 import { registerAppOnlyTool } from './ui-meta.js'
@@ -16,7 +18,7 @@ const InputSchema = z.object({
 
 type SubmitInput = z.infer<typeof InputSchema>
 
-function submit(owner: string, { captureId, image, error }: SubmitInput) {
+function submit(owner: CaptureOwner, { captureId, image, error }: SubmitInput) {
   const result = image ? { image } : { error: error ?? 'No image was sent.' }
   return fulfilCapture(owner, captureId, result)
     ? jsonResult({ captureId }, 'Screenshot delivered.')
@@ -25,7 +27,7 @@ function submit(owner: string, { captureId, image, error }: SubmitInput) {
 
 export function registerSubmitScreenshotTool(
   server: ToolServer,
-  owner: string,
+  owner: CaptureOwner,
 ) {
   registerAppOnlyTool(
     server,

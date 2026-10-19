@@ -1,5 +1,4 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type {
   EditingPresence,
   EditingTarget,
@@ -8,16 +7,17 @@ import type {
 import * as z from 'zod'
 
 import type { RuntimeCheckContext } from '#edit/check-context.js'
+import type {
+  FieldResolutions,
+  FieldResolver,
+} from '#edit/field-resolutions.js'
 import type { OpProblem } from '#edit/ops.js'
-import type { GraphQLClient } from '#graphql/client.js'
 
 import { checkBatch, opRunner } from '#edit/batch-check.js'
 import { editingTargetsOf } from '#edit/editing-targets.js'
-import { fetchLookupResolutions } from '#edit/lookup-values.js'
+import { resolveFieldWrites } from '#edit/field-resolutions.js'
 import { EditOp, writtenValuesOf } from '#edit/ops.js'
-import { referenceIdsOf } from '#edit/reference-ids.js'
-import { embeddedAssetIds, fetchAssets } from '#edit/resolve-assets.js'
-import { embeddedLinkRowIds, fetchLinkTargets } from '#edit/resolve-links.js'
+import { fieldWritesOf } from '#edit/reference-ids.js'
 import { resolveSymbolRefs } from '#edit/resolve-symbols.js'
 
 import { errorResult } from './result.js'
@@ -78,16 +78,11 @@ export const EditOutcomeShape = {
   richtext: z.array(EditedRichTextSchema).optional(),
 }
 
-export type EditResolutions = Pick<
-  RuntimeCheckContext,
-  'symbols' | 'assets' | 'links' | 'lookups'
->
+export type EditResolutions = FieldResolutions &
+  Pick<RuntimeCheckContext, 'symbols'>
 
-export type EditContext = {
-  gql: GraphQLClient
-  /** Checks written lookup values; without it, writing a lookup prop is refused. */
-  lookup?: LookupTransport
-} & Omit<RuntimeCheckContext, keyof EditResolutions>
+export type EditContext = FieldResolver &
+  Omit<RuntimeCheckContext, keyof EditResolutions>
 
 export type CreatedNode = z.infer<typeof CreatedNodeSchema>
 export type EditedRichText = z.infer<typeof EditedRichTextSchema>
@@ -98,47 +93,35 @@ export interface BatchOutcome {
   richtext: EditedRichText[]
 }
 
+/** Refuses a whole write, one line per problem. */
+export function problemSummary(lines: readonly string[]) {
+  return `Nothing was changed. ${lines.length} problem(s):\n${lines.map((line) => `  ${line}`).join('\n')}`
+}
+
 export function problemText(problems: OpProblem[]) {
-  const lines = problems.map(
-    (problem) => `  ops[${problem.index}] (${problem.op}): ${problem.message}`,
+  return problemSummary(
+    problems.map(
+      (problem) => `ops[${problem.index}] (${problem.op}): ${problem.message}`,
+    ),
   )
-  return `Nothing was changed. ${problems.length} problem(s):\n${lines.join('\n')}`
 }
 
 export function problemReport(problems: OpProblem[]) {
   return errorResult(problemText(problems))
 }
 
-function embeddedIdsOf(ops: EditOp[], scan: (value: unknown) => string[]) {
-  return ops.flatMap((op) =>
-    writtenValuesOf(op).flatMap((value) => scan(value)),
-  )
-}
-
 export async function resolveEditInputs(ctx: EditContext, ops: EditOp[]) {
-  const referenced = referenceIdsOf(ops, ctx.components, ctx.documentTypes)
-  const [symbols, assets, links, lookups] = await Promise.all([
+  const [symbols, fields] = await Promise.all([
     resolveSymbolRefs(ctx.gql, ops),
-    fetchAssets(ctx.gql, [
-      ...new Set(embeddedIdsOf(ops, embeddedAssetIds)).union(
-        new Set(referenced.assets),
-      ),
-    ]),
-    fetchLinkTargets(ctx.gql, [
-      ...new Set(embeddedIdsOf(ops, embeddedLinkRowIds)).union(
-        new Set(referenced.links),
-      ),
-    ]),
-    fetchLookupResolutions(ctx.lookup, ops, ctx.components, ctx.documentTypes),
+    resolveFieldWrites(
+      ctx,
+      fieldWritesOf(ops, ctx.components, ctx.documentTypes),
+      ops.flatMap((op) => writtenValuesOf(op)),
+    ),
   ])
   return {
     problems: symbols.problems,
-    resolutions: {
-      symbols: symbols.resolutions,
-      assets,
-      links,
-      lookups,
-    },
+    resolutions: { symbols: symbols.resolutions, ...fields },
   }
 }
 

@@ -23,6 +23,7 @@ import { propsFrom } from './reference-targets.js'
 import {
   droppedKeyPaths,
   patchProblems,
+  unrefusedIssues,
   withUnionNote,
 } from './undeclared-keys.js'
 
@@ -85,6 +86,7 @@ export function propProblems(
     op.patch,
     (path) => getSchemaAtPath(schema.props, path, props) ?? undefined,
     (path) => notAPropOf(path, type, PATH_HINT),
+    bag.refused,
   )
   Object.assign(op.patch, patch.parsed)
   const messages = [...bag.messages, ...patch.messages]
@@ -153,9 +155,14 @@ export function createPropsProblems(
       }
       messages.push(...blankStringProblems(schema.props, props))
     } else {
+      const issues = unrefusedIssues(parsed.error.issues, bag.refused)
       messages.push(
         ...undeclaredPropProblems(props, schema, op.type),
-        parsed.message,
+        ...(issues.length > 0
+          ? [
+              `Invalid props for "${op.type}":\n\n${z.prettifyError(new z.ZodError(issues))}`,
+            ]
+          : []),
       )
     }
   }

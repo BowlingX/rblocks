@@ -210,7 +210,7 @@ describe('tree collections', () => {
       await begin(client)
       const root = await createItem(client, 'tree-categories', category('Root'))
       await client.query(
-        `select app_public.import_collection_items('tree-categories', $1::jsonb)`,
+        `select app_private.write_collection_items('tree-categories', $1::jsonb)`,
         [
           JSON.stringify(
             Array.from({ length: 10_000 }, (_, index) =>
@@ -248,7 +248,7 @@ describe('tree collections', () => {
       await begin(client)
       const error = await rejectionOf(
         client.query(
-          `select app_public.import_collection_items('tree-categories', $1::jsonb)`,
+          `select app_private.write_collection_items('tree-categories', $1::jsonb)`,
           [JSON.stringify([category('Root'), category('Child', randomUUID())])],
         ),
       )

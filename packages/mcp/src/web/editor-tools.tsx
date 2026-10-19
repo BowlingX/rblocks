@@ -202,6 +202,10 @@ function EditOpenDocumentTool({
   const provider = useOptionalHocuspocusProvider()
   const docKey = open.nav.stack.at(-1)?.symbolId ?? EDITING_ROOT_DOC
   const editingRef = useRef<EditingPresence | null>(null)
+  const openRef = useRef(open)
+  useEffect(() => {
+    openRef.current = open
+  })
   useEffect(() => {
     const editing = createEditingPresence(provider?.awareness, docKey)
     editingRef.current = editing
@@ -225,10 +229,12 @@ function EditOpenDocumentTool({
       runOpenDocumentEdit(
         {
           ...ctx,
-          doc: open.nav.currentDoc,
           editing: editingRef.current ?? createEditingPresence(null),
           isReady: () => useDocumentSyncStore.getState().lifecycle === 'ready',
-          identity: () => openDocumentIdentity(open),
+          current: () => ({
+            doc: openRef.current.nav.currentDoc,
+            identity: openDocumentIdentity(openRef.current),
+          }),
         },
         input,
       ),
