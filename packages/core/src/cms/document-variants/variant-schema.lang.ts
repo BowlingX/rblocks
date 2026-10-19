@@ -8,6 +8,6 @@ export const messages = defineMessages({
   endAtAfterStartAt: {
     defaultMessage: 'Active until must be after active from.',
   },
-  variantsLabel: { defaultMessage: 'Variants' },
-  variantsRequired: { defaultMessage: 'At least one variant is required.' },
+  variantsLabel: { defaultMessage: 'Versions' },
+  variantsRequired: { defaultMessage: 'At least one version is required.' },
 })

@@ -401,6 +401,9 @@
   "4PQ9vQ": {
     "defaultMessage": "(empty)"
   },
+  "4SJxF5": {
+    "defaultMessage": "Versions"
+  },
   "4Vxx6+": {
     "defaultMessage": "Invitation resent"
   },
@@ -896,6 +899,9 @@
   },
   "DHWZ0+": {
     "defaultMessage": "Live currently serves {variant}"
+  },
+  "DKSviW": {
+    "defaultMessage": "At least one version is required."
   },
   "DLEiSJ": {
     "defaultMessage": "Publish now"
@@ -3617,9 +3623,6 @@
   },
   "xGb4Yf": {
     "defaultMessage": "Expand row"
-  },
-  "xKNFjT": {
-    "defaultMessage": "At least one variant is required."
   },
   "xLigG0": {
     "defaultMessage": "Selection"

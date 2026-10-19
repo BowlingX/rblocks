@@ -3609,9 +3609,6 @@
   "xGb4Yf": {
     "defaultMessage": "Zeile ausklappen"
   },
-  "xKNFjT": {
-    "defaultMessage": "Mindestens eine Variante ist erforderlich."
-  },
   "xLigG0": {
     "defaultMessage": "Auswahl"
   },
@@ -3740,5 +3737,11 @@
   },
   "8y2on4": {
     "defaultMessage": "Vorschau beendet"
+  },
+  "4SJxF5": {
+    "defaultMessage": "Versionen"
+  },
+  "DKSviW": {
+    "defaultMessage": "Mindestens eine Version ist erforderlich."
   }
 }

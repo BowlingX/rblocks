@@ -955,6 +955,12 @@
       "value": "(leer)"
     }
   ],
+  "4SJxF5": [
+    {
+      "type": 0,
+      "value": "Versionen"
+    }
+  ],
   "4Vxx6+": [
     {
       "type": 0,
@@ -2093,6 +2099,12 @@
     {
       "type": 1,
       "value": "variant"
+    }
+  ],
+  "DKSviW": [
+    {
+      "type": 0,
+      "value": "Mindestens eine Version ist erforderlich."
     }
   ],
   "DLEiSJ": [
@@ -8736,12 +8748,6 @@
     {
       "type": 0,
       "value": "Zeile ausklappen"
-    }
-  ],
-  "xKNFjT": [
-    {
-      "type": 0,
-      "value": "Mindestens eine Variante ist erforderlich."
     }
   ],
   "xLigG0": [
