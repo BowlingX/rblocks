@@ -10,12 +10,15 @@ import {
 } from '@opentelemetry/sdk-trace-base'
 import { logger } from '@rblocks/core/logger'
 import { withSpan } from '@rblocks/core/observability'
-import { GraphQLError } from 'graphql'
+import { type DocumentNode, GraphQLError, parse } from 'graphql'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 
-import { maskInternalError } from '#observability/graphql.js'
+import {
+  maskInternalError,
+  ObservabilityPlugin,
+} from '#observability/graphql.js'
 import { requestLogging } from '#observability/request.js'
 import { traceAddJob, traceTask, workerLogger } from '#observability/worker.js'
 
@@ -38,6 +41,9 @@ setup()
 beforeAll(() => {
   getTestApp().get('/observability-denied', () => {
     throw new HTTPException(403, { message: 'Forbidden' })
+  })
+  getTestApp().get('/observability-crash', () => {
+    throw new Error('crashed')
   })
 })
 afterEach(() => {
@@ -127,6 +133,37 @@ test('Grafast operations retain their request parent and report GraphQL errors',
   ).toBe(true)
 })
 
+test('subscription payloads are short root spans linked to the subscription', async () => {
+  async function* payloads() {
+    yield { data: { tick: 1 } }
+    yield { errors: [new GraphQLError('lost')] }
+  }
+  const subscribe = ObservabilityPlugin.grafast?.middleware?.subscribe as (
+    next: () => AsyncGenerator<unknown>,
+    event: { args: { document: DocumentNode } },
+  ) => Promise<AsyncGenerator<unknown>>
+  const stream = await withSpan('request', {}, () =>
+    subscribe(payloads, {
+      args: { document: parse('subscription Ticks { tick }') },
+    }),
+  )
+  expect(await Array.fromAsync(stream)).toHaveLength(2)
+  const spans = exporter.getFinishedSpans()
+  const execute = spans.find((span) => span.name === 'graphql.execute')!
+  const deliveries = spans.filter(
+    (span) => span.name === 'graphql.subscription.next',
+  )
+  expect(deliveries).toHaveLength(2)
+  expect(
+    deliveries.every(
+      (span) =>
+        !span.parentSpanContext &&
+        span.links[0]?.context.spanId === execute.spanContext().spanId,
+    ),
+  ).toBe(true)
+  expect(deliveries[1]?.status.code).toBe(SpanStatusCode.ERROR)
+})
+
 test('job attempts have independent traces linked to enqueue and preserve retry failures', async () => {
   vi.spyOn(logger, 'info').mockImplementation(() => {})
   vi.spyOn(logger, 'error').mockImplementation(() => {})
@@ -136,7 +173,7 @@ test('job attempts have independent traces linked to enqueue and preserve retry 
     traceAddJob(addJob)('processAsset', { assetId: 'asset-1' }),
   )
   const payload = addJob.mock.calls[0]![1]
-  const task = traceTask('processAsset', async (input, job) => {
+  const task = traceTask<'processAsset'>(async (input, job) => {
     expect(input).toEqual({ assetId: 'asset-1' })
     await job.query('select 1')
     throw new Error('retry me')
@@ -189,6 +226,16 @@ test('worker framework logs exclude job payloads', () => {
     'completed',
   )
   expect(JSON.stringify(info.mock.calls)).not.toContain('never-log-this')
+})
+
+test('unhandled route errors are logged when no request logging reports them', async () => {
+  const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
+  const response = await getTestApp().request('/observability-crash')
+  expect(response.status).toBe(500)
+  expect(error).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ err: expect.any(Error) }),
+    'Request failed',
+  )
 })
 
 test('application error handling preserves intentional HTTP responses', async () => {

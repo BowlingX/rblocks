@@ -7,11 +7,18 @@ const protocol = z.enum(['grpc', 'http/protobuf', 'http/json']).optional()
 export const observabilityEnvSchema = {
   NODE_ENV: z.string().optional(),
   LOG_LEVEL: z
-    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-    .default('info'),
+    .string()
+    .default('info')
+    .transform((level) => level.toLowerCase())
+    .pipe(
+      z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
+    ),
   LOG_FORMAT: z.enum(['auto', 'json', 'pretty']).default('auto'),
   OTEL_SERVICE_NAME: z.string().optional(),
-  OTEL_SDK_DISABLED: z.boolean().default(false),
+  OTEL_SDK_DISABLED: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim().toLowerCase() === 'true'),
   OTEL_EXPORTER_OTLP_ENDPOINT: endpoint,
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: endpoint,
   OTEL_EXPORTER_OTLP_PROTOCOL: protocol,
@@ -19,16 +26,7 @@ export const observabilityEnvSchema = {
   OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(),
   OTEL_EXPORTER_OTLP_TRACES_HEADERS: z.string().optional(),
   OTEL_TRACES_EXPORTER: z.string().optional(),
-  OTEL_TRACES_SAMPLER: z
-    .enum([
-      'always_on',
-      'always_off',
-      'traceidratio',
-      'parentbased_always_on',
-      'parentbased_always_off',
-      'parentbased_traceidratio',
-    ])
-    .optional(),
+  OTEL_TRACES_SAMPLER: z.string().optional(),
   OTEL_TRACES_SAMPLER_ARG: z.string().optional(),
   RBLOCKS_TRACE_INPUTS: z.boolean().optional(),
 }
@@ -40,3 +38,13 @@ export function parseObservabilityEnv(
 }
 
 export type ObservabilityEnv = ReturnType<typeof parseObservabilityEnv>
+
+/** Whether traces have an exporter; without one, hosts load and patch nothing. */
+export function tracesConfigured(env: ObservabilityEnv) {
+  if (env.OTEL_SDK_DISABLED || env.OTEL_TRACES_EXPORTER === 'none') return false
+  return Boolean(
+    env.OTEL_EXPORTER_OTLP_ENDPOINT ||
+    env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ||
+    env.OTEL_TRACES_EXPORTER,
+  )
+}

@@ -35,9 +35,11 @@ test('propagates to exact configured origins including local revalidation', () =
   ).toBe(false)
 })
 
-test('registers once and preserves application exporter and fetch options', () => {
-  const env = parseEnv()
-  registerTelemetry(env, {
+const exporting = { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318' }
+
+test('registers once and preserves application exporter and fetch options', async () => {
+  const env = parseEnv(exporting)
+  await registerTelemetry(env, {
     serviceName: 'site',
     instrumentationConfig: {
       fetch: {
@@ -46,7 +48,7 @@ test('registers once and preserves application exporter and fetch options', () =
       },
     },
   })
-  registerTelemetry(env)
+  await registerTelemetry(env)
   expect(initializeLogging).toHaveBeenLastCalledWith(
     expect.objectContaining({ OTEL_SERVICE_NAME: 'site' }),
   )
@@ -67,15 +69,18 @@ test('registers once and preserves application exporter and fetch options', () =
   )
 })
 
-test('can leave SDK ownership to the host or disable tracing through the environment', () => {
-  registerTelemetry(parseEnv(), false)
-  registerTelemetry(parseEnv({ OTEL_SDK_DISABLED: 'true' }))
+test('registers nothing without an exporter, when disabled, or when the host owns the SDK', async () => {
+  await registerTelemetry(parseEnv())
+  await registerTelemetry(parseEnv(exporting), false)
+  await registerTelemetry(parseEnv({ ...exporting, OTEL_SDK_DISABLED: 'true' }))
   expect(registerOTel).not.toHaveBeenCalled()
 })
 
-test('uses the configured service name without changing the process environment', () => {
+test('uses the configured service name without changing the process environment', async () => {
   vi.stubEnv('OTEL_SERVICE_NAME', 'environment-service')
-  registerTelemetry(parseEnv({ OTEL_SERVICE_NAME: 'configured-service' }))
+  await registerTelemetry(
+    parseEnv({ ...exporting, OTEL_SERVICE_NAME: 'configured-service' }),
+  )
   expect(registerOTel).toHaveBeenCalledWith(
     expect.objectContaining({ serviceName: 'configured-service' }),
   )

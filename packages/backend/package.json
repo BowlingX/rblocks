@@ -83,6 +83,7 @@
     "graphile-worker": "^0.17.2",
     "graphql": "^16.13.2",
     "hono": "^4.12.30",
+    "import-in-the-middle": "^3.5.2",
     "ioredis": "~5.6.1",
     "jose": "^6.2.4",
     "mediainfo.js": "^0.3.7",

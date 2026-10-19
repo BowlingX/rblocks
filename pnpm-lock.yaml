@@ -344,6 +344,9 @@ importers:
       hono:
         specifier: ^4.12.30
         version: 4.12.30
+      import-in-the-middle:
+        specifier: ^3.5.2
+        version: 3.5.2
       ioredis:
         specifier: ~5.6.1
         version: 5.6.1(supports-color@10.2.2)

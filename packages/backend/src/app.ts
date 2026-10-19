@@ -9,6 +9,7 @@ import {
   oauthProviderOpenIdConfigMetadata,
 } from '@better-auth/oauth-provider'
 import { logger } from '@rblocks/core/logger'
+import { TRACE_RESPONSE_HEADERS } from '@rblocks/core/observability'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { makePgAdaptorWithPgClient } from 'postgraphile/adaptors/pg'
@@ -23,6 +24,7 @@ import { config } from '#config.js'
 import { withClientIp } from '#lib/client-ip.js'
 import { listenForRevocations } from '#lib/revocation-listener.js'
 import { refuseUntrustedUpgrade } from '#lib/trusted-origin.js'
+import { isRequestLogged } from '#observability/request.js'
 
 // Token-authenticated endpoints of the OAuth flow: no cookie is ever read, so
 // the Origin carries no authority and browser MCP clients from origins we
@@ -70,17 +72,18 @@ function registerGraphqlRoute(app: Hono, { pgl, upgradeWebSocket }: AppDeps) {
 }
 
 export function createApp(app: Hono, deps: AppDeps) {
-  app.onError((error, c) =>
-    error instanceof HTTPException
-      ? error.getResponse()
-      : c.text('Internal Server Error', 500),
-  )
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) return error.getResponse()
+    if (!isRequestLogged(c.req.raw))
+      logger.error({ err: error, component: 'http' }, 'Request failed')
+    return c.text('Internal Server Error', 500)
+  })
   const { auth, pool } = deps
   app.get('/healthz', (c) =>
     c.json({ status: 'ok', version: config.RBLOCKS_VERSION }),
   )
 
-  const exposeHeaders = ['x-request-id', 'x-trace-id', 'x-span-id']
+  const exposeHeaders = ['x-request-id', ...TRACE_RESPONSE_HEADERS]
   const publicCors = cors({ origin: '*', exposeHeaders })
   const trustedCors = cors({
     origin: [...config.TRUSTED_ORIGINS],

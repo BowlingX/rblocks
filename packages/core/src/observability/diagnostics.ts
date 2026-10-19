@@ -1,8 +1,6 @@
 type LogMethod = (fields: Record<string, unknown>, message: string) => void
 
 export interface Diagnostics {
-  debug: LogMethod
-  info: LogMethod
   warn: LogMethod
   error: LogMethod
 }
@@ -14,19 +12,15 @@ export function configureDiagnostics(logger: Diagnostics) {
   shared[key] = logger
 }
 
-function emit(
-  level: keyof Diagnostics,
-  fields: Record<string, unknown>,
-  message: string,
-) {
-  const logger = shared[key]
-  if (logger) logger[level](fields, message)
-  else if (level !== 'debug') console[level](message, fields)
-}
+const emit =
+  (level: keyof Diagnostics): LogMethod =>
+  (fields, message) => {
+    const logger = shared[key]
+    if (logger) logger[level](fields, message)
+    else console[level](message, fields)
+  }
 
 export const diagnostics: Diagnostics = {
-  debug: (fields, message) => emit('debug', fields, message),
-  info: (fields, message) => emit('info', fields, message),
-  warn: (fields, message) => emit('warn', fields, message),
-  error: (fields, message) => emit('error', fields, message),
+  warn: emit('warn'),
+  error: emit('error'),
 }

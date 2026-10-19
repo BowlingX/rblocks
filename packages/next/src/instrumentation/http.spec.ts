@@ -29,7 +29,7 @@ beforeAll(async () => {
     dontPropagateContextUrls: new Array<string>(),
   }
   instrumentations = httpInstrumentations(fetchConfig)
-  registerTelemetry(parseEnv({}), {
+  await registerTelemetry(parseEnv({}), {
     serviceName: 'configured-service',
     instrumentations,
     spanProcessors: [processor],

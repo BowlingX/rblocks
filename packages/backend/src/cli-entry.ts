@@ -6,7 +6,7 @@ import {
 
 registerCssNoopLoader()
 process.setSourceMapsEnabled(true)
-startTelemetry()
+await startTelemetry()
 try {
   await import('#cli.js')
 } finally {

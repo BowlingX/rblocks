@@ -62,6 +62,11 @@ export function parseEnv(
 
 export type Env = ReturnType<typeof parseEnv>
 
+/** Where this instance answers requests from its own host. */
+export const instanceUrl = (env: Env) =>
+  env.BLOCKS_INSTANCE_URL ?? `http://127.0.0.1:${env.PORT}`
+
+/** Registers with `serviceName` over `OTEL_SERVICE_NAME`; @vercel/otel treats any nonempty `OTEL_SDK_DISABLED`, even "false", as disabled. */
 export function withTelemetryEnvironment<T>(
   serviceName: string,
   register: () => T,
@@ -69,7 +74,6 @@ export function withTelemetryEnvironment<T>(
   const service = process.env['OTEL_SERVICE_NAME']
   const disabled = process.env['OTEL_SDK_DISABLED']
   process.env['OTEL_SERVICE_NAME'] = serviceName
-  // @vercel/otel treats any nonempty OTEL_SDK_DISABLED value, including "false", as disabled.
   delete process.env['OTEL_SDK_DISABLED']
   try {
     return register()

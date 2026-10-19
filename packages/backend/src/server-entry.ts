@@ -3,5 +3,5 @@ import { startTelemetry } from '#observability/instrumentation.js'
 
 registerCssNoopLoader()
 process.setSourceMapsEnabled(true)
-startTelemetry()
+await startTelemetry()
 await import('#server.js')

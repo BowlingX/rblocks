@@ -1,10 +1,12 @@
+import { trace } from '@opentelemetry/api'
+
 import type {
   ResolveAction,
   ResolveResponse,
 } from '#cms/external-data/types.js'
 
 import { responseDataAt } from '#cms/external-data/entry.js'
-import { traceEvent, withSpan } from '#observability'
+import { withSpan } from '#observability'
 import { failureMessage } from '#utils/failure-message.js'
 
 import {
@@ -90,6 +92,7 @@ export function createResolveBatcher(resolve: ResolveAction) {
   const inFlight = new Map<string, Map<string, Promise<unknown>>>()
   let queued = new Map<string, PendingCall[]>()
   let scheduled = false
+  const lookups = { count: 0, hits: 0 }
 
   function flush() {
     const batches = [...queued]
@@ -127,10 +130,11 @@ export function createResolveBatcher(resolve: ResolveAction) {
       inFlight.set(resolverName, byInput)
     }
     const existing = byInput.get(inputJson)
-    traceEvent('rblocks.cache.lookup', {
-      'rblocks.cache.name': 'resolver',
-      'rblocks.resolver.name': resolverName,
-      'rblocks.cache.hit': existing !== undefined,
+    lookups.count++
+    if (existing) lookups.hits++
+    trace.getActiveSpan()?.setAttributes({
+      'rblocks.resolver_cache.lookups': lookups.count,
+      'rblocks.resolver_cache.hits': lookups.hits,
     })
     if (existing) return existing
 

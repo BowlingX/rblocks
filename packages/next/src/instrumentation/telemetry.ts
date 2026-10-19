@@ -1,12 +1,11 @@
 import type { Configuration } from '@vercel/otel'
 
 import { initializeLogging } from '@rblocks/core/logger'
-import { registerOTel } from '@vercel/otel'
+import { tracesConfigured } from '@rblocks/core/observability/env'
 
 import type { Env } from '#env.js'
 
-import { withTelemetryEnvironment } from '#env.js'
-import { httpInstrumentations } from '#instrumentation/http.js'
+import { instanceUrl, withTelemetryEnvironment } from '#env.js'
 
 const key = Symbol.for('@rblocks/next-telemetry')
 const shared = globalThis as typeof globalThis & { [key]?: string }
@@ -18,7 +17,7 @@ export function propagationUrls(env: Env) {
         env.BLOCKS_GRAPHQL_URL,
         env.BLOCKS_AUTH_URL,
         env.BLOCKS_SELF_URL,
-        env.BLOCKS_INSTANCE_URL ?? `http://127.0.0.1:${env.PORT}`,
+        instanceUrl(env),
         ...env.RBLOCKS_TRACE_PROPAGATION_ORIGINS,
       ].map((url) => {
         const parsed = new URL(url)
@@ -30,14 +29,31 @@ export function propagationUrls(env: Env) {
   ]
 }
 
-export function registerTelemetry(
+function exportsTraces(env: Env, options: Configuration) {
+  if (env.OTEL_SDK_DISABLED) return false
+  return (
+    tracesConfigured(env) ||
+    Boolean(
+      options.traceExporter ||
+      options.spanProcessors?.length ||
+      process.env['VERCEL_OTEL_ENDPOINTS'],
+    )
+  )
+}
+
+export async function registerTelemetry(
   env: Env,
   options: Configuration | false = {},
 ) {
   const serviceName =
     shared[key] || (options && options.serviceName) || env.OTEL_SERVICE_NAME
   initializeLogging({ ...env, OTEL_SERVICE_NAME: serviceName })
-  if (options === false || env.OTEL_SDK_DISABLED || shared[key]) return
+  if (options === false || shared[key] || !exportsTraces(env, options)) return
+  shared[key] = serviceName
+  const [{ registerOTel }, { httpInstrumentations }] = await Promise.all([
+    import('@vercel/otel'),
+    import('#instrumentation/http.js'),
+  ])
   const fetchConfig = {
     ...options.instrumentationConfig?.fetch,
     propagateContextUrls: [
@@ -57,5 +73,4 @@ export function registerTelemetry(
       },
     }),
   )
-  shared[key] = serviceName
 }

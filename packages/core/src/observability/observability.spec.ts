@@ -185,7 +185,8 @@ test('batching stays deduplicated and records actual cache hits', async () => {
   const request = exporter
     .getFinishedSpans()
     .find((span) => span.name === 'request')!
-  expect(
-    request.events.map((event) => event.attributes?.['rblocks.cache.hit']),
-  ).toEqual([false, true])
+  expect(request.attributes).toMatchObject({
+    'rblocks.resolver_cache.lookups': 2,
+    'rblocks.resolver_cache.hits': 1,
+  })
 })

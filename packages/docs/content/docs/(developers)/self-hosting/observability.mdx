@@ -41,7 +41,7 @@ Keep logs structured: pass errors as `err` and attach identifiers as fields. Com
 
 Logging and tracing settings share a validated environment schema, exposed through the backend's `config` and Next.js `parseEnv()`. The backend parses these settings before loading application modules so auto instrumentation can register first.
 
-The backend initializes the Node SDK before HTTP, fetch, Redis and PostgreSQL modules load, in both development and the production server/CLI entries. It enables HTTP, Undici, ioredis and pg instrumentation. It starts exporting when an OTLP endpoint or `OTEL_TRACES_EXPORTER` is configured. With no exporter configuration it keeps structured logging available without starting an exporter.
+The backend initializes the Node SDK before HTTP, fetch, Redis and PostgreSQL modules load, in both development and the production server/CLI entries. It enables HTTP, Undici, ioredis and pg instrumentation. It starts exporting when an OTLP endpoint or `OTEL_TRACES_EXPORTER` is configured. Without one, or with `OTEL_SDK_DISABLED=true` or `OTEL_TRACES_EXPORTER=none`, it loads no SDK and patches no modules; structured logging stays available. When enabled, its module hook only wraps the modules these instrumentations patch.
 
 Next.js uses `@vercel/otel` through its Node `instrumentation.ts` hook:
 
@@ -53,7 +53,7 @@ export const register = createRegister({
 })
 ```
 
-`tracing` accepts `@vercel/otel` configuration. If your application already owns its SDK, pass `tracing: false` and initialize that SDK before invoking the returned register function. Next.js owns the SDK lifecycle; the backend retains its SDK across HMR and flushes it on process shutdown. Restart processes after changing logging or telemetry settings.
+`tracing` accepts `@vercel/otel` configuration. Next.js registers the SDK only when traces have somewhere to go: an OTLP endpoint, `OTEL_TRACES_EXPORTER`, Vercel's collector, or a `traceExporter` or `spanProcessors` passed in `tracing`. Otherwise it loads no SDK. If your application already owns its SDK, pass `tracing: false` and initialize that SDK before invoking the returned register function. Next.js owns the SDK lifecycle; the backend retains its SDK across HMR and flushes it on process shutdown. Restart processes after changing logging or telemetry settings.
 
 | Variable                             | Meaning                                                                                   |
 | ------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -85,7 +85,7 @@ const resolver = defineResolver(productInput, {
 
 The callback receives the validated input, is called only when capture is enabled and the span is recording, and still passes through redaction and bounds. A serializer failure cannot fail resolution. Production defaults disable inputs; generated local projects explicitly enable them, so set `RBLOCKS_TRACE_INPUTS=false` before deployment.
 
-`rblocks.external.collect` groups eagerly queued external fields and records node/field associations. `rblocks.node.prepare` spans measure node props, rich text and slot preparation, linking back to the collection span. They do not measure the execution of arbitrary React server components. Resolver deduplication events report actual hits. Next cache read/fill spans distinguish calls from executions of cached bodies; background cache refreshes can run in a separate trace, and no guessed hit flag is emitted.
+`rblocks.external.collect` groups eagerly queued external fields and records their count. `rblocks.node.prepare` spans measure node props, rich text and slot preparation, linking back to the collection span. They do not measure the execution of arbitrary React server components. Resolver deduplication adds lookup and hit counts to the active span. Next cache read/fill spans distinguish calls from executions of cached bodies; background cache refreshes can run in a separate trace, and no guessed hit flag is emitted.
 
 ### Inspecting a page's cache tags
 
@@ -95,9 +95,9 @@ In Jaeger, select `rblocks-next`, operation `rblocks.cache.fill`, and search wit
 
 Tags are recorded when cached code executes. A cache hit does not repeat tag registration, and an entirely cached page can be served without running any of these fills. Inspect the earlier fill or revalidation trace in that case. These attributes describe rblocks cache registrations; tags added directly through `next/cache` by application code are outside this instrumentation.
 
-GraphQL spans use Grafast middleware, with PostgreSQL spans beneath them. PostgreSQL auto instrumentation shows statements sent by the application, including generated resolver SQL, but cannot inspect individual statements inside database functions. Subscription pulls are traced separately rather than leaving one span open for the lifetime of a socket.
+GraphQL spans use Grafast middleware, with PostgreSQL spans beneath them. PostgreSQL auto instrumentation shows statements sent by the application, including generated resolver SQL, but cannot inspect individual statements inside database functions. Each subscription payload gets its own short span in a new trace, linked to the subscription's `graphql.execute` span, so no span stays open while a socket waits.
 
-When `REDIS_URL` enables Hocuspocus's Redis extension, `@opentelemetry/instrumentation-ioredis` traces its publisher, subscriber and locking commands. Redis spans include command names, server address, duration and errors; command arguments, keys and collaboration payloads are omitted. Operations use the active parent when available and otherwise start their own traces, so background collaboration activity remains visible. This instruments Redis client calls; it does not propagate trace context through Hocuspocus's binary pub/sub messages.
+When `REDIS_URL` enables Hocuspocus's Redis extension, `@opentelemetry/instrumentation-ioredis` traces its publisher, subscriber and locking commands. Redis spans include command names, server address, duration and errors; command arguments, keys and collaboration payloads are omitted. Only operations with an active parent are traced, so per-keystroke publishes from collaboration sockets do not each start a trace. This instruments Redis client calls; it does not propagate trace context through Hocuspocus's binary pub/sub messages.
 
 Each worker attempt is a separate consumer trace. Jobs enqueued from JavaScript carry a W3C link to the enqueue span in reserved `_rblocksTrace` metadata; it is removed before the task runs. SQL-triggered and cron jobs have no originating JavaScript context and start independent traces. All attempts remain searchable by task and job ID.
 
