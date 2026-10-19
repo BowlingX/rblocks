@@ -25,7 +25,7 @@ import {
   withOwner,
   withRootDb,
 } from '../helpers/pg-session.js'
-import { committed, dropItems, race } from '../helpers/races.js'
+import { committed, dropCollection, dropItems, race } from '../helpers/races.js'
 
 const links = defineCollection({
   name: 'links',
@@ -96,7 +96,7 @@ describe('collection items', () => {
           'select * from app_public.update_collection_item($1, $2::jsonb, 1)',
           [created.id, JSON.stringify(redirect('/c'))],
         ),
-      ).rejects.toMatchObject({ code: 'BL011', detail: '2' })
+      ).rejects.toMatchObject({ code: 'BL011', detail: '{"revision" : 2}' })
     })
   })
 
@@ -353,7 +353,7 @@ describe('collection items', () => {
     await withRootDb(async (client) => {
       await begin(client)
       await client.query(
-        'select app_public.import_collection_items($1, $2::jsonb)',
+        'select app_private.write_collection_items($1, $2::jsonb)',
         [
           'redirects',
           JSON.stringify([
@@ -584,7 +584,7 @@ describe('collection items', () => {
     await withRootDb(async (client) => {
       await begin(client)
       await client.query(
-        'select app_public.import_collection_items($1, $2::jsonb)',
+        'select app_private.write_collection_items($1, $2::jsonb)',
         [
           'redirects',
           JSON.stringify(
@@ -845,10 +845,7 @@ describe('collection races', () => {
       expect(new Set(rows.map((row) => row.order_index)).size).toBe(2)
     } finally {
       await dropItems(ids)
-      await using owner = await openOwnerClient()
-      await owner.client.query(
-        `delete from app_public.collection where name = 'race-queue'`,
-      )
+      await dropCollection('race-queue')
     }
   })
 })

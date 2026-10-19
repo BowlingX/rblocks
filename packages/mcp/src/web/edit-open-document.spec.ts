@@ -38,10 +38,9 @@ function makeDeps(overrides: Partial<OpenDocumentEditDeps> = {}) {
     schemaRegistry: registry,
     documentTypes: [],
     documentTypeRegistry: {},
-    doc,
     editing: editing.presence,
     isReady: () => true,
-    identity: () => ({ documentId: 'd1' }),
+    current: () => ({ doc, identity: { documentId: 'd1' } }),
     ...overrides,
   }
   return { doc, deps, claims: editing.claims }
@@ -77,6 +76,20 @@ describe('runOpenDocumentEdit', () => {
   it('refuses while the document is still syncing', async () => {
     const { deps, doc } = makeDeps({ isReady: () => false })
     const result = await runOpenDocumentEdit(deps, { ops: [addHero] })
+    expect(result).toMatchObject({ isError: true })
+    expect([...doc.getAllNodeIds()]).toEqual(['root'])
+  })
+
+  it('refuses when the editor opens another document while the edit is checked', async () => {
+    const { deps, doc } = makeDeps()
+    const opened = ['d1', 'd2']
+    const result = await runOpenDocumentEdit(
+      {
+        ...deps,
+        current: () => ({ doc, identity: { documentId: opened.shift()! } }),
+      },
+      { ops: [addHero] },
+    )
     expect(result).toMatchObject({ isError: true })
     expect([...doc.getAllNodeIds()]).toEqual(['root'])
   })

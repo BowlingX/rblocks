@@ -2634,6 +2634,13 @@ export type CollectionItemOrderBy =
   | 'UPDATED_AT_ASC'
   | 'UPDATED_AT_DESC';
 
+export type CollectionItemWritePayload = {
+  __typename?: 'CollectionItemWritePayload';
+  /** Whether the write added the item. */
+  created: Scalars['Boolean']['output'];
+  result?: Maybe<CollectionItem>;
+};
+
 /** The page one query of `collectionItemsBatch` reads. */
 export type CollectionItemsBatchEntry = {
   __typename?: 'CollectionItemsBatchEntry';
@@ -4430,28 +4437,22 @@ export type ImageDeliveryInput = {
   widths?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
-/** All input for the `importCollectionItems` mutation. */
 export type ImportCollectionItemsInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  pCollection?: InputMaybe<Scalars['String']['input']>;
-  pItems?: InputMaybe<Scalars['JSON']['input']>;
+  collection: Scalars['String']['input'];
+  /** Up to 10,000 item data objects or, with `upsert`, `{ data, fields }` entries. */
+  items: Scalars['JSON']['input'];
+  /** A unique indexed field: items whose key another item holds patch that item. */
+  upsert?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** The output of our `importCollectionItems` mutation. */
 export type ImportCollectionItemsPayload = {
   __typename?: 'ImportCollectionItemsPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
-  result?: Maybe<Scalars['Int']['output']>;
+  created: Scalars['Int']['output'];
+  /** The written item of each input, in order. */
+  ids: Array<Scalars['UUID']['output']>;
+  /** Matched items whose data the import left as it was. */
+  unchanged: Scalars['Int']['output'];
+  updated: Scalars['Int']['output'];
 };
 
 export type InvitationInput = {
@@ -5125,7 +5126,7 @@ export type Mutation = {
    * picture, replacing the previous one.
    */
   finalizeAvatarUpload?: Maybe<FinalizeAvatarUploadPayload>;
-  /** Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`. */
+  /** Adds up to 10,000 items in order, validated and written all or nothing; with `upsert`, items whose key another item holds patch it instead. Needs `content_write`. */
   importCollectionItems?: Maybe<ImportCollectionItemsPayload>;
   /** Creates a user without a password and emails an invitation. Requires the `user_manage` permission. */
   inviteUser?: Maybe<InviteUserPayload>;
@@ -5139,6 +5140,8 @@ export type Mutation = {
   moveTemplateNode?: Maybe<MoveTemplateNodePayload>;
   /** Moves a page node to a new parent (or to root level if `null`). Updates `path`, `sortPath`, and `slugPath` for the node and all its descendants. Optionally sets a new order index. Raises an error if the move would create a cycle. */
   moveTreeNode?: Maybe<MoveTreeNodePayload>;
+  /** Replaces top-level fields of an item's draft, keeping the others, and validates the merged item. In publishable collections the change is queued in the draft publish. Needs `content_write`. */
+  patchCollectionItem?: Maybe<CollectionItemWritePayload>;
   /** Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant. */
   publishDocument?: Maybe<PublishDocumentPayload>;
   /** Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`. */
@@ -5242,6 +5245,8 @@ export type Mutation = {
   updateTemplateNode?: Maybe<UpdateTemplateNodePayload>;
   /** Updates the name, slug and icon of a page tree node in one step. A null `pName` or `pSlug` keeps the current value; folders never take a slug. A null `pIcon` resets to the default icon. */
   updateTreeNode?: Maybe<UpdateTreeNodePayload>;
+  /** Creates an item or patches the one holding its value of the unique field `key`, in its draft or live data. Needs `content_write`. */
+  upsertCollectionItem?: Maybe<CollectionItemWritePayload>;
 };
 
 
@@ -5490,6 +5495,12 @@ export type MutationMoveTemplateNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTreeNodeArgs = {
   input: MoveTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationPatchCollectionItemArgs = {
+  input: PatchCollectionItemInput;
 };
 
 
@@ -5796,6 +5807,12 @@ export type MutationUpdateTreeNodeArgs = {
   input: UpdateTreeNodeInput;
 };
 
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpsertCollectionItemArgs = {
+  input: UpsertCollectionItemInput;
+};
+
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
@@ -6040,6 +6057,17 @@ export type PageNodeResolvedDocumentArgs = {
 export type PasswordSignInBlocker =
   | 'no_admin_with_external_account'
   | 'no_enabled_provider';
+
+export type PatchCollectionItemInput = {
+  collection: Scalars['String']['input'];
+  /** Values of the fields to change. */
+  data: Scalars['JSON']['input'];
+  /** Top-level fields to replace, default the keys of `data`; a named field `data` lacks is removed. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  id: Scalars['UUID']['input'];
+  /** Refuses the patch when the item moved past this revision; null patches the current draft. */
+  revision?: InputMaybe<Scalars['Int']['input']>;
+};
 
 /** Catalogue of application permissions. Each value names a resource and the action it allows, as `resource_action`. */
 export type Permission =
@@ -10383,6 +10411,16 @@ export type UpdateTreeNodePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
+export type UpsertCollectionItemInput = {
+  collection: Scalars['String']['input'];
+  /** The whole item; an item holding its key gets only the fields `fields` names. */
+  data: Scalars['JSON']['input'];
+  /** Top-level fields a matched item takes from `data`, default the keys of `data`. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** A unique indexed field, dot-separated when nested. */
+  key: Scalars['String']['input'];
+};
+
 /** Public profile of a referenced user. */
 export type UserProfile = {
   __typename?: 'UserProfile';
@@ -11013,6 +11051,35 @@ export type HydratePublishTestQueryVariables = Exact<{
 
 export type HydratePublishTestQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, status: PublishStatus, affectedTargets?: { __typename?: 'PublishAffectedTarget', slugPaths?: Array<string | null> | null, variantIds?: Array<string | null> | null } | null } | null };
 
+export type PatchCollectionItemMutationVariables = Exact<{
+  collection: Scalars['String']['input'];
+  id: Scalars['UUID']['input'];
+  data: Scalars['JSON']['input'];
+  fields?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+  revision?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type PatchCollectionItemMutation = { __typename?: 'Mutation', patchCollectionItem?: { __typename?: 'CollectionItemWritePayload', created: boolean, result?: { __typename?: 'CollectionItem', rowId: string, revision: number, draftData?: unknown | null } | null } | null };
+
+export type UpsertCollectionItemMutationVariables = Exact<{
+  collection: Scalars['String']['input'];
+  key: Scalars['String']['input'];
+  data: Scalars['JSON']['input'];
+}>;
+
+
+export type UpsertCollectionItemMutation = { __typename?: 'Mutation', upsertCollectionItem?: { __typename?: 'CollectionItemWritePayload', created: boolean, result?: { __typename?: 'CollectionItem', rowId: string, draftData?: unknown | null } | null } | null };
+
+export type UpsertCollectionItemsMutationVariables = Exact<{
+  collection: Scalars['String']['input'];
+  items: Scalars['JSON']['input'];
+  upsert?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type UpsertCollectionItemsMutation = { __typename?: 'Mutation', importCollectionItems?: { __typename?: 'ImportCollectionItemsPayload', ids: Array<string>, created: number, updated: number, unchanged: number } | null };
+
 export type CollectionItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
   filter?: InputMaybe<Scalars['JSON']['input']>;
@@ -11027,7 +11094,7 @@ export type ImportCollectionItemsMutationVariables = Exact<{
 }>;
 
 
-export type ImportCollectionItemsMutation = { __typename?: 'Mutation', importCollectionItems?: { __typename?: 'ImportCollectionItemsPayload', result?: number | null } | null };
+export type ImportCollectionItemsMutation = { __typename?: 'Mutation', importCollectionItems?: { __typename?: 'ImportCollectionItemsPayload', ids: Array<string> } | null };
 
 export type ReferencedCollectionItemsQueryVariables = Exact<{
   collection: Scalars['String']['input'];
@@ -11929,8 +11996,11 @@ export const AuditTimelinePublishDocumentDocument = {"kind":"Document","definiti
 export const IsAuthenticatedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"IsAuthenticated"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"isAuthenticated"}}]}}]} as unknown as DocumentNode<IsAuthenticatedQuery, IsAuthenticatedQueryVariables>;
 export const CurrentUserIdDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"CurrentUserId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"currentUserId"}}]}}]} as unknown as DocumentNode<CurrentUserIdQuery, CurrentUserIdQueryVariables>;
 export const HydratePublishTestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HydratePublishTest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"affectedTargets"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPaths"}},{"kind":"Field","name":{"kind":"Name","value":"variantIds"}}]}}]}}]}}]} as unknown as DocumentNode<HydratePublishTestQuery, HydratePublishTestQueryVariables>;
+export const PatchCollectionItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PatchCollectionItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"fields"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"revision"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"patchCollectionItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"collection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"data"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"fields"},"value":{"kind":"Variable","name":{"kind":"Name","value":"fields"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"revision"},"value":{"kind":"Variable","name":{"kind":"Name","value":"revision"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"created"}},{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"draftData"}}]}}]}}]}}]} as unknown as DocumentNode<PatchCollectionItemMutation, PatchCollectionItemMutationVariables>;
+export const UpsertCollectionItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpsertCollectionItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"key"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"upsertCollectionItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"collection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"key"},"value":{"kind":"Variable","name":{"kind":"Name","value":"key"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"data"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"created"}},{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"draftData"}}]}}]}}]}}]} as unknown as DocumentNode<UpsertCollectionItemMutation, UpsertCollectionItemMutationVariables>;
+export const UpsertCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpsertCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"items"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"upsert"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"importCollectionItems"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"collection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"items"},"value":{"kind":"Variable","name":{"kind":"Name","value":"items"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"upsert"},"value":{"kind":"Variable","name":{"kind":"Name","value":"upsert"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ids"}},{"kind":"Field","name":{"kind":"Name","value":"created"}},{"kind":"Field","name":{"kind":"Name","value":"updated"}},{"kind":"Field","name":{"kind":"Name","value":"unchanged"}}]}}]}}]} as unknown as DocumentNode<UpsertCollectionItemsMutation, UpsertCollectionItemsMutationVariables>;
 export const CollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"CollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"collectionItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"Argument","name":{"kind":"Name","value":"pFilter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"draftData"}}]}}]}}]} as unknown as DocumentNode<CollectionItemsQuery, CollectionItemsQueryVariables>;
-export const ImportCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ImportCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"items"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"importCollectionItems"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pItems"},"value":{"kind":"Variable","name":{"kind":"Name","value":"items"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"}}]}}]}}]} as unknown as DocumentNode<ImportCollectionItemsMutation, ImportCollectionItemsMutationVariables>;
+export const ImportCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ImportCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"items"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"importCollectionItems"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"collection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"items"},"value":{"kind":"Variable","name":{"kind":"Name","value":"items"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ids"}}]}}]}}]} as unknown as DocumentNode<ImportCollectionItemsMutation, ImportCollectionItemsMutationVariables>;
 export const ReferencedCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ReferencedCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"collectionItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"referencedItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pExpand"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"path"},"value":{"kind":"ListValue","values":[{"kind":"StringValue","value":"tag","block":false}]}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"path"},"value":{"kind":"ListValue","values":[{"kind":"StringValue","value":"secret","block":false}]}}]}]}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"liveData"}}]}}]}}]}}]} as unknown as DocumentNode<ReferencedCollectionItemsQuery, ReferencedCollectionItemsQueryVariables>;
 export const CollectionItemsBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"CollectionItemsBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"queries"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CollectionItemsRead"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"collectionItemsBatch"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"queries"},"value":{"kind":"Variable","name":{"kind":"Name","value":"queries"}}},{"kind":"Argument","name":{"kind":"Name","value":"published"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"liveData"}},{"kind":"Field","name":{"kind":"Name","value":"referencedItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pExpand"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"path"},"value":{"kind":"ListValue","values":[{"kind":"StringValue","value":"tag","block":false}]}}]}]}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"liveData"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CollectionItemsBatchQuery, CollectionItemsBatchQueryVariables>;
 export const DocumentItemsWithAncestorsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"DocumentItemsWithAncestors"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"context"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentVariantContextInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":true}},{"kind":"Argument","name":{"kind":"Name","value":"pFilter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}},{"kind":"Argument","name":{"kind":"Name","value":"pContext"},"value":{"kind":"Variable","name":{"kind":"Name","value":"context"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"treePath"}},{"kind":"Field","name":{"kind":"Name","value":"variant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"ancestorsList"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"variant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]}}]} as unknown as DocumentNode<DocumentItemsWithAncestorsQuery, DocumentItemsWithAncestorsQueryVariables>;

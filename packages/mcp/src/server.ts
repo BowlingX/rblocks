@@ -5,11 +5,15 @@ import type {
 } from '@modelcontextprotocol/server'
 import type { SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
-import type { DocumentTypeRegistry } from '@rblocks/core/schema'
+import type {
+  CollectionRegistry,
+  DocumentTypeRegistry,
+} from '@rblocks/core/schema'
 
 import { McpServer } from '@modelcontextprotocol/server'
 
 import type { GraphQLClient } from './graphql/client.js'
+import type { CollectionDescriptor } from './registry/collections.js'
 import type { DocumentTypeDescriptor } from './registry/document-types.js'
 import type { ComponentDescriptor } from './registry/project-schema.js'
 import type { McpAppOptions } from './tools/render/app-options.js'
@@ -32,6 +36,7 @@ import { registerFinishUploadTool } from './tools/assets/finish-upload.js'
 import { registerUpdateAssetTool } from './tools/assets/update-asset.js'
 import { registerUploadAssetTool } from './tools/assets/upload-asset.js'
 import { registerAuditTools } from './tools/audit/register.js'
+import { registerCollectionTools } from './tools/collections/register.js'
 import { registerComponentTools } from './tools/components.js'
 import { registerContentReadTools } from './tools/content-read.js'
 import {
@@ -76,6 +81,9 @@ export interface McpServerFactoryOptions {
   schemaRegistry: SchemaRegistry
   /** The live document-type schemas, needed to validate document metadata. */
   documentTypeRegistry: DocumentTypeRegistry
+  collections: CollectionDescriptor[]
+  /** The live collection schemas, needed to parse and validate items. */
+  collectionRegistry: CollectionRegistry
   /** The workspace's custom asset-metadata schema; absent when the app defines none. */
   assetMetadataSchema?: McpAssetMetadataSchema
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
@@ -175,6 +183,7 @@ export function buildMcpServerFactory(
   const lookupInput = searchLookupInput([
     ...options.components,
     ...options.documentTypes,
+    ...options.collections,
   ])
   return (ctx) => {
     const server = new McpServer(serverInfo, {
@@ -201,6 +210,12 @@ export function buildMcpServerFactory(
       })
       registerReadTools(tools, options, gql, auth, preview, assetMetadata)
       registerWriteTools(tools, options, gql, token, createDocumentInput)
+      registerCollectionTools(tools, {
+        gql,
+        lookup: options.lookup,
+        collections: options.collections,
+        registry: options.collectionRegistry,
+      })
       if (options.lookup && lookupInput) {
         registerLookupTool(tools, options.lookup, lookupInput)
       }

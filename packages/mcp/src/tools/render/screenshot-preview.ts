@@ -4,6 +4,7 @@ import type { ToolServer } from '#tools/guard.js'
 
 import { jsonResult, ToolError } from '#tools/result.js'
 
+import type { CaptureOwner } from './capture-store.js'
 import type { SnapshotDeps } from './component-snapshot.js'
 import type { RenderDocumentDeps } from './document-target.js'
 
@@ -34,7 +35,7 @@ const InputSchema = z.object({
 type ScreenshotPreviewInput = z.infer<typeof InputSchema>
 
 interface ScreenshotDeps extends SnapshotDeps, RenderDocumentDeps {
-  captureOwner: string
+  captureOwner: CaptureOwner
 }
 
 function targetOf(deps: ScreenshotDeps, args: ScreenshotPreviewInput) {

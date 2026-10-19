@@ -7,14 +7,21 @@ import {
   getOperationAST,
 } from 'graphql'
 
+import type { FieldError } from '#errors/details.js'
 import type { TokenClient } from '#utils/cached-token-client.js'
 
 import { FORBIDDEN_CODE, UNAUTHENTICATED_CODE } from '#auth-actions'
+import { fieldErrorsOf } from '#errors/details.js'
 import { graphqlOperationAttributes, withSpan } from '#observability'
 
 export interface GraphQLErrorEntry {
   message: string
   code: string | null
+  /** The structured `detail` extension, such as the items holding a taken value. */
+  detail?: unknown
+  fieldErrors?: readonly FieldError[]
+  /** What exactly the API refused, such as the condition that does not fit. */
+  reason?: string
 }
 
 /** Carries the individual errors the API answered with, so a caller can tell an expired token from a real failure. */
@@ -136,6 +143,20 @@ function requestInit(
   }
 }
 
+function errorEntry({
+  message,
+  extensions,
+}: NonNullable<ExecutionResult['errors']>[number]) {
+  const { code, reason } = extensions ?? {}
+  return {
+    message,
+    code: typeof code === 'string' ? code : null,
+    detail: extensions?.['detail'],
+    fieldErrors: fieldErrorsOf(extensions?.['fieldErrors']) ?? undefined,
+    reason: typeof reason === 'string' ? reason : undefined,
+  }
+}
+
 async function dataOf<TData>(response: Response) {
   if (!response.ok) {
     throw new GraphQLRequestError(
@@ -149,13 +170,7 @@ async function dataOf<TData>(response: Response) {
     throw new GraphQLRequestError(
       `GraphQL errors: ${json.errors.map((e) => e.message).join('; ')}`,
       response.status,
-      json.errors.map((entry) => {
-        const code = entry.extensions?.['code']
-        return {
-          message: entry.message,
-          code: typeof code === 'string' ? code : null,
-        }
-      }),
+      json.errors.map(errorEntry),
     )
   }
   if (!json.data) {

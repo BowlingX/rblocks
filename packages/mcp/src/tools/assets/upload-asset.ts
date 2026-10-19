@@ -1,6 +1,6 @@
 import { hasErrorCode } from '@rblocks/core/cms'
 import { resolveAssetMime } from '@rblocks/core/cms/assets'
-import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
+import { orderIndexBetween } from '@rblocks/core/cms/tree-order'
 import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
@@ -157,7 +157,10 @@ async function createUpload(
     {
       ...details,
       parentId,
-      orderIndex: nextOrderIndex(await TREES.asset.childOrders(gql, parentId)),
+      orderIndex: orderIndexBetween(
+        await TREES.asset.lastChildOrder(gql, parentId),
+        null,
+      ),
       name: input.name ?? null,
     },
     slugFromFilename(details.filename),

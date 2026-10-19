@@ -27,6 +27,17 @@ export {
   withinKeys,
 } from './collections/expand.js'
 export { identifiesItem, itemTagIds } from './collections/item-tags.js'
+export {
+  collectionWriteFailure,
+  type CollectionWriteFailure,
+} from './collections/write-failure.js'
+export { WrittenItemUnfitError } from './collections/page-reader.js'
+export type {
+  DeletedItem,
+  FieldError,
+  InvalidParent,
+  ValueConflict,
+} from '#errors/details.js'
 export type { VariantContext } from '#cms/static/variant-context.js'
 export { createDocumentBatchReader } from './documents/batch.js'
 export {
@@ -60,6 +71,7 @@ export type {
 } from './documents/types.js'
 export { exportCsv, type CsvExportOptions } from './collections/csv/export.js'
 export {
+  CsvImportError,
   importCsv,
   type CsvImportOptions,
   type CsvImportResult,
@@ -77,12 +89,15 @@ export type {
   CollectionData,
   CollectionFieldKey,
   CollectionFindArgs,
+  CollectionImportOptions,
+  CollectionImportResult,
   CollectionIndexedKey,
   CollectionInput,
   CollectionItem,
   CollectionItemsResolve,
   CollectionReferrersRead,
   CollectionSortKey,
+  CollectionUniqueKey,
   CollectionWhere,
   ExpandedItem,
   ExpandEntry,
@@ -99,4 +114,9 @@ export type {
 export { iteratePages, type Page } from './page.js'
 export { pickSchema } from './pick-schema.js'
 export { ancestorsOf, toTree, type TreeNode } from './tree.js'
-export { type ContentSource, contentRequest } from './source.js'
+export {
+  type ContentRequest,
+  type ContentSource,
+  type HttpContentSource,
+  contentRequest,
+} from './source.js'

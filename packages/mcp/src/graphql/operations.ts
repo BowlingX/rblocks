@@ -119,6 +119,16 @@ export const ResolveLinkTargetsQuery = graphql(`
   }
 `)
 
+export const ResolveCollectionItemsQuery = graphql(`
+  query McpResolveCollectionItems($queries: [CollectionItemsRead!]!) {
+    collectionItemsBatch(queries: $queries) {
+      items {
+        rowId
+      }
+    }
+  }
+`)
+
 export const DraftDocumentQuery = graphql(`
   query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {
     documentTrees(condition: { rowId: $rowId }, first: 1) {
@@ -640,7 +650,11 @@ export const UpdateDocumentVariantSettingsMutation = graphql(`
 // Sibling keys for a fresh fractional index; the `a0` server default collides.
 export const TreeChildOrdersQuery = graphql(`
   query McpTreeChildOrders($parentId: UUID) {
-    children: treeChildren(pParentId: $parentId, first: 500) {
+    children: documentTrees(
+      condition: { parentId: $parentId }
+      orderBy: [ORDER_INDEX_DESC]
+      first: 1
+    ) {
       nodes {
         orderIndex
       }
@@ -650,7 +664,11 @@ export const TreeChildOrdersQuery = graphql(`
 
 export const SymbolChildOrdersQuery = graphql(`
   query McpSymbolChildOrders($parentId: UUID) {
-    children: symbolChildren(pParentId: $parentId, first: 500) {
+    children: symbolTrees(
+      condition: { parentId: $parentId }
+      orderBy: [ORDER_INDEX_DESC]
+      first: 1
+    ) {
       nodes {
         orderIndex
       }
@@ -660,7 +678,11 @@ export const SymbolChildOrdersQuery = graphql(`
 
 export const TemplateChildOrdersQuery = graphql(`
   query McpTemplateChildOrders($parentId: UUID) {
-    children: templateChildren(pParentId: $parentId, first: 500) {
+    children: templateTrees(
+      condition: { parentId: $parentId }
+      orderBy: [ORDER_INDEX_DESC]
+      first: 1
+    ) {
       nodes {
         orderIndex
       }

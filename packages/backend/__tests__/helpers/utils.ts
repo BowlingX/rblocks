@@ -43,6 +43,14 @@ export function errorCode(errors: unknown[] | undefined) {
   return first?.extensions?.code
 }
 
+export const extensionsOf = (errors: readonly unknown[] | undefined) =>
+  (errors as { extensions?: Record<string, unknown> }[] | undefined)?.[0]
+    ?.extensions
+
+export const fieldErrorsOf = (errors: readonly unknown[] | undefined) =>
+  (errors as { extensions?: { fieldErrors?: unknown[] } }[] | undefined)?.[0]
+    ?.extensions?.fieldErrors
+
 export function uniqueId(prefix: string): string {
   return `${prefix}-${randomUUID()}`
 }

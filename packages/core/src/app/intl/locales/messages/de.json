@@ -3658,6 +3658,12 @@
       "value": "Erstellt"
     }
   ],
+  "OUokT2": [
+    {
+      "type": 0,
+      "value": "Ein Dokument hat höchstens 100 Varianten. Lösche eine, bevor du eine weitere anlegst."
+    }
+  ],
   "OXwmiu": [
     {
       "type": 0,
@@ -7211,6 +7217,20 @@
       "value": "Die Passwort-Anmeldung ist ausgeschaltet, daher muss mindestens ein Admin einen funktionierenden Identitätsanbieter behalten."
     }
   ],
+  "lyJohB": [
+    {
+      "type": 0,
+      "value": "Dieser Export ist größer als "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    },
+    {
+      "type": 0,
+      "value": " MB. Chrome und Edge speichern ihn direkt."
+    }
+  ],
   "lziheh": [
     {
       "type": 0,
@@ -7880,6 +7900,12 @@
     {
       "type": 0,
       "value": "Smaragd"
+    }
+  ],
+  "rUiRY3": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag liegt im Papierkorb. Stelle ihn wieder her, bevor du ihn änderst, oder veröffentliche seine Löschung, um seine eindeutigen Werte freizugeben."
     }
   ],
   "rbrahO": [
@@ -8588,6 +8614,12 @@
     {
       "type": 0,
       "value": " gesendet"
+    }
+  ],
+  "wfoPAl": [
+    {
+      "type": 0,
+      "value": "Das Backend kennt diese Sammlung noch nicht. Sie wird angelegt, sobald die App ihr Schema synchronisiert."
     }
   ],
   "widiWd": [

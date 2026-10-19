@@ -44,6 +44,8 @@ function buildRoutes(app: App): Route[] {
     schemaRegistry,
     documentTypeRegistry,
     lookups: app.lookups,
+    collections: app.collections,
+    indexSpec: app.indexSpec,
     assetMetadataSchema: app.assetMetadataSchema,
     graphqlEndpoint: env.BLOCKS_GRAPHQL_URL,
     collabUrl: env.BLOCKS_COLLAB_URL,

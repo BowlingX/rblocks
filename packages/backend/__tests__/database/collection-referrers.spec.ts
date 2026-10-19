@@ -125,7 +125,7 @@ describe('collection referrers', () => {
     withPublisher(async (client) => {
       const { travel, islands, beaches, news } = await travelTree(client)
       await client.query(
-        `select app_public.import_collection_items('path-topics', $1::jsonb)`,
+        `select app_private.write_collection_items('path-topics', $1::jsonb)`,
         [
           JSON.stringify(
             Array.from({ length: 200 }, (_, index) =>

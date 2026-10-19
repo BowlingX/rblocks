@@ -1,6 +1,9 @@
+import { hasErrorCode } from '@rblocks/core/cms'
 import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
+import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
+import type { McpCreateDocumentVariantMutationVariables } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
@@ -83,6 +86,23 @@ async function nextVariantOrderIndex(gql: GraphQLClient, documentId: string) {
   return nextOrderIndex(highest ? [highest] : [])
 }
 
+const VARIANT_LIMIT_TEXT =
+  'This document holds 100 variants, the most it can. Rename or reschedule a draft one with update_variant, or delete one in the editor.'
+
+async function createDocumentVariant(
+  gql: GraphQLClient,
+  variables: McpCreateDocumentVariantMutationVariables,
+) {
+  try {
+    return await gql(CreateDocumentVariantMutation, variables)
+  } catch (error) {
+    if (hasErrorCode(error, ErrorCode.VariantLimit)) {
+      throw new ToolError(VARIANT_LIMIT_TEXT)
+    }
+    throw error
+  }
+}
+
 export function registerCreateVariantTool(
   server: ToolServer,
   gql: GraphQLClient,
@@ -99,7 +119,7 @@ export function registerCreateVariantTool(
     async (input) => {
       const documentId = await resolveDocumentId(gql, input)
 
-      const data = await gql(CreateDocumentVariantMutation, {
+      const data = await createDocumentVariant(gql, {
         documentId,
         variantId: crypto.randomUUID(),
         displayName: input.displayName,

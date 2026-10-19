@@ -50,6 +50,10 @@ export const ErrorCode = {
   CollectionItemLive: 'COLLECTION_ITEM_LIVE',
   CollectionParentInvalid: 'COLLECTION_PARENT_INVALID',
   CollectionCascadeTooLarge: 'COLLECTION_CASCADE_TOO_LARGE',
+  CollectionItemDeleted: 'COLLECTION_ITEM_DELETED',
+  CollectionItemMissing: 'COLLECTION_ITEM_MISSING',
+  CollectionUnknown: 'COLLECTION_UNKNOWN',
+  VariantLimit: 'VARIANT_LIMIT',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -67,6 +71,8 @@ interface PgErrorMapping {
   code: ErrorCode
   /** User-facing message that ships in the masked error. */
   message: string
+  /** Also ships the original PG message as the `reason` extension; for messages written for API callers. */
+  forwardReason?: true
 }
 
 export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
@@ -233,6 +239,7 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.ContentRequestInvalid,
     message:
       'This query does not fit: a field is not indexed, a condition does not apply to it or a value has the wrong type.',
+    forwardReason: true,
   },
   {
     sqlstate: 'BL014',
@@ -258,6 +265,12 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
       'The parent must be another item of this collection, and not one below this item.',
   },
   {
+    sqlstate: 'BL018',
+    code: ErrorCode.VariantLimit,
+    message:
+      'A document holds at most 100 variants. Delete one before adding another.',
+  },
+  {
     sqlstate: 'BL019',
     code: ErrorCode.CollectionCascadeTooLarge,
     message: 'Deleting this item would change more than 10,000 items at once.',
@@ -273,6 +286,23 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.RestoreParentMissing,
     message:
       'The original location no longer exists. Choose where to restore this item.',
+  },
+  {
+    sqlstate: 'BL022',
+    code: ErrorCode.CollectionItemDeleted,
+    message:
+      'This item is in the trash. Restore it before changing it, or publish its deletion to free its unique values.',
+  },
+  {
+    sqlstate: 'BL023',
+    code: ErrorCode.CollectionItemMissing,
+    message: 'This item no longer exists.',
+  },
+  {
+    sqlstate: 'BL024',
+    code: ErrorCode.CollectionUnknown,
+    message:
+      'The backend does not know this collection yet. It is added when the app syncs its schema.',
   },
   {
     sqlstate: '23514',

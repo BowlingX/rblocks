@@ -13,7 +13,7 @@ import {
   READY_IMAGE,
   READY_VIDEO,
 } from './__fixtures__/resolutions.js'
-import { referenceIdsOf } from './reference-ids.js'
+import { fieldWritesOf, referenceIdsOf } from './reference-ids.js'
 
 const IMAGE_ID = READY_IMAGE.id
 const VIDEO_ID = READY_VIDEO.id
@@ -43,6 +43,12 @@ const page = {
   ),
 }
 
+const idsOf = (
+  ops: EditOp[],
+  components: ComponentDescriptor[],
+  documentTypes: (typeof page)[],
+) => referenceIdsOf(fieldWritesOf(ops, components, documentTypes))
+
 describe('referenceIdsOf', () => {
   const ops: EditOp[] = [
     {
@@ -60,15 +66,16 @@ describe('referenceIdsOf', () => {
   ]
 
   it('collects the ids of both kinds across a batch', () => {
-    expect(referenceIdsOf(ops, [hero], [])).toEqual({
-      assets: [IMAGE_ID, VIDEO_ID],
-      links: [PAGE_ROW],
+    expect(idsOf(ops, [hero], [])).toEqual({
+      assets: new Set([IMAGE_ID, VIDEO_ID]),
+      links: new Set([PAGE_ROW]),
+      items: new Map(),
     })
   })
 
   it('collects an id whose union branch only the open node decides as both kinds', () => {
     expect(
-      referenceIdsOf(
+      idsOf(
         [
           {
             op: 'set_props',
@@ -79,19 +86,20 @@ describe('referenceIdsOf', () => {
         [hero],
         [],
       ),
-    ).toEqual({ assets: [IMAGE_ID], links: [IMAGE_ID] })
+    ).toMatchObject({ assets: new Set([IMAGE_ID]), links: new Set([IMAGE_ID]) })
   })
 
   it('collects nothing for a component that declares no references', () => {
-    expect(referenceIdsOf(ops, [{ ...hero, references: [] }], [])).toEqual({
-      assets: [],
-      links: [],
+    expect(idsOf(ops, [{ ...hero, references: [] }], [])).toEqual({
+      assets: new Set(),
+      links: new Set(),
+      items: new Map(),
     })
   })
 
   it('collects the ids a set_document_meta patch names against every document type', () => {
     expect(
-      referenceIdsOf(
+      idsOf(
         [
           {
             op: 'set_document_meta',
@@ -101,6 +109,6 @@ describe('referenceIdsOf', () => {
         [],
         [page],
       ),
-    ).toEqual({ assets: [IMAGE_ID], links: [PAGE_ROW] })
+    ).toMatchObject({ assets: new Set([IMAGE_ID]), links: new Set([PAGE_ROW]) })
   })
 })

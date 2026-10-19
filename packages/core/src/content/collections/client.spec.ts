@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import * as z from 'zod'
 
+import { withSignal } from '#content/source.js'
 import { itemReference } from '#fields/reference/helpers.js'
 import { reference } from '#fields/reference/reference.js'
 import { type CollectionSchema, defineCollection } from '#schema/collection.js'
@@ -68,6 +69,35 @@ function clientWith<C extends CollectionSchema>(
 }
 
 const clientFor = (...responses: unknown[]) => clientOf(posts, ...responses)
+
+const links = defineCollection({
+  name: 'links',
+  titleField: 'title',
+  fields: z.object({
+    slug: field.string({ index: 'unique' }),
+    title: field.string(),
+    pinned: field.boolean(),
+    note: field.string().optional(),
+  }),
+})
+
+const written = (data: unknown, created?: boolean) => {
+  const { liveData, ...item } = row('a', data)
+  return {
+    data: {
+      item: {
+        created,
+        result: {
+          ...item,
+          draftData: liveData,
+          orderKey: null,
+          treePath: null,
+          slugPath: null,
+        },
+      },
+    },
+  }
+}
 
 const referrer = (id: string, data: unknown) => {
   const { liveData, ...item } = row(id, data)
@@ -195,6 +225,114 @@ describe('collection client', () => {
     expect(await client.count()).toBe(3)
     expect(tokens.invalidate).toHaveBeenCalledOnce()
     expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends through the source request in place of fetch', async () => {
+    const request = vi.fn(async () => ({ collectionItemsCount: 2 }))
+    const client = createCollectionClient(posts, {
+      request: request as never,
+    })
+    expect(await client.count({ cap: 10 })).toBe(2)
+    expect(request).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ collection: 'posts', cap: 10 }),
+    )
+  })
+
+  it('carries an abort signal into the source request', async () => {
+    const request = vi.fn(async () => ({ collectionItemsCount: 1 }))
+    const { signal } = new AbortController()
+    await createCollectionClient(
+      posts,
+      withSignal({ request: request as never }, signal),
+    ).count({ cap: 10 })
+    expect(request).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+      signal,
+    })
+  })
+
+  it('patches the fields it names, an own undefined removing one', async () => {
+    const { client, variables } = clientOf(
+      links,
+      written({ slug: 'a', title: 'B', pinned: false }),
+    )
+    const item = await client.patch('a', { title: 'B', note: undefined }, 3)
+    expect(variables()).toEqual({
+      collection: 'links',
+      id: 'a',
+      data: { title: 'B' },
+      fields: ['title', 'note'],
+      revision: 3,
+    })
+    expect(item.data).toEqual({ slug: 'a', title: 'B', pinned: false })
+  })
+
+  it('refuses unknown patch fields before the first request', async () => {
+    const { client, fetchFn } = clientOf(links)
+    await expect(
+      client.patch('a', { color: 'red' } as never),
+    ).rejects.toBeInstanceOf(z.ZodError)
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('upserts the full input and names the fields it was given', async () => {
+    const { client, variables } = clientOf(
+      links,
+      written({ slug: 'a', title: 'A', pinned: false }, false),
+    )
+    const { item, created } = await client.upsert('slug', {
+      slug: 'a',
+      title: 'A',
+    })
+    expect(variables()).toEqual({
+      collection: 'links',
+      key: 'slug',
+      data: { slug: 'a', title: 'A', pinned: false },
+      fields: ['slug', 'title'],
+    })
+    expect([item.id, created]).toEqual(['a', false])
+  })
+
+  it('imports upserts as data and fields entries, summing the counts of every request', async () => {
+    const result = (count: number, created: number) => ({
+      data: {
+        importCollectionItems: {
+          ids: Array.from({ length: count }, (_, index) => `id-${index}`),
+          created,
+          updated: count - created,
+          unchanged: 0,
+        },
+      },
+    })
+    const { client, variables } = clientOf(
+      links,
+      result(10_000, 9_000),
+      result(1, 1),
+    )
+    const inputs = Array.from({ length: 10_001 }, (_, index) => ({
+      slug: `s-${index}`,
+      title: 'T',
+    }))
+    const imported = await client.import(inputs, {
+      upsert: 'slug',
+      fields: ['title'],
+    })
+    expect(variables(1)).toEqual({
+      collection: 'links',
+      upsert: 'slug',
+      items: [
+        {
+          data: { slug: 's-10000', title: 'T', pinned: false },
+          fields: ['title'],
+        },
+      ],
+    })
+    expect({ ...imported, ids: imported.ids.length }).toEqual({
+      ids: 10_001,
+      created: 9_001,
+      updated: 1_000,
+      unchanged: 0,
+    })
   })
 
   it('validates every imported item before the first request', async () => {

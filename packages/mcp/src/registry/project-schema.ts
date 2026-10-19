@@ -66,9 +66,9 @@ function projectSlots(
  * A `defaultValues` provider is project code run at description time; it
  * cannot be allowed to take the whole tool listing down with it.
  */
-function projectDefaultProps(schema: SchemaRegistry[string]) {
+export function projectDefaults(defaultValues: (() => unknown) | undefined) {
   try {
-    return schema.defaultValues?.() ?? null
+    return (defaultValues?.() ?? null) as Record<string, unknown> | null
   } catch {
     return null
   }
@@ -103,7 +103,7 @@ export function projectComponentSchema(
   if (schema.displayLabel !== undefined) {
     descriptor.displayLabel = schema.displayLabel
   }
-  const defaultProps = projectDefaultProps(schema)
+  const defaultProps = projectDefaults(schema.defaultValues)
   if (defaultProps) descriptor.defaultProps = defaultProps
   const defaultSlots = projectDefaultSlots(schema.defaultSlots)
   if (defaultSlots) descriptor.defaultSlots = defaultSlots

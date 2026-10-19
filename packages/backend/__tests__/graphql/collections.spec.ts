@@ -11,6 +11,7 @@ import {
 } from '../helpers/collection-api.js'
 import {
   errorCode,
+  fieldErrorsOf,
   runAuthenticatedGraphQLQuery,
   runGraphQLQuery,
   serviceBearerHeaders,
@@ -64,14 +65,10 @@ test('creates and lists collection items through the API', async () => {
   })
 })
 
-const fieldErrorsOf = (errors: readonly unknown[] | undefined) =>
-  (errors as { extensions?: { fieldErrors?: unknown[] } }[] | undefined)?.[0]
-    ?.extensions?.fieldErrors
-
 const ImportItemsMutation = graphql(`
   mutation ImportCollectionItems($collection: String!, $items: JSON!) {
-    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {
-      result
+    importCollectionItems(input: { collection: $collection, items: $items }) {
+      ids
     }
   }
 `)

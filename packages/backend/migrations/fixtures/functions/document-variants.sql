@@ -19,6 +19,11 @@ begin
   -- between the guard below and the insert.
   perform 1 from app_public.document where id = p_document_id for no key update;
 
+  -- Readers page variants by 100 and take that page as complete.
+  if (select count(*) from app_public.document_variant where document_id = p_document_id) >= 100 then
+    raise exception 'A document holds at most 100 variants' using errcode = 'BL018';
+  end if;
+
   -- Seed the new variant from the document's baseline variant's binary so the
   -- Yjs editor opens with that state instead of a blank document.
   select * into v_baseline
@@ -48,7 +53,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document''s existing variants. A key at or below the baseline''s makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline''s. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way.';
+comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document''s existing variants. A key at or below the baseline''s makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline''s. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. A document holds at most 100 variants (`BL018`).';
 
 grant execute on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) to ":DB_ROLE_USER";
 

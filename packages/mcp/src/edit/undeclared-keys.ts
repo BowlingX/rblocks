@@ -48,6 +48,18 @@ export function withUnionNote(message: string) {
   return `${message} ${UNION_NOTE}`
 }
 
+/** The issues outside the `refused` paths, below `base`. */
+export function unrefusedIssues(
+  issues: readonly z.core.$ZodIssue[],
+  refused: readonly string[],
+  base: readonly PropertyKey[] = [],
+) {
+  return issues.filter((issue) => {
+    const path = [...base, ...issue.path].map(String).join('.')
+    return !refused.some((at) => path === at || path.startsWith(`${at}.`))
+  })
+}
+
 /**
  * Key by key, so naming one never demands the schema's other required ones.
  * `lookup` is what differs between schema kinds: a flat shape for document meta
@@ -58,6 +70,7 @@ export function patchProblems(
   patch: Record<string, unknown>,
   lookup: (key: string) => z.ZodType | undefined,
   undeclared: (path: string) => string,
+  refused: readonly string[] = [],
 ) {
   const messages: string[] = []
   const parsed: Record<string, unknown> = {}
@@ -70,7 +83,10 @@ export function patchProblems(
     }
     const result = field.safeParse(value)
     if (!result.success) {
-      messages.push(`"${key}": ${z.prettifyError(result.error)}`)
+      const issues = unrefusedIssues(result.error.issues, refused, [key])
+      if (issues.length > 0) {
+        messages.push(`"${key}": ${z.prettifyError(new z.ZodError(issues))}`)
+      }
       continue
     }
     for (const dropped of droppedKeyPaths(value, result.data, key)) {

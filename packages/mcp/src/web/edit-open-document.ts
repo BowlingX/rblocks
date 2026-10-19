@@ -4,6 +4,7 @@ import type {
   EditingTarget,
 } from '@rblocks/core/sync/awareness'
 
+import { isEqual } from 'es-toolkit'
 import * as z from 'zod'
 
 import { staticOpProblems } from '#edit/static-checks.js'
@@ -30,11 +31,25 @@ export const EDIT_OPEN_DOCUMENT_DESCRIPTION = editDescription(
 
 export const EditOpenDocumentInput = z.object({ ops: EditOpsSchema })
 
-export interface OpenDocumentEditDeps extends EditContext {
+interface OpenTarget {
   doc: PageDocument<SchemaRegistry>
+  identity: Record<string, string | null>
+}
+
+export interface OpenDocumentEditDeps extends EditContext {
   editing: EditingPresence
   isReady: () => boolean
-  identity: () => Record<string, string | null>
+  /** The document open right now; the editor may navigate while inputs resolve. */
+  current: () => OpenTarget
+}
+
+const stillOpen = (deps: OpenDocumentEditDeps, target: OpenTarget) => {
+  const now = deps.current()
+  return (
+    deps.isReady() &&
+    now.doc === target.doc &&
+    isEqual(now.identity, target.identity)
+  )
 }
 
 const viaAgent = (target: EditingTarget): EditingTarget => ({
@@ -64,19 +79,25 @@ export async function runOpenDocumentEdit(
   const staticProblems = staticOpProblems(ops, deps.components)
   if (staticProblems.length > 0) return problemReport(staticProblems)
 
+  const target = deps.current()
   const inputs = await resolveEditInputs(deps, ops)
   if (inputs.problems.length > 0) return problemReport(inputs.problems)
+  if (!stillOpen(deps, target)) {
+    return errorResult(
+      'The open document changed while the edit was being checked; read it again with get_open_document and retry.',
+    )
+  }
 
   const outcome = applyHeld(
     deps.editing,
     ops,
     () =>
-      asOneUndoStep(deps.doc, () =>
-        applyBatch(deps.doc, deps, ops, inputs.resolutions),
+      asOneUndoStep(target.doc, () =>
+        applyBatch(target.doc, deps, ops, inputs.resolutions),
       ),
     viaAgent,
   )
   if (outcome.problems.length > 0) return problemReport(outcome.problems)
 
-  return jsonResult({ ...deps.identity(), ...outcomeFields(ops, outcome) })
+  return jsonResult({ ...target.identity, ...outcomeFields(ops, outcome) })
 }

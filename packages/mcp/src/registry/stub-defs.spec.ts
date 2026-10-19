@@ -1,4 +1,7 @@
-import { ASSET_REFERENCE_SCHEMA_ID } from '@rblocks/core/fields'
+import {
+  ASSET_REFERENCE_SCHEMA_ID,
+  ITEM_REFERENCE_SCHEMA_ID,
+} from '@rblocks/core/fields'
 import {
   PROSEMIRROR_DOC_SCHEMA_ID,
   PROSEMIRROR_NODE_SCHEMA_ID,
@@ -135,4 +138,13 @@ it('preserves definitions the emitter generated alongside the stubbed ones', () 
     'find_assets',
   )
   expect(defsOf(result)['__schema7']).toEqual({ type: 'string' })
+})
+
+it('stubs item reference definitions only when asked for items', () => {
+  const id = `${ITEM_REFERENCE_SCHEMA_ID}_topics`
+  const schema = { type: 'object', $defs: { [id]: assetBody } }
+  expect(stubSchemaDefs(schema)).toBe(schema)
+  expect(
+    defsOf(stubSchemaDefs(schema, { items: true }))[id]?.description,
+  ).toContain('find_collection_items')
 })

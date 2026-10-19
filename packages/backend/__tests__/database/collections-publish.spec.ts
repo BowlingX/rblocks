@@ -256,7 +256,7 @@ describe('collection publishing', () => {
     await withPublisher(async (client) => {
       await begin(client)
       await client.query(
-        `select app_public.import_collection_items('redirects', (
+        `select app_private.write_collection_items('redirects', (
            select jsonb_agg(jsonb_build_object('source', '/' || n, 'target', '/new', 'permanent', false, 'tags', '[]'::jsonb))
            from generate_series(1, 1001) n
          ))`,

@@ -13,6 +13,7 @@ import type {
   CollectionIndexedKey,
   CollectionItem,
   CollectionSortKey,
+  CollectionUniqueKey,
   CollectionWhere,
   ExpandedItem,
   ExpandEntry,
@@ -96,6 +97,10 @@ describe('collection query types', () => {
       | 'seo.slug'
       | 'cta.label'
     >()
+  })
+
+  it('keys upserts on the unique fields only', () => {
+    expectTypeOf<CollectionUniqueKey<typeof posts>>().toEqualTypeOf<'title'>()
   })
 
   it('types conditions by field value', () => {

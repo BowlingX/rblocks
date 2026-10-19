@@ -165,6 +165,23 @@ describe('document_variant CRUD', () => {
         expect(rows[0]!.id).toBe(preallocated)
       }))
 
+    test('refuses a 101st variant of one document', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        await client.query(
+          `select app_public.create_document_variant(
+             $1, 'V' || i, null, null, null, 'b' || lpad(i::text, 3, '0'))
+           from generate_series(1, 99) as i`,
+          [docId],
+        )
+        await expect(
+          client.query(
+            `select app_public.create_document_variant($1, 'One more', null, null, null, 'c0')`,
+            [docId],
+          ),
+        ).rejects.toMatchObject({ code: 'BL018' })
+      }))
+
     test('rejects creating a variant for a document with no baseline variant', () =>
       withUser(async (client) => {
         const orphanId = await insertBareDocument(client)

@@ -31,6 +31,23 @@ const events = defineCollection({
   }),
 })
 
+const codes = defineCollection({
+  name: 'codes',
+  titleField: 'label',
+  fields: z.object({
+    code: field.string({ index: 'unique' }),
+    label: field.string(),
+    active: field.boolean(),
+  }),
+})
+
+const importResult = (items: readonly unknown[]) => ({
+  ids: items.map((_, index) => `id-${index}`),
+  created: items.length,
+  updated: 0,
+  unchanged: 0,
+})
+
 async function* chunks<T>(...parts: T[]) {
   yield* parts
 }
@@ -154,7 +171,7 @@ describe('csv', () => {
       collection: events,
       import: vi.fn(async (items: unknown[]) => {
         imported.push(items)
-        return items.length
+        return importResult(items)
       }),
     } as unknown as CollectionClient<typeof events>
     const rows = [header, launch, launch, 'z,Broken,many,no,,b,,', launch]
@@ -177,7 +194,7 @@ describe('csv', () => {
       collection: events,
       import: vi
         .fn()
-        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(importResult([1, 2]))
         .mockRejectedValueOnce(new Error('offline')),
     } as unknown as CollectionClient<typeof events>
     const rows = [header, launch, launch, launch]
@@ -191,6 +208,44 @@ describe('csv', () => {
       failedAtRow: 3,
       result: { imported: 2 },
       cause: new Error('offline'),
+    })
+  })
+
+  it('upserts on a unique key with the header fields, failing rows without a key or repeating one', async () => {
+    const importFn = vi.fn(async (items: unknown[]) => ({
+      ...importResult(items),
+      created: 1,
+      updated: 1,
+    }))
+    const client = {
+      collection: codes,
+      import: importFn,
+    } as unknown as CollectionClient<typeof codes>
+    const rows = ['code,label,$id', 'a,A,x', ',B,', 'a,C,', 'b,D,']
+
+    const result = await importCsv(client, chunks(rows.join('\n')), {
+      upsert: 'code',
+    })
+
+    expect(importFn).toHaveBeenCalledWith(
+      [
+        { code: 'a', label: 'A', active: false },
+        { code: 'b', label: 'D', active: false },
+      ],
+      { upsert: 'code', fields: ['code', 'label'] },
+    )
+    expect(result).toMatchObject({
+      imported: 2,
+      created: 1,
+      updated: 1,
+      failedRows: 2,
+      errors: [
+        { row: 2, issues: [{ path: ['code'], message: expect.any(String) }] },
+        {
+          row: 3,
+          issues: [{ path: ['code'], message: 'Repeats the key of row 1' }],
+        },
+      ],
     })
   })
 

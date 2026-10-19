@@ -39,7 +39,7 @@ type Documents = {
     "\n  mutation SeedUpdateVariantSettings(\n    $input: UpdateDocumentVariantSettingsInput!\n  ) {\n    updateDocumentVariantSettings(input: $input) {\n      clientMutationId\n    }\n  }\n": typeof types.SeedUpdateVariantSettingsDocument,
     "\n  mutation SeedDeleteDocumentVariant($input: DeleteDocumentVariantInput!) {\n    deleteDocumentVariant(input: $input) {\n      clientMutationId\n    }\n  }\n": typeof types.SeedDeleteDocumentVariantDocument,
     "\n  mutation SeedUnpublishVariant($input: QueueVariantUnpublishInput!) {\n    queueVariantUnpublish(input: $input) {\n      clientMutationId\n    }\n  }\n": typeof types.SeedUnpublishVariantDocument,
-    "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n": typeof types.SeedImportCollectionItemsDocument,
+    "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { collection: $collection, items: $items }) {\n      created\n    }\n  }\n": typeof types.SeedImportCollectionItemsDocument,
     "\n  query SeedListCollectionItems(\n    $collection: String!\n    $first: Int!\n    $after: UUID\n  ) {\n    collectionItemsList(\n      pCollection: $collection\n      pPublished: false\n      pFirst: $first\n      pAfter: $after\n    ) {\n      rowId\n      draftTitle\n    }\n  }\n": typeof types.SeedListCollectionItemsDocument,
     "\n  mutation SeedCreatePage($input: CreatePageWithDocumentInput!) {\n    createPageWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedCreatePageDocument,
     "\n  mutation SeedAddPageFolder($input: AddTreeNodeInput!) {\n    addTreeNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedAddPageFolderDocument,
@@ -75,7 +75,7 @@ const documents: Documents = {
     "\n  mutation SeedUpdateVariantSettings(\n    $input: UpdateDocumentVariantSettingsInput!\n  ) {\n    updateDocumentVariantSettings(input: $input) {\n      clientMutationId\n    }\n  }\n": types.SeedUpdateVariantSettingsDocument,
     "\n  mutation SeedDeleteDocumentVariant($input: DeleteDocumentVariantInput!) {\n    deleteDocumentVariant(input: $input) {\n      clientMutationId\n    }\n  }\n": types.SeedDeleteDocumentVariantDocument,
     "\n  mutation SeedUnpublishVariant($input: QueueVariantUnpublishInput!) {\n    queueVariantUnpublish(input: $input) {\n      clientMutationId\n    }\n  }\n": types.SeedUnpublishVariantDocument,
-    "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n": types.SeedImportCollectionItemsDocument,
+    "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { collection: $collection, items: $items }) {\n      created\n    }\n  }\n": types.SeedImportCollectionItemsDocument,
     "\n  query SeedListCollectionItems(\n    $collection: String!\n    $first: Int!\n    $after: UUID\n  ) {\n    collectionItemsList(\n      pCollection: $collection\n      pPublished: false\n      pFirst: $first\n      pAfter: $after\n    ) {\n      rowId\n      draftTitle\n    }\n  }\n": types.SeedListCollectionItemsDocument,
     "\n  mutation SeedCreatePage($input: CreatePageWithDocumentInput!) {\n    createPageWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedCreatePageDocument,
     "\n  mutation SeedAddPageFolder($input: AddTreeNodeInput!) {\n    addTreeNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedAddPageFolderDocument,
@@ -203,7 +203,7 @@ export function graphql(source: "\n  mutation SeedUnpublishVariant($input: Queue
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { pCollection: $collection, pItems: $items }) {\n      result\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { collection: $collection, items: $items }) {\n      created\n    }\n  }\n"): (typeof documents)["\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { collection: $collection, items: $items }) {\n      created\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

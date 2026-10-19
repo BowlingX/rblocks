@@ -2,6 +2,7 @@ import {
   acceptsDocumentType,
   AUTHORED_ASSET_KEYS,
   assetMarker,
+  itemReference,
   linkMarker,
   withAuthoredAssetKeys,
 } from '@rblocks/core/fields'
@@ -9,23 +10,32 @@ import {
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { ReferenceFieldConstraint } from '#registry/reference-fields.js'
 
+import type { FieldResolutions } from './field-resolutions.js'
 import type {
   ReferenceInsideWrite,
   ReferenceTarget,
 } from './reference-targets.js'
-import type { ResolvedAsset } from './resolve-assets.js'
-import type { ResolvedLink } from './resolve-links.js'
 
 import { entriesOf, idOf, scanBag } from './reference-targets.js'
 import { unknownPageRowMessage } from './resolve-links.js'
 
-export interface ReferenceResolutions {
-  assets: Map<string, ResolvedAsset>
-  links: Map<string, ResolvedLink>
-}
+export type ReferenceResolutions = Omit<FieldResolutions, 'lookups'>
 
 const ACCEPTED_FORMS =
   'a reference field takes an id: `"<id>"`, `{ "id": "<id>" }` (plus any per-placement keys the schema lists under `AssetReference`), or null to clear it'
+
+function builtItemReference(
+  id: string,
+  collection: string,
+  resolutions: ReferenceResolutions,
+) {
+  if (resolutions.items.get(collection)?.has(id)) {
+    return { value: itemReference(collection, id) }
+  }
+  return {
+    problem: `no item "${id}" in collection "${collection}". find_collection_items {"collection":"${collection}"} lists its ids`,
+  }
+}
 
 function builtReference(
   entry: unknown,
@@ -33,6 +43,9 @@ function builtReference(
   constraint: ReferenceFieldConstraint,
   resolutions: ReferenceResolutions,
 ): { value?: unknown; problem?: string } {
+  if (constraint.kind === 'item') {
+    return builtItemReference(id, constraint.collection ?? '', resolutions)
+  }
   if (constraint.kind === 'asset') {
     const asset = resolutions.assets.get(id)
     if (!asset) {
@@ -125,8 +138,14 @@ function ambiguousMessage(group: ReferenceTarget[]): string {
   return `"${group[0]!.path}" is ${kinds.join(' or ')} depending on which branch of the union this value takes, and the write does not say which. Send the whole prop, including the field that selects the branch.`
 }
 
+const REFERENCE_NOUNS: Record<ReferenceFieldConstraint['kind'], string> = {
+  asset: 'an asset',
+  link: 'a page link',
+  item: 'an item',
+}
+
 function insideMessage(write: ReferenceInsideWrite): string {
-  const what = write.constraint.kind === 'asset' ? 'an asset' : 'a page link'
+  const what = REFERENCE_NOUNS[write.constraint.kind]
   const authored =
     write.constraint.kind === 'asset'
       ? ` Only ${AUTHORED_ASSET_KEYS.map((key) => `\`${key}\``).join(', ')} may be set inside one; the rest come from the library row.`

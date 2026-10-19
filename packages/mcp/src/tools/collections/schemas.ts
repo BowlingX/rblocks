@@ -1,0 +1,71 @@
+import * as z from 'zod'
+
+import type { CollectionDescriptor } from '#registry/collections.js'
+
+/** A `collection` input naming one of `descriptors`; null without any. */
+export function collectionNameInput(
+  descriptors: readonly CollectionDescriptor[],
+) {
+  const [first, ...rest] = descriptors.map((descriptor) => descriptor.name)
+  return first === undefined ? null : z.enum([first, ...rest])
+}
+
+export const ItemSchema = z.object({
+  id: z.string(),
+  revision: z
+    .number()
+    .describe(
+      'Pass to patch, delete or restore to refuse the write when the item changed since.',
+    ),
+  status: z.enum(['draft', 'published', 'changed']),
+  data: z.record(z.string(), z.unknown()),
+  orderIndex: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  publishedAt: z.string().nullable(),
+  tree: z
+    .object({ ids: z.array(z.string()), slugPath: z.string().nullable() })
+    .nullable()
+    .optional(),
+  deletedAt: z
+    .string()
+    .optional()
+    .describe(
+      'Set on an item in the trash; restore_collection_item brings it back.',
+    ),
+  issues: z
+    .string()
+    .optional()
+    .describe(
+      'Why the stored data no longer fits the schema; a patch that fixes the named fields repairs it.',
+    ),
+})
+
+export const InvalidItemsSchema = z
+  .array(z.object({ id: z.string(), issues: z.string() }))
+  .optional()
+  .describe(
+    'Matching items whose stored data no longer fits the schema; get_collection_item shows their data.',
+  )
+
+export const LIVE_INPUT = z
+  .boolean()
+  .optional()
+  .describe(
+    'Read what is live instead of the drafts. Only publishable collections differ.',
+  )
+
+export const FIELDS_INPUT = z
+  .array(z.string())
+  .min(1)
+  .optional()
+  .describe('Top-level fields to read; all of them by default.')
+
+export const EXPAND_INPUT = z
+  .array(z.string())
+  .min(1)
+  .max(16)
+  .optional()
+  .describe(
+    'Reference fields whose items come along under `item`, up to three hops such as `topic.parent`; `$ancestors` reads the items above a tree item.',
+  )

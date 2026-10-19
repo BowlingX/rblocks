@@ -52,7 +52,7 @@ describe('collection item audit', () => {
       await begin(client)
       await createItem(client, 'redirects', redirect('/a'))
       await client.query(
-        `select app_public.import_collection_items('redirects', $1::jsonb)`,
+        `select app_private.write_collection_items('redirects', $1::jsonb)`,
         [JSON.stringify([redirect('/b'), redirect('/c')])],
       )
 

@@ -118,7 +118,7 @@ describe('tree paths', () => {
       await begin(client)
       const error = await rejectionOf(
         client.query(
-          `select app_public.import_collection_items('path-topics', $1::jsonb)`,
+          `select app_private.write_collection_items('path-topics', $1::jsonb)`,
           [JSON.stringify([topic('Travel'), topic('Travel')])],
         ),
       )

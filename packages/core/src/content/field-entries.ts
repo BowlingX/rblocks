@@ -4,7 +4,7 @@ import type {
   ReferenceTo,
   referencedCollection,
 } from '#fields/reference/types.js'
-import type { IndexedValueOf } from '#schema/indexed.js'
+import type { IndexedValueOf, IsUnique } from '#schema/indexed.js'
 
 export type Join<P extends string, K extends string> = P extends ''
   ? K
@@ -21,10 +21,16 @@ type Unwrapped<T> = T extends
   ? I
   : never
 
-interface IndexEntry<K extends string, V, M extends boolean> {
+interface IndexEntry<
+  K extends string,
+  V,
+  M extends boolean,
+  U extends boolean,
+> {
   key: K
   value: V
   multiple: M
+  unique: U
 }
 
 interface ReferenceEntry<K extends string, T> {
@@ -43,7 +49,12 @@ type LeafOf<
 > = Mode extends 'index'
   ? [IndexedValueOf<T>] extends [never]
     ? never
-    : IndexEntry<P, IndexedValueOf<T>, IsList<T> extends true ? true : M>
+    : IndexEntry<
+        P,
+        IndexedValueOf<T>,
+        IsList<T> extends true ? true : M,
+        IsUnique<T>
+      >
   : typeof referencedCollection extends keyof T
     ? T extends ReferenceTo<infer R>
       ? ReferenceEntry<P, R>
@@ -82,6 +93,7 @@ export type IndexEntries<S> =
   EntriesOf<S, '', false, 'index', []> extends infer E extends IndexEntry<
     string,
     unknown,
+    boolean,
     boolean
   >
     ? E

@@ -9,6 +9,7 @@ const NO_RESOLUTIONS = {
   symbols: new Map(),
   assets: new Map(),
   links: new Map(),
+  items: new Map(),
   lookups: new Map(),
 }
 

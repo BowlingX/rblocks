@@ -46,6 +46,7 @@ export function metaProblems(
     (key) => shape[key],
     (path) =>
       `"${path}" is not a metadata field of document type "${docType}". Call list_document_types for the schema.`,
+    bag.refused,
   )
   Object.assign(op.patch, patch.parsed)
   const messages = [...bag.messages, ...patch.messages]

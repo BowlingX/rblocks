@@ -108,9 +108,22 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'Deleting this item would change more than 10,000 items at once.',
   },
+  COLLECTION_ITEM_DELETED: {
+    defaultMessage:
+      'This item is in the trash. Restore it before changing it, or publish its deletion to free its unique values.',
+  },
+  COLLECTION_ITEM_MISSING: { defaultMessage: 'This item no longer exists.' },
+  COLLECTION_UNKNOWN: {
+    defaultMessage:
+      'The backend does not know this collection yet. It is added when the app syncs its schema.',
+  },
   ASSET_CONFLICT: {
     defaultMessage:
       'This asset changed since you opened it. Reload it and apply your edit again.',
+  },
+  VARIANT_LIMIT: {
+    defaultMessage:
+      'A document holds at most 100 variants. Delete one before adding another.',
   },
   generic: { defaultMessage: 'Something went wrong. Please try again.' },
 }) satisfies Record<ErrorCode | 'generic', TypedMessageDescriptor>

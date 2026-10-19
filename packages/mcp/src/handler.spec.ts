@@ -1,5 +1,6 @@
 import type { Client } from '@modelcontextprotocol/client'
 import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { CollectionRegistry } from '@rblocks/core/schema'
 
 import {
   CLIENT_CAPABILITIES_META_KEY,
@@ -7,7 +8,9 @@ import {
   PROTOCOL_VERSION_META_KEY,
 } from '@modelcontextprotocol/server'
 import { createLookupRegistry } from '@rblocks/core/cms/lookups'
+import { reference } from '@rblocks/core/fields'
 import {
+  defineCollection,
   defineComponent,
   defineLookup,
   defineLookupResolver,
@@ -59,6 +62,33 @@ const schemaRegistry: SchemaRegistry = {
   },
 }
 
+const collections = {
+  posts: defineCollection({
+    name: 'posts',
+    titleField: 'title',
+    publishable: true,
+    fields: z.object({
+      title: field.string(),
+      slug: field.string({ index: 'unique' }),
+    }),
+  }),
+  links: defineCollection({
+    name: 'links',
+    titleField: 'title',
+    sortable: true,
+    fields: z.object({ title: field.string() }),
+  }),
+  topics: defineCollection({
+    name: 'topics',
+    titleField: 'title',
+    parentField: 'parent',
+    fields: z.object({
+      title: field.string(),
+      parent: reference('topics', { index: true }),
+    }),
+  }),
+}
+
 const VALID = 'valid-token'
 const READ = 'read-token'
 const NARROW = 'narrow-token'
@@ -102,6 +132,7 @@ function refused() {
 function createHandler(options: ConnectOptions = {}) {
   return createMcpRouteHandler({
     schemaRegistry,
+    collections,
     assetMetadataSchema: z.object({ credit: z.string().optional() }),
     ...ROUTE_OPTIONS,
     verifier,
@@ -160,20 +191,23 @@ it('authorization: asks only for the read scopes and a refresh token up front', 
   )
 })
 
-it('authorization: asks for the scopes a tool needs when it is first called', async () => {
-  const response = await post(createHandler(), READ, {
-    jsonrpc: '2.0',
-    id: 2,
-    method: 'tools/call',
-    params: { name: 'edit_document', arguments: {} },
-  })
-  expect(response.status).toBe(403)
-  const challenge = response.headers.get('www-authenticate')
-  expect(challenge).toContain('error="insufficient_scope"')
-  expect(challenge).toContain(
-    `scope="${[...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE].join(' ')}"`,
-  )
-})
+it.each(['edit_document', 'patch_collection_item'])(
+  'authorization: asks for the scopes %s needs when it is first called',
+  async (name) => {
+    const response = await post(createHandler(), READ, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name, arguments: {} },
+    })
+    expect(response.status).toBe(403)
+    const challenge = response.headers.get('www-authenticate')
+    expect(challenge).toContain('error="insufficient_scope"')
+    expect(challenge).toContain(
+      `scope="${[...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE].join(' ')}"`,
+    )
+  },
+)
 
 it('authorization: asks for the write scope of the tree manage_tree changes, not for a listing', async () => {
   const manageTree = (args: object) =>
@@ -411,19 +445,30 @@ it('tools: exposes the full tool surface', async () => {
   const client = await connect(VALID)
   const { tools } = await client.listTools()
   expect(tools.map((tool) => tool.name).toSorted()).toEqual([
+    'create_collection_items',
     'create_document',
     'create_variant',
+    'delete_collection_item',
     'describe_asset_metadata',
+    'describe_collections',
     'describe_component',
     'edit_document',
     'find_assets',
+    'find_collection_items',
     'find_documents',
     'find_usages',
     'finish_asset_upload',
+    'get_collection_item',
     'get_document',
+    'list_collections',
     'list_components',
     'list_document_types',
     'manage_tree',
+    'move_collection_item',
+    'patch_collection_item',
+    'publish_collection_item',
+    'restore_collection_item',
+    'unpublish_collection_item',
     'update_asset',
     'update_variant',
     'upload_asset',
@@ -431,38 +476,67 @@ it('tools: exposes the full tool surface', async () => {
   await client.close()
 })
 
-it('tools: search_lookup answers through the registered lookups', async () => {
-  const hotels = defineLookup({ name: 'hotels', value: z.string() })
-  const client = await connectClient(
-    createMcpRouteHandler({
-      schemaRegistry: {
-        offer: defineComponent({
-          type: 'offer',
-          props: field.object({ hotel: field.lookup(hotels) }),
+const hotels = defineLookup({ name: 'hotels', value: z.string() })
+
+it.each<{
+  owner: string
+  schemaRegistry: SchemaRegistry
+  collections?: CollectionRegistry
+}>([
+  {
+    owner: 'a component',
+    schemaRegistry: {
+      offer: defineComponent({
+        type: 'offer',
+        props: field.object({ hotel: field.lookup(hotels) }),
+      }),
+    },
+  },
+  {
+    owner: 'a collection',
+    schemaRegistry: {},
+    collections: {
+      offers: defineCollection({
+        name: 'offers',
+        titleField: 'title',
+        fields: z.object({
+          title: field.string(),
+          hotel: field.lookup(hotels),
         }),
-      },
-      lookups: createLookupRegistry([
-        defineLookupResolver(hotels, {
-          search: async (query) => [{ value: query, label: `Hotel ${query}` }],
-          resolve: async () => [],
-        }),
-      ]),
-      ...ROUTE_OPTIONS,
-      verifier,
-      fetchFn: grantableScopes(null),
-    }),
-    READ,
-  )
-  const result = await client.callTool({
-    name: 'search_lookup',
-    arguments: { lookup: 'hotels', query: 'cal' },
-  })
-  expect(result.structuredContent).toEqual({
-    options: [{ value: 'cal', label: 'Hotel cal' }],
-    complete: false,
-  })
-  await client.close()
-})
+      }),
+    },
+  },
+])(
+  'tools: search_lookup answers for lookups $owner uses',
+  async ({ owner: _owner, ...registries }) => {
+    const client = await connectClient(
+      createMcpRouteHandler({
+        ...registries,
+        lookups: createLookupRegistry([
+          defineLookupResolver(hotels, {
+            search: async (query) => [
+              { value: query, label: `Hotel ${query}` },
+            ],
+            resolve: async () => [],
+          }),
+        ]),
+        ...ROUTE_OPTIONS,
+        verifier,
+        fetchFn: grantableScopes(null),
+      }),
+      READ,
+    )
+    const result = await client.callTool({
+      name: 'search_lookup',
+      arguments: { lookup: 'hotels', query: 'cal' },
+    })
+    expect(result.structuredContent).toEqual({
+      options: [{ value: 'cal', label: 'Hotel cal' }],
+      complete: false,
+    })
+    await client.close()
+  },
+)
 
 it('tools: lists the tools the caller could obtain, naming the scopes they need', async () => {
   const client = await connect(READ, {

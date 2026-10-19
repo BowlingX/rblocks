@@ -38,6 +38,8 @@ const API_REACHABLE = [
   'avatar_storage_key',
   'baseline_variant_id',
   'begin_asset_upload',
+  'begin_collection_items',
+  'begin_collection_patch',
   'begin_user_asset_upload',
   'can_read_content',
   'collection_path_ids',
@@ -100,6 +102,7 @@ const API_REACHABLE = [
   'upsert_published_tree_for_document',
   'user_has_sign_in_method',
   'user_is_banned',
+  'write_collection_items',
   'write_publish_audit',
 ]
 

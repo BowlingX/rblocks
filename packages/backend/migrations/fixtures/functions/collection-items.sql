@@ -6,7 +6,7 @@ begin
   perform app_private.assert_content_write();
   select * into v_collection from app_public.collection where name = p_name;
   if not found then
-    raise exception 'Collection % does not exist', p_name using errcode = 'P0002';
+    raise exception 'Collection % does not exist', p_name using errcode = 'BL024';
   end if;
   if v_collection.retired_at is not null then
     raise exception 'Collection % is no longer defined by the app', p_name using errcode = 'BL012';
@@ -76,11 +76,11 @@ begin
   perform app_private.assert_content_write();
   select * into v_item from app_public.collection_item where id = p_id for no key update;
   if not found then
-    raise exception 'Collection item % does not exist', p_id using errcode = 'P0002';
+    raise exception 'Collection item % does not exist', p_id using errcode = 'BL023';
   end if;
   if p_revision is not null and v_item.revision <> p_revision then
     raise exception 'Collection item % changed since revision %', p_id, p_revision
-      using errcode = 'BL011', detail = v_item.revision::text;
+      using errcode = 'BL011', detail = json_build_object('revision', v_item.revision)::text;
   end if;
   if exists (select 1 from app_public.collection where id = v_item.collection_id and retired_at is not null) then
     raise exception 'The collection of item % is no longer defined by the app', p_id using errcode = 'BL012';
@@ -89,7 +89,7 @@ begin
 end;
 $$;
 
-comment on function app_private.lock_collection_item(uuid, integer) is 'Locks an item for a write after the `content_write` check. Raises when it is missing, retired or past `p_revision` (`BL011`, current revision in the detail); a null revision skips that check.';
+comment on function app_private.lock_collection_item(uuid, integer) is 'Locks an item for a write after the `content_write` check. Raises when it is missing, retired or past `p_revision` (`BL011`, detail `{revision}` with the current one); a null revision skips that check.';
 
 
 create or replace function app_public.create_collection_item(
@@ -369,46 +369,3 @@ end;
 $$;
 
 comment on function app_public.move_collection_item(uuid, text) is 'Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. Last move wins. Needs `content_write`.';
-
-
-create or replace function app_public.import_collection_items(p_collection text, p_items jsonb) returns integer
-language plpgsql volatile security definer set search_path = pg_catalog, public set jit = off as $$
-declare
-  v_collection app_public.collection := app_private.writable_collection(p_collection);
-  v_ids uuid[];
-  v_keys text[];
-begin
-  v_collection := app_private.begin_collection_write(v_collection.id);
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 10000 then
-    raise exception 'An import takes an array of at most 10000 items' using errcode = 'BL013';
-  end if;
-  if v_collection.parent_field is not null or v_collection.sortable then
-    perform app_private.lock_collection_tree(v_collection.id);
-  end if;
-  if v_collection.sortable then
-    v_keys := app_private.next_order_keys(v_collection.id, jsonb_array_length(p_items));
-  end if;
-  with inserted as (
-    insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
-    select v_collection.id, app_private.without_gone_rule_refs(v_collection.delete_rules, item.value),
-      v_keys[item.n], not v_collection.publishable,
-      app_public.current_user_id(), app_public.current_user_id()
-    from jsonb_array_elements(p_items) with ordinality as item(value, n)
-    order by item.n
-    returning id
-  )
-  select array_agg(id order by id) into v_ids from inserted;
-  if v_ids is null then
-    return 0;
-  end if;
-  perform app_private.assert_collection_parents(v_collection.id, v_ids);
-  perform app_private.index_collection_items(v_ids, false);
-  if v_collection.parent_field is not null then
-    perform app_private.refresh_collection_paths(v_collection.id, v_ids, false, true);
-  end if;
-  perform app_private.collection_items_written(v_collection.id, v_ids);
-  return cardinality(v_ids);
-end;
-$$;
-
-comment on function app_public.import_collection_items(text, jsonb) is 'Adds up to 10,000 items to a collection in one statement, in the given order. Returns how many were added. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`.';

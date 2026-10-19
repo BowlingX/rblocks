@@ -22,6 +22,7 @@ import type { EditOp } from './ops.js'
 
 import { checkBatch } from './batch-check.js'
 import { fetchLookupResolutions } from './lookup-values.js'
+import { fieldWritesOf } from './reference-ids.js'
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
 const rooms = defineLookup({ name: 'rooms', value: z.number(), mode: 'tree' })
@@ -86,6 +87,7 @@ const ctx = {
   symbols: new Map(),
   assets: new Map(),
   links: new Map(),
+  items: new Map(),
   lookups,
 } satisfies RuntimeCheckContext
 
@@ -206,6 +208,9 @@ describe('lookup values in edits', () => {
   })
 })
 
+const writesOf = (ops: EditOp[]) =>
+  fieldWritesOf(ops, ctx.components, ctx.documentTypes)
+
 describe('fetchLookupResolutions', () => {
   const ops: EditOp[] = [
     { op: 'add_component', parent: 'root', type: 'plain' },
@@ -226,12 +231,7 @@ describe('fetchLookupResolutions', () => {
           : [],
       complete: false,
     }))
-    const resolutions = await fetchLookupResolutions(
-      transport,
-      ops,
-      ctx.components,
-      ctx.documentTypes,
-    )
+    const resolutions = await fetchLookupResolutions(transport, writesOf(ops))
     expect(transport).toHaveBeenCalledTimes(1)
     expect(transport.mock.calls[0]?.[0]).toEqual({
       op: 'resolve',
@@ -249,12 +249,7 @@ describe('fetchLookupResolutions', () => {
     )
     const outcomes = await Promise.all(
       [failing, undefined].map((transport) =>
-        fetchLookupResolutions(
-          transport,
-          ops,
-          ctx.components,
-          ctx.documentTypes,
-        ),
+        fetchLookupResolutions(transport, writesOf(ops)),
       ),
     )
     expect(outcomes.map((resolutions) => resolutions.get('hotels'))).toEqual([
@@ -267,9 +262,7 @@ describe('fetchLookupResolutions', () => {
     const write = (): EditOp => setProps({ hotel: 'caldera' })
     const resolutions = await fetchLookupResolutions(
       undefined,
-      [write()],
-      ctx.components,
-      ctx.documentTypes,
+      writesOf([write()]),
     )
     expect(problemsOn('note', resolutions, write())).toEqual([])
     expect(problemsOn('offer', resolutions, write())).toEqual([

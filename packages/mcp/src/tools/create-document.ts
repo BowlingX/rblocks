@@ -1,5 +1,5 @@
 import { encodeBlankDocBase64 } from '@rblocks/core/cms'
-import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
+import { orderIndexBetween } from '@rblocks/core/cms/tree-order'
 import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -122,8 +122,8 @@ async function seedVariables(gql: GraphQLClient, input: ArgsOf<'page'>) {
 
 async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
   const parentId = input.parentId ?? null
-  const [siblingOrders, seed] = await Promise.all([
-    TREES.page.childOrders(gql, parentId),
+  const [lastSibling, seed] = await Promise.all([
+    TREES.page.lastChildOrder(gql, parentId),
     seedVariables(gql, input),
   ])
   const documentId = crypto.randomUUID()
@@ -132,7 +132,7 @@ async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
     parentId,
     slug: input.slug,
     name: input.name,
-    orderIndex: nextOrderIndex(siblingOrders),
+    orderIndex: orderIndexBetween(lastSibling, null),
     ...seed,
   })
   return { documentId, node: data.createPageWithDocument?.result }
@@ -140,8 +140,9 @@ async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
 
 async function createTemplate(gql: GraphQLClient, input: ArgsOf<'template'>) {
   const parentId = input.parentId ?? null
-  const orderIndex = nextOrderIndex(
-    await TREES.template.childOrders(gql, parentId),
+  const orderIndex = orderIndexBetween(
+    await TREES.template.lastChildOrder(gql, parentId),
+    null,
   )
   const documentId = crypto.randomUUID()
   const data = await gql(CreateTemplateMutation, {
@@ -157,8 +158,9 @@ async function createTemplate(gql: GraphQLClient, input: ArgsOf<'template'>) {
 
 async function createSymbol(gql: GraphQLClient, input: ArgsOf<'symbol'>) {
   const parentId = input.parentId ?? null
-  const orderIndex = nextOrderIndex(
-    await TREES.symbol.childOrders(gql, parentId),
+  const orderIndex = orderIndexBetween(
+    await TREES.symbol.lastChildOrder(gql, parentId),
+    null,
   )
   const documentId = crypto.randomUUID()
   const data = await gql(CreateSymbolMutation, {

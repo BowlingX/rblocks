@@ -13,13 +13,18 @@ const UNAUTHENTICATED_TOOL_MESSAGE =
 
 const FORWARDABLE_CODES = new Set<string>(Object.values(ErrorCode))
 
-function maskedBackendMessage(error: unknown) {
+/** The messages of the entries with a known code, each with its reason; null without any. */
+export function maskedBackendMessage(error: unknown) {
   if (!(error instanceof GraphQLRequestError)) return null
   const known = error.errors.filter(
     (entry) => entry.code && FORWARDABLE_CODES.has(entry.code),
   )
   if (known.length === 0) return null
-  return known.map((entry) => entry.message).join(' ')
+  return known
+    .map((entry) =>
+      entry.reason ? `${entry.message} (${entry.reason})` : entry.message,
+    )
+    .join(' ')
 }
 
 /** The text is model-facing prose; the code is what the preview app localizes for a human. */

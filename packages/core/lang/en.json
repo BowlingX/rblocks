@@ -1545,6 +1545,9 @@
   "ORGv1Q": {
     "defaultMessage": "Created"
   },
+  "OUokT2": {
+    "defaultMessage": "A document holds at most 100 variants. Delete one before adding another."
+  },
   "OXwmiu": {
     "defaultMessage": "Change role of {name}"
   },
@@ -2967,6 +2970,9 @@
   "lnDyln": {
     "defaultMessage": "Password sign-in is switched off, so at least one admin must keep a working identity provider."
   },
+  "lyJohB": {
+    "defaultMessage": "This export is over {size} MB. Chrome and Edge save it directly."
+  },
   "lziheh": {
     "defaultMessage": "Could not rename the folder. Please try again."
   },
@@ -3276,6 +3282,9 @@
   "rUaQTL": {
     "defaultMessage": "Emerald"
   },
+  "rUiRY3": {
+    "defaultMessage": "This item is in the trash. Restore it before changing it, or publish its deletion to free its unique values."
+  },
   "rbrahO": {
     "defaultMessage": "Close"
   },
@@ -3584,6 +3593,9 @@
   },
   "we/HN6": {
     "defaultMessage": "Reset link sent to {email}"
+  },
+  "wfoPAl": {
+    "defaultMessage": "The backend does not know this collection yet. It is added when the app syncs its schema."
   },
   "widiWd": {
     "defaultMessage": "Failed to create symbol."

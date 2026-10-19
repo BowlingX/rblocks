@@ -1,6 +1,6 @@
 import { type ErrorSchema, ErrorSchemaBuilder } from '@rjsf/utils'
 
-import type { FieldError } from '#errors/field-errors.js'
+import type { FieldError } from '#errors/details.js'
 
 export function fieldErrorSchema(
   message: string,

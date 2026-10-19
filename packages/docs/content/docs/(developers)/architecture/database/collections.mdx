@@ -24,7 +24,7 @@ Richtext entries take two steps: the lax path finds the ProseMirror roots, then 
 
 `collection.data_schema` holds the JSON Schema of each collection's item data (`z.toJSONSchema` of the fields, output side), outside the index spec, so a schema change alone queues no reindex.
 
-- Item writes validate against it first (Ajv, compiled once per schema version) and fail with `INVALID_INPUT` and one field error per path; an import prefixes the item's index (`3.title`).
+- Item writes validate against it first (zod, built once per schema version) and fail with `INVALID_INPUT` and one field error per path; an import prefixes the item's index (`3.title`).
 - Constraints JSON Schema cannot express, such as the document type of a link, stay with the app's zod schemas.
 
 ## Document search
@@ -48,7 +48,10 @@ On 2,000 pages of 40 nodes, compared with the earlier whole-JSON column, vectors
 
 The search vectors live in `app_private.collection_item_search` (`search_text`, and `published_search_text` copied on publish), kept in line by trigger. Every row rewrite re-inserts all its lexemes into a GIN index, so keeping them apart lets paths, order keys and flags change without touching full-text indexes: renaming a tree item with 10k items of 5 KB below takes 0.6 s, against 5 s with the vectors on the row.
 
-Items are written only through functions (`create_`, `update_`, `delete_`, `restore_`, `move_` and `import_collection_items`).
+Items are written only through functions (`create_`, `update_`, `delete_`, `restore_`, `move_` and the batch `write_collection_items`).
+
+- **Patches and upserts** (`patchCollectionItem`, `upsertCollectionItem`, `importCollectionItems` with `upsert`) run in one transaction. `begin_collection_patch` or `begin_collection_items` takes the locks (index spec, draft publish, tree, item rows in id order) and returns the stored drafts; the API merges the named top-level fields, validates the merged items and hands creates and updates to the set-based `write_collection_items`.
+- **Upsert keys** are looked up in the value index, so an item that holds a key only in its live data is matched too. A deleted item still holding a key live raises `BL022`; upserts take the tree lock, so concurrent ones serialize.
 
 - Without a publish flow the draft is the live data: a write is indexed once, and live readers read the draft. Publishable collections go live through the [publish flow](#publishing).
 - Sortable collections append with `order_key_after`, a port of `generateKeyBetween(max, null)` from fractional-indexing; clients move items with keys from `orderIndexBetween`.
@@ -92,6 +95,13 @@ Measured on 1M redirects, 1M submissions and 50k posts with 5 KB of richtext eac
 | Capped count                               | 13 ms              |
 | Single save                                | 2 ms               |
 | Import                                     | about 8.5k items/s |
+
+Upserts on 100k redirects, key lookup plus write:
+
+| Case                               | Time               |
+| ---------------------------------- | ------------------ |
+| 10k new / changed / unchanged keys | 2.1 / 1.2 / 0.15 s |
+| 1k reparents in a 10k-item tree    | 0.2 s              |
 
 Field-sorted pages walk the value index in order, with sorting off, and test every row in a fenced lateral, so the page ends after its last match. The planner multiplies the share of a field by the share of non-null values in its column, underestimates broad filters and ranges on the sort field up to tenfold and would otherwise sort every match. Conditions on the sort field itself, including `ne`, `notIn` and a `$not` of positive tests, narrow the walk (`collection_sort_pushdown`); with no other condition the walk is exact. With other conditions each arm reads at most `(first + offset) × 20` value rows (at least 1,000), and only when an arm stops there before the page is full does the page fall back to the planner's own plan. Reference `within` compiles to `= any (array(...))`, computed once, so no misestimated subtree can drive the join. On 1M redirects and 1M posts:
 

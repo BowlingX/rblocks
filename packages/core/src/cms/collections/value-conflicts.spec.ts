@@ -24,6 +24,7 @@ const conflict = (itemId: string, field: string, value: string) => ({
   field,
   value,
   ref: false,
+  holderId: 'h',
   holderTitle: 'Other',
 })
 

@@ -18,16 +18,18 @@ import { useFailureToast } from '#errors/use-failure-toast.js'
 import { useToast } from '#ui/toast'
 
 import { messages } from './collection-csv.lang.js'
+import { CsvTooLargeError, MAX_BUFFERED_MB, saveCsv } from './save-csv.js'
 
 const LISTED_ERROR_ROWS = 5
 
-function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url))
+function importFailure(error: unknown) {
+  return error instanceof CsvImportError
+    ? {
+        cause: error.cause,
+        count: error.result.imported,
+        row: error.failedAtRow,
+      }
+    : { cause: error, count: 0, row: 0 }
 }
 
 function importedToast(intl: IntlShape, result: CsvImportResult) {
@@ -65,20 +67,24 @@ export function useCollectionCsv(collection: CollectionSchema) {
   const exportFile = useCallback(async () => {
     setBusy(true)
     try {
-      const chunks: string[] = []
-      for await (const chunk of exportCsv(collection, client.iterate())) {
-        chunks.push(chunk)
-      }
-      download(
-        new Blob(chunks, { type: 'text/csv;charset=utf-8' }),
+      await saveCsv(
+        exportCsv(collection, client.iterate()),
         `${collection.name}.csv`,
       )
     } catch (error) {
-      exportFailed(error)
+      exportFailed(
+        error instanceof CsvTooLargeError
+          ? new Error(
+              intl.formatMessage(messages.exportTooLarge, {
+                size: MAX_BUFFERED_MB,
+              }),
+            )
+          : error,
+      )
     } finally {
       startTransition(() => setBusy(false))
     }
-  }, [collection, client, exportFailed])
+  }, [collection, client, exportFailed, intl])
 
   const importFile = useCallback(
     async (file: File) => {
@@ -86,14 +92,9 @@ export function useCollectionCsv(collection: CollectionSchema) {
       try {
         toast.add(importedToast(intl, await importCsv(client, file.stream())))
       } catch (error) {
-        if (error instanceof CsvImportError && error.result.imported > 0) {
-          importStopped(error.cause, {
-            count: error.result.imported,
-            row: error.failedAtRow,
-          })
-        } else {
-          importFailed(error instanceof CsvImportError ? error.cause : error)
-        }
+        const { cause, count, row } = importFailure(error)
+        if (count > 0) importStopped(cause, { count, row })
+        else importFailed(cause)
       } finally {
         startTransition(() => setBusy(false))
       }

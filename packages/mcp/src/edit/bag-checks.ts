@@ -1,7 +1,7 @@
 import type { FieldConstraints } from '#registry/field-constraints.js'
 import type { RichTextSchemaConstraint } from '#registry/richtext-constraints.js'
 
-import type { RuntimeCheckContext } from './check-context.js'
+import type { FieldResolutions } from './field-resolutions.js'
 
 import { lookupProblems } from './lookup-check.js'
 import { referenceProblems } from './reference-check.js'
@@ -20,7 +20,7 @@ export function resolvedRichTextProblems(
   resolve: readonly unknown[],
   validate: unknown,
   constraint: RichTextSchemaConstraint,
-  ctx: Pick<RuntimeCheckContext, 'assets' | 'links'>,
+  ctx: Pick<FieldResolutions, 'assets' | 'links'>,
 ): string[] {
   const links = resolve.flatMap((part) => applyLinkResolutions(part, ctx.links))
   if (links.length > 0) return links
@@ -55,11 +55,12 @@ function insideRichTextMessages(
 function richTextBagProblems(
   bag: Record<string, unknown>,
   descriptor: Pick<FieldConstraints, 'richText'> | undefined,
-  ctx: RuntimeCheckContext,
+  ctx: Pick<FieldResolutions, 'assets' | 'links'>,
   props: Record<string, unknown>,
-): string[] {
+) {
   const richText = descriptor?.richText ?? []
   const messages: string[] = []
+  const refused: string[] = []
   for (const [path, value] of Object.entries(bag)) {
     messages.push(...insideRichTextMessages(richText, props, path))
     for (const target of branchTargets(richText, path, value, props)) {
@@ -70,9 +71,10 @@ function richTextBagProblems(
         ctx,
       )
       for (const message of found) messages.push(`"${target.path}": ${message}`)
+      if (found.length > 0) refused.push(target.path)
     }
   }
-  return messages
+  return { messages, refused }
 }
 
 /**
@@ -82,17 +84,20 @@ function richTextBagProblems(
 export function resolvedBagProblems(
   bag: Record<string, unknown>,
   descriptor: FieldConstraints | undefined,
-  ctx: RuntimeCheckContext,
+  ctx: FieldResolutions,
   props = propsFrom(bag),
 ) {
   const references = referenceProblems(bag, descriptor, ctx, props)
-  if (references.unresolved) return references
+  if (references.unresolved) return { ...references, refused: [] }
+  const richText = richTextBagProblems(bag, descriptor, ctx, props)
   return {
     unresolved: false,
     messages: [
       ...references.messages,
       ...lookupProblems(bag, descriptor, ctx.lookups, props),
-      ...richTextBagProblems(bag, descriptor, ctx, props),
+      ...richText.messages,
     ],
+    /** Rich-text paths refused here; their schema issues would only repeat it. */
+    refused: richText.refused,
   }
 }

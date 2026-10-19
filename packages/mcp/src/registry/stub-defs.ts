@@ -1,6 +1,7 @@
 import {
   ASSET_REFERENCE_SCHEMA_ID,
   AUTHORED_ASSET_KEYS,
+  ITEM_REFERENCE_SCHEMA_ID,
   LINK_REFERENCE_SCHEMA_ID,
 } from '@rblocks/core/fields'
 import {
@@ -39,6 +40,17 @@ const STUBS: Record<string, StubDef> = {
   },
 }
 
+const ITEM_STUB: StubDef = {
+  description:
+    'How an item reference is stored, not what to write. Write the field as an item id from find_collection_items of the collection its `references` entry names, or null.',
+}
+
+const ITEM_PREFIX = `${ITEM_REFERENCE_SCHEMA_ID}_`
+
+function stubOf(id: string, items: boolean) {
+  return STUBS[id] ?? (items && id.startsWith(ITEM_PREFIX) ? ITEM_STUB : null)
+}
+
 function stubbed(def: unknown, { description, keep }: StubDef) {
   const source = isJsonObject(def) ? def['properties'] : null
   const properties = keep && isJsonObject(source) ? pick(source, keep) : {}
@@ -49,18 +61,14 @@ function stubbed(def: unknown, { description, keep }: StubDef) {
   }
 }
 
-export function stubSchemaDefs(schema: JsonObject) {
+/** Replaces the stored shape of reference and richtext definitions with what to write; item references only with `items`. */
+export function stubSchemaDefs(schema: JsonObject, { items = false } = {}) {
   const defs = schema['$defs']
   if (!isJsonObject(defs)) return schema
-  const stub = Object.keys(STUBS).filter((id) => id in defs)
-  if (stub.length === 0) return schema
-  return {
-    ...schema,
-    $defs: {
-      ...defs,
-      ...Object.fromEntries(
-        stub.map((id) => [id, stubbed(defs[id], STUBS[id]!)]),
-      ),
-    },
-  }
+  const stubs = Object.entries(defs).flatMap(([id, def]) => {
+    const stub = stubOf(id, items)
+    return stub ? [[id, stubbed(def, stub)] as const] : []
+  })
+  if (stubs.length === 0) return schema
+  return { ...schema, $defs: { ...defs, ...Object.fromEntries(stubs) } }
 }
