@@ -6,7 +6,7 @@ export default defineTestConfig({
   dir: import.meta.dirname,
   thresholds: { lines: 95, statements: 95, functions: 95, branches: 85 },
   unit: {
-    include: ['**/*.spec.{ts,tsx}'],
+    include: ['src/**/*.spec.{ts,tsx}'],
     environment: 'jsdom',
     intl: true,
   },

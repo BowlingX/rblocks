@@ -101,7 +101,7 @@ jobs:
           export PATH="$RUNNER_TEMP/bin:$PATH"
           rblocks migrate --current
           next_app_secret=$(rblocks oauth-client create --json --client-id next-app \
-            --scopes content:read_published,publish:read,schema:sync | tail -n 1 | jq -r '.clientSecret')
+            --scopes content:read_published,content:read,publish:read,schema:sync | tail -n 1 | jq -r '.clientSecret')
           echo "::add-mask::$next_app_secret"
           cat > "$RUNNER_TEMP/frontend.env" <<EOF
           PORT=3100
@@ -117,6 +117,7 @@ jobs:
           BLOCKS_OAUTH_CLIENT_SECRET=$next_app_secret
           BLOCKS_MCP_APP_SECRET=$(openssl rand -hex 16)
           BLOCKS_REVALIDATE_SECRET=$(openssl rand -hex 16)
+          BLOCKS_PREVIEW_SECRET=$(openssl rand -hex 16)
           EOF
 
       - name: Start backend, frontend and TLS proxy

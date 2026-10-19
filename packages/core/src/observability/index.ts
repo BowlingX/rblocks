@@ -1,3 +1,5 @@
+import type { OperationDefinitionNode } from 'graphql'
+
 import {
   SpanStatusCode,
   trace,
@@ -13,10 +15,14 @@ export {
   configureDiagnostics,
 } from '#observability/diagnostics.js'
 export { captureInput, configureInputCapture } from '#observability/inputs.js'
-export { traceResponseHeaders } from '#observability/headers.js'
+export {
+  TRACE_RESPONSE_HEADERS,
+  traceResponseHeaders,
+} from '#observability/headers.js'
 
-export const getTracer = () =>
-  trace.getTracer(packageJson.name, packageJson.version)
+const tracer = trace.getTracer(packageJson.name, packageJson.version)
+
+export const getTracer = () => tracer
 export function recordError(span: Span, error: unknown) {
   span.setStatus({ code: SpanStatusCode.ERROR })
   span.recordException(error instanceof Error ? error : String(error))
@@ -43,6 +49,14 @@ export function withSpan<T>(
     },
   )
 }
+
+/** GraphQL semantic-convention attributes, shared by client and server spans. */
+export const graphqlOperationAttributes = (
+  operation: OperationDefinitionNode | null | undefined,
+) => ({
+  'graphql.operation.name': operation?.name?.value ?? 'anonymous',
+  'graphql.operation.type': operation?.operation ?? 'query',
+})
 
 export function traceEvent(name: string, attributes: Attributes) {
   trace.getActiveSpan()?.addEvent(name, attributes)

@@ -10,6 +10,7 @@ import type {
 } from '#cms/tree-core'
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
+import { useOpenSitePreview } from '#app/routes/preview/use-open-site-preview.js'
 import {
   type SettingsNode,
   useTreeNodeSettings,
@@ -37,6 +38,17 @@ interface UseTreeBrowserActionsArgs<
   onSelect?: (rowId: string | null) => void
 }
 
+function useSiteOpener(kind: string) {
+  const { open, enabled } = useOpenSitePreview()
+  const openSite = useCallback(
+    (documentId: string, live: boolean) => {
+      void open({ documentId }, live)
+    },
+    [open],
+  )
+  return kind === 'document' && enabled ? openSite : undefined
+}
+
 /** The per-row menu of a content tree and the dialogs its items open. */
 export function useTreeBrowserActions<
   TOps extends TreeOperations,
@@ -56,6 +68,7 @@ export function useTreeBrowserActions<
   const { requestDelete, showReferencedBy } = references
   const { openSettings, duplicate } = settings
   const openHistory = withHistory ? history.openHistory : undefined
+  const onOpenSite = useSiteOpener(kind)
 
   const renderNodeActions = useCallback(
     (nodeId: string) => (
@@ -67,6 +80,7 @@ export function useTreeBrowserActions<
         onDuplicate={duplicate}
         onHistory={openHistory}
         onReferencedBy={showReferencedBy}
+        onOpenSite={onOpenSite}
       />
     ),
     [
@@ -76,6 +90,7 @@ export function useTreeBrowserActions<
       duplicate,
       openHistory,
       showReferencedBy,
+      onOpenSite,
     ],
   )
 

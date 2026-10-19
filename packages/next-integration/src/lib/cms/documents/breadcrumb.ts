@@ -1,6 +1,7 @@
-import { content } from '../content'
+import { getContent } from '@/lib/cms/content'
 
 export async function pageBreadcrumb(segments: readonly string[]) {
+  const content = await getContent()
   const [page, home] = await Promise.all([
     content.documents.findOne({
       where: { $slugPath: segments.join('/') },

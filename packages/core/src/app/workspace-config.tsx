@@ -37,6 +37,8 @@ export interface WorkspaceConfigValue {
   customControls?: CustomControls
   /** Turns a document link into a URL, for editor affordances that follow one. Defaults to `/<slugPath>`. */
   resolveDocumentHref?: DocumentHrefResolver
+  /** Absolute URL of the site's preview route on the editor's own origin; enables Open draft and Open live. */
+  previewUrl?: string
 }
 
 const WorkspaceConfigContext = createContext<WorkspaceConfigValue | null>(null)

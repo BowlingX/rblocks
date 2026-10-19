@@ -553,6 +553,12 @@
       "value": "General"
     }
   ],
+  "1lB6ww": [
+    {
+      "type": 0,
+      "value": "Open the editor on the site’s address to preview it."
+    }
+  ],
   "1tDwIL": [
     {
       "type": 0,
@@ -739,6 +745,12 @@
     {
       "type": 0,
       "value": "Role mapping"
+    }
+  ],
+  "3BoBbl": [
+    {
+      "type": 0,
+      "value": "Open preview again from the editor."
     }
   ],
   "3FQ5/k": [
@@ -947,6 +959,12 @@
       "value": "(empty)"
     }
   ],
+  "4SJxF5": [
+    {
+      "type": 0,
+      "value": "Versions"
+    }
+  ],
   "4Vxx6+": [
     {
       "type": 0,
@@ -1081,6 +1099,12 @@
       "value": " lifted"
     }
   ],
+  "54T7hw": [
+    {
+      "type": 0,
+      "value": "Simulate Date"
+    }
+  ],
   "577R2r": [
     {
       "type": 0,
@@ -1115,6 +1139,12 @@
     {
       "type": 0,
       "value": "Could not reorder the symbol. Please try again."
+    }
+  ],
+  "5Pcmqm": [
+    {
+      "type": 0,
+      "value": "The site could not open the preview."
     }
   ],
   "5Tw3Ta": [
@@ -1425,6 +1455,12 @@
       "value": "Inspector"
     }
   ],
+  "8decZs": [
+    {
+      "type": 0,
+      "value": "This route has no page variant to select."
+    }
+  ],
   "8hkiCY": [
     {
       "type": 1,
@@ -1467,6 +1503,18 @@
     {
       "type": 0,
       "value": "Please enter your password."
+    }
+  ],
+  "8y2on4": [
+    {
+      "type": 0,
+      "value": "Preview ended"
+    }
+  ],
+  "8y8CiO": [
+    {
+      "type": 0,
+      "value": "This item has no page at the selected date, variant, or publication state."
     }
   ],
   "8ys1JJ": [
@@ -2015,6 +2063,12 @@
       "value": "Pages"
     }
   ],
+  "CyCZ8V": [
+    {
+      "type": 0,
+      "value": "Draft preview"
+    }
+  ],
   "D+ZFS/": [
     {
       "type": 0,
@@ -2041,6 +2095,12 @@
     {
       "type": 1,
       "value": "variant"
+    }
+  ],
+  "DKSviW": [
+    {
+      "type": 0,
+      "value": "At least one version is required."
     }
   ],
   "DLEiSJ": [
@@ -2456,6 +2516,12 @@
       "value": "Mobile"
     }
   ],
+  "GXlhTF": [
+    {
+      "type": 0,
+      "value": "Could not authorize preview. Sign in again and retry."
+    }
+  ],
   "GgXBPh": [
     {
       "type": 0,
@@ -2584,6 +2650,12 @@
       "value": "Symbols"
     }
   ],
+  "HaCluc": [
+    {
+      "type": 0,
+      "value": "Allow popups to open the site preview."
+    }
+  ],
   "HdZdru": [
     {
       "type": 0,
@@ -2662,6 +2734,12 @@
       "value": "Could not save the variants. Please try again."
     }
   ],
+  "IEPEE9": [
+    {
+      "type": 0,
+      "value": "Open draft"
+    }
+  ],
   "IGhwse": [
     {
       "type": 0,
@@ -2672,6 +2750,12 @@
     {
       "type": 0,
       "value": "Search colors..."
+    }
+  ],
+  "IPTMd5": [
+    {
+      "type": 0,
+      "value": "The page URL must belong to the preview site."
     }
   ],
   "IPhZlo": [
@@ -3090,6 +3174,12 @@
       "value": "Could not rename the document. Please try again."
     }
   ],
+  "Ky5YNj": [
+    {
+      "type": 0,
+      "value": "Specific"
+    }
+  ],
   "L11NPD": [
     {
       "type": 0,
@@ -3429,6 +3519,18 @@
     {
       "type": 0,
       "value": " deleted"
+    }
+  ],
+  "NXI/XL": [
+    {
+      "type": 0,
+      "value": "Auto"
+    }
+  ],
+  "NeXU4v": [
+    {
+      "type": 0,
+      "value": "Could not apply preview settings. Your changes are kept. Please try again."
     }
   ],
   "NkNBgB": [
@@ -3852,6 +3954,12 @@
     {
       "type": 0,
       "value": "Crop top edge"
+    }
+  ],
+  "R1Kgl9": [
+    {
+      "type": 0,
+      "value": "Pinned for this document"
     }
   ],
   "R3R1/S": [
@@ -4485,6 +4593,12 @@
       "value": "client"
     }
   ],
+  "UzgjyD": [
+    {
+      "type": 0,
+      "value": "Selected by schedule"
+    }
+  ],
   "Uzzhfy": [
     {
       "type": 0,
@@ -4625,6 +4739,12 @@
       "value": "Something went wrong. Please try again."
     }
   ],
+  "W/6Bmu": [
+    {
+      "type": 0,
+      "value": "Open site preview"
+    }
+  ],
   "W/V6+Y": [
     {
       "type": 0,
@@ -4695,6 +4815,12 @@
     {
       "type": 0,
       "value": "Public client: it needs no secret."
+    }
+  ],
+  "WXvQBg": [
+    {
+      "type": 0,
+      "value": "Rendered variant"
     }
   ],
   "Wcr1kq": [
@@ -4937,6 +5063,12 @@
       "value": "Leave empty to make this page the homepage (/)."
     }
   ],
+  "Yndgg/": [
+    {
+      "type": 0,
+      "value": "Simulated date and time"
+    }
+  ],
   "Yp7v0H": [
     {
       "type": 0,
@@ -5167,12 +5299,6 @@
     {
       "type": 0,
       "value": "Machine"
-    }
-  ],
-  "aCP8AA": [
-    {
-      "type": 0,
-      "value": "Simulated date"
     }
   ],
   "aEhjYg": [
@@ -5571,6 +5697,12 @@
       "value": "Issue a client secret"
     }
   ],
+  "cnvg81": [
+    {
+      "type": 0,
+      "value": "A pinned variant applies wherever this document is used. Other documents follow their own selection. The pin is kept when you leave this page."
+    }
+  ],
   "cqGuEn": [
     {
       "type": 6,
@@ -5815,6 +5947,12 @@
     {
       "type": 0,
       "value": "Address"
+    }
+  ],
+  "e7hCZc": [
+    {
+      "type": 0,
+      "value": "Variant pins are saved for other documents. They do not override this page’s selection."
     }
   ],
   "e9nmYn": [
@@ -6546,6 +6684,12 @@
       "value": "Enter the six-digit code from your authenticator app to confirm the setup."
     }
   ],
+  "isZXYe": [
+    {
+      "type": 0,
+      "value": "Applying…"
+    }
+  ],
   "itPgxd": [
     {
       "type": 0,
@@ -6873,12 +7017,6 @@
     {
       "type": 0,
       "value": "H"
-    }
-  ],
-  "kFYOQj": [
-    {
-      "type": 0,
-      "value": "Renders the preview as if it were this moment: the variant is picked by its schedule and order, and symbols inside the page resolve to the variant active at that time."
     }
   ],
   "kNLPWW": [
@@ -7241,6 +7379,12 @@
     {
       "type": 0,
       "value": "This symbol is no longer available — returning to the document."
+    }
+  ],
+  "nbmgSM": [
+    {
+      "type": 0,
+      "value": "Could not open preview"
     }
   ],
   "ncrjHU": [
@@ -8638,12 +8782,6 @@
       "value": "Expand row"
     }
   ],
-  "xKNFjT": [
-    {
-      "type": 0,
-      "value": "At least one variant is required."
-    }
-  ],
   "xLigG0": [
     {
       "type": 0,
@@ -8750,6 +8888,12 @@
     {
       "type": 0,
       "value": "Publish summary"
+    }
+  ],
+  "yFygjg": [
+    {
+      "type": 0,
+      "value": "Open live"
     }
   ],
   "yI5QLG": [
@@ -8878,6 +9022,12 @@
     {
       "type": 1,
       "value": "name"
+    }
+  ],
+  "zmai/p": [
+    {
+      "type": 0,
+      "value": "Automatic and simulated date apply site-wide and clear all variant pins."
     }
   ],
   "zpPXXn": [

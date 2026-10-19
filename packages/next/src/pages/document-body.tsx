@@ -1,3 +1,4 @@
+import type { ResolveAction } from '@rblocks/core/cms'
 import type { StaticDocument } from '@rblocks/core/cms/static'
 
 import {
@@ -5,19 +6,36 @@ import {
   collectStaticExternalData,
 } from '@rblocks/core/cms/static'
 
-import { appById } from '../apps.js'
+import { appById } from '#apps.js'
+import { getOrCreate } from '#memo.js'
+import { resolvePreview } from '#preview/resolve.js'
+
 import { DegradedRenderReport } from './degraded.js'
+
+const previewResolvers = new Map<string, ResolveAction>()
 
 export function StaticDocumentBody({
   appId,
   staticDoc,
   scope,
+  drafts = false,
 }: {
   appId: string
   staticDoc: StaticDocument
   scope: string
+  /** Resolves fields with the request's preview settings. */
+  drafts?: boolean
 }) {
-  const { componentRegistry, resolve, resolveDocumentHref } = appById(appId)
+  const {
+    componentRegistry,
+    resolve: appResolve,
+    resolveDocumentHref,
+  } = appById(appId)
+  const resolve = drafts
+    ? getOrCreate(previewResolvers, appId, () =>
+        resolvePreview.bind(null, appId),
+      )
+    : appResolve
   const external = collectStaticExternalData(
     staticDoc,
     componentRegistry,

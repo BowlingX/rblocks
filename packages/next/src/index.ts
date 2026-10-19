@@ -11,17 +11,21 @@ export {
   type McpOptions,
 } from './define.js'
 export { createResolvers } from './resolvers.js'
+export { previewMetadata } from './preview/metadata.js'
+export { PreviewToolbar } from './preview/toolbar.js'
+export { getPreviewSession } from './preview/session.js'
+export { getPreviewRuntime } from './preview/runtime.js'
 export type { PathsInput } from './paths.js'
 export type { DocumentHrefResolver } from './routing.js'
 export {
   LayoutSymbol,
-  PublishedPage,
-  publishedPageMetadata,
+  Page,
+  pageMetadata,
   type DocumentMetadataMapper,
+  type DocumentPageProps,
   type LayoutSymbolProps,
-  type PublishedPageProps,
-  type PublishedSegments,
-} from './pages/published-page.js'
+  type PageSegments,
+} from './pages/page.js'
 export {
   AppPage,
   appPageMetadata,

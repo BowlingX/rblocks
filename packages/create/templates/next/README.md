@@ -18,7 +18,7 @@ docker compose up -d
 ```sh
 docker compose run --rm -T backend migrate --current
 printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend create-user --email {{ADMIN_EMAIL}} --role admin --password-stdin --exists-ok
-docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIENT_ID}} --scopes content:read_published,publish:read,schema:sync --json
+docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIENT_ID}} --scopes content:read_published,content:read,publish:read,schema:sync --json
 ```
 
 Put the printed `clientId` and `clientSecret` into `.env` as `BLOCKS_OAUTH_CLIENT_ID` and `BLOCKS_OAUTH_CLIENT_SECRET`.

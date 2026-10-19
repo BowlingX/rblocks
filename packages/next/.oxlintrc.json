@@ -12,7 +12,7 @@
   },
   "overrides": [
     {
-      "files": ["src/pages/**"],
+      "files": ["src/pages/**", "src/preview/**"],
       "rules": {
         "react-doctor/only-export-components": "off"
       }

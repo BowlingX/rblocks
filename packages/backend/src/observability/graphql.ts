@@ -1,8 +1,17 @@
 import type { GrafastExecutionArgs } from 'postgraphile/grafast'
 
-import { context, SpanStatusCode, type Span } from '@opentelemetry/api'
+import {
+  context,
+  ROOT_CONTEXT,
+  SpanStatusCode,
+  trace,
+  type Span,
+} from '@opentelemetry/api'
 import { logger } from '@rblocks/core/logger'
-import { withSpan } from '@rblocks/core/observability'
+import {
+  graphqlOperationAttributes,
+  withSpan,
+} from '@rblocks/core/observability'
 import { getOperationAST, GraphQLError } from 'graphql'
 import { randomUUID } from 'node:crypto'
 import { isSafeError } from 'postgraphile/grafast'
@@ -26,7 +35,8 @@ function traceStream<T extends object, R, N>(
   stream: AsyncGenerator<T, R, N>,
   attributes: Record<string, string>,
 ): AsyncGenerator<T, R, N> {
-  const parent = context.active()
+  const subscription = trace.getActiveSpan()?.spanContext()
+  const links = subscription ? [{ context: subscription }] : []
   return {
     [Symbol.asyncIterator]() {
       return this
@@ -34,14 +44,19 @@ function traceStream<T extends object, R, N>(
     async [Symbol.asyncDispose]() {
       await stream[Symbol.asyncDispose]()
     },
-    next: (...args) =>
-      context.with(parent, () =>
-        withSpan('graphql.subscription.next', attributes, async (span) => {
-          const result = await stream.next(...args)
-          if (!result.done) recordResult(span, result.value)
-          return result
-        }),
-      ),
+    next: async (...args) => {
+      const result = await stream.next(...args)
+      if (!result.done)
+        await context.with(ROOT_CONTEXT, () =>
+          withSpan(
+            'graphql.subscription.next',
+            attributes,
+            (span) => recordResult(span, result.value),
+            { links },
+          ),
+        )
+      return result
+    },
     return: (value) => stream.return(value),
     throw: (error: unknown) => stream.throw(error),
   }
@@ -51,11 +66,9 @@ function traceExecution<S extends object, T extends object, R, N>(
   run: () => S | AsyncGenerator<T, R, N> | Promise<S | AsyncGenerator<T, R, N>>,
   args: GrafastExecutionArgs,
 ): Promise<S | AsyncGenerator<T, R, N>> {
-  const operation = getOperationAST(args.document, args.operationName)
-  const attributes = {
-    'graphql.operation.name': operation?.name?.value ?? 'anonymous',
-    'graphql.operation.type': operation?.operation ?? 'query',
-  }
+  const attributes = graphqlOperationAttributes(
+    getOperationAST(args.document, args.operationName),
+  )
   return withSpan('graphql.execute', attributes, async (span) => {
     const result = await run()
     if (Symbol.asyncIterator in result)

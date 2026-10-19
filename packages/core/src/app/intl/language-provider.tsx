@@ -15,6 +15,8 @@ import { browser } from 'react-dom'
 import { IntlProvider } from 'react-intl'
 import * as z from 'zod'
 
+import { getSystemTimeZone } from '#utils/system-time-zone.js'
+
 import { sharedIntlConfig } from './intl-config.js'
 import {
   type AppLocale,
@@ -85,13 +87,6 @@ type LocaleContentProps = PropsWithChildren<{
   setLocale: (locale: AppLocale) => void
 }>
 
-let systemTimeZone: string | undefined
-
-function getSystemTimeZone() {
-  systemTimeZone ??= Intl.DateTimeFormat().resolvedOptions().timeZone
-  return systemTimeZone
-}
-
 const LocaleContent = ({
   locale,
   loadMessages,
@@ -148,7 +143,7 @@ type BaseProps = PropsWithChildren<{
   locale?: AppLocale | null
   userLocale?: string | null
   userTimezone?: string | null
-  /** Renders synchronously with the given locale module — used by stories and tests. */
+  /** Renders synchronously with the given locale module; used by stories and tests. */
   staticModule?: LocaleModule
   /** Shown while the locale module is loading (e.g. an app skeleton). */
   fallback?: ReactNode

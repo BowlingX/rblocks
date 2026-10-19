@@ -5,6 +5,7 @@ import type {
   FetchedVariantFragment as FetchedVariantData,
   FetchPublishedPageBySlugQueryVariables,
 } from '#gql/graphql.js'
+import type { PreviewDocumentInfo } from '#preview'
 
 import { useFragment, type FragmentType } from '#gql/fragment-masking.js'
 
@@ -43,6 +44,8 @@ export interface FetchedDocument {
    * Should be used as cache tags so symbol republishes invalidate this page.
    */
   inlinedSymbolIds: string[]
+  /** Every variant of the page's document in order; empty for published and symbol reads. */
+  variants: PreviewDocumentInfo['variants']
 }
 
 type ResolvedVariant =
@@ -53,12 +56,17 @@ type ResolvedVariant =
 interface ResolvedNode {
   resolvedDocument?: unknown
   inlinedSymbolIds: readonly string[]
-  document?: { resolvedVariant?: ResolvedVariant } | null
+  document?: {
+    resolvedVariant?: ResolvedVariant
+    documentVariants?: {
+      nodes: readonly ({ rowId: string; displayName: string } | null)[]
+    }
+  } | null
 }
 
 function buildResult(node: ResolvedNode) {
-  const { resolvedDocument, inlinedSymbolIds } = node
-  const resolvedVariant = node.document?.resolvedVariant
+  const { resolvedDocument, inlinedSymbolIds, document } = node
+  const resolvedVariant = document?.resolvedVariant
   if (!resolvedDocument || typeof resolvedDocument !== 'object') return null
   if (!resolvedVariant) return null
   return {
@@ -67,6 +75,9 @@ function buildResult(node: ResolvedNode) {
     // oxlint-disable-next-line react-hooks/rules-of-hooks
     variant: useFragment(FetchedVariantFragment, resolvedVariant),
     inlinedSymbolIds: [...inlinedSymbolIds],
+    variants: (document?.documentVariants?.nodes ?? []).flatMap((variant) =>
+      variant ? [{ id: variant.rowId, name: variant.displayName }] : [],
+    ),
   }
 }
 

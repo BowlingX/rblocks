@@ -12,6 +12,7 @@ import {
   parseObservabilityEnv,
   type ObservabilityEnv,
 } from '#observability/env'
+import { redactSensitive } from '#observability/sensitive.js'
 export { withLogContext } from '#logger/context.js'
 
 export interface LoggerOptions {
@@ -50,28 +51,11 @@ export function createLogger(options: LoggerOptions = {}): Logger {
   return pino(
     {
       level,
-      serializers: { err: pino.stdSerializers.errWithCause },
-      redact: {
-        paths: [
-          'password',
-          'secret',
-          'token',
-          'authorization',
-          'cookie',
-          '*.password',
-          '*.secret',
-          '*.token',
-          '*.authorization',
-          '*.cookie',
-          'headers.authorization',
-          'headers.cookie',
-          'headers["set-cookie"]',
-          'req.headers.authorization',
-          'req.headers.cookie',
-          'res.headers["set-cookie"]',
-        ],
-        censor: '[Redacted]',
+      serializers: {
+        err: (error: Error) =>
+          redactSensitive(pino.stdSerializers.errWithCause(error)),
       },
+      formatters: { log: (fields) => redactSensitive(fields) },
       mixin() {
         const span = trace.getActiveSpan()?.spanContext()
         return {

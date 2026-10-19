@@ -115,19 +115,21 @@ export function createDocumentResolver(
   })
 }
 
-/** The editor's documents resolver, reading with the editor's session; `context` picks each page's variant, e.g. pinning the open one. */
+/** The editor's documents resolver, reading with the editor's session; `context` picks each page's variant, e.g. pinning the open one, and `declared` defaults to every config. */
 export function createEditorDocumentResolver({
   documentTypes,
   source,
   props,
   drafts = true,
   context,
+  declared = () => true,
 }: {
   documentTypes: DocumentTypeRegistry
   source: ContentSource
   props: Omit<PropsResolverConfig, 'cachedResolve'>
   drafts?: boolean
   context?: VariantContext
+  declared?: DocumentResolverOptions['declared']
 }) {
   return createDocumentResolver({
     documentTypes: () => documentTypes,
@@ -136,6 +138,6 @@ export function createEditorDocumentResolver({
         drafts,
       })(queries.map((query) => ({ ...query, context }))),
     props,
-    declared: () => true,
+    declared,
   })
 }

@@ -1,10 +1,12 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
+import { useSearchParams } from 'react-router'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
+import type { PreviewSimulationSettings } from '#ui/preview/preview-simulation-form.jsx'
 
 import { byOrderIndexAsc, useDocumentVariants } from '#cms/document-variants'
 import { Preview, type PreviewVariantItem } from '#ui/preview'
@@ -12,15 +14,10 @@ import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
-import {
-  usePreviewExit,
-  usePreviewSource,
-  useSearchParamValue,
-  useSimulatedDate,
-  useSymbolVariantParam,
-} from './use-preview-mode.js'
+import { setSearchParams, usePreviewExit } from './use-preview-mode.js'
 import { usePreviewResolution } from './use-preview-resolution.js'
 import { usePreviewTarget } from './use-preview-target.js'
+import { useSitePreviewActions } from './use-site-preview-actions.js'
 
 function formatOpenEnded(
   intl: IntlShape,
@@ -60,7 +57,6 @@ function buildVariantItems(
   variants: DocumentVariantData[],
   activeAtDateId: string | null,
 ): PreviewVariantItem[] {
-  if (variants.length < 2) return []
   return variants.toSorted(byOrderIndexAsc).map((variant) => ({
     id: variant.rowId,
     label: variant.displayName,
@@ -73,10 +69,11 @@ function buildVariantItems(
   }))
 }
 
-/** Back, reload and fullscreen; hosted in the topbar's menubar slot. */
+/** Navigation and site preview actions in the topbar's left group. */
 export function PreviewTopbarNav() {
   const exit = usePreviewExit()
-  return <Preview.MenuControls onBack={exit} />
+  const sitePreview = useSitePreviewActions()
+  return <Preview.MenuControls onBack={exit} sitePreview={sitePreview} />
 }
 
 /** Viewport and simulation controls for the actions slot. */
@@ -84,16 +81,24 @@ export function PreviewTopbarSelection() {
   const intl = useIntl()
   const { documentId, isNested } = usePreviewTarget()
   const resolution = usePreviewResolution()
-  const { setValue: setAt } = useSimulatedDate()
-  const { setSource } = usePreviewSource()
-  const { setValue: setSymbolVariant } = useSymbolVariantParam()
-  const { setValue: setRootVariant } = useSearchParamValue('v')
+  const [, setParams] = useSearchParams()
   const { variants } = useDocumentVariants(
     documentId,
     resolution.selectedVariantId,
   )
 
-  const handleSelectVariant = isNested ? setSymbolVariant : setRootVariant
+  const variantKey = isNested ? 'sv' : 'v'
+  const changeSettings = useCallback(
+    (settings: PreviewSimulationSettings) => {
+      const changes = {
+        source: settings.source === 'live' ? 'live' : null,
+        at: settings.at,
+        [variantKey]: settings.variantId,
+      }
+      setParams((current) => setSearchParams(current, changes))
+    },
+    [variantKey, setParams],
+  )
 
   const items = useMemo(
     () => buildVariantItems(intl, variants, resolution.activeAtDateId),
@@ -105,14 +110,12 @@ export function PreviewTopbarSelection() {
       <Preview.MenuViewportSelection />
       <Preview.MenuSimulation
         source={resolution.source}
-        onSourceChange={setSource}
+        onChange={changeSettings}
         items={items}
         variantId={resolution.selectedVariantId}
         resolvedVariantId={resolution.resolvedVariantId}
         servingVariantId={resolution.activeAtDateId}
-        onSelectVariant={handleSelectVariant}
         date={resolution.at}
-        onDateChange={setAt}
       />
     </div>
   )

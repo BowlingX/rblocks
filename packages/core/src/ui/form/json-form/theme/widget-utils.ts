@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import type { EnumOptionsType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
 import type { EmptyValue } from '#ui/form/json-form/json-schema'
@@ -20,6 +22,7 @@ export function buildEnumItems<S extends StrictRJSFSchema = RJSFSchema>(
   enumDisabled: unknown[] | undefined,
   multiple: boolean | undefined,
   indexNullOption = false,
+  descriptions?: readonly ReactNode[],
 ) {
   const disabledValues = new Set(
     Array.isArray(enumDisabled) ? enumDisabled : [],
@@ -32,6 +35,7 @@ export function buildEnumItems<S extends StrictRJSFSchema = RJSFSchema>(
           ? null
           : index.toString(),
       label: label,
+      description: descriptions?.[index],
       disabled: disabledValues.has(value),
     })) || []
   )

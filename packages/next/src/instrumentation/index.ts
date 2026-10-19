@@ -13,12 +13,14 @@ export interface RegisterOptions {
 export function createRegister(options: RegisterOptions = {}) {
   return async function register() {
     if (process.env['NEXT_RUNTIME'] !== 'nodejs') return
-    const [{ registerTelemetry }, { parseEnv }] = await Promise.all([
-      import('#instrumentation/telemetry.js'),
-      import('#env.js'),
-    ])
+    const [{ registerTelemetry }, { instanceUrl, parseEnv }] =
+      await Promise.all([
+        import('#instrumentation/telemetry.js'),
+        import('#env.js'),
+      ])
     const env = parseEnv()
-    registerTelemetry(env, options.tracing)
+    await registerTelemetry(env, options.tracing)
+    if (env.BLOCKS_CACHE_INVALIDATION === 'off') return
     const { registerCacheInvalidations } =
       await import('@rblocks/core/cms/cache-invalidation')
     const paths = resolvePaths(options.paths)
@@ -27,10 +29,7 @@ export function createRegister(options: RegisterOptions = {}) {
       authUrl: env.BLOCKS_AUTH_URL,
       clientId: env.BLOCKS_OAUTH_CLIENT_ID,
       clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
-      revalidateUrl: new URL(
-        paths.revalidate,
-        env.BLOCKS_INSTANCE_URL ?? `http://127.0.0.1:${env.PORT}`,
-      ).href,
+      revalidateUrl: new URL(paths.revalidate, instanceUrl(env)).href,
       revalidateSecret: env.BLOCKS_REVALIDATE_SECRET,
     })
   }

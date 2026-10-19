@@ -10,6 +10,7 @@ import {
   type OAuthTokenVerifier,
 } from '@modelcontextprotocol/server'
 import { createLocalLookupTransport } from '@rblocks/core/cms/lookups'
+import { TRACE_RESPONSE_HEADERS } from '@rblocks/core/observability'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
@@ -104,7 +105,7 @@ const corsPolicy = cors({
     'traceparent',
     'tracestate',
   ],
-  exposeHeaders: ['mcp-session-id', 'x-trace-id', 'x-span-id'],
+  exposeHeaders: ['mcp-session-id', ...TRACE_RESPONSE_HEADERS],
 })
 
 export function createMcpRouteHandler<

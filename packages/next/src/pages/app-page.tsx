@@ -18,9 +18,10 @@ import {
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
 
-import { SEGMENTS } from '../paths.js'
+import { NOINDEX } from '#noindex.js'
+import { SEGMENTS } from '#paths.js'
 
 export interface EditorProps {
   baseURL: string
@@ -28,6 +29,7 @@ export interface EditorProps {
   /** Path of the app's lookup route, requested from the editor's origin. */
   lookupUrl: string
   serviceWorker: ServiceWorkerOptions
+  previewUrl?: string
 }
 
 export interface McpAppProps {
@@ -99,6 +101,11 @@ async function Dispatch({
         resolve={editorResolve(app.resolve)}
         lookupUrl={app.paths.lookup}
         serviceWorker={app.serviceWorker}
+        previewUrl={
+          app.preview
+            ? new URL(app.paths.preview, app.env.BLOCKS_SELF_URL).href
+            : undefined
+        }
       />
     )
   }
@@ -121,8 +128,6 @@ export function AppPage(props: AppPageProps) {
     </Suspense>
   )
 }
-
-const NOINDEX = { index: false, follow: false }
 
 export function appPageMetadata(app: App) {
   return async ({ params }: AppPageParams): Promise<Metadata> => {

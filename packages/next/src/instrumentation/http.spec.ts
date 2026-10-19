@@ -6,6 +6,7 @@ import {
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
 import { withSpan } from '@rblocks/core/observability'
+import { EventEmitter } from 'node:events'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 
@@ -28,7 +29,7 @@ beforeAll(async () => {
     dontPropagateContextUrls: new Array<string>(),
   }
   instrumentations = httpInstrumentations(fetchConfig)
-  registerTelemetry(parseEnv({}), {
+  await registerTelemetry(parseEnv({}), {
     serviceName: 'configured-service',
     instrumentations,
     spanProcessors: [processor],
@@ -40,6 +41,7 @@ beforeAll(async () => {
   ) as typeof import('node:http')
   server = createServer((request, response) => {
     response.setHeader('content-type', 'application/json')
+    response.setHeader('x-max-listeners', response.getMaxListeners())
     response.end(
       JSON.stringify({ traceparent: request.headers['traceparent'] ?? null }),
     )
@@ -100,6 +102,13 @@ test('propagates concurrent requests after Next.js replaces global fetch, with r
       'configured-service',
     )
   }
+})
+
+test('raises the response listener limit by the close listener it adds', async () => {
+  const response = await fetch(`${origin}/listeners`)
+  expect(Number(response.headers.get('x-max-listeners'))).toBe(
+    EventEmitter.defaultMaxListeners + 1,
+  )
 })
 
 test('keeps propagation restrictions when tracing network requests', async () => {

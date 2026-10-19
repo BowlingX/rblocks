@@ -11,6 +11,7 @@ describe('resolvePaths', () => {
       mcpAppVerify: '/api/rblocks/mcp-app/verify',
       revalidate: '/api/rblocks/revalidate',
       lookup: '/api/rblocks/lookup',
+      preview: '/api/rblocks/preview',
       protectedResource: '/api/rblocks/oauth-protected-resource',
       editor: '/rblocks/editor',
       mcpApp: '/rblocks/mcp-app',
@@ -22,6 +23,7 @@ describe('resolvePaths', () => {
   test('accepts custom prefixes and trims trailing slashes', () => {
     const paths = resolvePaths({ api: '/api/cms/', pages: '/cms' })
     expect(paths.mcp).toBe('/api/cms/mcp')
+    expect(paths.preview).toBe('/api/cms/preview')
     expect(paths.editor).toBe('/cms/editor')
   })
 

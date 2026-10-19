@@ -5,8 +5,14 @@ import { createMiddleware } from 'hono/factory'
 import { matchedRoutes } from 'hono/route'
 import { randomUUID } from 'node:crypto'
 
+const loggedRequests = new WeakSet<Request>()
+
+/** Whether `requestLogging` reports this request's outcome, errors included. */
+export const isRequestLogged = (request: Request) => loggedRequests.has(request)
+
 export const requestLogging = createMiddleware(async (c, next) => {
   if (c.req.path === '/healthz') return next()
+  loggedRequests.add(c.req.raw)
   const requestId = randomUUID()
   const started = performance.now()
   c.header('x-request-id', requestId)

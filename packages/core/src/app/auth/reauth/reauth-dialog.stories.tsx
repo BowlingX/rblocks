@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { HttpResponse, delay } from 'msw'
-import { expect, spyOn, userEvent, within } from 'storybook/test'
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { adminStoryDecorators } from '#app/admin/__fixtures__/admin-story-providers.jsx'
@@ -148,9 +148,9 @@ export const PasswordRejected = meta.story({
   ),
   play: async () => {
     const reauth = within(await confirmReauthPassword())
-    await expect(await reauth.findByLabelText(/password/iu)).toHaveAttribute(
-      'aria-invalid',
-      'true',
+    const password = await reauth.findByLabelText(/password/iu)
+    await waitFor(() =>
+      expect(password).toHaveAttribute('aria-invalid', 'true'),
     )
   },
 })

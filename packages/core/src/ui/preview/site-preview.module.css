@@ -1,0 +1,70 @@
+@layer blocks.components {
+  .shell {
+    /* Raise both the controls and their themed portal above the public page. */
+    position: relative;
+    z-index: 2147483647;
+    isolation: isolate;
+    --blocks-z-popup: 2;
+  }
+
+  .toolbar {
+    position: fixed;
+    z-index: 1;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+
+    &[data-position^='top'] {
+      top: 1rem;
+    }
+    &[data-position^='bottom'] {
+      bottom: 1rem;
+    }
+    &[data-position$='left'] {
+      left: 1rem;
+    }
+    &[data-position$='right'] {
+      right: 1rem;
+    }
+  }
+
+  .headerStatus {
+    display: grid;
+    gap: var(--blocks-spacing-xs);
+    /* A two-line title exceeds the header's minimum height; keep its vertical inset. */
+    padding-block: var(--blocks-spacing-xs);
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    & > :last-child {
+      font-weight: normal;
+    }
+  }
+
+  .exit {
+    margin-inline-start: auto;
+  }
+
+  .summary {
+    max-width: min(24rem, calc(100vw - 6rem));
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--blocks-spacing-sm);
+  }
+}
+
+@layer blocks.modifiers {
+  .popup {
+    padding: 0;
+    width: 24rem;
+    max-width: calc(100vw - 2rem);
+    --blocks-arrow-fill-top: color-mix(
+      in srgb,
+      var(--blocks-input) var(--blocks-input-mix),
+      var(--blocks-card)
+    );
+  }
+}

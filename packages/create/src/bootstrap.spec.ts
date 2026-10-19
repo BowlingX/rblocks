@@ -80,7 +80,7 @@ describe('bootstrap', () => {
       'compose run --rm -T backend migrate --current',
       'compose run --rm -T backend reset-jwks',
       'compose run --rm -T backend create-user --email admin@example.com --role admin --password-stdin --exists-ok',
-      'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,publish:read,schema:sync --replace --json',
+      'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,content:read,publish:read,schema:sync --replace --json',
       'compose up -d backend',
     ])
     expect(calls[5]?.options.input).toBe('hunter22')

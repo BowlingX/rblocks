@@ -81,6 +81,8 @@ export interface AppOptions<
   resolveDocumentHref?: DocumentHrefResolver
   mcp?: McpOptions
   onDegraded?: DegradedReporter
+  /** Enables editor preview routes; requires `BLOCKS_PREVIEW_SECRET` (at least 32 characters). */
+  preview?: boolean
 }
 
 export interface App<
@@ -105,6 +107,8 @@ export interface App<
   mcp: McpOptions
   serviceWorker: ServiceWorkerOptions
   onDegraded: DegradedReporter
+  /** Null when preview routes are disabled. */
+  preview: { secret: string } | null
 }
 
 const logDegraded: DegradedReporter = (scope, failures) => {
@@ -174,6 +178,19 @@ function assertDocumentFields({
   }
 }
 
+function previewOptions(
+  enabled: boolean | undefined,
+  secret: string | undefined,
+) {
+  if (!enabled) return null
+  if (!secret) {
+    throw new Error(
+      '@rblocks/next: preview requires BLOCKS_PREVIEW_SECRET (at least 32 characters).',
+    )
+  }
+  return { secret }
+}
+
 function assertCollectionKeys(collections: CollectionRegistry) {
   const misfiled = misfiledEntries(collections, (collection) => collection.name)
   if (misfiled.length > 0) {
@@ -232,6 +249,7 @@ export function defineApp<
     mcp: options.mcp ?? {},
     serviceWorker: serviceWorkerOptions(env.BLOCKS_EDITOR_SW, paths.editor),
     onDegraded: options.onDegraded ?? logDegraded,
+    preview: previewOptions(options.preview, env.BLOCKS_PREVIEW_SECRET),
   }
   assertDocumentFields(server)
   assertIndexSpecFits(server)

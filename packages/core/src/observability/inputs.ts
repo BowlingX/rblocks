@@ -1,9 +1,9 @@
 import type { Span } from '@opentelemetry/api'
 
+import { isSensitiveKey } from '#observability/sensitive.js'
+
 const key = Symbol.for('@rblocks/input-capture')
 const shared = globalThis as typeof globalThis & { [key]?: boolean }
-const SENSITIVE =
-  /password|passwd|secret|token|authorization|cookie|credential|api[-_]?key|private[-_]?key/iu
 const MAX_BYTES = 4096
 const TOO_LARGE = Symbol('input-too-large')
 interface CaptureState {
@@ -36,7 +36,7 @@ function sanitize(value: unknown, depth: number, state: CaptureState): unknown {
       .slice(0, 40)
       .map(([name, item]) => [
         name,
-        SENSITIVE.test(name) ? '[Redacted]' : sanitize(item, depth + 1, state),
+        isSensitiveKey(name) ? '[Redacted]' : sanitize(item, depth + 1, state),
       ]),
   )
 }

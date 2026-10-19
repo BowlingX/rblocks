@@ -8,29 +8,29 @@ import {
 } from '@opentelemetry/api'
 import { logger, withLogContext } from '@rblocks/core/logger'
 import { withSpan } from '@rblocks/core/observability'
-import { Logger, type AddJobFunction, type Task } from 'graphile-worker'
+import {
+  Logger,
+  type AddJobFunction,
+  type Job,
+  type Task,
+} from 'graphile-worker'
 
 const TRACE_METADATA = '_rblocksTrace'
 
-function jobFields(job: unknown) {
-  if (!job || typeof job !== 'object') return {}
-  const fields = [
-    ['job_id', 'id'],
-    ['task', 'task_identifier'],
-    ['attempt', 'attempts'],
-  ] as const
-  return Object.fromEntries(
-    fields.map(([field, key]) => [field, Reflect.get(job, key)]),
-  )
-}
+const jobFields = (job: Job) => ({
+  job_id: job.id,
+  task: job.task_identifier,
+  attempt: job.attempts,
+})
 
 export const workerLogger = new Logger((scope) => (level, message, meta) => {
   const method = level === 'warning' ? 'warn' : level
+  const job = meta?.['job'] as Job | undefined
   logger[method](
     {
       component: 'worker',
       ...scope,
-      ...jobFields(meta?.['job']),
+      ...(job && jobFields(job)),
       err: meta?.['error'] ?? meta?.['fatalError'],
       duration_ms: meta?.['duration'],
     },
@@ -86,61 +86,36 @@ export function traceAddJob(addJob: AddJobFunction): AddJobFunction {
 }
 
 export function traceTask<T extends keyof GraphileWorker.Tasks>(
-  name: T,
   task: Task<T>,
 ): Task<T> {
   return (payload, helpers) => {
     const source = trace.getSpanContext(
       propagation.extract(ROOT_CONTEXT, carrierOf(payload)),
     )
+    const { job } = helpers
     const attributes = {
-      'rblocks.job.task': name,
-      'rblocks.job.id': helpers.job.id,
-      'rblocks.job.attempt': helpers.job.attempts,
+      'rblocks.job.task': job.task_identifier,
+      'rblocks.job.id': job.id,
+      'rblocks.job.attempt': job.attempts,
     }
     return context.with(ROOT_CONTEXT, () =>
       withSpan(
         'rblocks.job.execute',
         attributes,
         () =>
-          withLogContext(
-            {
-              job_id: helpers.job.id,
-              task: name,
-              attempt: helpers.job.attempts,
-            },
-            async () => {
-              const started = performance.now()
-              try {
-                const result = await task(taskPayload(payload), {
-                  ...helpers,
-                  logger: workerLogger.scope({
-                    jobId: helpers.job.id,
-                    taskIdentifier: name,
-                  }),
-                  addJob: traceAddJob(helpers.addJob),
-                  addJobs: (jobs, ...args) =>
-                    helpers.addJobs(
-                      jobs.map((job) => ({
-                        ...job,
-                        payload: tracedPayload(job.payload),
-                      })),
-                      ...args,
-                    ),
-                })
-                logger.info(
-                  { duration_ms: performance.now() - started },
-                  'Job completed',
-                )
-                return result
-              } catch (error) {
-                logger.error(
-                  { err: error, duration_ms: performance.now() - started },
-                  'Job failed',
-                )
-                throw error
-              }
-            },
+          withLogContext(jobFields(job), () =>
+            task(taskPayload(payload), {
+              ...helpers,
+              addJob: traceAddJob(helpers.addJob),
+              addJobs: (jobs, ...args) =>
+                helpers.addJobs(
+                  jobs.map((spec) => ({
+                    ...spec,
+                    payload: tracedPayload(spec.payload),
+                  })),
+                  ...args,
+                ),
+            }),
           ),
         {
           kind: SpanKind.CONSUMER,

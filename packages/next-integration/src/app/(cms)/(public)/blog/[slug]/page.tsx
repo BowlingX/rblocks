@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
 
-import type { Metadata } from 'next'
-
+import { previewMetadata } from '@rblocks/next'
 import { notFound } from 'next/navigation'
 
 import { blogPost } from '@/lib/cms/blog/posts'
@@ -10,6 +9,7 @@ import {
   blogKickerClassName,
   PostByline,
 } from '@/lib/cms/components/blog-posts/BlogPostCard'
+import { app } from '@/rblocks'
 
 export function generateStaticParams() {
   return [{ slug: '__placeholder' }]
@@ -18,11 +18,11 @@ export function generateStaticParams() {
 const slugOf = (params: PageProps<'/blog/[slug]'>['params']) =>
   params.then(({ slug }) => decodeURIComponent(slug))
 
-export async function generateMetadata({
-  params,
-}: PageProps<'/blog/[slug]'>): Promise<Metadata> {
-  const post = await blogPost(await slugOf(params))
-  return post ? { title: post.title } : {}
+export function generateMetadata({ params }: PageProps<'/blog/[slug]'>) {
+  return previewMetadata(app, async () => {
+    const post = await blogPost(await slugOf(params))
+    return post ? { title: post.title } : {}
+  })
 }
 
 async function BlogArticle({ slug }: { slug: Promise<string> }) {

@@ -4,9 +4,12 @@ import { createLookupHandler } from '@rblocks/core/cms/lookups'
 import { createMcpEndpoints } from '@rblocks/mcp'
 import { revalidateTag } from 'next/cache'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
 
-import { PROTECTED_RESOURCE_WELL_KNOWN, SEGMENTS } from '../paths.js'
+import { PROTECTED_RESOURCE_WELL_KNOWN, SEGMENTS } from '#paths.js'
+import { previewRoute } from '#preview/route.js'
+import { previewEnabled } from '#preview/session.js'
+
 import { createEditorSessionCheck } from './editor-session.js'
 
 interface RouteContext {
@@ -54,6 +57,15 @@ function buildRoutes(app: App): Route[] {
     revalidate: (tag) => revalidateTag(tag, { expire: 0 }),
   })
   return [
+    ...(previewEnabled(app)
+      ? [
+          {
+            segment: SEGMENTS.preview,
+            methods: ['POST'],
+            handle: previewRoute(app),
+          },
+        ]
+      : []),
     {
       segment: SEGMENTS.mcp,
       methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],

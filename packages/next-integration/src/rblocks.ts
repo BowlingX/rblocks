@@ -9,6 +9,7 @@ import { resolve } from '@/lib/cms/resolve'
 import { schemaRegistry } from '@/lib/cms/schema-registry'
 
 export const app = defineApp({
+  preview: true,
   componentRegistry,
   schemaRegistry,
   documentTypeRegistry,

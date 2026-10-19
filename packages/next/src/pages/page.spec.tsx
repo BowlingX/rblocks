@@ -2,11 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { defineTestApp } from '../__fixtures__/app.js'
 import { cachedPageMeta } from './cached.js'
-import {
-  LayoutSymbol,
-  PublishedPage,
-  publishedPageMetadata,
-} from './published-page.js'
+import { LayoutSymbol, Page, pageMetadata } from './page.js'
 
 vi.mock('./cached.js', () => ({
   CachedPageBody: () => null,
@@ -23,22 +19,20 @@ const titleOnly = (meta: { fields: Record<string, unknown> } | undefined) => ({
   title: String(meta?.fields['title']),
 })
 
-describe('published page entry points', () => {
+describe('page entry points', () => {
   it('resolves the slug and hands the meta to the mapper', async () => {
     expect(
-      await publishedPageMetadata(site, titleOnly, Promise.resolve(['a', 'b'])),
+      await pageMetadata(site, titleOnly, Promise.resolve(['a', 'b'])),
     ).toEqual({ title: '/a/b' })
     expect(cachedPageMeta).toHaveBeenLastCalledWith('default', '/a/b')
-    expect(await publishedPageMetadata(site, titleOnly)).toEqual({
+    expect(await pageMetadata(site, titleOnly)).toEqual({
       title: '/',
     })
-    expect(await publishedPageMetadata(site, titleOnly, ['missing'])).toEqual(
-      {},
-    )
+    expect(await pageMetadata(site, titleOnly, ['missing'])).toEqual({})
   })
 
   it('passes the slug to the mapper', async () => {
-    const metadata = await publishedPageMetadata(
+    const metadata = await pageMetadata(
       site,
       (meta, slug) => ({
         title: `${String(meta?.fields['title'])} at ${slug}`,
@@ -49,7 +43,7 @@ describe('published page entry points', () => {
   })
 
   it('renders the cached body inside a suspense boundary', () => {
-    const element = PublishedPage({ app: site, segments: ['x'] })
+    const element = Page({ app: site, segments: ['x'] })
     expect(element.props.fallback).toBeNull()
     const symbol = LayoutSymbol({
       app: site,

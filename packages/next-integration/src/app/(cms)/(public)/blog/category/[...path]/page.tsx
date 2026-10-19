@@ -1,7 +1,6 @@
 import { Fragment, Suspense } from 'react'
 
-import type { Metadata } from 'next'
-
+import { previewMetadata } from '@rblocks/next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -9,16 +8,19 @@ import { blogCategory, categoryHref } from '@/lib/cms/blog/categories'
 import { postHref } from '@/lib/cms/blog/post'
 import { blogKickerClassName } from '@/lib/cms/components/blog-posts/BlogPostCard'
 import { PostCards } from '@/lib/cms/components/blog-posts/PostGrid'
+import { app } from '@/rblocks'
 
 export function generateStaticParams() {
   return [{ path: ['__placeholder'] }]
 }
 
-export async function generateMetadata({
+export function generateMetadata({
   params,
-}: PageProps<'/blog/category/[...path]'>): Promise<Metadata> {
-  const found = await blogCategory((await params).path)
-  return found ? { title: found.category.data.name } : {}
+}: PageProps<'/blog/category/[...path]'>) {
+  return previewMetadata(app, async () => {
+    const found = await blogCategory((await params).path)
+    return found ? { title: found.category.data.name } : {}
+  })
 }
 
 function CategoryLink({

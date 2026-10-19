@@ -12,6 +12,7 @@
     "src",
     "__tests__",
     "css-modules.d.ts",
+    "import-in-the-middle.d.ts",
     "nft-prune.ts",
     "vite-database-env.ts",
     "vite-database-urls.ts",

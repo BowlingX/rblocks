@@ -233,6 +233,9 @@
   "1iEPTM": {
     "defaultMessage": "General"
   },
+  "1lB6ww": {
+    "defaultMessage": "Open the editor on the site’s address to preview it."
+  },
   "1tDwIL": {
     "defaultMessage": "Account connected"
   },
@@ -304,6 +307,9 @@
   },
   "38x6oD": {
     "defaultMessage": "Role mapping"
+  },
+  "3BoBbl": {
+    "defaultMessage": "Open preview again from the editor."
   },
   "3FQ5/k": {
     "defaultMessage": "Allow passkeys"
@@ -395,6 +401,9 @@
   "4PQ9vQ": {
     "defaultMessage": "(empty)"
   },
+  "4SJxF5": {
+    "defaultMessage": "Versions"
+  },
   "4Vxx6+": {
     "defaultMessage": "Invitation resent"
   },
@@ -452,6 +461,9 @@
   "53SVUR": {
     "defaultMessage": "Ban on {name} lifted"
   },
+  "54T7hw": {
+    "defaultMessage": "Simulate Date"
+  },
   "577R2r": {
     "defaultMessage": "Invalid value"
   },
@@ -469,6 +481,9 @@
   },
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
+  },
+  "5Pcmqm": {
+    "defaultMessage": "The site could not open the preview."
   },
   "5Tw3Ta": {
     "defaultMessage": "Yellow"
@@ -611,6 +626,9 @@
   "8b7JuR": {
     "defaultMessage": "Inspector"
   },
+  "8decZs": {
+    "defaultMessage": "This route has no page variant to select."
+  },
   "8hkiCY": {
     "defaultMessage": "{name} wants to sign you in. It will be able to:"
   },
@@ -628,6 +646,12 @@
   },
   "8wag9P": {
     "defaultMessage": "Please enter your password."
+  },
+  "8y2on4": {
+    "defaultMessage": "Preview ended"
+  },
+  "8y8CiO": {
+    "defaultMessage": "This item has no page at the selected date, variant, or publication state."
   },
   "8ys1JJ": {
     "defaultMessage": "No assets found."
@@ -861,6 +885,9 @@
   "CxfKLC": {
     "defaultMessage": "Pages"
   },
+  "CyCZ8V": {
+    "defaultMessage": "Draft preview"
+  },
   "D+ZFS/": {
     "defaultMessage": "Red"
   },
@@ -872,6 +899,9 @@
   },
   "DHWZ0+": {
     "defaultMessage": "Live currently serves {variant}"
+  },
+  "DKSviW": {
+    "defaultMessage": "At least one version is required."
   },
   "DLEiSJ": {
     "defaultMessage": "Publish now"
@@ -1041,6 +1071,9 @@
   "GWtmtu": {
     "defaultMessage": "Mobile"
   },
+  "GXlhTF": {
+    "defaultMessage": "Could not authorize preview. Sign in again and retry."
+  },
   "GgXBPh": {
     "defaultMessage": "Alternative text"
   },
@@ -1101,6 +1134,9 @@
   "HWhnps": {
     "defaultMessage": "Symbols"
   },
+  "HaCluc": {
+    "defaultMessage": "Allow popups to open the site preview."
+  },
   "HdZdru": {
     "defaultMessage": "Usage of {name}"
   },
@@ -1125,11 +1161,17 @@
   "IDm1Bv": {
     "defaultMessage": "Could not save the variants. Please try again."
   },
+  "IEPEE9": {
+    "defaultMessage": "Open draft"
+  },
   "IGhwse": {
     "defaultMessage": "Search components..."
   },
   "IJY3Nd": {
     "defaultMessage": "Search colors..."
+  },
+  "IPTMd5": {
+    "defaultMessage": "The page URL must belong to the preview site."
   },
   "IPhZlo": {
     "defaultMessage": "Confirm with {name}"
@@ -1308,6 +1350,9 @@
   "KwuGp1": {
     "defaultMessage": "Could not rename the document. Please try again."
   },
+  "Ky5YNj": {
+    "defaultMessage": "Specific"
+  },
   "L11NPD": {
     "defaultMessage": "Deleting may break references in other documents. Try again later to see them."
   },
@@ -1439,6 +1484,12 @@
   },
   "NO8wur": {
     "defaultMessage": "{name} deleted"
+  },
+  "NXI/XL": {
+    "defaultMessage": "Auto"
+  },
+  "NeXU4v": {
+    "defaultMessage": "Could not apply preview settings. Your changes are kept. Please try again."
   },
   "NkNBgB": {
     "defaultMessage": "Creation order"
@@ -1628,6 +1679,9 @@
   },
   "Qy1KjP": {
     "defaultMessage": "Crop top edge"
+  },
+  "R1Kgl9": {
+    "defaultMessage": "Pinned for this document"
   },
   "R3R1/S": {
     "defaultMessage": "Christmas takeover"
@@ -1863,6 +1917,9 @@
   "Uw1i6r": {
     "defaultMessage": "via {client}"
   },
+  "UzgjyD": {
+    "defaultMessage": "Selected by schedule"
+  },
   "Uzzhfy": {
     "defaultMessage": "Toggle dark mode"
   },
@@ -1917,6 +1974,9 @@
   "W/5hwr": {
     "defaultMessage": "Something went wrong. Please try again."
   },
+  "W/6Bmu": {
+    "defaultMessage": "Open site preview"
+  },
   "W/V6+Y": {
     "defaultMessage": "Collapse"
   },
@@ -1952,6 +2012,9 @@
   },
   "WXI74H": {
     "defaultMessage": "Public client: it needs no secret."
+  },
+  "WXvQBg": {
+    "defaultMessage": "Rendered variant"
   },
   "Wcr1kq": {
     "defaultMessage": "Top right"
@@ -2067,6 +2130,9 @@
   "Ym81M4": {
     "defaultMessage": "Leave empty to make this page the homepage (/)."
   },
+  "Yndgg/": {
+    "defaultMessage": "Simulated date and time"
+  },
   "Yp7v0H": {
     "defaultMessage": "Gray"
   },
@@ -2165,9 +2231,6 @@
   },
   "aCFQ7D": {
     "defaultMessage": "Machine"
-  },
-  "aCP8AA": {
-    "defaultMessage": "Simulated date"
   },
   "aEhjYg": {
     "defaultMessage": "Outline"
@@ -2349,6 +2412,9 @@
   "cmfttW": {
     "defaultMessage": "Issue a client secret"
   },
+  "cnvg81": {
+    "defaultMessage": "A pinned variant applies wherever this document is used. Other documents follow their own selection. The pin is kept when you leave this page."
+  },
   "cqGuEn": {
     "defaultMessage": "{count, plural, one {Item restored} other {# items restored}}"
   },
@@ -2447,6 +2513,9 @@
   },
   "e6Ph5+": {
     "defaultMessage": "Address"
+  },
+  "e7hCZc": {
+    "defaultMessage": "Variant pins are saved for other documents. They do not override this page’s selection."
   },
   "e9nmYn": {
     "defaultMessage": "This device is already registered with a passkey for this account."
@@ -2712,6 +2781,9 @@
   "ip0XCG": {
     "defaultMessage": "Enter the six-digit code from your authenticator app to confirm the setup."
   },
+  "isZXYe": {
+    "defaultMessage": "Applying…"
+  },
   "itPgxd": {
     "defaultMessage": "Profile"
   },
@@ -2813,9 +2885,6 @@
   },
   "kDL7lA": {
     "defaultMessage": "H"
-  },
-  "kFYOQj": {
-    "defaultMessage": "Renders the preview as if it were this moment: the variant is picked by its schedule and order, and symbols inside the page resolve to the variant active at that time."
   },
   "kNLPWW": {
     "defaultMessage": "Add Item"
@@ -2966,6 +3035,9 @@
   },
   "nawoot": {
     "defaultMessage": "This symbol is no longer available — returning to the document."
+  },
+  "nbmgSM": {
+    "defaultMessage": "Could not open preview"
   },
   "ncrjHU": {
     "defaultMessage": "Secure your account"
@@ -3552,9 +3624,6 @@
   "xGb4Yf": {
     "defaultMessage": "Expand row"
   },
-  "xKNFjT": {
-    "defaultMessage": "At least one variant is required."
-  },
   "xLigG0": {
     "defaultMessage": "Selection"
   },
@@ -3602,6 +3671,9 @@
   },
   "y95rdE": {
     "defaultMessage": "Publish summary"
+  },
+  "yFygjg": {
+    "defaultMessage": "Open live"
   },
   "yI5QLG": {
     "defaultMessage": "Add a caption"
@@ -3656,6 +3728,9 @@
   },
   "zlcGrW": {
     "defaultMessage": "New secret issued for {name}"
+  },
+  "zmai/p": {
+    "defaultMessage": "Automatic and simulated date apply site-wide and clear all variant pins."
   },
   "zpPXXn": {
     "defaultMessage": "Could not move the template. Please try again."

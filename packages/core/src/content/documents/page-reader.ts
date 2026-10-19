@@ -31,6 +31,8 @@ import {
 export interface DocumentClientOptions {
   /** Reads drafts of every variant; the source's token needs `content:read`. */
   drafts?: boolean
+  /** Default variant context for every read, including get/iterate and batches. */
+  context?: VariantContext
   /** Called for a page of an unknown type or whose meta no longer fits its schema, which is skipped; defaults to a console warning. */
   onInvalidItem?: (id: string, error: z.ZodError) => void
 }
@@ -63,44 +65,50 @@ export const readsAncestors = (query: DocumentQuery) =>
 
 const rowIdOf = (row: ItemRow) => unmask(ContentDocumentItemFragment, row).rowId
 
+function documentItem(
+  registry: DocumentTypeRegistry,
+  report: (id: string, error: z.ZodError) => void,
+  row: ItemRow,
+  fields: readonly string[] | undefined,
+): DocumentItem<DocumentMetas> | null {
+  const read = unmask(ContentDocumentItemFragment, row)
+  const docType = ownValue(registry, read.type)
+  const parsed = docType
+    ? documentData(docType, read.data, fields)
+    : { success: false as const, error: unknownType(read.type) }
+  if (!parsed.success) {
+    report(read.rowId, parsed.error)
+    return null
+  }
+  return {
+    id: read.rowId,
+    type: read.type!,
+    name: read.name,
+    data: parsed.data,
+    variant: {
+      id: read.variant.rowId,
+      name: read.variant.displayName,
+      startAt: read.variant.startAt ?? null,
+      endAt: read.variant.endAt ?? null,
+    },
+    status: read.status,
+    createdAt: read.createdAt,
+    updatedAt: read.updatedAt,
+    publishedAt: read.publishedAt ?? null,
+    tree: { ids: treeOfPath(read.treePath)!.ids, slugPath: read.slugPath },
+  }
+}
+
 export function createDocumentPageReader(
   registry: DocumentTypeRegistry,
   options: DocumentClientOptions,
 ) {
   const report = options.onInvalidItem ?? warnInvalid('document')
-  const toItem = (
-    row: ItemRow,
-    fields: readonly string[] | undefined,
-  ): DocumentItem<DocumentMetas> | null => {
-    const read = unmask(ContentDocumentItemFragment, row)
-    const docType = ownValue(registry, read.type)
-    const parsed = docType
-      ? documentData(docType, read.data, fields)
-      : { success: false as const, error: unknownType(read.type) }
-    if (!parsed.success) {
-      report(read.rowId, parsed.error)
-      return null
-    }
-    return {
-      id: read.rowId,
-      type: read.type!,
-      name: read.name,
-      data: parsed.data,
-      variant: {
-        id: read.variant.rowId,
-        name: read.variant.displayName,
-        startAt: read.variant.startAt ?? null,
-        endAt: read.variant.endAt ?? null,
-      },
-      status: read.status,
-      createdAt: read.createdAt,
-      updatedAt: read.updatedAt,
-      publishedAt: read.publishedAt ?? null,
-      tree: { ids: treeOfPath(read.treePath)!.ids, slugPath: read.slugPath },
-    }
-  }
+  const toItem = (row: ItemRow, fields: readonly string[] | undefined) =>
+    documentItem(registry, report, row, fields)
   return {
     published: !options.drafts,
+    context: options.context,
     parsePage(
       listed: readonly (PageRow | null)[] | undefined,
       query: DocumentQuery,
@@ -136,7 +144,7 @@ export async function readDocumentPages(
     queries: queries.map((query) => ({
       ...pagingVariables(query),
       fields: query.fields ? [...query.fields] : null,
-      context: variantContextInput(query.context),
+      context: variantContextInput(query.context ?? reader.context),
     })),
     published: reader.published,
     ancestors,

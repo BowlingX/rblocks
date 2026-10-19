@@ -31,6 +31,7 @@ import {
   DEFAULT_ROLE,
   roles,
 } from './permissions.js'
+import { previewTokens } from './preview-token.js'
 import { reauthenticate } from './reauthenticate.js'
 import { setPassword } from './set-password.js'
 import { createSsoPlugin } from './sso/plugin.js'
@@ -86,6 +87,7 @@ export function createAuthPlugins(
     openAPI(),
     twoFactor({ allowPasswordless: true }),
     reauthenticate(),
+    previewTokens(pool),
     setPassword(),
     passkey({
       rpID: config.PASSKEY_RP_ID,

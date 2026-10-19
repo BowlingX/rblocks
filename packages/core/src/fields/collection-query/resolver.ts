@@ -158,17 +158,19 @@ export function createCollectionResolver(
   })
 }
 
-/** The editor's collection resolver, reading drafts unless `drafts` is false, with the editor's session. */
+/** The editor's collection resolver, reading drafts unless `drafts` is false, with the editor's session; `declared` defaults to every config. */
 export function createEditorCollectionResolver({
   collections,
   source,
   props,
   drafts = true,
+  declared = () => true,
 }: {
   collections: CollectionRegistry
   source: ContentSource
   props: Omit<PropsResolverConfig, 'cachedResolve'>
   drafts?: boolean
+  declared?: CollectionResolverOptions['declared']
 }) {
   return createCollectionResolver({
     collection: (name) => collections[name],
@@ -177,6 +179,6 @@ export function createEditorCollectionResolver({
         drafts,
       })(queries),
     props,
-    declared: () => true,
+    declared,
   })
 }

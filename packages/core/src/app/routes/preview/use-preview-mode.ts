@@ -5,18 +5,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
-import {
-  type PreviewSource,
-  type PreviewStoreApi,
-  createPreviewStore,
-} from '#ui/preview'
+import { type PreviewStoreApi, createPreviewStore } from '#ui/preview'
 import { presetForWidth } from '#ui/viewport-presets'
 
 import {
   buildExitPath,
   isPreviewPath,
   parseAtParam,
-  parseSourceParam,
   parseViewportParam,
 } from './preview-path.js'
 
@@ -26,14 +21,15 @@ export function useIsPreviewRoute() {
   return target != null && isPreviewPath(location.pathname)
 }
 
-function setSearchParam(
+export function setSearchParams(
   params: URLSearchParams,
-  key: string,
-  value: string | null,
+  changes: Record<string, string | null>,
 ) {
   const next = new URLSearchParams(params)
-  if (value == null) next.delete(key)
-  else next.set(key, value)
+  for (const [key, value] of Object.entries(changes)) {
+    if (value == null) next.delete(key)
+    else next.set(key, value)
+  }
   return next
 }
 
@@ -70,7 +66,7 @@ export function usePreviewUrlSyncedStore(): PreviewStoreApi {
       const presetId = viewportParamForWidth(state.width)
       if (viewportParamRef.current === presetId) return
       viewportParamRef.current = presetId
-      setParams((current) => setSearchParam(current, 'viewport', presetId), {
+      setParams((current) => setSearchParams(current, { viewport: presetId }), {
         replace: true,
       })
     })
@@ -87,41 +83,9 @@ export function usePreviewUrlSyncedStore(): PreviewStoreApi {
   return store
 }
 
-export function useSearchParamValue(
-  key: string,
-  parse?: (raw: string | null) => string | null,
-) {
-  const [params, setParams] = useSearchParams()
-  const value = parse ? parse(params.get(key)) : params.get(key)
-
-  const setValue = useCallback(
-    (next: string | null) => {
-      setParams((current) => setSearchParam(current, key, next))
-    },
-    [key, setParams],
-  )
-
-  return { value, setValue }
-}
-
 export function useSimulatedDate() {
-  return useSearchParamValue('at', parseAtParam)
-}
-
-export function useSymbolVariantParam() {
-  return useSearchParamValue('sv')
-}
-
-export function usePreviewSource() {
-  const { value, setValue } = useSearchParamValue('source', parseSourceParam)
-  const source: PreviewSource = value === 'live' ? 'live' : 'draft'
-  const setSource = useCallback(
-    (next: PreviewSource) => {
-      setValue(next === 'live' ? 'live' : null)
-    },
-    [setValue],
-  )
-  return { source, setSource }
+  const [params] = useSearchParams()
+  return parseAtParam(params.get('at'))
 }
 
 export function usePreviewExit() {

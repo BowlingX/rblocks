@@ -59,3 +59,32 @@ test('existing child loggers use the configured service without mutating the env
   })
   expect(process.env['OTEL_SERVICE_NAME']).toBe(service)
 })
+
+test('redacts credentials at any depth, in arrays and in serialized errors', () => {
+  const records: Record<string, unknown>[] = []
+  const log = createLogger({
+    destination: {
+      write: (line) => {
+        records.push(JSON.parse(line))
+      },
+    },
+  })
+  const err = Object.assign(new Error('refused'), {
+    response: { headers: { authorization: 'Bearer leaked' } },
+  })
+  log.error(
+    {
+      details: [{ token: 'leaked' }],
+      client: { clientSecret: 'leaked', refresh_token: 'leaked' },
+      at: new Date(0),
+      err,
+    },
+    'failed',
+  )
+  expect(JSON.stringify(records)).not.toContain('leaked')
+  expect(records[0]).toMatchObject({
+    details: [{ token: '[Redacted]' }],
+    at: '1970-01-01T00:00:00.000Z',
+    err: { message: 'refused' },
+  })
+})

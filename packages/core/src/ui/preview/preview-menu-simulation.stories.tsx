@@ -4,9 +4,7 @@ import preview from '#.storybook/preview'
 
 import * as Preview from './namespace.js'
 
-const sourceSpy = fn()
-const selectSpy = fn()
-const dateSpy = fn()
+const changeSpy = fn()
 
 const items = [
   { id: 'baseline', label: 'Baseline', schedule: 'Always active' },
@@ -17,6 +15,13 @@ const items = [
   },
 ]
 
+async function openSettings(canvasElement: HTMLElement) {
+  await userEvent.click(
+    within(canvasElement).getByRole('button', { name: /Preview settings/u }),
+  )
+  return within(canvasElement.ownerDocument.body)
+}
+
 /** Preview simulation controls: Draft/Live source, simulated date and variant selection. */
 const meta = preview.meta({
   title: 'UI/Preview/MenuSimulation',
@@ -24,28 +29,20 @@ const meta = preview.meta({
   parameters: { layout: 'centered' },
   args: {
     source: 'draft' as const,
-    onSourceChange: sourceSpy,
+    onChange: changeSpy,
     items,
     variantId: 'baseline',
     resolvedVariantId: null,
     servingVariantId: 'baseline',
-    onSelectVariant: selectSpy,
     date: null,
-    onDateChange: dateSpy,
   },
 })
 
 export const Default = meta.story({
   play: async ({ canvasElement }) => {
-    sourceSpy.mockClear()
-    selectSpy.mockClear()
-    const canvas = within(canvasElement)
-    const body = within(document.body)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: /Preview settings/u }),
-    )
-    const variantSelect = await body.findByRole('combobox')
+    changeSpy.mockClear()
+    const body = await openSettings(canvasElement)
+    const variantSelect = await body.findByRole('combobox', { name: 'Variant' })
     expect(variantSelect).toHaveTextContent('Baseline')
     expect(body.getByText('Live currently serves Baseline')).toBeInTheDocument()
 
@@ -53,10 +50,16 @@ export const Default = meta.story({
     const christmas = await body.findByRole('option', { name: /Christmas/u })
     expect(christmas).toHaveTextContent('Dec 1, 2031')
     await userEvent.click(christmas)
-    expect(selectSpy).toHaveBeenCalledWith('christmas')
+    expect(changeSpy).toHaveBeenCalledWith({
+      source: 'draft',
+      variantId: 'christmas',
+      at: null,
+    })
 
     await userEvent.click(body.getByRole('radio', { name: 'Live' }))
-    expect(sourceSpy).toHaveBeenCalledWith('live')
+    expect(changeSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'live' }),
+    )
   },
 })
 
@@ -67,15 +70,9 @@ export const LockedByDate = meta.story({
     items: [items[0]!, { ...items[1]!, activeAtDate: true }],
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(document.body)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: /Preview settings/u }),
-    )
-    const variantSelect = await body.findByRole('combobox')
-    expect(variantSelect).toHaveTextContent('Christmas')
-    expect(variantSelect).toHaveAttribute('data-disabled')
+    const body = await openSettings(canvasElement)
+    await body.findByLabelText('Simulated date and time')
+    expect(body.queryByRole('combobox', { name: 'Variant' })).toBeNull()
     await waitFor(() => {
       expect(
         body.getByText(
@@ -98,9 +95,10 @@ export const Live = meta.story({
     const trigger = canvas.getByRole('button', { name: /Preview settings/u })
     expect(trigger).toHaveTextContent('Live')
     await userEvent.click(trigger)
-    const variantSelect = await body.findByRole('combobox')
-    expect(variantSelect).toHaveTextContent('Baseline')
-    expect(variantSelect).toHaveAttribute('data-disabled')
+    expect(
+      await body.findByRole('combobox', { name: 'Selection' }),
+    ).toHaveTextContent('Auto')
+    expect(body.queryByRole('combobox', { name: 'Variant' })).toBeNull()
     await waitFor(() => {
       expect(
         body.getByText(
@@ -116,16 +114,10 @@ export const SingleVariant = meta.story({
     items: items.slice(0, 1),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(document.body)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: /Preview settings/u }),
-    )
+    const body = await openSettings(canvasElement)
     await body.findByRole('radio', { name: 'Draft' })
-    expect(body.queryByRole('combobox')).toBeNull()
-    await waitFor(() => {
-      expect(body.getByLabelText('Simulated date')).toBeVisible()
-    })
+    expect(body.getByRole('combobox', { name: 'Variant' })).toHaveTextContent(
+      'Baseline',
+    )
   },
 })

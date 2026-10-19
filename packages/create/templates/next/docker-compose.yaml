@@ -121,6 +121,7 @@ services:
     environment:
       PORT: ${RBLOCKS_BACKEND_PORT}
       TRUSTED_ORIGINS: '["${BLOCKS_SELF_URL}"]'
+      PREVIEW_ORIGINS: '["${BLOCKS_SELF_URL}"]'
       ALLOWED_HOSTS: '["localhost","localhost:${RBLOCKS_BACKEND_PORT}"]'
       DATABASE_URL: postgres://rblocks_client:${DB_CLIENT_PASSWORD}@postgres:5432/rblocks
       OWNER_DATABASE_URL: postgres://rblocks_owner:${DB_OWNER_PASSWORD}@postgres:5432/rblocks

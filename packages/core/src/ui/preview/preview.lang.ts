@@ -17,14 +17,8 @@ export const messages = {
     fullscreen: { defaultMessage: 'Toggle fullscreen' },
     exitFullscreen: { defaultMessage: 'Exit fullscreen' },
     play: { defaultMessage: 'Preview' },
-    variantMenu: { defaultMessage: 'Variant' },
     variantActive: { defaultMessage: 'Active' },
     selected: { defaultMessage: 'Selected' },
-    simulatedDate: { defaultMessage: 'Simulated date' },
-    simulatedDateHelp: {
-      defaultMessage:
-        'Renders the preview as if it were this moment: the variant is picked by its schedule and order, and symbols inside the page resolve to the variant active at that time.',
-    },
     previewSettings: { defaultMessage: 'Preview settings' },
     source: { defaultMessage: 'Source' },
     sourceDraft: { defaultMessage: 'Draft' },

@@ -13,7 +13,7 @@ import {
 } from '#cms/document/types.js'
 import { externalFieldsOf } from '#cms/external-data/scope.js'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
-import { getTracer, traceEvent, recordError } from '#observability'
+import { getTracer, recordError } from '#observability'
 import { failureMessage } from '#utils/failure-message.js'
 import { ownValue } from '#utils/own-value.js'
 
@@ -88,11 +88,6 @@ function collectData<TRegistry extends SchemaRegistry>(
           cachedResolve,
         )
         for (const { resolver, fieldPath, pending } of calls) {
-          traceEvent('rblocks.node.external_field', {
-            'rblocks.node.id': node.id,
-            'rblocks.field.path': fieldPath,
-            'rblocks.resolver.name': resolver,
-          })
           tracked.push(
             pending.then(
               () => null,
@@ -119,7 +114,7 @@ function collectData<TRegistry extends SchemaRegistry>(
   const failures = Promise.all(tracked).then((entries) =>
     entries.filter((entry) => entry !== null),
   )
-  return { cachedResolve, failures }
+  return { cachedResolve, failures, fieldCount: tracked.length }
 }
 
 export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
@@ -130,6 +125,7 @@ export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
   return getTracer().startActiveSpan('rblocks.external.collect', (span) => {
     try {
       const result = collectData(document, registry, resolve)
+      span.setAttribute('rblocks.external.field_count', result.fieldCount)
       return {
         cachedResolve: result.cachedResolve,
         spanContext: span.spanContext(),

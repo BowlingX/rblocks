@@ -198,6 +198,7 @@ describe('cachedCollection', () => {
       { id: 'p1', data: { title: 'Hello', category: null } },
     ])
     expect(item?.props).toEqual({ title: 'Hello', category: null })
+    expect(cacheTag).toHaveBeenCalledWith(collectionCacheTag('posts'))
   })
 })
 

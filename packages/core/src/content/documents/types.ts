@@ -214,3 +214,12 @@ export type DocumentWithProps<
       >
     }
   : never
+
+/** Shapes the pages' meta fields, or those in `paths`, like component props under `props`. */
+export type DocumentItemsResolve<M extends DocumentMetas> = <
+  I extends DocumentItem<M>,
+  const P extends keyof I['data'] & string = keyof I['data'] & string,
+>(
+  items: readonly I[],
+  paths?: readonly P[],
+) => Promise<DocumentWithProps<M, I, P>[]>

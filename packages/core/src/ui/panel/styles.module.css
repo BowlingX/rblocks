@@ -124,6 +124,17 @@
   .body .footer:not(:where([role='dialog'] *)) {
     border-top: none;
     border-bottom: 1px solid var(--blocks-border);
+
+    /* Meets the frame edge like the last section, and paints the separator over the section it overlaps. */
+    :last-child > &:last-child {
+      position: relative;
+      margin-bottom: -1px;
+      border-top: 1px solid var(--blocks-border);
+
+      @container scroll-state(scrollable: block-start) and (not scroll-state(scrollable: block-end)) {
+        border-bottom-color: transparent;
+      }
+    }
   }
 
   .panel {

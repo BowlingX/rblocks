@@ -15,11 +15,10 @@ import { traceTask, traceAddJob, workerLogger } from '#observability/worker.js'
 
 /** Defers a task module (and its dependencies) to the first job that needs it. */
 function lazyTask<T extends keyof GraphileWorker.Tasks>(
-  name: T,
   load: () => Promise<Task<T>>,
 ): Task<T> {
   let loaded: Promise<Task<T>> | undefined
-  return traceTask(name, (payload, helpers) =>
+  return traceTask((payload, helpers) =>
     (loaded ??= load().catch((error: unknown) => {
       loaded = undefined
       throw error
@@ -28,87 +27,87 @@ function lazyTask<T extends keyof GraphileWorker.Tasks>(
 }
 
 const tasks = {
-  applyPublish: lazyTask('applyPublish', () =>
+  applyPublish: lazyTask(() =>
     import('#worker/tasks/apply-publish.js').then((m) => m.applyPublish),
   ),
-  classifyAsset: lazyTask('classifyAsset', () =>
+  classifyAsset: lazyTask(() =>
     import('#worker/tasks/classify-asset.js').then((m) => m.classifyAsset),
   ),
-  deleteAssetObjects: lazyTask('deleteAssetObjects', () =>
+  deleteAssetObjects: lazyTask(() =>
     import('#worker/tasks/delete-asset-objects.js').then(
       (m) => m.deleteAssetObjects,
     ),
   ),
-  flipVariantWindow: lazyTask('flipVariantWindow', () =>
+  flipVariantWindow: lazyTask(() =>
     import('#worker/tasks/flip-variant-window.js').then(
       (m) => m.flipVariantWindow,
     ),
   ),
-  processAsset: lazyTask('processAsset', () =>
+  processAsset: lazyTask(() =>
     import('#worker/tasks/process-asset.js').then((m) => m.processAsset),
   ),
-  pruneAuditLog: lazyTask('pruneAuditLog', () =>
+  pruneAuditLog: lazyTask(() =>
     import('#worker/tasks/prune-audit-log.js').then((m) => m.pruneAuditLog),
   ),
-  prunePublishHistory: lazyTask('prunePublishHistory', () =>
+  prunePublishHistory: lazyTask(() =>
     import('#worker/tasks/prune-publish-history.js').then(
       (m) => m.prunePublishHistory,
     ),
   ),
-  purgeDeletedAssets: lazyTask('purgeDeletedAssets', () =>
+  purgeDeletedAssets: lazyTask(() =>
     import('#worker/tasks/purge-deleted-assets.js').then(
       (m) => m.purgeDeletedAssets,
     ),
   ),
-  purgeDeletedCollectionItems: lazyTask('purgeDeletedCollectionItems', () =>
+  purgeDeletedCollectionItems: lazyTask(() =>
     import('#worker/tasks/purge-deleted-collection-items.js').then(
       (m) => m.purgeDeletedCollectionItems,
     ),
   ),
-  purgeExpiredClientAssertions: lazyTask('purgeExpiredClientAssertions', () =>
+  purgeExpiredClientAssertions: lazyTask(() =>
     import('#worker/tasks/purge-expired-client-assertions.js').then(
       (m) => m.purgeExpiredClientAssertions,
     ),
   ),
-  purgeExpiredOauthTokens: lazyTask('purgeExpiredOauthTokens', () =>
+  purgeExpiredOauthTokens: lazyTask(() =>
     import('#worker/tasks/purge-expired-oauth-tokens.js').then(
       (m) => m.purgeExpiredOauthTokens,
     ),
   ),
-  purgeExpiredSessions: lazyTask('purgeExpiredSessions', () =>
+  purgeExpiredSessions: lazyTask(() =>
     import('#worker/tasks/purge-expired-sessions.js').then(
       (m) => m.purgeExpiredSessions,
     ),
   ),
-  purgeExpiredVerifications: lazyTask('purgeExpiredVerifications', () =>
+  purgeExpiredVerifications: lazyTask(() =>
     import('#worker/tasks/purge-expired-verifications.js').then(
       (m) => m.purgeExpiredVerifications,
     ),
   ),
-  purgeStaleOauthClients: lazyTask('purgeStaleOauthClients', () =>
+  purgeStaleOauthClients: lazyTask(() =>
     import('#worker/tasks/purge-stale-oauth-clients.js').then(
       (m) => m.purgeStaleOauthClients,
     ),
   ),
-  reapAssetUploads: lazyTask('reapAssetUploads', () =>
+  reapAssetUploads: lazyTask(() =>
     import('#worker/tasks/reap-asset-uploads.js').then(
       (m) => m.reapAssetUploads,
     ),
   ),
-  reconcileVariantWindows: lazyTask('reconcileVariantWindows', () =>
+  reconcileVariantWindows: lazyTask(() =>
     import('#worker/tasks/reconcile-variant-windows.js').then(
       (m) => m.reconcileVariantWindows,
     ),
   ),
-  reapStuckPublishes: lazyTask('reapStuckPublishes', () =>
+  reapStuckPublishes: lazyTask(() =>
     import('#worker/tasks/reap-stuck-publishes.js').then(
       (m) => m.reapStuckPublishes,
     ),
   ),
-  reindexSearch: lazyTask('reindexSearch', () =>
+  reindexSearch: lazyTask(() =>
     import('#worker/tasks/reindex-search.js').then((m) => m.reindexSearch),
   ),
-  sendEmail: lazyTask('sendEmail', () =>
+  sendEmail: lazyTask(() =>
     import('#worker/tasks/send-email.js').then((m) => m.sendEmail),
   ),
 }
@@ -147,7 +146,7 @@ export async function drainJobs(
 function lazyTaskList(hocuspocus: Collaboration) {
   return {
     ...tasks,
-    forceReloadRoom: lazyTask('forceReloadRoom', () =>
+    forceReloadRoom: lazyTask(() =>
       import('#worker/tasks/force-reload-room.js').then((m) =>
         m.createForceReloadRoom(hocuspocus),
       ),

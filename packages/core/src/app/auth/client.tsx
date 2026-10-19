@@ -99,8 +99,10 @@ const AuthClientContext = createContext<AppAuthClient | null>(null)
 
 type Props = PropsWithChildren<AuthClientOptions>
 
+export const useOptionalAuthClient = () => use(AuthClientContext)
+
 export const useAuthClient = () => {
-  const authClient = use(AuthClientContext)
+  const authClient = useOptionalAuthClient()
   if (!authClient)
     throw new Error('useSession must be used within an AuthClientProvider')
   return authClient

@@ -23,6 +23,7 @@ import type { CollectionMutations } from './use-collection-mutations.js'
 
 import { CollectionItemContext } from './collection-item-context.js'
 import { messages } from './collection-item.lang.js'
+import { CollectionPreviewActions } from './collection-preview-actions.js'
 import { ItemHistoryButton } from './item-history-dialog.js'
 import {
   type ItemSaveOptions,
@@ -51,10 +52,11 @@ function SaveErrorAlert({
   error,
   onReload,
 }: {
-  error: SaveError
+  error: SaveError | null
   onReload: () => void
 }) {
   const intl = useIntl()
+  if (!error) return null
   return (
     <Alert
       variant="destructive"
@@ -142,22 +144,37 @@ function useItemForm(options: ItemSaveOptions) {
   }
 }
 
-function HeaderActions({
-  onHistory,
-  dirty,
-  children,
-}: {
+function HeaderActions(props: {
+  collection: CollectionSchema
+  item: StoredItem | null
+  form: { dirty: boolean; submitting: boolean }
   onHistory?: () => void
-  dirty: boolean
   children: ReactNode
 }) {
   return (
     <>
-      {onHistory ? (
-        <ItemHistoryButton onClick={onHistory} disabled={dirty} />
+      {props.onHistory ? (
+        <ItemHistoryButton
+          onClick={props.onHistory}
+          disabled={props.form.dirty}
+        />
       ) : null}
-      {children}
+      {props.item ? (
+        <CollectionPreviewActions
+          collection={props.collection}
+          itemId={props.item.rowId}
+          disabled={props.form.submitting}
+        />
+      ) : null}
+      {props.children}
     </>
+  )
+}
+
+function useEditedItem(collection: string, item: StoredItem | null) {
+  return useMemo(
+    () => (item ? { collection, itemId: item.rowId } : null),
+    [collection, item],
   )
 }
 
@@ -176,10 +193,7 @@ export function CollectionItemEditor({
   const intl = useIntl()
   const formId = useId()
   const form = useItemForm({ collection, item, mutations, onSaved })
-  const edited = useMemo(
-    () => (item ? { collection: collection.name, itemId: item.rowId } : null),
-    [collection.name, item],
-  )
+  const edited = useEditedItem(collection.name, item)
   return (
     <FormPane.Root>
       <FormPane.Body>
@@ -191,7 +205,12 @@ export function CollectionItemEditor({
               aria-label={intl.formatMessage(messages.formLabel)}
               title={title}
               titleSuffix={
-                <HeaderActions onHistory={onHistory} dirty={form.dirty}>
+                <HeaderActions
+                  collection={collection}
+                  item={item}
+                  form={form}
+                  onHistory={onHistory}
+                >
                   {headerActions}
                 </HeaderActions>
               }
@@ -206,9 +225,7 @@ export function CollectionItemEditor({
             />
           </CollectionItemContext>
         </FormCustomControls>
-        {form.error ? (
-          <SaveErrorAlert error={form.error} onReload={onReload} />
-        ) : null}
+        <SaveErrorAlert error={form.error} onReload={onReload} />
       </FormPane.Body>
       {readOnly ? null : (
         <ItemFormActions

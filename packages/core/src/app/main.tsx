@@ -92,6 +92,7 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   customControls?: CustomControls
   /** Turns a document link into a URL, so the editor renders and follows the same address the app does. Defaults to `/<slugPath>`. */
   resolveDocumentHref?: WorkspaceConfigValue['resolveDocumentHref']
+  previewUrl?: WorkspaceConfigValue['previewUrl']
   /** Loads consumer message catalogs for a locale, merged into the app messages. */
   loadMessages?: LoadMessages
   /**
@@ -113,6 +114,7 @@ type ShellProps = Pick<
   | 'assetMetadataSchema'
   | 'customControls'
   | 'resolveDocumentHref'
+  | 'previewUrl'
 > & { assetProxyBasePath: string }
 
 function useAssetRecords() {
@@ -134,6 +136,7 @@ const Shell = ({
   assetMetadataSchema,
   customControls,
   resolveDocumentHref,
+  previewUrl,
 }: ShellProps) => {
   const lookup = useLookupTransport(lookupUrl)
   const resolvedComponents = useRegistryInput(componentRegistry)
@@ -171,6 +174,7 @@ const Shell = ({
       assetMetadataSchema: resolvedAssetMetadata,
       customControls,
       resolveDocumentHref,
+      previewUrl,
     }),
     [
       resolvedComponents,
@@ -182,6 +186,7 @@ const Shell = ({
       resolvedAssetMetadata,
       customControls,
       resolveDocumentHref,
+      previewUrl,
     ],
   )
 
@@ -211,6 +216,7 @@ export const Main = ({
   resolveDocumentHref,
   loadMessages,
   serviceWorker,
+  previewUrl,
   children,
   ...authProps
 }: Props) => {
@@ -243,6 +249,7 @@ export const Main = ({
                         assetMetadataSchema={assetMetadataSchema}
                         customControls={customControls}
                         resolveDocumentHref={resolveDocumentHref}
+                        previewUrl={previewUrl}
                       />
                     </EditorExtensionsProvider>
                     <Toaster />

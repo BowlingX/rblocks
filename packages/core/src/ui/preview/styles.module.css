@@ -31,7 +31,6 @@
     max-inline-size: 100%;
     max-block-size: 100%;
     background-color: var(--blocks-background);
-    view-transition-name: blocks-preview-frame;
   }
 
   .frameWrapper[data-loading] {
@@ -69,7 +68,28 @@
     object-position: top center;
   }
 
-  :root:active-view-transition-type(blocks-preview-frame) {
+  /* Named only while the frame's own transition runs. */
+  :root[data-blocks-view-transition='preview-frame'] {
+    .frameWrapper {
+      view-transition-name: blocks-preview-frame;
+    }
+
+    .handleLeft {
+      view-transition-name: blocks-preview-handle-left;
+    }
+
+    .handleRight {
+      view-transition-name: blocks-preview-handle-right;
+    }
+
+    .handleBottom {
+      view-transition-name: blocks-preview-handle-bottom;
+    }
+
+    .exitFullscreen {
+      view-transition-name: blocks-preview-exit-fullscreen;
+    }
+
     &::view-transition-group(*) {
       animation-duration: 200ms;
       animation-timing-function: ease-out;
@@ -135,7 +155,6 @@
 
   .handleLeft {
     inset-inline-start: -16px;
-    view-transition-name: blocks-preview-handle-left;
 
     &::after {
       inset-inline-start: 6px;
@@ -144,7 +163,6 @@
 
   .handleRight {
     inset-inline-end: -16px;
-    view-transition-name: blocks-preview-handle-right;
 
     &::after {
       inset-inline-end: 6px;
@@ -155,7 +173,6 @@
     inset-inline: 0;
     inset-block-end: -16px;
     block-size: 16px;
-    view-transition-name: blocks-preview-handle-bottom;
 
     &::after {
       inset-inline-start: 50%;
@@ -171,15 +188,19 @@
     inset-block-start: var(--blocks-spacing-md);
     inset-inline-start: var(--blocks-spacing-md);
     z-index: 3;
-    view-transition-name: blocks-preview-exit-fullscreen;
   }
 
   .menuControls,
+  .expandedControls,
   .viewportSelection,
   .menuSkeleton {
     display: flex;
     align-items: center;
     gap: var(--blocks-spacing-sm);
+  }
+
+  .compactControls {
+    display: none;
   }
 
   .menuSkeletonControl {
@@ -227,7 +248,21 @@
     visibility: hidden;
   }
 
+  .simulationTrigger {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: nowrap;
+  }
+
+  .simulationHint {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .triggerVariant {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--blocks-muted-foreground);
 
     &::before {
@@ -246,8 +281,9 @@
 @layer blocks.modifiers {
   .simulationPopup {
     padding: 0;
-    min-width: 22rem;
-    max-width: none;
+    width: 26rem;
+    min-width: 0;
+    max-width: calc(100vw - 2rem);
   }
 
   .frameRoot {
@@ -269,9 +305,14 @@
     --blocks-number-field-button-width: 1.125rem;
   }
 
-  @container blocks-topbar (inline-size < 40rem) {
-    .dimensionField {
+  @container blocks-topbar (inline-size < 64rem) {
+    .dimensionField,
+    .expandedControls {
       display: none;
+    }
+
+    .compactControls {
+      display: flex;
     }
   }
 }

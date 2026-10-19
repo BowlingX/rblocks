@@ -15,6 +15,7 @@ describe('secrets', () => {
     expect(Object.keys(secrets).toSorted()).toEqual([
       'BETTER_AUTH_SECRET',
       'BLOCKS_MCP_APP_SECRET',
+      'BLOCKS_PREVIEW_SECRET',
       'BLOCKS_REVALIDATE_SECRET',
       'DB_CLIENT_PASSWORD',
       'DB_OWNER_PASSWORD',
@@ -24,7 +25,7 @@ describe('secrets', () => {
       'S3_ACCESS_KEY_ID',
       'S3_SECRET_ACCESS_KEY',
     ])
-    expect(new Set(Object.values(secrets)).size).toBe(10)
+    expect(new Set(Object.values(secrets)).size).toBe(11)
     for (const value of Object.values(secrets)) {
       expect(value.length).toBeGreaterThanOrEqual(16)
     }

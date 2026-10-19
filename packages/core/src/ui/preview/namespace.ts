@@ -1,7 +1,6 @@
 export { Root } from './preview-context.js'
 export { Frame } from './preview-frame.js'
 export { MenuControls } from './preview-menu-controls.js'
-export { MenuDateSimulation } from './preview-menu-date-simulation.js'
 export { MenuSimulation } from './preview-menu-simulation.js'
 export { MenuSkeleton } from './preview-menu-skeleton.js'
 export { MenuViewportSelection } from './preview-menu-viewport-selection.js'

@@ -8,11 +8,15 @@ import {
   enumOptionsValueForIndex,
 } from '@rjsf/utils'
 
+import type { FormContextType as WidgetContext } from '#ui/form/json-form/theme/templates/form-context.js'
+
 import {
   useEnumSelectionWidget,
   useWidgetFocusHandlers,
 } from '#ui/form/json-form/theme/widget-hooks.js'
 import { Select } from '#ui/form/select'
+
+const FIXED_POSITIONER = { positionMethod: 'fixed' as const }
 
 function useSelectTriggerProps<
   T,
@@ -67,6 +71,7 @@ export function SelectWidget<
     placeholder,
   } = props
   const { enumOptions, enumDisabled, placeholder: optionsPlaceholder } = options
+  const context: WidgetContext = props.registry.formContext
 
   const {
     emptyValue,
@@ -102,6 +107,8 @@ export function SelectWidget<
       onClear={handleClear}
       placeholder={placeholder ?? (optionsPlaceholder as string)}
       triggerProps={triggerProps}
+      modal={context.floatingSelects ? false : undefined}
+      positionerProps={context.floatingSelects ? FIXED_POSITIONER : undefined}
     />
   )
 }

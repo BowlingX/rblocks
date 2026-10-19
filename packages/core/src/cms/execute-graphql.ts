@@ -10,7 +10,7 @@ import {
 import type { TokenClient } from '#utils/cached-token-client.js'
 
 import { FORBIDDEN_CODE, UNAUTHENTICATED_CODE } from '#auth-actions'
-import { withSpan } from '#observability'
+import { graphqlOperationAttributes, withSpan } from '#observability'
 
 export interface GraphQLErrorEntry {
   message: string
@@ -170,13 +170,9 @@ async function sendGraphQL<TData, TVars>(
   options: ExecuteGraphQLOptions | undefined,
   authToken: string | undefined,
 ) {
-  const operation = getOperationAST(document)
   return await withSpan(
     'rblocks.graphql.request',
-    {
-      'graphql.operation.name': operation?.name?.value ?? 'anonymous',
-      'graphql.operation.type': operation?.operation ?? 'query',
-    },
+    graphqlOperationAttributes(getOperationAST(document)),
     async () => {
       const init = requestInit(
         printDocument(document),
