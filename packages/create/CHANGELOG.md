@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.15.0] - 2026-10-19
+
+### 🚀 Features
+
+- Setup preview/draft rendering, #110, #111, #184, setup e2e tests #145
+
+### 🐛 Bug Fixes
+
+- #109, draft pages read their variant list with the page, date-fns stays out of the editor's first load, CI fallow and badge jobs use a full install
+
+### 🚜 Refactor
+
+- #109, preview starts with a same-origin POST, tokens are checked only at mint time and drafts are read with the app's content:read machine token
+
+### ⚡ Performance
+
+- Tracing loads and patches nothing unless traces have an exporter; observability review fixes
 ## [0.14.0] - 2026-10-18
 
 ### 🚀 Features
