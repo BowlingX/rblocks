@@ -14,10 +14,10 @@ import { FormattedMessage } from 'react-intl'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { ThemeProvider } from '#ui/theme'
 import {
-  type ColorSchemeName,
+  type Appearance,
   isColorScheme,
-  isTheme,
   type ThemeName,
+  toAppearance,
 } from '#ui/theme/color-schemes'
 import { useToast } from '#ui/toast'
 import { readLocalStorage, writeLocalStorage } from '#utils/local-storage.js'
@@ -26,25 +26,10 @@ import '#ui/theme/color-schemes/all.css'
 export const THEME_KEY = 'rblocks.theme'
 export const COLOR_SCHEME_KEY = 'rblocks.color-scheme'
 
-interface Appearance {
-  theme: ThemeName | 'system'
-  colorScheme: ColorSchemeName
-}
-
 const withChange = (current: Appearance, change: Partial<Appearance>) => ({
   ...current,
   ...change,
 })
-
-function toAppearance(
-  theme: string | null | undefined,
-  colorScheme: string | null | undefined,
-) {
-  return {
-    theme: isTheme(theme) ? theme : 'system',
-    colorScheme: isColorScheme(colorScheme) ? colorScheme : 'default',
-  } satisfies Appearance
-}
 
 function subscribeToStorage(onChange: () => void) {
   const controller = new AbortController()

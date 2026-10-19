@@ -10,7 +10,11 @@ import {
   within,
 } from 'storybook/test'
 
-import type { PreviewContext, PreviewDocumentInfo } from '#preview'
+import type {
+  PreviewContext,
+  PreviewDocumentInfo,
+  PreviewPreferences,
+} from '#preview'
 
 import preview from '#.storybook/preview'
 import { PreviewDocument, PreviewProvider } from '#preview/client/document.jsx'
@@ -84,8 +88,12 @@ function Demo(
 
 const authUrl = 'https://preview-auth.example/api/auth'
 
-const lasting = (context: PreviewContext) => ({
+const lasting = (
+  context: PreviewContext,
+  preferences?: PreviewPreferences,
+) => ({
   context,
+  preferences,
   expiresIn: 365 * 24 * 60 * 60,
 })
 
@@ -323,4 +331,21 @@ export const RenewalFailed = meta.story({
 export const TopLeft = meta.story({ args: { position: 'top-left' } })
 export const TopRight = meta.story({ args: { position: 'top-right' } })
 export const BottomLeft = meta.story({ args: { position: 'bottom-left' } })
-export const German = meta.story({ args: { locale: 'de' } })
+/** The controls follow the editor's saved language, theme and color scheme. */
+export const EditorPreferences = meta.story({
+  args: {
+    session: lasting(
+      { at: null, variants: [] },
+      { locale: 'de', theme: 'dark', colorScheme: 'mauve' },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const toolbar = await within(canvasElement).findByRole('complementary', {
+      name: 'Entwurfsvorschau',
+    })
+    expect(toolbar.closest('[data-theme]')).toHaveAttribute(
+      'data-color-scheme',
+      'mauve',
+    )
+  },
+})

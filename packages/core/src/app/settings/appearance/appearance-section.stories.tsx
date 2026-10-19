@@ -24,13 +24,17 @@ const savedAppearance = () => ({
   user: { ...ADMIN_SESSION.user, theme: 'light', colorScheme: 'cobalt' },
 })
 
-const savedAppearanceSession = sessionHandler(savedAppearance())
-
-function saveAnswering(status: number) {
-  return updateUserHandler(async ({ request }) => {
-    updateUserRequests(await request.json())
-    return HttpResponse.json({ status: status === 200 }, { status })
-  })
+function serveAppearance(status: number) {
+  const session = savedAppearance()
+  return [
+    sessionHandler(session),
+    updateUserHandler(async ({ request }) => {
+      const change = (await request.json()) as Partial<typeof session.user>
+      updateUserRequests(change)
+      if (status === 200) Object.assign(session.user, change)
+      return HttpResponse.json({ status: status === 200 }, { status })
+    }),
+  ]
 }
 
 const meta = preview.meta({
@@ -75,7 +79,7 @@ async function findRadios(canvasElement: HTMLElement) {
 /** Starts from the saved session preference and saves every change. */
 export const SavesSelection = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(savedAppearanceSession, saveAnswering(200))
+    msw.use(...serveAppearance(200))
   },
   play: async ({ canvasElement }) => {
     const { dark, ember } = await findRadios(canvasElement)
@@ -98,7 +102,7 @@ export const SavesSelection = meta.story({
 /** A failed save restores the previous color scheme and reports the error. */
 export const RevertsFailedSave = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(savedAppearanceSession, saveAnswering(500))
+    msw.use(...serveAppearance(500))
   },
   play: async ({ canvasElement }) => {
     const { cobalt, ember } = await findRadios(canvasElement)
@@ -108,7 +112,7 @@ export const RevertsFailedSave = meta.story({
     await within(document.body).findByText(
       "Couldn't save your appearance settings",
     )
-    expect(cobalt).toHaveAttribute('aria-checked', 'true')
+    await waitFor(() => expect(cobalt).toHaveAttribute('aria-checked', 'true'))
   },
 })
 

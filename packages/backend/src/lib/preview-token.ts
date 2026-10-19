@@ -3,6 +3,7 @@ import type { Pool } from 'pg'
 
 import {
   previewAudience,
+  previewPreferencesSchema,
   PREVIEW_TOKEN_PATH,
   PREVIEW_TOKEN_TYPE,
 } from '@rblocks/core/preview'
@@ -62,6 +63,7 @@ export function previewTokens(pool: Pool) {
             ),
             iss: config.AUTH_ISSUER,
             aud: previewAudience(site),
+            preferences: previewPreferencesSchema.parse(user),
           }
           const token = await signJWT(ctx, {
             payload,

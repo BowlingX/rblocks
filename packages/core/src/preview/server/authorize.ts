@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import {
   previewAudience,
+  previewPreferencesSchema,
   PREVIEW_TOKEN_TYPE,
   type PreviewAuthorizer,
 } from '#preview'
@@ -12,6 +13,7 @@ import { PreviewAccessError } from './access-error.js'
 const claimsSchema = z.object({
   sub: z.string().min(1),
   exp: z.number().int().positive(),
+  preferences: previewPreferencesSchema.optional(),
 })
 
 const TOKEN_VERDICTS = [
@@ -51,6 +53,10 @@ export function createPreviewAuthorizer({
     }).catch(refuseVerdicts)
     const claims = claimsSchema.safeParse(payload)
     if (!claims.success) throw new PreviewAccessError()
-    return { subject: claims.data.sub, expiresAt: claims.data.exp }
+    return {
+      subject: claims.data.sub,
+      expiresAt: claims.data.exp,
+      preferences: claims.data.preferences,
+    }
   }
 }

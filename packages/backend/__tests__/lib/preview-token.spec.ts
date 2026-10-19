@@ -1,3 +1,4 @@
+import { decodeJwt } from 'jose'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
@@ -83,6 +84,21 @@ describe('editor preview tokens', () => {
     expect(response.status).toBe(200)
     const { expiresAt } = (await response.json()) as { expiresAt: number }
     expect(expiresAt).toBeLessThanOrEqual(Math.floor(Date.now() / 1000) + 120)
+  })
+
+  test('carries the editor’s saved language and appearance for the toolbar', async () => {
+    const { headers } = await signedInUser('preview-preferences')
+    await authedPost(headers, '/api/auth/update-user', {
+      locale: 'de',
+      theme: 'dark',
+      colorScheme: 'mauve',
+    })
+    const { token } = (await (await mint(headers)).json()) as { token: string }
+    expect(decodeJwt(token)['preferences']).toEqual({
+      locale: 'de',
+      theme: 'dark',
+      colorScheme: 'mauve',
+    })
   })
 
   test.each([site, config.AUTH_AUDIENCE])(

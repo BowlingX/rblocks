@@ -44,6 +44,7 @@ export interface PreviewControlsProps {
   /** Null once the session ended; the controls then renew it or end preview. */
   session: PreviewStatus | null
   position?: PreviewPosition
+  /** Used until a session carries the editor's own language. */
   locale?: AppLocale
   labels?: Partial<Record<keyof typeof messages, string>>
 }
@@ -209,7 +210,10 @@ function RenewedControls({
 export function PreviewControls({ locale, ...props }: PreviewControlsProps) {
   return (
     <Suspense fallback={null}>
-      <SitePreviewShell locale={locale}>
+      <SitePreviewShell
+        locale={locale}
+        preferences={props.session?.preferences}
+      >
         <RenewedControls {...props} />
       </SitePreviewShell>
     </Suspense>

@@ -8,6 +8,7 @@ const session = (): PreviewSession => ({
   subject: 'private-editor',
   expiresAt: Math.floor(Date.now() / 1000) + 900,
   context: { at: '2030-01-01T12:00:00Z', variants: [] },
+  preferences: { locale: 'de', theme: 'dark', colorScheme: 'mauve' },
 })
 
 describe('preview session cookie', () => {

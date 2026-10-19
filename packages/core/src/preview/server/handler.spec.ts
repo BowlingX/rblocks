@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { MAX_PREVIEW_PINS, type PreviewSession } from '#preview'
+import {
+  MAX_PREVIEW_PINS,
+  type PreviewIdentity,
+  type PreviewSession,
+} from '#preview'
 
 import { PreviewAccessError } from './access-error.js'
 import { createPreviewHandler, previewDestination } from './handler.js'
@@ -21,7 +25,7 @@ function fixture() {
   const options = {
     siteUrl: site,
     excludedPaths: ['/api', '/rblocks'],
-    authorize: vi.fn(async () => identity),
+    authorize: vi.fn(async (): Promise<PreviewIdentity> => identity),
     read: vi.fn(async (): Promise<PreviewSession | null> => session),
     write: vi.fn(async () => {}),
     enable: vi.fn(async () => {}),
@@ -69,12 +73,17 @@ describe('preview HTTP contract', () => {
     })
   })
 
-  test('renews with a fresh token, keeping the same editor’s cookie settings and answering the seconds left', async () => {
+  test('renews with a fresh token, keeping the same editor’s cookie settings, taking their current preferences and answering the seconds left', async () => {
     vi.setSystemTime(2_000_000_000_000)
     const f = fixture()
     const pinned = { at: null, variants: [oldVariant] }
+    const preferences = { locale: 'de', theme: 'dark' }
     f.read.mockResolvedValue({ ...session, context: pinned })
-    f.authorize.mockResolvedValue({ subject: 'user', expiresAt: 2_000_000_300 })
+    f.authorize.mockResolvedValue({
+      subject: 'user',
+      expiresAt: 2_000_000_300,
+      preferences,
+    })
     const request = post({
       action: 'renew',
       accessToken: 'fresh',
@@ -89,6 +98,7 @@ describe('preview HTTP contract', () => {
       subject: 'user',
       expiresAt: 2_000_000_300,
       context: pinned,
+      preferences,
     })
     expect(f.enable).toHaveBeenCalledOnce()
     expect(await status(f, { action: 'renew', next: '/' })).toBe(401)
