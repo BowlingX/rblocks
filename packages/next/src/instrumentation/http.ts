@@ -20,7 +20,9 @@ export function httpInstrumentations(config: FetchInstrumentationConfig) {
         request.url?.split('?')[0] === '/healthz' ||
         request.url?.startsWith('/_next/') === true,
       responseHook: (span, response) => {
-        if (!('setHeader' in response) || response.headersSent) return
+        if (!('setHeader' in response)) return
+        response.setMaxListeners(response.getMaxListeners() + 1)
+        if (response.headersSent) return
         for (const [name, value] of Object.entries(traceResponseHeaders(span)))
           response.setHeader(name, value)
       },
