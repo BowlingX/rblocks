@@ -67,6 +67,21 @@ export function Popup({ children, className, ...props }: PopupProps) {
   )
 }
 
+function ItemLabel({
+  icon,
+  children,
+}: {
+  icon?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <span className={styles['label']}>
+      {icon ? <span className={styles['icon']}>{icon}</span> : null}
+      {children}
+    </span>
+  )
+}
+
 export interface ItemProps extends ComponentProps<typeof BaseMenu.Item> {
   /** Keyboard shortcut to display, e.g. `Mod+Shift+Z` */
   shortcut?: Hotkey
@@ -90,10 +105,7 @@ export function Item({
       className={className ?? menuItemSurface({ tone })}
       {...props}
     >
-      <span className={styles['label']}>
-        {icon ? <span className={styles['icon']}>{icon}</span> : null}
-        {children}
-      </span>
+      <ItemLabel icon={icon}>{children}</ItemLabel>
       {shortcut && <Shortcut keys={shortcut} className={styles['shortcut']} />}
     </BaseMenu.Item>
   )
@@ -116,10 +128,7 @@ export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
         className={menuItemSurface()}
         disabled={disabled}
       >
-        <span className={styles['label']}>
-          {icon ? <span className={styles['icon']}>{icon}</span> : null}
-          {label}
-        </span>
+        <ItemLabel icon={icon}>{label}</ItemLabel>
         <ChevronRight className={styles['submenuArrow']} aria-hidden />
       </BaseMenu.SubmenuTrigger>
       <Portal>

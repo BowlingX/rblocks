@@ -1,7 +1,6 @@
 import * as z from 'zod'
 
-import { defineComponent, field, type EnumOption } from '#schema'
-import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
+import { field, type EnumOption } from '#schema'
 
 import type { messages } from './site-preview-controls.lang.js'
 
@@ -11,11 +10,6 @@ export type PreviewSelection =
   | { mode: 'variant'; variant?: string }
 
 export type PreviewLabel = (key: keyof typeof messages) => string
-
-export const PREVIEW_FORM_CONTEXT = {
-  selectModal: false,
-  selectPositionMethod: 'fixed' as const,
-}
 
 export function previewSelectionField({
   label,
@@ -64,13 +58,4 @@ export function previewSelectionField({
   return options.length > 0
     ? field.discriminatedUnion('mode', [current, date, variant], meta)
     : field.discriminatedUnion('mode', [current, date], meta)
-}
-
-/** Use the same side-aligned form layout for both preview surfaces. */
-export function previewFormSchemaProps(
-  fields: z.ZodRawShape & { selection: z.ZodType },
-) {
-  return componentSchemaToFormSchemaProps(
-    defineComponent({ type: 'preview', props: field.object(fields) }),
-  )
 }

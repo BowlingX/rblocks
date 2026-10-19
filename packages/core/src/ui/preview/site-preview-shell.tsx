@@ -5,23 +5,21 @@ import { type PropsWithChildren, use } from 'react'
 import { IntlProvider } from 'react-intl'
 
 import { sharedIntlConfig } from '#app/intl/intl-config.js'
-import { type AppLocale, type Messages } from '#app/intl/locales/index.js'
+import {
+  type AppLocale,
+  localeLoaders,
+  type Messages,
+} from '#app/intl/locales/index.js'
 import { ThemeProvider } from '#ui/theme'
 
 import styles from './site-preview.module.css'
 
 const catalogs = new Map<AppLocale, Promise<Messages>>()
-const loaders = {
-  en: () => import('../../app/intl/locales/messages/en.json'),
-  de: () => import('../../app/intl/locales/messages/de.json'),
-}
 
 function catalog(locale: AppLocale) {
   let messages = catalogs.get(locale)
   if (!messages) {
-    messages = loaders[locale]().then(
-      (module) => module.default as unknown as Messages,
-    )
+    messages = localeLoaders[locale]().then((module) => module.messages)
     catalogs.set(locale, messages)
   }
   return messages

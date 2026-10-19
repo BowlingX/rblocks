@@ -2,17 +2,13 @@ import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
   preview: { defaultMessage: 'Draft preview' },
-  expired: { defaultMessage: 'Preview expired' },
+  ended: { defaultMessage: 'Preview ended' },
   date: { defaultMessage: 'Simulated date and time' },
   apply: { defaultMessage: 'Apply' },
   applying: { defaultMessage: 'Applying…' },
   applyFailed: {
     defaultMessage:
       'Could not apply preview settings. Your changes are kept. Please try again.',
-  },
-  renewalFailed: {
-    defaultMessage:
-      'Could not renew preview access. Sign in to the editor, then try Apply again.',
   },
   exit: { defaultMessage: 'Exit preview' },
   mode: { defaultMessage: 'Selection' },
@@ -37,4 +33,5 @@ export const messages = defineMessages({
   },
   noDocument: { defaultMessage: 'This route has no page variant to select.' },
   reopen: { defaultMessage: 'Open preview again from the editor.' },
+  close: { defaultMessage: 'Close' },
 })

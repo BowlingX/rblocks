@@ -6,6 +6,7 @@ import {
   type CollectionFieldKey,
   type CollectionFind,
   type CollectionFindArgs,
+  type CollectionItemsResolve,
   type CollectionQuery,
   collectionCacheTag,
   collectionItemCacheTag,
@@ -15,8 +16,6 @@ import {
   type ExpandInput,
   type ExpandEntry,
   expandPaths,
-  type ItemResolvePath,
-  type ItemWithProps,
   type Page,
   type ReferrersEntry,
   type WithReferrers,
@@ -168,26 +167,21 @@ export async function cachedCollectionQueries(
   )
 }
 
-async function resolveItems<
-  C extends CollectionSchema,
-  I extends { id: string; data: object },
-  R extends string,
->(
+async function resolveItems(
   appId: string,
   name: string,
-  items: readonly I[],
-  paths: readonly R[] | undefined,
+  items: readonly { id: string; data: object }[],
+  paths: readonly string[] | undefined,
 ) {
   'use cache'
   const collection = collectionOf(appById(appId), name)
   cacheTag(collectionCacheTag(name))
-  const resolved = await resolveCollectionItems(
+  return await resolveCollectionItems(
     collection,
     items,
     paths,
     propsConfigOf(appId, `items of collection "${collection.name}"`),
   )
-  return resolved as unknown as ItemWithProps<C, I, R>[]
 }
 
 /** Cached live reads of one collection, refreshed by its publishes or, without a publish flow, its saves. */
@@ -214,6 +208,8 @@ export function cachedCollection<C extends CollectionSchema>(
         }),
       ),
     ) as Promise<Page<WithReferrers<ExpandedItem<C, K, E>, R>>>
+  const resolve: CollectionItemsResolve<C> = (items, paths) =>
+    resolveItems(appId, collection.name, items, paths) as never
   return {
     collection,
     find,
@@ -223,14 +219,7 @@ export function cachedCollection<C extends CollectionSchema>(
       ) as Promise<number>,
     ...collectionReads(find),
     /** The items with their fields, or those along `paths`, shaped like component props under `props`; published field resolution is cached independently of the read. */
-    resolve: <
-      I extends { id: string; data: object },
-      const R extends ItemResolvePath<C, I> = ItemResolvePath<C, I> &
-        keyof I['data'],
-    >(
-      items: readonly I[],
-      paths?: readonly R[],
-    ) => resolveItems<C, I, R>(appId, collection.name, items, paths),
+    resolve,
   }
 }
 

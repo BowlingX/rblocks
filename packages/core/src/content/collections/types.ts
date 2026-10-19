@@ -378,6 +378,16 @@ export type ItemWithProps<
         ? unknown
         : { props: ResolvedProps<C, Leaf<R> & CollectionFieldKey<C>> })
 
+/** Shapes the items' fields, or those along `paths`, like component props under `props`. */
+export type CollectionItemsResolve<C extends CollectionSchema> = <
+  I extends { id: string; data: object },
+  const R extends ItemResolvePath<C, I> = ItemResolvePath<C, I> &
+    keyof I['data'],
+>(
+  items: readonly I[],
+  paths?: readonly R[],
+) => Promise<ItemWithProps<C, I, R>[]>
+
 /** Indexed reference fields of `S` pointing at items of `C`, dot-separated for nested ones. */
 export type ReferrerFieldKey<
   S extends CollectionSchema,

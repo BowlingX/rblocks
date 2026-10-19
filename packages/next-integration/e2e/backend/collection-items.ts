@@ -1,8 +1,8 @@
 import type {
+  BackendContext,
   ContentCollectionItemsQuery,
   ContentCollectionItemsQueryVariables,
-} from '../../../core/src/cms/static/__mocks__/msw'
-import type { BackendContext } from './operations'
+} from './operations'
 
 import { collectionItem } from './collection-item'
 import { coverId } from './constants'

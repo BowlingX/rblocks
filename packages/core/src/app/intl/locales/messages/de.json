@@ -549,6 +549,12 @@
       "value": "Allgemein"
     }
   ],
+  "1lB6ww": [
+    {
+      "type": 0,
+      "value": "Öffne den Editor unter der Adresse der Website, um sie in der Vorschau anzuzeigen."
+    }
+  ],
   "1tDwIL": [
     {
       "type": 0,
@@ -1129,6 +1135,12 @@
       "value": "Das Symbol konnte nicht neu angeordnet werden. Bitte versuche es erneut."
     }
   ],
+  "5Pcmqm": [
+    {
+      "type": 0,
+      "value": "Die Website konnte die Vorschau nicht öffnen."
+    }
+  ],
   "5Tw3Ta": [
     {
       "type": 0,
@@ -1485,6 +1497,12 @@
     {
       "type": 0,
       "value": "Bitte gib dein Passwort ein."
+    }
+  ],
+  "8y2on4": [
+    {
+      "type": 0,
+      "value": "Vorschau beendet"
     }
   ],
   "8y8CiO": [
@@ -2403,12 +2421,6 @@
     {
       "type": 0,
       "value": "Block einfügen"
-    }
-  ],
-  "FlBZU7": [
-    {
-      "type": 0,
-      "value": "Vorschau abgelaufen"
     }
   ],
   "FpeYfR": [
@@ -5269,12 +5281,6 @@
       "value": "Maschine"
     }
   ],
-  "aCP8AA": [
-    {
-      "type": 0,
-      "value": "Simuliertes Datum"
-    }
-  ],
   "aEhjYg": [
     {
       "type": 0,
@@ -5799,12 +5805,6 @@
     {
       "type": 0,
       "value": "“ verwendet."
-    }
-  ],
-  "dETvw6": [
-    {
-      "type": 0,
-      "value": "Der Vorschauzugriff konnte nicht erneuert werden. Melde dich im Editor an und klicke anschließend erneut auf Anwenden."
     }
   ],
   "dF3WgL": [
@@ -6981,12 +6981,6 @@
     {
       "type": 0,
       "value": "H"
-    }
-  ],
-  "kFYOQj": [
-    {
-      "type": 0,
-      "value": "Rendert die Vorschau, als wäre es dieser Moment: Die Variante wird nach Zeitplan und Reihenfolge gewählt, und Symbole innerhalb der Seite werden mit der zu diesem Zeitpunkt aktiven Variante aufgelöst."
     }
   ],
   "kNLPWW": [

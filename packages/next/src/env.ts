@@ -8,11 +8,12 @@ export function isProductionBuild() {
   return process.env['NEXT_PHASE'] === PHASE_PRODUCTION_BUILD
 }
 
-function secret(placeholder: string) {
-  const schema = z.string().min(16)
-  const productionRuntime =
-    process.env.NODE_ENV === 'production' && !isProductionBuild()
-  return productionRuntime ? schema : schema.default(placeholder)
+const isProductionRuntime = () =>
+  process.env.NODE_ENV === 'production' && !isProductionBuild()
+
+function secret(placeholder: string, minLength = 16) {
+  const schema = z.string().min(minLength)
+  return isProductionRuntime() ? schema : schema.default(placeholder)
 }
 
 export const envSchema = {
@@ -45,8 +46,12 @@ export const envSchema = {
   BLOCKS_MCP_APP_SECRET: secret('thisisnotsuchagoodsecretreplaceme'),
   BLOCKS_REVALIDATE_SECRET: secret('thisisnotsuchagoodsecretplacereplaceme'),
   BLOCKS_EDITOR_SW: z.enum(['off', 'on', 'production']).default('off'),
-  BLOCKS_PREVIEW_SECRET: z.string().min(32).optional(),
+  BLOCKS_PREVIEW_SECRET: secret(
+    'thisisnotsuchagoodpreviewsecretplacereplaceme',
+    32,
+  ).optional(),
   BLOCKS_SCHEMA_SYNC: z.enum(['off', 'on']).default('on'),
+  BLOCKS_CACHE_INVALIDATION: z.enum(['off', 'on']).default('on'),
 } satisfies Schemas
 
 export function parseEnv(

@@ -1,37 +1,125 @@
+import libCoverage from 'istanbul-lib-coverage'
 import { spawnSync } from 'node:child_process'
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { existsSync } from 'node:fs'
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import v8toIstanbul from 'v8-to-istanbul'
 
-interface SourceMap {
-  sources?: string[]
-  sections?: { map: SourceMap }[]
+type FunctionCoverage = Parameters<
+  ReturnType<typeof v8toIstanbul>['applyCoverage']
+>[0]
+
+interface ScriptCoverage {
+  url: string
+  functions: FunctionCoverage
 }
 
-interface CoverageFile {
+interface SourceMap {
+  version: 3
+  sources: string[]
+  names: string[]
+  mappings: string
+  sourceRoot?: string
+}
+
+interface ServerDump {
+  result: ScriptCoverage[]
   'source-map-cache'?: Record<string, { data: SourceMap | null }>
 }
 
-function normalizeSourceMap(map: SourceMap) {
-  map.sources = map.sources?.map((source) => decodeURIComponent(source))
-  for (const section of map.sections ?? []) normalizeSourceMap(section.map)
+const app = fileURLToPath(new URL('../', import.meta.url))
+const packages = path.join(app, '../')
+const build = path.join(app, '.next-e2e')
+const directory = path.join(app, 'coverage/e2e')
+const turbopackProject = /^turbopack:\/\/\/\[project\]\//u
+const sourceMappingUrl = /\/\/# sourceMappingURL=(\S+)\s*$/u
+
+const isAppSource = (file: string) =>
+  file.startsWith(packages) &&
+  file.includes(`${path.sep}src${path.sep}`) &&
+  !file.includes(`${path.sep}node_modules${path.sep}`)
+
+function sourcePath(source: string) {
+  if (source.startsWith('file://')) return fileURLToPath(source)
+  return turbopackProject.test(source)
+    ? path.join(packages, '..', source.replace(turbopackProject, ''))
+    : source
 }
 
-// Next's script URLs contain literal route brackets, while Node's source-map
-// cache URL-encodes them. Fallow needs matching keys and decoded source paths.
-// Preserve all execution counts, ranges and source-map mappings.
-function normalizeCoverage(coverage: CoverageFile) {
-  coverage['source-map-cache'] = Object.fromEntries(
-    Object.entries(coverage['source-map-cache'] ?? {}).map(([url, entry]) => {
-      if (entry.data) normalizeSourceMap(entry.data)
-      return [decodeURIComponent(url), entry]
+const fileSources = (map: SourceMap): SourceMap => ({
+  ...map,
+  sources: map.sources.map((source) => pathToFileURL(sourcePath(source)).href),
+})
+
+const coverage = libCoverage.createCoverageMap({})
+
+async function convert(
+  file: string,
+  map: SourceMap,
+  functions: FunctionCoverage,
+) {
+  const sourcemap = fileSources(map)
+  if (!sourcemap.sources.some((source) => isAppSource(fileURLToPath(source))))
+    return
+  const converter = v8toIstanbul(
+    file,
+    0,
+    { source: await readFile(file, 'utf8'), sourceMap: { sourcemap } },
+    (source) => !isAppSource(sourcePath(source)),
+  )
+  await converter.load()
+  converter.applyCoverage(functions)
+  coverage.merge(converter.toIstanbul())
+}
+
+async function convertServer(dumpFile: string) {
+  const dump = JSON.parse(await readFile(dumpFile, 'utf8')) as ServerDump
+  const maps = new Map(
+    Object.entries(dump['source-map-cache'] ?? {}).map(([url, { data }]) => [
+      decodeURIComponent(url),
+      data,
+    ]),
+  )
+  const buildUrl = pathToFileURL(build).href
+  await Promise.all(
+    dump.result.map(async (script) => {
+      const map = maps.get(decodeURIComponent(script.url))
+      if (map?.sources && script.url.startsWith(buildUrl))
+        await convert(fileURLToPath(script.url), map, script.functions)
     }),
   )
-  return coverage
 }
 
-const directory = new URL('../coverage/e2e/', import.meta.url)
-const rawDirectory = new URL('raw/', directory)
-const reportDirectory = new URL('fallow/', directory)
+async function convertBrowser(entriesFile: string) {
+  const entries = JSON.parse(
+    await readFile(entriesFile, 'utf8'),
+  ) as ScriptCoverage[]
+  await Promise.all(
+    entries.map(async (entry) => {
+      const file = path.join(
+        build,
+        new URL(entry.url).pathname.replace(/^\/_next\//u, ''),
+      )
+      const mapName = sourceMappingUrl.exec(await readFile(file, 'utf8'))?.[1]
+      if (mapName)
+        await convert(
+          file,
+          JSON.parse(
+            await readFile(path.join(path.dirname(file), mapName), 'utf8'),
+          ) as SourceMap,
+          entry.functions,
+        )
+    }),
+  )
+}
+
+const jsonFiles = async (folder: string) =>
+  existsSync(folder)
+    ? (await readdir(folder))
+        .filter((file) => file.endsWith('.json'))
+        .map((file) => path.join(folder, file))
+    : []
 
 await rm(directory, { recursive: true, force: true })
 const result = spawnSync(
@@ -42,7 +130,7 @@ const result = spawnSync(
     ...process.argv.slice(2),
   ],
   {
-    cwd: fileURLToPath(new URL('../', import.meta.url)),
+    cwd: app,
     env: { ...process.env, RBLOCKS_E2E_COVERAGE: '1', RBLOCKS_E2E_DEV: '0' },
     stdio: 'inherit',
   },
@@ -50,25 +138,21 @@ const result = spawnSync(
 if (result.error) throw result.error
 if (result.status !== 0) process.exit(result.status ?? 1)
 
-// Playwright has stopped the server gracefully, so Node has flushed its dump.
-const files = (await readdir(rawDirectory)).filter((file) =>
-  file.endsWith('.json'),
-)
-if (files.length === 0)
+const serverDumps = await jsonFiles(path.join(directory, 'raw'))
+if (serverDumps.length === 0)
   throw new Error('Next.js did not produce server coverage')
-await mkdir(reportDirectory, { recursive: true })
-await Promise.all(
-  files.map(async (file) => {
-    const raw = JSON.parse(
-      await readFile(new URL(file, rawDirectory), 'utf8'),
-    ) as CoverageFile
-    await writeFile(
-      new URL(file, reportDirectory),
-      JSON.stringify(normalizeCoverage(raw)),
-    )
-  }),
-)
+await Promise.all([
+  ...serverDumps.map((dump) => convertServer(dump)),
+  ...(await jsonFiles(path.join(directory, 'browser'))).map((entries) =>
+    convertBrowser(entries),
+  ),
+])
 
+coverage.filter((file) => existsSync(file))
+await writeFile(
+  path.join(directory, 'coverage-final.json'),
+  JSON.stringify(coverage.toJSON()),
+)
 console.log(
-  'Server coverage ready for Fallow: packages/next-integration/coverage/e2e/fallow',
+  `E2E coverage for ${coverage.files().length} source files: packages/next-integration/coverage/e2e/coverage-final.json`,
 )

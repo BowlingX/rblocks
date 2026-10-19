@@ -6,16 +6,15 @@ import { type IntlShape, useIntl } from 'react-intl'
 import { useSearchParams } from 'react-router'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
+import type { PreviewSimulationSettings } from '#ui/preview/preview-simulation-form.jsx'
 
 import { byOrderIndexAsc, useDocumentVariants } from '#cms/document-variants'
 import { Preview, type PreviewVariantItem } from '#ui/preview'
 import { DATETIME_DISPLAY_FORMAT } from '#utils/format-datetime.js'
 
-import type { PreviewSimulationSettings } from '../../../ui/preview/preview-simulation-form.js'
-
 import { messages } from './preview.lang.js'
 import styles from './styles.module.css'
-import { usePreviewExit } from './use-preview-mode.js'
+import { setSearchParams, usePreviewExit } from './use-preview-mode.js'
 import { usePreviewResolution } from './use-preview-resolution.js'
 import { usePreviewTarget } from './use-preview-target.js'
 import { useSitePreviewActions } from './use-site-preview-actions.js'
@@ -96,14 +95,7 @@ export function PreviewTopbarSelection() {
         at: settings.at,
         [variantKey]: settings.variantId,
       }
-      setParams((current) => {
-        const next = new URLSearchParams(current)
-        for (const [key, value] of Object.entries(changes)) {
-          if (value == null) next.delete(key)
-          else next.set(key, value)
-        }
-        return next
-      })
+      setParams((current) => setSearchParams(current, changes))
     },
     [variantKey, setParams],
   )

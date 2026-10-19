@@ -1,4 +1,4 @@
-import type { DocumentVariantContextInput } from '../../../core/src/cms/static/__mocks__/msw'
+import type { DocumentVariantContextInput } from './operations'
 
 export const richtext = (text: string) => ({
   type: 'doc',

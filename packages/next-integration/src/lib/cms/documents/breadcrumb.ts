@@ -1,13 +1,7 @@
-import { PreviewAccessError } from '@rblocks/core/preview'
-
-import { getContent } from '../content'
+import { getContent } from '@/lib/cms/content'
 
 export async function pageBreadcrumb(segments: readonly string[]) {
-  const content = await getContent().catch((error: unknown) => {
-    if (error instanceof PreviewAccessError) return null
-    throw error
-  })
-  if (!content) return null
+  const content = await getContent()
   const [page, home] = await Promise.all([
     content.documents.findOne({
       where: { $slugPath: segments.join('/') },

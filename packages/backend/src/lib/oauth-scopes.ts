@@ -21,10 +21,10 @@ export const PUBLISH_CLIENT_SCOPES: OAuthScope[] = scopesForPermissions([
   'publish_read',
 ])
 
-/** The host app's machine client: publish subscription plus index spec sync. */
+/** The host app's machine client: publish subscription, draft preview reads and index spec sync. */
 export const HOST_APP_CLIENT_SCOPES: OAuthScope[] = [
   ...PUBLISH_CLIENT_SCOPES,
-  ...scopesForPermissions(['schema_sync']),
+  ...scopesForPermissions(['content_read', 'schema_sync']),
 ]
 
 /** The ceiling of a machine token; within it, the client's current grant decides. */

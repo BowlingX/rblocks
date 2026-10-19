@@ -67,6 +67,9 @@ export function useEnumSelectionWidget<
     onChange(emptyValue)
   }, [onChange, emptyValue])
 
+  const descriptions = options['enumDescriptions'] as
+    | readonly ReactNode[]
+    | undefined
   const items = useMemo(
     () =>
       buildEnumItems<S>(
@@ -74,9 +77,9 @@ export function useEnumSelectionWidget<
         enumDisabled,
         multiple,
         indexNullOption,
-        options['enumDescriptions'] as readonly ReactNode[] | undefined,
+        descriptions,
       ),
-    [enumOptions, enumDisabled, multiple, indexNullOption, options],
+    [enumOptions, enumDisabled, multiple, indexNullOption, descriptions],
   )
 
   const handleValueChange = useCallback(

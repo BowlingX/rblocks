@@ -40,7 +40,7 @@ const appConfig = parseEnv(process.env, {
     .int()
     .positive()
     .max(3600)
-    .default(900),
+    .default(300),
   /** Extra RFC 8707 resources tokens may be audience-bound to, e.g. an MCP endpoint. */
   MCP_RESOURCES: z.array(httpUrl).default([]),
   /** Derive the request origin from `x-forwarded-*`. Only enable behind a proxy that overwrites them. */

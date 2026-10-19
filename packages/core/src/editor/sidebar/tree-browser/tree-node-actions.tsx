@@ -2,18 +2,11 @@
 
 import { useCallback } from 'react'
 
-import {
-  Copy,
-  FilePenLine,
-  Globe,
-  History,
-  Link2,
-  Pencil,
-  Trash2,
-} from 'lucide-react'
+import { Copy, History, Link2, Pencil, Trash2 } from 'lucide-react'
 import { FormattedMessage } from 'react-intl'
 
 import { Menu } from '#ui/menu'
+import { SitePreviewMenuItems } from '#ui/preview/site-preview-menu.jsx'
 
 import { NodeActionsMenu } from './node-actions-menu.js'
 
@@ -33,8 +26,8 @@ interface TreeNodeActionsProps {
   onHistory?: (nodeId: string) => void
   /** When provided, leaf nodes show a "Referenced by…" action. */
   onReferencedBy?: (nodeId: string) => void
-  onOpenDraft?: (documentId: string) => void
-  onOpenLive?: (documentId: string) => void
+  /** When provided, leaf nodes show "Open draft" and "Open live" actions. */
+  onOpenSite?: (documentId: string, live: boolean) => void
 }
 
 export function TreeNodeActions({
@@ -45,29 +38,21 @@ export function TreeNodeActions({
   onDuplicate,
   onHistory,
   onReferencedBy,
-  onOpenDraft,
-  onOpenLive,
+  onOpenSite,
 }: TreeNodeActionsProps) {
   const isLeaf = Boolean(node && node.nodeType !== 'folder' && node.documentId)
   const showHistory = Boolean(onHistory && isLeaf)
   const showReferencedBy = Boolean(onReferencedBy && isLeaf)
   const openDraft = useCallback(() => {
-    if (node?.documentId) onOpenDraft?.(node.documentId)
-  }, [node, onOpenDraft])
+    if (node?.documentId) onOpenSite?.(node.documentId, false)
+  }, [node, onOpenSite])
   const openLive = useCallback(() => {
-    if (node?.documentId) onOpenLive?.(node.documentId)
-  }, [node, onOpenLive])
+    if (node?.documentId) onOpenSite?.(node.documentId, true)
+  }, [node, onOpenSite])
   return (
     <NodeActionsMenu>
-      {isLeaf && onOpenDraft && (
-        <Menu.Item icon={<FilePenLine />} onClick={openDraft}>
-          <FormattedMessage defaultMessage="Open draft" />
-        </Menu.Item>
-      )}
-      {isLeaf && onOpenLive && (
-        <Menu.Item icon={<Globe />} onClick={openLive}>
-          <FormattedMessage defaultMessage="Open live" />
-        </Menu.Item>
+      {isLeaf && onOpenSite && (
+        <SitePreviewMenuItems onOpenDraft={openDraft} onOpenLive={openLive} />
       )}
       {/* oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop */}
       <Menu.Item icon={<Pencil />} onClick={() => onEdit(nodeId)}>

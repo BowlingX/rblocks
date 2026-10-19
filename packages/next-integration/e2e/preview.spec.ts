@@ -1,26 +1,54 @@
-import { expect, test } from 'next/experimental/testmode/playwright/msw'
+import type { Page } from '@playwright/test'
 
 import {
+  asArray,
   backendFixture,
   documentId,
-  entry,
+  draftToken,
   previewToken,
   site,
   summerVariantId,
   variantId,
 } from './backend'
+import { expect, test } from './fixtures'
 
-test('Apply renews expired preview access and preserves edits when the editor login needs attention', async ({
+const draftModeCookie = async (page: Page) =>
+  (await page.context().cookies()).some(
+    (cookie) => cookie.name === '__prerender_bypass',
+  )
+
+const previewCookies = async (page: Page) =>
+  (await page.context().cookies())
+    .map(({ name }) => name)
+    .filter(
+      (name) =>
+        name === '__prerender_bypass' || name.startsWith('rblocks.preview.'),
+    )
+
+async function expectPreviewEnded(page: Page) {
+  const notice = page
+    .getByRole('complementary', { name: 'Draft preview' })
+    .getByRole('status')
+  await expect(notice).toContainText('Preview ended')
+  await expect(notice).toContainText('Open preview again from the editor.')
+  await expect(
+    page.getByRole('button', { name: /^Draft preview/u }),
+  ).toHaveCount(0)
+  await expect.poll(() => draftModeCookie(page)).toBe(false)
+  await notice.getByRole('button', { name: 'Close' }).click()
+  await expect(notice).toHaveCount(0)
+}
+
+test('Apply renews an expired session through the editor login and ends preview when it cannot', async ({
   page,
   msw,
+  preview,
 }) => {
   const backend = backendFixture()
   msw.use(...backend.handlers)
-  await page.goto(
-    entry(
-      await previewToken({ expiresIn: 60 }),
-      '/preview-renewal?lang=en#preview',
-    ),
+  await preview.open(
+    await previewToken({ expiresIn: 120 }),
+    '/preview-renewal?lang=en#preview',
   )
   const originalCookie = (await page.context().cookies()).find((cookie) =>
     cookie.name.startsWith('rblocks.preview.'),
@@ -28,23 +56,10 @@ test('Apply renews expired preview access and preserves edits when the editor lo
   await page.getByRole('button', { name: /^Draft preview/u }).click()
   await page.getByRole('combobox', { name: 'Selection' }).click()
   await page.getByRole('option', { name: 'Simulate Date', exact: true }).click()
-  const date = page.getByLabel('Simulated date and time', { exact: true })
-  await date.fill('2030-01-01T12:30')
-  // The browser removes the credential cookie when the preview token expires.
+  await page
+    .getByLabel('Simulated date and time', { exact: true })
+    .fill('2030-01-01T12:30')
   await page.context().clearCookies({ name: /^rblocks\.preview\./u })
-  backend.state.signedIn = false
-  await page.getByRole('button', { name: 'Apply', exact: true }).click()
-  await expect(
-    page.getByRole('dialog', { name: 'Draft preview' }).getByRole('alert'),
-  ).toHaveText(
-    'Could not renew preview access. Sign in to the editor, then try Apply again.',
-  )
-  await expect(page).toHaveURL(`${site}/preview-renewal?lang=en#preview`)
-  await expect(date).toHaveValue('2030-01-01T12:30')
-  await expect(
-    page.getByRole('button', { name: 'Apply', exact: true }),
-  ).toBeEnabled()
-  backend.state.signedIn = true
   await page.getByRole('button', { name: 'Apply', exact: true }).click()
   await expect(
     page.getByText('Scheduled draft page /preview-renewal', { exact: true }),
@@ -54,9 +69,8 @@ test('Apply renews expired preview access and preserves edits when the editor lo
   expect(await page.content()).not.toContain(backend.renewals[0]!.token)
   expect(
     backend.calls.some(
-      ({ operation, authorization, variables }) =>
+      ({ operation, variables }) =>
         operation === 'FetchDraftPageBySlug' &&
-        authorization === `Bearer ${backend.renewals[0]!.token}` &&
         variables.context?.at === '2030-01-01T11:30:00.000Z',
     ),
   ).toBe(true)
@@ -64,12 +78,19 @@ test('Apply renews expired preview access and preserves edits when the editor lo
     (cookie) => cookie.name === originalCookie.name,
   )!
   expect(renewedCookie.expires).toBeGreaterThan(originalCookie.expires + 600)
+
+  await page.context().clearCookies({ name: /^rblocks\.preview\./u })
+  backend.state.signedIn = false
+  await page.getByRole('button', { name: /^Draft preview/u }).click()
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await expectPreviewEnded(page)
 })
 
 test('site-wide drafts, metadata, symbols, navigation and pagination stay isolated from live', async ({
   page,
   browser,
   msw,
+  preview,
 }, testInfo) => {
   const backend = backendFixture()
   msw.use(...backend.handlers)
@@ -80,8 +101,7 @@ test('site-wide drafts, metadata, symbols, navigation and pagination stay isolat
   await expect(
     page.getByText('Live page /preview-isolation', { exact: true }),
   ).toBeVisible()
-  await page.goto(entry(token, '/preview-isolation'))
-  await expect(page).toHaveURL(/\/preview-isolation$/u)
+  await preview.open(token, '/preview-isolation')
   await expect(
     page.getByText('Draft page /preview-isolation', { exact: true }),
   ).toBeVisible()
@@ -110,7 +130,7 @@ test('site-wide drafts, metadata, symbols, navigation and pagination stay isolat
   // Separate browser context has no preview cookies; exercise the already cached live page.
   const visitor = await browser.newContext()
   const live = await visitor.newPage()
-  await live.goto('http://localhost:3100/preview-isolation')
+  await live.goto(`${site}/preview-isolation`)
   await expect(
     live.getByText('Live page /preview-isolation', { exact: true }),
   ).toBeVisible()
@@ -161,19 +181,20 @@ test('site-wide drafts, metadata, symbols, navigation and pagination stay isolat
         (call) =>
           'published' in call.variables && call.variables.published === false,
       )
-      .every((call) => call.authorization === `Bearer ${token}`),
+      .every((call) => call.authorization === `Bearer ${draftToken}`),
   ).toBe(true)
 })
 
 test('simulated time clears pins and reaches page, metadata, symbols and document queries', async ({
   page,
   msw,
+  preview,
 }) => {
   const backend = backendFixture()
   msw.use(...backend.handlers)
-  await page.goto(
-    entry(await previewToken(), '/preview-time', { variant: variantId }),
-  )
+  await preview.open(await previewToken(), '/preview-time', {
+    variant: variantId,
+  })
   await expect(
     page.getByText('Pinned draft page /preview-time', { exact: true }),
   ).toBeVisible()
@@ -195,10 +216,7 @@ test('simulated time clears pins and reaches page, metadata, symbols and documen
     backend.calls.some(
       ({ operation, variables }) =>
         operation === 'ContentDocumentItemsBatch' &&
-        (Array.isArray(variables.queries)
-          ? variables.queries
-          : [variables.queries]
-        ).some(
+        asArray(variables.queries).some(
           ({ context }) =>
             context?.at === '2030-01-01T11:30:00.000Z' &&
             context.variants === null,
@@ -213,62 +231,73 @@ test('simulated time clears pins and reaches page, metadata, symbols and documen
   ).toBeVisible()
 })
 
-test('invalid credentials and redirect targets never enable Draft Mode', async ({
+const rejectedCredentials = {
+  malformed: () => Promise.resolve('invalid'),
+  expired: () => previewToken({ expiresIn: -1 }),
+  'other site': () => previewToken({ site: 'https://other.test' }),
+}
+
+for (const [name, token] of Object.entries(rejectedCredentials)) {
+  test(`${name} credentials never enable Draft Mode`, async ({
+    page,
+    msw,
+    preview,
+  }) => {
+    msw.use(...backendFixture().handlers)
+    const response = await preview.post({
+      action: 'start',
+      accessToken: await token(),
+      next: '/preview-denied',
+    })
+    expect(response.status).toBe(401)
+    expect(await previewCookies(page)).toEqual([])
+  })
+}
+
+test('redirect targets off the site are rejected', async ({
   page,
   msw,
+  preview,
 }) => {
   msw.use(...backendFixture().handlers)
-  for (const token of [
-    'invalid',
-    await previewToken({ expiresIn: -1 }),
-    await previewToken({ audience: 'https://other.test' }),
-    await previewToken({ subject: 'another-editor' }),
-  ]) {
-    // oxlint-disable-next-line no-await-in-loop -- Each attempt must navigate the same browser independently.
-    expect((await page.goto(entry(token, '/preview-denied')))?.status()).toBe(
-      401,
-    )
-    expect(
-      // oxlint-disable-next-line no-await-in-loop -- Check the cookie jar after each navigation.
-      (await page.context().cookies()).some(
-        (cookie) => cookie.name === '__prerender_bypass',
-      ),
-    ).toBe(false)
-  }
-  expect(
-    (await page.goto(entry(await previewToken(), '//other.test')))?.status(),
-  ).toBe(400)
+  const response = await preview.post({
+    action: 'start',
+    accessToken: await previewToken(),
+    next: '//other.test',
+  })
+  expect(response.status).toBe(400)
+  expect(await previewCookies(page)).toEqual([])
 })
 
-test('revoked access is visible and exit still works; opening live clears the site-wide mode', async ({
+test('an ended session renews silently or ends preview; opening live clears the site-wide mode', async ({
   page,
   msw,
+  preview,
 }) => {
   const backend = backendFixture()
   msw.use(...backend.handlers)
-  const token = await previewToken()
-  await page.goto(entry(token, '/preview-revoked'))
+  const token = await previewToken({ expiresIn: 120 })
+  await preview.open(token, '/preview-expired')
   await expect(
-    page.getByText('Draft page /preview-revoked', { exact: true }),
+    page.getByText('Draft page /preview-expired', { exact: true }),
   ).toBeVisible()
-  backend.state.revoked = true
+  await page.context().clearCookies({ name: /^rblocks\.preview\./u })
   await page.reload()
   await expect(
-    page.getByRole('alert').filter({ hasText: 'Preview access has expired' }),
-  ).toContainText('Preview access has expired')
-  await expect(
-    page.getByText('Draft page /preview-revoked', { exact: true }),
-  ).toHaveCount(0)
-  await page
-    .getByRole('alert')
-    .getByRole('button', { name: 'Exit preview' })
-    .click()
-  await expect(
-    page.getByRole('button', { name: 'Preview expired', exact: true }),
-  ).toHaveCount(0)
-  backend.state.revoked = false
-  await page.goto(entry(token, '/preview-live'))
-  await page.goto(entry(token, '/preview-live', { source: 'live' }))
+    page.getByText('Draft page /preview-expired', { exact: true }),
+  ).toBeVisible()
+  expect(backend.renewals).toHaveLength(1)
+
+  await page.context().clearCookies({ name: /^rblocks\.preview\./u })
+  backend.state.signedIn = false
+  await page.reload()
+  await expectPreviewEnded(page)
+
+  await preview.open(token, '/preview-live')
+  expect(
+    (await preview.post({ action: 'exit', next: '/preview-live' })).ok,
+  ).toBe(true)
+  await page.goto('/preview-live')
   await expect(
     page.getByText('Live page /preview-live', { exact: true }),
   ).toBeVisible()
@@ -277,15 +306,16 @@ test('revoked access is visible and exit still works; opening live clears the si
   ).toHaveCount(0)
 })
 
-test('blog articles use saved drafts, include unpublished posts and recover from expired preview', async ({
+test('blog articles use saved drafts, include unpublished posts and end cleanly with the editor login', async ({
   page,
   msw,
+  preview,
 }) => {
   // Routed browser requests otherwise send no-cache, bypassing Next dev's prerender checks.
   await page.setExtraHTTPHeaders({ 'cache-control': 'max-age=0' })
   const backend = backendFixture()
   msw.use(...backend.handlers)
-  const token = await previewToken()
+  const token = await previewToken({ expiresIn: 120 })
   await page.goto('/blog/post-1')
   await expect(
     page.getByRole('img', { name: 'Live article cover' }),
@@ -293,7 +323,7 @@ test('blog articles use saved drafts, include unpublished posts and recover from
   await expect(
     page.getByRole('heading', { name: 'Live article post-1' }),
   ).toBeVisible()
-  await page.goto(entry(token, '/blog/post-1'))
+  await preview.open(token, '/blog/post-1')
   await expect(
     page.getByRole('img', { name: 'Draft article cover' }),
   ).toBeVisible()
@@ -312,20 +342,12 @@ test('blog articles use saved drafts, include unpublished posts and recover from
   await expect(
     page.getByRole('heading', { name: 'Draft article unpublished-post' }),
   ).toBeVisible()
-  backend.state.revoked = true
+  await page.context().clearCookies({ name: /^rblocks\.preview\./u })
+  backend.state.signedIn = false
   await page.reload()
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'Preview access has expired' }),
-  ).toBeVisible()
-  await page
-    .getByRole('alert')
-    .getByRole('button', { name: 'Exit preview' })
-    .click()
+  await expectPreviewEnded(page)
   await expect(
     page.getByRole('heading', { name: 'Draft article unpublished-post' }),
-  ).toHaveCount(0)
-  await expect(
-    page.getByRole('button', { name: /^Draft preview/u }),
   ).toHaveCount(0)
   await page.goto('/blog/post-1')
   await expect(
@@ -339,12 +361,13 @@ test('blog articles use saved drafts, include unpublished posts and recover from
 test('variant names, switching and pins follow the rendered document across client navigation', async ({
   page,
   msw,
+  preview,
 }) => {
   const backend = backendFixture()
   msw.use(...backend.handlers)
-  await page.goto(
-    entry(await previewToken(), '/preview-variants', { variant: variantId }),
-  )
+  await preview.open(await previewToken(), '/preview-variants', {
+    variant: variantId,
+  })
   const trigger = page.getByRole('button', { name: /^Draft preview/u })
   await expect(trigger).toContainText('Early booking 2026')
   await trigger.click()

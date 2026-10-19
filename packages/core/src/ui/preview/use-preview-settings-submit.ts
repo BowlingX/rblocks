@@ -1,42 +1,48 @@
 import { type FormEvent, useCallback, useState } from 'react'
 
-import {
-  PreviewSettingsError,
-  submitPreviewSettings,
-} from '../../preview/client/submit-settings.js'
+import type { PreviewContext } from '#preview'
 
-export function usePreviewSettingsSubmit(action: string, authUrl?: string) {
+import {
+  PreviewRefusedError,
+  submitPreviewSettings,
+} from '#preview/client/submit-settings.js'
+
+function reloadAt(href: string) {
+  if (href === window.location.href) window.location.reload()
+  else window.location.assign(href)
+}
+
+export function usePreviewSettingsSubmit(
+  action: string,
+  authUrl: string,
+  context: PreviewContext,
+  onEnded: () => void,
+) {
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<'applyFailed' | 'renewalFailed' | null>(
-    null,
-  )
+  const [failed, setFailed] = useState(false)
   const submit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       if (event.defaultPrevented) return
       event.preventDefault()
-      if (pending) return
       setPending(true)
-      setError(null)
+      setFailed(false)
       try {
-        const next = await submitPreviewSettings({
-          action,
-          authUrl,
-          site: window.location.origin,
-          data: new FormData(event.currentTarget),
-        })
-        // Assigning the same fragment URL is only a same-document navigation.
-        if (next === window.location.href) window.location.reload()
-        else window.location.assign(next)
-      } catch (failure) {
-        setError(
-          failure instanceof PreviewSettingsError
-            ? failure.reason
-            : 'applyFailed',
+        reloadAt(
+          await submitPreviewSettings({
+            action,
+            authUrl,
+            context,
+            site: window.location.origin,
+            data: new FormData(event.currentTarget),
+          }),
         )
+      } catch (failure) {
         setPending(false)
+        if (failure instanceof PreviewRefusedError) onEnded()
+        else setFailed(true)
       }
     },
-    [action, authUrl, pending],
+    [action, authUrl, context, onEnded],
   )
-  return { submit, pending, error }
+  return { submit, pending, failed }
 }

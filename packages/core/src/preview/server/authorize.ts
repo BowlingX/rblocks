@@ -1,62 +1,56 @@
-import { createRemoteJWKSet, jwtVerify } from 'jose'
-
-import { executeGraphQL } from '#cms/execute-graphql.js'
+import { errors, jwtVerify, type JWTVerifyGetKey } from 'jose'
+import * as z from 'zod'
 
 import {
-  PreviewAccessError,
+  previewAudience,
   PREVIEW_TOKEN_TYPE,
-  previewClaimsSchema,
   type PreviewAuthorizer,
-} from '../index.js'
-import { PreviewAccessQuery } from '../operations.js'
+} from '#preview'
 
-/** Checks the signed token and the backend's current session/permission state. */
+import { PreviewAccessError } from './access-error.js'
+
+const claimsSchema = z.object({
+  sub: z.string().min(1),
+  exp: z.number().int().positive(),
+})
+
+const TOKEN_VERDICTS = [
+  errors.JWTClaimValidationFailed,
+  errors.JWTExpired,
+  errors.JWSSignatureVerificationFailed,
+  errors.JWSInvalid,
+  errors.JWTInvalid,
+  errors.JWKSNoMatchingKey,
+  errors.JOSEAlgNotAllowed,
+  errors.JOSENotSupported,
+]
+
+const refuseVerdicts = (error: unknown) => {
+  throw TOKEN_VERDICTS.some((verdict) => error instanceof verdict)
+    ? new PreviewAccessError()
+    : error
+}
+
+/** Verifies the signed preview token locally; the backend already checked the editor's session and permissions when minting it. */
 export function createPreviewAuthorizer({
-  authUrl,
+  jwks,
   issuer,
   siteUrl,
-  graphqlUrl,
 }: {
-  authUrl: string
+  /** The auth server's key set, e.g. a `createRemoteJWKSet` shared with other verifiers. */
+  jwks: JWTVerifyGetKey
   issuer: string
   siteUrl: string
-  graphqlUrl: string
 }): PreviewAuthorizer {
-  const site = new URL(siteUrl).origin
-  const jwks = createRemoteJWKSet(
-    new URL(`${authUrl.replace(/\/+$/u, '')}/jwks`),
-  )
+  const audience = previewAudience(siteUrl)
   return async (accessToken) => {
-    let claims
-    try {
-      const { payload } = await jwtVerify(accessToken, jwks, {
-        issuer,
-        audience: site,
-        typ: PREVIEW_TOKEN_TYPE,
-        requiredClaims: ['sub', 'iat', 'exp'],
-      })
-      claims = previewClaimsSchema.parse(payload)
-      if (claims.site !== site) throw new PreviewAccessError()
-    } catch {
-      throw new PreviewAccessError()
-    }
-    const access = await executeGraphQL(
-      PreviewAccessQuery,
-      {},
-      {
-        endpoint: graphqlUrl,
-        authToken: accessToken,
-        fetchInit: { cache: 'no-store' },
-      },
-    ).catch(() => {
-      throw new PreviewAccessError()
-    })
-    if (
-      access.currentUserId !== claims.sub ||
-      !access.currentUserPermissions?.includes('content_read')
-    ) {
-      throw new PreviewAccessError()
-    }
-    return { kind: 'editor', subject: claims.sub, site, expiresAt: claims.exp }
+    const { payload } = await jwtVerify(accessToken, jwks, {
+      issuer,
+      audience,
+      typ: PREVIEW_TOKEN_TYPE,
+    }).catch(refuseVerdicts)
+    const claims = claimsSchema.safeParse(payload)
+    if (!claims.success) throw new PreviewAccessError()
+    return { subject: claims.data.sub, expiresAt: claims.data.exp }
   }
 }

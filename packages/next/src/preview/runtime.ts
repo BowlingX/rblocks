@@ -7,11 +7,16 @@ import type {
   DocumentTypeRegistry,
 } from '@rblocks/core/schema'
 
-import { createPreviewRuntime } from '@rblocks/core/preview/server'
+import {
+  createPreviewRuntime,
+  previewSource,
+} from '@rblocks/core/preview/server'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
 
-import { getPreviewSession } from './session.js'
+import { declaredFor } from '#content/read.js'
+import { getPreviewSession } from '#preview/session.js'
+import { draftTokenClient } from '#server.js'
 
 /** The request's shared content/resolver context; never pass it to a Client Component or a shared cache. */
 export const getPreviewRuntime = cache(
@@ -25,11 +30,11 @@ export const getPreviewRuntime = cache(
     const session = await getPreviewSession(app)
     return session
       ? createPreviewRuntime({
-          session,
-          endpoint: app.env.BLOCKS_GRAPHQL_URL,
+          context: session.context,
+          source: previewSource(app.env.BLOCKS_GRAPHQL_URL, draftTokenClient()),
           collections: app.collections,
           documentTypeRegistry: app.documentTypeRegistry,
-          schemaRegistry: app.schemaRegistry,
+          declared: (resolver) => declaredFor(app, resolver),
           resolve: app.resolve,
           resolveDocumentHref: app.resolveDocumentHref,
           onFailures: (failures) => app.onDegraded('preview', failures),

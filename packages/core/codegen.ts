@@ -31,7 +31,6 @@ const config: CodegenConfig = {
     'src/content/collections/operations.ts',
     'src/content/documents/operations.ts',
     'src/fields/asset/operations.ts',
-    'src/preview/operations.ts',
     'src/app/admin/operations.ts',
     'src/app/auth/sso/operations.ts',
     'src/app/settings/apps/operations.ts',

@@ -13,12 +13,12 @@ import {
 import type { PreviewContext, PreviewDocumentInfo } from '#preview'
 
 import preview from '#.storybook/preview'
+import { PreviewDocument, PreviewProvider } from '#preview/client/document.jsx'
 import {
   dateTimeLocalInputToIso,
   isoToDateTimeLocalInput,
 } from '#utils/format-datetime.js'
 
-import { PreviewDocument, PreviewProvider } from '../../preview/client/index.js'
 import {
   PreviewControls,
   type PreviewControlsProps,
@@ -31,8 +31,7 @@ function submittedContext(
 ): PreviewContext {
   return {
     at: String(data['at']) || null,
-    variants:
-      data['previewMode'] === 'variant' ? [String(data['variant'])] : [],
+    variants: data['mode'] === 'variant' ? [String(data['variant'])] : [],
   }
 }
 
@@ -52,7 +51,7 @@ function selectedDocument(
 function Demo(
   props: PreviewControlsProps & { document?: PreviewDocumentInfo },
 ) {
-  const [context, setContext] = useState(props.context)
+  const [session, setSession] = useState(props.session)
   const [document, setDocument] = useState(props.document)
   const [lastAction, setLastAction] = useState('')
   const submit = useCallback((event: FormEvent<HTMLDivElement>) => {
@@ -64,7 +63,7 @@ function Demo(
     setLastAction(JSON.stringify(data))
     if (data['action'] === 'settings') {
       const next = submittedContext(data)
-      setContext(next)
+      setSession((current) => current && { ...current, context: next })
       setDocument((current) => selectedDocument(current, next.variants[0]))
     }
   }, [])
@@ -77,15 +76,23 @@ function Demo(
       <output aria-label="Submitted preview action">{lastAction}</output>
       <PreviewProvider>
         {document ? <PreviewDocument document={document} /> : null}
-        <PreviewControls {...props} context={context} />
+        <PreviewControls {...props} session={session} />
       </PreviewProvider>
     </div>
   )
 }
 
+const authUrl = 'https://preview-auth.example/api/auth'
+
+const lasting = (context: PreviewContext) => ({
+  context,
+  expiresIn: 365 * 24 * 60 * 60,
+})
+
 const defaultArgs: PreviewControlsProps = {
   action: '/api/rblocks/preview',
-  context: { at: null, variants: [] },
+  authUrl,
+  session: lasting({ at: null, variants: [] }),
   position: 'bottom-right',
   locale: 'en',
 }
@@ -104,15 +111,15 @@ const meta = preview.meta({
   render: (args: PreviewControlsProps) => <Demo {...args} />,
 })
 
-async function openPreviewControls(canvasElement: HTMLElement) {
+async function openPreviewControls(
+  canvasElement: HTMLElement,
+  title = 'Draft preview',
+  trigger: string | RegExp = title,
+) {
   const canvas = within(canvasElement)
   const body = within(canvasElement.ownerDocument.body)
-  await userEvent.click(
-    await canvas.findByRole('button', { name: 'Draft preview' }),
-  )
-  const dialog = within(
-    await body.findByRole('dialog', { name: 'Draft preview' }),
-  )
+  await userEvent.click(await canvas.findByRole('button', { name: trigger }))
+  const dialog = within(await body.findByRole('dialog', { name: title }))
   return { canvas, body, dialog }
 }
 
@@ -159,18 +166,14 @@ const document: PreviewDocumentInfo = {
 }
 
 export const PinnedVariant = meta.story({
-  args: { context: { at: null, variants: [document.variantId] } },
+  args: { session: lasting({ at: null, variants: [document.variantId] }) },
   render: (args) => <Demo {...args} document={document} />,
   play: async ({ canvasElement }) => {
     submitted.mockClear()
-    const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(
-      await within(canvasElement).findByRole('button', {
-        name: /Draft preview · Early booking/u,
-      }),
-    )
-    const dialog = within(
-      await body.findByRole('dialog', { name: 'Draft preview' }),
+    const { body, dialog } = await openPreviewControls(
+      canvasElement,
+      'Draft preview',
+      /Draft preview · Early booking/u,
     )
     await waitFor(() =>
       expect(dialog.getByText('Pinned for this document')).toBeVisible(),
@@ -183,7 +186,7 @@ export const PinnedVariant = meta.story({
     await userEvent.click(dialog.getByRole('button', { name: 'Apply' }))
     expect(submitted).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        previewMode: 'variant',
+        mode: 'variant',
         documentId: document.documentId,
         variant: document.variants[1]!.id,
       }),
@@ -192,17 +195,9 @@ export const PinnedVariant = meta.story({
 })
 
 export const PinOnAnotherPage = meta.story({
-  args: { context: { at: null, variants: [document.variantId] } },
+  args: { session: lasting({ at: null, variants: [document.variantId] }) },
   play: async ({ canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(
-      await within(canvasElement).findByRole('button', {
-        name: 'Draft preview',
-      }),
-    )
-    const dialog = within(
-      await body.findByRole('dialog', { name: 'Draft preview' }),
-    )
+    const { dialog } = await openPreviewControls(canvasElement)
     await waitFor(() =>
       expect(
         dialog.getByText(
@@ -218,100 +213,110 @@ export const PinOnAnotherPage = meta.story({
 })
 
 export const SimulatedTime = meta.story({
-  args: { context: { at: '2031-01-15T12:00:00.000Z', variants: [] } },
+  args: {
+    session: lasting({ at: '2031-01-15T12:00:00.000Z', variants: [] }),
+  },
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole('button', {
-        name: 'Draft preview',
-      }),
+    const { canvas, body, dialog } = await openPreviewControls(canvasElement)
+    expect(dialog.getByLabelText('Simulated date and time')).toHaveValue(
+      isoToDateTimeLocalInput('2031-01-15T12:00:00.000Z'),
     )
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
-      'dialog',
-      { name: 'Draft preview' },
-    )
-    expect(
-      within(dialog).getByLabelText('Simulated date and time'),
-    ).toHaveValue(isoToDateTimeLocalInput('2031-01-15T12:00:00.000Z'))
-    await fireEvent.change(
-      within(dialog).getByLabelText('Simulated date and time'),
-      {
-        target: { value: '2032-02-16T13:00' },
-      },
-    )
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: 'Draft preview' }),
-    )
+    await fireEvent.change(dialog.getByLabelText('Simulated date and time'), {
+      target: { value: '2032-02-16T13:00' },
+    })
+    await userEvent.click(canvas.getByRole('button', { name: 'Draft preview' }))
     // Reopen immediately, without waiting for the closing animation to unmount the form.
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: 'Draft preview' }),
-    )
-    const reopened = await within(canvasElement.ownerDocument.body).findByRole(
-      'dialog',
-      { name: 'Draft preview' },
-    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Draft preview' }))
+    const reopened = await body.findByRole('dialog', { name: 'Draft preview' })
     expect(
       within(reopened).getByLabelText('Simulated date and time'),
     ).toHaveValue(isoToDateTimeLocalInput('2031-01-15T12:00:00.000Z'))
   },
 })
 
-export const Expired = meta.story({
-  args: { context: null },
+const posted = fn()
+
+function previewRoute(expiresIn: number | null) {
+  return http.post('*/api/rblocks/preview', async ({ request }) => {
+    const data = Object.fromEntries(await request.formData())
+    posted(data)
+    return data['action'] === 'renew' || data['action'] === 'exit'
+      ? HttpResponse.json({ next: '/', expiresIn })
+      : new HttpResponse(null, { status: 401 })
+  })
+}
+
+const mintedToken = (status: number) =>
+  http.post(`${authUrl}/preview-token`, () =>
+    status === 200
+      ? HttpResponse.json({ token: 'fresh-token' })
+      : new HttpResponse(null, { status }),
+  )
+
+async function expectEnded(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  const notice = await canvas.findByRole('status')
+  expect(notice).toHaveTextContent('Preview ended')
+  expect(notice).toHaveTextContent('Open preview again from the editor.')
+  expect(posted).toHaveBeenLastCalledWith(
+    expect.objectContaining({ action: 'exit' }),
+  )
+  expect(canvas.queryByRole('button', { name: /Draft preview/u })).toBeNull()
+  await userEvent.click(within(notice).getByRole('button', { name: 'Close' }))
+  expect(canvas.queryByRole('status')).toBeNull()
+}
+
+/** An ended session renews through the editor login; when that fails, preview exits with a notice. */
+export const Ended = meta.story({
+  args: { session: null },
+  render: (args) => <PreviewControls {...args} />,
+  beforeEach({ msw }) {
+    posted.mockClear()
+    msw.use(previewRoute(null), mintedToken(401))
+  },
+  play: ({ canvasElement }) => expectEnded(canvasElement),
+})
+
+/** The session is renewed shortly before it expires, keeping the toolbar open. */
+export const Renews = meta.story({
+  args: { session: { context: { at: null, variants: [] }, expiresIn: 30 } },
+  render: (args) => <PreviewControls {...args} />,
+  beforeEach({ msw }) {
+    posted.mockClear()
+    msw.use(previewRoute(300), mintedToken(200))
+  },
   play: async ({ canvasElement }) => {
-    submitted.mockClear()
-    await userEvent.click(
-      await within(canvasElement).findByRole('button', {
-        name: 'Preview expired',
-      }),
-    )
-    const dialog = within(
-      await within(canvasElement.ownerDocument.body).findByRole('dialog', {
-        name: 'Preview expired',
-      }),
-    )
-    expect(dialog.queryByLabelText('Simulated date and time')).toBeNull()
     await waitFor(() =>
-      expect(
-        dialog.getByText('Open preview again from the editor.'),
-      ).toBeVisible(),
+      expect(posted).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'renew',
+          accessToken: 'fresh-token',
+        }),
+      ),
     )
-    await userEvent.click(dialog.getByRole('button', { name: 'Exit preview' }))
-    expect(submitted).toHaveBeenLastCalledWith(
-      expect.objectContaining({ action: 'exit' }),
-    )
+    expect(posted).toHaveBeenCalledOnce()
+    expect(
+      within(canvasElement).getByRole('button', { name: /Draft preview/u }),
+    ).toBeVisible()
   },
 })
 
-/** Apply encounters an expired token, then the editor login cannot renew it. Edits remain available. */
+/** Apply meets an expired session and the editor login cannot renew it, so preview ends. */
 export const RenewalFailed = meta.story({
   args: {
-    authUrl: 'https://preview-auth.example/api/auth',
-    context: { at: '2031-01-15T12:00:00.000Z', variants: [] },
+    session: lasting({ at: '2031-01-15T12:00:00.000Z', variants: [] }),
   },
   render: (args) => <PreviewControls {...args} />,
   beforeEach({ msw }) {
-    msw.use(
-      http.post(
-        '*/api/rblocks/preview',
-        () => new HttpResponse(null, { status: 401 }),
-      ),
-      http.post(
-        'https://preview-auth.example/api/auth/preview-token',
-        () => new HttpResponse(null, { status: 401 }),
-      ),
-    )
+    posted.mockClear()
+    msw.use(previewRoute(null), mintedToken(401))
   },
   play: async ({ canvasElement }) => {
     const { dialog } = await openPreviewControls(canvasElement)
     const input = dialog.getByLabelText('Simulated date and time')
     await fireEvent.change(input, { target: { value: '2032-02-16T13:00' } })
     await userEvent.click(dialog.getByRole('button', { name: 'Apply' }))
-    expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Could not renew preview access. Sign in to the editor, then try Apply again.',
-    )
-    expect(input).toHaveValue('2032-02-16T13:00')
-    expect(dialog.getByRole('button', { name: 'Apply' })).toBeEnabled()
-    expect(dialog.getByRole('button', { name: 'Exit preview' })).toBeEnabled()
+    await expectEnded(canvasElement)
   },
 })
 

@@ -1,5 +1,5 @@
 import { createIntl, createIntlCache } from 'react-intl'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { AppAuthClient } from '#app/auth/client.jsx'
 
@@ -8,15 +8,19 @@ import { resolveSitePreviewUrl } from './resolve-site-preview-url.js'
 
 vi.mock('./preview-target-href.js')
 
+const site = window.location.origin
 const fetchToken = vi.fn<AppAuthClient['$fetch']>()
+const post = vi.fn<typeof fetch>()
 const options = {
-  previewUrl: 'https://site.test/api/rblocks/preview',
+  previewUrl: `${site}/api/rblocks/preview`,
   source: { endpoint: 'https://backend.test/api/graphql' },
   auth: { $fetch: fetchToken as AppAuthClient['$fetch'] },
   intl: createIntl({ locale: 'en' }, createIntlCache()),
   resolveDocumentHref: vi.fn(() => '/custom-page'),
 }
 const target = { documentId: 'page' }
+const context = { at: '2031-12-24T12:00:00Z', variants: ['variant'] }
+const sent = () => Object.fromEntries(post.mock.calls[0]![1]!.body as FormData)
 
 beforeEach(() => {
   fetchToken
@@ -25,12 +29,19 @@ beforeEach(() => {
   vi.mocked(previewTargetHref)
     .mockReset()
     .mockResolvedValue('/page?lang=de#section')
+  post
+    .mockReset()
+    .mockImplementation(async (_url, init = {}) =>
+      Response.json({ next: (init.body as FormData).get('next') }),
+    )
+  vi.stubGlobal('fetch', post)
 })
 
-it('authorizes the destination site and carries the selected draft context', async () => {
-  const context = { at: '2031-12-24T12:00:00Z', variants: ['variant'] }
-  const url = new URL(
-    await resolveSitePreviewUrl(options, target, false, context),
+afterEach(() => vi.unstubAllGlobals())
+
+it('starts draft preview with a same-origin POST carrying the token and selected context', async () => {
+  expect(await resolveSitePreviewUrl(options, target, false, context)).toBe(
+    `${site}/page?lang=de#section`,
   )
   expect(previewTargetHref).toHaveBeenCalledExactlyOnceWith(
     options.source,
@@ -41,32 +52,33 @@ it('authorizes the destination site and carries the selected draft context', asy
   )
   expect(fetchToken).toHaveBeenCalledExactlyOnceWith('/preview-token', {
     method: 'POST',
-    body: { site: 'https://site.test' },
+    body: { site },
   })
-  expect(Object.fromEntries(url.searchParams)).toEqual({
-    next: '/page?lang=de#section',
+  expect(post).toHaveBeenCalledExactlyOnceWith(
+    options.previewUrl,
+    expect.objectContaining({
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+    }),
+  )
+  expect(sent()).toEqual({
+    action: 'start',
     accessToken: 'credential',
+    next: '/page?lang=de#section',
     at: context.at,
     variant: 'variant',
   })
 })
 
-it('opens live without draft date or variant overrides', async () => {
-  const url = new URL(
-    await resolveSitePreviewUrl(options, target, true, {
-      at: '2031-12-24T12:00:00Z',
-      variants: ['variant'],
-    }),
-  )
-  expect(Object.fromEntries(url.searchParams)).toEqual({
-    next: '/page?lang=de#section',
-    accessToken: 'credential',
-    source: 'live',
-  })
+it('exits preview for live without a token or draft overrides', async () => {
+  await resolveSitePreviewUrl(options, target, true, context)
+  expect(fetchToken).not.toHaveBeenCalled()
+  expect(sent()).toEqual({ action: 'exit', next: '/page?lang=de#section' })
 })
 
 it.each([null, 'https://other.test/page', '//other.test/page'])(
-  'rejects an unavailable or foreign destination before requesting a token: %s',
+  'rejects an unavailable or foreign destination: %s',
   async (href) => {
     vi.mocked(previewTargetHref).mockResolvedValue(href)
     await expect(resolveSitePreviewUrl(options, target, false)).rejects.toThrow(
@@ -74,16 +86,37 @@ it.each([null, 'https://other.test/page', '//other.test/page'])(
         ? 'The page URL must belong to the preview site.'
         : 'This item has no page',
     )
-    expect(fetchToken).not.toHaveBeenCalled()
+    expect(post).not.toHaveBeenCalled()
   },
 )
 
-it('fails authorization without creating a credential URL', async () => {
-  fetchToken.mockResolvedValue({
+it('fails closed when the editor runs on another origin than the preview site', async () => {
+  await expect(
+    resolveSitePreviewUrl(
+      { ...options, previewUrl: 'https://site.test/api/rblocks/preview' },
+      target,
+      false,
+    ),
+  ).rejects.toThrow('Open the editor on the site’s address')
+  expect(fetchToken).not.toHaveBeenCalled()
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('reports a refused token or preview start', async () => {
+  fetchToken.mockResolvedValueOnce({
     data: null,
     error: { message: 'denied', status: 401, statusText: 'Unauthorized' },
   })
   await expect(resolveSitePreviewUrl(options, target, false)).rejects.toThrow(
     'Could not authorize preview',
+  )
+  expect(post).not.toHaveBeenCalled()
+  post.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  await expect(resolveSitePreviewUrl(options, target, false)).rejects.toThrow(
+    'Could not authorize preview',
+  )
+  post.mockResolvedValueOnce(Response.json({ next: '//other.test' }))
+  await expect(resolveSitePreviewUrl(options, target, true)).rejects.toThrow(
+    'The site could not open the preview.',
   )
 })

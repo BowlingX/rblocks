@@ -553,6 +553,12 @@
       "value": "General"
     }
   ],
+  "1lB6ww": [
+    {
+      "type": 0,
+      "value": "Open the editor on the site’s address to preview it."
+    }
+  ],
   "1tDwIL": [
     {
       "type": 0,
@@ -1129,6 +1135,12 @@
       "value": "Could not reorder the symbol. Please try again."
     }
   ],
+  "5Pcmqm": [
+    {
+      "type": 0,
+      "value": "The site could not open the preview."
+    }
+  ],
   "5Tw3Ta": [
     {
       "type": 0,
@@ -1485,6 +1497,12 @@
     {
       "type": 0,
       "value": "Please enter your password."
+    }
+  ],
+  "8y2on4": [
+    {
+      "type": 0,
+      "value": "Preview ended"
     }
   ],
   "8y8CiO": [
@@ -2395,12 +2413,6 @@
     {
       "type": 0,
       "value": "Insert block"
-    }
-  ],
-  "FlBZU7": [
-    {
-      "type": 0,
-      "value": "Preview expired"
     }
   ],
   "FpeYfR": [
@@ -5277,12 +5289,6 @@
       "value": "Machine"
     }
   ],
-  "aCP8AA": [
-    {
-      "type": 0,
-      "value": "Simulated date"
-    }
-  ],
   "aEhjYg": [
     {
       "type": 0,
@@ -5811,12 +5817,6 @@
     {
       "type": 0,
       "value": "”."
-    }
-  ],
-  "dETvw6": [
-    {
-      "type": 0,
-      "value": "Could not renew preview access. Sign in to the editor, then try Apply again."
     }
   ],
   "dF3WgL": [
@@ -7005,12 +7005,6 @@
     {
       "type": 0,
       "value": "H"
-    }
-  ],
-  "kFYOQj": [
-    {
-      "type": 0,
-      "value": "Renders the preview as if it were this moment: the variant is picked by its schedule and order, and symbols inside the page resolve to the variant active at that time."
     }
   ],
   "kNLPWW": [

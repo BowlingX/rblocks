@@ -3,14 +3,8 @@ import type { JWTPayload } from 'jose'
 import type { Pool } from 'pg'
 
 import { scopesForPermissions } from '@rblocks/core/auth-actions'
-import { PREVIEW_PURPOSE, PREVIEW_TOKEN_TYPE } from '@rblocks/core/preview'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
-import {
-  createLocalJWKSet,
-  decodeJwt,
-  decodeProtectedHeader,
-  jwtVerify,
-} from 'jose'
+import { decodeJwt } from 'jose'
 
 import type { AuthApi } from '../lib/auth.js'
 import type { AppPgSettings, SessionRole } from './types.js'
@@ -27,7 +21,6 @@ import {
   grantedPermissions,
   SERVICE_ROLE,
 } from '../lib/permissions.js'
-import { previewIdentity } from '../lib/preview-token.js'
 import { currentMachineIdentity } from './machine-identity.js'
 import { currentUserIdentity } from './user-role.js'
 
@@ -50,16 +43,6 @@ async function tryVerifyServiceToken(
   authInstance: { api: Pick<AuthApi, 'getJwks'> },
 ) {
   try {
-    if (decodeProtectedHeader(token).typ === PREVIEW_TOKEN_TYPE) {
-      const jwks = await authInstance.api.getJwks({})
-      const { payload } = await jwtVerify(token, createLocalJWKSet(jwks), {
-        issuer: config.AUTH_ISSUER,
-        audience: config.AUTH_AUDIENCE,
-        typ: PREVIEW_TOKEN_TYPE,
-        requiredClaims: ['sub', 'iat', 'exp'],
-      })
-      return payload['purpose'] === PREVIEW_PURPOSE ? payload : null
-    }
     return await verifyJwsAccessToken(token, {
       // better-auth only uses its 5-minute JWKS cache with a stable key object.
       jwksCacheKey: authInstance,
@@ -101,7 +84,6 @@ export async function sessionPgSettings(
     ...base,
     role: config.DB_ROLE_USER,
     'jwt.claims.user_id': session.user.id,
-    'jwt.claims.credential_kind': 'session' as const,
     'jwt.claims.email': session.user.email,
     'jwt.claims.name': session.user.name,
     'jwt.claims.role': session.user.role ?? DEFAULT_ROLE,
@@ -210,8 +192,6 @@ async function resolveMachineIdentity(
  * from the live role or grant, so a demotion takes effect immediately.
  */
 export function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
-  if (claims['purpose'] === PREVIEW_PURPOSE)
-    return previewIdentity(pool, claims)
   const subject = delegatedSubject(claims)
   if (subject) return resolveUserIdentity(subject, claims, pool)
   const clientId = readClaim(claims, 'azp')
@@ -288,7 +268,6 @@ export async function bearerPgSettings(
     ...base,
     role: config.DB_ROLE_USER,
     'jwt.claims.user_id': identity.userId,
-    'jwt.claims.credential_kind': 'bearer' as const,
     ...(identity.clientId ? { 'jwt.claims.client_id': identity.clientId } : {}),
     'jwt.claims.email': identity.email,
     'jwt.claims.name': identity.name,

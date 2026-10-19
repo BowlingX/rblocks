@@ -133,7 +133,7 @@ backend keeps the older spec until a server of the new version restarts. The pus
 
 ```sh
 docker compose run --rm -T backend \
-  create-oauth-client --client-id my-app-web --scopes content:read_published,publish:read,schema:sync --exists-ok --json
+  create-oauth-client --client-id my-app-web --scopes content:read_published,content:read,publish:read,schema:sync --exists-ok --json
 ```
 
 Set `BLOCKS_SCHEMA_SYNC=off` on servers that should not push, for example a second app that reads

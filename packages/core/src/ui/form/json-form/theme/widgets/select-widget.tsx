@@ -8,18 +8,15 @@ import {
   enumOptionsValueForIndex,
 } from '@rjsf/utils'
 
+import type { FormContextType as WidgetContext } from '#ui/form/json-form/theme/templates/form-context.js'
+
 import {
   useEnumSelectionWidget,
   useWidgetFocusHandlers,
 } from '#ui/form/json-form/theme/widget-hooks.js'
 import { Select } from '#ui/form/select'
 
-import type { FormContextType as WidgetContext } from '../templates/form-context.js'
-
-const POSITIONERS = {
-  fixed: { positionMethod: 'fixed' as const },
-  absolute: { positionMethod: 'absolute' as const },
-}
+const FIXED_POSITIONER = { positionMethod: 'fixed' as const }
 
 function useSelectTriggerProps<
   T,
@@ -110,12 +107,8 @@ export function SelectWidget<
       onClear={handleClear}
       placeholder={placeholder ?? (optionsPlaceholder as string)}
       triggerProps={triggerProps}
-      modal={context.selectModal}
-      positionerProps={
-        context.selectPositionMethod
-          ? POSITIONERS[context.selectPositionMethod]
-          : undefined
-      }
+      modal={context.floatingSelects ? false : undefined}
+      positionerProps={context.floatingSelects ? FIXED_POSITIONER : undefined}
     />
   )
 }

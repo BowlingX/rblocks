@@ -6,19 +6,25 @@ import type { PreviewContext, PreviewDocumentInfo } from '#preview'
 
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
-import { JsonForm, useJsonFormState } from '#ui/form/json-form'
+import { useJsonFormState } from '#ui/form/json-form'
 import { Panel } from '#ui/panel'
+import { Text } from '#ui/text'
+import { getSystemTimeZone } from '#utils/format-datetime.js'
 
+import { PreviewForm } from './preview-form.js'
 import {
   type PreviewLabel,
   type PreviewSelection,
   previewSelectionField,
-  PREVIEW_FORM_CONTEXT,
-  previewFormSchemaProps,
 } from './preview-selection-schema.js'
 import { SitePreviewForm } from './site-preview-form.js'
 import styles from './site-preview.module.css'
 import { usePreviewSettingsSubmit } from './use-preview-settings-submit.js'
+
+interface StatusProps {
+  context: PreviewContext
+  label: PreviewLabel
+}
 
 function initialSelection(
   context: PreviewContext,
@@ -32,19 +38,14 @@ function initialSelection(
 function SettingsInputs({
   selection,
   documentId,
-  context,
 }: {
   selection: PreviewSelection
   documentId?: string
-  context: PreviewContext
 }) {
   return (
     <>
       <input type="hidden" name="action" value="settings" />
-      {context.variants.map((id) => (
-        <input key={id} type="hidden" name="variantPin" value={id} />
-      ))}
-      <input type="hidden" name="previewMode" value={selection.mode} />
+      <input type="hidden" name="mode" value={selection.mode} />
       <input
         type="hidden"
         name="at"
@@ -60,96 +61,166 @@ function SettingsInputs({
   )
 }
 
+function PreviewStatus({
+  context,
+  document,
+  label,
+}: StatusProps & { document: PreviewDocumentInfo }) {
+  const pinned = context.variants.includes(document.variantId)
+  return (
+    <span className={styles['headerStatus']}>
+      <span>
+        {label('renderedVariant')}: <strong>{document.variantName}</strong>
+      </span>
+      <Text render={<span />} variant="secondary" size="sm" leading="tight">
+        {label(pinned ? 'pinned' : 'scheduled')}
+      </Text>
+    </span>
+  )
+}
+
+function PreviewNotice({
+  context,
+  document,
+  label,
+}: StatusProps & { document: PreviewDocumentInfo | null }) {
+  const ownIds = new Set(document?.variants.map(({ id }) => id))
+  const hasOtherPins = context.variants.some((id) => !ownIds.has(id))
+  return (
+    <>
+      {document ? null : (
+        <Text variant="secondary" size="sm">
+          {label('noDocument')}
+        </Text>
+      )}
+      {hasOtherPins ? (
+        <Text variant="secondary" size="sm">
+          {label('otherPins')}
+        </Text>
+      ) : null}
+    </>
+  )
+}
+
+function selectionFields(
+  label: PreviewLabel,
+  document: PreviewDocumentInfo | null,
+) {
+  return {
+    selection: previewSelectionField({
+      label,
+      timezone: getSystemTimeZone(),
+      variantId: document?.variantId,
+      options:
+        document?.variants.map(({ id, name }) => ({
+          value: id,
+          label: name,
+        })) ?? [],
+    }),
+  }
+}
+
+function SettingsTitle({
+  context,
+  document,
+  label,
+}: StatusProps & { document: PreviewDocumentInfo | null }) {
+  return document ? (
+    <PreviewStatus context={context} document={document} label={label} />
+  ) : (
+    label('preview')
+  )
+}
+
+function SettingsActions({
+  pending,
+  incomplete,
+  label,
+  exit,
+}: {
+  pending: boolean
+  incomplete: boolean
+  label: PreviewLabel
+  exit: ReactNode
+}) {
+  return (
+    <Panel.Footer className={styles['actions']}>
+      <Button
+        type="submit"
+        size="sm"
+        variant="primary"
+        disabled={pending || incomplete}
+        aria-busy={pending}
+      >
+        {label(pending ? 'applying' : 'apply')}
+      </Button>
+      {exit}
+    </Panel.Footer>
+  )
+}
+
+interface PreviewSettingsProps extends StatusProps {
+  action: string
+  authUrl: string
+  document: PreviewDocumentInfo | null
+  exit: ReactNode
+  onEnded: () => void
+}
+
 /** A fresh settings form is mounted for each opening and each page transition. */
 export function PreviewSettings({
   action,
   authUrl,
   context,
   document,
-  timezone,
   label,
   exit,
-  notice,
-  header,
-}: {
-  action: string
-  authUrl?: string
-  context: PreviewContext
-  document: PreviewDocumentInfo | null
-  timezone: string
-  label: PreviewLabel
-  exit: ReactNode
-  notice: ReactNode
-  header: ReactNode
-}) {
-  const submission = usePreviewSettingsSubmit(action, authUrl)
+  onEnded,
+}: PreviewSettingsProps) {
+  const submission = usePreviewSettingsSubmit(action, authUrl, context, onEnded)
   const initial = useMemo(
     () => ({ selection: initialSelection(context, document) }),
     [context, document],
   )
   const { formData, handleChange } = useJsonFormState(initial)
   const { selection } = formData
-  const form = useMemo(
-    () =>
-      previewFormSchemaProps({
-        selection: previewSelectionField({
-          label,
-          timezone,
-          variantId: document?.variantId,
-          options:
-            document?.variants.map(({ id, name }) => ({
-              value: id,
-              label: name,
-            })) ?? [],
-        }),
-      }),
-    [label, timezone, document],
+  const fields = useMemo(
+    () => selectionFields(label, document),
+    [label, document],
   )
   return (
     <SitePreviewForm action={action} onSubmit={submission.submit}>
-      <SettingsInputs
-        selection={selection}
-        documentId={document?.documentId}
-        context={context}
-      />
+      <SettingsInputs selection={selection} documentId={document?.documentId} />
       <Panel.Root>
-        {header}
+        <Panel.Header
+          title={
+            <SettingsTitle
+              context={context}
+              document={document}
+              label={label}
+            />
+          }
+        />
         <Panel.Body gap="md">
-          {submission.error ? (
-            <Alert variant="destructive">{label(submission.error)}</Alert>
+          {submission.failed ? (
+            <Alert variant="destructive">{label('applyFailed')}</Alert>
           ) : null}
-          {notice}
-          <JsonForm
-            schema={form.jsonSchema}
-            uiSchema={form.uiSchema}
-            validator={form.validator}
-            formContext={PREVIEW_FORM_CONTEXT}
+          <PreviewNotice context={context} document={document} label={label} />
+          <PreviewForm
+            fields={fields}
             formData={formData}
             onChange={handleChange}
-            plain
-            tagName="div"
-          >
-            <span />
-          </JsonForm>
-          <p className={styles['hint']}>
+          />
+          <Text variant="secondary" size="sm">
             {label(selection.mode === 'variant' ? 'pinHelp' : 'scheduleHelp')}
-          </p>
+          </Text>
         </Panel.Body>
-        <Panel.Footer className={styles['actions']}>
-          <Button
-            type="submit"
-            size="sm"
-            variant="primary"
-            disabled={
-              submission.pending ||
-              (selection.mode === 'variant' && !selection.variant)
-            }
-            aria-busy={submission.pending}
-          >
-            {label(submission.pending ? 'applying' : 'apply')}
-          </Button>
-          {exit}
-        </Panel.Footer>
+        <SettingsActions
+          pending={submission.pending}
+          incomplete={selection.mode === 'variant' && !selection.variant}
+          label={label}
+          exit={exit}
+        />
       </Panel.Root>
     </SitePreviewForm>
   )

@@ -1,4 +1,4 @@
-import type { ContentCollectionItemReadFragment } from '../../../core/src/cms/static/__mocks__/msw'
+import type { ContentCollectionItemReadFragment } from './operations'
 
 import { stamp } from './constants'
 

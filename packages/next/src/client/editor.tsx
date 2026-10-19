@@ -35,7 +35,7 @@ export function Editor<TSchemas extends SchemaRegistry>({
   resolve,
   lookupUrl,
   serviceWorker,
-  preview,
+  previewUrl,
   componentRegistry,
   documentTypeRegistry,
   collections,
@@ -58,7 +58,7 @@ export function Editor<TSchemas extends SchemaRegistry>({
       resolveDocumentHref={resolveDocumentHref}
       loadMessages={loadMessages}
       serviceWorker={serviceWorker}
-      preview={preview}
+      previewUrl={previewUrl}
     >
       {webMcp ? <WebMcpServer /> : null}
     </Main>

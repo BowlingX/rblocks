@@ -38,6 +38,17 @@ interface UseTreeBrowserActionsArgs<
   onSelect?: (rowId: string | null) => void
 }
 
+function useSiteOpener(kind: string) {
+  const { open, enabled } = useOpenSitePreview()
+  const openSite = useCallback(
+    (documentId: string, live: boolean) => {
+      void open({ documentId }, live)
+    },
+    [open],
+  )
+  return kind === 'document' && enabled ? openSite : undefined
+}
+
 /** The per-row menu of a content tree and the dialogs its items open. */
 export function useTreeBrowserActions<
   TOps extends TreeOperations,
@@ -57,20 +68,7 @@ export function useTreeBrowserActions<
   const { requestDelete, showReferencedBy } = references
   const { openSettings, duplicate } = settings
   const openHistory = withHistory ? history.openHistory : undefined
-  const { open, enabled, pending } = useOpenSitePreview()
-  const openDraft = useCallback(
-    (id: string) => {
-      void open({ documentId: id }, false)
-    },
-    [open],
-  )
-  const openLive = useCallback(
-    (id: string) => {
-      void open({ documentId: id }, true)
-    },
-    [open],
-  )
-  const canOpenSite = kind === 'document' && enabled && !pending
+  const onOpenSite = useSiteOpener(kind)
 
   const renderNodeActions = useCallback(
     (nodeId: string) => (
@@ -82,8 +80,7 @@ export function useTreeBrowserActions<
         onDuplicate={duplicate}
         onHistory={openHistory}
         onReferencedBy={showReferencedBy}
-        onOpenDraft={canOpenSite ? openDraft : undefined}
-        onOpenLive={canOpenSite ? openLive : undefined}
+        onOpenSite={onOpenSite}
       />
     ),
     [
@@ -93,9 +90,7 @@ export function useTreeBrowserActions<
       duplicate,
       openHistory,
       showReferencedBy,
-      canOpenSite,
-      openDraft,
-      openLive,
+      onOpenSite,
     ],
   )
 

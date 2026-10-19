@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
@@ -9,19 +9,22 @@ import type { PreviewContext } from '#preview'
 import { useEditorContentSource } from '#app/apollo'
 import { useOptionalAuthClient } from '#app/auth/client.jsx'
 import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
+import { useErrorMessage } from '#errors/use-error-message.js'
 import { useOptionalToast } from '#ui/toast'
 
 import type { SitePreviewTarget } from './preview-target-href.js'
 
 import { resolveSitePreviewUrl } from './resolve-site-preview-url.js'
 
-/** Reserves a tab during the click, then resolves the correct live/draft path and gets an editor-bound token. */
+/** Reserves a tab during the click, starts draft preview (or exits it for live) on the site, then opens the page in that tab. */
 export function useOpenSitePreview() {
   const config = useOptionalWorkspaceConfig()
   const auth = useOptionalAuthClient()
   const source = useEditorContentSource()
   const toast = useOptionalToast()
   const intl = useIntl()
+  const errorMessage = useErrorMessage()
+  const inFlight = useRef(false)
   const [pending, setPending] = useState(false)
   const open = useCallback(
     async (
@@ -29,7 +32,7 @@ export function useOpenSitePreview() {
       live: boolean,
       context?: PreviewContext,
     ) => {
-      if (!config?.preview || !auth || pending) return
+      if (!config?.previewUrl || !auth || inFlight.current) return
       const tab = window.open('about:blank', '_blank')
       if (!tab) {
         toast?.add({
@@ -40,11 +43,12 @@ export function useOpenSitePreview() {
         return
       }
       tab.opener = null
+      inFlight.current = true
       setPending(true)
       try {
         const href = await resolveSitePreviewUrl(
           {
-            previewUrl: config.preview.url,
+            previewUrl: config.previewUrl,
             source,
             auth,
             intl,
@@ -58,16 +62,18 @@ export function useOpenSitePreview() {
       } catch (error) {
         tab.close()
         toast?.add({
+          type: 'error',
           title: intl.formatMessage({
             defaultMessage: 'Could not open preview',
           }),
-          description: error instanceof Error ? error.message : undefined,
+          description: errorMessage(error),
         })
       } finally {
+        inFlight.current = false
         setPending(false)
       }
     },
-    [config, auth, source, toast, intl, pending],
+    [config, auth, source, toast, intl, errorMessage],
   )
-  return { enabled: Boolean(config?.preview && auth), pending, open }
+  return { enabled: Boolean(config?.previewUrl && auth), pending, open }
 }

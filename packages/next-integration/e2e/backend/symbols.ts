@@ -1,8 +1,8 @@
 import type {
+  BackendContext,
   FetchDraftSymbolBySlugQueryVariables,
   FetchPublishedSymbolBySlugQuery,
-} from '../../../core/src/cms/static/__mocks__/msw'
-import type { BackendContext } from './operations'
+} from './operations'
 
 import { previewMode, textNode } from './content'
 import { backendQuery } from './graphql'

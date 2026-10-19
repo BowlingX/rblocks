@@ -233,6 +233,9 @@
   "1iEPTM": {
     "defaultMessage": "General"
   },
+  "1lB6ww": {
+    "defaultMessage": "Open the editor on the site’s address to preview it."
+  },
   "1tDwIL": {
     "defaultMessage": "Account connected"
   },
@@ -476,6 +479,9 @@
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
   },
+  "5Pcmqm": {
+    "defaultMessage": "The site could not open the preview."
+  },
   "5Tw3Ta": {
     "defaultMessage": "Yellow"
   },
@@ -637,6 +643,9 @@
   },
   "8wag9P": {
     "defaultMessage": "Please enter your password."
+  },
+  "8y2on4": {
+    "defaultMessage": "Preview ended"
   },
   "8y8CiO": {
     "defaultMessage": "This item has no page at the selected date, variant, or publication state."
@@ -1022,9 +1031,6 @@
   },
   "FeZ3P6": {
     "defaultMessage": "Insert block"
-  },
-  "FlBZU7": {
-    "defaultMessage": "Preview expired"
   },
   "FpeYfR": {
     "defaultMessage": "Show caption"
@@ -2220,9 +2226,6 @@
   "aCFQ7D": {
     "defaultMessage": "Machine"
   },
-  "aCP8AA": {
-    "defaultMessage": "Simulated date"
-  },
   "aEhjYg": {
     "defaultMessage": "Outline"
   },
@@ -2447,9 +2450,6 @@
   },
   "dDbUJ8": {
     "defaultMessage": "{field} is used by “{holder}”."
-  },
-  "dETvw6": {
-    "defaultMessage": "Could not renew preview access. Sign in to the editor, then try Apply again."
   },
   "dF3WgL": {
     "defaultMessage": "Transparent"
@@ -2879,9 +2879,6 @@
   },
   "kDL7lA": {
     "defaultMessage": "H"
-  },
-  "kFYOQj": {
-    "defaultMessage": "Renders the preview as if it were this moment: the variant is picked by its schedule and order, and symbols inside the page resolve to the variant active at that time."
   },
   "kNLPWW": {
     "defaultMessage": "Add Item"

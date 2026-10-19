@@ -43,4 +43,14 @@ describe('createRegister', () => {
       'https://10.0.0.7:8443/api/cms/revalidate',
     ])
   })
+
+  it('keeps telemetry without cache invalidations when they are off', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+    vi.stubEnv('BLOCKS_CACHE_INVALIDATION', 'off')
+    vi.mocked(registerTelemetry).mockClear()
+    vi.mocked(registerCacheInvalidations).mockClear()
+    await createRegister()()
+    expect(registerTelemetry).toHaveBeenCalledOnce()
+    expect(registerCacheInvalidations).not.toHaveBeenCalled()
+  })
 })

@@ -1,17 +1,17 @@
 import { type FormEvent, type ReactNode, useCallback, useRef } from 'react'
 
+import { relativeHref } from '#utils/url'
+
 /** Read the destination on submit: a persistent layout may have navigated since opening. */
 export function SitePreviewForm({
   action,
   children,
-  className,
   id,
   hidden,
   onSubmit,
 }: {
   action: string
   children: ReactNode
-  className?: string
   id?: string
   hidden?: boolean
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void
@@ -19,8 +19,7 @@ export function SitePreviewForm({
   const next = useRef<HTMLInputElement>(null)
   const submit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
-      if (next.current)
-        next.current.value = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      if (next.current) next.current.value = relativeHref(window.location)
       onSubmit?.(event)
     },
     [onSubmit],
@@ -31,7 +30,6 @@ export function SitePreviewForm({
       hidden={hidden}
       action={action}
       method="post"
-      className={className}
       onSubmit={submit}
     >
       <input ref={next} type="hidden" name="next" defaultValue="/" />

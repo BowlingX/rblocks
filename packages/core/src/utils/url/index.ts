@@ -1,8 +1,8 @@
 const RELATIVE_BASE = 'http://relative.invalid'
 
-function serialize(url: URL, absolute: boolean) {
-  return absolute ? url.toString() : `${url.pathname}${url.search}${url.hash}`
-}
+/** The path, query and fragment of `url`. */
+export const relativeHref = (url: Pick<URL, 'pathname' | 'search' | 'hash'>) =>
+  `${url.pathname}${url.search}${url.hash}`
 
 /** Sets the non-empty entries of `query` on `url`, replacing params of the same name. */
 export function withQuery(
@@ -15,5 +15,5 @@ export function withQuery(
   const parsed = URL.parse(url, RELATIVE_BASE)
   if (!parsed || entries.length === 0) return url
   for (const [key, value] of entries) parsed.searchParams.set(key, value)
-  return serialize(parsed, URL.canParse(url))
+  return URL.canParse(url) ? parsed.toString() : relativeHref(parsed)
 }

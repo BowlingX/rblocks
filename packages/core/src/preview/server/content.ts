@@ -1,5 +1,8 @@
-import type { ResolveAction, SchemaRegistry } from '#cms'
+import { memoize } from 'es-toolkit'
+
+import type { ResolveAction } from '#cms'
 import type { PropsResolverConfig } from '#cms/static/resolve-props.js'
+import type { PreviewContext } from '#preview'
 import type {
   CollectionRegistry,
   CollectionSchema,
@@ -7,32 +10,26 @@ import type {
 } from '#schema'
 
 import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
-import {
-  createBuiltinResolvers,
-  createCollectionResolver,
-  createDocumentResolver,
-  declaredIn,
-} from '#cms/resolvers'
+import { createBuiltinResolvers } from '#cms/resolvers'
+import { fetchDocumentBySlug, fetchSymbolBySlug } from '#cms/static/fetch.js'
 import {
   resolveCollectionItems,
   resolveDocumentItems,
 } from '#cms/static/resolve-props.js'
 import {
-  createCollectionBatchReader,
+  type CollectionItemsResolve,
+  collectionReads,
   createCollectionClient,
-  createDocumentBatchReader,
   createDocumentClient,
-  type CollectionItem,
   type ContentSource,
-  type DocumentItem,
-  type DocumentWithProps,
-  type ItemResolvePath,
-  type ItemWithProps,
+  type DocumentItemsResolve,
   type MetasOf,
 } from '#content'
+import { createEditorCollectionResolver } from '#fields/collection-query/resolver.js'
+import { createEditorDocumentResolver } from '#fields/document-query/resolver.js'
 import { COLLECTION_RESOLVER_NAME, DOCUMENTS_RESOLVER_NAME } from '#schema'
 
-import { PreviewAccessError, type PreviewSession } from '../index.js'
+import type { previewSource } from './source.js'
 
 function previewCollection<C extends CollectionSchema>(
   collection: C,
@@ -40,160 +37,93 @@ function previewCollection<C extends CollectionSchema>(
   collections: CollectionRegistry,
   props: PropsResolverConfig,
 ) {
-  const {
-    find,
-    findOne,
-    get,
-    count,
-    iterate,
-    [Symbol.asyncIterator]: iterator,
-  } = createCollectionClient(collection, source, { drafts: true, collections })
-  return {
-    collection,
-    find,
-    findOne,
-    get,
-    count,
-    iterate,
-    [Symbol.asyncIterator]: iterator,
-    resolve: <
-      I extends { id: string; data: object },
-      const R extends ItemResolvePath<C, I> = ItemResolvePath<C, I> &
-        keyof I['data'],
-    >(
-      items: readonly I[],
-      paths?: readonly R[],
-    ) =>
-      resolveCollectionItems(
-        collection,
-        items,
-        paths,
-        props,
-      ) as unknown as Promise<ItemWithProps<C, I, R>[]>,
-  }
+  const { find, count } = createCollectionClient(collection, source, {
+    drafts: true,
+    collections,
+  })
+  const resolve: CollectionItemsResolve<C> = (items, paths) =>
+    resolveCollectionItems(collection, items, paths, props) as never
+  return { collection, find, count, ...collectionReads(find), resolve }
 }
 
 function previewDocuments<R extends DocumentTypeRegistry>(
   registry: R,
   source: ContentSource,
-  session: PreviewSession,
+  context: PreviewContext,
   props: PropsResolverConfig,
 ) {
+  const resolve: DocumentItemsResolve<MetasOf<R>> = (items, paths) =>
+    resolveDocumentItems(registry, items, paths, props) as never
   return {
-    ...createDocumentClient(registry, source, {
-      drafts: true,
-      context: session.context,
-    }),
-    resolve: <
-      I extends DocumentItem<MetasOf<R>>,
-      const P extends keyof I['data'] & string = keyof I['data'] & string,
-    >(
-      items: readonly I[],
-      paths?: readonly P[],
-    ) =>
-      resolveDocumentItems(registry, items, paths, props) as Promise<
-        DocumentWithProps<MetasOf<R>, I, P>[]
-      >,
+    ...createDocumentClient(registry, source, { drafts: true, context }),
+    resolve,
   }
 }
 
-/** A read-only, uncached runtime. Its source and nested resolvers all carry the same editor authorization. */
-export function createPreviewRuntime<
+/** A read-only, uncached runtime for one request. Its reads and nested resolvers share `source` and `context`. */
+interface PreviewRuntimeOptions<
   C extends CollectionRegistry,
   D extends DocumentTypeRegistry,
->(options: {
-  session: PreviewSession
-  endpoint: string
+> {
+  context: PreviewContext
+  source: ReturnType<typeof previewSource>
   collections: C
   documentTypeRegistry: D
-  schemaRegistry: SchemaRegistry
+  /** Admits the resolver configs of fields the app's schemas declare. */
+  declared: (resolver: string) => (config: object) => boolean
   resolve: ResolveAction
   resolveDocumentHref?: PropsResolverConfig['resolveDocumentHref']
   onFailures?: PropsResolverConfig['onFailures']
-}) {
-  const {
-    session,
-    endpoint,
-    collections,
-    documentTypeRegistry,
-    schemaRegistry,
-  } = options
-  let invalid = false
-  const tokens = {
-    getAccessToken: () => {
-      if (invalid || session.identity.expiresAt <= Date.now() / 1000)
-        throw new PreviewAccessError()
-      return Promise.resolve(session.accessToken)
-    },
-    invalidate: () => {
-      invalid = true
-    },
-  }
-  const source: ContentSource = {
-    endpoint,
-    tokens,
-    fetchInit: { cache: 'no-store' },
-  }
+}
+
+export function createPreviewRuntime<
+  C extends CollectionRegistry,
+  D extends DocumentTypeRegistry,
+>(options: PreviewRuntimeOptions<C, D>) {
+  const { context, source, collections, documentTypeRegistry, declared } =
+    options
   const props: PropsResolverConfig = {
     resolve: (requests) => resolve(requests),
     resolveDocumentHref: options.resolveDocumentHref,
     onFailures: options.onFailures,
   }
-  const declared = [
-    ...Object.values(schemaRegistry),
-    ...Object.values(documentTypeRegistry),
-  ]
   const resolve = composeResolveAction(options.resolve, [
     ...createBuiltinResolvers({
-      endpoint,
-      tokenClient: tokens,
-      fetchFn: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+      endpoint: source.endpoint,
+      tokenClient: source.tokens,
+      fetchFn: (input, init) => fetch(input, { ...init, ...source.fetchInit }),
     }),
-    createCollectionResolver({
-      collection: (name) => collections[name],
-      read: (queries) =>
-        createCollectionBatchReader(source, collections, { drafts: true })(
-          queries,
-        ) as Promise<
-          PromiseSettledResult<{
-            items: CollectionItem<CollectionSchema>[]
-            nextCursor: string | null
-          }>[]
-        >,
-      declared: declaredIn(declared, COLLECTION_RESOLVER_NAME),
+    createEditorCollectionResolver({
+      collections,
+      source,
       props,
+      declared: declared(COLLECTION_RESOLVER_NAME),
     }),
-    createDocumentResolver({
-      documentTypes: () => documentTypeRegistry,
-      read: (queries) =>
-        createDocumentBatchReader(source, documentTypeRegistry, {
-          drafts: true,
-          context: session.context,
-        })(queries),
-      declared: declaredIn(declared, DOCUMENTS_RESOLVER_NAME),
+    createEditorDocumentResolver({
+      documentTypes: documentTypeRegistry,
+      source,
       props,
+      context,
+      declared: declared(DOCUMENTS_RESOLVER_NAME),
     }),
   ])
+  const drafts = { ...source, drafts: true, context }
   return {
     source,
-    context: session.context,
     resolve,
     props,
+    page: memoize((slug: string) => fetchDocumentBySlug(slug, drafts)),
+    symbol: memoize((slug: string) => fetchSymbolBySlug(slug, drafts)),
     content: {
       collections: Object.fromEntries(
         Object.entries(collections).map(([name, collection]) => [
           name,
           previewCollection(collection, source, collections, props),
         ]),
-      ) as {
+      ) as unknown as {
         [K in keyof C]: ReturnType<typeof previewCollection<C[K]>>
       },
-      documents: previewDocuments(documentTypeRegistry, source, session, props),
+      documents: previewDocuments(documentTypeRegistry, source, context, props),
     },
   }
 }
-
-export type PreviewRuntime<
-  C extends CollectionRegistry = CollectionRegistry,
-  D extends DocumentTypeRegistry = DocumentTypeRegistry,
-> = ReturnType<typeof createPreviewRuntime<C, D>>

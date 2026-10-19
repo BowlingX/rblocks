@@ -11,28 +11,28 @@ pnpm --filter @rblocks/next-integration exec playwright install chromium
 pnpm --filter @rblocks/next-integration test-e2e
 ```
 
-The runner builds and starts Next on port 3100, uses `.next-e2e`, enables `experimental.testProxy` only under `RBLOCKS_E2E=1`, and disables background backend subscriptions. Published content is allowed to degrade during the build because backend mocks attach to individual test requests. Each case uses fresh browser cookies and distinct page paths. Production caches remain enabled so the suite can check draft/live isolation. The signing key in this directory is public test data.
+The runner builds and starts Next on port 3100, uses `.next-e2e`, enables `experimental.testProxy` only under `RBLOCKS_E2E=1`, and disables background backend subscriptions with `BLOCKS_CACHE_INVALIDATION=off`. Published content is allowed to degrade during the build because backend mocks attach to individual test requests. Each case uses fresh browser cookies and distinct page paths. Production caches remain enabled so the suite can check draft/live isolation. The signing key in this directory is public test data.
 
-`backend.ts` assembles the handlers in `backend/`, grouped by API responsibility. GraphQL fixtures and recorded calls use the operation result and variable types from core's generated MSW module, which includes unmasked fragment fields. Run `pnpm --filter @rblocks/core codegen` after changing queries, then `pnpm --filter @rblocks/next-integration lint-ts` to check the fixtures. The generated browser handler helpers target `/api/graphql`; E2E handlers use the test backend's absolute URL because MSW runs in Node. Unregistered operations are not matched by a catch-all content response.
+`e2e/` is an ES module scope (`e2e/package.json`), so tests import public entries such as `@rblocks/core/preview` from the built libraries and `msw` directly. `backend.ts` assembles the handlers in `backend/`, grouped by API responsibility. GraphQL fixtures and recorded calls use the operation result and variable types from core's generated MSW module, which includes unmasked fragment fields. Run `pnpm --filter @rblocks/core codegen` after changing queries, then `pnpm --filter @rblocks/next-integration lint-ts` to check the fixtures. The generated browser handler helpers target `/api/graphql`; E2E handlers use the test backend's absolute URL because MSW runs in Node. Unregistered operations are not matched by a catch-all content response.
 
-Coverage includes preview entry/exit, invalid credentials and redirects, cookie flags, metadata, site-wide navigation, symbols, simulated time, variant pins, draft collection pagination and revoked access. Backend integration tests separately verify token issuance, live session/permission enforcement and read-only access against PostgreSQL; backend document/symbol suites verify variant-selection semantics.
+Coverage includes the same-origin `POST` start and exit, refused tokens (401) and destinations (400) that leave no preview or Draft Mode cookie, cookie flags, metadata, site-wide navigation, symbols, simulated time, variant pins, draft collection pagination with the `content:read` machine token, silent renewal of ended sessions through the editor login, and preview ending with an inline notice when that login is gone. The `preview` fixture posts with `fetch` from a site page, so Next testmode routes the route's backend fetches to the test's MSW handlers and the browser sends its real `Origin` and `Sec-Fetch-Site` headers. The mocked token endpoint issues the draft token only for the `content:read` scope, and draft operations refuse any other bearer. Backend integration tests separately verify token issuance with its session/permission checks and that preview tokens are refused as API bearers; backend document/symbol suites verify variant-selection semantics.
 
 This provides a browser-test foundation toward #145. The full compose-stack login/edit/publish flow remains separate from these mocked-backend integration tests.
 
-## Server coverage for Fallow
+## Coverage for Fallow
 
-To measure server components, metadata, routes and server actions exercised by Playwright:
+To measure the server components, metadata, routes, server actions and client components exercised by Playwright:
 
 ```sh
+pnpm test-ci   # unit coverage, writes packages/*/coverage/coverage-final.json
 pnpm --filter @rblocks/next-integration test-e2e:coverage
-pnpm fallow-audit --workspace @rblocks/next-integration --coverage packages/next-integration/coverage/e2e/fallow
+pnpm coverage:merge coverage/merged/coverage-final.json packages
+pnpm fallow-audit --base develop --coverage coverage/merged/coverage-final.json
 ```
 
-This runs the production E2E suite with Node's V8 coverage enabled only for `next start`. Build-time prerendering and the test runner are excluded. Playwright sends SIGTERM on teardown so Node flushes coverage before the command finishes. Each run clears only `coverage/e2e`; Vitest coverage is preserved. Additional Playwright arguments can be passed to `test-e2e:coverage`.
+`test-e2e:coverage` runs the production E2E suite with Node's V8 coverage for `next start` and Playwright's Chromium [JS coverage](https://playwright.dev/docs/api/class-coverage) for every test. The coverage build also emits browser source maps. Afterwards both captures are converted with `v8-to-istanbul` into `coverage/e2e/coverage-final.json`, keeping only `packages/*/src` files, including core and next sources reached through their source maps. Build-time prerendering and the test runner are excluded. Raw captures stay in `coverage/e2e/raw` and `coverage/e2e/browser`. Each run clears only `coverage/e2e`.
 
-Raw dumps are kept in `coverage/e2e/raw`. The Fallow copies normalize URL-encoded source-map paths (including Next route groups and `[slug]` segments), preserving execution counters and mappings. Fallow accepts these V8 files directly through [`--coverage`](https://fallow.tools/docs/explanations/health/), so no Istanbul conversion or extra dependency is required. Rerun coverage after source changes, and use the same checkout for collection and analysis. Browser-only execution is not included in this server coverage report.
-
-Scope this report to the integration package as shown above. It is not merged with unit or Storybook coverage; using this server-only capture for a whole-repository audit would mark imported browser code as unexecuted.
+`pnpm coverage:merge` (`scripts/merge-coverage.mts`) merges every `coverage-final.json` below the given directories, so unit, database and E2E coverage count together and Fallow computes exact CRAP scores. Rerun coverage after source changes and use the same checkout for collection and analysis.
 
 ## GitHub Actions reports
 
@@ -44,6 +44,6 @@ The job uploads these artifacts even when tests fail:
 
 - **playwright-report**: the interactive HTML test report, with attached screenshots and traces (30 days).
 - **playwright-test-results**: JUnit XML, screenshots and failure traces (30 days).
-- **coverage-e2e-next-integration**: raw server coverage and, after a successful test run, the normalized Fallow files (7 days).
+- **coverage-e2e-next-integration**: the converted `coverage-final.json` after a successful test run (7 days). The **Code smell detection** job merges it with the unit and database coverage before running Fallow.
 
 After downloading and extracting `playwright-report`, open it with `pnpm exec playwright show-report /path/to/extracted-report`. The HTML report lets you inspect failed steps and open the trace viewer. Locally, the same HTML and JUnit reports are generated by both E2E commands.

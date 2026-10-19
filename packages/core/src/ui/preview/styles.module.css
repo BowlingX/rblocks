@@ -238,6 +238,11 @@
     white-space: nowrap;
   }
 
+  .simulationHint {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .triggerVariant {
     min-inline-size: 0;
     overflow: hidden;
@@ -293,21 +298,5 @@
     .compactControls {
       display: flex;
     }
-  }
-}
-@layer blocks.components {
-  .simulationForm {
-    /* Reserve the source, selection and optional date/variant row in both modes. */
-    min-block-size: calc(
-      3 * var(--blocks-control-height) + 2 * var(--blocks-spacing-lg)
-    );
-  }
-
-  .simulationHint {
-    color: var(--blocks-muted-foreground);
-    font-size: var(--blocks-font-size-sm);
-    min-block-size: 2lh;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 }

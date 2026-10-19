@@ -1,15 +1,15 @@
 import { type ReactNode, Suspense } from 'react'
 
-import { PreviewAccessError } from '@rblocks/core/preview'
+import { previewStatus } from '@rblocks/core/preview'
 import {
   PreviewControls,
   PreviewProvider,
   type PreviewControlsProps,
 } from '@rblocks/core/preview/client'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
 
-import { getPreviewSession } from './session.js'
+import { getPreviewState } from '#preview/session.js'
 
 type Props = { app: App } & Pick<
   PreviewControlsProps,
@@ -17,21 +17,14 @@ type Props = { app: App } & Pick<
 >
 
 async function Toolbar({ app, ...props }: Props) {
-  let context
-  try {
-    const session = await getPreviewSession(app)
-    if (!session) return null
-    context = session.context
-  } catch (error) {
-    if (!(error instanceof PreviewAccessError)) throw error
-    context = null
-  }
+  const state = await getPreviewState(app)
+  if (!state) return null
   return (
     <PreviewControls
       {...props}
+      session={state.session && previewStatus(state.session)}
       action={app.paths.preview}
       authUrl={new URL('/api/auth', app.env.BLOCKS_BASE_URL).href}
-      context={context}
     />
   )
 }

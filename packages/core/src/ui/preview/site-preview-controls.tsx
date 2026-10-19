@@ -1,59 +1,90 @@
 'use client'
 
-import { Suspense, useCallback, useId, useMemo, useState } from 'react'
+import {
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 
 import { cx } from 'cva'
-import { Eye } from 'lucide-react'
+import { Eye, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { AppLocale } from '#app/intl/locales/index.js'
-import type { PreviewContext, PreviewPosition } from '#preview'
+import type {
+  PreviewContext,
+  PreviewDocumentInfo,
+  PreviewPosition,
+  PreviewStatus,
+} from '#preview'
 
+import { usePreviewDocument } from '#preview/client/document.jsx'
+import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
-import { Panel, framelessPanels } from '#ui/panel'
+import { framelessPanels } from '#ui/panel'
 import { Popover, type PopoverProps } from '#ui/popover'
-import { Text } from '#ui/text'
+import { truncate } from '#ui/shared/truncate.js'
 
-import { usePreviewDocument } from '../../preview/client/document.js'
+import type { PreviewLabel } from './preview-selection-schema.js'
+
 import { messages } from './site-preview-controls.lang.js'
 import { SitePreviewForm } from './site-preview-form.js'
 import { PreviewSettings } from './site-preview-settings.js'
 import { SitePreviewShell } from './site-preview-shell.js'
 import styles from './site-preview.module.css'
+import { usePreviewRenewal } from './use-preview-renewal.js'
 
 export interface PreviewControlsProps {
   action: string
   /** Browser-facing Better Auth base URL, used to renew through the editor's login. */
-  authUrl?: string
-  context: PreviewContext | null
+  authUrl: string
+  /** Null once the session ended; the controls then renew it or end preview. */
+  session: PreviewStatus | null
   position?: PreviewPosition
   locale?: AppLocale
   labels?: Partial<Record<keyof typeof messages, string>>
 }
 
-function Controls({
-  action,
-  authUrl,
-  context,
+interface ControlProps {
+  action: string
+  authUrl: string
+  context: PreviewContext
+  label: PreviewLabel
+  onEnded: () => void
+}
+
+function Toolbar({
   position = 'bottom-right',
-  labels,
-}: PreviewControlsProps) {
-  const intl = useIntl()
-  const document = usePreviewDocument()
-  const label = useCallback(
-    (key: keyof typeof messages) =>
-      labels?.[key] ?? intl.formatMessage(messages[key]),
-    [intl, labels],
+  label,
+  children,
+}: {
+  position?: PreviewPosition
+  label: PreviewLabel
+  children: ReactNode
+}) {
+  return (
+    <aside
+      aria-label={label('preview')}
+      className={styles['toolbar']}
+      data-position={position}
+    >
+      {children}
+    </aside>
   )
+}
+
+function Controls({
+  position = 'bottom-right',
+  ...props
+}: ControlProps & { position?: PreviewPosition }) {
+  const document = usePreviewDocument()
   const [open, setOpen] = useState(false)
   const [settingsKey, setSettingsKey] = useState(0)
-  const [timezone, setTimezone] = useState('')
   const onOpenChange = useCallback((nextOpen: boolean) => {
-    if (nextOpen) {
-      // Reset edits even when reopening during the popover's closing animation.
-      setSettingsKey((previous) => previous + 1)
-      setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone)
-    }
+    if (nextOpen) setSettingsKey((previous) => previous + 1)
     setOpen(nextOpen)
   }, [])
   const positionerProps = useMemo<PopoverProps['positionerProps']>(
@@ -65,7 +96,7 @@ function Controls({
     [position],
   )
 
-  const title = label(context ? 'preview' : 'expired')
+  const title = props.label('preview')
   const popupProps = useMemo(
     () => ({
       className: cx(styles['popup'], framelessPanels),
@@ -75,11 +106,7 @@ function Controls({
   )
 
   return (
-    <aside
-      aria-label={label('preview')}
-      className={styles['toolbar']}
-      data-position={position}
-    >
+    <Toolbar position={position} label={props.label}>
       <Popover
         open={open}
         onOpenChange={onOpenChange}
@@ -88,132 +115,102 @@ function Controls({
           <Button size="sm" variant="primary" startIcon={<Eye />} />
         }
         triggerContent={
-          <span className={styles['summary']}>
+          <span className={cx(truncate(), styles['summary'])}>
             {title}
-            {context && document ? ` · ${document.variantName}` : ''}
+            {document ? ` · ${document.variantName}` : ''}
           </span>
         }
         popupProps={popupProps}
       >
         <PreviewPanel
-          action={action}
-          authUrl={authUrl}
-          context={context}
-          title={title}
-          label={label}
-          settingsKey={settingsKey}
-          timezone={timezone}
+          key={`${settingsKey}:${document?.documentId ?? ''}:${document?.variantId ?? ''}`}
+          {...props}
+          document={document}
         />
       </Popover>
-    </aside>
+    </Toolbar>
   )
 }
 
 function PreviewPanel({
-  action,
-  authUrl,
-  context,
-  title,
-  label,
-  settingsKey,
-  timezone,
-}: Pick<PreviewControlsProps, 'action' | 'authUrl' | 'context'> & {
-  title: string
-  label: (key: keyof typeof messages) => string
-  settingsKey: number
-  timezone: string
-}) {
-  const document = usePreviewDocument()
+  document,
+  ...props
+}: ControlProps & { document: PreviewDocumentInfo | null }) {
   const exitId = useId()
   const exit = (
     <Button type="submit" form={exitId} size="sm" className={styles['exit']}>
-      {label('exit')}
+      {props.label('exit')}
     </Button>
-  )
-  const header = (
-    <Panel.Header
-      title={
-        context && document ? (
-          <PreviewStatus context={context} label={label} />
-        ) : (
-          title
-        )
-      }
-    />
   )
   return (
     <>
-      {context ? (
-        <PreviewSettings
-          key={`${settingsKey}:${document?.documentId ?? ''}:${document?.variantId ?? ''}`}
-          action={action}
-          authUrl={authUrl}
-          context={context}
-          document={document}
-          timezone={timezone}
-          label={label}
-          header={header}
-          exit={exit}
-          notice={<PreviewNotice context={context} label={label} />}
-        />
-      ) : (
-        <Panel.Root>
-          {header}
-          <Panel.Body>
-            <Text>{label('reopen')}</Text>
-          </Panel.Body>
-          <Panel.Footer>{exit}</Panel.Footer>
-        </Panel.Root>
-      )}
-      <SitePreviewForm action={action} id={exitId} hidden>
+      <PreviewSettings {...props} document={document} exit={exit} />
+      <SitePreviewForm action={props.action} id={exitId} hidden>
         <input type="hidden" name="action" value="exit" />
       </SitePreviewForm>
     </>
   )
 }
 
-type StatusProps = {
-  context: PreviewContext
-  label: (key: keyof typeof messages) => string
-}
-
-function PreviewStatus({ context, label }: StatusProps) {
-  const document = usePreviewDocument()
-  if (!document) return null
-  const pinned = context.variants.includes(document.variantId)
+function EndedNotice({
+  position,
+  label,
+}: {
+  position?: PreviewPosition
+  label: PreviewLabel
+}) {
+  const [open, setOpen] = useState(true)
+  const close = useCallback(() => setOpen(false), [])
+  if (!open) return null
   return (
-    <span className={styles['headerStatus']}>
-      <span>
-        {label('renderedVariant')}: <strong>{document.variantName}</strong>
-      </span>
-      <span className={styles['hint']}>
-        {label(pinned ? 'pinned' : 'scheduled')}
-      </span>
-    </span>
+    <Toolbar position={position} label={label}>
+      <Alert
+        title={label('ended')}
+        action={
+          <Button
+            size="sm"
+            variant="ghost"
+            startIcon={<X />}
+            aria-label={label('close')}
+            onClick={close}
+          />
+        }
+      >
+        {label('reopen')}
+      </Alert>
+    </Toolbar>
   )
 }
 
-function PreviewNotice({ context, label }: StatusProps) {
-  const document = usePreviewDocument()
-  const ownIds = new Set(document?.variants.map(({ id }) => id))
-  const hasOtherPins = context.variants.some((id) => !ownIds.has(id))
+function RenewedControls({
+  session,
+  labels,
+  ...props
+}: Omit<PreviewControlsProps, 'locale'>) {
+  const intl = useIntl()
+  const label = useCallback<PreviewLabel>(
+    (key) => labels?.[key] ?? intl.formatMessage(messages[key]),
+    [intl, labels],
+  )
+  const renewal = usePreviewRenewal(props.action, props.authUrl, session)
+  if (renewal.ended)
+    return <EndedNotice position={props.position} label={label} />
+  if (!session) return null
   return (
-    <>
-      {document ? null : (
-        <p className={styles['hint']}>{label('noDocument')}</p>
-      )}
-      {hasOtherPins ? (
-        <p className={styles['hint']}>{label('otherPins')}</p>
-      ) : null}
-    </>
+    <Controls
+      {...props}
+      context={session.context}
+      label={label}
+      onEnded={renewal.end}
+    />
   )
 }
 
-export function PreviewControls(props: PreviewControlsProps) {
+export function PreviewControls({ locale, ...props }: PreviewControlsProps) {
   return (
     <Suspense fallback={null}>
-      <SitePreviewShell locale={props.locale}>
-        <Controls {...props} />
+      <SitePreviewShell locale={locale}>
+        <RenewedControls {...props} />
       </SitePreviewShell>
     </Suspense>
   )

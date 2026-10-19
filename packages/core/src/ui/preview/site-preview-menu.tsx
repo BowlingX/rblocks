@@ -13,6 +13,23 @@ export interface SitePreviewMenuProps {
   onOpenLive: () => void
 }
 
+/** The Open draft and Open live items, for menus that list them inline. */
+export function SitePreviewMenuItems({
+  onOpenDraft,
+  onOpenLive,
+}: Omit<SitePreviewMenuProps, 'disabled'>) {
+  return (
+    <>
+      <Menu.Item icon={<FilePenLine />} onClick={onOpenDraft}>
+        <FormattedMessage defaultMessage="Open draft" />
+      </Menu.Item>
+      <Menu.Item icon={<Globe />} onClick={onOpenLive}>
+        <FormattedMessage defaultMessage="Open live" />
+      </Menu.Item>
+    </>
+  )
+}
+
 /** Launch the site's saved draft or published page in a new tab. */
 export function SitePreviewMenu({
   disabled,
@@ -22,14 +39,7 @@ export function SitePreviewMenu({
 }: SitePreviewMenuProps & { submenu?: boolean }) {
   const intl = useIntl()
   const items = (
-    <>
-      <Menu.Item icon={<FilePenLine />} onClick={onOpenDraft}>
-        <FormattedMessage defaultMessage="Open draft" />
-      </Menu.Item>
-      <Menu.Item icon={<Globe />} onClick={onOpenLive}>
-        <FormattedMessage defaultMessage="Open live" />
-      </Menu.Item>
-    </>
+    <SitePreviewMenuItems onOpenDraft={onOpenDraft} onOpenLive={onOpenLive} />
   )
   if (submenu)
     return (

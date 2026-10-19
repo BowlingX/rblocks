@@ -1,13 +1,9 @@
-import {
-  graphql,
-  HttpResponse,
-} from 'next/experimental/testmode/playwright/msw'
+import { graphql, HttpResponse } from 'msw'
 
 import type { BackendCall, BackendContext, Operations } from './operations'
 
-import { backend, serviceToken } from './constants'
+import { backend, draftToken } from './constants'
 
-// Codegen's browser handlers use /api/graphql. Node's test proxy needs an absolute URL.
 const api = graphql.link(`${backend}/api/graphql`)
 
 export function backendQuery<Name extends keyof Operations>(
@@ -28,16 +24,10 @@ export function backendQuery<Name extends keyof Operations>(
     operation,
     ({ variables, request }) => {
       const authorization = request.headers.get('authorization')
-      // Name ties the operation and variables together; the log exposes that pair as a union.
       fixture.calls.push({ operation, variables, authorization } as BackendCall)
       const isDraft =
         typeof draft === 'function' ? draft(variables, authorization) : draft
-      if (
-        isDraft &&
-        (!authorization ||
-          authorization === `Bearer ${serviceToken}` ||
-          fixture.state.revoked)
-      ) {
+      if (isDraft && authorization !== `Bearer ${draftToken}`) {
         return HttpResponse.json({
           errors: [
             {

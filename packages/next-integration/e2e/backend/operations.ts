@@ -1,8 +1,8 @@
-import type * as Query from '../../../core/src/cms/static/__mocks__/msw'
+import type * as Query from '@rblocks/core/internal/cms/static/__mocks__/msw.js'
 
-// Use the generated MSW types: these describe wire responses without fragment masking.
+export type * from '@rblocks/core/internal/cms/static/__mocks__/msw.js'
+
 export type Operations = {
-  PreviewAccess: [Query.PreviewAccessQuery, Query.PreviewAccessQueryVariables]
   AssetDelivery: [Query.AssetDeliveryQuery, Query.AssetDeliveryQueryVariables]
   FetchDocumentVariants: [
     Query.FetchDocumentVariantsQuery,
@@ -47,7 +47,7 @@ export type BackendCall<Name extends keyof Operations = keyof Operations> = {
 }[Name]
 
 export interface BackendContext {
-  state: { revoked: boolean; signedIn: boolean }
+  state: { signedIn: boolean }
   calls: BackendCall[]
   renewals: { site: string; token: string }[]
 }

@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 
-import { PreviewAccessError, type PreviewSession } from '@rblocks/core/preview'
+import { secondsLeft, type PreviewSession } from '@rblocks/core/preview'
 import {
   createPreviewAuthorizer,
   createPreviewSessionCodec,
@@ -9,63 +9,65 @@ import {
 import { cookies, draftMode } from 'next/headers'
 import { connection } from 'next/server'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
+
+import { authKeys } from '#auth-keys.js'
+import { getOrCreate } from '#memo.js'
+
+export type PreviewApp = App & { preview: { secret: string } }
+
+export const previewEnabled = (app: App): app is PreviewApp =>
+  app.preview !== null
 
 const services = new WeakMap<App, ReturnType<typeof createServices>>()
 
-function createServices(app: App) {
-  if (!app.preview) throw new Error('Preview is not enabled for this app.')
-  const { env } = app
+function createServices({ id, env, preview }: PreviewApp) {
   return {
-    cookieName: `rblocks.preview.${encodeURIComponent(app.id)}`,
+    cookieName: `rblocks.preview.${encodeURIComponent(id)}`,
     codec: createPreviewSessionCodec(
-      app.preview.secret,
-      `${env.BLOCKS_SELF_URL}:${app.id}`,
+      preview.secret,
+      `${env.BLOCKS_SELF_URL}:${id}`,
     ),
     authorize: createPreviewAuthorizer({
-      authUrl: env.BLOCKS_AUTH_URL,
+      jwks: authKeys(env.BLOCKS_AUTH_URL),
       issuer: env.BLOCKS_AUTH_ISSUER,
       siteUrl: env.BLOCKS_SELF_URL,
-      graphqlUrl: env.BLOCKS_GRAPHQL_URL,
     }),
   }
 }
 
-export function previewServices(app: App) {
-  const value = services.get(app) ?? createServices(app)
-  services.set(app, value)
-  return value
+export function previewServices(app: PreviewApp) {
+  return getOrCreate(services, app, () => createServices(app))
 }
 
-export async function readPreviewCookie(app: App) {
+export async function readPreviewCookie(app: PreviewApp) {
   const { codec, cookieName } = previewServices(app)
   const value = (await cookies()).get(cookieName)?.value
   return value ? codec.open(value) : null
 }
 
-export async function writePreviewCookie(app: App, session: PreviewSession) {
+export async function writePreviewCookie(
+  app: PreviewApp,
+  session: PreviewSession,
+) {
   const { codec, cookieName } = previewServices(app)
   ;(await cookies()).set(cookieName, codec.seal(session), {
     httpOnly: true,
     secure: new URL(app.env.BLOCKS_SELF_URL).protocol === 'https:',
     sameSite: 'lax',
     path: '/',
-    maxAge: Math.max(
-      0,
-      session.identity.expiresAt - Math.floor(Date.now() / 1000),
-    ),
+    maxAge: secondsLeft(session.expiresAt),
   })
 }
 
-/** Read before entering a cache boundary. React deduplicates authorization within the request only. */
-export const getPreviewSession = cache(
-  async (app: App): Promise<PreviewSession | null> => {
-    if (!app.preview || !(await draftMode()).isEnabled) return null
-    // Credential expiry uses the wall clock, so preview must run after prerendering.
-    await connection()
-    const session = await readPreviewCookie(app)
-    if (!session) throw new PreviewAccessError()
-    const identity = await previewServices(app).authorize(session.accessToken)
-    return { ...session, identity }
-  },
-)
+/** Null outside Draft Mode; `session` is null once the sealed session is missing or expired. Read before entering a cache boundary. */
+export const getPreviewState = cache(async (app: App) => {
+  if (!previewEnabled(app) || !(await draftMode()).isEnabled) return null
+  await connection()
+  return { session: await readPreviewCookie(app) }
+})
+
+/** The active preview session; null for visitors and once it ended, so pages render published content. */
+export async function getPreviewSession(app: App) {
+  return (await getPreviewState(app))?.session ?? null
+}

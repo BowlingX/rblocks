@@ -2,11 +2,20 @@
 
 import { useMemo } from 'react'
 
+import { useSearchParams } from 'react-router'
+
 import { resolveVariantAt, useDocumentVariants } from '#cms/document-variants'
 
+import { parseSourceParam } from './preview-path.js'
 import { type PreviewResolution, resolvePreview } from './preview-resolution.js'
-import { usePreviewSource, useSimulatedDate } from './use-preview-mode.js'
+import { useSimulatedDate } from './use-preview-mode.js'
 import { usePreviewTarget } from './use-preview-target.js'
+
+const variantIdAt = (
+  variants: Parameters<typeof resolveVariantAt>[0],
+  at: Date,
+  drafts: boolean,
+) => resolveVariantAt(variants, { at, drafts })?.rowId ?? null
 
 export function usePreviewResolution(): PreviewResolution {
   const {
@@ -14,16 +23,16 @@ export function usePreviewResolution(): PreviewResolution {
     variantId: selectedVariantId,
     isTemplate,
   } = usePreviewTarget()
-  const { value: at } = useSimulatedDate()
-  const { source } = usePreviewSource()
+  const at = useSimulatedDate()
+  const [params] = useSearchParams()
+  const source = parseSourceParam(params.get('source')) ?? 'draft'
   const { variants } = useDocumentVariants(documentId, null)
 
   const resolved = useMemo(() => {
     const moment = at ? new Date(at) : new Date()
     return {
-      activeAtDateId: resolveVariantAt(variants, { at: moment })?.rowId ?? null,
-      draftAtDateId:
-        resolveVariantAt(variants, { at: moment, drafts: true })?.rowId ?? null,
+      activeAtDateId: variantIdAt(variants, moment, false),
+      draftAtDateId: variantIdAt(variants, moment, true),
     }
   }, [variants, at])
 

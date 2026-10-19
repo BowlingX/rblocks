@@ -1023,9 +1023,6 @@
   "FeZ3P6": {
     "defaultMessage": "Block einfügen"
   },
-  "FlBZU7": {
-    "defaultMessage": "Vorschau abgelaufen"
-  },
   "FpeYfR": {
     "defaultMessage": "Bildunterschrift anzeigen"
   },
@@ -2220,9 +2217,6 @@
   "aCFQ7D": {
     "defaultMessage": "Maschine"
   },
-  "aCP8AA": {
-    "defaultMessage": "Simuliertes Datum"
-  },
   "aEhjYg": {
     "defaultMessage": "Gliederung"
   },
@@ -2447,9 +2441,6 @@
   },
   "dDbUJ8": {
     "defaultMessage": "{field} wird von „{holder}“ verwendet."
-  },
-  "dETvw6": {
-    "defaultMessage": "Der Vorschauzugriff konnte nicht erneuert werden. Melde dich im Editor an und klicke anschließend erneut auf Anwenden."
   },
   "dF3WgL": {
     "defaultMessage": "Transparent"
@@ -2879,9 +2870,6 @@
   },
   "kDL7lA": {
     "defaultMessage": "H"
-  },
-  "kFYOQj": {
-    "defaultMessage": "Rendert die Vorschau, als wäre es dieser Moment: Die Variante wird nach Zeitplan und Reihenfolge gewählt, und Symbole innerhalb der Seite werden mit der zu diesem Zeitpunkt aktiven Variante aufgelöst."
   },
   "kNLPWW": {
     "defaultMessage": "Eintrag hinzufügen"
@@ -3743,5 +3731,14 @@
   },
   "zz6ObK": {
     "defaultMessage": "Wiederherstellen"
+  },
+  "1lB6ww": {
+    "defaultMessage": "Öffne den Editor unter der Adresse der Website, um sie in der Vorschau anzuzeigen."
+  },
+  "5Pcmqm": {
+    "defaultMessage": "Die Website konnte die Vorschau nicht öffnen."
+  },
+  "8y2on4": {
+    "defaultMessage": "Vorschau beendet"
   }
 }

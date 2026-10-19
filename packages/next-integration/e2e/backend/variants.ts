@@ -1,9 +1,9 @@
 import type {
+  BackendContext,
   FetchDocumentVariantsQuery,
   FetchDraftPageBySlugQueryVariables,
   FetchPublishedPageBySlugQuery,
-} from '../../../core/src/cms/static/__mocks__/msw'
-import type { BackendContext } from './operations'
+} from './operations'
 
 import {
   baselineVariantId,
@@ -19,7 +19,7 @@ type Variant = NonNullable<
   NonNullable<FetchDocumentVariantsQuery['documentVariants']>['nodes'][number]
 >
 
-export function variantsFor(id = documentId): Variant[] {
+function variantsFor(id = documentId): Variant[] {
   const items: [string, string][] =
     id === nextDocumentId
       ? [[nextVariantId, 'Next baseline']]

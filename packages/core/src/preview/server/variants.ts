@@ -8,7 +8,7 @@ import { byOrderIndexAsc } from '#cms/document-variants/variant-order.js'
 import { contentRequest } from '#content/source.js'
 import { useFragment } from '#gql/fragment-masking.js'
 
-/** Uses the authorized preview source; variant names never enter published caches. */
+/** Reads through an uncached draft source; variant names never enter published caches. */
 export async function fetchPreviewVariants(
   source: ContentSource,
   documentId: string,

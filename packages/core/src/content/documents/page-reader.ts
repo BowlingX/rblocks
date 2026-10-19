@@ -65,42 +65,47 @@ export const readsAncestors = (query: DocumentQuery) =>
 
 const rowIdOf = (row: ItemRow) => unmask(ContentDocumentItemFragment, row).rowId
 
+function documentItem(
+  registry: DocumentTypeRegistry,
+  report: (id: string, error: z.ZodError) => void,
+  row: ItemRow,
+  fields: readonly string[] | undefined,
+): DocumentItem<DocumentMetas> | null {
+  const read = unmask(ContentDocumentItemFragment, row)
+  const docType = ownValue(registry, read.type)
+  const parsed = docType
+    ? documentData(docType, read.data, fields)
+    : { success: false as const, error: unknownType(read.type) }
+  if (!parsed.success) {
+    report(read.rowId, parsed.error)
+    return null
+  }
+  return {
+    id: read.rowId,
+    type: read.type!,
+    name: read.name,
+    data: parsed.data,
+    variant: {
+      id: read.variant.rowId,
+      name: read.variant.displayName,
+      startAt: read.variant.startAt ?? null,
+      endAt: read.variant.endAt ?? null,
+    },
+    status: read.status,
+    createdAt: read.createdAt,
+    updatedAt: read.updatedAt,
+    publishedAt: read.publishedAt ?? null,
+    tree: { ids: treeOfPath(read.treePath)!.ids, slugPath: read.slugPath },
+  }
+}
+
 export function createDocumentPageReader(
   registry: DocumentTypeRegistry,
   options: DocumentClientOptions,
 ) {
   const report = options.onInvalidItem ?? warnInvalid('document')
-  const toItem = (
-    row: ItemRow,
-    fields: readonly string[] | undefined,
-  ): DocumentItem<DocumentMetas> | null => {
-    const read = unmask(ContentDocumentItemFragment, row)
-    const docType = ownValue(registry, read.type)
-    const parsed = docType
-      ? documentData(docType, read.data, fields)
-      : { success: false as const, error: unknownType(read.type) }
-    if (!parsed.success) {
-      report(read.rowId, parsed.error)
-      return null
-    }
-    return {
-      id: read.rowId,
-      type: read.type!,
-      name: read.name,
-      data: parsed.data,
-      variant: {
-        id: read.variant.rowId,
-        name: read.variant.displayName,
-        startAt: read.variant.startAt ?? null,
-        endAt: read.variant.endAt ?? null,
-      },
-      status: read.status,
-      createdAt: read.createdAt,
-      updatedAt: read.updatedAt,
-      publishedAt: read.publishedAt ?? null,
-      tree: { ids: treeOfPath(read.treePath)!.ids, slugPath: read.slugPath },
-    }
-  }
+  const toItem = (row: ItemRow, fields: readonly string[] | undefined) =>
+    documentItem(registry, report, row, fields)
   return {
     published: !options.drafts,
     context: options.context,

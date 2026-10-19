@@ -69,8 +69,7 @@ language plpgsql stable set search_path = pg_catalog, public as $$
 declare
   v_user_id text := app_public.current_user_id();
 begin
-  if v_user_id is null or app_public.current_client_id() is not null
-    or current_setting('jwt.claims.credential_kind', true) = 'bearer' then
+  if v_user_id is null or app_public.current_client_id() is not null then
     raise exception 'Only a person''s own signed-in session can do this'
       using errcode = 'insufficient_privilege';
   end if;
@@ -78,7 +77,7 @@ begin
 end;
 $$;
 
-comment on function app_private.own_session_user_id() is 'The user of a first-party session. Raises for anonymous callers and for bearer tokens, including preview credentials, so an application cannot act on the account itself.';
+comment on function app_private.own_session_user_id() is 'The user of a first-party session. Raises for anonymous callers and for OAuth tokens, delegated or not, so an application cannot act on the account itself.';
 
 grant execute on function app_private.own_session_user_id() to ":DB_ROLE_USER";
 

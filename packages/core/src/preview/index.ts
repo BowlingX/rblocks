@@ -1,15 +1,47 @@
 import * as z from 'zod'
 
+import { uuidSchema } from '#utils/uuid'
+
 export const PREVIEW_TOKEN_PATH = '/preview-token'
 export const PREVIEW_TOKEN_TYPE = 'rblocks-preview+jwt'
-export const PREVIEW_PURPOSE = 'rblocks-preview'
+/** Older pins drop out first, which keeps the sealed session within one cookie. */
+export const MAX_PREVIEW_PINS = 40
 
 export const previewContextSchema = z.object({
   at: z.iso.datetime({ offset: true }).nullable().default(null),
-  variants: z.array(z.uuid()).max(100).default([]),
+  variants: z.array(uuidSchema).max(MAX_PREVIEW_PINS).default([]),
 })
 
 export type PreviewContext = z.infer<typeof previewContextSchema>
+
+/** Holds no credential: the site reads drafts with its own token until `expiresAt`. */
+export const previewSessionSchema = z.object({
+  subject: z.string().min(1),
+  /** Unix seconds, compared to the real clock. */
+  expiresAt: z.number().int().positive(),
+  context: previewContextSchema,
+})
+
+export type PreviewSession = z.infer<typeof previewSessionSchema>
+
+/** Authorization is independent of the framework and of the rendering settings. */
+export type PreviewIdentity = Pick<PreviewSession, 'subject' | 'expiresAt'>
+
+export type PreviewAuthorizer = (
+  accessToken: string,
+) => Promise<PreviewIdentity>
+
+/** Seconds until `expiresAt` by this machine's clock. */
+export const secondsLeft = (expiresAt: number) =>
+  Math.max(0, expiresAt - Math.floor(Date.now() / 1000))
+
+/** What the toolbar learns about a session; the server measures `expiresIn`, so the browser's clock does not matter. */
+export const previewStatus = ({ context, expiresAt }: PreviewSession) => ({
+  context,
+  expiresIn: secondsLeft(expiresAt),
+})
+
+export type PreviewStatus = ReturnType<typeof previewStatus>
 
 /** Safe, credential-free information about the document rendered by the current route. */
 export interface PreviewDocumentInfo {
@@ -19,50 +51,12 @@ export interface PreviewDocumentInfo {
   variants: { id: string; name: string }[]
 }
 
-export const previewClaimsSchema = z.object({
-  purpose: z.literal(PREVIEW_PURPOSE),
-  sub: z.string().min(1),
-  sid: z.string().min(1),
-  site: z.url({ protocol: /^https?$/u }),
-  iat: z.number().int().positive(),
-  exp: z.number().int().positive(),
-})
-
-/** Authorization is independent of the framework and of the rendering settings. */
-export interface PreviewIdentity {
-  kind: 'editor'
-  subject: string
-  site: string
-  /** Unix seconds, always compared to the real clock, never the simulated date. */
-  expiresAt: number
-}
-
-export type PreviewAuthorizer = (
-  accessToken: string,
-) => Promise<PreviewIdentity>
-
-export interface PreviewSession {
-  accessToken: string
-  identity: PreviewIdentity
-  context: PreviewContext
-}
-
-export interface PreviewLaunchOptions {
-  /** Absolute URL of the site's preview entry point. */
-  url: string
-}
+/** A URN audience, so no API that checks http resource audiences accepts a preview token. */
+export const previewAudience = (site: string) =>
+  `urn:rblocks:preview:${new URL(site).origin}`
 
 export type PreviewPosition =
   | 'top-left'
   | 'top-right'
   | 'bottom-left'
   | 'bottom-right'
-
-export class PreviewAccessError extends Error {
-  constructor() {
-    super(
-      'Preview access has expired or is no longer permitted. Open preview again from the editor.',
-    )
-    this.name = 'PreviewAccessError'
-  }
-}

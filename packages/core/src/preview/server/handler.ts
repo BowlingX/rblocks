@@ -1,18 +1,24 @@
+import * as z from 'zod'
+
 import {
-  PreviewAccessError,
+  MAX_PREVIEW_PINS,
   previewContextSchema,
+  secondsLeft,
   type PreviewAuthorizer,
   type PreviewSession,
-} from '../index.js'
-import { settingsSession } from './settings-session.js'
+} from '#preview'
+import { relativeHref } from '#utils/url'
+import { uuidSchema } from '#utils/uuid'
 
-export const PREVIEW_HEADERS = {
+import { PreviewAccessError } from './access-error.js'
+
+const PREVIEW_HEADERS = {
   'cache-control': 'private, no-store',
   'referrer-policy': 'no-referrer',
   'x-robots-tag': 'noindex, nofollow',
 }
 
-/** Resolves only local page URLs, rejecting redirects into APIs or framework routes. */
+/** Resolves only local page URLs, rejecting redirects into the `excluded` path prefixes. */
 export function previewDestination(
   value: string,
   siteUrl: string,
@@ -21,8 +27,7 @@ export function previewDestination(
   if (
     !value.startsWith('/') ||
     value.startsWith('//') ||
-    // oxlint-disable-next-line no-control-regex -- Reject URL control characters before normalization.
-    /[\\\u0000-\u0020\u007F]/u.test(value)
+    /[\\\p{Cc} ]/u.test(value)
   )
     return null
   const url = new URL(value, siteUrl)
@@ -33,94 +38,37 @@ export function previewDestination(
   } catch {
     return null
   }
-  // oxlint-disable-next-line no-control-regex -- Encoded controls and backslashes are also unsafe.
-  if (path.startsWith('//') || /[\\\u0000-\u001F\u007F]/u.test(path))
-    return null
+  if (path.startsWith('//') || /[\\\p{Cc}]/u.test(path)) return null
   if (
-    ['/api', '/_next', ...excluded].some(
-      (prefix) => path === prefix || path.startsWith(`${prefix}/`),
-    )
+    excluded.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
   )
     return null
-  return `${url.pathname}${url.search}${url.hash}`
+  return relativeHref(url)
 }
 
 export interface PreviewHandlerOptions {
   siteUrl: string
+  /** Path prefixes never answered as a destination, e.g. the framework's API and asset routes. */
   excludedPaths?: readonly string[]
   authorize: PreviewAuthorizer
   read: () => Promise<PreviewSession | null>
   write: (session: PreviewSession) => Promise<void>
   enable: () => Promise<void>
   disable: () => Promise<void>
-  /** Fetch only variants belonging to this document, using the authorized session. */
-  variants?: (
-    session: PreviewSession,
-    documentId: string,
-  ) => Promise<readonly { id: string }[]>
+  /** Fetch only variants belonging to this document. */
+  variants: (documentId: string) => Promise<readonly { id: string }[]>
 }
 
-function redirect(next: string, siteUrl: string) {
-  return new Response(null, {
-    status: 303,
-    headers: {
-      ...PREVIEW_HEADERS,
-      location: new URL(next, siteUrl).href,
-    },
-  })
-}
-
-async function startPreview(request: Request, options: PreviewHandlerOptions) {
-  const params = new URL(request.url).searchParams
-  const next = previewDestination(
-    params.get('next') ?? '/',
-    options.siteUrl,
-    options.excludedPaths,
-  )
-  const token = params.get('accessToken')
-  if (!next) return response('Invalid preview destination.', 400)
-  if (!token) return response('A preview token is required.', 401)
-  const parsed = previewContextSchema.safeParse({
-    at: params.get('at'),
-    variants: params.getAll('variant'),
-  })
-  if (!parsed.success) return response('Invalid preview settings.', 400)
-  const identity = await options.authorize(token)
-  if (params.get('source') === 'live') {
-    await options.disable()
-  } else {
-    await options.write({ accessToken: token, identity, context: parsed.data })
-    await options.enable()
-  }
-  return redirect(next, options.siteUrl)
-}
-
-async function updateSettings(
+type PreviewAction = (
   form: FormData,
-  next: string,
   options: PreviewHandlerOptions,
-  json: boolean,
-) {
-  const parsed = settingsSchema.safeParse({
-    ...Object.fromEntries(form),
-    mode: form.get('previewMode') ?? undefined,
-  })
-  if (!parsed.success) return response('Invalid preview settings.', 400)
-  const session = await settingsSession(form, options)
-  const context = await settingsContext(parsed.data, session, options)
-  if (!context) return response('Invalid preview settings.', 400)
-  await options.write({ ...session, context })
-  if (form.has('accessToken')) await options.enable()
-  return json
-    ? Response.json({ next }, { headers: PREVIEW_HEADERS })
-    : redirect(next, options.siteUrl)
-}
+) => Promise<Response | PreviewSession | undefined>
 
 const settingsSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('variant'),
-    documentId: z.uuid(),
-    variant: z.uuid(),
+    documentId: uuidSchema,
+    variant: uuidSchema,
   }),
   z.object({
     mode: z.enum(['automatic', 'date']).optional(),
@@ -138,67 +86,122 @@ async function settingsContext(
       at: settings.mode === 'automatic' ? null : settings.at || null,
       variants: [],
     }
-  if (!options.variants) return null
-  const variants = await options.variants(session, settings.documentId)
+  const variants = await options.variants(settings.documentId)
   const ids = new Set(variants.map(({ id }) => id))
   if (!ids.has(settings.variant)) return null
-  const parsed = previewContextSchema.safeParse({
+  return {
     at: null,
     variants: [
       ...session.context.variants.filter((id) => !ids.has(id)),
       settings.variant,
-    ],
-  })
-  return parsed.success ? parsed.data : null
+    ].slice(-MAX_PREVIEW_PINS),
+  }
 }
 
-async function mutatePreview(request: Request, options: PreviewHandlerOptions) {
-  // Cross-origin editor launches use GET; mutations only come from this site.
-  if (request.headers.get('origin') !== new URL(options.siteUrl).origin)
+const invalidSettings = () => response('Invalid preview settings.', 400)
+
+function requireToken(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || !value) throw new PreviewAccessError()
+  return value
+}
+
+function tokenAction(keepCookie: boolean): PreviewAction {
+  return async (form, options) => {
+    const token = requireToken(form.get('accessToken'))
+    const posted = previewContextSchema.safeParse({
+      at: form.get('at'),
+      variants: form.getAll('variant'),
+    })
+    if (!posted.success) return invalidSettings()
+    const identity = await options.authorize(token)
+    const previous = keepCookie ? await options.read() : null
+    const session = {
+      ...identity,
+      context:
+        previous?.subject === identity.subject ? previous.context : posted.data,
+    }
+    await options.write(session)
+    await options.enable()
+    return session
+  }
+}
+
+const updateSettings: PreviewAction = async (form, options) => {
+  const parsed = settingsSchema.safeParse(Object.fromEntries(form))
+  if (!parsed.success) return invalidSettings()
+  const session = await options.read()
+  if (!session) throw new PreviewAccessError()
+  const context = await settingsContext(parsed.data, session, options)
+  if (!context) return invalidSettings()
+  const updated = { ...session, context }
+  await options.write(updated)
+  return updated
+}
+
+const exitPreview: PreviewAction = async (_form, options) => {
+  await options.disable()
+}
+
+const ACTIONS = new Map<FormDataEntryValue | null, PreviewAction>([
+  ['start', tokenAction(false)],
+  ['renew', tokenAction(true)],
+  ['settings', updateSettings],
+  ['exit', exitPreview],
+])
+
+const fromSite = (request: Request, siteUrl: string) =>
+  request.headers.get('origin') === new URL(siteUrl).origin ||
+  request.headers.get('sec-fetch-site') === 'same-origin'
+
+function answer(
+  request: Request,
+  next: string,
+  siteUrl: string,
+  session: PreviewSession | undefined,
+) {
+  if (request.headers.get('accept')?.includes('application/json'))
+    return Response.json(
+      { next, expiresIn: session ? secondsLeft(session.expiresAt) : null },
+      { headers: PREVIEW_HEADERS },
+    )
+  return new Response(null, {
+    status: 303,
+    headers: { ...PREVIEW_HEADERS, location: new URL(next, siteUrl).href },
+  })
+}
+
+async function handlePost(request: Request, options: PreviewHandlerOptions) {
+  if (!fromSite(request, options.siteUrl))
     return response('Invalid request origin.', 403)
-  const form = await request.formData()
+  const form = await request.formData().catch(() => null)
+  if (!form) return response('Invalid preview request.', 400)
   const next = previewDestination(
     String(form.get('next') ?? '/'),
     options.siteUrl,
     options.excludedPaths,
   )
   if (!next) return response('Invalid preview destination.', 400)
-  switch (form.get('action')) {
-    case 'exit':
-      await options.disable()
-      return redirect(next, options.siteUrl)
-    case 'settings':
-      return updateSettings(
-        form,
-        next,
-        options,
-        request.headers.get('accept')?.includes('application/json') ?? false,
-      )
-    default:
-      return response('Unknown preview action.', 400)
-  }
+  const action = ACTIONS.get(form.get('action'))
+  if (!action) return response('Unknown preview action.', 400)
+  const result = await action(form, options)
+  return result instanceof Response
+    ? result
+    : answer(request, next, options.siteUrl, result)
 }
 
-/** Framework adapters own cookie/Draft Mode changes; authorization and HTTP semantics are shared. */
+/** Same-origin POST actions only. Framework adapters own cookie/Draft Mode changes; authorization and HTTP semantics are shared. */
 export function createPreviewHandler(options: PreviewHandlerOptions) {
   return async (request: Request) => {
+    if (request.method !== 'POST')
+      return new Response(null, {
+        status: 405,
+        headers: { ...PREVIEW_HEADERS, allow: 'POST' },
+      })
     try {
-      switch (request.method) {
-        case 'GET':
-          return await startPreview(request, options)
-        case 'POST':
-          return await mutatePreview(request, options)
-        default:
-          return new Response(null, {
-            status: 405,
-            headers: { ...PREVIEW_HEADERS, allow: 'GET, POST' },
-          })
-      }
+      return await handlePost(request, options)
     } catch (error) {
       if (error instanceof PreviewAccessError)
         return response(error.message, 401)
-      if (error instanceof TypeError)
-        return response('Invalid preview request.', 400)
       throw error
     }
   }
@@ -206,4 +209,3 @@ export function createPreviewHandler(options: PreviewHandlerOptions) {
 
 const response = (message: string, status: number) =>
   new Response(message, { status, headers: PREVIEW_HEADERS })
-import * as z from 'zod'

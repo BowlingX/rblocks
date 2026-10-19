@@ -9,9 +9,11 @@ import { pageHandlers } from './backend/pages'
 import { symbolHandlers } from './backend/symbols'
 import { variantsHandler } from './backend/variants'
 
-export { entry, previewToken } from './backend/auth'
+export { previewToken } from './backend/auth'
+export { asArray } from './backend/graphql'
 export {
   documentId,
+  draftToken,
   site,
   summerVariantId,
   variantId,
@@ -20,7 +22,7 @@ export {
 /** The Next server and browser run normally; only backend HTTP is replaced. */
 export function backendFixture() {
   const fixture: BackendContext = {
-    state: { revoked: false, signedIn: true },
+    state: { signedIn: true },
     calls: [],
     renewals: [],
   }

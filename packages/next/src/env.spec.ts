@@ -29,7 +29,9 @@ describe('parseEnv', () => {
     vi.stubEnv('NODE_ENV', 'production')
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
     const building = await envModule()
-    expect(() => building.parseEnv({})).not.toThrow()
+    expect(
+      building.parseEnv({}).BLOCKS_PREVIEW_SECRET?.length,
+    ).toBeGreaterThanOrEqual(32)
     vi.stubEnv('NEXT_PHASE', '')
     const serving = await envModule()
     expect(() => serving.parseEnv({})).toThrow(/BLOCKS_/u)

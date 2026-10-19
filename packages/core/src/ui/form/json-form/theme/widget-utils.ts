@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import type { EnumOptionsType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
 import type { EmptyValue } from '#ui/form/json-form/json-schema'
@@ -38,4 +40,3 @@ export function buildEnumItems<S extends StrictRJSFSchema = RJSFSchema>(
     })) || []
   )
 }
-import type { ReactNode } from 'react'

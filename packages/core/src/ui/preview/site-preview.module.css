@@ -35,7 +35,7 @@
     white-space: normal;
     overflow-wrap: anywhere;
 
-    .hint {
+    & > :last-child {
       font-weight: normal;
     }
   }
@@ -45,11 +45,7 @@
   }
 
   .summary {
-    min-width: 0;
     max-width: min(24rem, calc(100vw - 6rem));
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .actions {
@@ -57,11 +53,6 @@
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: var(--blocks-spacing-sm);
-  }
-
-  .hint {
-    color: var(--blocks-muted-foreground);
-    font-size: var(--blocks-font-size-sm);
   }
 }
 

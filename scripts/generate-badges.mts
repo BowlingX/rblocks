@@ -9,13 +9,10 @@ import {
 } from 'node:fs'
 import path from 'node:path'
 
+import { mergeCoverageFiles } from './coverage-map.mts'
+
 type CoverageSummary = { total: { lines: { covered: number; total: number } } }
 type StylingHealth = { styling_health: { score: number; grade: string } }
-
-const readCoverageMap = (file: string): Record<string, unknown> =>
-  JSON.parse(readFileSync(file, 'utf8'), (_key, value: unknown) =>
-    typeof value === 'number' ? Math.max(0, value) : value,
-  )
 
 const root = path.join(import.meta.dirname, '..')
 const packagesDir = path.join(root, 'packages')
@@ -25,7 +22,7 @@ const coverageByPackage = new Map<
   string,
   { workspace: string; coverage: number }
 >()
-const merged: Record<string, unknown> = {}
+const coverageFiles: string[] = []
 for (const pkg of readdirSync(packagesDir)) {
   const dir = path.join(packagesDir, pkg, 'coverage')
   if (!existsSync(path.join(dir, 'coverage-summary.json'))) continue
@@ -40,7 +37,7 @@ for (const pkg of readdirSync(packagesDir)) {
     workspace: name,
     coverage: (covered / total) * 100,
   })
-  Object.assign(merged, readCoverageMap(path.join(dir, 'coverage-final.json')))
+  coverageFiles.push(path.join(dir, 'coverage-final.json'))
 }
 
 if (coverageByPackage.size === 0) {
@@ -53,7 +50,10 @@ if (coverageByPackage.size === 0) {
 const mergedDir = path.join(root, 'coverage', 'merged')
 mkdirSync(mergedDir, { recursive: true })
 const mergedCoverage = path.join(mergedDir, 'coverage-final.json')
-writeFileSync(mergedCoverage, JSON.stringify(merged))
+writeFileSync(
+  mergedCoverage,
+  JSON.stringify(mergeCoverageFiles(coverageFiles).toJSON()),
+)
 
 const GRADE_COLORS = {
   A: '#4c1',

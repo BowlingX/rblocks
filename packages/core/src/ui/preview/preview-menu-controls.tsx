@@ -35,13 +35,97 @@ export interface PreviewMenuControlsProps {
   className?: string
 }
 
+interface ControlActions {
+  onBack?: () => void
+  sitePreview?: SitePreviewMenuProps | null
+  fullscreen: boolean
+  reload: () => void
+  toggleFullscreen: () => void
+}
+
+function ExpandedControls(props: ControlActions) {
+  const intl = useIntl()
+  return (
+    <div className={styles['expandedControls']}>
+      {props.onBack && (
+        <Button
+          variant="ghost"
+          size="sm"
+          startIcon={<ChevronLeft />}
+          onClick={props.onBack}
+        >
+          {intl.formatMessage(messages.back)}
+        </Button>
+      )}
+      <TooltipIconButton
+        label={intl.formatMessage(messages.reload)}
+        icon={<RotateCw />}
+        onClick={props.reload}
+      />
+      <WithTooltip
+        label={intl.formatMessage(messages.fullscreen)}
+        render={
+          <ToggleButton
+            icon={<Maximize />}
+            activeIcon={<Minimize />}
+            pressed={props.fullscreen}
+            onPressedChange={props.toggleFullscreen}
+            aria-label={intl.formatMessage(messages.fullscreen)}
+          />
+        }
+      />
+      {props.sitePreview && <SitePreviewMenu {...props.sitePreview} />}
+    </div>
+  )
+}
+
+function CompactControls(props: ControlActions) {
+  const intl = useIntl()
+  return (
+    <div className={styles['compactControls']}>
+      <Menu.Root>
+        <Menu.IconTrigger
+          label={intl.formatMessage({ defaultMessage: 'More actions' })}
+        >
+          <Ellipsis />
+        </Menu.IconTrigger>
+        <Menu.Portal>
+          <Menu.Positioner align="start">
+            <Menu.Popup>
+              {props.onBack && (
+                <Menu.Item icon={<ChevronLeft />} onClick={props.onBack}>
+                  {intl.formatMessage(messages.back)}
+                </Menu.Item>
+              )}
+              <Menu.Item icon={<RotateCw />} onClick={props.reload}>
+                {intl.formatMessage(messages.reload)}
+              </Menu.Item>
+              <Menu.Item
+                icon={props.fullscreen ? <Minimize /> : <Maximize />}
+                onClick={props.toggleFullscreen}
+              >
+                {intl.formatMessage(messages.fullscreen)}
+              </Menu.Item>
+              {props.sitePreview && (
+                <>
+                  <Menu.Separator />
+                  <SitePreviewMenu {...props.sitePreview} submenu />
+                </>
+              )}
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+    </div>
+  )
+}
+
 /** Back, reload and fullscreen controls for the preview topbar. */
 export function MenuControls({
   onBack,
   sitePreview,
   className,
 }: PreviewMenuControlsProps) {
-  const intl = useIntl()
   const reload = usePreviewStore((state) => state.reload)
   const fullscreen = usePreviewStore((state) => state.fullscreen)
   const { setFullscreen } = useAnimatedPreviewActions()
@@ -49,74 +133,22 @@ export function MenuControls({
     () => setFullscreen(!fullscreen),
     [fullscreen, setFullscreen],
   )
-
   return (
     <div className={cx(styles['menuControls'], className)}>
-      <div className={styles['expandedControls']}>
-        {onBack && (
-          <Button
-            variant="ghost"
-            size="sm"
-            startIcon={<ChevronLeft />}
-            onClick={onBack}
-          >
-            {intl.formatMessage(messages.back)}
-          </Button>
-        )}
-        <TooltipIconButton
-          label={intl.formatMessage(messages.reload)}
-          icon={<RotateCw />}
-          onClick={reload}
-        />
-        <WithTooltip
-          label={intl.formatMessage(messages.fullscreen)}
-          render={
-            <ToggleButton
-              icon={<Maximize />}
-              activeIcon={<Minimize />}
-              pressed={fullscreen}
-              onPressedChange={toggleFullscreen}
-              aria-label={intl.formatMessage(messages.fullscreen)}
-            />
-          }
-        />
-        {sitePreview && <SitePreviewMenu {...sitePreview} />}
-      </div>
-      <div className={styles['compactControls']}>
-        <Menu.Root>
-          <Menu.IconTrigger
-            label={intl.formatMessage({ defaultMessage: 'More actions' })}
-          >
-            <Ellipsis />
-          </Menu.IconTrigger>
-          <Menu.Portal>
-            <Menu.Positioner align="start">
-              <Menu.Popup>
-                {onBack && (
-                  <Menu.Item icon={<ChevronLeft />} onClick={onBack}>
-                    {intl.formatMessage(messages.back)}
-                  </Menu.Item>
-                )}
-                <Menu.Item icon={<RotateCw />} onClick={reload}>
-                  {intl.formatMessage(messages.reload)}
-                </Menu.Item>
-                <Menu.Item
-                  icon={fullscreen ? <Minimize /> : <Maximize />}
-                  onClick={toggleFullscreen}
-                >
-                  {intl.formatMessage(messages.fullscreen)}
-                </Menu.Item>
-                {sitePreview && (
-                  <>
-                    <Menu.Separator />
-                    <SitePreviewMenu {...sitePreview} submenu />
-                  </>
-                )}
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-      </div>
+      <ExpandedControls
+        onBack={onBack}
+        sitePreview={sitePreview}
+        fullscreen={fullscreen}
+        reload={reload}
+        toggleFullscreen={toggleFullscreen}
+      />
+      <CompactControls
+        onBack={onBack}
+        sitePreview={sitePreview}
+        fullscreen={fullscreen}
+        reload={reload}
+        toggleFullscreen={toggleFullscreen}
+      />
     </div>
   )
 }

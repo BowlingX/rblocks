@@ -4,13 +4,13 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
 
 import { useOpenSitePreview } from './use-open-site-preview.js'
-import { usePreviewResolution } from './use-preview-resolution.js'
+import { useSimulatedDate } from './use-preview-mode.js'
 import { usePreviewTarget } from './use-preview-target.js'
 import { useSitePreviewActions } from './use-site-preview-actions.js'
 
 vi.mock('#app/routes/editor/use-workspace-kind.js')
 vi.mock('./use-open-site-preview.js')
-vi.mock('./use-preview-resolution.js')
+vi.mock('./use-preview-mode.js')
 vi.mock('./use-preview-target.js')
 
 const open = vi.fn()
@@ -21,14 +21,6 @@ const target = {
   isTemplate: false,
   loading: false,
 }
-const resolution = {
-  source: 'draft' as const,
-  at: null,
-  selectedVariantId: 'variant',
-  read: null,
-  resolvedVariantId: 'variant',
-  activeAtDateId: 'baseline',
-}
 
 beforeEach(() => {
   open.mockClear()
@@ -37,7 +29,7 @@ beforeEach(() => {
     treeRowId: 'tree',
   })
   vi.mocked(usePreviewTarget).mockReturnValue(target)
-  vi.mocked(usePreviewResolution).mockReturnValue(resolution)
+  vi.mocked(useSimulatedDate).mockReturnValue(null)
   vi.mocked(useOpenSitePreview).mockReturnValue({
     enabled: true,
     pending: false,
@@ -63,7 +55,7 @@ it('launches only on selection, using the draft variant and the current live pag
 it('uses the simulated date instead of pinning a variant', () => {
   const { result, rerender } = renderHook(useSitePreviewActions)
   const at = '2031-12-24T12:00:00.000Z'
-  vi.mocked(usePreviewResolution).mockReturnValue({ ...resolution, at })
+  vi.mocked(useSimulatedDate).mockReturnValue(at)
   rerender()
   result.current!.onOpenDraft()
   expect(open).toHaveBeenCalledExactlyOnceWith(

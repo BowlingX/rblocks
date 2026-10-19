@@ -5,10 +5,12 @@ import type {
   DocumentTypeRegistry,
 } from '@rblocks/core/schema'
 
-import type { App } from '../define.js'
+import type { App } from '#define.js'
 
-import { DEFAULT_APP_ID } from '../apps.js'
-import { getPreviewRuntime } from '../preview/runtime.js'
+import { DEFAULT_APP_ID } from '#apps.js'
+import { getOrCreate } from '#memo.js'
+import { getPreviewRuntime } from '#preview/runtime.js'
+
 import { type CachedCollection, cachedCollection } from './collections.js'
 import { cachedDocuments } from './documents.js'
 
@@ -30,7 +32,7 @@ export function createContentApi<
       name,
       cachedCollection(appId, collection),
     ]),
-  ) as {
+  ) as unknown as {
     [K in keyof TCollections]: CachedCollection<TCollections[K]>
   }
   return { collections, documents: cachedDocuments<TDocs>(appId) }
@@ -41,11 +43,16 @@ export type ContentApi<
   TDocs extends DocumentTypeRegistry = DocumentTypeRegistry,
 > = ReturnType<typeof createContentApi<TCollections, TDocs>>
 
-/** Resolve outside `use cache`; live reads keep their caches and preview reads use the request's credentials and date. */
+const publishedApis = new WeakMap<App, unknown>()
+
+/** Resolve outside `use cache`; live reads keep their caches and preview reads follow the request's preview settings. */
 export async function getContentApi<
   C extends CollectionRegistry,
   D extends DocumentTypeRegistry,
 >(app: App<SchemaRegistry, D, C>): Promise<ContentApi<C, D>> {
   const runtime = await getPreviewRuntime(app)
-  return runtime ? (runtime.content as ContentApi<C, D>) : createContentApi(app)
+  if (runtime) return runtime.content
+  return getOrCreate(publishedApis, app, () =>
+    createContentApi(app),
+  ) as ContentApi<C, D>
 }

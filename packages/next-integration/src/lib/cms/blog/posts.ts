@@ -1,7 +1,10 @@
-import { getContent } from '../content'
+import { cache } from 'react'
+
+import { getContent } from '@/lib/cms/content'
+
 import { postSummary, TEASER_READ } from './post'
 
-export async function blogPost(slug: string) {
+export const blogPost = cache(async (slug: string) => {
   const { posts } = (await getContent()).collections
   const found = await posts.findOne({
     where: { slug },
@@ -15,4 +18,4 @@ export async function blogPost(slug: string) {
   return resolved
     ? { ...postSummary(resolved), content: resolved.props.content }
     : null
-}
+})

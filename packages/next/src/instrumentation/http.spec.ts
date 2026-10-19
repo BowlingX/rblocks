@@ -109,31 +109,6 @@ test('keeps propagation restrictions when tracing network requests', async () =>
   })
 })
 
-test('redacts preview credentials from HTTP and Next span attributes before exporting', async () => {
-  await fetch(
-    `${origin}/api/rblocks/preview?accessToken=preview-secret-token&next=/about`,
-  )
-  await withSpan(
-    'next-preview-request',
-    {
-      'http.target':
-        '/api/rblocks/preview?accessToken=preview-secret-token&next=/about',
-    },
-    (span) => {
-      span.setAttribute(
-        'url.query',
-        'accessToken=preview-secret-token&next=/about',
-      )
-    },
-  )
-  await processor.forceFlush()
-  const attributes = exporter.getFinishedSpans().map((span) => span.attributes)
-  expect(JSON.stringify(attributes)).not.toContain('preview-secret-token')
-  expect(JSON.stringify(attributes)).toContain(
-    'accessToken=[REDACTED]&next=/about',
-  )
-})
-
 test('propagates an unsampled parent without forcing sampling', async () => {
   const parent = {
     traceId: '12345678901234567890123456789012',

@@ -1,23 +1,16 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 
+import type { PreviewContext } from '#preview'
+
 import { defineCollection, defineDocument, field } from '#schema'
 
-import { PreviewAccessError, type PreviewSession } from '../index.js'
 import { createPreviewRuntime } from './content.js'
+import { previewSource } from './source.js'
 
-const session: PreviewSession = {
-  accessToken: 'editor-preview-token',
-  identity: {
-    kind: 'editor',
-    subject: 'editor',
-    site: 'https://site.test',
-    expiresAt: 2_000_000_000,
-  },
-  context: {
-    at: '2030-01-01T00:00:00Z',
-    variants: ['10000000-0000-4000-8000-000000000001'],
-  },
+const context: PreviewContext = {
+  at: '2030-01-01T00:00:00Z',
+  variants: ['10000000-0000-4000-8000-000000000001'],
 }
 const collections = {
   posts: defineCollection({
@@ -34,6 +27,13 @@ const documentTypeRegistry = {
 }
 
 function fixture() {
+  let token = 'draft-token'
+  const tokens = {
+    getAccessToken: vi.fn(async () => token),
+    invalidate: vi.fn(() => {
+      token = 'renewed-draft-token'
+    }),
+  }
   const fetchFn = vi.fn<typeof fetch>(async () =>
     Response.json({
       data: {
@@ -46,24 +46,24 @@ function fixture() {
   )
   vi.stubGlobal('fetch', fetchFn)
   const runtime = createPreviewRuntime({
-    session,
-    endpoint: 'https://backend.test/api/graphql',
+    context,
+    source: previewSource('https://backend.test/api/graphql', tokens),
     collections,
     documentTypeRegistry,
-    schemaRegistry: {},
+    declared: () => () => true,
     resolve: async () => [],
   })
   const variables = () =>
     fetchFn.mock.calls.map(
       ([, init]) => JSON.parse(String(init?.body)).variables,
     )
-  return { runtime, fetchFn, variables }
+  return { runtime, fetchFn, variables, tokens }
 }
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('request-bound preview content', () => {
-  test('uses draft authorization and no-store for document find/get/count/iterate with the shared variant context', async () => {
+  test('uses the draft token client and no-store for document find/get/count/iterate with the shared variant context', async () => {
     const { runtime, variables, fetchFn } = fixture()
     await runtime.content.documents.find({ fields: ['title'] })
     await runtime.content.documents.get('20000000-0000-4000-8000-000000000001')
@@ -71,14 +71,12 @@ describe('request-bound preview content', () => {
     await Array.fromAsync(runtime.content.documents.iterate())
     for (const variable of variables()) {
       expect(variable.published).toBe(false)
-      expect(variable.context ?? variable.queries[0].context).toEqual(
-        session.context,
-      )
+      expect(variable.context ?? variable.queries[0].context).toEqual(context)
     }
     for (const [, init] of fetchFn.mock.calls) {
       expect(init?.cache).toBe('no-store')
       expect(new Headers(init?.headers).get('authorization')).toBe(
-        'Bearer editor-preview-token',
+        'Bearer draft-token',
       )
     }
   })
@@ -94,37 +92,28 @@ describe('request-bound preview content', () => {
     expect(runtime.content.collections.posts).not.toHaveProperty('delete')
   })
 
-  test('expires with real time and refuses a backend-revoked token without falling back to service credentials', async () => {
+  test('reads each draft page and symbol once per request', async () => {
+    const { runtime, fetchFn } = fixture()
+    await Promise.all([
+      runtime.page('about'),
+      runtime.page('about'),
+      runtime.symbol('about'),
+    ])
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  test('renews a refused draft token through the site client', async () => {
     const { runtime, fetchFn } = fixture()
     fetchFn.mockResolvedValueOnce(
       Response.json({
         errors: [
-          {
-            message: 'Session revoked',
-            extensions: { code: 'UNAUTHENTICATED' },
-          },
+          { message: 'Token revoked', extensions: { code: 'UNAUTHENTICATED' } },
         ],
       }),
     )
-    await expect(runtime.content.documents.find()).rejects.toBeInstanceOf(
-      PreviewAccessError,
-    )
-    expect(fetchFn).toHaveBeenCalledOnce()
-    await expect(
-      runtime.content.collections.posts.find(),
-    ).rejects.toBeInstanceOf(PreviewAccessError)
-    expect(fetchFn).toHaveBeenCalledOnce()
-    const expired = createPreviewRuntime({
-      session: { ...session, identity: { ...session.identity, expiresAt: 1 } },
-      endpoint: 'https://backend.test/api/graphql',
-      collections,
-      documentTypeRegistry,
-      schemaRegistry: {},
-      resolve: async () => [],
-    })
-    await expect(expired.content.documents.count()).rejects.toBeInstanceOf(
-      PreviewAccessError,
-    )
-    expect(fetchFn).toHaveBeenCalledOnce()
+    await runtime.content.documents.find()
+    expect(
+      new Headers(fetchFn.mock.calls[1]?.[1]?.headers).get('authorization'),
+    ).toBe('Bearer renewed-draft-token')
   })
 })

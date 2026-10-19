@@ -3,6 +3,13 @@ import { format, parse, parseISO } from 'date-fns'
 const DATETIME_LOCAL_FORMAT = "yyyy-MM-dd'T'HH:mm"
 const DATE_INPUT_FORMAT = 'yyyy-MM-dd'
 
+let systemTimeZone: string | undefined
+
+export function getSystemTimeZone() {
+  systemTimeZone ??= Intl.DateTimeFormat().resolvedOptions().timeZone
+  return systemTimeZone
+}
+
 /**
  * Parse a `<input type="datetime-local">` value as the user's *local* time,
  * null when empty or unparseable. date-fns's `parse` is always local, unlike

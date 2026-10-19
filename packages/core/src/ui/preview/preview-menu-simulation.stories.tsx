@@ -1,10 +1,6 @@
-import { useState } from 'react'
-
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-
-import type { PreviewSimulationSettings } from './preview-simulation-form.js'
 
 import * as Preview from './namespace.js'
 
@@ -123,45 +119,5 @@ export const SingleVariant = meta.story({
     expect(body.getByRole('combobox', { name: 'Variant' })).toHaveTextContent(
       'Baseline',
     )
-  },
-})
-
-function SourceSwitchDemo() {
-  const [settings, setSettings] = useState<PreviewSimulationSettings>({
-    source: 'draft',
-    at: null,
-    variantId: 'baseline',
-  })
-  return (
-    <Preview.MenuSimulation
-      source={settings.source}
-      date={settings.at}
-      variantId={settings.variantId}
-      onChange={setSettings}
-      items={items}
-      servingVariantId="baseline"
-      resolvedVariantId="baseline"
-    />
-  )
-}
-
-/** Both sources reserve the optional date/variant row, keeping the popover dimensions stable. */
-export const StableSourceSwitch = meta.story({
-  render: () => <SourceSwitchDemo />,
-  play: async ({ canvasElement }) => {
-    const body = await openSettings(canvasElement)
-    const dialog = await body.findByRole('dialog', { name: 'Preview settings' })
-    await body.findByRole('combobox', { name: 'Variant' })
-    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe('1'))
-    const { width, height } = dialog.getBoundingClientRect()
-    await userEvent.click(body.getByRole('radio', { name: 'Live' }))
-    await waitFor(() =>
-      expect(body.queryByRole('combobox', { name: 'Variant' })).toBeNull(),
-    )
-    expect(dialog.getBoundingClientRect().width).toBeCloseTo(width, 0)
-    expect(dialog.getBoundingClientRect().height).toBeCloseTo(height, 0)
-    await userEvent.click(body.getByRole('radio', { name: 'Draft' }))
-    await body.findByRole('combobox', { name: 'Variant' })
-    expect(dialog.getBoundingClientRect().height).toBeCloseTo(height, 0)
   },
 })

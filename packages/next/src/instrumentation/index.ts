@@ -19,6 +19,7 @@ export function createRegister(options: RegisterOptions = {}) {
     ])
     const env = parseEnv()
     registerTelemetry(env, options.tracing)
+    if (env.BLOCKS_CACHE_INVALIDATION === 'off') return
     const { registerCacheInvalidations } =
       await import('@rblocks/core/cms/cache-invalidation')
     const paths = resolvePaths(options.paths)

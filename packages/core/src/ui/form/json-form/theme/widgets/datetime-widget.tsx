@@ -11,13 +11,12 @@ import type { EmptyValue } from '#ui/form/json-form/json-schema'
 
 import { Input } from '#ui/form/input'
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
+import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 import {
   dateTimeLocalInputToIso,
   isoToDateInput,
   isoToDateTimeLocalInput,
 } from '#utils/format-datetime.js'
-
-import { resolveEmptyValue } from '../widget-utils.js'
 
 const formats = {
   date: {
@@ -53,9 +52,9 @@ function TemporalWidget<
   const clear = useCallback(() => onChange(emptyValue), [onChange, emptyValue])
   const change = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
-      onChange(format.serialize(event.target.value))
+      onChange(format.serialize(event.target.value) ?? emptyValue)
     },
-    [format, onChange],
+    [format, onChange, emptyValue],
   )
   const { handleFocus, handleBlur } = useWidgetFocusHandlers(
     id,

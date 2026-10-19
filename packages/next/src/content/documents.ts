@@ -7,13 +7,13 @@ import {
   type DocumentCountArgs,
   type DocumentFind,
   type DocumentItem,
+  type DocumentItemsResolve,
   documentItemTags,
   type DocumentMetas,
   type DocumentQuery,
   type DocumentTypeKey,
   documentReads,
   documentsCacheTag,
-  type DocumentWithProps,
   identifiesDocument,
   type MetasOf,
   type Page,
@@ -116,6 +116,8 @@ export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
     readCached('documents', 'find', () =>
       cachedDocumentRead(appId, 'find', normalized(args)),
     )) as DocumentFind<MetasOf<R>, PublishedContext>
+  const resolve: DocumentItemsResolve<MetasOf<R>> = (items, paths) =>
+    resolveItems(appId, items, paths) as never
   return {
     find,
     count: <
@@ -128,16 +130,7 @@ export function cachedDocuments<R extends DocumentTypeRegistry>(appId: string) {
       ) as Promise<number>,
     ...documentReads(find),
     /** The pages with their meta fields, or those in `paths`, shaped like component props under `props`; published field resolution is cached independently of the read. */
-    resolve: <
-      I extends DocumentItem<MetasOf<R>>,
-      const P extends keyof I['data'] & string = keyof I['data'] & string,
-    >(
-      items: readonly I[],
-      paths?: readonly P[],
-    ) =>
-      resolveItems(appId, items, paths) as Promise<
-        DocumentWithProps<MetasOf<R>, I, P>[]
-      >,
+    resolve,
   }
 }
 

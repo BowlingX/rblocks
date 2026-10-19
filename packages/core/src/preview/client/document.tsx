@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 
-import type { PreviewDocumentInfo } from '../index.js'
+import type { PreviewDocumentInfo } from '#preview'
 
 type Register = (document: PreviewDocumentInfo) => () => void
 const DocumentContext = createContext<PreviewDocumentInfo | null>(null)
@@ -29,7 +29,7 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** Mount with the page, not the layout or its symbols. Unmounting clears its information. */
+/** Mount with the route's main document. Unmounting clears its information. */
 export function PreviewDocument({
   document,
 }: {
