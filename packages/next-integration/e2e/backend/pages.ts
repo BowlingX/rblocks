@@ -1,7 +1,7 @@
 import type {
   BackendContext,
+  FetchDraftPageBySlugQuery,
   FetchDraftPageBySlugQueryVariables,
-  FetchPublishedPageBySlugQuery,
 } from './operations'
 
 import { node, previewMode, richtext, textNode } from './content'
@@ -12,10 +12,13 @@ function pageData(
   variables: FetchDraftPageBySlugQueryVariables,
   draft: boolean,
 ): Omit<
-  NonNullable<FetchPublishedPageBySlugQuery['resolvePublishedPage']>,
+  Extract<
+    NonNullable<FetchDraftPageBySlugQuery['resolvePage']>,
+    { __typename: 'PageNode' }
+  >,
   '__typename'
 > {
-  const { selected, pin } = selectVariant(variables)
+  const { selected, pin, variants } = selectVariant(variables)
   const mode = previewMode(draft, {
     at: variables.context?.at ?? null,
     variants: pin ? [pin.rowId] : null,
@@ -39,7 +42,10 @@ function pageData(
       ],
     },
     inlinedSymbolIds: [],
-    document: variantDocument(selected, mode),
+    document: {
+      ...variantDocument(selected, mode),
+      documentVariants: { nodes: variants },
+    },
   }
 }
 

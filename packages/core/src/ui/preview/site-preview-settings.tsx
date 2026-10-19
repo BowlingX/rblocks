@@ -9,7 +9,7 @@ import { Button } from '#ui/button'
 import { useJsonFormState } from '#ui/form/json-form'
 import { Panel } from '#ui/panel'
 import { Text } from '#ui/text'
-import { getSystemTimeZone } from '#utils/format-datetime.js'
+import { getSystemTimeZone } from '#utils/system-time-zone.js'
 
 import { PreviewForm } from './preview-form.js'
 import {

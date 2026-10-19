@@ -81,6 +81,16 @@ function pageNode(
         endAt,
         metadata,
       } satisfies ResolvedVariantMock,
+      documentVariants: {
+        __typename: 'DocumentVariantConnection',
+        nodes: [
+          {
+            __typename: 'DocumentVariant',
+            rowId: `v-${variantSlug}`,
+            displayName,
+          },
+        ],
+      },
     },
   }
 }

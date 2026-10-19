@@ -373,6 +373,11 @@ test('variant names, switching and pins follow the rendered document across clie
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: 'Draft preview' })
   await expect(dialog.getByText('Pinned for this document')).toBeVisible()
+  expect(
+    backend.calls.some(
+      ({ operation }) => operation === 'FetchDocumentVariants',
+    ),
+  ).toBe(false)
   await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }))
   const scrollBefore = await page.evaluate(() => window.scrollY)
   expect(scrollBefore).toBeGreaterThan(0)

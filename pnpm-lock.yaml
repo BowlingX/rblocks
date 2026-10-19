@@ -1311,6 +1311,9 @@ importers:
         specifier: ^4.5.4
         version: 4.5.4
     devDependencies:
+      '@bcoe/v8-coverage':
+        specifier: ^1.0.2
+        version: 1.0.2
       '@dotenvx/dotenvx':
         specifier: ^1.51.2
         version: 1.51.2

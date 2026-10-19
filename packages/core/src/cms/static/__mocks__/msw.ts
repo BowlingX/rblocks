@@ -11865,7 +11865,7 @@ export type FetchDraftPageBySlugQueryVariables = Exact<{
 
 export type FetchDraftPageBySlugQuery = { __typename?: 'Query', resolvePage?:
     | { __typename: 'DocumentFolder' }
-    | { __typename: 'PageNode', resolvedDocument?: unknown | null, inlinedSymbolIds: Array<string>, document?: { __typename?: 'Document', resolvedVariant?: { __typename?: 'DocumentVariant', rowId: string, documentId: string, displayName: string, startAt?: string | null, endAt?: string | null, metadata?: unknown | null } | null } | null }
+    | { __typename: 'PageNode', resolvedDocument?: unknown | null, inlinedSymbolIds: Array<string>, document?: { __typename?: 'Document', resolvedVariant?: { __typename?: 'DocumentVariant', rowId: string, documentId: string, displayName: string, startAt?: string | null, endAt?: string | null, metadata?: unknown | null } | null, documentVariants: { __typename?: 'DocumentVariantConnection', nodes: Array<{ __typename?: 'DocumentVariant', rowId: string, displayName: string } | null> } } | null }
    | null };
 
 export type FetchPublishedSymbolBySlugQueryVariables = Exact<{

@@ -11,7 +11,6 @@ import path from 'node:path'
 
 import { mergeCoverageFiles } from './coverage-map.mts'
 
-type CoverageSummary = { total: { lines: { covered: number; total: number } } }
 type StylingHealth = { styling_health: { score: number; grade: string } }
 
 const root = path.join(import.meta.dirname, '..')
@@ -24,25 +23,27 @@ const coverageByPackage = new Map<
 >()
 const coverageFiles: string[] = []
 for (const pkg of readdirSync(packagesDir)) {
-  const dir = path.join(packagesDir, pkg, 'coverage')
-  if (!existsSync(path.join(dir, 'coverage-summary.json'))) continue
-  const summary: CoverageSummary = JSON.parse(
-    readFileSync(path.join(dir, 'coverage-summary.json'), 'utf8'),
-  )
+  const dir = path.join(packagesDir, pkg)
+  const files = ['coverage', 'coverage/e2e']
+    .map((folder) => path.join(dir, folder, 'coverage-final.json'))
+    .filter((file) => existsSync(file))
+  if (files.length === 0) continue
   const { name }: { name: string } = JSON.parse(
-    readFileSync(path.join(packagesDir, pkg, 'package.json'), 'utf8'),
+    readFileSync(path.join(dir, 'package.json'), 'utf8'),
   )
-  const { covered, total } = summary.total.lines
+  const own = mergeCoverageFiles(files)
+  own.filter((file) => file.startsWith(`${dir}${path.sep}`))
+  const { covered, total } = own.getCoverageSummary().lines
   coverageByPackage.set(pkg, {
     workspace: name,
     coverage: (covered / total) * 100,
   })
-  coverageFiles.push(path.join(dir, 'coverage-final.json'))
+  coverageFiles.push(...files)
 }
 
 if (coverageByPackage.size === 0) {
   console.error(
-    'generate-badges: no coverage found — run `pnpm test-ci` (and `pnpm test-db-ci`) first',
+    'generate-badges: no coverage found - run `pnpm test-ci` (and `pnpm test-db-ci`) first',
   )
   process.exit(1)
 }

@@ -109,7 +109,6 @@ export function createPreviewRuntime<
   ])
   const drafts = { ...source, drafts: true, context }
   return {
-    source,
     resolve,
     props,
     page: memoize((slug: string) => fetchDocumentBySlug(slug, drafts)),

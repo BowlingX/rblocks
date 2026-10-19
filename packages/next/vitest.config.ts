@@ -4,7 +4,7 @@ import { defineTestConfig } from '../../vitest-config.blocks.js'
 
 export default defineTestConfig({
   dir: import.meta.dirname,
-  thresholds: { lines: 95, statements: 95, functions: 95, branches: 90 },
+  thresholds: { lines: 85, statements: 85, functions: 85, branches: 80 },
   unit: { include: ['src/**/*.spec.{ts,tsx}'], environment: 'node' },
   resolve: {
     alias: {

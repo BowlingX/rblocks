@@ -1,14 +1,14 @@
+import type { FetchedDocument } from '#cms/static/fetch.js'
 import type { ContentSource } from '#content/source.js'
 
 import {
   FetchDocumentVariantsQuery,
   DocumentVariantFragment,
 } from '#cms/document-variants/operations.js'
-import { byOrderIndexAsc } from '#cms/document-variants/variant-order.js'
 import { contentRequest } from '#content/source.js'
 import { useFragment } from '#gql/fragment-masking.js'
 
-/** Reads through an uncached draft source; variant names never enter published caches. */
+/** Ids of the document's variants, read through an uncached draft source. */
 export async function fetchPreviewVariants(
   source: ContentSource,
   documentId: string,
@@ -16,10 +16,17 @@ export async function fetchPreviewVariants(
   const data = await contentRequest(source, FetchDocumentVariantsQuery, {
     documentId,
   })
-  return (data.documentVariants?.nodes ?? [])
-    .flatMap((node) =>
-      node ? [useFragment(DocumentVariantFragment, node)] : [],
-    )
-    .toSorted(byOrderIndexAsc)
-    .map((variant) => ({ id: variant.rowId, name: variant.displayName }))
+  return (data.documentVariants?.nodes ?? []).flatMap((node) =>
+    node ? [{ id: useFragment(DocumentVariantFragment, node).rowId }] : [],
+  )
+}
+
+/** The toolbar's information about a draft page read with `runtime.page(slug)`. */
+export function previewDocumentInfo({ variant, variants }: FetchedDocument) {
+  return {
+    documentId: variant.documentId,
+    variantId: variant.rowId,
+    variantName: variant.displayName,
+    variants,
+  }
 }

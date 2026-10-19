@@ -44,6 +44,12 @@ export const FetchDraftPageBySlugQuery = graphql(`
             ...FetchedVariant
             metadata: draftMetadata
           }
+          documentVariants(orderBy: [ORDER_INDEX_ASC]) {
+            nodes {
+              rowId
+              displayName
+            }
+          }
         }
       }
     }

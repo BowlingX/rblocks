@@ -192,7 +192,7 @@ jobs:
   badges:
     name: Update badges
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    needs: [test, test-db]
+    needs: [test, test-db, test-e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -206,13 +206,17 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile --filter @rblocks/root
+      - run: pnpm install --frozen-lockfile
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-reports*
           merge-multiple: true
           path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-e2e-next-integration
+          path: packages/next-integration/coverage/e2e
 
       - run: pnpm badges
 
@@ -247,7 +251,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter @rblocks/root
+      - run: pnpm install --frozen-lockfile
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

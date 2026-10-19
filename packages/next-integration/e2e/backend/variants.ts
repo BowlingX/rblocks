@@ -61,7 +61,7 @@ export function selectVariant(variables: FetchDraftPageBySlugQueryVariables) {
     pin ??
     variants.find(({ rowId }) => rowId === baselineVariantId) ??
     variants[0]!
-  return { selected, pin }
+  return { selected, pin, variants }
 }
 
 export function variantDocument(

@@ -1,17 +1,13 @@
 import { Suspense } from 'react'
 
 import type { SchemaRegistry } from '@rblocks/core/cms'
-import type {
-  FetchedDocumentVariant,
-  ResolvedDocumentMeta,
-} from '@rblocks/core/cms/static'
-import type { ContentSource } from '@rblocks/core/content'
+import type { ResolvedDocumentMeta } from '@rblocks/core/cms/static'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type { Metadata } from 'next'
 
 import { resolveDocumentMeta } from '@rblocks/core/cms/static'
 import { PreviewDocument } from '@rblocks/core/preview/client'
-import { fetchPreviewVariants } from '@rblocks/core/preview/server'
+import { previewDocumentInfo } from '@rblocks/core/preview/server'
 import { notFound } from 'next/navigation'
 
 import type { App } from '#define.js'
@@ -43,30 +39,6 @@ export interface LayoutSymbolProps {
   as?: keyof React.JSX.IntrinsicElements
 }
 
-async function previewDocumentInfo(
-  source: ContentSource,
-  variant: FetchedDocumentVariant,
-) {
-  return {
-    documentId: variant.documentId,
-    variantId: variant.rowId,
-    variantName: variant.displayName,
-    variants: await fetchPreviewVariants(source, variant.documentId),
-  }
-}
-
-async function RegisteredDocument({
-  source,
-  variant,
-}: {
-  source: ContentSource
-  variant: FetchedDocumentVariant
-}) {
-  return (
-    <PreviewDocument document={await previewDocumentInfo(source, variant)} />
-  )
-}
-
 async function PageBody({ app, segments }: DocumentPageProps) {
   const slug = slugPathOf(await segments)
   const runtime = await getPreviewRuntime(app)
@@ -75,9 +47,7 @@ async function PageBody({ app, segments }: DocumentPageProps) {
   if (!fetched) notFound()
   return (
     <>
-      <Suspense fallback={null}>
-        <RegisteredDocument source={runtime.source} variant={fetched.variant} />
-      </Suspense>
+      <PreviewDocument document={previewDocumentInfo(fetched)} />
       <StaticDocumentBody
         appId={app.id}
         staticDoc={fetched.staticDoc}

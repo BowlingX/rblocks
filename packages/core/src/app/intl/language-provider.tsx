@@ -15,7 +15,7 @@ import { browser } from 'react-dom'
 import { IntlProvider } from 'react-intl'
 import * as z from 'zod'
 
-import { getSystemTimeZone } from '#utils/format-datetime.js'
+import { getSystemTimeZone } from '#utils/system-time-zone.js'
 
 import { sharedIntlConfig } from './intl-config.js'
 import {

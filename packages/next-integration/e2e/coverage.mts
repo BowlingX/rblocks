@@ -1,3 +1,4 @@
+import { mergeProcessCovs } from '@bcoe/v8-coverage'
 import libCoverage from 'istanbul-lib-coverage'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -54,6 +55,9 @@ const fileSources = (map: SourceMap): SourceMap => ({
 
 const coverage = libCoverage.createCoverageMap({})
 
+const readJson = async <T,>(file: string) =>
+  JSON.parse(await readFile(file, 'utf8')) as T
+
 async function convert(
   file: string,
   map: SourceMap,
@@ -73,17 +77,19 @@ async function convert(
   coverage.merge(converter.toIstanbul())
 }
 
-async function convertServer(dumpFile: string) {
-  const dump = JSON.parse(await readFile(dumpFile, 'utf8')) as ServerDump
+async function convertServer(files: string[]) {
+  const dumps = await Promise.all(files.map(readJson<ServerDump>))
   const maps = new Map(
-    Object.entries(dump['source-map-cache'] ?? {}).map(([url, { data }]) => [
-      decodeURIComponent(url),
-      data,
-    ]),
+    dumps.flatMap((dump) =>
+      Object.entries(dump['source-map-cache'] ?? {}).map(([url, { data }]) => [
+        decodeURIComponent(url),
+        data,
+      ]),
+    ),
   )
   const buildUrl = pathToFileURL(build).href
   await Promise.all(
-    dump.result.map(async (script) => {
+    mergeProcessCovs(dumps).result.map(async (script) => {
       const map = maps.get(decodeURIComponent(script.url))
       if (map?.sources && script.url.startsWith(buildUrl))
         await convert(fileURLToPath(script.url), map, script.functions)
@@ -91,24 +97,21 @@ async function convertServer(dumpFile: string) {
   )
 }
 
-async function convertBrowser(entriesFile: string) {
-  const entries = JSON.parse(
-    await readFile(entriesFile, 'utf8'),
-  ) as ScriptCoverage[]
+async function convertBrowser(files: string[]) {
+  const captures = await Promise.all(files.map(readJson<ScriptCoverage[]>))
+  const merged = mergeProcessCovs(captures.map((result) => ({ result })))
   await Promise.all(
-    entries.map(async (entry) => {
+    merged.result.map(async (script) => {
       const file = path.join(
         build,
-        new URL(entry.url).pathname.replace(/^\/_next\//u, ''),
+        new URL(script.url).pathname.replace(/^\/_next\//u, ''),
       )
       const mapName = sourceMappingUrl.exec(await readFile(file, 'utf8'))?.[1]
       if (mapName)
         await convert(
           file,
-          JSON.parse(
-            await readFile(path.join(path.dirname(file), mapName), 'utf8'),
-          ) as SourceMap,
-          entry.functions,
+          await readJson<SourceMap>(path.join(path.dirname(file), mapName)),
+          script.functions,
         )
     }),
   )
@@ -142,10 +145,8 @@ const serverDumps = await jsonFiles(path.join(directory, 'raw'))
 if (serverDumps.length === 0)
   throw new Error('Next.js did not produce server coverage')
 await Promise.all([
-  ...serverDumps.map((dump) => convertServer(dump)),
-  ...(await jsonFiles(path.join(directory, 'browser'))).map((entries) =>
-    convertBrowser(entries),
-  ),
+  convertServer(serverDumps),
+  convertBrowser(await jsonFiles(path.join(directory, 'browser'))),
 ])
 
 coverage.filter((file) => existsSync(file))
