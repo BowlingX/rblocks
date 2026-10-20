@@ -10,6 +10,7 @@
   "scripts": {
     "seed": "dotenvx run -f .env -f ../backend/.migrate.env -f ../backend/.env.local -f ../backend/.env -- vite-node ./src/seed.ts --",
     "probe": "DEBUG=@dataplan/pg:PgExecutor:explain dotenvx run -f .env -f ../backend/.migrate.env -f ../backend/.env.local -f ../backend/.env -- vite-node ./src/probe.ts --",
+    "bench": "dotenvx run -f .env -f ../backend/.migrate.env -f ../backend/.env.local -f ../backend/.env -- vite-node ./src/bench.ts --",
     "codegen": "graphql-codegen --config codegen.ts",
     "lint-ts": "tsc --noEmit",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",

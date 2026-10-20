@@ -607,7 +607,7 @@ describe('collection client', () => {
     >()
   })
 
-  it('reads where items sit in a tree and, with $ancestors, the items above them', async () => {
+  it('reads where items sit in a tree and, with $ancestors, the items above them with the same fields', async () => {
     const topics = defineCollection({
       name: 'topics',
       titleField: 'name',
@@ -661,10 +661,12 @@ describe('collection client', () => {
 
     const {
       items: [article],
-    } = await client.find({ expand: ['topic.$ancestors'] })
+    } = await client.find({
+      expand: [{ path: 'topic', fields: ['name'] }, 'topic.$ancestors'],
+    })
 
     expect(variables()).toMatchObject({
-      expand: [{ path: ['topic'], fields: null, expand: [] }],
+      expand: [{ path: ['topic'], fields: ['name'], expand: [] }],
       withExpand: true,
       withAncestors: false,
       withReferencedAncestors: true,
@@ -674,11 +676,33 @@ describe('collection client', () => {
       ids: [root, leaf],
       slugPath: 'travel/islands',
     })
-    expect(item?.ancestors.map(({ data }) => data.name)).toEqual(['Travel'])
+    expect(item?.ancestors.map(({ data }) => data)).toEqual([
+      { name: 'Travel' },
+    ])
     expect(article?.tree).toBeNull()
     expectTypeOf(item!.ancestors).toEqualTypeOf<
-      CollectionItem<typeof topics>[]
+      CollectionItem<typeof topics, 'name'>[]
     >()
+    const tree = clientOf(topics, {
+      data: {
+        collectionItemsList: [
+          {
+            ...topic(leaf, 'Islands', [root, leaf]),
+            ancestorsList: [topic(root, 'Travel', [root])],
+          },
+        ],
+      },
+    })
+    const {
+      items: [islands],
+    } = await tree.client.find({ fields: ['name'], expand: ['$ancestors'] })
+    expect(tree.variables()).toMatchObject({
+      fields: ['name'],
+      withAncestors: true,
+    })
+    expect(islands?.ancestors.map(({ data }) => data)).toEqual([
+      { name: 'Travel' },
+    ])
     expect(
       readCollections(articles, {
         subtrees: withinKeys({ topic: { within: root } }),

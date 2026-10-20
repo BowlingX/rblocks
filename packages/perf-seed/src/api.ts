@@ -1,4 +1,6 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
+import type { PoolClient } from 'pg'
+import type { WithPgClient } from 'postgraphile/@dataplan/pg'
 
 import { config } from '@rblocks/backend/config'
 import { createAuth } from '@rblocks/backend/lib/auth'
@@ -12,6 +14,7 @@ import { authPool, pool } from '@rblocks/backend/pg/pool'
 import { scopesForPermissions } from '@rblocks/core/auth-actions'
 import { print } from 'graphql'
 import { postgraphile } from 'postgraphile'
+import { makeWithPgClientViaPgClientAlreadyInTransaction } from 'postgraphile/adaptors/pg'
 import { grafast } from 'postgraphile/grafast'
 
 import type { SeedActor } from './db.js'
@@ -60,8 +63,13 @@ const SeedClaimsPlugin: GraphileConfig.Plugin = {
         const context = args.contextValue as {
           pgSettings?: PgSettings
           seedPgSettings?: PgSettings
+          withPgClient?: WithPgClient
+          seedWithPgClient?: WithPgClient
         }
         context.pgSettings = context.seedPgSettings
+        if (context.seedWithPgClient) {
+          context.withPgClient = context.seedWithPgClient
+        }
         return next()
       },
     },
@@ -115,6 +123,7 @@ export async function createApi() {
     pgSettings: PgSettings,
     document: TypedDocumentNode<unknown, never>,
     variables: unknown,
+    seedWithPgClient?: WithPgClient,
   ) =>
     grafast({
       schema,
@@ -124,14 +133,15 @@ export async function createApi() {
       variableValues: variables as Record<string, unknown>,
       contextValue: {
         seedPgSettings: pgSettings,
+        seedWithPgClient,
         requestOrigin: config.APP_URL,
       },
     })
 
   const runWith =
-    (pgSettings: PgSettings): Run =>
+    (pgSettings: PgSettings, withPgClient?: WithPgClient): Run =>
     async (document, variables) =>
-      dataOf(await execute(pgSettings, document, variables))
+      dataOf(await execute(pgSettings, document, variables, withPgClient))
 
   /** Like `as`, but returns the SQL the operation ran, with plans when the explain debug namespace is on. */
   const explainAs =
@@ -145,9 +155,19 @@ export async function createApi() {
       return explainOf(result)
     }
 
+  /** Like `as`, but every operation runs on `client` within its open transaction, so rolling it back undoes them. */
+  const inTransaction = (client: PoolClient) => {
+    const withPgClient = makeWithPgClientViaPgClientAlreadyInTransaction(
+      client,
+      true,
+    )
+    return (actor: SeedActor) => runWith(userPgSettings(actor), withPgClient)
+  }
+
   return {
     as: (actor: SeedActor) => runWith(userPgSettings(actor)),
     explainAs,
+    inTransaction,
     asMachine: (clientId: string, permissions: readonly string[]) =>
       runWith(machinePgSettings(clientId, permissions)),
     release: () => releaseDatabase(pgl),

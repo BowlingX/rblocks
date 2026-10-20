@@ -529,6 +529,42 @@ $$;
 comment on function app_private.collection_default_sort(app_public.collection) is 'Default sort: `$tree` in trees, `$order` in sortable collections, `$id` otherwise.';
 
 
+create or replace function app_private.collection_read_problems(
+  p_collection app_public.collection,
+  p_published boolean,
+  p_filter jsonb,
+  p_sort text
+) returns text[]
+language plpgsql stable as $$
+declare
+  v_problems text[] := '{}';
+  v_part record;
+begin
+  begin
+    for v_part in select * from app_private.filter_parts(p_filter) loop
+      begin
+        perform app_private.collection_key_sql(p_collection, p_published, v_part.key, v_part.condition, v_part.branch = 0);
+      exception when sqlstate 'BL013' then
+        v_problems := v_problems || sqlerrm;
+      end;
+    end loop;
+  exception when sqlstate 'BL013' then
+    v_problems := v_problems || sqlerrm;
+  end;
+  if p_sort is not null then
+    begin
+      perform app_private.collection_sort_sql(p_collection, p_published, '', p_sort, false, null, 1, 0);
+    exception when sqlstate 'BL013' then
+      v_problems := v_problems || sqlerrm;
+    end;
+  end if;
+  return v_problems;
+end;
+$$;
+
+comment on function app_private.collection_read_problems(app_public.collection, boolean, jsonb, text) is 'Every `BL013` problem of a filter and sort: the shape of the filter, or each condition and the sort checked on their own.';
+
+
 create or replace function app_public.collection_items(
   p_collection text,
   p_published boolean default false,
@@ -587,6 +623,8 @@ begin
   return query execute app_private.collection_sort_sql(
     v_collection, p_published, v_from, v_sort, p_desc, p_after, v_limit, v_offset, v_arms
   );
+exception when sqlstate 'BL013' then
+  perform app_private.refuse_read(sqlerrm, app_private.collection_read_problems(v_collection, p_published, p_filter, p_sort));
 end;
 $$;
 
@@ -608,6 +646,8 @@ begin
     ' from app_public.collection_item i' || app_private.collection_items_from(v_collection, p_published, p_filter, p_search),
     p_cap
   );
+exception when sqlstate 'BL013' then
+  perform app_private.refuse_read(sqlerrm, app_private.collection_read_problems(v_collection, p_published, p_filter, null));
 end;
 $$;
 

@@ -32,7 +32,12 @@ export const ContentCollectionPageItemFragment = graphql(`
     treePath(pPublished: $published)
     slugPath(pPublished: $published)
     ancestorsList(pPublished: $published) @include(if: $withAncestors) {
-      ...ContentCollectionItemRead
+      ...ContentCollectionItem
+      liveData(pFields: $fields) @include(if: $published)
+      draftData(pFields: $fields) @skip(if: $published)
+      orderKey(pPublished: $published)
+      treePath(pPublished: $published)
+      slugPath(pPublished: $published)
     }
     referencedItemsList(pExpand: $expand, pPublished: $published)
       @include(if: $withExpand) {

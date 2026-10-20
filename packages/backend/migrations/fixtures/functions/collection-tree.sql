@@ -1,6 +1,6 @@
 create or replace function app_private.marker_id(p_marker jsonb) returns uuid
 language sql immutable as $$
-  select case when pg_input_is_valid(p_marker ->> 'id', 'uuid') then (p_marker ->> 'id')::uuid end
+  select (case when pg_input_is_valid(p_marker ->> 'id', 'uuid') then p_marker ->> 'id' end)::uuid
 $$;
 
 comment on function app_private.marker_id(jsonb) is 'The id a reference marker points at; null for anything else.';

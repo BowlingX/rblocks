@@ -45,8 +45,6 @@ export interface CollectionClientOptions {
 
 type ReadRow = FragmentType<typeof ContentCollectionItemReadFragment>
 
-type AncestorRows = readonly (ReadRow | null)[] | null
-
 export type PageRow = FragmentType<typeof ContentCollectionPageItemFragment>
 
 export type DraftRow = FragmentType<typeof ContentCollectionItemDraftFragment>
@@ -61,9 +59,12 @@ type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
   orderKey?: string | null
   treePath?: readonly (string | null)[] | null
   slugPath?: string | null
-  ancestorsList?: AncestorRows
+  ancestorsList?: readonly (StoredRow | null)[] | null
   referencedItemsList?:
-    | readonly ((ReadRow & { ancestorsList?: AncestorRows }) | null)[]
+    | readonly (
+        | (ReadRow & { ancestorsList?: readonly (ReadRow | null)[] | null })
+        | null
+      )[]
     | null
   referencedBy?: readonly { referrers: readonly ReferrerRow[] }[] | null
 }
@@ -134,19 +135,22 @@ function toItem(
     tree: treeOf(row),
   }
   return row.ancestorsList
-    ? { ...item, ancestors: ancestorItems(opts, row.ancestorsList, of) }
+    ? { ...item, ancestors: ancestorItems(opts, row.ancestorsList, of, schema) }
     : item
 }
 
 function ancestorItems(
   opts: CollectionClientOptions,
-  rows: NonNullable<AncestorRows>,
+  rows: readonly (StoredRow | null)[],
   of: CollectionSchema,
+  schema: z.ZodType,
 ) {
-  return rows.flatMap((ancestor) => {
-    const read = ancestor && readRow(ancestor)
-    return (read && toItem(opts, read, dataOf(opts, read), of)) ?? []
-  })
+  return rows.flatMap(
+    (ancestor) =>
+      (ancestor &&
+        toItem(opts, ancestor, dataOf(opts, ancestor), of, schema)) ??
+      [],
+  )
 }
 
 interface Reached {
@@ -198,7 +202,9 @@ function referencedItems(
         if (!referenced) return []
         const read = {
           ...readRow(referenced),
-          ancestorsList: referenced.ancestorsList,
+          ancestorsList: referenced.ancestorsList?.map(
+            (ancestor) => ancestor && readRow(ancestor),
+          ),
         }
         return [[unmask(ContentCollectionItemFragment, read).rowId, read]]
       },
