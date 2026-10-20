@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { TreeDataSource } from './tree-data-source.js'
 
@@ -18,6 +11,7 @@ import {
   getLeafDescendants,
   toCompactValue,
 } from './check-selection-math.js'
+import { useTreeStructureVersion } from './use-tree-structure-version.js'
 
 export type { CheckState }
 
@@ -59,23 +53,7 @@ export function useTreeCheckSelection(
   const { rootId = 'root', value, defaultValue, onValueChange } = options
   const isControlled = value !== undefined
 
-  const versionRef = useRef(0)
-  const subscribe = useCallback(
-    (notify: () => void) => {
-      if (!dataSource.subscribe) return () => {}
-      return dataSource.subscribe(() => {
-        versionRef.current++
-        notify()
-      })
-    },
-    [dataSource],
-  )
-  const getVersion = useCallback(() => versionRef.current, [])
-  const structureVersion = useSyncExternalStore(
-    subscribe,
-    getVersion,
-    getVersion,
-  )
+  const structureVersion = useTreeStructureVersion(dataSource)
 
   const [uncontrolledLeaves, setUncontrolledLeaves] = useState(() =>
     deriveLeafSet(dataSource, defaultValue ?? []),

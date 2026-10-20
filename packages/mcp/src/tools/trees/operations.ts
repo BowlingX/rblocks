@@ -326,14 +326,12 @@ export const AddDocumentFolderMutation = graphql(`
     $parentId: UUID
     $slug: String
     $name: String!
-    $orderIndex: String!
   ) {
     created: addTreeNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pNodeType: folder
       }
     ) {
@@ -347,18 +345,12 @@ export const AddDocumentFolderMutation = graphql(`
 `)
 
 export const AddSymbolFolderMutation = graphql(`
-  mutation McpAddSymbolFolder(
-    $parentId: UUID
-    $slug: String
-    $name: String!
-    $orderIndex: String!
-  ) {
+  mutation McpAddSymbolFolder($parentId: UUID, $slug: String, $name: String!) {
     created: addSymbolNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pNodeType: folder
       }
     ) {
@@ -376,14 +368,12 @@ export const AddTemplateFolderMutation = graphql(`
     $parentId: UUID
     $slug: String
     $name: String!
-    $orderIndex: String!
   ) {
     created: addTemplateNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pNodeType: folder
       }
     ) {
@@ -397,18 +387,12 @@ export const AddTemplateFolderMutation = graphql(`
 `)
 
 export const AddAssetFolderMutation = graphql(`
-  mutation McpAddAssetFolder(
-    $parentId: UUID
-    $slug: String
-    $name: String!
-    $orderIndex: String!
-  ) {
+  mutation McpAddAssetFolder($parentId: UUID, $slug: String, $name: String!) {
     created: addAssetNode(
       input: {
         pParentId: $parentId
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pNodeType: folder
       }
     ) {
@@ -416,20 +400,6 @@ export const AddAssetFolderMutation = graphql(`
         rowId
         name
         slug
-      }
-    }
-  }
-`)
-
-export const AssetChildOrdersQuery = graphql(`
-  query McpAssetChildOrders($parentId: UUID) {
-    children: assetTrees(
-      condition: { parentId: $parentId }
-      orderBy: [ORDER_INDEX_DESC]
-      first: 1
-    ) {
-      nodes {
-        orderIndex
       }
     }
   }

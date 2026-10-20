@@ -1,7 +1,7 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { serializeMetaFields } from '@rblocks/core/cms/static'
 import { storedMeta } from '@rblocks/core/content'
-import { serializeWithFragments } from '@rblocks/core/yjs'
 import * as z from 'zod'
 
 import type { RuntimeCheckContext } from './check-context.js'
@@ -37,7 +37,6 @@ export function metaProblems(
   }
   const descriptor = ctx.documentTypes.find((entry) => entry.type === docType)
   const bag = resolvedBagProblems(op.patch, descriptor, ctx)
-  if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
   const shape = (schema.meta as unknown as z.ZodObject<z.ZodRawShape>)
     .shape as Record<string, z.ZodType>
@@ -51,8 +50,7 @@ export function metaProblems(
   Object.assign(op.patch, patch.parsed)
   const messages = [...bag.messages, ...patch.messages]
   if (messages.length === 0) {
-    const read = () =>
-      storedMeta(schema, serializeWithFragments(doc.getMetaFields()))
+    const read = () => storedMeta(schema, serializeMetaFields(doc))
     messages.push(
       ...newIssueProblems(schema.meta, read, op.patch, 'The metadata'),
     )

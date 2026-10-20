@@ -8,7 +8,6 @@ import { useMutation } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import { FormActions } from '#app/ui/form-actions'
-import { nextOrderIndex } from '#cms/tree-order'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
@@ -30,15 +29,10 @@ const INITIAL_DATA: DraftVariantFormData = {
 
 interface AddVariantFormProps {
   documentId: string
-  /** Existing sibling keys, so the new variant appends instead of colliding. */
-  orderIndexes: readonly string[]
 }
 
 /** Always appends, so it can never re-key a sibling into a forbidden update. */
-export function AddVariantForm({
-  documentId,
-  orderIndexes,
-}: AddVariantFormProps) {
+export function AddVariantForm({ documentId }: AddVariantFormProps) {
   const intl = useIntl()
   const toast = useToast()
   const schemaProps = useDraftVariantSchemaProps()
@@ -60,7 +54,6 @@ export function AddVariantForm({
             displayName,
             startAt: event.formData?.startAt ?? null,
             endAt: event.formData?.endAt ?? null,
-            orderIndex: nextOrderIndex(orderIndexes),
           },
           refetchQueries: [
             { query: FetchDocumentVariantsQuery, variables: { documentId } },
@@ -77,7 +70,7 @@ export function AddVariantForm({
         setSaving(false)
       }
     },
-    [createVariant, documentId, intl, orderIndexes, reset, toast],
+    [createVariant, documentId, intl, reset, toast],
   )
 
   return (

@@ -93,10 +93,9 @@ it('ignores an object that merely looks like a stored reference', () => {
   expect(collectReferenceFields(props)).toEqual([])
 })
 
-it('reports item fields with their collection only when asked for items', () => {
+it('reports item fields with their collection', () => {
   const props = z.object({ topic: reference('topics') })
-  expect(collectReferenceFields(props)).toEqual([])
-  expect(collectReferenceFields(props, { items: true })).toEqual([
+  expect(collectReferenceFields(props)).toEqual([
     { path: 'topic', kind: 'item', multiple: false, collection: 'topics' },
   ])
 })

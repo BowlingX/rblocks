@@ -6,6 +6,7 @@ import { print } from 'graphql'
 
 import type { GraphQLClient } from '#graphql/client.js'
 
+import { droppedKeyPaths } from '#edit/undeclared-keys.js'
 import { ToolServer } from '#tools/guard.js'
 
 export interface ToolResult {
@@ -146,6 +147,14 @@ export async function callTool<Args extends Record<string, unknown>>(
   register(server)
 
   const result = await callback!(config!.inputSchema.parse(args), ctx)
-  if (!result.isError) config!.outputSchema?.parse(result.structuredContent)
+  if (!result.isError && config!.outputSchema) {
+    const parsed = config!.outputSchema.parse(result.structuredContent)
+    const undeclared = droppedKeyPaths(result.structuredContent, parsed)
+    if (undeclared.length > 0) {
+      throw new Error(
+        `Output keys outside the schema: ${undeclared.join(', ')}`,
+      )
+    }
+  }
   return result
 }

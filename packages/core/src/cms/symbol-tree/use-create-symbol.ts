@@ -6,11 +6,7 @@ import { useMutation } from '@apollo/client/react'
 import * as Y from 'yjs'
 
 import { encodeBlankDocBase64, encodeUpdateBase64 } from '#cms/encode-doc.js'
-import {
-  ROOT_SUBTREE_VARS,
-  updateSubtreeRows,
-  useNextOrderIndex,
-} from '#cms/tree-core'
+import { appendSubtreeRow } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 import { CreateSymbolMutation } from './operations.js'
@@ -60,7 +56,6 @@ function toCreateSymbolResult(
 
 export function useCreateSymbol() {
   const [createSymbol] = useMutation(CreateSymbolMutation)
-  const nextOrderIndex = useNextOrderIndex(symbolTreeDescriptor)
   return useCallback(
     async ({
       name,
@@ -76,19 +71,12 @@ export function useCreateSymbol() {
           name,
           slug,
           parentId,
-          orderIndex: nextOrderIndex(parentId),
         },
         update(cache, { data: payload }) {
           const created = payload?.createSymbolWithDocument?.result
           if (!created) return
           const row = created as unknown as SymbolRow
-          updateSubtreeRows(
-            cache,
-            symbolTreeDescriptor,
-            ROOT_SUBTREE_VARS,
-            (rows) =>
-              rows.some((r) => r.rowId === row.rowId) ? null : [...rows, row],
-          )
+          appendSubtreeRow(cache, symbolTreeDescriptor, row)
         },
       })
 
@@ -99,6 +87,6 @@ export function useCreateSymbol() {
         slug,
       )
     },
-    [createSymbol, nextOrderIndex],
+    [createSymbol],
   )
 }

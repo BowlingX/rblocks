@@ -40,7 +40,7 @@ describe('tree paths', () => {
       await expectCanonical(client)
     }))
 
-  test('lists items depth-first, with equal order keys and keys that prefix each other', () =>
+  test('lists items depth-first, with a key a sibling holds placed after it and keys that prefix each other', () =>
     withPublisher(async (client) => {
       await begin(client)
       const root = await create(client, topic('R'), 'a0')
@@ -48,7 +48,7 @@ describe('tree paths', () => {
       await create(client, topic('C', root.id), 'a0')
       await create(client, topic('B', root.id), 'a0V')
       await create(client, topic('A1', a.id), 'a0')
-      expect(nameOrder(await paths(client))).toEqual(['R', 'A', 'A1', 'C', 'B'])
+      expect(nameOrder(await paths(client))).toEqual(['R', 'A', 'A1', 'B', 'C'])
     }))
 
   test('rewrites the items below an item that moves or changes its slug', () =>

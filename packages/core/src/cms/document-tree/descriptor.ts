@@ -112,7 +112,6 @@ export const documentTreeDescriptor: CommandTreeDescriptor<
   buildAddVariables: (input) => ({
     parentId: input.parentId,
     slug: input.slug,
-    orderIndex: input.orderIndex,
     name: input.name,
     type: input.type,
     documentId: input.documentId,

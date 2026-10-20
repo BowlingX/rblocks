@@ -3,6 +3,7 @@ import { isPlainObject } from 'es-toolkit'
 import * as z from 'zod'
 
 import { blankStringProblems } from './blank-strings.js'
+import { issueLines, issuePath } from './issue-lines.js'
 
 function walk(
   written: unknown,
@@ -55,7 +56,7 @@ export function unrefusedIssues(
   base: readonly PropertyKey[] = [],
 ) {
   return issues.filter((issue) => {
-    const path = [...base, ...issue.path].map(String).join('.')
+    const path = issuePath(issue, base)
     return !refused.some((at) => path === at || path.startsWith(`${at}.`))
   })
 }
@@ -83,10 +84,11 @@ export function patchProblems(
     }
     const result = field.safeParse(value)
     if (!result.success) {
-      const issues = unrefusedIssues(result.error.issues, refused, [key])
-      if (issues.length > 0) {
-        messages.push(`"${key}": ${z.prettifyError(new z.ZodError(issues))}`)
-      }
+      messages.push(
+        ...issueLines(unrefusedIssues(result.error.issues, refused, [key]), [
+          key,
+        ]),
+      )
       continue
     }
     for (const dropped of droppedKeyPaths(value, result.data, key)) {

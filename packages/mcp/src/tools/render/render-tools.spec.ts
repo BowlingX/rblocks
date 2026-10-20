@@ -166,7 +166,7 @@ it('refresh_render_target: answers null for a row that is gone, so the app keeps
 it('preview_component: answers a component target named by its label', async () => {
   const { deps } = snapshotDeps()
   const result = await callTool(
-    (server) => registerPreviewComponentTool(server, deps),
+    (server) => registerPreviewComponentTool(server, deps, editorUrl),
     { type: 'hero', props: { title: 'Hi' } },
   )
   expect(result.structuredContent).toEqual({
@@ -174,12 +174,13 @@ it('preview_component: answers a component target named by its label', async () 
     name: 'Hero',
     snapshot: { kind: 'component', type: 'hero', props: { title: 'Hi' } },
   })
+  expect(result.content[0]?.text).toContain(editorUrl)
 })
 
 it('preview_component: refuses an unknown type before the app asks for it', async () => {
   const { deps } = snapshotDeps()
   const result = await callTool(
-    (server) => registerPreviewComponentTool(server, deps),
+    (server) => registerPreviewComponentTool(server, deps, editorUrl),
     { type: 'missing' },
   )
   expect(result.isError).toBe(true)

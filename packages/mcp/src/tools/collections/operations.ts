@@ -104,7 +104,16 @@ export const MoveCollectionItemMutation = graphql(`
     moveCollectionItem(input: { pId: $id, pOrderIndex: $orderIndex }) {
       result {
         rowId
+        orderIndex
       }
+    }
+  }
+`)
+
+export const ItemUsageCountQuery = graphql(`
+  query McpItemUsageCount($itemIds: [UUID]!) {
+    collectionItemUsages(pItemIds: $itemIds) {
+      totalCount
     }
   }
 `)

@@ -1,6 +1,8 @@
 import { setPath } from '@rblocks/core/utils/set-path'
 import * as z from 'zod'
 
+import { issueLines } from './issue-lines.js'
+
 function issuesOf(schema: z.ZodType, value: unknown) {
   const result = schema.safeParse(value)
   return result.success ? [] : result.error.issues
@@ -36,7 +38,7 @@ export function addedIssueProblems(
   )
   const added = issues.filter((issue) => !known.has(issueKey(issue)))
   if (added.length === 0) return []
-  return [
-    `${label} would not be valid after this patch: ${z.prettifyError(new z.ZodError(added))}`,
-  ]
+  return issueLines(added).map(
+    (line) => `${label} would not be valid after this patch: ${line}`,
+  )
 }

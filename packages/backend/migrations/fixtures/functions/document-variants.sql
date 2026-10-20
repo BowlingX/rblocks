@@ -4,9 +4,7 @@ create or replace function app_public.create_document_variant(
   p_variant_id   uuid default null,
   p_start_at     timestamptz default null,
   p_end_at       timestamptz default null,
-  -- Must be a key `fractional-indexing` can mint, or every later reorder of this
-  -- document's variants throws; 'a1' sorts above the baseline's 'a0'.
-  p_order_index  text default 'a1'
+  p_order_index  text default null
 ) returns app_public.document_variant as $$
 declare
   v_variant  app_public.document_variant;
@@ -33,6 +31,10 @@ begin
     raise exception 'document % has no variants yet', p_document_id;
   end if;
 
+  if p_order_index is null or p_order_index collate "C" > v_baseline.order_index then
+    p_order_index := app_private.place_order_key('app_public.document_variant', 'document_id', p_document_id, p_order_index);
+  end if;
+
   -- A key at or below the baseline's re-baselines the document, which is a
   -- reorder in effect and gated the same way.
   if p_order_index collate "C" <= v_baseline.order_index then
@@ -53,7 +55,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document''s existing variants. A key at or below the baseline''s makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline''s. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. A document holds at most 100 variants (`BL018`).';
+comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side. `pOrderIndex` is a fractional key among the document''s variants: null places the variant last, and a key above the baseline''s that another variant holds places it right after that variant. A key at or below the baseline''s makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline''s. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. A document holds at most 100 variants (`BL018`).';
 
 grant execute on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) to ":DB_ROLE_USER";
 
@@ -86,6 +88,13 @@ begin
     raise exception 'variant % not found', p_variant_id;
   end if;
 
+  if p_order_index collate "C" > (
+    select order_index from app_public.document_variant
+    where id = app_private.baseline_variant_id(v_variant.document_id)
+  ) then
+    p_order_index := app_private.place_order_key('app_public.document_variant', 'document_id', v_variant.document_id, p_order_index, p_variant_id);
+  end if;
+
   -- Draft variants serve nobody, so their author may adjust them. Order
   -- changes always escalate: a key below the baseline's would re-baseline
   -- the document, which affects live resolution.
@@ -116,7 +125,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`.';
+comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged"; a key after the baseline key that another variant holds lands right after that variant. Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`.';
 
 grant execute on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) to ":DB_ROLE_USER";
 

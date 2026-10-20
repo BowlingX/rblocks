@@ -3,7 +3,7 @@ create or replace function app_public.add_asset_node(
   p_slug text,
   p_node_type app_public.asset_tree_node_type default 'folder',
   p_asset_id uuid default null,
-  p_order_index text default 'a0',
+  p_order_index text default null,
   p_name text default ''
 ) returns app_public.asset_tree as $$
 declare
@@ -150,7 +150,7 @@ begin atomic
   select * from app_public.asset_tree dt
   where (p_parent_id is null and dt.parent_id is null)
      or dt.parent_id = p_parent_id
-  order by dt.order_index;
+  order by dt.order_index, dt.id;
 end;
 
 comment on function app_public.asset_children(uuid) is 'Returns the direct children of an asset tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes.';
@@ -183,7 +183,7 @@ begin
         when root_path is null then nlevel(dt.path) <= p_max_depth
         else nlevel(dt.path) - root_depth <= p_max_depth
       end
-    order by dt.sort_path;
+    order by dt.sort_path, dt.id;
 end;
 $$ language plpgsql stable parallel safe rows 100;
 

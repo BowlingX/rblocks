@@ -18,6 +18,7 @@ import { resolvedBagProblems } from './bag-checks.js'
 import { blankStringProblems } from './blank-strings.js'
 import { problems } from './check-context.js'
 import { indexBoundProblems } from './index-bounds.js'
+import { issueLines } from './issue-lines.js'
 import { newIssueProblems } from './new-issues.js'
 import { propsFrom } from './reference-targets.js'
 import {
@@ -80,7 +81,6 @@ export function propProblems(
   if (bounds.length > 0) return problems(index, op.op, ...bounds)
   const props = propsFrom(op.patch, current)
   const bag = resolvedBagProblems(op.patch, descriptor, ctx, props)
-  if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
   const patch = patchProblems(
     op.patch,
@@ -143,7 +143,6 @@ export function createPropsProblems(
     (component) => component.type === op.type,
   )
   const bag = resolvedBagProblems(props, descriptor, ctx)
-  if (bag.unresolved) return problems(index, op.op, ...bag.messages)
 
   const messages = [...bag.messages]
   const schema = ctx.schemaRegistry[op.type]
@@ -155,14 +154,9 @@ export function createPropsProblems(
       }
       messages.push(...blankStringProblems(schema.props, props))
     } else {
-      const issues = unrefusedIssues(parsed.error.issues, bag.refused)
       messages.push(
         ...undeclaredPropProblems(props, schema, op.type),
-        ...(issues.length > 0
-          ? [
-              `Invalid props for "${op.type}":\n\n${z.prettifyError(new z.ZodError(issues))}`,
-            ]
-          : []),
+        ...issueLines(unrefusedIssues(parsed.error.issues, bag.refused)),
       )
     }
   }

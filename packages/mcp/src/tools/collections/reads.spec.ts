@@ -1,4 +1,5 @@
 import { GraphQLRequestError } from '@rblocks/core/cms'
+import { itemReference, link, reference } from '@rblocks/core/fields'
 import { defineCollection, field } from '@rblocks/core/schema'
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as z from 'zod'
@@ -20,7 +21,26 @@ const posts = defineCollection({
   }),
 })
 
-const registry = { posts }
+const topics = defineCollection({
+  name: 'topics',
+  titleField: 'title',
+  parentField: 'parent',
+  fields: z.object({
+    title: field.string(),
+    parent: reference('topics', { index: true, onDelete: 'remove' }),
+  }),
+})
+
+const redirects = defineCollection({
+  name: 'redirects',
+  titleField: 'source',
+  fields: z.object({
+    source: field.string(),
+    target: link({ index: true }),
+  }),
+})
+
+const registry = { posts, topics, redirects }
 
 const row = (rowId: string, draftData: unknown) => ({
   rowId,
@@ -92,6 +112,62 @@ describe('find_collection_items', () => {
       invalid: [{ id: 'b', issues: expect.stringContaining('title') }],
       nextCursor: null,
       total: 2,
+    })
+  })
+
+  it('matches link keys by the document of a page row id', async () => {
+    const [page, document] = [
+      '01920000-0000-7000-8000-000000000003',
+      '01920000-0000-7000-8000-000000000004',
+    ]
+    client.queue(
+      {
+        data: {
+          documentLinkTargets: {
+            nodes: [{ rowId: page, documentId: document, slugPath: 'a' }],
+          },
+        },
+      },
+      { data: { collectionItemsList: [] } },
+    )
+    await find({
+      collection: 'redirects',
+      where: { $or: [{ target: page }, { target: { in: [page, 'x'] } }] },
+    })
+    expect(client.sent[1]?.variables).toMatchObject({
+      filter: {
+        $or: [{ target: document }, { target: { in: [document, 'x'] } }],
+      },
+    })
+  })
+
+  it('returns the ancestors of tree items', async () => {
+    const [root, leaf] = [
+      '01920000-0000-7000-8000-000000000001',
+      '01920000-0000-7000-8000-000000000002',
+    ]
+    const topic = (rowId: string, ids: string[]) => ({
+      ...row(rowId, {
+        title: rowId,
+        parent: ids.length > 1 ? itemReference('topics', root) : null,
+      }),
+      treePath: ids,
+      slugPath: null,
+    })
+    client.respondWith({
+      data: {
+        collectionItemsList: [
+          {
+            ...topic(leaf, [root, leaf]),
+            ancestorsList: [topic(root, [root])],
+          },
+        ],
+      },
+    })
+    const result = await find({ collection: 'topics', expand: ['$ancestors'] })
+    expect(result.isError).toBeFalsy()
+    expect(result.structuredContent).toMatchObject({
+      items: [{ id: leaf, ancestors: [{ id: root }] }],
     })
   })
 

@@ -10,7 +10,6 @@ import {
   failure,
   recordingClient,
 } from '#tools/__fixtures__/tool-harness.js'
-import { AssetChildOrdersQuery } from '#tools/trees/operations.js'
 
 import { fetchSource } from './fetch-source.js'
 import {
@@ -66,10 +65,6 @@ const limits = answer(AssetUploadConfigQuery, {
   },
 })
 
-const noSiblings = answer(AssetChildOrdersQuery, {
-  children: { nodes: [{ orderIndex: 'a0' }] },
-})
-
 const created = answer(CreateAssetUploadMutation, {
   createAssetUpload: {
     method: 'PUT',
@@ -99,6 +94,7 @@ function imageState(state: 'processing' | 'ready') {
           contentType: 'image/png',
           sizeBytes: '3',
           errorReason: null,
+          assetTrees: { nodes: [{ rowId: 'n1' }] },
           width: 10,
           height: 20,
           thumbhash: 'th',
@@ -119,6 +115,7 @@ const videoState = answer(AssetStateQuery, {
         contentType: 'video/mp4',
         sizeBytes: '3',
         errorReason: null,
+        assetTrees: { nodes: [] },
         width: 640,
         height: 360,
       },
@@ -154,7 +151,7 @@ afterEach(() => {
 })
 
 it('upload_asset presigned mode: registers the upload and hands back the signed request', async () => {
-  client.queue(limits, noSiblings, created)
+  client.queue(limits, created)
   const result = await uploadAsset({
     contentType: 'image/png',
     sizeBytes: 3,
@@ -173,7 +170,6 @@ it('upload_asset presigned mode: registers the upload and hands back the signed 
   })
   expect(client.operationNames()).toEqual([
     'McpAssetUploadConfig',
-    'McpAssetChildOrders',
     'McpCreateAssetUpload',
   ])
   expect(client.lastCall().variables).toMatchObject({
@@ -183,7 +179,6 @@ it('upload_asset presigned mode: registers the upload and hands back the signed 
     filename: 'Hero Image.PNG',
     contentType: 'image/png',
     sizeBytes: '3',
-    orderIndex: expect.stringMatching(/^a[1-9]/u),
   })
   expect(source).not.toHaveBeenCalled()
 })
@@ -207,12 +202,7 @@ it('upload_asset presigned mode: refuses a media type the project does not accep
 })
 
 it('upload_asset presigned mode: retries a taken slug with a suffix', async () => {
-  client.queue(
-    limits,
-    noSiblings,
-    failure(graphqlError(ErrorCode.SlugConflict)),
-    created,
-  )
+  client.queue(limits, failure(graphqlError(ErrorCode.SlugConflict)), created)
   const result = await uploadAsset({
     contentType: 'image/png',
     sizeBytes: 3,
@@ -227,14 +217,14 @@ it('upload_asset presigned mode: retries a taken slug with a suffix', async () =
 
 it('upload_asset presigned mode: gives up after three slug attempts', async () => {
   const conflict = failure(graphqlError(ErrorCode.SlugConflict))
-  client.queue(limits, noSiblings, conflict, conflict, conflict, created)
+  client.queue(limits, conflict, conflict, conflict, created)
   const result = await uploadAsset({ contentType: 'image/png', sizeBytes: 3 })
   expect(result.isError).toBe(true)
   expect(createCalls()).toHaveLength(3)
 })
 
 it('upload_asset presigned mode: does not retry other failures', async () => {
-  client.queue(limits, noSiblings, failure(graphqlError('FORBIDDEN')))
+  client.queue(limits, failure(graphqlError('FORBIDDEN')))
   const result = await uploadAsset({ contentType: 'image/png', sizeBytes: 3 })
   expect(result.isError).toBe(true)
   expect(createCalls()).toHaveLength(1)
@@ -242,7 +232,7 @@ it('upload_asset presigned mode: does not retry other failures', async () => {
 
 it('upload_asset from a source URL: fetches, stores, finalizes and reports the ready asset', async () => {
   source.mockResolvedValue(fetched('image/png', 'pic.png'))
-  client.queue(limits, noSiblings, created, finalized, imageState('ready'))
+  client.queue(limits, created, finalized, imageState('ready'))
   const { ctx, messages } = progressContext()
 
   const result = await uploadAsset(
@@ -257,7 +247,8 @@ it('upload_asset from a source URL: fetches, stores, finalizes and reports the r
     ready: true,
     errorReason: null,
     contentType: 'image/png',
-    sizeBytes: '3',
+    sizeBytes: 3,
+    nodeRowId: 'n1',
     width: 10,
     height: 20,
     thumbhash: 'th',
@@ -277,7 +268,6 @@ it('upload_asset from a source URL: fetches, stores, finalizes and reports the r
   })
   expect(client.operationNames()).toEqual([
     'McpAssetUploadConfig',
-    'McpAssetChildOrders',
     'McpCreateAssetUpload',
     'McpFinalizeAssetUpload',
     'McpAssetState',
@@ -290,8 +280,8 @@ it('upload_asset from a source URL: fetches, stores, finalizes and reports the r
 })
 
 it('upload_asset from a source URL: caps the transfer by the media type once it is known', async () => {
-  source.mockResolvedValue(fetched('image/svg+xml', null))
-  client.queue(limits, noSiblings, created, finalized, imageState('ready'))
+  source.mockResolvedValue(fetched('image/svg+xml', 'logo'))
+  client.queue(limits, created, finalized, imageState('ready'))
   await uploadAsset({
     sourceUrl: 'https://cdn.example.com/logo',
     contentType: 'image/svg+xml',
@@ -302,7 +292,7 @@ it('upload_asset from a source URL: caps the transfer by the media type once it 
   expect(options.refineCap?.('video/mp4')).toBe(5000)
   expect(options.refineCap?.('application/pdf')).toBe(500)
   expect(client.lastCall().variables).toBeDefined()
-  expect(createCalls()[0]?.variables['filename']).toBe('upload')
+  expect(createCalls()[0]?.variables['filename']).toBe('logo.svg')
 })
 
 it('upload_asset from a source URL: refuses more parallel source uploads than the server buffers', async () => {
@@ -336,7 +326,7 @@ it('upload_asset from a source URL: asks for the media type when the source does
 it('upload_asset from a source URL: aborts the upload when storage refuses the bytes', async () => {
   source.mockResolvedValue(fetched('image/png', 'pic.png'))
   put.mockResolvedValueOnce(new Response(null, { status: 500 }))
-  client.queue(limits, noSiblings, created, aborted)
+  client.queue(limits, created, aborted)
   const result = await uploadAsset({
     sourceUrl: 'https://cdn.example.com/pic.png',
   })
@@ -351,7 +341,6 @@ it('upload_asset from a source URL: polls until processing finishes', async () =
   source.mockResolvedValue(fetched('image/png', 'pic.png'))
   client.queue(
     limits,
-    noSiblings,
     created,
     finalized,
     imageState('processing'),
@@ -376,7 +365,7 @@ it('upload_asset from a source URL: polls until processing finishes', async () =
 it('upload_asset from a source URL: hands over to finish_asset_upload when processing outlasts the wait', async () => {
   vi.useFakeTimers()
   source.mockResolvedValue(fetched('image/png', 'pic.png'))
-  client.queue(limits, noSiblings, created, finalized)
+  client.queue(limits, created, finalized)
   client.respondWith(imageState('processing'))
   const pending = uploadAsset({
     sourceUrl: 'https://cdn.example.com/pic.png',
@@ -395,7 +384,7 @@ it('upload_asset from a source URL: hands over to finish_asset_upload when proce
 
 it('upload_asset from a source URL: reports a video by its dimensions only', async () => {
   source.mockResolvedValue(fetched('video/mp4', 'clip.mp4'))
-  client.queue(limits, noSiblings, created, finalized, videoState)
+  client.queue(limits, created, finalized, videoState)
   const result = await uploadAsset({
     sourceUrl: 'https://cdn.example.com/clip.mp4',
   })
@@ -405,7 +394,7 @@ it('upload_asset from a source URL: reports a video by its dimensions only', asy
 
 it('upload_asset from a source URL: fails when the registered asset cannot be read back', async () => {
   source.mockResolvedValue(fetched('image/png', 'pic.png'))
-  client.queue(limits, noSiblings, created, finalized, noAsset)
+  client.queue(limits, created, finalized, noAsset)
   const result = await uploadAsset({
     sourceUrl: 'https://cdn.example.com/pic.png',
   })

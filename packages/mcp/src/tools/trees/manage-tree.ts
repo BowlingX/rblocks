@@ -332,15 +332,13 @@ async function runCreateFolder(
   input: ManageTreeInput,
   loadRows: LoadRows,
 ): Promise<ManageTreeOutput> {
-  const rows = await loadRows()
-  const parentId = resolveParent(rows, input.parent, null)
+  const parentId = input.parent
+    ? await resolveNodeId(input.parent, loadRows)
+    : null
   const created = await TREES[tree].addFolder(gql, {
     parentId,
     slug: folderSlug(tree, input),
     name: requireField(input, 'name'),
-    orderIndex: nextOrderIndex(
-      siblingsOf(rows, parentId).map((row) => row.orderIndex),
-    ),
   })
   if (!created) {
     throw new ToolError('The folder was not created; nothing changed.')

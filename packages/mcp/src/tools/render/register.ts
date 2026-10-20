@@ -47,7 +47,7 @@ export function registerRenderTools(server: ToolServer, deps: RenderDeps) {
   const renderDeps = { gql: deps.gql, editorUrl: app.editorUrl }
   registerRenderDocumentTool(server, renderDeps)
   registerRefreshTargetTool(server, renderDeps)
-  registerPreviewComponentTool(server, deps)
+  registerPreviewComponentTool(server, deps, app.editorUrl)
   registerReadSnapshotTool(server, deps)
   registerPreviewNonceTool(server, app.secret, appOrigin, app.verifyPath)
   registerScreenshotPreviewTool(server, { ...deps, ...renderDeps })

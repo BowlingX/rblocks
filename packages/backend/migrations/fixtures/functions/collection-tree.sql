@@ -19,7 +19,7 @@ language sql volatile as $$
   select pg_advisory_xact_lock(hashtext('app_private.collection_tree'), hashtext(p_collection_id::text))
 $$;
 
-comment on function app_private.lock_collection_tree(uuid) is 'Transaction lock serializing tree path writes, sortable appends and upserts of a collection. Take it before the item lock.';
+comment on function app_private.lock_collection_tree(uuid) is 'Transaction lock serializing tree path writes, sortable placements and upserts of a collection. Take it before the item lock.';
 
 
 create or replace function app_private.assert_collection_parents(p_collection_id uuid, p_ids uuid[]) returns void

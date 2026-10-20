@@ -117,7 +117,7 @@ describe('error masking', () => {
     const error = (second.errors as MaskedGraphQLError[])[0]
     expect(error?.extensions?.code).toBe(ErrorCode.SlugConflict)
     expect(error?.message).toBe(
-      "A document with this slug already exists at this level. Folders don't create separate namespaces — only documents do.",
+      "A document with this slug already exists at this level. Folders don't create separate namespaces; only documents do.",
     )
     expect(error?.message).not.toMatch(/An error occurred \(logged with hash/iu)
   })

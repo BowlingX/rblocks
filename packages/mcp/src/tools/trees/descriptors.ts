@@ -9,11 +9,6 @@ import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 
-import {
-  SymbolChildOrdersQuery,
-  TemplateChildOrdersQuery,
-  TreeChildOrdersQuery,
-} from '#graphql/operations.js'
 import { pageOf } from '#tools/paging.js'
 import { STAMP_SHAPE, stampOf } from '#tools/stamps.js'
 
@@ -22,7 +17,6 @@ import {
   AddDocumentFolderMutation,
   AddSymbolFolderMutation,
   AddTemplateFolderMutation,
-  AssetChildOrdersQuery,
   AssetSubtreeQuery,
   DeleteAssetNodeMutation,
   DeleteDocumentNodeMutation,
@@ -115,10 +109,6 @@ interface TreeDocuments {
     },
     { rootId: string | null; after?: string | null }
   >
-  children: Doc<
-    { children?: { nodes: readonly ({ orderIndex: string } | null)[] } | null },
-    { parentId: string | null }
-  >
   move: Doc<unknown, VariablesOf<typeof MoveDocumentNodeMutation>>
   rename: Doc<
     { renamed?: { result?: { rowId: string } | null } | null },
@@ -145,11 +135,6 @@ interface TreeDescriptor {
     gql: GraphQLClient,
     rootId: string | null,
   ) => Promise<readonly (RawRow | null)[]>
-  /** The greatest order key below `parentId`, which an append goes after. */
-  lastChildOrder: (
-    gql: GraphQLClient,
-    parentId: string | null,
-  ) => Promise<string | null>
   move: (
     gql: GraphQLClient,
     args: VariablesOf<typeof MoveDocumentNodeMutation>,
@@ -201,9 +186,6 @@ function defineTree(
           ),
         ),
       ),
-    lastChildOrder: async (gql, parentId) =>
-      (await gql(docs.children, { parentId })).children?.nodes[0]?.orderIndex ??
-      null,
     move: (gql, args) => gql(docs.move, args),
     rename: async (gql, args) =>
       (await gql(docs.rename, args)).renamed?.result?.rowId ?? null,
@@ -222,7 +204,6 @@ function defineTree(
 export const TREES: Record<TreeName, TreeDescriptor> = {
   page: defineTree('content', 'forbidden', {
     subtree: DocumentSubtreeQuery,
-    children: TreeChildOrdersQuery,
     move: MoveDocumentNodeMutation,
     rename: RenameDocumentNodeMutation,
     reslug: ReslugDocumentNodeMutation,
@@ -233,7 +214,6 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
   }),
   symbol: defineTree('content', 'optional', {
     subtree: SymbolSubtreeQuery,
-    children: SymbolChildOrdersQuery,
     move: MoveSymbolNodeMutation,
     rename: RenameSymbolNodeMutation,
     reslug: ReslugSymbolNodeMutation,
@@ -244,7 +224,6 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
   }),
   template: defineTree('content', 'optional', {
     subtree: TemplateSubtreeQuery,
-    children: TemplateChildOrdersQuery,
     move: MoveTemplateNodeMutation,
     rename: RenameTemplateNodeMutation,
     reslug: ReslugTemplateNodeMutation,
@@ -255,7 +234,6 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
   }),
   asset: defineTree('asset', 'optional', {
     subtree: AssetSubtreeQuery,
-    children: AssetChildOrdersQuery,
     move: MoveAssetNodeMutation,
     rename: RenameAssetNodeMutation,
     reslug: ReslugAssetNodeMutation,

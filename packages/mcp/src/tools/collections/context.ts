@@ -1,10 +1,11 @@
 import type { CollectionRegistry } from '@rblocks/core/schema'
 
 import { createCollectionClient } from '@rblocks/core/content'
-import * as z from 'zod'
 
 import type { FieldResolver } from '#edit/field-resolutions.js'
 import type { CollectionDescriptor } from '#registry/collections.js'
+
+import { issueLines } from '#edit/issue-lines.js'
 
 export interface CollectionToolsContext extends FieldResolver {
   collections: readonly CollectionDescriptor[]
@@ -31,7 +32,7 @@ export function collectionClient(
       drafts: !live,
       collections: ctx.registry,
       onInvalidItem: (id, error) => {
-        invalid.push({ id, issues: z.prettifyError(error) })
+        invalid.push({ id, issues: issueLines(error.issues).join('\n') })
       },
     },
   )

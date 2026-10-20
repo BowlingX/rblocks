@@ -726,6 +726,29 @@ describe('collection items', () => {
     })
   })
 
+  test('places a key another item holds right after that item', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const answer = { type: 'doc' }
+      const one = await createItem(client, 'faqs', { question: 'One', answer })
+      const two = await createItem(client, 'faqs', { question: 'Two', answer })
+      const three = await createItem(client, 'faqs', {
+        question: 'Three',
+        answer,
+      })
+      const { rows } = await client.query<{ order_index: string }>(
+        'select order_index from app_public.move_collection_item($1, $2)',
+        [three!.id, one!.order_index],
+      )
+      expect(rows[0]!.order_index).toBe(
+        orderIndexBetween(one!.order_index, two!.order_index),
+      )
+      expect(
+        (await listItems(client, 'faqs')).map((row) => row.data['question']),
+      ).toEqual(['One', 'Three', 'Two'])
+    })
+  })
+
   test('rejects order keys without a valid head', async () => {
     await withRootDb(async (client) => {
       const { rows } = await client.query<{ valid: boolean | null }>(
@@ -760,6 +783,25 @@ describe('collection items', () => {
       )
       expect(rows.map((row) => row.next)).toEqual(
         keys.map((before) => orderIndexBetween(before, null)),
+      )
+    })
+  })
+
+  test('places order keys between exactly like the client library', async () => {
+    await withRootDb(async (client) => {
+      const keys = ['Zz', 'a0', 'a0V', 'a1', 'azz', 'b00V', 'bzz']
+      for (let step = 0; step < 300; step += 1) {
+        keys.splice(1, 0, orderIndexBetween(keys[0]!, keys[1]!))
+      }
+      const pairs = keys
+        .slice(0, -1)
+        .map((key, index) => [key, keys[index + 1]!])
+      const { rows } = await client.query<{ key: string }>(
+        'select app_private.order_key_between(a, b) as key from unnest($1::text[], $2::text[]) with ordinality as p(a, b, n) order by n',
+        [pairs.map(([a]) => a), pairs.map(([, b]) => b)],
+      )
+      expect(rows.map((row) => row.key)).toEqual(
+        pairs.map(([a, b]) => orderIndexBetween(a!, b!)),
       )
     })
   })

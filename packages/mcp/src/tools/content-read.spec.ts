@@ -102,16 +102,13 @@ it('content read tools: routes kind to the matching tree search', async () => {
   await client.close()
 })
 
-it('content read tools: passes the type filter through only for pages', async () => {
+it('content read tools: lists pages of a type without a query', async () => {
   gql.queue(answer(FindDocumentsQuery, { findDocuments: { nodes: [] } }))
   const client = await connect()
 
-  await findDocuments(client, { query: 'report', type: ['post'] })
+  await findDocuments(client, { type: ['post'] })
 
-  expect(gql.sent[0]!.variables).toMatchObject({
-    query: 'report',
-    type: ['post'],
-  })
+  expect(gql.sent[0]!.variables).toMatchObject({ query: '', type: ['post'] })
   await client.close()
 })
 

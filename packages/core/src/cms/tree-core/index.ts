@@ -31,15 +31,15 @@ export {
 } from './folder-errors.js'
 export { isSlugConflict, SlugConflictError } from './slug-errors.js'
 export { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
-export { treeRowAccess, updateSubtreeRows } from './subtree-cache.js'
+export {
+  appendSubtreeRow,
+  treeRowAccess,
+  updateSubtreeRows,
+} from './subtree-cache.js'
 export { PAGE_SLUG_PATTERN, SLUG_PATTERN } from './slug-pattern.js'
 export { TREE_ICON_KEYS } from './tree-icon-keys.js'
 export { TREE_ICONS, isTreeIconKey, storedTreeIcon } from './tree-icons.js'
 export { hasGraphQLErrorCode } from './has-graphql-error-code.js'
-export {
-  type SubtreeSource,
-  useNextOrderIndex,
-} from './use-next-order-index.js'
 export { usePendingIds } from './use-pending-ids.js'
 export { useTree } from './use-tree.js'
 export { useTreeChangeSubscription } from './use-tree-change-subscription.js'
@@ -55,6 +55,7 @@ export {
   type AddVariablesInput,
   type OptimisticRowFields,
   type ResultOf,
+  type SubtreeSource,
   type TreeChange,
   type TreeDescriptor,
   type TreeMutationMessages,

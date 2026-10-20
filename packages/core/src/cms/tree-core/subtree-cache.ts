@@ -4,6 +4,8 @@ import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
 import type { TreeDescriptor, TreeOperations, TreeRowLike } from './types.js'
 
+import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
+
 /** Rewrites the cached subtree rows; `apply` returns null to keep them unchanged. */
 export function updateSubtreeRows<
   TOps extends TreeOperations,
@@ -23,6 +25,23 @@ export function updateSubtreeRows<
       const rows = apply(existing)
       return rows ? descriptor.writeSubtreeRows(prev, rows) : prev
     },
+  )
+}
+
+/** Appends `row` to the cached whole tree unless a tree-change event added it first. */
+export function appendSubtreeRow<
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends TreeNode,
+>(
+  cache: ApolloCache,
+  descriptor: TreeDescriptor<TOps, TRow, TNode>,
+  row: TRow,
+) {
+  updateSubtreeRows(cache, descriptor, ROOT_SUBTREE_VARS, (rows) =>
+    rows.some((existing) => existing.rowId === row.rowId)
+      ? null
+      : [...rows, row],
   )
 }
 

@@ -16,6 +16,7 @@ import type { OpProblem } from '#edit/ops.js'
 import { checkBatch, opRunner } from '#edit/batch-check.js'
 import { editingTargetsOf } from '#edit/editing-targets.js'
 import { resolveFieldWrites } from '#edit/field-resolutions.js'
+import { indented } from '#edit/issue-lines.js'
 import { EditOp, writtenValuesOf } from '#edit/ops.js'
 import { fieldWritesOf } from '#edit/reference-ids.js'
 import { resolveSymbolRefs } from '#edit/resolve-symbols.js'
@@ -95,7 +96,7 @@ export interface BatchOutcome {
 
 /** Refuses a whole write, one line per problem. */
 export function problemSummary(lines: readonly string[]) {
-  return `Nothing was changed. ${lines.length} problem(s):\n${lines.map((line) => `  ${line}`).join('\n')}`
+  return `Nothing was changed. ${lines.length} problem(s):\n${indented(lines)}`
 }
 
 export function problemText(problems: OpProblem[]) {
@@ -147,16 +148,19 @@ export function applyBatch(
     return { problems: checked.problems, created: [], richtext: [] }
   }
 
-  const run = opRunner(doc, {
+  const runner = opRunner(doc, {
     symbols: resolutions.symbols,
     richtext: checked.targets,
   })
   const created = doc.ydoc.transact(() =>
-    ops.flatMap((op, index) => run(op, index)),
+    ops.flatMap((op, index) => runner.run(op, index)),
   )
   const richtext: EditedRichText[] = [...checked.targets].map(
     ([index, written]) => {
-      const op = ops[index] as Extract<EditOp, { op: 'edit_richtext' }>
+      const op = runner.resolve(ops[index]!) as Extract<
+        EditOp,
+        { op: 'edit_richtext' }
+      >
       return {
         index,
         node: op.node,

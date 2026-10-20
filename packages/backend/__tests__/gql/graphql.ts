@@ -5072,11 +5072,11 @@ export type Mutation = {
    * Confirm with `finalizeAvatarUpload`.
    */
   createAvatarUpload?: Maybe<CreateAvatarUploadPayload>;
-  /** Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`. */
+  /** Adds an item to a collection. A sortable collection places it at `pOrderIndex` (right after another item holding that key), or last when omitted. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`. */
   createCollectionItem?: Maybe<CreateCollectionItemPayload>;
   /** Creates a document by copying the baseline content and draft meta of an existing template, returning the new document id and the template's page type. */
   createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
-  /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document's existing variants. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. */
+  /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side. `pOrderIndex` is a fractional key among the document's variants: null places the variant last, and a key above the baseline's that another variant holds places it right after that variant. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. A document holds at most 100 variants (`BL018`). */
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
   /** Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not. */
   createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
@@ -5086,7 +5086,7 @@ export type Mutation = {
   createOauthClient?: Maybe<OauthClientSecretPayload>;
   /** Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template's page type; otherwise from `pData` with `pType`. */
   createPageWithDocument?: Maybe<CreatePageWithDocumentPayload>;
-  /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
+  /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
   /** Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. */
   createTemplateWithDocument?: Maybe<CreateTemplateWithDocumentPayload>;
@@ -5132,7 +5132,7 @@ export type Mutation = {
   inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveAssetNode?: Maybe<MoveAssetNodePayload>;
-  /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. Last move wins. Needs `content_write`. */
+  /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours; a key another item holds places it right after that item. Needs `content_write`. */
   moveCollectionItem?: Maybe<MoveCollectionItemPayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
@@ -5233,7 +5233,7 @@ export type Mutation = {
   updateAuthSettings?: Maybe<UpdateAuthSettingsPayload>;
   /** Replaces an item's draft data if still at `pRevision`; unchanged data is a no-op. In a tree a new parent must be another item of the collection outside the item's subtree, at most 64 levels deep (`BL017`), and the slug path must be free (`BL015`). References to deleted items in `onDelete: remove` fields are dropped, also when restoring an earlier version. Needs `content_write`. */
   updateCollectionItem?: Maybe<UpdateCollectionItemPayload>;
-  /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
+  /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged"; a key after the baseline key that another variant holds lands right after that variant. Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
   /** Rewrites a provider's configuration. Requires the `user_manage` permission. */
   updateIdentityProvider?: Maybe<IdentityProviderPayload>;
@@ -7118,11 +7118,11 @@ export type Query = Node & {
   fetchTemplateSubtree?: Maybe<TemplateTreeConnection>;
   /** Reads a single `FileAsset` using its globally unique `ID`. */
   fileAssetById?: Maybe<FileAsset>;
-  /** Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Draft content is searched across **every** variant, so a page matches on text that exists only in a scheduled variant and is returned once regardless of how many of its variants matched. Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise). */
+  /** Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Draft content is searched across **every** variant, so a page matches on text that exists only in a scheduled variant and is returned once regardless of how many of its variants matched. Published content is not searched. A null or blank `pQuery` lists the pages in tree order instead; any other query with no searchable terms matches nothing. Requires the `content_read` permission (raises otherwise). */
   findDocuments?: Maybe<DocumentTreeConnection>;
-  /** Searches symbol nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`. */
+  /** Searches symbol nodes by name, slug path and draft content across every variant. Matching, ranking, listing without a query and the required `content_read` permission follow `findDocuments`. */
   findSymbols?: Maybe<SymbolTreeConnection>;
-  /** Searches template nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`. */
+  /** Searches template nodes by name, slug path and draft content across every variant. Matching, ranking, listing without a query and the required `content_read` permission follow `findDocuments`. */
   findTemplates?: Maybe<TemplateTreeConnection>;
   /** Returns true if the current session holds the named permission (e.g. `document_publish`). */
   hasPermission?: Maybe<Scalars['Boolean']['output']>;

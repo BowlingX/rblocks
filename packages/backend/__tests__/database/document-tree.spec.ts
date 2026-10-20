@@ -40,6 +40,46 @@ describe('document_tree', () => {
         expect(node.node_type).toBe('document')
       }))
 
+    test('appends after the last sibling without an order index', () =>
+      withUser(async (client) => {
+        const parent = await addTreeNode(client, null, 'appends')
+        await addTreeNode(client, parent.id, 'first', 'a5')
+        const next = await addTreeNode(client, parent.id, 'second')
+        expect(next.order_index).toBe('a6')
+      }))
+
+    test('refuses a parent that does not exist', () =>
+      withUser(async (client) => {
+        await expect(
+          addTreeNode(client, crypto.randomUUID(), 'orphan'),
+        ).rejects.toMatchObject({ code: 'BL026' })
+      }))
+
+    test('places a key another sibling holds right after that sibling', () =>
+      withUser(async (client) => {
+        const parent = await addTreeNode(client, null, 'places')
+        await addTreeNode(client, parent.id, 'first', 'a1')
+        const last = await addTreeNode(client, parent.id, 'last', 'a3')
+        const added = await addTreeNode(client, parent.id, 'added', 'a1')
+        expect(added.order_index).toBe('a2')
+        const other = await addTreeNode(client, null, 'other')
+        const key = async (sql: string, values: unknown[]) =>
+          (await client.query<{ order_index: string }>(sql, values)).rows[0]!
+            .order_index
+        expect(
+          await key(
+            'select order_index from app_public.move_tree_node($1, $2, $3)',
+            [other.id, parent.id, 'a2'],
+          ),
+        ).toBe('a2V')
+        expect(
+          await key(
+            'select order_index from app_public.reorder_tree_node($1, $2)',
+            [last.id, 'a1'],
+          ),
+        ).toBe('a1V')
+      }))
+
     test('creates a child node with parent path prefix', () =>
       withUser(async (client) => {
         const parent = await addTreeNode(client, null, 'products')

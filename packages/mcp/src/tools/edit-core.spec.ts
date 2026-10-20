@@ -69,6 +69,33 @@ it('refuses a move whose target an earlier op removed', () => {
   expect(Y.encodeStateVector(doc.ydoc)).toEqual(before)
 })
 
+it('addresses nodes this batch creates or copies by their ref', () => {
+  const { ctx } = editContext()
+  const doc = createPageDocument({
+    ydoc: new Y.Doc(),
+    registry: ctx.schemaRegistry,
+  })
+
+  const outcome = applyBatch(
+    doc,
+    ctx,
+    [
+      { op: 'add_component', parent: 'root', type: 'hero', ref: 'h' },
+      { op: 'set_props', node: '@h', patch: { title: 'First' } },
+      { op: 'duplicate', node: '@h', ref: 'copy' },
+      { op: 'set_node_name', node: '@copy', name: 'Copy' },
+    ],
+    NO_RESOLUTIONS,
+  )
+
+  expect(outcome.problems).toEqual([])
+  const [hero, copy] = outcome.created
+  expect(copy).toMatchObject({ index: 2, type: 'hero', ref: 'copy' })
+  expect(doc.getNodeField(copy!.id, 'title')).toBe('First')
+  expect(doc.getNodeName(copy!.id)).toBe('Copy')
+  expect(doc.getNodeName(hero!.id)).not.toBe('Copy')
+})
+
 it('caps the ops of one batch', () => {
   const ops = (count: number) =>
     Array.from({ length: count }, () => ({ op: 'delete', node: 'n1' }))

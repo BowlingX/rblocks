@@ -13,10 +13,8 @@ import {
   ROOT_SUBTREE_VARS,
   isSlugConflict,
   SlugConflictError,
-  useNextOrderIndex,
 } from '#cms/tree-core'
 
-import { documentTreeDescriptor } from './descriptor.js'
 import {
   CreatePageWithDocumentMutation,
   DocumentTreeRowFragment,
@@ -63,7 +61,6 @@ function seedVariables(input: CreateDocumentInput) {
  */
 export function useCreateDocument() {
   const [createPageMutation] = useMutation(CreatePageWithDocumentMutation)
-  const nextOrderIndex = useNextOrderIndex(documentTreeDescriptor)
 
   return useCallback(
     async (input: CreateDocumentInput): Promise<CreateDocumentResult> => {
@@ -76,7 +73,6 @@ export function useCreateDocument() {
           parentId,
           slug: input.slug,
           name: input.name,
-          orderIndex: nextOrderIndex(parentId),
           ...seedVariables(input),
         },
         refetchQueries: [
@@ -92,7 +88,7 @@ export function useCreateDocument() {
         slug: row.slug ?? input.slug,
       }
     },
-    [createPageMutation, nextOrderIndex],
+    [createPageMutation],
   )
 }
 

@@ -1,6 +1,7 @@
 import type { CollectionUniqueKey, ValueConflict } from '@rblocks/core/content'
 import type { CollectionSchema } from '@rblocks/core/schema'
 
+import { upsertKeyCheck } from '@rblocks/core/content'
 import { ErrorCode } from '@rblocks/core/errors'
 import { get } from 'es-toolkit/compat'
 import * as z from 'zod'
@@ -29,7 +30,9 @@ const DESCRIPTION = [
   'take ids: assets from find_assets, pages from find_documents, items from',
   'find_collection_items. With `upsertKey`, an item whose value of that unique',
   'key an existing item holds updates that item instead, writing only the',
-  'fields it names; defaults do not apply then. Returns the `ids` in input order.',
+  'fields it names and no defaults. Items still need every required field, as a',
+  'value no item holds creates one; patch_collection_item changes some fields of',
+  'one item. Returns the `ids` in input order.',
 ].join(' ')
 
 function createInput(name: z.ZodType<string>) {
@@ -71,12 +74,14 @@ const storedText = (value: unknown) =>
       : value,
   )
 
+const itemLabel = (index: number) => `items[${index}]`
+
 /** Conflicts name the value only, so the item is the first one writing it. */
 const conflictAt =
   (bags: readonly Record<string, unknown>[]) =>
   ({ field, value }: ValueConflict) => {
     const index = bags.findIndex((bag) => storedText(get(bag, field)) === value)
-    return index < 0 ? undefined : `items[${index}]`
+    return index < 0 ? undefined : itemLabel(index)
   }
 
 function uniqueKey(descriptor: CollectionDescriptor, key: string | undefined) {
@@ -92,9 +97,17 @@ function uniqueKey(descriptor: CollectionDescriptor, key: string | undefined) {
   )
 }
 
-const itemPath = (path: string) => {
-  const [index, ...rest] = path.split('.')
-  return [`items[${index}]`, ...rest].join('.')
+/** A key the item leaves out is a missing required field, which the field checks report. */
+function keyProblems(items: readonly Record<string, unknown>[], key: string) {
+  const check = upsertKeyCheck(itemLabel)
+  const messages = items.map((item, index) => {
+    const value = get(item, key)
+    return value === undefined ? null : check(value, index)
+  })
+  return (index: number) => {
+    const message = messages[index]
+    return message ? [`"${key}": ${message}`] : []
+  }
 }
 
 async function createItems(ctx: CollectionToolsContext, input: CreateInput) {
@@ -106,7 +119,8 @@ async function createItems(ctx: CollectionToolsContext, input: CreateInput) {
   }))
   await checkItemWrites(ctx, target, bags, {
     whole: true,
-    label: (index) => `items[${index}]`,
+    label: itemLabel,
+    ...(key !== undefined && { problemsOf: keyProblems(input.items, key) }),
   })
   const { client } = collectionClient(ctx, input.collection)
   const result = await collectionCall(
@@ -117,9 +131,15 @@ async function createItems(ctx: CollectionToolsContext, input: CreateInput) {
           ? {}
           : { upsert: key as CollectionUniqueKey<CollectionSchema> },
       ),
-    { fixes: fixesFor(key), fieldPath: itemPath, conflictAt: conflictAt(bags) },
+    { fixes: fixesFor(key), label: itemLabel, conflictAt: conflictAt(bags) },
   )
-  return jsonResult({ ...result, note: writeNote(target.descriptor) })
+  const changed = result.created + result.updated > 0
+  return jsonResult({
+    ...result,
+    note: changed
+      ? writeNote(target.descriptor)
+      : 'Nothing changed: every item holds these values already.',
+  })
 }
 
 export function registerCreateCollectionItemsTool(

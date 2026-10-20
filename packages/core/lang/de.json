@@ -3755,5 +3755,11 @@
   },
   "OUokT2": {
     "defaultMessage": "Ein Dokument hat höchstens 100 Varianten. Lösche eine, bevor du eine weitere anlegst."
+  },
+  "L37sOn": {
+    "defaultMessage": "Der Ordner oder die Seite, unter der das liegen soll, existiert nicht; vielleicht wurde das Ziel gelöscht. Wähle einen anderen Platz."
+  },
+  "s6/xrD": {
+    "defaultMessage": "Die Website hat bereits eine Startseite. Nur eine Seite der obersten Ebene hat einen leeren Slug; gib dieser Seite einen Slug oder ändere die Startseite."
   }
 }

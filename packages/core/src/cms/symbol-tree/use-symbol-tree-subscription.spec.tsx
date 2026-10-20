@@ -7,6 +7,7 @@ import {
   changedData,
   createHarness,
   flush,
+  loaded,
   subtreeMock,
   symbolRow,
 } from './__tests__/apollo-harness.js'
@@ -25,7 +26,11 @@ const rowNew = symbolRow({
 
 describe('useSymbolTreeSubscription', () => {
   it('serves all consumers from one fetch and opens a remotely created symbol', async () => {
-    const harness = createHarness([subtreeMock([rowA]), subtreeMock([rowNew])])
+    const harness = createHarness([
+      subtreeMock([rowA]),
+      subtreeMock([rowA]),
+      subtreeMock([rowNew]),
+    ])
     const onMissing = vi.fn()
 
     const { result, rerender } = renderHook(
@@ -38,8 +43,8 @@ describe('useSymbolTreeSubscription', () => {
       { wrapper: harness.wrapper, initialProps: { stack: [] as string[] } },
     )
 
-    await waitFor(() => expect(result.current.get('doc-a')).toBe('Alpha'))
-    expect(harness.fetchCount.current).toBe(1)
+    await loaded(harness)
+    expect(result.current.get('doc-a')).toBe('Alpha')
 
     act(() => {
       harness.subscriptionLink.simulateResult({
@@ -52,7 +57,7 @@ describe('useSymbolTreeSubscription', () => {
     await flush()
 
     expect(onMissing).not.toHaveBeenCalled()
-    expect(harness.fetchCount.current).toBe(1)
+    expect(harness.fetchCount.current).toBe(2)
 
     rerender({ stack: ['doc-a'] })
     act(() => {
@@ -64,11 +69,12 @@ describe('useSymbolTreeSubscription', () => {
     await flush()
 
     expect(onMissing).toHaveBeenCalledTimes(1)
-    expect(harness.fetchCount.current).toBe(2)
+    expect(harness.fetchCount.current).toBe(3)
   })
 
   it('refetches the tree when the subscription socket reconnects', async () => {
     const harness = createHarness([
+      subtreeMock([rowA]),
       subtreeMock([rowA]),
       subtreeMock([rowA, rowNew]),
     ])
@@ -91,15 +97,16 @@ describe('useSymbolTreeSubscription', () => {
         ),
       },
     )
-    await waitFor(() => expect(result.current.get('doc-a')).toBe('Alpha'))
+    await loaded(harness)
 
     act(() => reconnect())
     await waitFor(() => expect(result.current.get('doc-new')).toBe('Fresh'))
-    expect(harness.fetchCount.current).toBe(2)
+    expect(harness.fetchCount.current).toBe(3)
   })
 
   it('keeps the newest refresh when an older one resolves after it', async () => {
     const harness = createHarness([
+      subtreeMock([rowA]),
       subtreeMock([rowA]),
       subtreeMock([rowA], 200),
       subtreeMock([rowA, rowNew]),
@@ -122,10 +129,10 @@ describe('useSymbolTreeSubscription', () => {
         ),
       },
     )
-    await waitFor(() => expect(result.current.get('doc-a')).toBe('Alpha'))
+    await loaded(harness)
 
     act(() => reconnect())
-    await waitFor(() => expect(harness.fetchCount.current).toBe(2))
+    await waitFor(() => expect(harness.fetchCount.current).toBe(3))
     act(() => reconnect())
     await waitFor(() => expect(result.current.get('doc-new')).toBe('Fresh'))
     await new Promise((resolve) => setTimeout(resolve, 300))
@@ -134,12 +141,12 @@ describe('useSymbolTreeSubscription', () => {
   })
 
   it('does not refetch when the shell remounts', async () => {
-    const harness = createHarness([subtreeMock([rowA])])
+    const harness = createHarness([subtreeMock([rowA]), subtreeMock([rowA])])
 
     const first = renderHook(() => useSymbolTreeSubscription(), {
       wrapper: harness.wrapper,
     })
-    await waitFor(() => expect(harness.fetchCount.current).toBe(1))
+    await loaded(harness)
     first.unmount()
 
     const second = renderHook(
@@ -152,13 +159,14 @@ describe('useSymbolTreeSubscription', () => {
     await waitFor(() =>
       expect(second.result.current.get('doc-a')).toBe('Alpha'),
     )
-    expect(harness.fetchCount.current).toBe(1)
+    expect(harness.fetchCount.current).toBe(2)
   })
 })
 
 describe('useIsSymbolTrashed', () => {
   it('follows a symbol into the trash and back out on restore', async () => {
     const harness = createHarness([
+      subtreeMock([rowA]),
       subtreeMock([rowA]),
       subtreeMock([rowA], undefined, 'row-a'),
     ])
@@ -169,7 +177,8 @@ describe('useIsSymbolTrashed', () => {
       },
       { wrapper: harness.wrapper },
     )
-    await waitFor(() => expect(result.current?.('doc-a')).toBe(false))
+    await loaded(harness)
+    expect(result.current?.('doc-a')).toBe(false)
 
     act(() => {
       harness.subscriptionLink.simulateResult({

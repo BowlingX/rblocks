@@ -10,7 +10,7 @@ export function collectionNameInput(
   return first === undefined ? null : z.enum([first, ...rest])
 }
 
-export const ItemSchema = z.object({
+const StoredItemSchema = z.object({
   id: z.string(),
   revision: z
     .number()
@@ -38,6 +38,15 @@ export const ItemSchema = z.object({
     .optional()
     .describe(
       'Why the stored data no longer fits the schema; a patch that fixes the named fields repairs it.',
+    ),
+})
+
+export const ItemSchema = StoredItemSchema.extend({
+  ancestors: z
+    .array(StoredItemSchema)
+    .optional()
+    .describe(
+      'The items above a tree item, root first, read with `$ancestors`.',
     ),
 })
 

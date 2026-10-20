@@ -1,5 +1,4 @@
 import { encodeBlankDocBase64 } from '@rblocks/core/cms'
-import { orderIndexBetween } from '@rblocks/core/cms/tree-order'
 import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -17,7 +16,6 @@ import { documentIdOf, resolveTreeRow } from './resolve-row.js'
 import { errorResult, jsonResult, ToolError } from './result.js'
 import { HOMEPAGE_SLUG_RULE, pageSlugSchema, SLUG_DESCRIPTION } from './slug.js'
 import { TreeKindSchema } from './tree-kind.js'
-import { TREES } from './trees/descriptors.js'
 
 const DESCRIPTION = [
   'Create an empty page, symbol or template in its tree and return the row id',
@@ -122,17 +120,13 @@ async function seedVariables(gql: GraphQLClient, input: ArgsOf<'page'>) {
 
 async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
   const parentId = input.parentId ?? null
-  const [lastSibling, seed] = await Promise.all([
-    TREES.page.lastChildOrder(gql, parentId),
-    seedVariables(gql, input),
-  ])
+  const seed = await seedVariables(gql, input)
   const documentId = crypto.randomUUID()
   const data = await gql(CreatePageMutation, {
     documentId,
     parentId,
     slug: input.slug,
     name: input.name,
-    orderIndex: orderIndexBetween(lastSibling, null),
     ...seed,
   })
   return { documentId, node: data.createPageWithDocument?.result }
@@ -140,10 +134,6 @@ async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
 
 async function createTemplate(gql: GraphQLClient, input: ArgsOf<'template'>) {
   const parentId = input.parentId ?? null
-  const orderIndex = orderIndexBetween(
-    await TREES.template.lastChildOrder(gql, parentId),
-    null,
-  )
   const documentId = crypto.randomUUID()
   const data = await gql(CreateTemplateMutation, {
     documentId,
@@ -151,17 +141,12 @@ async function createTemplate(gql: GraphQLClient, input: ArgsOf<'template'>) {
     data: encodeBlankDocBase64(input.type),
     slug: input.slug,
     name: input.name,
-    orderIndex,
   })
   return { documentId, node: data.createTemplateWithDocument?.result }
 }
 
 async function createSymbol(gql: GraphQLClient, input: ArgsOf<'symbol'>) {
   const parentId = input.parentId ?? null
-  const orderIndex = orderIndexBetween(
-    await TREES.symbol.lastChildOrder(gql, parentId),
-    null,
-  )
   const documentId = crypto.randomUUID()
   const data = await gql(CreateSymbolMutation, {
     symbolId: documentId,
@@ -169,7 +154,6 @@ async function createSymbol(gql: GraphQLClient, input: ArgsOf<'symbol'>) {
     name: input.name,
     slug: input.slug,
     parentId,
-    orderIndex,
   })
   return { documentId, node: data.createSymbolWithDocument?.result }
 }

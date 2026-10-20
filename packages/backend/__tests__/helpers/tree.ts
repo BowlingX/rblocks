@@ -9,6 +9,7 @@ export interface TreeNodeRow extends QueryResultRow {
   slug: string
   slug_path: string | null
   path: string
+  order_index: string
   name: string
   type: string | null
   node_type: string
@@ -125,7 +126,7 @@ export async function addTreeNode(
       parentId,
       slug,
       documentId ?? (await createDocument(client)),
-      orderIndex ?? 'a0',
+      orderIndex ?? null,
     ],
   )
 }
@@ -166,7 +167,7 @@ export function addTreeFolder(
   return querySingle<TreeNodeRow>(
     client,
     `select * from app_public.add_tree_node($1, null, null, $2, $3, null, 'folder')`,
-    [parentId, orderIndex ?? 'a0', name],
+    [parentId, orderIndex ?? null, name],
   )
 }
 
@@ -177,7 +178,7 @@ export async function addTypedTreeFolder(
   parentId: string | null = null,
 ) {
   const { rows } = await client.query<{ id: string }>(
-    `select id from app_public.${addNodeFn}($1, $2, 'folder', null, 'a0', $2)`,
+    `select id from app_public.${addNodeFn}($1, $2, 'folder', null, null, $2)`,
     [parentId, slug],
   )
   return rows[0]!.id

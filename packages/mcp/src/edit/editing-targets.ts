@@ -10,7 +10,7 @@ function parentNodeOf(parent: string) {
   return nodeId && nodeId !== 'root' ? nodeId : null
 }
 
-/** Nodes created at root, under a ref, or by `duplicate` have no id yet; the post-apply `extend` covers them. */
+/** Nodes created at root, under a ref, or by `duplicate` have no id yet, nor do `@ref` nodes; the post-apply `extend` covers them. */
 function parentClaim(parent: string) {
   const node = parentNodeOf(parent)
   return node ? { node } : null
@@ -29,6 +29,7 @@ const CLAIM = {
 } as const satisfies Record<EditOp['op'], 'node' | 'field' | 'parent' | null>
 
 function targetOf(op: EditOp) {
+  if ('node' in op && isRefAddress(op.node)) return null
   switch (CLAIM[op.op]) {
     case 'field':
       return op.op === 'edit_richtext' ? { node: op.node, path: op.path } : null

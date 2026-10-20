@@ -251,6 +251,40 @@ $$;
 comment on function app_private.next_order_keys(uuid, integer) is '`p_count` order keys after the last item of a sortable collection.';
 
 
+create or replace function app_private.place_collection_order_key(
+  p_collection app_public.collection,
+  p_data jsonb,
+  p_key text default null,
+  p_id uuid default null
+) returns text
+language plpgsql stable as $$
+declare
+  v_parent uuid := app_private.collection_parent_id(p_data, p_collection.parent_field);
+  v_held boolean;
+  v_next text;
+begin
+  if p_key is null then
+    return (app_private.next_order_keys(p_collection.id, 1))[1];
+  end if;
+  select
+    exists (
+      select from app_public.collection_item i
+      where i.collection_id = p_collection.id and i.order_index = p_key and i.id is distinct from p_id
+        and app_private.collection_parent_id(i.data, p_collection.parent_field) is not distinct from v_parent
+    ),
+    (
+      select min(i.order_index) from app_public.collection_item i
+      where i.collection_id = p_collection.id and i.order_index > p_key
+        and app_private.collection_parent_id(i.data, p_collection.parent_field) is not distinct from v_parent
+    )
+  into v_held, v_next;
+  return case when v_held then app_private.order_key_between(p_key, v_next) else p_key end;
+end;
+$$;
+
+comment on function app_private.place_collection_order_key(app_public.collection, jsonb, text, uuid) is 'The order key of item `p_id` with data `p_data` in a sortable collection: `p_key`, or the key right after a sibling holding it; after the last item for a null key. Callers hold the collection''s tree lock.';
+
+
 create or replace function app_private.append_order_keys(p_collection_id uuid, p_ids uuid[]) returns void
 language sql volatile as $$
   update app_public.collection_item i

@@ -206,18 +206,28 @@ it.each([
       edits: [{ action: 'append', content: { type: 'paragraph' } }],
     },
   ],
-])('refuses a ref in the node field of a %s op', (_label, op) => {
-  const [problem] = check(slider, op as EditOp)
-  expect(problem?.message).toContain('`node` takes a node id')
+])(
+  'takes a ref an earlier op defines in the node field of a %s op',
+  (_label, op) => {
+    expect(check(slider, op as EditOp)).toEqual([])
+  },
+)
+
+it('refuses a node ref no earlier op defines', () => {
+  const [problem] = check({ op: 'delete', node: '@s' }, slider)
+  expect(problem?.message).toContain('runs after this one')
 })
 
-it('refuses a ref in the target of a move op', () => {
+it('refuses a slot address as the target of a move', () => {
   const messages = check(slider, {
     op: 'move',
     node: '@s',
-    target: '@s',
+    target: '@s:slides',
     position: 'inside',
   }).map((problem) => problem.message)
-  expect(messages).toHaveLength(2)
-  expect(messages[1]).toContain('`target` takes a node id')
+  expect(messages).toEqual([
+    expect.stringContaining(
+      '`target` takes a node, and "@s:slides" names a slot',
+    ),
+  ])
 })

@@ -300,7 +300,6 @@ export const CreatePageMutation = graphql(`
     $documentId: UUID!
     $slug: String!
     $name: String!
-    $orderIndex: String!
     $parentId: UUID
     $data: Base64EncodedBinary
     $type: String
@@ -311,7 +310,6 @@ export const CreatePageMutation = graphql(`
         pDocumentId: $documentId
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pParentId: $parentId
         pData: $data
         pType: $type
@@ -334,7 +332,6 @@ export const CreateSymbolMutation = graphql(`
     $name: String!
     $slug: String!
     $parentId: UUID
-    $orderIndex: String!
   ) {
     createSymbolWithDocument(
       input: {
@@ -343,7 +340,6 @@ export const CreateSymbolMutation = graphql(`
         pName: $name
         pSlug: $slug
         pParentId: $parentId
-        pOrderIndex: $orderIndex
       }
     ) {
       result {
@@ -361,7 +357,6 @@ export const CreateTemplateMutation = graphql(`
     $data: Base64EncodedBinary!
     $slug: String!
     $name: String!
-    $orderIndex: String!
     $parentId: UUID
   ) {
     createTemplateWithDocument(
@@ -370,7 +365,6 @@ export const CreateTemplateMutation = graphql(`
         pData: $data
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pParentId: $parentId
       }
     ) {
@@ -567,27 +561,11 @@ export const UpdateAssetMetadataMutation = graphql(`
   }
 `)
 
-/** The highest order key, which the ascending page above cannot report. */
-export const HighestVariantOrderQuery = graphql(`
-  query McpHighestVariantOrder($documentId: UUID!) {
-    documentVariants(
-      condition: { documentId: $documentId }
-      orderBy: [ORDER_INDEX_DESC]
-      first: 1
-    ) {
-      nodes {
-        orderIndex
-      }
-    }
-  }
-`)
-
 export const CreateDocumentVariantMutation = graphql(`
   mutation McpCreateDocumentVariant(
     $documentId: UUID!
     $variantId: UUID!
     $displayName: String!
-    $orderIndex: String!
     $startAt: Datetime
     $endAt: Datetime
   ) {
@@ -596,7 +574,6 @@ export const CreateDocumentVariantMutation = graphql(`
         pDocumentId: $documentId
         pVariantId: $variantId
         pDisplayName: $displayName
-        pOrderIndex: $orderIndex
         pStartAt: $startAt
         pEndAt: $endAt
       }
@@ -642,49 +619,6 @@ export const UpdateDocumentVariantSettingsMutation = graphql(`
     ) {
       result {
         ...McpVariantRow
-      }
-    }
-  }
-`)
-
-// Sibling keys for a fresh fractional index; the `a0` server default collides.
-export const TreeChildOrdersQuery = graphql(`
-  query McpTreeChildOrders($parentId: UUID) {
-    children: documentTrees(
-      condition: { parentId: $parentId }
-      orderBy: [ORDER_INDEX_DESC]
-      first: 1
-    ) {
-      nodes {
-        orderIndex
-      }
-    }
-  }
-`)
-
-export const SymbolChildOrdersQuery = graphql(`
-  query McpSymbolChildOrders($parentId: UUID) {
-    children: symbolTrees(
-      condition: { parentId: $parentId }
-      orderBy: [ORDER_INDEX_DESC]
-      first: 1
-    ) {
-      nodes {
-        orderIndex
-      }
-    }
-  }
-`)
-
-export const TemplateChildOrdersQuery = graphql(`
-  query McpTemplateChildOrders($parentId: UUID) {
-    children: templateTrees(
-      condition: { parentId: $parentId }
-      orderBy: [ORDER_INDEX_DESC]
-      first: 1
-    ) {
-      nodes {
-        orderIndex
       }
     }
   }
@@ -880,6 +814,58 @@ export const UsageLocationFragment = graphql(`
   }
 `)
 
+export const UsageFragment = graphql(`
+  fragment McpUsage on ContentRef {
+    kind
+    inDraft
+    inPublished
+    variant {
+      rowId
+      displayName
+      status
+      document {
+        ...McpUsageLocation
+      }
+    }
+    sourceItem {
+      rowId
+      collection {
+        name
+      }
+    }
+    ... on AssetReference {
+      assetId
+      asset {
+        originalFilename
+        assetTrees(first: 1) {
+          nodes {
+            name
+          }
+        }
+      }
+    }
+    ... on SymbolReference {
+      document {
+        ...McpUsageLocation
+      }
+    }
+    ... on DocumentLinkReference {
+      document {
+        ...McpUsageLocation
+      }
+    }
+    ... on ItemReference {
+      itemId
+      item {
+        draftTitle
+        collection {
+          name
+        }
+      }
+    }
+  }
+`)
+
 export const NodeUsagesQuery = graphql(`
   query McpNodeUsages($nodeId: UUID!, $first: Int!, $after: Cursor) {
     treeNodeUsages(
@@ -889,39 +875,22 @@ export const NodeUsagesQuery = graphql(`
       after: $after
     ) {
       nodes {
-        kind
-        inDraft
-        inPublished
-        variant {
-          rowId
-          displayName
-          status
-          document {
-            ...McpUsageLocation
-          }
-        }
-        sourceItem {
-          rowId
-          collection {
-            name
-          }
-        }
-        ... on AssetReference {
-          assetId
-          asset {
-            originalFilename
-          }
-        }
-        ... on SymbolReference {
-          document {
-            ...McpUsageLocation
-          }
-        }
-        ... on DocumentLinkReference {
-          document {
-            ...McpUsageLocation
-          }
-        }
+        ...McpUsage
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const ItemUsagesQuery = graphql(`
+  query McpItemUsages($itemIds: [UUID]!, $first: Int!, $after: Cursor) {
+    collectionItemUsages(pItemIds: $itemIds, first: $first, after: $after) {
+      nodes {
+        ...McpUsage
       }
       pageInfo {
         hasNextPage

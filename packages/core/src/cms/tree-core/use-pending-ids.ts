@@ -15,15 +15,6 @@ export function usePendingIds() {
 
   const snapshot = useSyncExternalStore(subscribe, () => idsRef.current)
 
-  const add = useCallback(
-    (id: string) => {
-      if (idsRef.current.has(id)) return
-      idsRef.current = new Set(idsRef.current).add(id)
-      notify()
-    },
-    [notify],
-  )
-
   const remove = useCallback(
     (id: string) => {
       const next = new Set(idsRef.current)
@@ -34,9 +25,12 @@ export function usePendingIds() {
     [notify],
   )
 
+  /** Marks `id` pending until the returned callbacks settle; null while an earlier operation on it still runs. */
   const track = useCallback(
     (id: string, onFailure: () => void) => {
-      add(id)
+      if (idsRef.current.has(id)) return null
+      idsRef.current = new Set(idsRef.current).add(id)
+      notify()
       return {
         onCompleted: () => remove(id),
         onError() {
@@ -45,7 +39,7 @@ export function usePendingIds() {
         },
       }
     },
-    [add, remove],
+    [notify, remove],
   )
 
   return useMemo(() => ({ ids: snapshot, track }), [snapshot, track])

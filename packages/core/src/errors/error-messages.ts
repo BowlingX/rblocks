@@ -125,5 +125,13 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'A document holds at most 100 variants. Delete one before adding another.',
   },
+  TREE_PARENT_MISSING: {
+    defaultMessage:
+      'The folder or page to place this under does not exist; it may have been deleted. Choose another place.',
+  },
+  HOMEPAGE_TAKEN: {
+    defaultMessage:
+      'The site has a homepage already. Only one top-level page has an empty slug; give this page a slug, or change the homepage.',
+  },
   generic: { defaultMessage: 'Something went wrong. Please try again.' },
 }) satisfies Record<ErrorCode | 'generic', TypedMessageDescriptor>

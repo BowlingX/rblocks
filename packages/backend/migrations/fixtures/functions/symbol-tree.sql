@@ -3,7 +3,7 @@ create or replace function app_public.add_symbol_node(
   p_slug text,
   p_node_type app_public.symbol_tree_node_type default 'folder',
   p_document_id uuid default null,
-  p_order_index text default 'a0',
+  p_order_index text default null,
   p_name text default ''
 ) returns app_public.symbol_tree as $$
 declare
@@ -29,7 +29,7 @@ create or replace function app_public.create_symbol_with_document(
   p_name text,
   p_slug text,
   p_parent_id uuid default null,
-  p_order_index text default 'a0'
+  p_order_index text default null
 ) returns app_public.symbol_tree as $$
 declare
   v_node app_public.symbol_tree;
@@ -44,7 +44,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) is 'Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent''s existing children, since the `a0` default collides with every other symbol created without one.';
+comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) is 'Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent.';
 
 grant execute on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) to ":DB_ROLE_USER";
 
@@ -196,7 +196,7 @@ begin atomic
   select * from app_public.symbol_tree dt
   where (p_parent_id is null and dt.parent_id is null)
      or dt.parent_id = p_parent_id
-  order by dt.order_index;
+  order by dt.order_index, dt.id;
 end;
 
 comment on function app_public.symbol_children(uuid) is 'Returns the direct children of a symbol tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes.';
@@ -229,7 +229,7 @@ begin
         when root_path is null then nlevel(dt.path) <= p_max_depth
         else nlevel(dt.path) - root_depth <= p_max_depth
       end
-    order by dt.sort_path;
+    order by dt.sort_path, dt.id;
 end;
 $$ language plpgsql stable parallel safe rows 100;
 

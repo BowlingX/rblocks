@@ -129,8 +129,8 @@ function applyReferenceResolution(
 
 export interface ReferenceOutcome {
   messages: string[]
-  /** An unresolved id leaves the raw input in place, so a schema check would describe what is never stored. */
-  unresolved: boolean
+  /** Paths left holding raw input, so a schema check there would describe what is never stored. */
+  refused: string[]
 }
 
 function ambiguousMessage(group: ReferenceTarget[]): string {
@@ -165,14 +165,15 @@ export function referenceProblems(
       ...scan.inside.map((write) => insideMessage(write)),
       ...scan.ambiguous.map((group) => ambiguousMessage(group)),
     ],
-    unresolved: scan.ambiguous.length > 0,
+    refused: scan.ambiguous.map((group) => group[0]!.path),
   }
 
   for (const target of scan.targets) {
-    for (const message of applyReferenceResolution(target, resolutions)) {
+    const messages = applyReferenceResolution(target, resolutions)
+    for (const message of messages) {
       outcome.messages.push(`"${target.path}": ${message}`)
-      outcome.unresolved = true
     }
+    if (messages.length > 0) outcome.refused.push(target.path)
   }
   return outcome
 }

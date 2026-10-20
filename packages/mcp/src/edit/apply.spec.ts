@@ -66,7 +66,6 @@ function apply(
   return applyOp(doc, op, 0, {
     symbols: new Map(),
     richtext: new Map(),
-    refs: new Map(),
     ...ctx,
   })
 }
@@ -134,35 +133,6 @@ it('empties only the slots seedDefaultSlots names', () => {
   expect(doc.getChildren(`${id!}:caption`)).toHaveLength(1)
 })
 
-it('resolves a ref parent to the slot of the node it names', () => {
-  const doc = makeDoc()
-  const slider = apply(doc, {
-    op: 'add_component',
-    parent: 'root',
-    type: 'slider',
-    ref: 's',
-    seedDefaultSlots: false,
-  })
-  const slide = apply(
-    doc,
-    { op: 'add_component', parent: '@s:slides', type: 'hero' },
-    { refs: new Map([['s', slider!]]) },
-  )
-  expect(doc.getChildren(`${slider!}:slides`)).toEqual([slide])
-})
-
-it('creates nothing for a ref that resolves to no node', () => {
-  const doc = makeDoc()
-  expect(
-    apply(doc, {
-      op: 'add_component',
-      parent: '@missing:slides',
-      type: 'hero',
-    }),
-  ).toBeNull()
-  expect(doc.getChildren('root')).toEqual([])
-})
-
 it('applies defaultValues to props the op omitted', () => {
   const doc = makeDoc()
   const id = apply(doc, { op: 'add_component', parent: 'root', type: 'hero' })
@@ -185,7 +155,6 @@ it('merges defaultValues only one level deep', () => {
 it.each([
   ['set_node_name', { op: 'set_node_name', name: 'x' }],
   ['delete', { op: 'delete' }],
-  ['duplicate', { op: 'duplicate' }],
 ])('reports no created id for a %s op', (_label, partial) => {
   const doc = makeDoc()
   const node = apply(doc, {

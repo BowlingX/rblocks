@@ -4,7 +4,8 @@ import { ApolloClient, ApolloLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 import { MockLink, MockSubscriptionLink } from '@apollo/client/testing'
 import { getMainDefinition } from '@apollo/client/utilities'
-import { act } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
+import { expect } from 'vitest'
 
 import type { SymbolTreeRowFragment } from '#gql/graphql.js'
 
@@ -70,6 +71,12 @@ export async function flush(ms = 10) {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, ms))
   })
+}
+
+/** Waits for the initial fetch and the resync after it. */
+export async function loaded(harness: ReturnType<typeof createHarness>) {
+  await waitFor(() => expect(harness.fetchCount.current).toBe(2))
+  await flush()
 }
 
 export function changedData(

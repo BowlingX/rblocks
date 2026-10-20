@@ -77,7 +77,6 @@ export const assetTreeDescriptor = defineTreeDescriptor<
   buildAddVariables: (input) => ({
     parentId: input.parentId,
     slug: input.slug,
-    orderIndex: input.orderIndex,
     name: input.name,
     assetId: input.documentId,
     nodeType: input.nodeType === 'folder' ? 'folder' : 'asset',

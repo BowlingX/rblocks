@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { type AuthzErrorKind, classifyAuthzPgError } from './codes.js'
+import {
+  type AuthzErrorKind,
+  classifyAuthzPgError,
+  KNOWN_PG_ERRORS,
+} from './codes.js'
 
 describe('classifyAuthzPgError', () => {
   const cases: [
@@ -37,4 +41,12 @@ describe('classifyAuthzPgError', () => {
   it.each(cases)('classifies (%s, %s) as %s', (sqlstate, message, expected) => {
     expect(classifyAuthzPgError(sqlstate, message)).toBe(expected)
   })
+})
+
+it('maps each SQLSTATE match to one code', () => {
+  const matches = KNOWN_PG_ERRORS.map(
+    ({ sqlstate, constraint, constraintSuffix, messageIncludes }) =>
+      [sqlstate, constraint, constraintSuffix, messageIncludes].join('|'),
+  )
+  expect(matches.filter((match, i) => matches.indexOf(match) !== i)).toEqual([])
 })

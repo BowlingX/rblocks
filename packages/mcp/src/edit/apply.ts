@@ -5,13 +5,11 @@ import type { EditOp } from './ops.js'
 import type { SymbolResolutions } from './resolve-symbols.js'
 import type { RichTextEditTarget } from './richtext-edit.js'
 
-import { resolveRefParent } from './refs.js'
+import { isRefAddress } from './refs.js'
 
 export interface ApplyContext {
   symbols: SymbolResolutions
   richtext: ReadonlyMap<number, RichTextEditTarget>
-  /** Ref alias to created node id. The batch runner fills it as it goes, so a later op sees an earlier op's node. */
-  refs: ReadonlyMap<string, string>
 }
 
 /**
@@ -34,11 +32,9 @@ function seedOverride(
 function addComponent(
   doc: PageDocument<SchemaRegistry>,
   op: Extract<EditOp, { op: 'add_component' }>,
-  ctx: ApplyContext,
 ) {
-  const parent = resolveRefParent(op.parent, ctx.refs)
-  if (!parent) return null
-  return doc.addNode(parent, op.type, op.props ?? {}, seedOverride(doc, op))
+  if (isRefAddress(op.parent)) return null
+  return doc.addNode(op.parent, op.type, op.props ?? {}, seedOverride(doc, op))
 }
 
 function addSymbolRef(
@@ -49,10 +45,8 @@ function addSymbolRef(
 ) {
   // Pre-resolved: the id is the symbol's DOCUMENT id, proven readable before the room opened.
   const documentId = ctx.symbols.get(index)
-  if (!documentId) return null
-  const parent = resolveRefParent(op.parent, ctx.refs)
-  if (!parent) return null
-  return doc.addSymbolRef(parent, documentId, op.name)
+  if (!documentId || isRefAddress(op.parent)) return null
+  return doc.addSymbolRef(op.parent, documentId, op.name)
 }
 
 /**
@@ -67,7 +61,7 @@ export function applyOp(
 ) {
   switch (op.op) {
     case 'add_component': {
-      return addComponent(doc, op, ctx)
+      return addComponent(doc, op)
     }
     case 'set_props': {
       for (const [path, value] of Object.entries(op.patch)) {
@@ -94,8 +88,7 @@ export function applyOp(
       return null
     }
     case 'duplicate': {
-      doc.duplicateNode(op.node)
-      return null
+      return doc.duplicateNode(op.node)
     }
     case 'add_symbol_ref': {
       return addSymbolRef(doc, op, index, ctx)

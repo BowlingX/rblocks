@@ -1,8 +1,9 @@
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { TreeDataSource, TreeNode } from '../tree-data-source.js'
 
-import { buildFlatTree } from '../use-flat-tree.js'
+import { buildFlatTree, useFlatTree } from '../use-flat-tree.js'
 import {
   type TestDocument,
   createTestDataSource,
@@ -332,5 +333,27 @@ describe('buildFlatTree', () => {
       expect(result.nodes).toHaveLength(0)
       expect(result.nodeIndex.size).toBe(0)
     })
+  })
+})
+
+describe('useFlatTree', () => {
+  it('shows a change made between render and subscribe', () => {
+    const doc = createTestDocument()
+    const source = createTestDataSource(doc)
+    const late: TreeDataSource<TreeNode> = {
+      ...source,
+      subscribe(callback) {
+        doc.addNode('root', 'Text')
+        return source.subscribe!(callback)
+      },
+    }
+    const { result } = renderHook(() =>
+      useFlatTree(late, {
+        expandedIds: new Set(),
+        filterText: '',
+        getNodeLabel: (id) => id,
+      }),
+    )
+    expect(result.current.nodes).toHaveLength(1)
   })
 })

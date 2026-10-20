@@ -3192,6 +3192,12 @@
       "value": "Search tree"
     }
   ],
+  "L37sOn": [
+    {
+      "type": 0,
+      "value": "The folder or page to place this under does not exist; it may have been deleted. Choose another place."
+    }
+  ],
   "L4nXIc": [
     {
       "type": 0,
@@ -8008,6 +8014,12 @@
     {
       "type": 0,
       "value": "Signing in…"
+    }
+  ],
+  "s6/xrD": [
+    {
+      "type": 0,
+      "value": "The site has a homepage already. Only one top-level page has an empty slug; give this page a slug, or change the homepage."
     }
   ],
   "s88ium": [

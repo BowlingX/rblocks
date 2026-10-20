@@ -79,7 +79,7 @@ function richTextBagProblems(
 
 /**
  * References first: they rewrite each value from the resolved row, so everything after validates
- * what will be stored. An unresolved id leaves the raw input in place, so nothing else is checked.
+ * what will be stored. An unresolved id leaves the raw input in place, so its path is refused.
  */
 export function resolvedBagProblems(
   bag: Record<string, unknown>,
@@ -88,16 +88,14 @@ export function resolvedBagProblems(
   props = propsFrom(bag),
 ) {
   const references = referenceProblems(bag, descriptor, ctx, props)
-  if (references.unresolved) return { ...references, refused: [] }
   const richText = richTextBagProblems(bag, descriptor, ctx, props)
   return {
-    unresolved: false,
     messages: [
       ...references.messages,
       ...lookupProblems(bag, descriptor, ctx.lookups, props),
       ...richText.messages,
     ],
-    /** Rich-text paths refused here; their schema issues would only repeat it. */
-    refused: richText.refused,
+    /** Paths refused here; their schema issues would only repeat it. */
+    refused: [...references.refused, ...richText.refused],
   }
 }

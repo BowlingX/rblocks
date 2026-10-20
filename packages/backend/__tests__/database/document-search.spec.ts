@@ -32,6 +32,7 @@ interface PageSeed {
   name?: string
   type?: string | null
   parentId?: string | null
+  orderIndex?: string
   metaFields?: Record<string, unknown>
   content?: unknown
 }
@@ -43,13 +44,14 @@ async function seedPage(
   const documentId = await createDocumentWithContent(client)
   await setVariantCache(client, documentId, seed)
   const { rows } = await client.query<{ id: string }>(
-    `select id from app_public.add_tree_node($1, $2, $3, 'a0', $4, $5, 'document')`,
+    `select id from app_public.add_tree_node($1, $2, $3, $6, $4, $5, 'document')`,
     [
       seed.parentId ?? null,
       seed.slug,
       documentId,
       seed.name ?? '',
       seed.type ?? null,
+      seed.orderIndex ?? null,
     ],
   )
   return { rowId: rows[0]!.id, documentId }
@@ -168,13 +170,22 @@ describe('find_documents', () => {
     })
   })
 
-  test('returns nothing for a query that normalizes to zero terms', async () => {
+  test('lists pages in tree order for a blank query', async () => {
     await withRootDb(async (client) => {
       await becomeUser(client)
-      await seedPage(client, { slug: 'anything', name: 'Anything' })
+      const about = await seedPage(client, { slug: 'about', type: 'page' })
+      await seedPage(client, { slug: 'blog', type: 'post', orderIndex: 'a1' })
+      await seedPage(client, {
+        slug: 'team',
+        type: 'post',
+        parentId: about.rowId,
+      })
 
-      expect(await findDocuments(client, '')).toEqual([])
-      expect(await findDocuments(client, '   ')).toEqual([])
+      expect(await findDocuments(client, '')).toEqual(['about', 'team', 'blog'])
+      expect(await findDocuments(client, '   ', ['post'])).toEqual([
+        'team',
+        'blog',
+      ])
       expect(await findDocuments(client, '&&& :::')).toEqual([])
     })
   })

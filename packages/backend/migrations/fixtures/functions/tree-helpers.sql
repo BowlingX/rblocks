@@ -29,12 +29,28 @@ $$;
 comment on function app_private.lock_tree(regclass, boolean) is 'Transaction lock serializing path rewrites of a tree, taken before its rows are read: inserts share it, rewrites hold it exclusively, and no transaction upgrades a shared hold. Publishable trees take the draft publish first, creating it when missing, in the order collection writes take it.';
 
 
+create or replace function app_private.place_tree_order_key(
+  p_table regclass,
+  p_parent_id uuid,
+  p_key text default null,
+  p_node_id uuid default null
+) returns text as $$
+begin
+  -- Tree inserts share the tree lock, so placements below one parent take their own.
+  perform pg_advisory_xact_lock(hashtext('app_private.tree_children'), hashtext(p_table::text || '/' || coalesce(p_parent_id::text, '')));
+  return app_private.place_order_key(p_table, 'parent_id', p_parent_id, p_key, p_node_id);
+end;
+$$ language plpgsql volatile;
+
+comment on function app_private.place_tree_order_key(regclass, uuid, text, uuid) is 'The order key of node `p_node_id` below `p_parent_id` (null: the root) in a tree table: `p_key`, or the key right after another child holding it; after the last child for a null key. Holds a transaction lock that serializes placements below that parent.';
+
+
 create or replace function app_private.add_tree_node_impl(
   p_table regclass,
   p_parent_id uuid,
   p_slug text,
   p_document_id uuid default null,
-  p_order_index text default 'a0',
+  p_order_index text default null,
   p_node_type text default null,
   p_name text default '',
   p_ref_column text default 'document_id',
@@ -76,6 +92,7 @@ begin
   perform app_private.assert_permission(p_permission);
 
   perform app_private.lock_tree(p_table, p_shared => true);
+  p_order_index := app_private.place_tree_order_key(p_table, p_parent_id, p_order_index);
   if p_node_type = 'folder' and coalesce(p_slug, '') = '' then
     p_slug := coalesce(nullif(app_private.slugify(p_name), ''), substr(md5(random()::text), 1, 8));
   end if;
@@ -84,8 +101,11 @@ begin
     execute format(
       'select path, slug_path, sort_path from %s where id = $1',
       p_table
-    ) into strict parent_path, parent_slug_path, parent_sort_path
+    ) into parent_path, parent_slug_path, parent_sort_path
     using p_parent_id;
+    if parent_path is null then
+      raise exception 'Parent node % does not exist', p_parent_id using errcode = 'BL026';
+    end if;
 
     new_path := parent_path || id_label::ltree;
     new_slug_path := case
@@ -154,7 +174,9 @@ begin
   ) into strict old_path, old_sort_path, node_slug, final_order_index
   using p_node_id;
 
-  final_order_index := coalesce(p_new_order_index, final_order_index);
+  final_order_index := app_private.place_tree_order_key(
+    p_table, p_new_parent_id, coalesce(p_new_order_index, final_order_index), p_node_id
+  );
 
   if p_new_parent_id is not null then
     execute format(
@@ -170,8 +192,11 @@ begin
     execute format(
       'select path, slug_path, sort_path from %s where id = $1',
       p_table
-    ) into strict new_parent_path, new_parent_slug_path, new_parent_sort_path
+    ) into new_parent_path, new_parent_slug_path, new_parent_sort_path
     using p_new_parent_id;
+    if new_parent_path is null then
+      raise exception 'Parent node % does not exist', p_new_parent_id using errcode = 'BL026';
+    end if;
 
     new_path := new_parent_path || id_label::ltree;
     new_slug_path := case
@@ -234,6 +259,7 @@ declare
   old_sort_path text collate "C";
   new_sort_path text collate "C";
   parent_sort_path text collate "C";
+  parent_id uuid;
   node_path ltree;
   user_id text := current_setting('jwt.claims.user_id', true);
 begin
@@ -241,12 +267,13 @@ begin
 
   perform app_private.lock_tree(p_table);
   execute format(
-    'select dt.sort_path, p.sort_path, dt.path
+    'select dt.sort_path, p.sort_path, dt.path, dt.parent_id
      from %1$s dt left join %1$s p on p.id = dt.parent_id
      where dt.id = $1',
     p_table
-  ) into strict old_sort_path, parent_sort_path, node_path
+  ) into strict old_sort_path, parent_sort_path, node_path, parent_id
   using p_node_id;
+  p_new_order_index := app_private.place_tree_order_key(p_table, parent_id, p_new_order_index, p_node_id);
 
   if parent_sort_path is not null then
     new_sort_path := parent_sort_path || '/' || p_new_order_index;

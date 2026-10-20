@@ -57,6 +57,14 @@ it('follows a redirect to the body it lands on', async () => {
   expect(source.filename).toBe('final.png')
 })
 
+it('names the file after the last path segment without an extension', async () => {
+  const base = await local.listen(() => ({ body: 'payload' }))
+  const source = await fetchSource(`${base}/photo-1570077188670?w=1600`, {
+    maxBytes: 1000,
+  })
+  expect(source.filename).toBe('photo-1570077188670')
+})
+
 it('gives up once a redirect chain outruns the hop limit', async () => {
   let hops = 0
   const base = await local.listen(() => {

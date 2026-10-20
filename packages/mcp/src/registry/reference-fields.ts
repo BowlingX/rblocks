@@ -44,18 +44,15 @@ function targetOf(
   return documentTypes ? { documentTypes } : {}
 }
 
-/** Recognised by the control the project bound to the field, not by a value carrying a marker key; item fields only with `items`. */
-export function collectReferenceFields(
-  schema: z.ZodType,
-  { items = false } = {},
-) {
+/** Recognised by the control the project bound to the field, not by a value carrying a marker key. */
+export function collectReferenceFields(schema: z.ZodType) {
   return collectFieldPaths(schema, (visit) => {
     const meta = getFieldMeta(visit.schema) as
       | CMSFieldMetaWithControl
       | undefined
     const control = meta?.control?.name
     const match = control ? REFERENCE_CONTROLS.get(control) : undefined
-    if (!match || (match.kind === 'item' && !items)) return null
+    if (!match) return null
     return {
       path: visit.path.join('.'),
       kind: match.kind,

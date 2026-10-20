@@ -231,7 +231,7 @@ it('reports what a dot path would leave the prop looking like', () => {
     patch: { 'pair.a': 'x' },
   })
   expect(problems.at(-1)?.message).toContain('would not be valid')
-  expect(problems.at(-1)?.message).toContain('at pair.b')
+  expect(problems.at(-1)?.message).toContain('"pair.b": ')
 })
 
 it('runs refinements on the whole props and across fields', () => {

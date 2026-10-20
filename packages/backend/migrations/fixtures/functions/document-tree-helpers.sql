@@ -62,7 +62,7 @@ create or replace function app_private.add_document_node_impl(
   p_slug text,
   p_node_type app_public.document_tree_node_type default 'document',
   p_document_id uuid default null,
-  p_order_index text default 'a0',
+  p_order_index text default null,
   p_name text default '',
   p_type text default null,
   p_icon text default null
@@ -100,10 +100,14 @@ begin
   perform app_private.assert_content_write();
 
   perform app_private.lock_tree('app_public.document_tree', p_shared => true);
+  p_order_index := app_private.place_tree_order_key('app_public.document_tree', p_parent_id, p_order_index);
   if p_parent_id is not null then
     select path, sort_path
-    into strict parent_path, parent_sort_path
+    into parent_path, parent_sort_path
     from app_public.document_tree where id = p_parent_id;
+    if not found then
+      raise exception 'Parent node % does not exist', p_parent_id using errcode = 'BL026';
+    end if;
 
     new_path := parent_path || id_label::ltree;
     new_sort_path := parent_sort_path || '/' || p_order_index;
@@ -151,7 +155,9 @@ begin
   into strict old_path, final_order_index
   from app_public.document_tree where id = p_node_id;
 
-  final_order_index := coalesce(p_new_order_index, final_order_index);
+  final_order_index := app_private.place_tree_order_key(
+    'app_public.document_tree', p_new_parent_id, coalesce(p_new_order_index, final_order_index), p_node_id
+  );
 
   if p_new_parent_id is not null then
     select exists(
@@ -164,8 +170,11 @@ begin
     end if;
 
     select path, sort_path
-    into strict new_parent_path, new_parent_sort_path
+    into new_parent_path, new_parent_sort_path
     from app_public.document_tree where id = p_new_parent_id;
+    if not found then
+      raise exception 'Parent node % does not exist', p_new_parent_id using errcode = 'BL026';
+    end if;
 
     new_path := new_parent_path || id_label::ltree;
     new_sort_path := new_parent_sort_path || '/' || final_order_index;

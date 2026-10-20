@@ -1,3 +1,4 @@
+import { isEmptyObject } from 'es-toolkit'
 import * as z from 'zod'
 
 import type {
@@ -15,6 +16,7 @@ import {
   RichTextConstraintSchema,
 } from './constraint-schemas.js'
 import { errorResult, jsonResult } from './result.js'
+import { exampleSharer, hoistDefs } from './shared-parts.js'
 
 const SummarySchema = z.object({
   type: z.string(),
@@ -45,6 +47,14 @@ const DescriptorSchema = z.object({
 
 const DescribeOutputSchema = z.object({
   components: z.array(DescriptorSchema),
+  $defs: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe('The definitions the `$ref`s of every `propsSchema` name.'),
+  examples: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe('Rich-text examples several `richText` entries share.'),
 })
 
 export const DescribeInputSchema = z.object({
@@ -70,7 +80,7 @@ export const DESCRIBE_DESCRIPTION = [
   '`defaultProps` fill omitted props one level deep; `defaultSlots` name the',
   'slots seeded with shared example children, listed by type only.',
   'Each `richText` entry carries an `example` to copy (node names differ from',
-  'tag names), `singleBlock` when it holds one block, `headingLevels`,',
+  'tag names; a shared one is a `$ref` into `examples`), `singleBlock` when it holds one block, `headingLevels`,',
   '`assetKinds` where `asset` block nodes are allowed and `linkKinds` where',
   '`link` marks are; the example shows one run per kind with the attrs it',
   'takes: `href`, a page row id in `document`, an asset id in `asset`. Write',
@@ -112,7 +122,24 @@ export function describeComponents(
       `Unknown component ${unknown.length > 1 ? 'types' : 'type'} ${unknown.join(', ')}. Known types: ${known}`,
     )
   }
-  return jsonResult({ components: found })
+  const { schemas, $defs } = hoistDefs(
+    found.map((component) => component.propsSchema),
+  )
+  const examples = exampleSharer(
+    found.flatMap((component) => component.richText),
+  )
+  const shared = (component: ComponentDescriptor, index: number) => ({
+    ...component,
+    propsSchema: schemas[index]!,
+    richText: component.richText.map((entry) => examples.share(entry)),
+  })
+  return jsonResult({
+    components: found.map((component, index) => shared(component, index)),
+    ...(isEmptyObject($defs) ? {} : { $defs }),
+    ...(isEmptyObject(examples.examples)
+      ? {}
+      : { examples: examples.examples }),
+  })
 }
 
 export function registerComponentTools(

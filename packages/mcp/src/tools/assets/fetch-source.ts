@@ -73,7 +73,7 @@ function shownUrl(url: URL) {
 
 function filenameFromUrl(url: URL): string | null {
   const last = url.pathname.split('/').at(-1)
-  return last && last.includes('.') ? decodeURIComponent(last) : null
+  return last ? decodeURIComponent(last) : null
 }
 
 function tooLarge(url: URL, maxBytes: number) {
