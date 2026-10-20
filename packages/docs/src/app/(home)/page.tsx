@@ -38,7 +38,7 @@ export default function HomePage() {
         <Card
           icon={<Play />}
           title="Demo"
-          description="Try it our yourself."
+          description="Try it out yourself."
           href="/demo"
         />
       </Cards>
