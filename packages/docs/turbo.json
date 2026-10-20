@@ -8,7 +8,6 @@
         "src/**",
         "content/**",
         "public/**",
-        "scripts/**",
         "source.config.ts",
         "next.config.*",
         "tsconfig.json",

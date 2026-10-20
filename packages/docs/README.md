@@ -6,7 +6,7 @@ The rblocks documentation site, built with [Fumadocs](https://fumadocs.dev). Con
 pnpm dev
 ```
 
-The landing page is served at `/`, the docs at `/docs/` and every old root-level doc URL gets a static redirect stub to `/docs/` after the export (`scripts/legacy-redirects.ts`). The Storybook nav link points at `/storybook/` in builds and at the core dev Storybook (http://localhost:6007) in dev.
+The landing page is served at `/` and the docs at `/docs/`. The Storybook nav link points at `/storybook/` in builds and at the core dev Storybook (http://localhost:6007) in dev.
 
 ## GitHub Pages
 
