@@ -257,6 +257,7 @@ language plpgsql stable as $$
 declare
   v_field app_private.index_field;
   v_parents jsonb := app_private.document_parent_ids(p_filter -> '$parent');
+  v_column text;
 begin
   if p_sort not like '$%' then
     v_field := app_private.document_meta_field(p_type, p_sort);
@@ -265,7 +266,7 @@ begin
     end if;
     return format('s.%I', app_private.index_value_column(v_field.kind));
   end if;
-  return case p_sort
+  v_column := case p_sort
     when '$tree' then case
       when jsonb_typeof(v_parents) = 'array' and jsonb_array_length(v_parents) = 1 then 't.order_index'
       else 't.sort_path'
@@ -275,10 +276,14 @@ begin
     when '$updatedAt' then 'v.updated_at'
     when '$publishedAt' then case when p_live then 'v.published_at' else 'coalesce(v.published_at, ''infinity'')' end
   end;
+  if v_column is null then
+    raise exception 'Documents cannot be sorted by %', p_sort using errcode = 'BL013';
+  end if;
+  return v_column;
 end;
 $$;
 
-comment on function app_private.document_sort_column(boolean, text, jsonb, text) is 'The SQL value a page sorted by `p_sort` orders on: a system order, or a single-valued non-boolean meta field of type `p_type` on value row `s`; null for an unknown system order. Siblings of one `$parent` order on their own index.';
+comment on function app_private.document_sort_column(boolean, text, jsonb, text) is 'The SQL value a page sorted by `p_sort` orders on: a system order, or a single-valued non-boolean meta field of type `p_type` on value row `s`; raises `BL013` for anything else. Siblings of one `$parent` order on their own index.';
 
 
 -- Stays inlinable while callers pass rows and a lateral tree path, so `(...).*` reads plain columns.
@@ -385,9 +390,6 @@ declare
   v_rows integer;
   v_page text;
 begin
-  if v_sort is null then
-    raise exception 'Documents cannot be sorted by %', p_sort using errcode = 'BL013';
-  end if;
   if p_after is not null then
     execute format('select %s::text, %s%s and t.document_id = %L', v_sort, case when v_meta then 'v.id' else 't.document_id' end,
       app_private.document_items_from(p_live, p_context, null, p_sort, v_type), p_after) into v_value, v_tie;
@@ -426,6 +428,38 @@ $$;
 comment on function app_private.document_page_sql(boolean, app_public.document_variant_context, jsonb, text, boolean, uuid, integer, integer, text[]) is 'Page query for `documentItemsList`: matching items sorted by `p_sort` (see `document_sort_column`), continuing after document `p_after` or skipping `p_offset` items. Raises `BL013` for an unknown sort and `BL014` when the cursor document is not in the tree or shows no variant.';
 
 
+create or replace function app_private.document_read_problems(p_live boolean, p_filter jsonb, p_sort text) returns text[]
+language plpgsql stable as $$
+declare
+  v_type text := app_private.document_filter_type(p_filter);
+  v_problems text[] := '{}';
+  v_part record;
+begin
+  begin
+    for v_part in select * from app_private.filter_parts(p_filter) loop
+      begin
+        perform app_private.document_key_sql(p_live, v_type, v_part.key, v_part.condition, p_sort);
+      exception when sqlstate 'BL013' then
+        v_problems := v_problems || sqlerrm;
+      end;
+    end loop;
+  exception when sqlstate 'BL013' then
+    v_problems := v_problems || sqlerrm;
+  end;
+  if p_sort is not null then
+    begin
+      perform app_private.document_sort_column(p_live, p_sort, p_filter, v_type);
+    exception when sqlstate 'BL013' then
+      v_problems := v_problems || sqlerrm;
+    end;
+  end if;
+  return v_problems;
+end;
+$$;
+
+comment on function app_private.document_read_problems(boolean, jsonb, text) is 'Every `BL013` problem of a filter and sort: the shape of the filter, or each condition and the sort checked on their own.';
+
+
 create or replace function app_public.document_items(
   p_published boolean default false,
   p_context app_public.document_variant_context default null,
@@ -446,6 +480,8 @@ begin
     p_published, p_context, p_filter, coalesce(p_sort, '$tree'), coalesce(p_desc, false), p_after,
     app_private.page_limit(p_first), app_private.page_offset(p_after, p_offset), p_fields
   );
+exception when sqlstate 'BL013' then
+  perform app_private.refuse_read(sqlerrm, app_private.document_read_problems(p_published, p_filter, coalesce(p_sort, '$tree')));
 end;
 $$;
 
@@ -466,6 +502,8 @@ begin
     app_private.document_items_from(p_published, p_context, p_filter, null, app_private.document_filter_type(p_filter)),
     p_cap
   );
+exception when sqlstate 'BL013' then
+  perform app_private.refuse_read(sqlerrm, app_private.document_read_problems(p_published, p_filter, null));
 end;
 $$;
 

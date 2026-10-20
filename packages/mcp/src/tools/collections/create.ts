@@ -1,7 +1,7 @@
 import type { CollectionUniqueKey, ValueConflict } from '@rblocks/core/content'
 import type { CollectionSchema } from '@rblocks/core/schema'
 
-import { uniqueValueCheck } from '@rblocks/core/content'
+import { repeatCheck } from '@rblocks/core/content'
 import { ErrorCode } from '@rblocks/core/errors'
 import { get } from 'es-toolkit/compat'
 import * as z from 'zod'
@@ -98,25 +98,19 @@ function uniqueKey(descriptor: CollectionDescriptor, key: string | undefined) {
   )
 }
 
-/** Repeated unique values and empty upsert keys; a key the item leaves out is a missing required field, which the field checks report. */
+/** Repeated unique values and sibling slug paths, and empty upsert keys; a key the item leaves out is a missing required field, which the field checks report. */
 function keyProblems(
   items: readonly Record<string, unknown>[],
-  keys: readonly string[],
+  descriptor: CollectionDescriptor,
   upsertKey: string | undefined,
 ) {
-  const checks = keys.map(
-    (key) =>
-      [
-        key,
-        uniqueValueCheck(itemLabel, { upsertKey: key === upsertKey }),
-      ] as const,
+  const check = repeatCheck(
+    { ...descriptor, uniqueKeys: uniqueKeys(descriptor) },
+    itemLabel,
+    { upsertKey },
   )
   const messages = items.map((item, index) =>
-    checks.flatMap(([key, check]) => {
-      const value = get(item, key)
-      const message = value === undefined ? null : check(value, index)
-      return message ? [`"${key}": ${message}`] : []
-    }),
+    check(item, index).map(({ key, message }) => `"${key}": ${message}`),
   )
   return (index: number) => messages[index]!
 }
@@ -131,7 +125,7 @@ async function createItems(ctx: CollectionToolsContext, input: CreateInput) {
   await checkItemWrites(ctx, target, bags, {
     whole: true,
     label: itemLabel,
-    problemsOf: keyProblems(bags, uniqueKeys(target.descriptor), key),
+    problemsOf: keyProblems(bags, target.descriptor, key),
   })
   const { client } = collectionClient(ctx, input.collection)
   const result = await collectionCall(

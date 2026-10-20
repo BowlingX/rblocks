@@ -53,6 +53,7 @@ $$;
 comment on function app_private.page_offset(uuid, integer) is 'How many items a page skips: 0 without `p_offset`; raises `BL013` outside 0 to 10,000 or together with a cursor.';
 
 
+-- Casts apply to the guarded value: inlined with constants, a cast inside the guard would run at plan time.
 create or replace function app_private.typed_index_value(
   p_kind text,
   p_value jsonb,
@@ -65,12 +66,12 @@ create or replace function app_private.typed_index_value(
 language sql stable parallel safe as $$
   select
     case when p_kind = 'text' and json_type = 'string' then left(raw, 512) end,
-    case when p_kind = 'number' and json_type = 'number' and pg_input_is_valid(raw, 'double precision')
-      then raw::double precision end,
-    case when p_kind = 'time' and json_type = 'string' and pg_input_is_valid(time_raw, 'timestamptz')
-      then time_raw::timestamptz end,
+    (case when p_kind = 'number' and json_type = 'number' and pg_input_is_valid(raw, 'double precision')
+      then raw end)::double precision,
+    (case when p_kind = 'time' and json_type = 'string' and pg_input_is_valid(time_raw, 'timestamptz')
+      then time_raw end)::timestamptz,
     case when p_kind = 'boolean' and json_type = 'boolean' then raw::boolean end,
-    case when p_kind = 'uuid' and json_type = 'string' and pg_input_is_valid(raw, 'uuid') then raw::uuid end
+    (case when p_kind = 'uuid' and json_type = 'string' and pg_input_is_valid(raw, 'uuid') then raw end)::uuid
   from (
     select jsonb_typeof(p_value) as json_type, p_value #>> '{}' as raw,
       case when p_value #>> '{}' ~ '^\d{4}-\d{2}-\d{2}$' then (p_value #>> '{}') || 'T00:00:00Z'
@@ -317,6 +318,24 @@ language sql immutable as $$
 $$;
 
 comment on function app_private.filter_where_sql(integer[], text[]) is 'Combines the tests of `filter_parts` branches: the top-level tests all hold, one `$or` object holds, the `$not` tests do not all hold; null without tests.';
+
+
+create or replace function app_private.refuse_read(p_raised text, p_problems text[]) returns void
+language plpgsql as $$
+begin
+  raise exception '%', (
+    select string_agg(problem, '; ' order by n)
+    from (
+      select p.problem, min(p.n) as n
+      from unnest(case when p_raised = any (p_problems) then p_problems else p_raised || p_problems end)
+        with ordinality as p(problem, n)
+      group by p.problem
+    ) as distinct_problems
+  ) using errcode = 'BL013';
+end;
+$$;
+
+comment on function app_private.refuse_read(text, text[]) is 'Refuses a read with `BL013`: every distinct problem of `p_problems` in order, after `p_raised` when they miss the one raised first, joined by `; `.';
 
 
 create or replace function app_private.sort_path_range_sql(p_column text, p_sort_path text) returns text

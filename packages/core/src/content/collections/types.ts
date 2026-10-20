@@ -334,8 +334,8 @@ export type ExpandedItem<
       >
     } & ('$ancestors' extends Relative<E, P>
         ? {
-            /** The items above in the tree, root first; unreadable ones are left out. */
-            ancestors: CollectionItem<C>[]
+            /** The items above in the tree, root first, with the same fields; unreadable ones are left out. */
+            ancestors: CollectionItem<C, K>[]
           }
         : unknown)
 
@@ -490,7 +490,7 @@ export interface CollectionFindArgs<
   where?: CollectionWhere<C>
   /** Reads only these top-level fields. */
   fields?: readonly K[]
-  /** References whose items come along under `item`, up to three hops, optionally with the `fields` to read; `$ancestors` reads a tree's items above. */
+  /** References whose items come along under `item`, up to three hops, optionally with the `fields` to read; `$ancestors` reads a tree's items above with the same `fields`. */
   expand?: readonly E[]
   /** Defaults to `$tree` in trees, `$order` in sortable collections, else `$id`; a `search` without it orders by relevance. */
   orderBy?: CollectionSortKey<C>

@@ -229,6 +229,38 @@ describe('create_collection_items', () => {
     expect(client.sent).toEqual([])
   })
 
+  it('names a slug path two new siblings share', async () => {
+    const tags = defineCollection({
+      name: 'tags',
+      titleField: 'slug',
+      parentField: 'parent',
+      slugField: 'slug',
+      fields: z.object({
+        slug: field.string(),
+        parent: reference('tags', { index: true, onDelete: 'remove' }),
+      }),
+    })
+    const result = await callTool(
+      (server) =>
+        registerCreateCollectionItemsTool(
+          server,
+          collectionContext({ tags }, () => client)(),
+        ),
+      {
+        collection: 'tags',
+        items: [
+          { slug: 'a', parent: null },
+          { slug: 'b', parent: null },
+          { slug: 'a', parent: null },
+        ],
+      },
+    )
+    expect(result.content[0]?.text).toBe(
+      'Nothing was changed. 1 problem(s):\n  items[2]: "slug": Repeats the slug path of items[0]',
+    )
+    expect(client.sent).toEqual([])
+  })
+
   it('points refused fields at their item and names the holder of a taken value', async () => {
     client.queue(
       refused('INVALID_INPUT', {

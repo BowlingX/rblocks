@@ -46,7 +46,7 @@ export const ItemSchema = StoredItemSchema.extend({
     .array(StoredItemSchema)
     .optional()
     .describe(
-      'The items above a tree item, root first, read with `$ancestors`.',
+      'The items above a tree item, root first, read with `$ancestors` and the same `fields`.',
     ),
 })
 

@@ -54,15 +54,17 @@ comment on function app_private.begin_item_write(uuid, boolean) is 'Runs `begin_
 
 
 create or replace function app_private.collection_write_schema(p_collection text, p_item uuid)
-returns table (name text, hash text, data_schema jsonb)
+returns table (name text, hash text, data_schema jsonb, unique_keys text[], parent_field text, slug_field text)
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select c.name, c.data_schema_hash, c.data_schema
+  select c.name, c.data_schema_hash, c.data_schema,
+    array(select f.key from unnest(app_private.collection_fields(c.id)) as f where f.is_unique order by f.key),
+    c.parent_field, c.slug_field
   from app_public.collection c
   where app_public.has_permission('content_write')
     and (c.name = p_collection or c.id = (select i.collection_id from app_public.collection_item i where i.id = p_item));
 $$;
 
-comment on function app_private.collection_write_schema(text, uuid) is 'The data schema validating a write to collection `p_collection` or item `p_item`. Empty without `content_write`.';
+comment on function app_private.collection_write_schema(text, uuid) is 'The data schema validating a write to collection `p_collection` or item `p_item`, the keys of its unique fields and its tree fields (null outside trees). Empty without `content_write`.';
 
 grant execute on function app_private.collection_write_schema(text, uuid) to ":DB_ROLE_USER";
 

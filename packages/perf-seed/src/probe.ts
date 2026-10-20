@@ -24,13 +24,20 @@ import {
   DocumentPublishHistoryQuery,
   OrphanedDocumentsQuery,
 } from '@rblocks/core/internal/cms/restore/operations.js'
-import { ContentCollectionItemsQuery } from '@rblocks/core/internal/content/collections/operations.js'
-import { ContentDocumentItemsBatchQuery } from '@rblocks/core/internal/content/documents/operations.js'
+import {
+  ContentCollectionItemsCountQuery,
+  ContentCollectionItemsQuery,
+} from '@rblocks/core/internal/content/collections/operations.js'
+import {
+  ContentDocumentItemsBatchQuery,
+  ContentDocumentItemsCountQuery,
+} from '@rblocks/core/internal/content/documents/operations.js'
 
 import type { ExplainedSql } from './api.js'
 import type { SeedActor } from './db.js'
 
 import { type Api, createApi } from './api.js'
+import { ADMIN_SQL, CATEGORY_PARENT_SQL } from './targets.js'
 import { daysFromNow } from './time.js'
 
 const RUNS = 3
@@ -45,6 +52,7 @@ interface Targets {
   largestPublishAudit: string
   largestPublishChange: string
   mostPublishedItem: string
+  categoryParent: string
 }
 
 interface Probe {
@@ -58,8 +66,7 @@ with largest as (
   select d.audit_id from app_public.audit_publish_detail d order by d.op_count desc limit 1
 )
 select
-  (select json_build_object('userId', id, 'email', email, 'name', name, 'role', role, 'clientId', null)
-     from app_auth."user" where role = 'admin' order by "createdAt" limit 1) as admin,
+  ${ADMIN_SQL} as admin,
   (select id from app_public.document_tree where parent_id is null and slug = 'destinations') as destinations,
   (select id from app_public.document_tree where parent_id is null and slug = 'hotels') as hotels,
   (select document_id from app_public.document_tree where parent_id is null and slug = '') as home,
@@ -73,7 +80,8 @@ select
      where c.audit_id = (select audit_id from largest)
      order by c.label, c.id limit 1) as "largestPublishChange",
   (select h.item_id from app_public.collection_item_history h
-     group by h.item_id order by count(*) desc limit 1) as "mostPublishedItem"
+     group by h.item_id order by count(*) desc limit 1) as "mostPublishedItem",
+  ${CATEGORY_PARENT_SQL} as "categoryParent"
 `
 
 function probes(targets: Targets): Probe[] {
@@ -140,6 +148,19 @@ function probes(targets: Targets): Probe[] {
       desc: true,
       first: 12,
     }),
+    probe('posts: featured count', ContentCollectionItemsCountQuery, {
+      collection: 'posts',
+      published: true,
+      filter: { featured: true },
+    }),
+    probe('posts: within a category', ContentCollectionItemsQuery, {
+      collection: 'posts',
+      published: true,
+      filter: { category: { within: targets.categoryParent } },
+      sort: 'date',
+      desc: true,
+      first: 12,
+    }),
     probe('posts: draft search', ContentCollectionItemsQuery, {
       collection: 'posts',
       published: false,
@@ -149,6 +170,24 @@ function probes(targets: Targets): Probe[] {
     probe('categories: tree', CollectionTreeNodesQuery, {
       collection: 'categories',
       first: 500,
+    }),
+    probe('categories: names with ancestors', ContentCollectionItemsQuery, {
+      collection: 'categories',
+      published: true,
+      fields: ['name'],
+      withAncestors: true,
+      first: 100,
+    }),
+    probe('pages: count', ContentDocumentItemsCountQuery, {
+      published: true,
+      filter: { $type: 'page' },
+    }),
+    probe('pages: within hotels', ContentDocumentItemsBatchQuery, {
+      queries: [
+        { filter: { $type: 'page', $within: targets.hotels }, first: 12 },
+      ],
+      published: true,
+      ancestors: true,
     }),
     probe('pages: recently published', ContentDocumentItemsBatchQuery, {
       queries: [{ sort: '$publishedAt', desc: true, first: 12 }],

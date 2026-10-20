@@ -294,6 +294,22 @@ describe('collection items', () => {
     })
   })
 
+  test('names every problem of a refused filter and sort', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      await expect(
+        listItems(client, 'redirects', {
+          filter: { $id: 'x', hits: 'many', nope: 1, source: { like: '/a' } },
+          sort: 'tags',
+        }),
+      ).rejects.toMatchObject({
+        code: 'BL013',
+        message:
+          'Value "x" does not fit field $id; Value "many" does not fit field hits; Field nope is not indexed; Condition like does not apply to field source; Field tags cannot be sorted by',
+      })
+    })
+  })
+
   test('pages by offset like by cursor, also through items without a value', async () => {
     await withRootDb(async (client) => {
       await begin(client)

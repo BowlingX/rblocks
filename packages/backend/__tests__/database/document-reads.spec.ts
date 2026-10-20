@@ -276,4 +276,22 @@ describe('document_items', () => {
 
       expect(error.code).toBe('BL013')
     }))
+
+  test('names every problem of a refused filter and sort', () =>
+    withUser(async (client) => {
+      const { ids } = await seedSite(client)
+
+      const error = await rejectionOf(
+        readDocuments(client, ids, {
+          filter: { $id: 'x', $nope: 1, title: 'About' },
+          sort: '$nope',
+        }),
+      )
+
+      expect(error).toMatchObject({
+        code: 'BL013',
+        message:
+          'Value "x" does not fit field $id; Documents have no filter key $nope; Meta field title needs a single $type; Documents cannot be sorted by $nope',
+      })
+    }))
 })
