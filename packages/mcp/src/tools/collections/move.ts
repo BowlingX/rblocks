@@ -201,6 +201,18 @@ async function newOrderIndex(
   return await siblingKey(ctx, move, parents?.next ?? null)
 }
 
+/** The server places a key a sibling holds right after that sibling, so it reports the key it stored. */
+async function placeItem(
+  ctx: CollectionToolsContext,
+  id: string,
+  orderIndex: string,
+) {
+  const data = await collectionCall(() =>
+    ctx.gql(MoveCollectionItemMutation, { id, orderIndex }),
+  )
+  return data.moveCollectionItem?.result?.orderIndex
+}
+
 async function moveItem(ctx: CollectionToolsContext, input: MoveInput) {
   const target = targetOf(ctx, input.collection)
   refuseBadPlacement(target, input)
@@ -210,15 +222,11 @@ async function moveItem(ctx: CollectionToolsContext, input: MoveInput) {
     parents?.changed && reparent(ctx, target, input.id, parents.next),
     newOrderIndex(ctx, move, parents),
   ])
-  if (orderIndex) {
-    await collectionCall(() =>
-      ctx.gql(MoveCollectionItemMutation, { id: input.id, orderIndex }),
-    )
-  }
+  const stored = orderIndex && (await placeItem(ctx, input.id, orderIndex))
   return jsonResult({
     id: input.id,
     ...(parents && { parent: parents.next }),
-    ...(orderIndex && { orderIndex }),
+    ...(stored && { orderIndex: stored }),
     note: writeNote(target.descriptor),
   })
 }

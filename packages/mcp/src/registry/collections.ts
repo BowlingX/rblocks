@@ -81,17 +81,14 @@ const systemKeysOf = (spec: CollectionSpec, use: 'where' | 'sort') =>
       (system.when?.(spec) ?? true),
   ).map((system) => system.key)
 
-function treeReferenceKeys(
+/** The `where` keys of the `references` that `keep` accepts. */
+export function referenceKeys(
   references: readonly ReferenceFieldConstraint[],
-  registry: CollectionRegistry,
+  keep: (reference: ReferenceFieldConstraint) => boolean,
 ) {
   return new Set(
     references
-      .filter(
-        (reference) =>
-          reference.collection !== undefined &&
-          registry[reference.collection]?.parentField !== undefined,
-      )
+      .filter((reference) => keep(reference))
       .map((reference) =>
         reference.path
           .split('.')
@@ -100,6 +97,17 @@ function treeReferenceKeys(
       ),
   )
 }
+
+const treeReferenceKeys = (
+  references: readonly ReferenceFieldConstraint[],
+  registry: CollectionRegistry,
+) =>
+  referenceKeys(
+    references,
+    (reference) =>
+      reference.collection !== undefined &&
+      registry[reference.collection]?.parentField !== undefined,
+  )
 
 const indexedKeys = (spec: CollectionSpec, treeKeys: ReadonlySet<string>) =>
   spec.values.map(({ key, kind, unique, multiple }): IndexedKey => ({
@@ -126,7 +134,6 @@ function projectCollection(
   const { jsonSchema, ...fields } = projectFieldSchema(
     collection.fields,
     collectExternalFields(collection.fields),
-    { items: true },
   )
   const indexed = indexedKeys(
     own,

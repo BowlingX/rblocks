@@ -27,15 +27,15 @@ function useMoveNode<
   const [moveMutation] = useMutation(descriptor.operations.move)
   return useCallback(
     (nodeId: string, newParentId: string | null, newOrderIndex?: string) => {
-      if (pending.ids.has(nodeId)) return
+      const settle = pending.track(nodeId, () =>
+        notifyError(descriptor.messages.moveFailed),
+      )
+      if (!settle) return
 
       const nodes = nodesRef.current
       const currentNode = findNode(nodes, nodeId)
       const orderIndex =
         newOrderIndex ?? nextOrderIndex(getSiblings(nodes, newParentId))
-      const settle = pending.track(nodeId, () =>
-        notifyError(descriptor.messages.moveFailed),
-      )
 
       moveMutation({
         variables: descriptor.buildMoveVariables(
@@ -73,10 +73,10 @@ export function useTreeMoveCommands<
 
   const reorderNode = useCallback(
     (nodeId: string, newOrderIndex: string) => {
-      if (pending.ids.has(nodeId)) return
       const settle = pending.track(nodeId, () =>
         notifyError(descriptor.messages.reorderFailed),
       )
+      if (!settle) return
       reorderMutation({
         variables: descriptor.buildReorderVariables(nodeId, newOrderIndex),
         refetchQueries: [

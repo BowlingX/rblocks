@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
@@ -157,29 +157,23 @@ function VariantsListForm({ form }: { form: VariantsFormController }) {
 interface VariantEditingProps {
   documentId: string
   form: VariantsFormController
-  variants: DocumentVariantData[]
   activeVariant: DocumentVariantData | null
 }
 
 function VariantEditing({
   documentId,
   form,
-  variants,
   activeVariant,
 }: VariantEditingProps) {
   // Reordering, deleting and touching published variants assert
   // `document_publish`; listing, switching, publishing, creating and editing
   // unpublished drafts need only `content_write`.
   const { can } = useCurrentUserPermissions()
-  const orderIndexes = useMemo(
-    () => variants.map((variant) => variant.orderIndex),
-    [variants],
-  )
   if (can('document_publish')) return <VariantsListForm form={form} />
   return (
     <>
       <DraftVariantEditor variant={activeVariant} />
-      <AddVariantForm documentId={documentId} orderIndexes={orderIndexes} />
+      <AddVariantForm documentId={documentId} />
     </>
   )
 }
@@ -188,7 +182,7 @@ export function VariantsSettingsSection({
   documentId,
 }: VariantsSettingsSectionProps) {
   const [params] = useSearchParams()
-  const { variants, activeVariant, loadFailed } = useDocumentVariants(
+  const { activeVariant, loadFailed } = useDocumentVariants(
     documentId,
     params.get('v'),
   )
@@ -206,7 +200,6 @@ export function VariantsSettingsSection({
         <VariantEditing
           documentId={documentId}
           form={form}
-          variants={variants}
           activeVariant={activeVariant}
         />
       )}

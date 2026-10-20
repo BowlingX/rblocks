@@ -1,6 +1,6 @@
-import type { LookupTransport } from '@rblocks/core/cms/lookups'
-
+import { LookupError, type LookupTransport } from '@rblocks/core/cms/lookups'
 import { describe, expect, it, vi } from 'vitest'
+import * as z from 'zod'
 
 import { searchLookup, searchLookupInput } from './lookups.js'
 
@@ -69,5 +69,17 @@ describe('searchLookup', () => {
       complete: false,
       missing: [99],
     })
+  })
+
+  it('refuses values the lookup contract rejects as a tool error', async () => {
+    const { error } = z.array(z.number()).safeParse(['x'])
+    const refusing = vi.fn<LookupTransport>(async () => {
+      throw new LookupError(z.prettifyError(error!), 400, { cause: error })
+    })
+    await expect(
+      searchLookup(refusing, { lookup: 'rooms', values: ['x'] }, signal),
+    ).rejects.toThrow(
+      'Lookup "rooms" refused `values`:\n  "values.0": Invalid input: expected number, received string',
+    )
   })
 })

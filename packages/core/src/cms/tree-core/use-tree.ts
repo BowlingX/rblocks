@@ -28,14 +28,17 @@ export function useTree<
     [intl, toast],
   )
   const pending = usePendingIds()
-  const { loading, allNodes, dataSource } = useTreeData(descriptor)
+  const { loading, rows, allNodes, dataSource } = useTreeData(
+    descriptor,
+    'cache-first',
+  )
 
   const nodesRef = useRef<TRow[]>(allNodes)
   useEffect(() => {
     nodesRef.current = allNodes
   }, [allNodes])
 
-  useTreeChangeSubscription(descriptor)
+  useTreeChangeSubscription(descriptor, rows !== undefined)
 
   const context = { descriptor, nodesRef, pending, notifyError }
   const edit = useTreeEditCommands(context)

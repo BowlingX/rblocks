@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from 'vitest'
 
-import { NodeUsagesQuery } from '#graphql/operations.js'
+import { ItemUsagesQuery, NodeUsagesQuery } from '#graphql/operations.js'
 import {
   answer,
   callTool,
@@ -39,7 +39,10 @@ const assetUsage = {
   variant,
   sourceItem: null,
   assetId: 'asset-1',
-  asset: { originalFilename: 'hero.jpg' },
+  asset: {
+    originalFilename: 'upload',
+    assetTrees: { nodes: [{ name: 'hero.jpg' }] },
+  },
 }
 
 const itemAssetUsage = {
@@ -108,7 +111,12 @@ it('names the referencing document and the target of each reference', async () =
         referencedBy: home,
         referencedByItem: null,
         variant: variantOut,
-        target: { assetId: 'asset-1', location: null, name: 'hero.jpg' },
+        target: {
+          assetId: 'asset-1',
+          location: null,
+          item: null,
+          name: 'hero.jpg',
+        },
       },
       {
         kind: 'symbol',
@@ -125,6 +133,7 @@ it('names the referencing document and the target of each reference', async () =
             name: 'footer',
             slugPath: 'footer',
           },
+          item: null,
           name: 'footer',
         },
       },
@@ -135,10 +144,58 @@ it('names the referencing document and the target of each reference', async () =
         referencedBy: null,
         referencedByItem: { collection: 'posts', itemId: 'item-1' },
         variant: null,
-        target: { assetId: 'asset-1', location: null, name: 'hero.jpg' },
+        target: {
+          assetId: 'asset-1',
+          location: null,
+          item: null,
+          name: 'hero.jpg',
+        },
       },
     ],
     total: 3,
     nextCursor: 'c2',
+  })
+})
+
+it('lists the references to a collection item', async () => {
+  client.respondWith(
+    answer(ItemUsagesQuery, {
+      collectionItemUsages: {
+        nodes: [
+          {
+            __typename: 'ItemReference' as const,
+            kind: 'item' as const,
+            inDraft: true,
+            inPublished: false,
+            variant,
+            sourceItem: null,
+            itemId: 'post-1',
+            item: {
+              draftTitle: 'Island hopping',
+              collection: { name: 'posts' },
+            },
+          },
+        ],
+        pageInfo: { hasNextPage: false, endCursor: null },
+        totalCount: 1,
+      },
+    }),
+  )
+
+  const result = await findUsages({ nodeRowId: undefined, itemId: NODE_ID })
+
+  expect(client.lastCall().variables).toMatchObject({ itemIds: [NODE_ID] })
+  expect(result.structuredContent).toMatchObject({
+    results: [
+      {
+        kind: 'item',
+        referencedBy: { nodeRowId: 'home-node' },
+        target: {
+          item: { collection: 'posts', itemId: 'post-1' },
+          name: 'Island hopping',
+        },
+      },
+    ],
+    total: 1,
   })
 })

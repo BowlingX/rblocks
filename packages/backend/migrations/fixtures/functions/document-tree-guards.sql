@@ -25,6 +25,12 @@ begin
   ) then
     raise exception 'The homepage cannot contain other nodes' using errcode = 'BL010';
   end if;
+
+  if new.slug = '' and (tg_op = 'INSERT' or old.slug is distinct from '') and exists (
+    select 1 from app_public.document_tree where slug_path = '' and id <> new.id
+  ) then
+    raise exception 'The site has a homepage already' using errcode = 'BL025';
+  end if;
   return new;
 end;
 $$ language plpgsql;

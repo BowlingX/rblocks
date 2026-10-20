@@ -69,9 +69,9 @@ describe('homepage (empty slug)', () => {
   test('only one homepage exists', () =>
     withUser(async (client) => {
       await addTreeNode(client, null, '')
-      await expect(addTreeNode(client, null, '')).rejects.toThrow(
-        'duplicate key',
-      )
+      await expect(addTreeNode(client, null, '')).rejects.toMatchObject({
+        code: 'BL025',
+      })
     }))
 
   test('an empty slug below the root is rejected', () =>

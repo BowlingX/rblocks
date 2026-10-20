@@ -37,17 +37,13 @@ function lookupConstraints(schema: z.ZodType) {
 export function projectFieldSchema(
   schema: z.ZodType,
   externalFields: readonly { readonly path: readonly string[] }[],
-  options: { items?: boolean } = {},
 ) {
   const lookups = lookupConstraints(schema)
   return {
-    jsonSchema: stubSchemaDefs(
-      z.toJSONSchema(schema, { io: 'input' }),
-      options,
-    ),
+    jsonSchema: stubSchemaDefs(z.toJSONSchema(schema, { io: 'input' })),
     externalFields: externalFields.map((field) => field.path.join('.')),
     richText: collectRichTextConstraints(schema),
-    references: collectReferenceFields(schema, options),
+    references: collectReferenceFields(schema),
     ...(lookups.length > 0 ? { lookups } : {}),
   }
 }

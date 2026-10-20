@@ -1,23 +1,24 @@
 import * as z from 'zod'
 
 import type {
-  McpNodeUsagesQuery,
+  McpUsageFragment,
   McpUsageLocationFragment,
 } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import { NodeUsagesQuery } from '#graphql/operations.js'
+import { ItemUsagesQuery, NodeUsagesQuery } from '#graphql/operations.js'
 import { PAGE_INPUT, pageArgs, pageOf } from '#tools/paging.js'
-import { jsonResult } from '#tools/result.js'
+import { jsonResult, ToolError } from '#tools/result.js'
 import { TreeKindSchema, treeKindOf } from '#tools/tree-kind.js'
 import { VariantSummarySchema } from '#tools/variants/resolve.js'
 
 const DESCRIPTION = [
-  'Find what references an asset, page, symbol or template: where an asset is',
-  'placed, which documents or collection items link to a page, which embed a symbol. Pass the',
-  '`nodeRowId` from find_assets or find_documents; a folder covers everything',
-  'inside it. Lists every reference, one per referencing variant and target,',
+  'Find what references an asset, page, symbol, template or collection item: where an',
+  'asset is placed, which documents or collection items link to a page or an item,',
+  'which embed a symbol. Pass the `nodeRowId` from find_assets or find_documents, or',
+  'an `itemId` from find_collection_items; a folder or a tree item covers everything',
+  'below it. Lists every reference, one per referencing variant and target,',
   'with `inDraft`/`inPublished` telling whether',
   'the draft or the live content holds it; a collection item source is in',
   '`referencedByItem` instead of `referencedBy`. References between documents inside',
@@ -28,9 +29,15 @@ const InputSchema = z.object({
   nodeRowId: z
     .string()
     .uuid()
+    .optional()
     .describe(
       'Tree row id of the asset entry, page, symbol, template or folder.',
     ),
+  itemId: z
+    .string()
+    .uuid()
+    .optional()
+    .describe('A collection item id, in place of `nodeRowId`.'),
   ...PAGE_INPUT,
 })
 
@@ -59,6 +66,7 @@ const UsageSchema = z.object({
   target: z.object({
     assetId: z.string().nullable(),
     location: LocationSchema.nullable(),
+    item: z.object({ collection: z.string(), itemId: z.string() }).nullable(),
     name: z.string().nullable(),
   }),
 })
@@ -68,10 +76,6 @@ const OutputSchema = z.object({
   total: z.number().int(),
   nextCursor: z.string().nullable(),
 })
-
-type UsageNode = NonNullable<
-  NonNullable<McpNodeUsagesQuery['treeNodeUsages']>['nodes'][number]
->
 
 function locationOf(document: McpUsageLocationFragment | null | undefined) {
   const location = document?.location
@@ -84,19 +88,32 @@ function locationOf(document: McpUsageLocationFragment | null | undefined) {
   }
 }
 
-function targetOf(node: UsageNode) {
-  if ('assetId' in node) {
-    return {
-      assetId: node.assetId ?? null,
-      location: null,
-      name: node.asset?.originalFilename ?? null,
-    }
-  }
-  const location = 'document' in node ? locationOf(node.document) : null
-  return { assetId: null, location, name: location?.name ?? null }
+type UsageOf<Typename> = Extract<McpUsageFragment, { __typename?: Typename }>
+
+const NO_TARGET = { assetId: null, location: null, item: null, name: null }
+
+function assetTarget({ assetId, asset }: UsageOf<'AssetReference'>) {
+  const name = asset?.assetTrees.nodes[0]?.name ?? asset?.originalFilename
+  return { ...NO_TARGET, assetId: assetId ?? null, name: name ?? null }
 }
 
-function usageOf(node: UsageNode) {
+function itemTarget({ itemId, item }: UsageOf<'ItemReference'>) {
+  const collection = item?.collection?.name
+  return {
+    ...NO_TARGET,
+    item: collection && itemId ? { collection, itemId } : null,
+    name: item?.draftTitle ?? null,
+  }
+}
+
+function targetOf(node: McpUsageFragment) {
+  if ('assetId' in node) return assetTarget(node)
+  if ('itemId' in node) return itemTarget(node)
+  const location = 'document' in node ? locationOf(node.document) : null
+  return { ...NO_TARGET, location, name: location?.name ?? null }
+}
+
+function usageOf(node: McpUsageFragment) {
   const { variant, sourceItem } = node
   return {
     kind: node.kind,
@@ -117,6 +134,24 @@ function usageOf(node: UsageNode) {
   }
 }
 
+async function usagePage(gql: GraphQLClient, args: FindUsagesInput) {
+  if (args.itemId && !args.nodeRowId) {
+    const data = await gql(ItemUsagesQuery, {
+      itemIds: [args.itemId],
+      ...pageArgs(args),
+    })
+    return pageOf(data.collectionItemUsages, usageOf)
+  }
+  if (args.nodeRowId && !args.itemId) {
+    const data = await gql(NodeUsagesQuery, {
+      nodeId: args.nodeRowId,
+      ...pageArgs(args),
+    })
+    return pageOf(data.treeNodeUsages, usageOf)
+  }
+  throw new ToolError('Pass either `nodeRowId` or `itemId`.')
+}
+
 export function registerFindUsagesTool(server: ToolServer, gql: GraphQLClient) {
   server.registerTool(
     'find_usages',
@@ -128,11 +163,7 @@ export function registerFindUsagesTool(server: ToolServer, gql: GraphQLClient) {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args) => {
-      const data = await gql(NodeUsagesQuery, {
-        nodeId: args.nodeRowId,
-        ...pageArgs(args),
-      })
-      const page = pageOf(data.treeNodeUsages, usageOf)
+      const page = await usagePage(gql, args)
       return jsonResult({
         results: page.items,
         total: page.totalCount,

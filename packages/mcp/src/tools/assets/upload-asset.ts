@@ -1,6 +1,9 @@
 import { hasErrorCode } from '@rblocks/core/cms'
-import { resolveAssetMime } from '@rblocks/core/cms/assets'
-import { orderIndexBetween } from '@rblocks/core/cms/tree-order'
+import {
+  assetExtensionForMime,
+  resolveAssetMime,
+  splitExtension,
+} from '@rblocks/core/cms/assets'
 import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
@@ -8,7 +11,6 @@ import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import { jsonResult, ToolError } from '#tools/result.js'
-import { TREES } from '#tools/trees/descriptors.js'
 
 import type { ProgressReporter } from './upload-lifecycle.js'
 
@@ -101,7 +103,6 @@ interface UploadDetails {
   contentType: string
   sizeBytes: number
   parentId: string | null
-  orderIndex: string
   name: string | null
 }
 
@@ -120,7 +121,6 @@ async function claimSlug(
       filename: details.filename,
       contentType: details.contentType,
       sizeBytes: String(details.sizeBytes),
-      orderIndex: details.orderIndex,
     })
     const created = data.createAssetUpload
     const assetId = created?.asset?.rowId
@@ -157,15 +157,18 @@ async function createUpload(
     {
       ...details,
       parentId,
-      orderIndex: orderIndexBetween(
-        await TREES.asset.lastChildOrder(gql, parentId),
-        null,
-      ),
       name: input.name ?? null,
     },
     slugFromFilename(details.filename),
     0,
   )
+}
+
+/** `name`, or "upload", with the extension of `contentType` when it has none. */
+function storedFilename(name: string | null | undefined, contentType: string) {
+  const base = name || 'upload'
+  const extension = assetExtensionForMime(contentType)
+  return extension && !splitExtension(base)[1] ? `${base}.${extension}` : base
 }
 
 let sourceUploads = 0
@@ -206,9 +209,10 @@ async function fetchAndStore(
       Math.min(limitForContentType(limits, served), MAX_PROXIED_BYTES),
     ...(allowedHosts ? { allowedHosts } : {}),
   })
-  const filename = input.filename ?? fetched.filename ?? 'upload'
+  const named = input.filename ?? fetched.filename
   const contentType =
-    input.contentType ?? resolveAssetMime(fetched.contentType ?? '', filename)
+    input.contentType ??
+    resolveAssetMime(fetched.contentType ?? '', named ?? '')
   if (!contentType) {
     throw new ToolError(
       'The source did not report a media type; pass `contentType`.',
@@ -217,7 +221,7 @@ async function fetchAndStore(
   assertAcceptedMime(limits, contentType)
 
   const created = await createUpload(gql, input, {
-    filename,
+    filename: storedFilename(named, contentType),
     contentType,
     sizeBytes: fetched.bytes.length,
   })
@@ -258,7 +262,7 @@ async function createPresignedUpload(gql: GraphQLClient, input: UploadInput) {
   assertAcceptedMime(limits, input.contentType)
 
   const created = await createUpload(gql, input, {
-    filename: input.filename ?? 'upload',
+    filename: storedFilename(input.filename, input.contentType),
     contentType: input.contentType,
     sizeBytes: input.sizeBytes,
   })

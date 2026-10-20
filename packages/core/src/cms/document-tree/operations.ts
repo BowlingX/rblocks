@@ -61,7 +61,6 @@ export const AddTreeNodeMutation = graphql(`
   mutation AddTreeNode(
     $parentId: UUID
     $slug: String!
-    $orderIndex: String
     $name: String
     $type: String
     $documentId: UUID
@@ -71,7 +70,6 @@ export const AddTreeNodeMutation = graphql(`
       input: {
         pParentId: $parentId
         pSlug: $slug
-        pOrderIndex: $orderIndex
         pName: $name
         pType: $type
         pDocumentId: $documentId
@@ -132,7 +130,6 @@ export const CreatePageWithDocumentMutation = graphql(`
     $documentId: UUID!
     $slug: String!
     $name: String!
-    $orderIndex: String!
     $parentId: UUID
     $data: Base64EncodedBinary
     $type: String
@@ -143,7 +140,6 @@ export const CreatePageWithDocumentMutation = graphql(`
         pDocumentId: $documentId
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pParentId: $parentId
         pData: $data
         pType: $type
@@ -168,14 +164,9 @@ export const RenameTreeNodeMutation = graphql(`
 `)
 
 export const AddFolderMutation = graphql(`
-  mutation AddFolder($parentId: UUID, $name: String, $orderIndex: String) {
+  mutation AddFolder($parentId: UUID, $name: String) {
     created: addTreeNode(
-      input: {
-        pParentId: $parentId
-        pName: $name
-        pNodeType: folder
-        pOrderIndex: $orderIndex
-      }
+      input: { pParentId: $parentId, pName: $name, pNodeType: folder }
     ) {
       result {
         rowId

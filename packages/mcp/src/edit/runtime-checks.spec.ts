@@ -154,7 +154,7 @@ it('refuses invalid creation props before the transaction, not inside it', () =>
     type: 'hero',
     props: { title: 42 },
   })
-  expect(problems[0]?.message).toContain('Invalid props')
+  expect(problems[0]?.message).toContain('"title": ')
 })
 
 it('accepts valid creation props', () => {
@@ -207,6 +207,14 @@ describe('set_document_meta', () => {
     return check(makeDoc('page'), { op: 'set_document_meta', patch })
   }
 
+  it('patches metadata the document already holds', () => {
+    const doc = makeDoc('event')
+    doc.getMetaFieldsProxy()['from'] = 1
+    expect(check(doc, { op: 'set_document_meta', patch: { to: 5 } })).toEqual(
+      [],
+    )
+  })
+
   it('runs the refinements of the document type', () => {
     const found = check(makeDoc('event'), {
       op: 'set_document_meta',
@@ -237,6 +245,14 @@ describe('set_document_meta', () => {
     })
     expect(found).toHaveLength(1)
     expect(found[0]?.message).toContain('is not in the library')
+  })
+
+  it('reports what else is wrong beside an id that resolves to nothing', () => {
+    const found = checkMeta({ ogImageUrl: UNKNOWN_ID, ogTitel: 'typo' })
+    expect(found.map((problem) => problem.message)).toEqual([
+      expect.stringContaining('is not in the library'),
+      expect.stringContaining('"ogTitel" is not a metadata field'),
+    ])
   })
 
   it('resolves references inside metadata richtext', () => {

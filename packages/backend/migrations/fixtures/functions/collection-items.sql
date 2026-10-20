@@ -103,14 +103,14 @@ declare
   v_id uuid;
 begin
   v_collection := app_private.begin_collection_write(v_collection.id);
-  if v_collection.parent_field is not null or (v_collection.sortable and p_order_index is null) then
+  if v_collection.parent_field is not null or v_collection.sortable then
     perform app_private.lock_collection_tree(v_collection.id);
   end if;
   insert into app_public.collection_item (collection_id, data, order_index, draft_is_live, created_by, updated_by)
   values (
     v_collection.id,
     app_private.without_gone_rule_refs(v_collection.delete_rules, p_data),
-    case when v_collection.sortable then coalesce(p_order_index, (app_private.next_order_keys(v_collection.id, 1))[1]) end,
+    case when v_collection.sortable then app_private.place_collection_order_key(v_collection, p_data, p_order_index) end,
     not v_collection.publishable,
     app_public.current_user_id(),
     app_public.current_user_id()
@@ -126,7 +126,7 @@ begin
 end;
 $$;
 
-comment on function app_public.create_collection_item(text, jsonb, text) is 'Adds an item to a collection. A sortable collection places it at `pOrderIndex`, or last when omitted. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`.';
+comment on function app_public.create_collection_item(text, jsonb, text) is 'Adds an item to a collection. A sortable collection places it at `pOrderIndex` (right after another item holding that key), or last when omitted. References to deleted items in `onDelete: remove` fields are dropped. Needs `content_write`.';
 
 
 create or replace function app_public.update_collection_item(
@@ -347,14 +347,14 @@ begin
   v_collection := app_private.begin_item_write(p_id);
   if v_collection.parent_field is not null then
     v_tree_id := v_collection.id;
-    perform app_private.lock_collection_tree(v_tree_id);
   end if;
+  perform app_private.lock_collection_tree(v_collection.id);
   v_item := app_private.lock_collection_item(p_id, null);
   if not v_collection.sortable then
     raise exception 'Items of this collection keep no manual order' using errcode = 'BL013';
   end if;
   update app_public.collection_item
-  set order_index = p_order_index,
+  set order_index = app_private.place_collection_order_key(v_collection, v_item.data, p_order_index, p_id),
       updated_at = now(),
       updated_by = app_public.current_user_id()
   where id = p_id
@@ -368,4 +368,4 @@ begin
 end;
 $$;
 
-comment on function app_public.move_collection_item(uuid, text) is 'Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours. Last move wins. Needs `content_write`.';
+comment on function app_public.move_collection_item(uuid, text) is 'Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours; a key another item holds places it right after that item. Needs `content_write`.';

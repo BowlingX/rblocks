@@ -1,3 +1,5 @@
+import { upsertKeyCheck } from '@rblocks/core/content'
+
 type Data = Record<string, unknown>
 
 /** `stored` with each field of `fields` taken from `data`, removed when `data` lacks it; stored keys the schema dropped go away. */
@@ -28,17 +30,12 @@ export function keyProblems(
   holders: readonly { key: string | null; id: string | null }[],
   key: string,
 ) {
-  const keys = new Map<string, number>()
+  const check = upsertKeyCheck((index) => `item ${index}`)
   const items = new Map<string, number>()
   return holders.flatMap((holder, index) => {
     const path = [index, key]
-    if (holder.key === null) {
-      return [{ path, message: 'Needs a value: it is the upsert key' }]
-    }
-    const repeated = firstIndex(keys, holder.key, index)
-    if (repeated !== undefined) {
-      return [{ path, message: `Repeats the key of item ${repeated}` }]
-    }
+    const message = check(holder.key, index)
+    if (message) return [{ path, message }]
     const shared = holder.id && firstIndex(items, holder.id, index)
     return typeof shared === 'number'
       ? [{ path, message: `Matches the same stored item as item ${shared}` }]

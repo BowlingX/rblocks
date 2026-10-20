@@ -92,7 +92,7 @@ const handlers = [
       rowId: 'folder-created',
       parentId: variables.parentId ?? null,
       slug: 'created',
-      orderIndex: String(variables.orderIndex ?? 'a2'),
+      orderIndex: 'a2',
       name: String(variables.name ?? ''),
     })
     extraRows = [created]
@@ -183,8 +183,9 @@ const meta = preview.meta({
   parameters: {
     layout: 'centered',
   },
-  beforeEach({ msw }) {
+  async beforeEach({ msw }) {
     msw.use(...handlers)
+    await storyClient.clearStore()
   },
   decorators: [
     (Story) => (
@@ -210,6 +211,29 @@ function folderRowElement(canvas: ReturnType<typeof within>, name: string) {
   const row = canvas.getByText(name).closest('[role="treeitem"]')
   expect(row).not.toBeNull()
   return row as HTMLElement
+}
+
+async function chooseRowAction(
+  canvasElement: HTMLElement,
+  folder: string,
+  action: string,
+) {
+  const row = folderRowElement(within(canvasElement), folder)
+  await userEvent.hover(row)
+  await userEvent.click(
+    within(row).getByRole('button', { name: 'Node actions' }),
+  )
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.click(await body.findByRole('menuitem', { name: action }))
+}
+
+async function deleteFromMenu(canvasElement: HTMLElement, folder: string) {
+  await chooseRowAction(canvasElement, folder, 'Delete')
+  const confirm = await within(canvasElement.ownerDocument.body).findByRole(
+    'alertdialog',
+    { name: `Delete folder ${folder}?` },
+  )
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 }
 
 /**
@@ -254,13 +278,7 @@ export const RenameFolder = meta.story({
   play: async ({ canvasElement }) => {
     renameSpy.mockClear()
     const canvas = await awaitTree(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    const row = folderRowElement(canvas, 'Marketing')
-    await userEvent.hover(row)
-    await userEvent.click(
-      within(row).getByRole('button', { name: 'Node actions' }),
-    )
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Rename' }))
+    await chooseRowAction(canvasElement, 'Marketing', 'Rename')
     const input = await canvas.findByRole('textbox', {
       name: 'Rename Marketing',
     })
@@ -273,12 +291,7 @@ export const RenameFolder = meta.story({
       }),
     )
     await canvas.findByText('Brand')
-    const renamedRow = folderRowElement(canvas, 'Brand')
-    await userEvent.hover(renamedRow)
-    await userEvent.click(
-      within(renamedRow).getByRole('button', { name: 'Node actions' }),
-    )
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Rename' }))
+    await chooseRowAction(canvasElement, 'Brand', 'Rename')
     const secondInput = await canvas.findByRole('textbox', {
       name: 'Rename Brand',
     })
@@ -322,19 +335,7 @@ export const DeleteFolder = meta.story({
   play: async ({ canvasElement }) => {
     deleteSpy.mockClear()
     const canvas = await awaitTree(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    const row = folderRowElement(canvas, 'Products')
-    await userEvent.hover(row)
-    await userEvent.click(
-      within(row).getByRole('button', { name: 'Node actions' }),
-    )
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Delete' }))
-    const confirm = await body.findByRole('alertdialog', {
-      name: 'Delete folder Products?',
-    })
-    await userEvent.click(
-      within(confirm).getByRole('button', { name: 'Delete' }),
-    )
+    await deleteFromMenu(canvasElement, 'Products')
     await waitFor(() =>
       expect(deleteSpy).toHaveBeenCalledWith({ nodeId: 'folder-products' }),
     )
@@ -355,7 +356,6 @@ export const DeleteSelectedFolder = meta.story({
     selectSpy.mockClear()
     deleteSpy.mockClear()
     const canvas = await awaitTree(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
     await waitFor(
       () => expect(canvas.getByText('Products')).toBeInTheDocument(),
       { timeout: 10000 },
@@ -364,18 +364,7 @@ export const DeleteSelectedFolder = meta.story({
     await waitFor(() =>
       expect(selectSpy).toHaveBeenLastCalledWith('folder-products'),
     )
-    const row = folderRowElement(canvas, 'Products')
-    await userEvent.hover(row)
-    await userEvent.click(
-      within(row).getByRole('button', { name: 'Node actions' }),
-    )
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Delete' }))
-    const confirm = await body.findByRole('alertdialog', {
-      name: 'Delete folder Products?',
-    })
-    await userEvent.click(
-      within(confirm).getByRole('button', { name: 'Delete' }),
-    )
+    await deleteFromMenu(canvasElement, 'Products')
     await waitFor(() =>
       expect(canvas.queryByText('Products')).not.toBeInTheDocument(),
     )

@@ -1,5 +1,4 @@
 import { hasErrorCode } from '@rblocks/core/cms'
-import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
@@ -7,10 +6,7 @@ import type { McpCreateDocumentVariantMutationVariables } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
-import {
-  CreateDocumentVariantMutation,
-  HighestVariantOrderQuery,
-} from '#graphql/operations.js'
+import { CreateDocumentVariantMutation } from '#graphql/operations.js'
 import {
   documentIdOf,
   folderRowText,
@@ -79,13 +75,6 @@ async function resolveDocumentId(
   return documentId
 }
 
-/** Variants order by the same fractional keys as tree siblings, and collide the same way. */
-async function nextVariantOrderIndex(gql: GraphQLClient, documentId: string) {
-  const data = await gql(HighestVariantOrderQuery, { documentId })
-  const highest = data.documentVariants?.nodes?.[0]?.orderIndex
-  return nextOrderIndex(highest ? [highest] : [])
-}
-
 const VARIANT_LIMIT_TEXT =
   'This document holds 100 variants, the most it can. Rename or reschedule a draft one with update_variant, or delete one in the editor.'
 
@@ -123,7 +112,6 @@ export function registerCreateVariantTool(
         documentId,
         variantId: crypto.randomUUID(),
         displayName: input.displayName,
-        orderIndex: await nextVariantOrderIndex(gql, documentId),
         startAt: input.startAt ?? null,
         endAt: input.endAt ?? null,
       })

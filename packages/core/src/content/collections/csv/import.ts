@@ -11,7 +11,7 @@ import type {
 } from '#content/collections/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
-import { isItemReference } from '#fields/reference/helpers.js'
+import { upsertKeyCheck } from '#content/collections/upsert-keys.js'
 
 import { csvItems } from './items.js'
 import { type CsvDelimiter, type CsvSource, csvRows } from './rows.js'
@@ -62,27 +62,14 @@ export class CsvImportError extends Error {
   }
 }
 
-function keyValue(item: unknown, path: readonly string[]) {
-  const value: unknown = get(item, path)
-  if (typeof value === 'string') return value
-  return isItemReference(value) ? value.id : null
-}
-
-const flatCopy = (value: string) => ` ${value}`.slice(1)
-
 function keyIssues(key: string) {
   const path = key.split('.')
-  const rows = new Map<string, number>()
-  const issue = (message: string): z.core.$ZodIssue[] => [
-    { code: 'custom', path, message, input: undefined },
-  ]
-  return (item: unknown, row: number) => {
-    const value = keyValue(item, path)
-    if (value === null) return issue('Needs a value: it is the upsert key')
-    const first = rows.get(value)
-    if (first !== undefined) return issue(`Repeats the key of row ${first}`)
-    rows.set(flatCopy(value), row)
-    return null
+  const check = upsertKeyCheck((row) => `row ${row}`)
+  return (item: unknown, row: number): z.core.$ZodIssue[] | null => {
+    const message = check(get(item, path), row)
+    return message === null
+      ? null
+      : [{ code: 'custom', path, message, input: undefined }]
   }
 }
 

@@ -119,7 +119,8 @@ export async function readAssetState(
     ready: row.state === 'ready',
     errorReason: row.errorReason,
     contentType: row.contentType,
-    sizeBytes: row.sizeBytes,
+    sizeBytes: row.sizeBytes == null ? null : Number(row.sizeBytes),
+    nodeRowId: row.assetTrees.nodes[0]?.rowId ?? null,
     ...(sized ? { width: sized.width, height: sized.height } : {}),
     ...(image ? { thumbhash: image.thumbhash, sha256: image.sha256 } : {}),
   }

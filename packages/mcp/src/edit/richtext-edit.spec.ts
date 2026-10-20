@@ -125,7 +125,6 @@ function prepareAndApply(
   applyOp(doc, op, 0, {
     symbols: new Map(),
     richtext: prepared.targets,
-    refs: new Map(),
   })
   return prepared.targets.get(0)!
 }

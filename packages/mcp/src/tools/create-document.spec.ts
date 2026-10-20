@@ -12,8 +12,6 @@ import {
   CreatePageMutation,
   CreateSymbolMutation,
   ResolveTemplateQuery,
-  SymbolChildOrdersQuery,
-  TreeChildOrdersQuery,
 } from '#graphql/operations.js'
 import { createMcpRouteHandler } from '#handler.js'
 import { CONTENT_WRITE_SCOPE, MCP_REQUIRED_SCOPES } from '#scopes.js'
@@ -62,18 +60,6 @@ function createDocument(client: Client, args: CreateDocumentInput) {
   return client.callTool({ name: 'create_document', arguments: args })
 }
 
-function orderRows(orders: string[]) {
-  return { nodes: orders.map((orderIndex) => ({ orderIndex })) }
-}
-
-function pageOrders(orders: string[]) {
-  return answer(TreeChildOrdersQuery, { children: orderRows(orders) })
-}
-
-function symbolOrders(orders: string[]) {
-  return answer(SymbolChildOrdersQuery, { children: orderRows(orders) })
-}
-
 function treeNode(rowId: string, slug: string) {
   return answer(CreatePageMutation, {
     createPageWithDocument: { result: { rowId, slug, slugPath: slug } },
@@ -104,7 +90,7 @@ it('write scope gating: serves the write tools to a token that carries content:w
 })
 
 it('create_document: creates the content row and the tree node in one mutation', async () => {
-  gql.queue(pageOrders([]), treeNode('r1', 'about'))
+  gql.queue(treeNode('r1', 'about'))
   const client = await connect(WRITER)
 
   const result = await createDocument(client, {
@@ -114,7 +100,7 @@ it('create_document: creates the content row and the tree node in one mutation',
     type: 'page',
   })
 
-  expect(gql.operationNames()).toEqual(['McpTreeChildOrders', 'McpCreatePage'])
+  expect(gql.operationNames()).toEqual(['McpCreatePage'])
   expect(result.structuredContent).toMatchObject({
     kind: 'page',
     rowId: 'r1',
@@ -145,8 +131,8 @@ it('create_document: advertises a flat input schema with the configured types, a
   await client.close()
 })
 
-it('create_document: appends after the existing siblings instead of colliding on the default', async () => {
-  gql.queue(pageOrders(['a1']), treeNode('r1', 'x'))
+it('create_document: leaves the append key to the server, which allocates it under a lock', async () => {
+  gql.queue(treeNode('r1', 'x'))
   const client = await connect(WRITER)
 
   await createDocument(client, {
@@ -156,12 +142,12 @@ it('create_document: appends after the existing siblings instead of colliding on
     type: 'page',
   })
 
-  expect(gql.lastCall().variables['orderIndex']).toBe('a2')
+  expect(gql.lastCall().variables).not.toHaveProperty('orderIndex')
   await client.close()
 })
 
 it('create_document: seeds the content row with a blank document carrying the type', async () => {
-  gql.queue(pageOrders([]), treeNode('r1', 'x'))
+  gql.queue(treeNode('r1', 'x'))
   const client = await connect(WRITER)
 
   await createDocument(client, {
@@ -174,7 +160,7 @@ it('create_document: seeds the content row with a blank document carrying the ty
   const ydoc = new Y.Doc()
   Y.applyUpdate(
     ydoc,
-    Buffer.from(String(gql.sent[1]!.variables['data']), 'base64'),
+    Buffer.from(String(gql.sent[0]!.variables['data']), 'base64'),
   )
   expect(ydoc.getMap('meta').get('type')).toBe('page')
   await client.close()
@@ -182,7 +168,6 @@ it('create_document: seeds the content row with a blank document carrying the ty
 
 it('create_document: creates a symbol in a single atomic mutation', async () => {
   gql.queue(
-    symbolOrders([]),
     answer(CreateSymbolMutation, {
       createSymbolWithDocument: {
         result: { rowId: 's1', slug: 'footer', slugPath: 'footer' },
@@ -197,16 +182,12 @@ it('create_document: creates a symbol in a single atomic mutation', async () => 
     slug: 'footer',
   })
 
-  expect(gql.operationNames()).toEqual([
-    'McpSymbolChildOrders',
-    'McpCreateSymbol',
-  ])
+  expect(gql.operationNames()).toEqual(['McpCreateSymbol'])
   await client.close()
 })
 
 it('create_document: seeds a page from a template', async () => {
   gql.queue(
-    pageOrders([]),
     answer(ResolveTemplateQuery, {
       templateTrees: {
         nodes: [
@@ -231,20 +212,13 @@ it('create_document: seeds a page from a template', async () => {
     fromTemplate: 'tpl-row',
   })
 
-  expect(gql.operationNames()).toEqual([
-    'McpTreeChildOrders',
-    'McpResolveTemplate',
-    'McpCreatePage',
-  ])
+  expect(gql.operationNames()).toEqual(['McpResolveTemplate', 'McpCreatePage'])
   expect(gql.lastCall().variables).toMatchObject({ templateId: 'tpl-doc' })
   await client.close()
 })
 
 it('create_document: reports a template row that does not exist', async () => {
-  gql.queue(
-    pageOrders([]),
-    answer(ResolveTemplateQuery, { templateTrees: { nodes: [] } }),
-  )
+  gql.queue(answer(ResolveTemplateQuery, { templateTrees: { nodes: [] } }))
   const client = await connect(WRITER)
 
   const result = await createDocument(client, {
@@ -320,7 +294,7 @@ it('create_document: rejects an unknown document type before writing anything', 
 })
 
 it('create_document: creates the homepage from a root page with an empty slug', async () => {
-  gql.queue(pageOrders([]), treeNode('home', ''))
+  gql.queue(treeNode('home', ''))
   const client = await connect(WRITER)
 
   const result = await createDocument(client, {

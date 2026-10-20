@@ -11,30 +11,29 @@ import type { RichTextEditTarget } from './richtext-edit.js'
 
 import { type ApplyContext, applyOp } from './apply.js'
 import { problems } from './check-context.js'
+import { nodeFields, withRefs } from './refs.js'
 import { opRuntimeProblems } from './runtime-checks.js'
 
-function createdTypeOf(op: EditOp) {
-  return op.op === 'add_component' ? op.type : NODE_TYPE_SYMBOL_REF
-}
-
-/** Applies one op per call; a `ref` an op defines resolves for the ops after it. */
+/**
+ * Applies one op per call; a `ref` an op defines resolves for the ops after it. `resolve`
+ * swaps the `@<ref>` node fields of an op for the ids created so far.
+ */
 export function opRunner(
   doc: PageDocument<SchemaRegistry>,
-  applyCtx: Omit<ApplyContext, 'refs'>,
+  applyCtx: ApplyContext,
 ) {
   const refs = new Map<string, string>()
-  return (op: EditOp, index: number) => {
-    const id = applyOp(doc, op, index, { ...applyCtx, refs })
+  const resolve = (op: EditOp) => withRefs(op, refs)
+  const run = (op: EditOp, index: number) => {
+    const id = applyOp(doc, resolve(op), index, applyCtx)
     if (!id) return []
-    const ref = op.op === 'add_component' ? op.ref : undefined
+    const ref = 'ref' in op ? op.ref : undefined
     if (ref) refs.set(ref, id)
-    return [{ index, id, type: createdTypeOf(op), ref }]
+    return [
+      { index, id, type: doc.getNodeType(id) ?? NODE_TYPE_SYMBOL_REF, ref },
+    ]
   }
-}
-
-function addressedNodeIds(op: EditOp) {
-  const ids = 'node' in op ? [op.node] : []
-  return op.op === 'move' ? [...ids, op.target] : ids
+  return { resolve, run }
 }
 
 /** Checks each op against a copy holding the ops before it; a refused op stays off the copy while later ops are still checked. */
@@ -52,12 +51,12 @@ export function checkBatch(
     documentTypeRegistry: ctx.documentTypeRegistry,
   })
   const targets = new Map<number, RichTextEditTarget>()
-  const run = opRunner(copy, { symbols: ctx.symbols, richtext: targets })
+  const runner = opRunner(copy, { symbols: ctx.symbols, richtext: targets })
 
   const check = (op: EditOp, index: number) => {
-    const removed = addressedNodeIds(op).find(
-      (id) => !copy.getNodeType(id) && doc.getNodeType(id),
-    )
+    const removed = nodeFields(op)
+      .map(({ value }) => value)
+      .find((id) => !copy.getNodeType(id) && doc.getNodeType(id))
     if (removed) {
       return problems(
         index,
@@ -69,7 +68,7 @@ export function checkBatch(
   }
   const apply = (op: EditOp, index: number) => {
     try {
-      run(op, index)
+      runner.run(op, index)
       return []
     } catch (error) {
       return problems(
@@ -81,7 +80,7 @@ export function checkBatch(
   }
 
   const found = ops.flatMap((op, index) => {
-    const refused = check(op, index)
+    const refused = check(runner.resolve(op), index)
     return refused.length > 0 ? refused : apply(op, index)
   })
   return { problems: found, targets }

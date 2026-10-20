@@ -83,7 +83,7 @@ exports[`projectSchemaRegistry: projects differently-restricted reference fields
       "type": "object",
     },
     "AssetReference": {
-      "description": "An asset reference. Write the field as an asset id from find_assets: \`"<id>"\` or \`{ "id": "<id>", … }\`. edit_document fills \`$asset\` and \`kind\` from the library row. Beside the id you may set the properties listed here. \`metadata\` is one flat object keyed by the metadata keys listed under \`overridable\` for the path in \`references\`; a nested key is written as its dot path, e.g. \`"credit.author"\`; validated by its \`schema\`; refused where there is none. Anything else you send is dropped. \`references\` lists the paths that take one.",
+      "description": "An asset reference. Write the field as an asset id from find_assets: \`"<id>"\` or \`{ "id": "<id>", … }\`. The write tools fill \`$asset\` and \`kind\` from the library row. Beside the id you may set the properties listed here. \`metadata\` is one flat object keyed by the metadata keys listed under \`overridable\` for the path in \`references\`; a nested key is written as its dot path, e.g. \`"credit.author"\`; validated by its \`schema\`; refused where there is none. Anything else you send is dropped. \`references\` lists the paths that take one.",
       "properties": {
         "alt": {
           "anyOf": [
@@ -186,7 +186,7 @@ exports[`projectSchemaRegistry: projects differently-restricted reference fields
       "type": "object",
     },
     "LinkReference": {
-      "description": "How a page link is stored, not what to write. Write the field as a page row id from find_documents and edit_document builds this from the row; \`references\` lists the paths that take one.",
+      "description": "How a page link is stored, not what to write. Write the field as a page row id from find_documents; the write tools build this from the row. \`references\` lists the paths that take one.",
       "type": "object",
     },
     "ProseMirrorDoc": {

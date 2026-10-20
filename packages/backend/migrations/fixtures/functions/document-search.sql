@@ -17,6 +17,15 @@ declare
 begin
   perform app_private.assert_permission('content_read');
 
+  if nullif(btrim(p_query), '') is null then
+    return query
+    select dt.* from app_public.document_tree dt
+    where dt.node_type = 'document' and (p_type is null or dt.type = any(p_type))
+    order by dt.sort_path, dt.id
+    limit least(coalesce(p_limit, 50), 200);
+    return;
+  end if;
+
   return query
   with matched as (
     select dt.id, true as name_hit, 0::real as content_rank
@@ -49,7 +58,7 @@ begin
 end;
 $$;
 
-comment on function app_public.find_documents(text, text[], int) is 'Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Draft content is searched across **every** variant, so a page matches on text that exists only in a scheduled variant and is returned once regardless of how many of its variants matched. Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise).';
+comment on function app_public.find_documents(text, text[], int) is 'Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Draft content is searched across **every** variant, so a page matches on text that exists only in a scheduled variant and is returned once regardless of how many of its variants matched. Published content is not searched. A null or blank `pQuery` lists the pages in tree order instead; any other query with no searchable terms matches nothing. Requires the `content_read` permission (raises otherwise).';
 
 grant execute on function app_public.find_documents(text, text[], int) to ":DB_ROLE_USER";
 
@@ -66,6 +75,15 @@ declare
   v_q tsquery := app_private.prefix_search_query(p_query);
 begin
   perform app_private.assert_permission('content_read');
+
+  if nullif(btrim(p_query), '') is null then
+    return query
+    select st.* from app_public.symbol_tree st
+    where st.node_type = 'symbol'
+    order by st.sort_path, st.id
+    limit least(coalesce(p_limit, 50), 200);
+    return;
+  end if;
 
   return query
   with matched as (
@@ -97,7 +115,7 @@ begin
 end;
 $$;
 
-comment on function app_public.find_symbols(text, int) is 'Searches symbol nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`.';
+comment on function app_public.find_symbols(text, int) is 'Searches symbol nodes by name, slug path and draft content across every variant. Matching, ranking, listing without a query and the required `content_read` permission follow `findDocuments`.';
 
 grant execute on function app_public.find_symbols(text, int) to ":DB_ROLE_USER";
 
@@ -114,6 +132,15 @@ declare
   v_q tsquery := app_private.prefix_search_query(p_query);
 begin
   perform app_private.assert_permission('content_read');
+
+  if nullif(btrim(p_query), '') is null then
+    return query
+    select tt.* from app_public.template_tree tt
+    where tt.node_type = 'template'
+    order by tt.sort_path, tt.id
+    limit least(coalesce(p_limit, 50), 200);
+    return;
+  end if;
 
   return query
   with matched as (
@@ -145,6 +172,6 @@ begin
 end;
 $$;
 
-comment on function app_public.find_templates(text, int) is 'Searches template nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`.';
+comment on function app_public.find_templates(text, int) is 'Searches template nodes by name, slug path and draft content across every variant. Matching, ranking, listing without a query and the required `content_read` permission follow `findDocuments`.';
 
 grant execute on function app_public.find_templates(text, int) to ":DB_ROLE_USER";

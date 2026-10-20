@@ -248,6 +248,22 @@ describe('document_variant CRUD', () => {
         ).rejects.toThrow(/document_publish/u)
       }))
 
+    test('places a key another variant holds right after it, and appends without a key', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const create = async (name: string, key: string | null) => {
+          const { rows } = await client.query<{ order_index: string }>(
+            `select order_index from app_public.create_document_variant($1, $2, null, null, null, $3)`,
+            [docId, name, key],
+          )
+          return rows[0]!.order_index
+        }
+        expect(await create('One', 'a1')).toBe('a1')
+        expect(await create('Three', 'a3')).toBe('a3')
+        expect(await create('Two', 'a1')).toBe('a2')
+        expect(await create('Last', null)).toBe('a4')
+      }))
+
     test('publisher can create below the baseline, making the new variant the baseline', () =>
       withPublisher(async (client) => {
         const docId = await createDocumentWithContent(client)
@@ -268,6 +284,26 @@ describe('document_variant CRUD', () => {
   })
 
   describe('update_document_variant_settings', () => {
+    test('places a reordered key another variant holds right after it', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const create = async (key: string) => {
+          const { rows } = await client.query<{ id: string }>(
+            `select id from app_public.create_document_variant($1, $2, null, null, null, $2)`,
+            [docId, key],
+          )
+          return rows[0]!.id
+        }
+        await create('a1')
+        await create('a3')
+        const moved = await create('a5')
+        const { rows } = await client.query<{ order_index: string }>(
+          `select order_index from app_public.update_document_variant_settings($1, null, null, null, false, false, 'a1')`,
+          [moved],
+        )
+        expect(rows[0]!.order_index).toBe('a2')
+      }))
+
     test('updates display_name and the schedule window', () =>
       withPublisher(async (client) => {
         const docId = await createDocumentWithContent(client)

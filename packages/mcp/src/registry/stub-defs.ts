@@ -31,12 +31,12 @@ const STUBS: Record<string, StubDef> = {
   },
   [ASSET_REFERENCE_SCHEMA_ID]: {
     description:
-      'An asset reference. Write the field as an asset id from find_assets: `"<id>"` or `{ "id": "<id>", … }`. edit_document fills `$asset` and `kind` from the library row. Beside the id you may set the properties listed here. `metadata` is one flat object keyed by the metadata keys listed under `overridable` for the path in `references`; a nested key is written as its dot path, e.g. `"credit.author"`; validated by its `schema`; refused where there is none. Anything else you send is dropped. `references` lists the paths that take one.',
+      'An asset reference. Write the field as an asset id from find_assets: `"<id>"` or `{ "id": "<id>", … }`. The write tools fill `$asset` and `kind` from the library row. Beside the id you may set the properties listed here. `metadata` is one flat object keyed by the metadata keys listed under `overridable` for the path in `references`; a nested key is written as its dot path, e.g. `"credit.author"`; validated by its `schema`; refused where there is none. Anything else you send is dropped. `references` lists the paths that take one.',
     keep: AUTHORED_ASSET_KEYS,
   },
   [LINK_REFERENCE_SCHEMA_ID]: {
     description:
-      'How a page link is stored, not what to write. Write the field as a page row id from find_documents and edit_document builds this from the row; `references` lists the paths that take one.',
+      'How a page link is stored, not what to write. Write the field as a page row id from find_documents; the write tools build this from the row. `references` lists the paths that take one.',
   },
 }
 
@@ -47,8 +47,8 @@ const ITEM_STUB: StubDef = {
 
 const ITEM_PREFIX = `${ITEM_REFERENCE_SCHEMA_ID}_`
 
-function stubOf(id: string, items: boolean) {
-  return STUBS[id] ?? (items && id.startsWith(ITEM_PREFIX) ? ITEM_STUB : null)
+function stubOf(id: string) {
+  return STUBS[id] ?? (id.startsWith(ITEM_PREFIX) ? ITEM_STUB : null)
 }
 
 function stubbed(def: unknown, { description, keep }: StubDef) {
@@ -61,12 +61,12 @@ function stubbed(def: unknown, { description, keep }: StubDef) {
   }
 }
 
-/** Replaces the stored shape of reference and richtext definitions with what to write; item references only with `items`. */
-export function stubSchemaDefs(schema: JsonObject, { items = false } = {}) {
+/** Replaces the stored shape of reference and richtext definitions with what to write. */
+export function stubSchemaDefs(schema: JsonObject) {
   const defs = schema['$defs']
   if (!isJsonObject(defs)) return schema
   const stubs = Object.entries(defs).flatMap(([id, def]) => {
-    const stub = stubOf(id, items)
+    const stub = stubOf(id)
     return stub ? [[id, stubbed(def, stub)] as const] : []
   })
   if (stubs.length === 0) return schema

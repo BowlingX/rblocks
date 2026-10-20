@@ -2,7 +2,12 @@ import * as z from 'zod'
 
 import { SeedDefaultSlotsSchema } from './seed-default-slots.js'
 
-const NodeId = z.string().min(1)
+const NodeId = z
+  .string()
+  .min(1)
+  .describe(
+    'A node id, or `@<ref>` naming the node an earlier op in this batch creates.',
+  )
 
 /**
  * Nodes may live only at `root` or inside a slot: a subtree parked elsewhere is dropped by
@@ -19,7 +24,7 @@ const Ref = z
   .string()
   .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/u)
   .describe(
-    'Alias for the node this op creates; later ops in the batch address its slots as `@<ref>:<slotName>`. Echoed back under `created`.',
+    'Alias for the node this op creates; later ops in the batch address it as `@<ref>` and its slots as `@<ref>:<slotName>`. Echoed back under `created`.',
   )
 
 const AddComponentOp = z.object({
@@ -118,7 +123,7 @@ const SetNodeNameOp = z.object({
 const MoveOp = z.object({
   op: z.literal('move'),
   node: NodeId,
-  target: z.string().min(1),
+  target: NodeId,
   position: z.enum(['before', 'after', 'inside']),
   slot: z
     .string()
@@ -134,6 +139,7 @@ const DeleteOp = z.object({
 const DuplicateOp = z.object({
   op: z.literal('duplicate'),
   node: NodeId,
+  ref: Ref.optional(),
 })
 
 const AddSymbolRefOp = z.object({

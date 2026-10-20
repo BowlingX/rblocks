@@ -4,17 +4,18 @@ import { useMutation } from '@apollo/client/react'
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
-import type { CreatedFolder, TreeOperations, TreeRowLike } from './types.js'
+import type {
+  CreatedFolder,
+  SubtreeSource,
+  TreeOperations,
+  TreeRowLike,
+} from './types.js'
 
 import {
   FolderNameConflictError,
   isFolderNameConflict,
 } from './folder-errors.js'
 import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
-import {
-  type SubtreeSource,
-  useNextOrderIndex,
-} from './use-next-order-index.js'
 
 function throwFolderCreateError(error: unknown, name: string): never {
   if (isFolderNameConflict(error)) {
@@ -41,12 +42,11 @@ export function useCreateTreeFolder<
   TNode extends TreeNode,
 >(tree: SubtreeSource<TOps, TRow, TNode>) {
   const [addFolder] = useMutation(tree.operations.addFolder)
-  const nextOrderIndex = useNextOrderIndex(tree)
 
   return useCallback(
     async ({ name, parentId = null }: CreateFolderInput) => {
       const result = await addFolder({
-        variables: { parentId, name, orderIndex: nextOrderIndex(parentId) },
+        variables: { parentId, name },
         refetchQueries: [
           { query: tree.operations.fetchSubtree, variables: ROOT_SUBTREE_VARS },
         ],
@@ -54,6 +54,6 @@ export function useCreateTreeFolder<
       }).catch((error: unknown) => throwFolderCreateError(error, name))
       return requireCreatedRowId(result.data)
     },
-    [addFolder, nextOrderIndex, tree],
+    [addFolder, tree],
   )
 }

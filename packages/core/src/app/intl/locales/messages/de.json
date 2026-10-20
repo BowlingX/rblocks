@@ -3200,6 +3200,12 @@
       "value": "Baum durchsuchen"
     }
   ],
+  "L37sOn": [
+    {
+      "type": 0,
+      "value": "Der Ordner oder die Seite, unter der das liegen soll, existiert nicht; vielleicht wurde das Ziel gelöscht. Wähle einen anderen Platz."
+    }
+  ],
   "L4nXIc": [
     {
       "type": 0,
@@ -7980,6 +7986,12 @@
     {
       "type": 0,
       "value": "Anmeldung läuft…"
+    }
+  ],
+  "s6/xrD": [
+    {
+      "type": 0,
+      "value": "Die Website hat bereits eine Startseite. Nur eine Seite der obersten Ebene hat einen leeren Slug; gib dieser Seite einen Slug oder ändere die Startseite."
     }
   ],
   "s88ium": [

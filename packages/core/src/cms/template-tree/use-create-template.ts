@@ -9,11 +9,9 @@ import {
   ROOT_SUBTREE_VARS,
   hasGraphQLErrorCode,
   SlugConflictError,
-  useNextOrderIndex,
 } from '#cms/tree-core'
 import { ErrorCode } from '#errors'
 
-import { templateTreeDescriptor } from './descriptor.js'
 import {
   CreateTemplateWithDocumentMutation,
   FetchTemplateSubtreeQuery,
@@ -36,7 +34,6 @@ export function useCreateTemplate() {
   const [createTemplateMutation] = useMutation(
     CreateTemplateWithDocumentMutation,
   )
-  const nextOrderIndex = useNextOrderIndex(templateTreeDescriptor)
 
   return useCallback(
     async (input: CreateTemplateInput): Promise<CreateTemplateResult> => {
@@ -50,7 +47,6 @@ export function useCreateTemplate() {
           data: encodeBlankDocBase64(input.type ?? null),
           slug: input.slug,
           name: input.name,
-          orderIndex: nextOrderIndex(parentId),
         },
         refetchQueries: [
           { query: FetchTemplateSubtreeQuery, variables: ROOT_SUBTREE_VARS },
@@ -76,6 +72,6 @@ export function useCreateTemplate() {
         slug: row.slug ?? input.slug,
       }
     },
-    [createTemplateMutation, nextOrderIndex],
+    [createTemplateMutation],
   )
 }

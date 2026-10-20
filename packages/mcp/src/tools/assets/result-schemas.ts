@@ -71,7 +71,11 @@ export const AssetStateSchema = z.object({
   ready: z.boolean(),
   errorReason: z.string().nullish(),
   contentType: z.string().nullish(),
-  sizeBytes: z.string().nullish(),
+  sizeBytes: z.number().nullish(),
+  nodeRowId: z
+    .string()
+    .nullish()
+    .describe('Tree row of the library entry, for find_usages and renames.'),
   width: z.number().nullish(),
   height: z.number().nullish(),
   thumbhash: z.string().nullish(),

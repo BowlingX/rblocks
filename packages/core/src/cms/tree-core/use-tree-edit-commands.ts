@@ -13,7 +13,7 @@ import { collectBranchIds } from './compute-drop-target.js'
 import { isFolderNameConflict } from './folder-errors.js'
 import { optimisticAddFields } from './optimistic-fields.js'
 import { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
-import { updateSubtreeRows } from './subtree-cache.js'
+import { appendSubtreeRow, updateSubtreeRows } from './subtree-cache.js'
 
 function useAddNode<
   TOps extends TreeOperations,
@@ -34,7 +34,7 @@ function useAddNode<
       )
       const settle = pending.track(tempId, () =>
         notifyError(descriptor.messages.addFailed),
-      )
+      )!
 
       return addMutation({
         variables: descriptor.buildAddVariables(fields),
@@ -45,10 +45,7 @@ function useAddNode<
         update(cache, { data }) {
           const newRow = descriptor.readAddedRow(data)
           if (!newRow) return
-          updateSubtreeRows(cache, descriptor, ROOT_SUBTREE_VARS, (rows) => [
-            ...rows,
-            newRow,
-          ])
+          appendSubtreeRow(cache, descriptor, newRow)
         },
         ...settle,
       })

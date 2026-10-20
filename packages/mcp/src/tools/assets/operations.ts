@@ -19,7 +19,6 @@ export const CreateAssetUploadMutation = graphql(`
     $filename: String!
     $contentType: String!
     $sizeBytes: BigInt!
-    $orderIndex: String
   ) {
     createAssetUpload(
       input: {
@@ -29,7 +28,6 @@ export const CreateAssetUploadMutation = graphql(`
         filename: $filename
         contentType: $contentType
         sizeBytes: $sizeBytes
-        orderIndex: $orderIndex
       }
     ) {
       method
@@ -76,6 +74,11 @@ export const AssetStateQuery = graphql(`
         contentType
         sizeBytes
         errorReason
+        assetTrees(first: 1) {
+          nodes {
+            rowId
+          }
+        }
         ... on ImageAsset {
           width
           height

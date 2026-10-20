@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 
@@ -7,6 +7,7 @@ import {
   computeFilterMatches,
   isNodeVisibleUnderFilter,
 } from './flat-tree-filter.js'
+import { useTreeStructureVersion } from './use-tree-structure-version.js'
 
 export interface FlatTreeNode {
   /** Unique node ID */
@@ -61,30 +62,7 @@ export function useFlatTree<TNode extends TreeNode>(
 ): UseFlatTreeResult {
   const { expandedIds, filterText, rootId = 'root', getNodeLabel } = options
 
-  // Track tree version for synchronization
-  const versionRef = useRef(0)
-
-  const subscribe = useCallback(
-    (callback: () => void) => {
-      if (!dataSource.subscribe) {
-        // No subscription support - return no-op
-        return () => {}
-      }
-      const wrappedCallback = () => {
-        versionRef.current++
-        callback()
-      }
-      return dataSource.subscribe(wrappedCallback)
-    },
-    [dataSource],
-  )
-
-  // Get current version - this triggers re-render on tree changes
-  const treeVersion = useSyncExternalStore(
-    subscribe,
-    () => versionRef.current,
-    () => versionRef.current,
-  )
+  const treeVersion = useTreeStructureVersion(dataSource)
 
   // Build flat tree - recomputes when tree version, expandedIds, or filterText changes
   const result = useMemo(() => {

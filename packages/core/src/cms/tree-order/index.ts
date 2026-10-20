@@ -1,11 +1,11 @@
 import { generateKeyBetween } from 'fractional-indexing'
 
 /**
- * Order keys must be unique among siblings: the SQL default is `'a0'` on every
- * tree and `(parent_id, order_index)` is not unique, so duplicates tie
- * nondeterministically and degrade "drop before X" into "append last".
+ * Order keys should be unique among siblings: `(parent_id, order_index)` is not
+ * unique, and the server places a key a sibling holds already right after that
+ * sibling.
  *
- * Free of React and Apollo so Node callers — the MCP server — can import it.
+ * Free of React and Apollo so Node callers (the MCP server) can import it.
  */
 
 /** Appends after the highest existing sibling key. */

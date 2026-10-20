@@ -34,7 +34,7 @@ const createHandler = mockCreateDocumentVariantMutationBlocks(
             displayName: variables.displayName,
             startAt: variables.startAt ?? null,
             endAt: variables.endAt ?? null,
-            orderIndex: variables.orderIndex ?? 'a2',
+            orderIndex: 'a2',
             status: 'draft' as const,
           },
         },
@@ -53,7 +53,6 @@ const meta = preview.meta({
   parameters: { layout: 'centered' },
   args: {
     documentId: STORY_DOCUMENT_ID,
-    orderIndexes: ['a0', 'a1'],
   },
   beforeEach({ msw }) {
     createSpy.mockClear()
@@ -102,7 +101,7 @@ export const SubmitsSchedule = meta.story({
     expect(variables.displayName).toBe('Christmas takeover')
     expect(variables.startAt).toContain('2026-12-01')
     expect(variables.endAt).toContain('2026-12-24')
-    expect(variables.orderIndex).toBe('a2')
+    expect(variables).not.toHaveProperty('orderIndex')
   },
 })
 

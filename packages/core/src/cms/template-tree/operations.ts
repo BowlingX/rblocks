@@ -41,7 +41,6 @@ export const AddTemplateNodeMutation = graphql(`
   mutation AddTemplateNode(
     $parentId: UUID
     $slug: String
-    $orderIndex: String
     $name: String
     $documentId: UUID
     $nodeType: TemplateTreeNodeType
@@ -50,7 +49,6 @@ export const AddTemplateNodeMutation = graphql(`
       input: {
         pParentId: $parentId
         pSlug: $slug
-        pOrderIndex: $orderIndex
         pName: $name
         pDocumentId: $documentId
         pNodeType: $nodeType
@@ -64,18 +62,9 @@ export const AddTemplateNodeMutation = graphql(`
 `)
 
 export const AddTemplateFolderMutation = graphql(`
-  mutation AddTemplateFolder(
-    $parentId: UUID
-    $name: String
-    $orderIndex: String
-  ) {
+  mutation AddTemplateFolder($parentId: UUID, $name: String) {
     created: addTemplateNode(
-      input: {
-        pParentId: $parentId
-        pName: $name
-        pNodeType: folder
-        pOrderIndex: $orderIndex
-      }
+      input: { pParentId: $parentId, pName: $name, pNodeType: folder }
     ) {
       result {
         rowId
@@ -155,7 +144,6 @@ export const CreateTemplateWithDocumentMutation = graphql(`
     $data: Base64EncodedBinary!
     $slug: String!
     $name: String!
-    $orderIndex: String!
     $parentId: UUID
   ) {
     created: createTemplateWithDocument(
@@ -164,7 +152,6 @@ export const CreateTemplateWithDocumentMutation = graphql(`
         pData: $data
         pSlug: $slug
         pName: $name
-        pOrderIndex: $orderIndex
         pParentId: $parentId
       }
     ) {

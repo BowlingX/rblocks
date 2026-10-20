@@ -2,7 +2,7 @@ create or replace function app_public.add_tree_node(
   p_parent_id uuid,
   p_slug text,
   p_document_id uuid default null,
-  p_order_index text default 'a0',
+  p_order_index text default null,
   p_name text default '',
   p_type text default null,
   p_node_type app_public.document_tree_node_type default 'document'
@@ -199,7 +199,7 @@ begin atomic
   select * from app_public.document_tree dt
   where (p_parent_id is null and dt.parent_id is null)
      or dt.parent_id = p_parent_id
-  order by dt.order_index;
+  order by dt.order_index, dt.id;
 end;
 
 comment on function app_public.tree_children(uuid) is 'Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes.';
@@ -255,7 +255,7 @@ begin
         when root_path is null then nlevel(dt.path) <= p_max_depth
         else nlevel(dt.path) - root_depth <= p_max_depth
       end
-    order by dt.sort_path;
+    order by dt.sort_path, dt.id;
 end;
 $$ language plpgsql stable parallel safe rows 100;
 

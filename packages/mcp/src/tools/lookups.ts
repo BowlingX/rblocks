@@ -1,6 +1,7 @@
 import type { LookupOption } from '@rblocks/core/schema'
 
 import {
+  LookupError,
   LOOKUP_LIMIT_MAX,
   LOOKUP_QUERY_MAX,
   LOOKUP_RESOLVE_MAX,
@@ -12,11 +13,12 @@ import * as z from 'zod'
 
 import type { FieldConstraints } from '#registry/field-constraints.js'
 
+import { indented, issueLines } from '#edit/issue-lines.js'
 import { LOOKUP_TIMEOUT_MS } from '#edit/lookup-values.js'
 
 import type { ToolServer } from './guard.js'
 
-import { jsonResult } from './result.js'
+import { jsonResult, ToolError } from './result.js'
 
 const OutputSchema = z.object({
   options: z
@@ -87,9 +89,23 @@ function toolOption({ image: _image, ...option }: LookupOption) {
   return option
 }
 
+type SearchLookupInput = z.infer<SearchLookupSchema>
+
+function refusal(error: unknown, input: SearchLookupInput) {
+  if (!(error instanceof LookupError) || error.status >= 500) return error
+  const what = input.values ? '`values`' : 'the search'
+  const reasons =
+    error.cause instanceof z.ZodError
+      ? issueLines(error.cause.issues, input.values ? ['values'] : [])
+      : [error.message]
+  return new ToolError(
+    `Lookup "${input.lookup}" refused ${what}:\n${indented(reasons)}`,
+  )
+}
+
 export async function searchLookup(
   transport: LookupTransport,
-  input: z.infer<SearchLookupSchema>,
+  input: SearchLookupInput,
   signal: AbortSignal,
 ) {
   const response = await transport(
@@ -102,7 +118,9 @@ export async function searchLookup(
           limit: input.limit,
         },
     signal,
-  )
+  ).catch((error: unknown) => {
+    throw refusal(error, input)
+  })
   const options = response.options.map((option) => toolOption(option))
   const known = new Set(response.options.map((o) => lookupValueKey(o.value)))
   const missing = (input.values ?? []).filter(

@@ -46,7 +46,6 @@ export const AddSymbolNodeMutation = graphql(`
   mutation AddSymbolNode(
     $parentId: UUID
     $slug: String
-    $orderIndex: String
     $name: String
     $documentId: UUID
     $nodeType: SymbolTreeNodeType
@@ -55,7 +54,6 @@ export const AddSymbolNodeMutation = graphql(`
       input: {
         pParentId: $parentId
         pSlug: $slug
-        pOrderIndex: $orderIndex
         pName: $name
         pDocumentId: $documentId
         pNodeType: $nodeType
@@ -69,18 +67,9 @@ export const AddSymbolNodeMutation = graphql(`
 `)
 
 export const AddSymbolFolderMutation = graphql(`
-  mutation AddSymbolFolder(
-    $parentId: UUID
-    $name: String
-    $orderIndex: String
-  ) {
+  mutation AddSymbolFolder($parentId: UUID, $name: String) {
     created: addSymbolNode(
-      input: {
-        pParentId: $parentId
-        pName: $name
-        pNodeType: folder
-        pOrderIndex: $orderIndex
-      }
+      input: { pParentId: $parentId, pName: $name, pNodeType: folder }
     ) {
       result {
         rowId
@@ -161,7 +150,6 @@ export const CreateSymbolMutation = graphql(`
     $name: String!
     $slug: String!
     $parentId: UUID
-    $orderIndex: String!
   ) {
     createSymbolWithDocument(
       input: {
@@ -170,7 +158,6 @@ export const CreateSymbolMutation = graphql(`
         pName: $name
         pSlug: $slug
         pParentId: $parentId
-        pOrderIndex: $orderIndex
       }
     ) {
       result {

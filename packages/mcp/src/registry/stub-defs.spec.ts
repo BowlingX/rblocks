@@ -140,11 +140,10 @@ it('preserves definitions the emitter generated alongside the stubbed ones', () 
   expect(defsOf(result)['__schema7']).toEqual({ type: 'string' })
 })
 
-it('stubs item reference definitions only when asked for items', () => {
+it('stubs item reference definitions', () => {
   const id = `${ITEM_REFERENCE_SCHEMA_ID}_topics`
   const schema = { type: 'object', $defs: { [id]: assetBody } }
-  expect(stubSchemaDefs(schema)).toBe(schema)
-  expect(
-    defsOf(stubSchemaDefs(schema, { items: true }))[id]?.description,
-  ).toContain('find_collection_items')
+  expect(defsOf(stubSchemaDefs(schema))[id]?.description).toContain(
+    'find_collection_items',
+  )
 })

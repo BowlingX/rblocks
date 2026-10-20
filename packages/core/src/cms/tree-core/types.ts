@@ -36,7 +36,6 @@ export interface AddNodeOpts {
 export interface AddVariablesInput {
   parentId: string | null
   slug: string
-  orderIndex: string
   name: string
   type: string | null
   documentId: string | null
@@ -74,7 +73,6 @@ export interface TreeMutationMessages {
 export interface FolderVariables {
   parentId: string | null
   name: string
-  orderIndex: string
 }
 
 export interface CreatedFolder {
@@ -136,6 +134,13 @@ export interface TreeDescriptor<
   buildRenameOptimistic: (row: TRow, name: string) => ResultOf<TOps['rename']>
   messages: TreeMutationMessages
 }
+
+/** The part of a tree descriptor that reads its cached whole-tree query. */
+export type SubtreeSource<
+  TOps extends TreeOperations = TreeOperations,
+  TRow extends TreeRowLike = TreeRowLike,
+  TNode extends TreeNode = TreeNode,
+> = Pick<TreeDescriptor<TOps, TRow, TNode>, 'operations' | 'readSubtreeRows'>
 
 export interface TreeNodeCommands<TRow> {
   /** Variables: `rowId`, `name`, `slug` (null keeps it), `icon`. */

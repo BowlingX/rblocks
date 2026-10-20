@@ -9,7 +9,6 @@ import {
 
 import type { ManageTreeInput } from './manage-tree.js'
 
-import { TREE_KINDS, TREES } from './descriptors.js'
 import { registerManageTreeTool } from './manage-tree.js'
 import {
   AddAssetFolderMutation,
@@ -259,7 +258,6 @@ it('manage_tree delete: deletes once confirmed', async () => {
 // document_tree_shape_check rejects a page folder that carries a slug.
 it('manage_tree create_folder: creates a page folder without a slug', async () => {
   client.queue(
-    subtree([]),
     answer(AddDocumentFolderMutation, {
       created: { result: { rowId: 'f1', name: 'Hotels', slug: null } },
     }),
@@ -271,6 +269,7 @@ it('manage_tree create_folder: creates a page folder without a slug', async () =
     name: 'Hotels',
   })
 
+  expect(client.operationNames()).toEqual(['McpAddDocumentFolder'])
   expect(client.lastCall().variables).toMatchObject({
     name: 'Hotels',
     slug: null,
@@ -279,8 +278,6 @@ it('manage_tree create_folder: creates a page folder without a slug', async () =
 })
 
 it('manage_tree create_folder: says why a page folder cannot take a slug', async () => {
-  client.queue(subtree([]))
-
   const result = await manageTree({
     tree: 'page',
     action: 'create_folder',
@@ -294,7 +291,6 @@ it('manage_tree create_folder: says why a page folder cannot take a slug', async
 
 it('manage_tree create_folder: leaves the slug of other folders to the server when omitted', async () => {
   client.queue(
-    assetSubtree,
     answer(AddAssetFolderMutation, {
       created: {
         result: { rowId: 'f', name: 'Hotels', slug: 'hotels' },
@@ -478,15 +474,3 @@ it('manage_tree validation: names the field an action is missing', async () => {
   expect(result.isError).toBe(true)
   expect(result.content[0]!.text).toContain('`node` is required')
 })
-
-it.each(TREE_KINDS)(
-  '%s: reads only the greatest sibling key for an append',
-  async (tree) => {
-    client.respondWith({
-      data: { children: { nodes: [{ orderIndex: 'a5' }] } },
-    })
-    expect(await TREES[tree].lastChildOrder(client.gql, null)).toBe('a5')
-    expect(client.sent[0]?.query).toContain('orderBy: [ORDER_INDEX_DESC]')
-    expect(client.sent[0]?.variables).toEqual({ parentId: null })
-  },
-)

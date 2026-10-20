@@ -1359,6 +1359,9 @@
   "L1PHmX": {
     "defaultMessage": "Search tree"
   },
+  "L37sOn": {
+    "defaultMessage": "The folder or page to place this under does not exist; it may have been deleted. Choose another place."
+  },
   "L4nXIc": {
     "defaultMessage": "Change password"
   },
@@ -3317,6 +3320,9 @@
   },
   "s4yZXg": {
     "defaultMessage": "Signing in…"
+  },
+  "s6/xrD": {
+    "defaultMessage": "The site has a homepage already. Only one top-level page has an empty slug; give this page a slug, or change the homepage."
   },
   "s88ium": {
     "defaultMessage": "{count, plural, one {# result} other {# results}}"

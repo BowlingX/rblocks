@@ -1,3 +1,5 @@
+import type { PoolClient } from 'pg'
+
 import { describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
@@ -5,10 +7,15 @@ import { config } from '#config.js'
 import {
   becomeOwner,
   becomeUser,
+  openOwnerClient,
   withRootDb,
   withUser,
 } from '../helpers/pg-session.js'
-import { createDocumentWithContent } from '../helpers/tree.js'
+import { committed, race } from '../helpers/races.js'
+import {
+  addTypedTreeFolder,
+  createDocumentWithContent,
+} from '../helpers/tree.js'
 import { defineTypedTreeSuite } from '../helpers/typed-tree-suite.js'
 
 describe('symbol_tree', () => {
@@ -118,5 +125,66 @@ describe('symbol_tree', () => {
         expect(variant?.document_id).toBe(symbolId)
         expect(variant?.order_index).toBe('a0')
       }))
+  })
+
+  test('appends after the last sibling without an order index', () =>
+    withUser(async (client) => {
+      const parent = await addTypedTreeFolder(
+        client,
+        'add_symbol_node',
+        'appends',
+      )
+      for (const slug of ['first', 'second']) {
+        await addTypedTreeFolder(client, 'add_symbol_node', slug, parent)
+      }
+      const { rows } = await client.query<{ order_index: string }>(
+        'select order_index from app_public.symbol_tree where parent_id = $1 order by order_index',
+        [parent],
+      )
+      expect(rows.map((row) => row.order_index)).toEqual(['a0', 'a1'])
+    }))
+
+  test('refuses to move a node below a parent that does not exist', () =>
+    withUser(async (client) => {
+      const folder = await addTypedTreeFolder(
+        client,
+        'add_symbol_node',
+        'stays',
+      )
+      await expect(
+        client.query('select app_public.move_symbol_node($1, $2)', [
+          folder,
+          crypto.randomUUID(),
+        ]),
+      ).rejects.toMatchObject({ code: 'BL026' })
+    }))
+
+  test('gives concurrent appends to one parent distinct keys', async () => {
+    const parent = await committed(async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        `select id from app_public.add_symbol_node(null, $1, 'folder')`,
+        [`race-${crypto.randomUUID()}`],
+      )
+      return rows[0]!.id
+    })
+    const append = (slug: string) => (client: PoolClient) =>
+      client.query(`select app_public.add_symbol_node($1, $2, 'folder')`, [
+        parent,
+        slug,
+      ])
+    await using owner = await openOwnerClient()
+    try {
+      expect(await race(append('one'), append('two'))).toBeNull()
+      const { rows } = await owner.client.query<{ order_index: string }>(
+        'select order_index from app_public.symbol_tree where parent_id = $1',
+        [parent],
+      )
+      expect(new Set(rows.map((row) => row.order_index)).size).toBe(2)
+    } finally {
+      await owner.client.query(
+        'delete from app_public.symbol_tree where id = $1 or parent_id = $1',
+        [parent],
+      )
+    }
   })
 })

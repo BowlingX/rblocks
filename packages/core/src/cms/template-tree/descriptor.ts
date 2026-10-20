@@ -81,7 +81,6 @@ export const templateTreeDescriptor: CommandTreeDescriptor<
   buildAddVariables: (input) => ({
     parentId: input.parentId,
     slug: input.slug,
-    orderIndex: input.orderIndex,
     name: input.name,
     documentId: input.documentId,
     nodeType: input.nodeType === 'folder' ? 'folder' : 'template',

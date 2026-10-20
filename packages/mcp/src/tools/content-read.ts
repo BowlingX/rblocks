@@ -43,7 +43,7 @@ const KindSchema = TreeKindSchema.describe(
 const FIND_DESCRIPTION = [
   'Find documents by name, slug path, metadata or draft content. Every term',
   'must match, by prefix ("abo pri" finds "About Pricing"); name and slug',
-  'matches rank first. Only drafts are indexed, a few seconds behind live',
+  'matches rank first. Without `query` it lists documents in tree order. Only drafts are indexed, a few seconds behind live',
   'edits. Content matches span every variant, so a hit may be text only a',
   "non-default variant carries; get_document's `variants` tells them apart.",
   STAMP_NOTE,
@@ -68,7 +68,7 @@ const GET_DESCRIPTION = [
 
 async function searchSymbols(gql: GraphQLClient, args: FindDocumentsInput) {
   const data = await gql(FindSymbolsQuery, {
-    query: args.query,
+    query: args.query ?? '',
     limit: args.limit ?? null,
   })
   return data.findSymbols?.nodes ?? []
@@ -76,7 +76,7 @@ async function searchSymbols(gql: GraphQLClient, args: FindDocumentsInput) {
 
 async function searchTemplates(gql: GraphQLClient, args: FindDocumentsInput) {
   const data = await gql(FindTemplatesQuery, {
-    query: args.query,
+    query: args.query ?? '',
     limit: args.limit ?? null,
   })
   return data.findTemplates?.nodes ?? []
@@ -84,7 +84,7 @@ async function searchTemplates(gql: GraphQLClient, args: FindDocumentsInput) {
 
 async function searchPages(gql: GraphQLClient, args: FindDocumentsInput) {
   const data = await gql(FindDocumentsQuery, {
-    query: args.query,
+    query: args.query ?? '',
     type: args.type ?? null,
     limit: args.limit ?? null,
   })
@@ -94,7 +94,11 @@ async function searchPages(gql: GraphQLClient, args: FindDocumentsInput) {
 export type FindDocumentsInput = z.infer<typeof FindInputSchema>
 
 const FindInputSchema = z.object({
-  query: z.string().min(1).describe('Search terms.'),
+  query: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('Search terms; leave out to list documents.'),
   kind: KindSchema.optional(),
   type: z
     .array(z.string())

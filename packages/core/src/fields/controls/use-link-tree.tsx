@@ -7,7 +7,7 @@ import {
   type DocumentTreeNode,
   createDocumentTreeDataSource,
 } from '#cms/document-tree/data-source.js'
-import { useTreeData } from '#cms/tree-core'
+import { useTreeChangeSubscription, useTreeData } from '#cms/tree-core'
 import { useTreeNodeLabel } from '#editor/sidebar/tree-browser'
 
 import type { LinkFieldValue } from '../link/types.js'
@@ -19,10 +19,11 @@ import {
 } from '../link/helpers.js'
 
 export function useLinkTree(options: LinkControlOptions | undefined) {
-  const { dataSource, allNodes, loading, error } = useTreeData(
+  const { dataSource, rows, allNodes, loading, error } = useTreeData(
     documentTreeDescriptor,
     'cache-first',
   )
+  useTreeChangeSubscription(documentTreeDescriptor, rows !== undefined)
   const pending = loading || error !== undefined
   const resolvedDataSource = useMemo(
     () => dataSource ?? createDocumentTreeDataSource([]),

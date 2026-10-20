@@ -5,10 +5,14 @@ import {
   changedData,
   createHarness,
   flush,
+  loaded,
+  seed,
   subtreeMock,
   symbolRow,
-} from '../symbol-tree/__tests__/apollo-harness.js'
-import { symbolTreeDescriptor } from '../symbol-tree/descriptor.js'
+} from '#cms/symbol-tree/__tests__/apollo-harness.jsx'
+import { symbolTreeDescriptor } from '#cms/symbol-tree/descriptor.js'
+import { FetchSymbolSubtreeQuery } from '#cms/symbol-tree/operations.js'
+
 import { useTreeChangeSubscription } from './use-tree-change-subscription.js'
 import { useTreeRows } from './use-tree-rows.js'
 
@@ -20,20 +24,40 @@ const rowB = symbolRow({
   orderIndex: 'a1',
 })
 
-function renderSubscribedTree(
+/** Resolves once the tree has loaded and its first resync has landed. */
+async function renderSubscribedTree(
   rows = [rowA],
   refetches: ReturnType<typeof subtreeMock>[] = [],
 ) {
-  const harness = createHarness([subtreeMock(rows), ...refetches])
+  const harness = createHarness([
+    subtreeMock(rows),
+    subtreeMock(rows),
+    ...refetches,
+  ])
   const view = renderHook(
     () => {
-      const { allNodes } = useTreeRows(symbolTreeDescriptor)
-      useTreeChangeSubscription(symbolTreeDescriptor)
+      const { rows, allNodes } = useTreeRows(symbolTreeDescriptor)
+      useTreeChangeSubscription(symbolTreeDescriptor, rows !== undefined)
       return allNodes
     },
     { wrapper: harness.wrapper },
   )
+  await loaded(harness)
   return { ...harness, ...view }
+}
+
+function renderCachedTree(harness: ReturnType<typeof createHarness>) {
+  return renderHook(
+    () => {
+      const { rows, allNodes } = useTreeRows(
+        symbolTreeDescriptor,
+        'cache-first',
+      )
+      useTreeChangeSubscription(symbolTreeDescriptor, rows !== undefined)
+      return allNodes.map((node) => node.rowId)
+    },
+    { wrapper: harness.wrapper },
+  )
 }
 
 function simulate(
@@ -47,7 +71,7 @@ function simulate(
 
 describe('useTreeChangeSubscription', () => {
   it('appends a created row once, ignoring duplicate create events', async () => {
-    const { result, subscriptionLink } = renderSubscribedTree()
+    const { result, subscriptionLink } = await renderSubscribedTree()
     await waitFor(() => expect(result.current).toHaveLength(1))
 
     simulate(subscriptionLink, changedData('create', rowB))
@@ -61,7 +85,7 @@ describe('useTreeChangeSubscription', () => {
   })
 
   it('replaces the row on update events', async () => {
-    const { result, subscriptionLink } = renderSubscribedTree()
+    const { result, subscriptionLink } = await renderSubscribedTree()
     await waitFor(() => expect(result.current).toHaveLength(1))
 
     simulate(
@@ -72,7 +96,7 @@ describe('useTreeChangeSubscription', () => {
   })
 
   it('removes the row on delete events', async () => {
-    const { result, subscriptionLink } = renderSubscribedTree()
+    const { result, subscriptionLink } = await renderSubscribedTree()
     await waitFor(() => expect(result.current).toHaveLength(1))
 
     simulate(subscriptionLink, changedData('delete', null, 'row-a'))
@@ -81,7 +105,10 @@ describe('useTreeChangeSubscription', () => {
 
   it('removes the descendants of a deleted row with it', async () => {
     const child = { ...rowB, parentId: 'row-a' }
-    const { result, subscriptionLink } = renderSubscribedTree([rowA, child])
+    const { result, subscriptionLink } = await renderSubscribedTree([
+      rowA,
+      child,
+    ])
     await waitFor(() => expect(result.current).toHaveLength(2))
 
     simulate(subscriptionLink, changedData('delete', null, 'row-a'))
@@ -89,7 +116,7 @@ describe('useTreeChangeSubscription', () => {
   })
 
   it('ignores unknown events', async () => {
-    const { result, subscriptionLink } = renderSubscribedTree()
+    const { result, subscriptionLink } = await renderSubscribedTree()
     await waitFor(() => expect(result.current).toHaveLength(1))
 
     simulate(subscriptionLink, changedData('touch', rowB))
@@ -98,7 +125,7 @@ describe('useTreeChangeSubscription', () => {
   })
 
   it('keeps a delete applied while a refresh fetch was in flight', async () => {
-    const { result, subscriptionLink } = renderSubscribedTree(
+    const { result, subscriptionLink } = await renderSubscribedTree(
       [rowA, rowB],
       [subtreeMock([rowA, rowB], 200)],
     )
@@ -111,5 +138,61 @@ describe('useTreeChangeSubscription', () => {
 
     await flush(250)
     expect(result.current.map((n) => n.rowId)).toEqual(['row-a'])
+  })
+
+  it('refetches a tree that was cached before it subscribed', async () => {
+    const harness = createHarness([subtreeMock([rowA, rowB])])
+    seed(harness.client, [rowA])
+    const { result } = renderCachedTree(harness)
+    await waitFor(() => expect(result.current).toEqual(['row-a', 'row-b']))
+  })
+
+  it('refetches once loaded, catching a change made before it subscribed', async () => {
+    const harness = createHarness([
+      subtreeMock([rowA]),
+      subtreeMock([rowA, rowB]),
+    ])
+    const { result } = renderCachedTree(harness)
+    await waitFor(() => expect(result.current).toEqual(['row-a', 'row-b']))
+  })
+
+  it('lands subtree fetches in the order they were sent', async () => {
+    const child = { ...rowB, parentId: 'row-a' }
+    const { result, subscriptionLink } = await renderSubscribedTree(
+      [rowA, child],
+      [
+        subtreeMock([rowA, child], 200, 'row-a'),
+        subtreeMock([rowA, { ...child, name: 'Renamed' }], 0, 'row-a'),
+      ],
+    )
+    await waitFor(() => expect(result.current).toHaveLength(2))
+
+    simulate(subscriptionLink, changedData('subtree', null, 'row-a'))
+    await flush(80)
+    simulate(subscriptionLink, changedData('subtree', null, 'row-a'))
+    await flush(400)
+    expect(result.current[1]?.name).toBe('Renamed')
+  })
+
+  it('retries a refresh whose fetch failed', async () => {
+    const { result, subscriptionLink } = await renderSubscribedTree(
+      [rowA],
+      [
+        {
+          request: {
+            query: FetchSymbolSubtreeQuery,
+            variables: { rootId: null },
+          },
+          error: new Error('offline'),
+        },
+        subtreeMock([rowA, rowB]),
+      ],
+    )
+    await waitFor(() => expect(result.current).toHaveLength(1))
+
+    simulate(subscriptionLink, changedData('refresh', null, null))
+    await waitFor(() => expect(result.current).toHaveLength(2), {
+      timeout: 2000,
+    })
   })
 })

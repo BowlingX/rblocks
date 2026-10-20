@@ -3,7 +3,6 @@ import { beforeEach, expect, it } from 'vitest'
 
 import {
   CreateDocumentVariantMutation,
-  HighestVariantOrderQuery,
   ResolvePageQuery,
 } from '#graphql/operations.js'
 import { noPageRow } from '#tools/__fixtures__/rows.js'
@@ -38,12 +37,9 @@ beforeEach(() => {
   client = recordingClient()
 })
 
-it('appends past the highest existing variant key', async () => {
+it('leaves the variant key to the server, which appends it', async () => {
   client.queue(
     PAGE,
-    answer(HighestVariantOrderQuery, {
-      documentVariants: { nodes: [{ orderIndex: 'a1' }] },
-    }),
     answer(CreateDocumentVariantMutation, {
       createDocumentVariant: {
         result: {
@@ -63,7 +59,7 @@ it('appends past the highest existing variant key', async () => {
     displayName: 'Christmas',
   })
 
-  expect(client.lastCall().variables['orderIndex']).toBe('a2')
+  expect(client.lastCall().variables).not.toHaveProperty('orderIndex')
   expect(client.lastCall().variables['startAt']).toBeNull()
   expect(client.lastCall().variables['endAt']).toBeNull()
   expect(result.structuredContent).toMatchObject({
@@ -78,9 +74,6 @@ it('appends past the highest existing variant key', async () => {
 it('forwards a schedule window and echoes it back', async () => {
   client.queue(
     PAGE,
-    answer(HighestVariantOrderQuery, {
-      documentVariants: { nodes: [{ orderIndex: 'a1' }] },
-    }),
     answer(CreateDocumentVariantMutation, {
       createDocumentVariant: {
         result: {
@@ -135,29 +128,6 @@ it('rejects a non-ISO schedule instant', async () => {
   expect(client.sent).toHaveLength(0)
 })
 
-it('starts the key sequence when the highest cannot be read', async () => {
-  client.queue(
-    PAGE,
-    answer(HighestVariantOrderQuery, {}),
-    answer(CreateDocumentVariantMutation, {
-      createDocumentVariant: {
-        result: {
-          rowId: 'v2',
-          displayName: 'First',
-          orderIndex: 'a0',
-          startAt: null,
-          endAt: null,
-          status: 'draft',
-        },
-      },
-    }),
-  )
-
-  await createVariant({ rowId: 'r1', displayName: 'First' })
-
-  expect(client.lastCall().variables['orderIndex']).toBe('a0')
-})
-
 it('refuses a row that carries no document', async () => {
   client.queue(noPageRow())
 
@@ -170,7 +140,6 @@ it('refuses a row that carries no document', async () => {
 it('names what to do once a document holds the most variants it can', async () => {
   client.queue(
     PAGE,
-    answer(HighestVariantOrderQuery, {}),
     failure(
       new GraphQLRequestError('refused', 200, [
         {

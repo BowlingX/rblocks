@@ -9,6 +9,8 @@ import {
 import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
+import { indented, issueLines } from '#edit/issue-lines.js'
+import { problemSummary } from '#tools/edit-core.js'
 import { maskedBackendMessage } from '#tools/failure-text.js'
 import { ToolError } from '#tools/result.js'
 
@@ -18,8 +20,8 @@ type CollectionFixes = Readonly<Partial<Record<string, string>>>
 interface CollectionCallOptions {
   /** Override the shared fixes. */
   fixes?: CollectionFixes
-  /** Where a field error of a batch points in the tool input; its own path by default. */
-  fieldPath?: (path: string) => string
+  /** Names the input item at a batch index; field errors of one item name their field only. */
+  label?: (index: number) => string
   /** The input item a unique value conflict comes from, in a batch. */
   conflictAt?: (conflict: ValueConflict) => string | undefined
 }
@@ -55,21 +57,27 @@ type Detail<C extends Code> = (
 
 const at = (place: string | undefined) => (place ? `${place}: ` : '')
 
+function fieldPlace(path: string, label: CollectionCallOptions['label']) {
+  if (!label) return path ? `"${path}"` : 'the item'
+  const [index, ...rest] = path.split('.')
+  const item = label(Number(index))
+  return rest.length > 0 ? `${item}: "${rest.join('.')}"` : item
+}
+
 const titled = (id: string, title: string | null) =>
   title ? `${id} ("${title}")` : id
 
 const PARENT_REASONS: Record<InvalidParent['reason'], string> = {
   self: 'an item cannot be its own parent',
-  missing: 'not an item of this collection',
-  cycle: 'it sits below the item itself',
-  depth: 'the tree would grow too deep',
+  missing: 'the parent is not an item of this collection, or is in the trash',
+  cycle: 'the parent sits below the item itself',
+  depth: 'the tree would grow deeper than 64 levels',
 }
 
 const DETAILS: { [C in Code]: Detail<C> } = {
-  [ErrorCode.InvalidInput]: ({ fieldErrors }, { fieldPath }) =>
+  [ErrorCode.InvalidInput]: ({ fieldErrors }, { label }) =>
     fieldErrors.map(
-      ({ path, message }) =>
-        `${(fieldPath?.(path) ?? path) || 'the item'}: ${message}`,
+      ({ path, message }) => `${fieldPlace(path, label)}: ${message}`,
     ),
   [ErrorCode.CollectionValueTaken]: ({ conflicts }, { conflictAt }) =>
     conflicts.map(
@@ -77,12 +85,12 @@ const DETAILS: { [C in Code]: Detail<C> } = {
         `${at(conflictAt?.(conflict))}"${conflict.field}" ${JSON.stringify(conflict.value)} is held by item ${titled(conflict.holderId, conflict.holderTitle)}`,
     ),
   [ErrorCode.CollectionParentInvalid]: ({ parent }) => [
-    `"${parent.field}" ${parent.ids.join(', ')}: ${PARENT_REASONS[parent.reason]}`,
+    `"${parent.field}" of item ${parent.ids.join(', ')}: ${PARENT_REASONS[parent.reason]}`,
   ],
-  [ErrorCode.CollectionItemDeleted]: ({ items }, { fieldPath }) =>
+  [ErrorCode.CollectionItemDeleted]: ({ items }, { label }) =>
     items.map(
       (item) =>
-        `${at(item.index === undefined ? undefined : fieldPath?.(String(item.index)))}item ${titled(item.itemId, item.title)} is in the trash`,
+        `${at(item.index === undefined ? undefined : label?.(item.index))}item ${titled(item.itemId, item.title)} is in the trash`,
     ),
   [ErrorCode.CollectionItemConflict]: ({ revision }) => [
     `the item is at revision ${revision} now`,
@@ -92,23 +100,25 @@ const DETAILS: { [C in Code]: Detail<C> } = {
   ],
 }
 
-function detailsOf(error: GraphQLRequestError, options: CollectionCallOptions) {
-  const failure = collectionWriteFailure(error)
-  if (!failure) return []
-  const detail = DETAILS[failure.code] as Detail<Code>
-  return detail(failure, options)
-}
-
 function failureOf(error: unknown, options: CollectionCallOptions) {
-  if (error instanceof z.ZodError) return new ToolError(z.prettifyError(error))
+  if (error instanceof z.ZodError) {
+    return new ToolError(problemSummary(issueLines(error.issues)))
+  }
   if (error instanceof WrittenItemUnfitError) {
     return new ToolError(
-      `Saved, but item ${error.itemId} no longer fits collection "${error.collection}"; patch these fields to repair it:\n${z.prettifyError(error.issues)}`,
+      `Saved, but item ${error.itemId} no longer fits collection "${error.collection}"; patch these fields to repair it:\n${indented(issueLines(error.issues.issues))}`,
     )
   }
   if (!(error instanceof GraphQLRequestError)) return null
   const text = maskedBackendMessage(error)
   if (!text) return null
+  const failure = collectionWriteFailure(error)
+  const details = failure
+    ? (DETAILS[failure.code] as Detail<Code>)(failure, options)
+    : []
+  if (failure?.code === ErrorCode.InvalidInput) {
+    return new ToolError(problemSummary(details))
+  }
   const advice = new Set(
     error.errors.flatMap((entry) => {
       const fix =
@@ -116,8 +126,9 @@ function failureOf(error: unknown, options: CollectionCallOptions) {
       return fix ? [fix] : []
     }),
   )
-  const details = detailsOf(error, options).map((line) => `  ${line}`)
-  return new ToolError([[text, ...advice].join(' '), ...details].join('\n'))
+  return new ToolError(
+    [[text, ...advice].join(' '), indented(details)].filter(Boolean).join('\n'),
+  )
 }
 
 /** Runs a collection request, turning refusals and invalid input into a text that names the fix. */

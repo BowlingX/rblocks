@@ -13,8 +13,9 @@ import { uiToolMeta } from './ui-meta.js'
 const DESCRIPTION = [
   'Show one component as it renders, seeded from `defaultProps` and',
   '`defaultSlots` with `props` overriding whole values like add_component, in',
-  'hosts that support MCP Apps. Asset and link props take an id; symbol',
-  'references are not supported here. Nothing is stored.',
+  'hosts that support MCP Apps; elsewhere, place it on a draft page and open',
+  'the editor link render_document returns. Asset and link props take an id;',
+  'symbol references are not supported here. Nothing is stored.',
 ].join(' ')
 
 export const PreviewComponentInputSchema = z.object({
@@ -58,6 +59,7 @@ export async function componentTarget(
 export function registerPreviewComponentTool(
   server: ToolServer,
   ctx: SnapshotDeps,
+  editorUrl: string,
 ) {
   server.registerTool(
     'preview_component',
@@ -73,7 +75,7 @@ export function registerPreviewComponentTool(
       const target = await componentTarget(ctx, args)
       return jsonResult(
         target,
-        `Preview of component "${target.name}" is shown in the app view; without one, use describe_component and the editor.`,
+        `Preview of component "${target.name}" is shown in the app view. Without one, place it on a draft page and open the link render_document returns, or the editor at ${editorUrl}.`,
       )
     },
   )

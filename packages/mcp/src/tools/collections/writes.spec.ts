@@ -141,25 +141,27 @@ describe('create_collection_items', () => {
     })
   })
 
-  it('names the problems of every item before anything is written', async () => {
+  it('names every problem of every item before anything is written', async () => {
     client.respondWith(found())
     const result = await create({
       collection: 'posts',
       items: [
-        { title: 'A', slug: 'a', topic: TOPIC },
+        { title: 'A', topic: TOPIC, color: 'red' },
         { title: 'B', slug: 'b', color: 'red' },
         { title: 'C', slug: 'c', 'topic.id': TOPIC },
         { slug: 'd' },
       ],
     })
     const text = result.content[0]?.text
-    expect(text).toContain('4 problem(s)')
+    expect(text).toContain('6 problem(s)')
     expect(text).toContain(
       `items[0]: "topic": no item "${TOPIC}" in collection "topics"`,
     )
+    expect(text).toContain('items[0]: "color" is not a field of collection')
+    expect(text).toContain('items[0]: "slug": Invalid input')
     expect(text).toContain('items[1]: "color" is not a field of collection')
     expect(text).toContain('items[2]: "topic.id" is a path')
-    expect(text).toContain('items[3]: ✖')
+    expect(text).toContain('items[3]: "title": Invalid input')
     expect(client.operationNames()).toEqual(['McpResolveCollectionItems'])
   })
 
@@ -198,6 +200,21 @@ describe('create_collection_items', () => {
     )
   })
 
+  it('names a repeated upsert key beside the field problems', async () => {
+    const result = await create({
+      collection: 'posts',
+      upsertKey: 'slug',
+      items: [
+        { title: 'A', slug: 'a', featured: false },
+        { slug: 'a', featured: false },
+      ],
+    })
+    const text = result.content[0]?.text
+    expect(text).toContain('items[1]: "title": Invalid input')
+    expect(text).toContain('items[1]: "slug": Repeats the key of items[0]')
+    expect(client.sent).toEqual([])
+  })
+
   it('points refused fields at their item and names the holder of a taken value', async () => {
     client.queue(
       refused('INVALID_INPUT', {
@@ -219,7 +236,9 @@ describe('create_collection_items', () => {
     const items = [{ title: 'A', slug: 'a', featured: false }]
     expect(
       (await create({ collection: 'posts', items })).content[0]?.text,
-    ).toBe('Refused (INVALID_INPUT).\n  items[1].slug: Repeats item 0.')
+    ).toBe(
+      'Nothing was changed. 1 problem(s):\n  items[1]: "slug": Repeats item 0.',
+    )
     expect(
       (await create({ collection: 'posts', items })).content[0]?.text,
     ).toBe(
@@ -257,8 +276,26 @@ describe('patch_collection_item', () => {
       id: ITEM,
       patch: { title: null },
     })
-    expect(result.content[0]?.text).toContain('"title": ✖')
+    expect(result.content[0]?.text).toContain(
+      '"title" is required; null would remove it',
+    )
     expect(client.sent).toEqual([])
+  })
+
+  it('names the item whose new parent sits below it', async () => {
+    client.queue(
+      refused('COLLECTION_PARENT_INVALID', {
+        detail: { field: 'topic', reason: 'cycle', ids: [ITEM] },
+      }),
+    )
+    const result = await patch({
+      collection: 'posts',
+      id: ITEM,
+      patch: { summary: 'S' },
+    })
+    expect(result.content[0]?.text).toContain(
+      `\n  "topic" of item ${ITEM}: the parent sits below the item itself`,
+    )
   })
 
   it('names a trashed item without a batch position', async () => {
@@ -299,11 +336,13 @@ describe('delete_collection_item', () => {
     client.queue(
       { data: { collectionItem: state(TOPIC, { liveData: {} }) } },
       { data: { collectionItemsCount: 4 } },
+      { data: { collectionItemUsages: { totalCount: 2 } } },
     )
     const result = await remove({ collection: 'topics', id: TOPIC })
     expect(client.sent[1]?.variables).toMatchObject({
       filter: { $within: TOPIC },
     })
+    expect(client.sent[2]?.variables).toMatchObject({ itemIds: [TOPIC] })
     expect(result.structuredContent).toEqual({
       confirmed: false,
       id: TOPIC,
@@ -311,6 +350,7 @@ describe('delete_collection_item', () => {
       staysLive: true,
       wouldDelete: 4,
       removesReferencesIn: [{ collection: 'posts', field: 'topic' }],
+      usedBy: 2,
       hint: expect.stringContaining('"confirm": true'),
     })
   })
@@ -410,7 +450,11 @@ describe('move_collection_item', () => {
             ],
           },
         },
-        { data: { moveCollectionItem: { result: { rowId: TOPIC } } } },
+        {
+          data: {
+            moveCollectionItem: { result: { rowId: TOPIC, orderIndex: key } },
+          },
+        },
       )
       const result = await move({ collection: 'topics', id: TOPIC, ...args })
       const list = client.sent.at(-2)?.variables
@@ -473,7 +517,11 @@ describe('move_collection_item', () => {
       },
       { data: { item: { result: state(TOPIC) } } },
       { data: { collectionItemsList: [{ ...state(OTHER), orderKey: 'a4' }] } },
-      { data: { moveCollectionItem: { result: { rowId: TOPIC } } } },
+      {
+        data: {
+          moveCollectionItem: { result: { rowId: TOPIC, orderIndex: 'a5V' } },
+        },
+      },
     )
     const result = await move({ collection: 'topics', id: TOPIC, parent: null })
     expect(client.sent[1]?.variables).toMatchObject({
@@ -484,9 +532,10 @@ describe('move_collection_item', () => {
       filter: { parent: null },
       desc: true,
     })
+    expect(client.lastCall().variables).toEqual({ id: TOPIC, orderIndex: 'a5' })
     expect(result.structuredContent).toMatchObject({
       parent: null,
-      orderIndex: 'a5',
+      orderIndex: 'a5V',
     })
   })
 

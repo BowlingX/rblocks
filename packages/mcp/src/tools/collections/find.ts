@@ -13,6 +13,7 @@ import type { CollectionToolsContext } from './context.js'
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { rawItem } from './item-state.js'
+import { withLinkDocumentIds } from './link-where.js'
 import { DeletedCollectionItemsQuery } from './operations.js'
 import { checkReads, withFields } from './read-args.js'
 import {
@@ -23,6 +24,7 @@ import {
   ItemSchema,
   LIVE_INPUT,
 } from './schemas.js'
+import { targetOf } from './writes.js'
 
 const COUNT_CAP = 10_000
 
@@ -45,7 +47,8 @@ const DESCRIPTION = [
   'to 8 objects) and `$not` combine conditions one level deep, at most 16 in',
   'all. `orderBy` takes a `sortKeys` entry; a `search` without it ranks by',
   'relevance and returns one page. Stored references read',
-  '`{ "$item": true, "collection", "id" }`; write them as the id.',
+  '`{ "$item": true, "collection", "id" }`; write them as the id, and page',
+  'links as the page row id from find_documents.',
 ].join(' ')
 
 function findInput(name: z.ZodType<string>) {
@@ -118,7 +121,12 @@ async function findItems(ctx: CollectionToolsContext, input: FindInput) {
   const { client, invalid } = collectionClient(ctx, input.collection, {
     live: input.live ?? false,
   })
-  const filter = { where: input.where ?? {}, search: input.search ?? '' }
+  const where = await withLinkDocumentIds(
+    ctx.gql,
+    targetOf(ctx, input.collection).descriptor,
+    input.where ?? {},
+  )
+  const filter = { where, search: input.search ?? '' }
   const [page, total] = await collectionCall(() =>
     Promise.all([
       client.find({
