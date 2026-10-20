@@ -17,10 +17,12 @@ import {
   DeleteDocumentNodeMutation,
   DocumentSubtreeQuery,
   DuplicateDocumentNodeMutation,
+  DuplicateTemplateNodeMutation,
   MoveDocumentNodeMutation,
   RenameDocumentNodeMutation,
   ReslugDocumentNodeMutation,
   SymbolSubtreeQuery,
+  TemplateSubtreeQuery,
   UpdateDocumentNodeMutation,
 } from './operations.js'
 
@@ -450,6 +452,32 @@ it('manage_tree duplicate: places the copy directly after the original', async (
     nodeId: 'copy',
     sourceId: 'a',
     slugPath: 'a-copy',
+  })
+})
+
+it('manage_tree duplicate: tells no template copy to publish', async () => {
+  client.queue(
+    answer(TemplateSubtreeQuery, {
+      subtree: {
+        nodes: [{ ...node('t'), __typename: 'Template', slugPath: 't' }],
+        pageInfo: LAST_PAGE,
+      },
+    }),
+    answer(DuplicateTemplateNodeMutation, {
+      duplicated: {
+        result: { rowId: 'copy', slug: 't-copy', slugPath: 't-copy' },
+      },
+    }),
+  )
+
+  const result = await manageTree({
+    tree: 'template',
+    action: 'duplicate',
+    node: 't',
+  })
+
+  expect(result.structuredContent).toMatchObject({
+    note: 'The copy carries the draft of the original.',
   })
 })
 

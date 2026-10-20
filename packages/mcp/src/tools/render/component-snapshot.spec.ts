@@ -53,14 +53,14 @@ describe('buildComponentSnapshot', () => {
     expect(slidesOf(empty)).toHaveLength(0)
   })
 
-  it('refuses an unknown type with the edit pipeline message', async () => {
+  it('refuses an unknown type without naming edit ops', async () => {
     await expect(
       buildComponentSnapshot(editContext().ctx, {
         kind: 'component',
         type: 'missing',
         props: {},
       }),
-    ).rejects.toThrow('ops[0] (add_component)')
+    ).rejects.toThrow(/^Nothing to preview\. 1 problem\(s\):\n {2}(?!ops\[)/u)
   })
 
   it('refuses props the schema rejects', async () => {
@@ -70,6 +70,6 @@ describe('buildComponentSnapshot', () => {
         type: 'hero',
         props: { title: 42 },
       }),
-    ).rejects.toThrow('ops[0] (add_component)')
+    ).rejects.toThrow(/^Nothing to preview\. 1 problem\(s\):\n {2}"title"/u)
   })
 })

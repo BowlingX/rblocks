@@ -49,16 +49,16 @@ export function withUnionNote(message: string) {
   return `${message} ${UNION_NOTE}`
 }
 
+const isRefused = (path: string, refused: readonly string[]) =>
+  refused.some((at) => path === at || path.startsWith(`${at}.`))
+
 /** The issues outside the `refused` paths, below `base`. */
 export function unrefusedIssues(
   issues: readonly z.core.$ZodIssue[],
   refused: readonly string[],
   base: readonly PropertyKey[] = [],
 ) {
-  return issues.filter((issue) => {
-    const path = issuePath(issue, base)
-    return !refused.some((at) => path === at || path.startsWith(`${at}.`))
-  })
+  return issues.filter((issue) => !isRefused(issuePath(issue, base), refused))
 }
 
 /**
@@ -77,6 +77,7 @@ export function patchProblems(
   const parsed: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(patch)) {
+    if (isRefused(key, refused)) continue
     const field = lookup(key)
     if (!field) {
       messages.push(undeclared(key))

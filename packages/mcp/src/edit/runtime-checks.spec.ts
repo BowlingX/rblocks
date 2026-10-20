@@ -229,6 +229,13 @@ describe('set_document_meta', () => {
     expect(patch.ogImageUrl).toEqual(READY_IMAGE_MARKER)
   })
 
+  it('names a write inside an asset reference once', () => {
+    const found = checkMeta({ 'ogImageUrl.id': READY_IMAGE.id })
+    expect(found.map((problem) => problem.message)).toEqual([
+      expect.stringContaining('"ogImageUrl.id" addresses a field inside'),
+    ])
+  })
+
   it('builds a page link in metadata from a tree row id', () => {
     const patch = { related: PAGE_ROW }
     expect(checkMeta(patch)).toEqual([])

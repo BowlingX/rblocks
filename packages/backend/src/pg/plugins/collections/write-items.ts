@@ -98,6 +98,31 @@ const keysOf = (entries: readonly Entry[], key: string) => {
   return entries.map(({ data }) => ({ [top]: data[top] }))
 }
 
+/** Unique values and tree slug paths an entry repeats from an earlier one; the upsert key's repeats are `keyProblems`. */
+async function repeatProblems(
+  client: PgClient,
+  collection: string,
+  writes: readonly { data: Data }[],
+  key: string | null,
+) {
+  if (writes.length < 2) return []
+  const { rows } = await client.query<{
+    n: number
+    key: string
+    first_n: number
+    slug_path: boolean
+  }>({
+    text: 'select n, key, first_n, slug_path from app_private.repeated_unique_values($1, $2)',
+    values: [collection, JSON.stringify(writes.map((write) => write.data))],
+  })
+  return rows
+    .filter((row) => row.slug_path || row.key !== key)
+    .map((row) => ({
+      path: [row.n, row.key],
+      message: `Repeats the ${row.slug_path ? 'slug path' : 'value'} of item ${row.first_n}`,
+    }))
+}
+
 async function planEntries(
   client: PgClient,
   collection: string,
@@ -117,6 +142,7 @@ async function planEntries(
   })
   const problems = [
     ...(key ? keyProblems(holders, key) : []),
+    ...(await repeatProblems(client, collection, writes, key)),
     ...schemaProblems(
       z.array(target.schema),
       writes.map((write) => write.data),

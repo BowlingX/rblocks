@@ -184,7 +184,7 @@ it('preview_component: refuses an unknown type before the app asks for it', asyn
     { type: 'missing' },
   )
   expect(result.isError).toBe(true)
-  expect(result.content[0]?.text).toContain('add_component')
+  expect(result.content[0]?.text).toMatch(/^Nothing to preview\. /u)
 })
 
 it('read_render_snapshot: reads a document snapshot and keeps the text short', async () => {

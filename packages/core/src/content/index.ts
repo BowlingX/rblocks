@@ -69,7 +69,7 @@ export type {
   FoundDocument,
   MetasOf,
 } from './documents/types.js'
-export { upsertKeyCheck } from './collections/upsert-keys.js'
+export { uniqueValueCheck, upsertKeyCheck } from './collections/upsert-keys.js'
 export { exportCsv, type CsvExportOptions } from './collections/csv/export.js'
 export {
   CsvImportError,

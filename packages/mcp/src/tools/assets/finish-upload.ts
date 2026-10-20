@@ -66,7 +66,9 @@ export function registerFinishUploadTool(
       // Finalizing is idempotent, but an asset already past `pending` must not go through it again.
       const current = await readAssetState(gql, input.assetId)
       if (current.state === 'expired') {
-        throw new ToolError('The upload expired; start a new upload_asset.')
+        throw new ToolError(
+          'The upload expired or was cancelled; start a new upload_asset.',
+        )
       }
       if (current.state === 'pending') await finalize(gql, input.assetId)
 
