@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.20.0] - 2026-10-20
+
+### 🚀 Features
+
+- #181 #180, MCP collection tools on patch, upsert and import upsert writes; #217 follow-ups; #223 streamed CSV export
+
+### 🐛 Bug Fixes
+
+- Read refusals list every problem, $ancestors honor fields, batch repeat checks in core; perf-seed write bench and read probes
+- Batch unique value and sibling slug repeats refused per item; MCP scenario fixes for patch paths, meta references, preview wording, template copies and cancelled uploads
+- #220, server-placed sibling order keys and tree sync gaps; MCP fixes from the collections exercise
 ## [0.19.0] - 2026-10-19
 
 ### 🚀 Features

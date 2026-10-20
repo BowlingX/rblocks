@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.15.1] - 2026-10-20
+
+Released because its dependency `@rblocks/next` was updated.
 ## [0.15.0] - 2026-10-19
 
 ### 🚀 Features

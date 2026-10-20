@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.17.0] - 2026-10-20
+
+### 🚀 Features
+
+- #181 #180, MCP collection tools on patch, upsert and import upsert writes; #217 follow-ups; #223 streamed CSV export
 ## [0.16.0] - 2026-10-19
 
 ### 🚀 Features
