@@ -1,5 +1,6 @@
 import type { CollectionSchema } from '@rblocks/core/schema'
 
+import { omit } from 'es-toolkit'
 import * as z from 'zod'
 
 import type {
@@ -27,16 +28,12 @@ const fieldOf = (schema: CollectionSchema, key: string) =>
     ? (schema.fields.shape[key] as z.ZodType)
     : undefined
 
-function pathProblems(bag: Bag, schema: CollectionSchema) {
-  return Object.keys(bag).flatMap((key) => {
-    const head = key.split('.')[0]!
-    return head !== key && fieldOf(schema, head)
-      ? [
-          `"${key}" is a path; items take whole top-level fields, so write all of "${head}"`,
-        ]
-      : []
-  })
-}
+const headOf = (key: string) => key.split('.')[0]!
+
+const pathKeys = (bag: Bag, schema: CollectionSchema) =>
+  Object.keys(bag).filter(
+    (key) => headOf(key) !== key && fieldOf(schema, headOf(key)),
+  )
 
 /**
  * A JSON null clears a field: stored where the field takes null, else an own undefined, which
@@ -54,13 +51,13 @@ function clearNulls(bag: Bag, schema: CollectionSchema) {
 }
 
 function itemWriteProblems(
-  bag: Bag,
+  written: Bag,
   { descriptor, schema }: CollectionTarget,
   resolutions: FieldResolutions,
   { whole }: { whole: boolean },
 ) {
-  const paths = pathProblems(bag, schema)
-  if (paths.length > 0) return paths
+  const paths = pathKeys(written, schema)
+  const bag = paths.length > 0 ? omit(written, paths) : written
   const resolved = resolvedBagProblems(bag, descriptor, resolutions)
   const required = clearNulls(bag, schema)
   const refused = [...resolved.refused, ...required]
@@ -72,6 +69,10 @@ function itemWriteProblems(
     refused,
   )
   const messages = [
+    ...paths.map(
+      (key) =>
+        `"${key}" is a path; items take whole top-level fields, so write all of "${headOf(key)}"`,
+    ),
     ...required.map((key) => `"${key}" is required; null would remove it`),
     ...resolved.messages,
     ...keys.messages,

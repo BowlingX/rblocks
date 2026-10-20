@@ -7,6 +7,7 @@ import {
   itemCreator,
   withSyncedCollections,
 } from '../helpers/collection-api.js'
+import { topic, topics } from '../helpers/collection-trees.js'
 import { createItem } from '../helpers/collections.js'
 import { openOwnerClient, openTestClient } from '../helpers/pg-session.js'
 import { becomePublisher } from '../helpers/publish.js'
@@ -296,6 +297,45 @@ test('imports with upsert all or nothing and counts what changed', async () => {
     )
     expect(fieldErrorsOf(sameItem.errors)).toEqual([
       { path: '1.slug', message: 'Matches the same stored item as item 0' },
+    ])
+  })
+})
+
+test('refuses a unique value two items of one import hold', async () => {
+  await withSyncedCollections([links], async () => {
+    const { headers } = await signedIn('collection-import-repeat')
+    const imported = await runAuthenticatedGraphQLQuery(
+      ImportMutation,
+      headers,
+      {
+        collection: 'graphql-links',
+        items: [
+          { slug: 'a', title: 'A' },
+          { slug: 'b', title: 'B' },
+          { slug: 'a', title: 'A2' },
+        ],
+      },
+    )
+    expect(fieldErrorsOf(imported.errors)).toEqual([
+      { path: '2.slug', message: 'Repeats the value of item 0' },
+    ])
+  })
+})
+
+test('refuses a slug path two new siblings of one import share', async () => {
+  await withSyncedCollections([topics], async () => {
+    const { headers, create } = await signedIn('collection-import-siblings')
+    const parent = await create('path-topics', topic('Crete'))
+    const imported = await runAuthenticatedGraphQLQuery(
+      ImportMutation,
+      headers,
+      {
+        collection: 'path-topics',
+        items: [topic('Gorges', parent), topic('Gorges', parent)],
+      },
+    )
+    expect(fieldErrorsOf(imported.errors)).toEqual([
+      { path: '1.slug', message: 'Repeats the slug path of item 0' },
     ])
   })
 })

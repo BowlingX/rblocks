@@ -215,6 +215,20 @@ describe('create_collection_items', () => {
     expect(client.sent).toEqual([])
   })
 
+  it('names a unique value two new items share', async () => {
+    const result = await create({
+      collection: 'posts',
+      items: [
+        { title: 'A', slug: 'a', featured: false },
+        { title: 'B', slug: 'a', featured: false },
+      ],
+    })
+    expect(result.content[0]?.text).toBe(
+      'Nothing was changed. 1 problem(s):\n  items[1]: "slug": Repeats the value of items[0]',
+    )
+    expect(client.sent).toEqual([])
+  })
+
   it('points refused fields at their item and names the holder of a taken value', async () => {
     client.queue(
       refused('INVALID_INPUT', {
@@ -270,14 +284,14 @@ describe('patch_collection_item', () => {
     )
   })
 
-  it('refuses removing a required field before the write', async () => {
+  it('refuses removing a required field beside a path, before the write', async () => {
     const result = await patch({
       collection: 'posts',
       id: ITEM,
-      patch: { title: null },
+      patch: { title: null, 'topic.id': TOPIC },
     })
-    expect(result.content[0]?.text).toContain(
-      '"title" is required; null would remove it',
+    expect(result.content[0]?.text).toBe(
+      'Nothing was changed. 2 problem(s):\n  "topic.id" is a path; items take whole top-level fields, so write all of "topic"\n  "title" is required; null would remove it',
     )
     expect(client.sent).toEqual([])
   })

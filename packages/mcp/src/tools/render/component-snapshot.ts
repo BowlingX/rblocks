@@ -6,11 +6,11 @@ import * as Y from 'yjs'
 
 import type { EditOp, OpProblem } from '#edit/ops.js'
 
+import { indented } from '#edit/issue-lines.js'
 import { staticOpProblems } from '#edit/static-checks.js'
 import {
   applyBatch,
   type EditContext,
-  problemText,
   resolveEditInputs,
 } from '#tools/edit-core.js'
 import { ToolError } from '#tools/result.js'
@@ -30,7 +30,10 @@ function addComponentOp(args: ComponentSnapshotArgs): EditOp {
 }
 
 function assertNoProblems(problems: OpProblem[]) {
-  if (problems.length > 0) throw new ToolError(problemText(problems))
+  if (problems.length === 0) return
+  throw new ToolError(
+    `Nothing to preview. ${problems.length} problem(s):\n${indented(problems.map((problem) => problem.message))}`,
+  )
 }
 
 /** Materialises one component in a throwaway document, exactly as add_component would. */

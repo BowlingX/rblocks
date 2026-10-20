@@ -429,7 +429,10 @@ async function runDuplicate(
     sourceId: target.nodeId,
     slug: copy.slug,
     slugPath: copy.slugPath,
-    note: 'The copy carries the draft of the original; it goes live only when published.',
+    note:
+      tree === 'template'
+        ? 'The copy carries the draft of the original.'
+        : 'The copy carries the draft of the original; it goes live only when published.',
   }
 }
 

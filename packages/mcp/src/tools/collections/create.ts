@@ -1,7 +1,7 @@
 import type { CollectionUniqueKey, ValueConflict } from '@rblocks/core/content'
 import type { CollectionSchema } from '@rblocks/core/schema'
 
-import { upsertKeyCheck } from '@rblocks/core/content'
+import { uniqueValueCheck } from '@rblocks/core/content'
 import { ErrorCode } from '@rblocks/core/errors'
 import { get } from 'es-toolkit/compat'
 import * as z from 'zod'
@@ -84,11 +84,12 @@ const conflictAt =
     return index < 0 ? undefined : itemLabel(index)
   }
 
+const uniqueKeys = (descriptor: CollectionDescriptor) =>
+  descriptor.indexed.filter((entry) => entry.unique).map((entry) => entry.key)
+
 function uniqueKey(descriptor: CollectionDescriptor, key: string | undefined) {
   if (key === undefined) return
-  const unique = descriptor.indexed
-    .filter((entry) => entry.unique)
-    .map((entry) => entry.key)
+  const unique = uniqueKeys(descriptor)
   if (unique.includes(key)) return key
   throw new ToolError(
     unique.length > 0
@@ -97,17 +98,27 @@ function uniqueKey(descriptor: CollectionDescriptor, key: string | undefined) {
   )
 }
 
-/** A key the item leaves out is a missing required field, which the field checks report. */
-function keyProblems(items: readonly Record<string, unknown>[], key: string) {
-  const check = upsertKeyCheck(itemLabel)
-  const messages = items.map((item, index) => {
-    const value = get(item, key)
-    return value === undefined ? null : check(value, index)
-  })
-  return (index: number) => {
-    const message = messages[index]
-    return message ? [`"${key}": ${message}`] : []
-  }
+/** Repeated unique values and empty upsert keys; a key the item leaves out is a missing required field, which the field checks report. */
+function keyProblems(
+  items: readonly Record<string, unknown>[],
+  keys: readonly string[],
+  upsertKey: string | undefined,
+) {
+  const checks = keys.map(
+    (key) =>
+      [
+        key,
+        uniqueValueCheck(itemLabel, { upsertKey: key === upsertKey }),
+      ] as const,
+  )
+  const messages = items.map((item, index) =>
+    checks.flatMap(([key, check]) => {
+      const value = get(item, key)
+      const message = value === undefined ? null : check(value, index)
+      return message ? [`"${key}": ${message}`] : []
+    }),
+  )
+  return (index: number) => messages[index]!
 }
 
 async function createItems(ctx: CollectionToolsContext, input: CreateInput) {
@@ -120,7 +131,7 @@ async function createItems(ctx: CollectionToolsContext, input: CreateInput) {
   await checkItemWrites(ctx, target, bags, {
     whole: true,
     label: itemLabel,
-    ...(key !== undefined && { problemsOf: keyProblems(input.items, key) }),
+    problemsOf: keyProblems(bags, uniqueKeys(target.descriptor), key),
   })
   const { client } = collectionClient(ctx, input.collection)
   const result = await collectionCall(

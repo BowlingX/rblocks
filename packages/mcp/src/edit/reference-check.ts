@@ -165,7 +165,10 @@ export function referenceProblems(
       ...scan.inside.map((write) => insideMessage(write)),
       ...scan.ambiguous.map((group) => ambiguousMessage(group)),
     ],
-    refused: scan.ambiguous.map((group) => group[0]!.path),
+    refused: [
+      ...scan.inside.map((write) => write.path),
+      ...scan.ambiguous.map((group) => group[0]!.path),
+    ],
   }
 
   for (const target of scan.targets) {

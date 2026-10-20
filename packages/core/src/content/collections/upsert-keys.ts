@@ -8,15 +8,26 @@ export function upsertKeyText(value: unknown) {
 
 const flatCopy = (value: string) => ` ${value}`.slice(1)
 
-/** Checks the upsert keys of a batch in order: a key needs a value that no earlier entry, named by `label`, holds. */
-export function upsertKeyCheck(label: (index: number) => string) {
+/** Checks the values of one unique field across a batch in order: a value no earlier entry, named by `label`, holds. The upsert key also needs a value. */
+export function uniqueValueCheck(
+  label: (index: number) => string,
+  { upsertKey = false } = {},
+) {
   const seen = new Map<string, number>()
   return (value: unknown, index: number) => {
     const text = upsertKeyText(value)
-    if (text === null) return 'Needs a value: it is the upsert key'
+    if (text === null) {
+      return upsertKey ? 'Needs a value: it is the upsert key' : null
+    }
     const first = seen.get(text)
-    if (first !== undefined) return `Repeats the key of ${label(first)}`
+    if (first !== undefined) {
+      return `Repeats the ${upsertKey ? 'key' : 'value'} of ${label(first)}`
+    }
     seen.set(flatCopy(text), index)
     return null
   }
 }
+
+/** Checks the upsert keys of a batch in order: a key needs a value that no earlier entry, named by `label`, holds. */
+export const upsertKeyCheck = (label: (index: number) => string) =>
+  uniqueValueCheck(label, { upsertKey: true })

@@ -88,6 +88,7 @@ const API_REACHABLE = [
   'rename_document_node_slug_impl',
   'rename_tree_node_slug_impl',
   'reorder_tree_node_impl',
+  'repeated_unique_values',
   'require_permission',
   'restore_deleted_node_impl',
   'retry_asset_processing',
