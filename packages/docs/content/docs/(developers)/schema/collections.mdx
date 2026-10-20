@@ -4,7 +4,7 @@ description: 'Define collections with defineCollection, and mark fields as searc
 ---
 
 A collection holds items that are not pages: redirects, form submissions, blog posts, categories.
-`defineCollection` declares one with the same [field builders](/schema) as component props.
+`defineCollection` declares one with the same [field builders](/docs/schema) as component props.
 
 ```ts twoslash title="redirects.collection.ts"
 import { defineCollection, field } from '@rblocks/core/schema'
@@ -44,7 +44,7 @@ createClient({
 })
 ```
 
-To translate labels into the editor's language, pass a [factory](/schema/localization#collections)
+To translate labels into the editor's language, pass a [factory](/docs/schema/localization#collections)
 instead of the object.
 
 ## In the editor
@@ -60,7 +60,7 @@ The CMS area lists the collections with their item counts beside the items of th
 
 ## Trees
 
-`parentField` makes a collection a tree. It names a single [`reference`](/schema/fields/reference)
+`parentField` makes a collection a tree. It names a single [`reference`](/docs/schema/fields/reference)
 to the collection itself, marked `index: true`, that holds each item's parent; roots have none.
 `slugField` optionally names a top-level text field holding each item's segment of its slug path,
 such as `islands` in `travel/islands`.
@@ -95,7 +95,7 @@ export const categories = defineCollection({
   searched nor sorted by a column. Sortable trees reorder siblings by dragging, and the item form
   picks the parent from the tree. In the trash, items nest below the item they were deleted with.
 - **Reads** cover tree order, subtrees, slug paths, breadcrumbs and referring items; see
-  [trees in the content API](/content-api#trees). `toTree(items)` and `ancestorsOf(items, item)`
+  [trees in the content API](/docs/content-api#trees). `toTree(items)` and `ancestorsOf(items, item)`
   from `@rblocks/core/content` build trees and breadcrumbs from loaded items.
 - **Live trees** follow publishes item by item. An item whose live parent is offline, or that a
   partial publish leaves in a live cycle, is a live root, and it and the items below it lose their
@@ -121,8 +121,8 @@ indexed field as long as its kind agrees.
 `defineApp` checks the markers at startup and reports every invalid one at once, for example an
 `index` on a component prop or a `unique` array.
 
-The [content API](/content-api) queries collections by their indexed fields, and
-[`reference`](/schema/fields/reference) fields let other content pick items.
+The [content API](/docs/content-api) queries collections by their indexed fields, and
+[`reference`](/docs/schema/fields/reference) fields let other content pick items.
 
 ## Syncing the schema
 
@@ -130,7 +130,7 @@ The Next server pushes the index spec of all schemas to the backend at startup a
 reload changes it; the backend reindexes what changed in the background. If a server of the
 previous version starts after one of the new version, for example during a rolling deploy, the
 backend keeps the older spec until a server of the new version restarts. The push needs the
-`schema:sync` scope on the app's [OAuth client](/self-hosting/cli#rblocks-create-oauth-client):
+`schema:sync` scope on the app's [OAuth client](/docs/self-hosting/cli#rblocks-create-oauth-client):
 
 ```sh
 docker compose run --rm -T backend \

@@ -5,6 +5,9 @@
   }
 
   .mark {
-    color: var(--blocks-logo-mark);
+    color: var(
+      --blocks-logo-mark,
+      light-dark(oklch(60.78% 0.1468 121.61), oklch(90.66% 0.2219 122.79))
+    );
   }
 }

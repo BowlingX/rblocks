@@ -45,7 +45,7 @@ The one exception to the format is the homepage: a root-level `document_tree` pa
 
 `document_tree` folders carry no slug at all: a folder never contributes a URL segment. In the other three trees folders are addressable: `slug` and `slug_path` are `not null` for every node.
 
-The `document_tree` SELECT policy is special: `content_read` sees everything, while `content_read_published` (the renderer and cache-invalidation service) sees a draft node only if a `published_tree` mirror row with the same id exists. See [Publishing](/architecture/database/publishing) for the mirror.
+The `document_tree` SELECT policy is special: `content_read` sees everything, while `content_read_published` (the renderer and cache-invalidation service) sees a draft node only if a `published_tree` mirror row with the same id exists. See [Publishing](/docs/architecture/database/publishing) for the mirror.
 
 ## Parent shape and orphan triggers
 
@@ -53,9 +53,9 @@ Before-triggers enforce that a node's parent is a folder, with one deliberate ex
 
 After-triggers manage soft deletion of the referenced content:
 
-- **Document-bearing trees** (document, symbol, template) share one orphan pair: after a delete, if the document is referenced by _no_ row in any of the three trees, `document.deleted_at` is set; a later insert referencing it clears the marker. Content is retained and restorable; see [Content](/architecture/database/content).
+- **Document-bearing trees** (document, symbol, template) share one orphan pair: after a delete, if the document is referenced by _no_ row in any of the three trees, `document.deleted_at` is set; a later insert referencing it clears the marker. Content is retained and restorable; see [Content](/docs/architecture/database/content).
 - **`symbol_tree`** deletes leave the references alone: pages that embed a trashed symbol keep their `$symbol-ref` nodes, so a restore brings every placement back. Draft reads and the editor show the symbol as absent; the live site drops it once the deletion is published.
-- **`asset_tree`** cascades from `asset` (not set-null) and soft-deletes the asset when its last tree node is removed; re-linking before the purge window clears it. See [Assets](/architecture/database/assets).
+- **`asset_tree`** cascades from `asset` (not set-null) and soft-deletes the asset when its last tree node is removed; re-linking before the purge window clears it. See [Assets](/docs/architecture/database/assets).
 
 Every insert/update/delete also publishes a GraphQL subscription event on `<table>:all` (e.g. `document_tree:all`).
 
@@ -91,10 +91,10 @@ Structural edits go through SQL functions surfaced as GraphQL mutations; they ma
 | Resolve path       | `resolve_tree_path`                   | `resolve_symbol_path`                            | `resolve_template_path`                       | `resolve_asset_path`                    |
 | Search             | `find_documents`                      | `find_symbols`                                   | `find_templates`                              | `asset_search_nodes`                    |
 
-The document-bearing trees also expose the editor's default variant on their nodes: `document_tree_default_variant` and its symbol and template equivalents. See [Variants](/architecture/variants) for resolution semantics.
+The document-bearing trees also expose the editor's default variant on their nodes: `document_tree_default_variant` and its symbol and template equivalents. See [Variants](/docs/architecture/variants) for resolution semantics.
 
 ## Downstream effects
 
-Edits to `document_tree` and `symbol_tree` do not go live directly: AFTER-triggers translate them into operations on the global draft publish, and the live structure (`published_tree`) is only written by the apply pipeline; see [Publish flow](/architecture/publish-flow).
+Edits to `document_tree` and `symbol_tree` do not go live directly: AFTER-triggers translate them into operations on the global draft publish, and the live structure (`published_tree`) is only written by the apply pipeline; see [Publish flow](/docs/architecture/publish-flow).
 
 Template edits skip publishing entirely and are audited on each direct edit (`TEMPLATE_CREATED/UPDATED/MOVED/RENAMED/DELETED`); asset tree edits take effect immediately.

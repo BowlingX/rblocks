@@ -28,7 +28,7 @@ Spans follow the MCP conventions (`tools/call <tool>` and `resources/read`) and 
 
 ## Documentation
 
-- MCP connectors and deployment: https://bowlingx.github.io/rblocks/mcp-connectors
+- MCP connectors and deployment: https://bowlingx.github.io/rblocks/docs/mcp-connectors
 - Repository: https://github.com/BowlingX/rblocks (the demo app is `packages/next-integration`)
 
 ## Development

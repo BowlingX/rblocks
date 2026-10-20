@@ -33,7 +33,7 @@ Use `LOG_LEVEL=debug` for more detail. The Next.js dev server uses `pino-pretty`
 
 The selected tracing ports are `RBLOCKS_JAEGER_PORT` and `RBLOCKS_OTLP_PORT` in `.env`. If you change the latter, update `OTEL_EXPORTER_OTLP_ENDPOINT` too. Add owned external API origins to `RBLOCKS_TRACE_PROPAGATION_ORIGINS` to continue traces into them.
 
-Before deployment, set `RBLOCKS_TRACE_INPUTS=false`, point both services at your collector and configure sampling. The backend's collector address is set separately in `docker-compose.yaml`. See the [observability guide](https://bowlingx.github.io/rblocks/self-hosting/observability).
+Before deployment, set `RBLOCKS_TRACE_INPUTS=false`, point both services at your collector and configure sampling. The backend's collector address is set separately in `docker-compose.yaml`. See the [observability guide](https://bowlingx.github.io/rblocks/docs/self-hosting/observability).
 
 ## Start over
 
@@ -63,7 +63,7 @@ To add a component, create a schema and a component, register both, and add the 
 
 ## Connect an AI agent
 
-The MCP endpoint is http://localhost:3000/api/rblocks/mcp. Point an MCP client at it; the OAuth flow signs in through the editor. See the [MCP connectors guide](https://bowlingx.github.io/rblocks/mcp-connectors).
+The MCP endpoint is http://localhost:3000/api/rblocks/mcp. Point an MCP client at it; the OAuth flow signs in through the editor. See the [MCP connectors guide](https://bowlingx.github.io/rblocks/docs/mcp-connectors).
 
 ## Upgrading
 
@@ -80,6 +80,6 @@ Until rblocks ships committed migrations, `migrate --current` re-runs the whole 
 
 ## Learn more
 
-- [Deployment](https://bowlingx.github.io/rblocks/self-hosting/deployment): production URLs, S3, imgproxy and SMTP.
-- [Backend CLI](https://bowlingx.github.io/rblocks/self-hosting/cli): everything `docker compose run --rm -T backend <command>` can do.
-- [Watermarks](https://bowlingx.github.io/rblocks/self-hosting/watermarks): mark single images with `watermarks/ai-white.svg`, for example to disclose AI-generated content.
+- [Deployment](https://bowlingx.github.io/rblocks/docs/self-hosting/deployment): production URLs, S3, imgproxy and SMTP.
+- [Backend CLI](https://bowlingx.github.io/rblocks/docs/self-hosting/cli): everything `docker compose run --rm -T backend <command>` can do.
+- [Watermarks](https://bowlingx.github.io/rblocks/docs/self-hosting/watermarks): mark single images with `watermarks/ai-white.svg`, for example to disclose AI-generated content.

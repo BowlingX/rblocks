@@ -129,7 +129,7 @@ export function createCollections({ intl }: RegistryFactoryContext) {
   reindexed.
 - Read with `createContentApi(app)`, and pass `app.collections.posts` where a read names a
   collection, for example in `referencedBy`.
-- Component schemas that build a [collection query](/schema/fields/collection-query) at module
+- Component schemas that build a [collection query](/docs/schema/fields/collection-query) at module
   level need a collection outside the factory, for its fields and types:
   `createCollections(defaultLocaleContext(messages))`, with `defaultLocaleContext` from
   `@rblocks/core/app/intl/server`. The query's filter and order controls still show the field

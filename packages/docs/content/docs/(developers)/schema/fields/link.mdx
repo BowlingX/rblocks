@@ -50,7 +50,7 @@ If a linked document is later deleted, the value is kept and shown as
 As every application has different routing requirements (prefixes, multilang etc.),
 turning `slugPath` into a URL should be done within the components.
 
-You should apply the same logic via `resolveDocumentHref` for editor canvas and [richtext fields](/schema/fields/richtext/#links).
+You should apply the same logic via `resolveDocumentHref` for editor canvas and [richtext fields](/docs/schema/fields/richtext/#links).
 
 ```tsx twoslash title="cta.tsx"
 // @filename: cta.schema.ts
@@ -100,7 +100,7 @@ export function Cta({ buttonLink, relatedPages = NO_PAGES }: CtaProps) {
 <AutoTypeTable path="./src/types/schema.ts" name="LinkFieldOptions" />
 
 <Callout>
-  Richtext carries links too. A [`richtext`](/schema/fields/richtext) field with
+  Richtext carries links too. A [`richtext`](/docs/schema/fields/richtext) field with
   `link` in its `features` stores the same `{ $link: true, id, slugPath }`
   marker on the text itself, so both surfaces resolve the same way.
 </Callout>

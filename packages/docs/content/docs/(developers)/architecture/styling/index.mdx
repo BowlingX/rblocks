@@ -9,7 +9,7 @@ description: Loading the @rblocks/core styles, positioning them in your cascade,
 - Every public token is a `--blocks-*` custom property.
 - Light/dark is native `light-dark()`.
 
-Theming therefore means positioning one layer and overriding tokens. This page covers the consumer surface; the internal authoring contract is documented in [Authoring components](/architecture/styling/authoring).
+Theming therefore means positioning one layer and overriding tokens. This page covers the consumer surface; the internal authoring contract is documented in [Authoring components](/docs/architecture/styling/authoring).
 
 ## Setup
 
@@ -190,4 +190,4 @@ Prop bags are typed as `ComponentProps<typeof BasePart>`, so `render`, `classNam
 
 Bags are added when a real consumer needs them, which is a non-breaking change. If one you need is missing, ask.
 
-For the internal side of this contract (layer rules for component authors, cva recipes, shared helpers, and the RTL convention), see [Authoring components](/architecture/styling/authoring).
+For the internal side of this contract (layer rules for component authors, cva recipes, shared helpers, and the RTL convention), see [Authoring components](/docs/architecture/styling/authoring).

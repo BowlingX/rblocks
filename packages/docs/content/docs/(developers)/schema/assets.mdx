@@ -165,7 +165,7 @@ export const heroSchema = defineComponent({
 ## Built-in asset fields
 
 Every asset has an `alt` text, a `caption`, `tags` and, for images, a
-[watermark](/self-hosting/watermarks) switch with a position. Alt text and caption resolve in the
+[watermark](/docs/self-hosting/watermarks) switch with a position. Alt text and caption resolve in the
 same order: the placement's value, then `map`, then the asset's value.
 
 An image placement may override the watermark with `watermark` (`true`/`false`, absent follows the
@@ -173,4 +173,4 @@ asset) and `watermarkPosition` (limited to the positions the server allows). The
 only values that differ from the asset. Downloads and the asset library always use the asset's
 setting. Together with the crop, these are the only placement keys that change the image URL.
 
-Please have a look at [asset field](/schema/fields/asset) for more information and examples.
+Please have a look at [asset field](/docs/schema/fields/asset) for more information and examples.

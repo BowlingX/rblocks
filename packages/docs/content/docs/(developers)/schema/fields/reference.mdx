@@ -4,7 +4,7 @@ description: Reference items of a collection.
 ---
 
 The `reference` field lets editors pick one or many items of a
-[collection](/schema/collections), for example a category for a blog post.
+[collection](/docs/schema/collections), for example a category for a blog post.
 
 ```ts twoslash
 import { reference } from '@rblocks/core/fields'
@@ -28,21 +28,21 @@ export const posts = defineCollection({
 ```
 
 The field works in collections, component props and document meta. With `index: true` in a
-collection, the item id becomes a filterable key in the [content API](/content-api). References
+collection, the item id becomes a filterable key in the [content API](/docs/content-api). References
 inside objects, lists and union branches expand by dot path, such as `sections.author`.
 
 In the editor it renders as a search over the collection's drafts, labelled by their `titleField`
 and publish status.
 
 - With `multiple`, `maxItems` caps how many items the picker takes; longer lists fail validation.
-- In a [tree collection](/schema/collections#trees) of up to 5,000 items, the picker shows the whole
+- In a [tree collection](/docs/schema/collections#trees) of up to 5,000 items, the picker shows the whole
   draft tree, searched in place, with each item's status under its title; a full list disables the
   other items. Larger trees keep the search and label results with their path, such as
   `Travel / Islands`.
 - A parent field never offers the edited item or the items below it.
 
 In component props the component receives the stored marker; to show the picked items, use
-[`collectionPick`](/schema/fields/collection-pick).
+[`collectionPick`](/docs/schema/fields/collection-pick).
 
 A collection that references its own items, such as a category's parent, names itself, since
 the collection does not exist yet while its fields are defined. Names are only allowed for the
@@ -79,7 +79,7 @@ transaction as the delete:
 category: reference(categories, { index: true, onDelete: 'remove' }),
 ```
 
-On a tree's [`parentField`](/schema/collections#trees), `onDelete: 'remove'` makes the children of
+On a tree's [`parentField`](/docs/schema/collections#trees), `onDelete: 'remove'` makes the children of
 a deleted item roots. One delete removes the references of up to 10,000 items (`COLLECTION_CASCADE_TOO_LARGE`
 above that).
 

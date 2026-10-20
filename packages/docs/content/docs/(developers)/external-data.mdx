@@ -147,12 +147,12 @@ option, `refetch`:
 - **`'always'`**: refetch automatically on every input change. Right for fast
   fetches and data that must stay in sync, like live previews.
 
-The [`external` field reference](/schema/fields/external) shows the editor widget with
+The [`external` field reference](/docs/schema/fields/external) shows the editor widget with
 an interactive preview, including the stale indicator.
 
 External fields nest anywhere: inside arrays every item gets its own resolver
 call with its own inputs, and inside a
-[discriminated union](/schema/fields/discriminated-union) only the active variant's
+[discriminated union](/docs/schema/fields/discriminated-union) only the active variant's
 fields are fetched. Switching variants fetches just the newly active ones.
 
 ## Registering resolvers
@@ -161,7 +161,7 @@ Pass the resolvers to `createResolveAction`; each is registered under its
 `name`, and a name registered twice is refused. In Next.js, make this a server
 action so fetch logic, API keys, and tokens stay out of the client bundle. Keep
 `createBuiltinResolvers` in the list; it provides the resolvers built-in fields
-(like [`asset`](/schema/fields/asset)) depend on:
+(like [`asset`](/docs/schema/fields/asset)) depend on:
 
 ```ts
 'use server'
@@ -179,7 +179,7 @@ export const resolve = createResolveAction([
 
 With `@rblocks/next`, `createResolvers([productsResolver])` adds the built-in
 resolvers for you, including the one for
-[`collectionQuery`](/schema/fields/collection-query) fields; an app with an `id`
+[`collectionQuery`](/docs/schema/fields/collection-query) fields; an app with an `id`
 passes it as `createResolvers([...], { appId })`. Each resolver exposes an
 `adapter`, a normalized interface the runtime calls regardless of whether the
 resolver uses `resolve` or `load`.

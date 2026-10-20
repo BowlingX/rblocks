@@ -5,6 +5,7 @@ import { globSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import preserveDirectives from 'rollup-preserve-directives'
+import { defaultClientConditions, mergeConfig } from 'vite'
 
 import { createFormatjsSwcPlugin } from './formatjs-plugin.js'
 import tsconfigLib from './tsconfig.lib.json' with { type: 'json' }
@@ -18,6 +19,8 @@ interface LibConfigOptions {
 }
 
 const ENTRY_EXCLUDE = ['**/*.d.ts', ...tsconfigLib.exclude]
+
+const CSS_TARGET = ['chrome147']
 
 function libEntries(dir: string) {
   return Object.fromEntries(
@@ -207,6 +210,14 @@ export function nodeExternals(bundled: string[] = []) {
     !bundled.includes(id)
 }
 
+/** Static Storybook builds resolve workspace sources like dev mode does and take the lib CSS target, since Storybook forwards only `build.target`. */
+export function storybookViteFinal(config: UserConfig) {
+  return mergeConfig(config, {
+    resolve: { conditions: ['development', ...defaultClientConditions] },
+    build: { cssTarget: CSS_TARGET },
+  })
+}
+
 export function defineLibConfig({
   dir,
   mode,
@@ -237,7 +248,7 @@ export function defineLibConfig({
       // For now we target the latest versions - to be checked before launching possibly
       target: ['es2026'],
       // Note: These targets seem also to be forwarded to lightningcss
-      cssTarget: ['chrome147'],
+      cssTarget: CSS_TARGET,
       lib: { entry: libEntries(dir), formats: ['es'] },
       cssCodeSplit: true,
       minify: false,

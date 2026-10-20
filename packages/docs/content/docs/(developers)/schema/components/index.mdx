@@ -6,7 +6,7 @@ description: 'Define blocks with defineComponent: typed props, slots, and derive
 import { Callout } from 'fumadocs-ui/components/callout'
 
 Every block starts with `defineComponent`: a unique `type`, `props` built from
-[`field.*()` helpers](/schema), and optional `slots` that let other components nest inside. The
+[`field.*()` helpers](/docs/schema), and optional `slots` that let other components nest inside. The
 field metadata drives the form (e.g. labels, descriptions); the schema itself validates the content.
 
 ## defineComponent
@@ -139,9 +139,9 @@ export const layoutSchema = defineComponent({
   the wrapper does not interfere with the layout.
 </Callout>
 
-A slot with `allowedTypes` also rejects [symbol](/concepts#documents-pages-symbols-and-templates)
+A slot with `allowedTypes` also rejects [symbol](/docs/concepts#documents-pages-symbols-and-templates)
 references; list `symbolRef` (from `@rblocks/core/schema`) to accept them. The same list shape
-restricts a document root via [`defineDocument`](/schema/documents#restricting-root-components).
+restricts a document root via [`defineDocument`](/docs/schema/documents#restricting-root-components).
 
 <AutoTypeTable path="./src/types/schema.ts" name="SlotDef" />
 
@@ -175,4 +175,4 @@ hook is client-only, so components calling it must be marked `'use client'`.
 ### Component API
 
 Components can be additional controlled via canvas actions and expose certain APIs
-through the [Canvas Actions API](/schema/components/canvas-actions).
+through the [Canvas Actions API](/docs/schema/components/canvas-actions).

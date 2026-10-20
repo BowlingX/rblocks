@@ -101,6 +101,7 @@
     "test-ci": "NODE_OPTIONS='--expose-gc' vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
     "codegen": "graphql-codegen --config codegen.ts",
     "storybook": "storybook dev -p 6008",
+    "storybook:build": "storybook build",
     "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {

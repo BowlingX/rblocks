@@ -1,6 +1,8 @@
 import { defineMain } from '@storybook/react-vite/node'
 import remarkGfm from 'remark-gfm'
 
+import { storybookViteFinal } from '../../../vite-config.blocks.js'
+
 export default defineMain({
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   staticDirs: ['../public'],
@@ -22,4 +24,9 @@ export default defineMain({
     name: '@storybook/react-vite',
     options: {},
   },
+  refs: (_config, { configType }) =>
+    configType === 'PRODUCTION'
+      ? { mcp: { title: 'MCP', url: './mcp' } }
+      : undefined,
+  viteFinal: storybookViteFinal,
 })

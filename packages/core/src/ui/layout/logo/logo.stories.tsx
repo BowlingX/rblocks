@@ -1,6 +1,7 @@
 import preview from '#.storybook/preview'
 
 import { AppIcon } from './app-icon.js'
+import { LogoLockup } from './logo-lockup.js'
 import { Logo } from './logo.js'
 
 /**
@@ -52,6 +53,27 @@ export const AppIcons = meta.story({
       <AppIcon size={96} />
       <AppIcon size={96} background="#C6F600" color="#111111" />
       <AppIcon size={96} background="#2B4BFF" color="#FFFFFF" />
+    </div>
+  ),
+})
+
+/** The mark composed with the wordmark: horizontal by default, stacked for square placements. */
+export const Lockups = meta.story({
+  render: () => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '3rem' }}>
+      <LogoLockup height={42} />
+      <LogoLockup height={96} orientation="stacked" />
+    </div>
+  ),
+})
+
+/** The lockup in other colourways; `currentColor` gives the single-colour lockup. */
+export const LockupColourways = meta.story({
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <LogoLockup height={32} color="#2B4BFF" />
+      <LogoLockup height={32} color="currentColor" />
+      <LogoLockup height={20} />
     </div>
   ),
 })

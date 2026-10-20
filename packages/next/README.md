@@ -66,6 +66,6 @@ import { createRegister } from '@rblocks/next/instrumentation'
 export const register = createRegister()
 ```
 
-Place this in `src/instrumentation.ts`. It initializes `@vercel/otel`, shared Node logging and cache invalidation subscriptions; `BLOCKS_CACHE_INVALIDATION=off` skips the subscriptions. Use `createRegister({ tracing: { serviceName: 'my-site' } })` for SDK options or `tracing: false` when the host already owns the SDK. See the [observability guide](https://bowlingx.github.io/rblocks/self-hosting/observability) for OTLP configuration and resolver tracing.
+Place this in `src/instrumentation.ts`. It initializes `@vercel/otel`, shared Node logging and cache invalidation subscriptions; `BLOCKS_CACHE_INVALIDATION=off` skips the subscriptions. Use `createRegister({ tracing: { serviceName: 'my-site' } })` for SDK options or `tracing: false` when the host already owns the SDK. See the [observability guide](https://bowlingx.github.io/rblocks/docs/self-hosting/observability) for OTLP configuration and resolver tracing.
 
 Run the Next example's Playwright checks with `pnpm test-e2e` for a production build, or `RBLOCKS_E2E_DEV=1 pnpm test-e2e` to include development prerender validation. The blog fixture includes image delivery so token acquisition during field resolution is exercised.
