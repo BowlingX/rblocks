@@ -1,5 +1,7 @@
 import { defineMain } from '@storybook/react-vite/node'
 
+import { storybookViteFinal } from '../../../vite-config.blocks.js'
+
 export default defineMain({
   stories: ['../src/**/*.stories.@(ts|tsx)'],
   staticDirs: ['../public'],
@@ -13,4 +15,5 @@ export default defineMain({
     name: '@storybook/react-vite',
     options: {},
   },
+  viteFinal: storybookViteFinal,
 })

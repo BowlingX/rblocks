@@ -37,4 +37,4 @@ Each release pins the `@rblocks/core`, `@rblocks/next` and backend image version
 
 ## Local tracing
 
-Generated projects include Jaeger and Next.js instrumentation. The setup summary prints the traces URL. `.env` controls `LOG_LEVEL`, OTLP export and resolver input capture; set `RBLOCKS_TRACE_INPUTS=false` before deploying. See the [observability guide](https://bowlingx.github.io/rblocks/self-hosting/observability).
+Generated projects include Jaeger and Next.js instrumentation. The setup summary prints the traces URL. `.env` controls `LOG_LEVEL`, OTLP export and resolver input capture; set `RBLOCKS_TRACE_INPUTS=false` before deploying. See the [observability guide](https://bowlingx.github.io/rblocks/docs/self-hosting/observability).

@@ -7,20 +7,20 @@ description: 'The app_auth schema: better-auth tables, OAuth provider storage, a
 
 <Callout>
   This page covers the tables. Deployment-level setup (providers, roles,
-  environment) lives in [Self-hosting: Auth](/self-hosting/auth); the OAuth flow
-  for MCP clients in [MCP connectors](/mcp-connectors).
+  environment) lives in [Self-hosting: Auth](/docs/self-hosting/auth); the OAuth
+  flow for MCP clients in [MCP connectors](/docs/mcp-connectors).
 </Callout>
 
 ## Core tables
 
-| Table          | Purpose                                                                                                                                                                                                                                                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `"user"`       | Account row: `citext` unique email, `role` (text, default `'user'`), ban fields, `twoFactorEnabled`, `locale`/`timezone`, `theme`/`colorScheme` (null follows the OS and the default scheme), `image` (profile picture id, set only by the [avatar upload](/architecture/database/assets#profile-pictures) and served as its URL). |
-| `session`      | Active session: unique `token`, expiry, `ipAddress`/`userAgent`, `impersonatedBy`.                                                                                                                                                                                                                                                 |
-| `account`      | Login-provider link per user; holds the password hash for credential accounts. Identified by `(issuer, accountId)`.                                                                                                                                                                                                                |
-| `verification` | Short-lived identifier/value pairs with expiry.                                                                                                                                                                                                                                                                                    |
-| `twoFactor`    | TOTP secret and backup codes per user.                                                                                                                                                                                                                                                                                             |
-| `passkey`      | WebAuthn credential: public key, `credentialID`, counter, device type.                                                                                                                                                                                                                                                             |
+| Table          | Purpose                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"user"`       | Account row: `citext` unique email, `role` (text, default `'user'`), ban fields, `twoFactorEnabled`, `locale`/`timezone`, `theme`/`colorScheme` (null follows the OS and the default scheme), `image` (profile picture id, set only by the [avatar upload](/docs/architecture/database/assets#profile-pictures) and served as its URL). |
+| `session`      | Active session: unique `token`, expiry, `ipAddress`/`userAgent`, `impersonatedBy`.                                                                                                                                                                                                                                                      |
+| `account`      | Login-provider link per user; holds the password hash for credential accounts. Identified by `(issuer, accountId)`.                                                                                                                                                                                                                     |
+| `verification` | Short-lived identifier/value pairs with expiry.                                                                                                                                                                                                                                                                                         |
+| `twoFactor`    | TOTP secret and backup codes per user.                                                                                                                                                                                                                                                                                                  |
+| `passkey`      | WebAuthn credential: public key, `credentialID`, counter, device type.                                                                                                                                                                                                                                                                  |
 
 `session`, `account`, `twoFactor`, and `passkey` cascade-delete with their user.
 
@@ -83,8 +83,8 @@ Machine (client-credential) tokens act as the client's service identity: an `app
 RLS consumes the claims through a few helpers:
 
 - `app_public.has_permission(p)`: the standard policy predicate. Policies wrap it as `(select has_permission('…'))` so the planner evaluates it once per query as an InitPlan instead of per row.
-- `app_private.can_read_content()`: true for `content_read` or `content_read_published`; the select predicate on tables both the editor and the public renderer read (see [Content](/architecture/database/content)).
-- `app_private.assert_permission` / `assert_content_write`: raising guards used inside mutation functions such as the publish pipeline ([Publishing](/architecture/database/publishing)).
+- `app_private.can_read_content()`: true for `content_read` or `content_read_published`; the select predicate on tables both the editor and the public renderer read (see [Content](/docs/architecture/database/content)).
+- `app_private.assert_permission` / `assert_content_write`: raising guards used inside mutation functions such as the publish pipeline ([Publishing](/docs/architecture/database/publishing)).
 - `app_private.require_permission`: the boolean form of `assert_permission`, for gating a view or query predicate (it raises instead of filtering to empty).
 
 Session introspection functions, also executable as anon: `is_authenticated()`, `current_user_id()` / `_email()` / `_name()` / `_role()`, `current_user_permissions()`, `current_client_id()`.

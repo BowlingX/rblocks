@@ -5,8 +5,8 @@ description: List pages as a component prop, such as the pages below a section.
 
 import { DocumentQueryExample } from '@/components/examples/fields/query-field-examples'
 
-The `documentQuery` field puts a page of [documents](/schema/documents) into a component, such as
-the subpages of a section. It is built on [`external`](/schema/fields/external).
+The `documentQuery` field puts a page of [documents](/docs/schema/documents) into a component, such as
+the subpages of a section. It is built on [`external`](/docs/schema/fields/external).
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -25,7 +25,7 @@ the subpages of a section. It is built on [`external`](/schema/fields/external).
 - With several types, editors pick one, and the filters and orders of `editable.types` follow.
 - Blocks do not know the page they render in, so lists of nearby pages take `editable.parent`.
 - `where` and `orderBy` take the same keys as
-  [`content.documents`](/content-api#reading-documents-in-nextjs).
+  [`content.documents`](/docs/content-api#reading-documents-in-nextjs).
 
 <Accordions>
   <Accordion title="Where the pages come from">

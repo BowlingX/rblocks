@@ -5,9 +5,9 @@ description: List collection items as a component prop.
 
 import { CollectionQueryExample } from '@/components/examples/fields/query-field-examples'
 
-The `collectionQuery` field puts a page of [collection](/schema/collections) items into a
+The `collectionQuery` field puts a page of [collection](/docs/schema/collections) items into a
 component, such as the newest posts of a category. It is built on
-[`external`](/schema/fields/external).
+[`external`](/docs/schema/fields/external).
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -21,7 +21,7 @@ component, such as the newest posts of a category. It is built on
 
 <AutoTypeTable path="./src/types/schema.ts" name="CollectionQueryOptions" />
 
-`where`, `orderBy` and `expand` take the same keys as a [content API](/content-api) `find`.
+`where`, `orderBy` and `expand` take the same keys as a [content API](/docs/content-api) `find`.
 
 <Accordions>
   <Accordion title="Where the items come from">
@@ -29,7 +29,7 @@ component, such as the newest posts of a category. It is built on
 - The site lists live items; the editor canvas lists drafts as editors change them.
 - The collection needs `publicRead`, since the site reads it with published access.
 - The field resolves in component props and document meta. Collection items point at other items
-  with [`reference`](/schema/fields/reference) instead.
+  with [`reference`](/docs/schema/fields/reference) instead.
 
 </Accordion>
 </Accordions>

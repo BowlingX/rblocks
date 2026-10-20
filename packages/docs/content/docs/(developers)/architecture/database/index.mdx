@@ -13,7 +13,7 @@ The backend is PostgreSQL exposed through PostGraphile. Migrations live in `pack
 | `app_auth`    | better-auth tables: users, sessions, accounts, OAuth provider state.         | `DB_ROLE_CLIENT` (the kysely client used by better-auth; full CRUD)                            |
 | `app_private` | Internal helpers, pipeline functions, and bookkeeping (e.g. `asset_upload`). | `DB_ROLE_USER` has usage so RLS predicates and triggers can call in; never exposed via GraphQL |
 
-Role names are `:DB_ROLE_*` placeholders substituted per deployment (see [/self-hosting/auth](/self-hosting/auth)).
+Role names are `:DB_ROLE_*` placeholders substituted per deployment (see [/self-hosting/auth](/docs/self-hosting/auth)).
 
 ## Conventions
 
@@ -98,20 +98,20 @@ erDiagram
 Reading notes:
 
 - Every document keeps at least one variant; the row with the lowest `order_index` is the baseline. The variant created with the document shares its id, but a later re-baseline (gated on `document_publish`) can hand baseline status to a variant that does not. The at-least-one rule is enforced by `delete_document_variant`, not a constraint.
-- A document referenced by no row in any of `document_tree` / `symbol_tree` / `template_tree` gets `deleted_at` set, a restorable soft delete (see [/architecture/history-restore](/architecture/history-restore)).
+- A document referenced by no row in any of `document_tree` / `symbol_tree` / `template_tree` gets `deleted_at` set, a restorable soft delete (see [/architecture/history-restore](/docs/architecture/history-restore)).
 - `symbol_tree`, `template_tree`, and `asset_tree` self-reference via `parent_id` exactly like `document_tree`.
 - `document_tree` ↔ `published_tree` is 0..1 on both sides: only published nodes have a mirror row, and a mirror row can outlive its draft node between a delete and the applied publish.
 - `publish_operation.target_id` points at a `document_tree` or `symbol_tree` row for tree ops, and at a `document_variant` for `publish_content` / `unpublish`; the target may no longer exist.
-- `user` is `app_auth."user"`; `created_by` / `updated_by` / `published_by` / `user_id` columns across `app_public` reference it with `on delete set null`. The exception is `document_publish_history.published_by`, which is `not null` and blocks deleting a user who has publish history (see [Content](/architecture/database/content)). `asset_upload` lives in `app_private`.
+- `user` is `app_auth."user"`; `created_by` / `updated_by` / `published_by` / `user_id` columns across `app_public` reference it with `on delete set null`. The exception is `document_publish_history.published_by`, which is `not null` and blocks deleting a user who has publish history (see [Content](/docs/architecture/database/content)). `asset_upload` lives in `app_private`.
 
 ## Concern groups
 
-| Group              | Main tables                                                                     | Details                                         |
-| ------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Content            | `document`, `document_variant`, `document_publish_history`                      | [Content](/architecture/database/content)       |
-| Trees              | `document_tree`, `symbol_tree`, `template_tree`, `asset_tree`, `published_tree` | [Trees](/architecture/database/trees)           |
-| Publishing & audit | `publish`, `publish_operation`, `audit_log` + detail tables, `audit_event` view | [Publishing](/architecture/database/publishing) |
-| Assets             | `asset`, `asset_tree`, `app_private.asset_upload`                               | [Assets](/architecture/database/assets)         |
-| Auth & users       | `app_auth.*` plus the `user_profile` / `oauth_client_profile` views             | [Auth](/architecture/database/auth)             |
+| Group              | Main tables                                                                     | Details                                              |
+| ------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Content            | `document`, `document_variant`, `document_publish_history`                      | [Content](/docs/architecture/database/content)       |
+| Trees              | `document_tree`, `symbol_tree`, `template_tree`, `asset_tree`, `published_tree` | [Trees](/docs/architecture/database/trees)           |
+| Publishing & audit | `publish`, `publish_operation`, `audit_log` + detail tables, `audit_event` view | [Publishing](/docs/architecture/database/publishing) |
+| Assets             | `asset`, `asset_tree`, `app_private.asset_upload`                               | [Assets](/docs/architecture/database/assets)         |
+| Auth & users       | `app_auth.*` plus the `user_profile` / `oauth_client_profile` views             | [Auth](/docs/architecture/database/auth)             |
 
-For the publish pipeline end to end, see [/architecture/publish-flow](/architecture/publish-flow); for variant scheduling semantics, see [/architecture/variants](/architecture/variants).
+For the publish pipeline end to end, see [/architecture/publish-flow](/docs/architecture/publish-flow); for variant scheduling semantics, see [/architecture/variants](/docs/architecture/variants).

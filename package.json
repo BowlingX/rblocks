@@ -17,6 +17,7 @@
     "test-db-ci": "turbo run test-db-ci",
     "test-e2e": "NODE_OPTIONS=--use-system-ca node scripts/mcp-conformance.mts",
     "build": "turbo run build",
+    "pages:build": "turbo run build storybook:build --filter=@rblocks/docs... && node scripts/assemble-pages.mts",
     "fix": "turbo run fix fix-root",
     "fix-root": "oxfmt scripts *.ts *.mjs && oxlint --fix scripts *.ts *.mjs",
     "badges": "node scripts/generate-badges.mts",

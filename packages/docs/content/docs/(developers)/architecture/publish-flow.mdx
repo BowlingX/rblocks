@@ -11,7 +11,7 @@ Permissions split three ways:
 - `content_write` contributes ops.
 - `document_publish` submits.
 
-Table shapes are documented in [Publishing tables](/architecture/database/publishing).
+Table shapes are documented in [Publishing tables](/docs/architecture/database/publishing).
 
 ## Lifecycle
 
@@ -138,6 +138,6 @@ Asset edits reach published pages without a republish. The same machine client s
 
 ## Related
 
-- There is **no scheduling on the publish queue**: jobs run immediately. Time-windowed go-live is a variant concern, announced by its own worker job: see [Variants](/architecture/variants#cache-invalidation).
-- Reverting applied ops, restoring deleted subtrees, and history retention: see [History and restore](/architecture/history-restore).
-- Column-level shapes of `publish`, `publish_operation`, `published_tree`, and `document_publish_history`: see [Publishing tables](/architecture/database/publishing).
+- There is **no scheduling on the publish queue**: jobs run immediately. Time-windowed go-live is a variant concern, announced by its own worker job: see [Variants](/docs/architecture/variants#cache-invalidation).
+- Reverting applied ops, restoring deleted subtrees, and history retention: see [History and restore](/docs/architecture/history-restore).
+- Column-level shapes of `publish`, `publish_operation`, `published_tree`, and `document_publish_history`: see [Publishing tables](/docs/architecture/database/publishing).

@@ -20,7 +20,7 @@ Each variant carries its own Yjs binary, draft projections, published snapshot, 
 | `status`                                                               | `draft` → `published` → `changed`                                                                           |
 | `search_text`                                                          | Tsvector over the draft's searchable metadata and props; search can match any variant of a document         |
 
-What a variant references (symbols, assets, linked documents) lives in the `document_variant_ref` side table, one row per target with an `in_draft` and an `in_published` flag; see [content tables](/architecture/database/content#document_variant_ref-references). A new variant starts with a copy of the baseline's draft rows.
+What a variant references (symbols, assets, linked documents) lives in the `document_variant_ref` side table, one row per target with an `in_draft` and an `in_published` flag; see [content tables](/docs/architecture/database/content#document_variant_ref-references). A new variant starts with a copy of the baseline's draft rows.
 
 Window semantics: a CHECK enforces `start_at < end_at` when both are set, and **`end_at` is exclusive**: a variant serves while `start_at <= at < end_at`.
 
@@ -98,11 +98,11 @@ Writers instead get an **Edit variant** form (drafts only) and a collapsed **Add
 
 Reordering always escalates because a key at or below the baseline's **re-baselines the document**; for the same reason `create_document_variant` demands `document_publish` when the requested key is at or below the baseline's. Deletion also escalates and refuses to remove a document's last remaining variant. The only window validation, client and server, is that `endAt` must be strictly after `startAt`.
 
-MCP mirrors the writer side: `create_variant` appends with `nextOrderIndex` and seeds from the baseline; `update_variant` refuses non-draft variants (published variants are rescheduled in the editor by someone who can publish). Both need only `content_write`, and a `variant` id belonging to another document is refused, not remapped. See [MCP connectors](/mcp-connectors).
+MCP mirrors the writer side: `create_variant` appends with `nextOrderIndex` and seeds from the baseline; `update_variant` refuses non-draft variants (published variants are rescheduled in the editor by someone who can publish). Both need only `content_write`, and a `variant` id belonging to another document is refused, not remapped. See [MCP connectors](/docs/mcp-connectors).
 
 ## Publishing and unpublishing a variant
 
-Variant publishing rides the normal [publish flow](/architecture/publish-flow); the op's `target_id` is the `document_variant.id`. An AFTER-UPDATE trigger on `content_hash` auto-queues a `publish_content` op into the current draft publish whenever the hash actually changed and the document is in a tree. The editor's publish and unpublish buttons call `queue_variant_publish_content` and `queue_variant_unpublish` (both `content_write`) explicitly.
+Variant publishing rides the normal [publish flow](/docs/architecture/publish-flow); the op's `target_id` is the `document_variant.id`. An AFTER-UPDATE trigger on `content_hash` auto-queues a `publish_content` op into the current draft publish whenever the hash actually changed and the document is in a tree. The editor's publish and unpublish buttons call `queue_variant_publish_content` and `queue_variant_unpublish` (both `content_write`) explicitly.
 
 Unpublish is mutually exclusive with `publish_content` on the same variant, and the publish popover's ops grid labels each variant op with its display name and window.
 
@@ -122,13 +122,13 @@ On apply, `apply_publish_content` copies `current_*` → `published_*`, sets `pu
 
 ## Cache invalidation
 
-Variant subscriptions fire on settings-column updates (see [content tables](/architecture/database/content) for the trigger detail) and on window flips. The `DocumentVariantChanged` consumer turns two computed fields into page and symbol cache-tag revalidations: `affectedSlugPaths` (backed by `document_variant_affected_slug_paths`; the live published slug paths of the variant's document, null for non-page documents) and `affectedSymbolId` (backed by `document_variant_affected_symbol_id`). A page variant's event also invalidates `documents`, the tag of document listings, as does the delete event of any variant.
+Variant subscriptions fire on settings-column updates (see [content tables](/docs/architecture/database/content) for the trigger detail) and on window flips. The `DocumentVariantChanged` consumer turns two computed fields into page and symbol cache-tag revalidations: `affectedSlugPaths` (backed by `document_variant_affected_slug_paths`; the live published slug paths of the variant's document, null for non-page documents) and `affectedSymbolId` (backed by `document_variant_affected_symbol_id`). A page variant's event also invalidates `documents`, the tag of document listings, as does the delete event of any variant.
 
 Window edges reach caches the same way. Whenever a live variant's window or liveness changes, triggers queue one `flipVariantWindow` graphile-worker job at its next edge after now, in bulk per statement (`job_key` `variant-window:<id>`, replaced on every change, removed once the variant is not live or has no future edge). The job runs `flip_variant_window`, which sends event `window` on `document_variant:all` and the document's channel, then queues the following edge. A flip lands within the worker's poll interval of its edge. `reconcileVariantWindows`, run when the worker starts and hourly, queues any flip that got lost, e.g. after a database restore. The cache invalidation service collects variant events for 250 ms, so pages flipping at the same edge revalidate in one request.
 
 ## Variants and slugs
 
-Slugs live on tree rows, never on variants, and `published_tree` is unique on `document_id`: one live URL per document regardless of variant count. Variants change **what** a URL serves, never **which** URLs exist. See [tree tables](/architecture/database/trees) for slugs and [publishing tables](/architecture/database/publishing) for the mirror's uniqueness.
+Slugs live on tree rows, never on variants, and `published_tree` is unique on `document_id`: one live URL per document regardless of variant count. Variants change **what** a URL serves, never **which** URLs exist. See [tree tables](/docs/architecture/database/trees) for slugs and [publishing tables](/docs/architecture/database/publishing) for the mirror's uniqueness.
 
 ## Trade-offs
 

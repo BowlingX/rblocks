@@ -3,11 +3,11 @@ title: Authentication & Permissions
 description: Users, roles, invitations, external identity providers, login settings and OAuth clients.
 ---
 
-rblocks has no self-registration. Every account starts as an invitation from an admin (or from the `create-user` CLI), and people sign in with a password, a passkey or an external identity provider. Admins manage all of this in the editor under **Administration** in the top bar; the same operations are available through GraphQL (permission `user_manage`, OAuth scope `user:manage`) and a few of them through the [CLI](/self-hosting/cli).
+rblocks has no self-registration. Every account starts as an invitation from an admin (or from the `create-user` CLI), and people sign in with a password, a passkey or an external identity provider. Admins manage all of this in the editor under **Administration** in the top bar; the same operations are available through GraphQL (permission `user_manage`, OAuth scope `user:manage`) and a few of them through the [CLI](/docs/self-hosting/cli).
 
 ## Users and roles
 
-Three roles exist: `user`, `publisher` and `admin`. The [permission matrix](/architecture/database/auth#permissions-and-roles) lists what each role may do; only admins manage users, identity providers, OAuth clients and login settings.
+Three roles exist: `user`, `publisher` and `admin`. The [permission matrix](/docs/architecture/database/auth#permissions-and-roles) lists what each role may do; only admins manage users, identity providers, OAuth clients and login settings.
 
 The **Users** tab lists every account with its status:
 
@@ -41,7 +41,7 @@ Provider sign-in never creates accounts. The identity is matched against existin
 - **Allowed email domains** refuses identities whose email domain is not listed.
 - **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping. The mapped role is saved to the account on every provider sign-in, so a password sign-in afterwards keeps it until the next provider sign-in or an admin changes it.
 
-The same registrations can be made from the shell with [`rblocks identity-provider`](/self-hosting/cli#rblocks-identity-provider), which is how a deployment configures SSO before anyone signs in:
+The same registrations can be made from the shell with [`rblocks identity-provider`](/docs/self-hosting/cli#rblocks-identity-provider), which is how a deployment configures SSO before anyone signs in:
 
 ```sh
 printf '%s' "$OKTA_SECRET" | docker compose run --rm -T backend \
@@ -89,9 +89,9 @@ The **OAuth clients** tab lists three kinds of client:
 | ----------------- | -------------------------------------------------------------------------------------------- |
 | `machine`         | `client_credentials` clients that act for themselves, for example your app's service client. |
 | `app`             | Authorization-code clients that sign people in.                                              |
-| `self_registered` | Dynamically registered [MCP connectors](/mcp-connectors).                                    |
+| `self_registered` | Dynamically registered [MCP connectors](/docs/mcp-connectors).                               |
 
-Admins create the first two kinds, in the editor or with the CLI. Secrets are shown exactly once, at creation or on rotation ([`rblocks oauth-client rotate-secret`](/self-hosting/cli#rblocks-oauth-client-rotate-secret) rotates one from the shell). Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
+Admins create the first two kinds, in the editor or with the CLI. Secrets are shown exactly once, at creation or on rotation ([`rblocks oauth-client rotate-secret`](/docs/self-hosting/cli#rblocks-oauth-client-rotate-secret) rotates one from the shell). Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
 
 ### Machine clients
 
@@ -101,7 +101,7 @@ The client authenticates at the token endpoint in one of two ways:
 
 - **Client secret** (the default), sent as HTTP Basic (`client_secret_basic`).
 - **Private key JWT** (`private_key_jwt`). The client signs a short-lived assertion (at most 6 minutes) with its private key instead of sending a secret. Register its public JWK Set in one of two ways:
-  - **JWKS** (`--jwks-file`) stores the set. Rotate with [`oauth-client update --jwks-file`](/self-hosting/cli#rblocks-oauth-client), and keep the old key in the set until the client has switched.
+  - **JWKS** (`--jwks-file`) stores the set. Rotate with [`oauth-client update --jwks-file`](/docs/self-hosting/cli#rblocks-oauth-client), and keep the old key in the set until the client has switched.
   - **URL** (`--jwks-uri`) names an https URL serving the set, on a public host whose origin is listed in `TRUSTED_ORIGINS`. The server caches the set for five minutes and fetches it again when a signature does not match, so publishing a new key there rotates it.
 
 ```sh
@@ -157,4 +157,4 @@ Identity scopes convey no authority: a token holding nothing but `openid profile
 
 ## Audit
 
-Every administrative change (invitations, role changes, bans, provider and client edits, consents, login-settings updates) is written to `audit_log` as an `admin` entry with the acting user and the target. Administrators read it in the **Audit log** tab of the Administration dialog, agents through the MCP `list_audit_log` tool ([MCP connectors](/mcp-connectors)); see [History & restore](/architecture/history-restore#the-unified-timeline) for the timeline and its retention.
+Every administrative change (invitations, role changes, bans, provider and client edits, consents, login-settings updates) is written to `audit_log` as an `admin` entry with the acting user and the target. Administrators read it in the **Audit log** tab of the Administration dialog, agents through the MCP `list_audit_log` tool ([MCP connectors](/docs/mcp-connectors)); see [History & restore](/docs/architecture/history-restore#the-unified-timeline) for the timeline and its retention.

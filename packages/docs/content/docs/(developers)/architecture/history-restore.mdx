@@ -3,7 +3,7 @@ title: History & restore
 description: What a publish leaves behind, and the functions that restore content, revert tree ops, and resurrect deleted nodes.
 ---
 
-Applying a publish overwrites the published mirror, but nothing is lost silently: every applied op leaves durable records, and each kind of change has a dedicated road back. This page covers those records and the restore surface. For how ops get queued and applied, see [Publish flow](/architecture/publish-flow); for the underlying tables, see [Database: publishing](/architecture/database/publishing).
+Applying a publish overwrites the published mirror, but nothing is lost silently: every applied op leaves durable records, and each kind of change has a dedicated road back. This page covers those records and the restore surface. For how ops get queued and applied, see [Publish flow](/docs/architecture/publish-flow); for the underlying tables, see [Database: publishing](/docs/architecture/database/publishing).
 
 ## What a publish leaves behind
 
@@ -77,7 +77,7 @@ The manifest (`restore_manifest`) is assembled parents-first from `restore_sourc
 Which op is "newest" is decided structurally, not by timestamps: the newest publish wins, and within one publish a delete op is the truth unless a restore skipped it, in which case the add op carries the final state.
 
 - `targetParentId` re-homes the root when its original parent no longer exists, `newSlug` resolves slug collisions, `newName` resolves folder-name collisions (page folders have no slug), `restoreToRoot` re-homes at the top level. A missing parent raises a `foreign_key_violation` that the client maps to a location picker.
-- Symbol restores explicitly re-queue `publish_content` for the baseline variant: publishing the deletion cleared the symbol's published data, and symbol inserts do not auto-queue content (see [Publish flow](/architecture/publish-flow)).
+- Symbol restores explicitly re-queue `publish_content` for the baseline variant: publishing the deletion cleared the symbol's published data, and symbol inserts do not auto-queue content (see [Publish flow](/docs/architecture/publish-flow)).
 - Any still-pending `delete` op for a restored page or symbol node is marked `skipped` (`superseded by restore`) so the draft cannot re-delete it. Template and asset restores never touch the draft publish.
 - Asset leaves are re-linked only while the asset is still `ready`; assets the retention worker has already purged are skipped when their folder is restored.
 - Fallback for document pages with no recorded op: the surviving `published_tree` mirror row.
@@ -90,7 +90,7 @@ The publish queue UI exposes this per `delete` op: a pending deletion can be res
 
 A single document's trash name is `Document.deletedName`: it reads the same publish operations and audit rows by document id, so reference lists such as the publish warnings name a trashed symbol or page without loading the whole trash. It is null while a tree node holds the document and for callers without `content_read`.
 
-Soft deletion itself removes no history rows; only a hard delete cascades them away (`on delete cascade`). Soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document. Asset rows stay listed until the [retention purge](/architecture/database/assets#soft-delete-restore-and-retention-purge) removes the asset.
+Soft deletion itself removes no history rows; only a hard delete cascades them away (`on delete cascade`). Soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document. Asset rows stay listed until the [retention purge](/docs/architecture/database/assets#soft-delete-restore-and-retention-purge) removes the asset.
 
 ## The audit record
 

@@ -40,7 +40,7 @@ printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend \
 
 ## `rblocks create-oauth-client`
 
-Creates an OAuth client. A machine client uses `client_credentials`; an app client signs users in and needs at least one redirect URI. The secret is printed exactly once, and a public app client has none. See [OAuth clients](/self-hosting/auth#oauth-clients) for the rules each kind follows.
+Creates an OAuth client. A machine client uses `client_credentials`; an app client signs users in and needs at least one redirect URI. The secret is printed exactly once, and a public app client has none. See [OAuth clients](/docs/self-hosting/auth#oauth-clients) for the rules each kind follows.
 
 ```sh
 docker compose run --rm -T backend \
@@ -99,7 +99,7 @@ SECRET=$(docker compose run --rm -T backend \
 
 ## `rblocks identity-provider`
 
-Registers the OpenID Connect providers people sign in with. See [Identity providers](/self-hosting/auth#identity-providers) for what the settings mean.
+Registers the OpenID Connect providers people sign in with. See [Identity providers](/docs/self-hosting/auth#identity-providers) for what the settings mean.
 
 ```sh
 printf '%s' "$OKTA_SECRET" | docker compose run --rm -T backend \
@@ -143,7 +143,7 @@ docker compose run --rm -T backend set-role --email admin@example.com --role adm
 
 ## `rblocks auth-settings`
 
-Prints the login settings; `--password-sign-in`, `--second-factor` and `--passkey-sign-in` each take `on` or `off`. The switches skip the checks the editor applies, so they are the way out of a lockout (see [Login settings](/self-hosting/auth#login-settings)).
+Prints the login settings; `--password-sign-in`, `--second-factor` and `--passkey-sign-in` each take `on` or `off`. The switches skip the checks the editor applies, so they are the way out of a lockout (see [Login settings](/docs/self-hosting/auth#login-settings)).
 
 ```sh
 docker compose run --rm -T backend auth-settings --password-sign-in on --second-factor off --json

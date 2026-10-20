@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import type { definePreview } from '@storybook/react-vite'
 import type { RequestHandler } from 'msw'
 
@@ -18,7 +19,11 @@ export function stubClipboard(writeText: (text: string) => unknown) {
 export function withMsw(...handlers: RequestHandler[]) {
   return addonMsw(async () => {
     const worker = setupWorker(...handlers)
-    await worker.start({ onUnhandledRequest: 'bypass', quiet: true })
+    await worker.start({
+      onUnhandledRequest: 'bypass',
+      quiet: true,
+      serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
+    })
     return worker
   })
 }

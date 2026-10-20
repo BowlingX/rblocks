@@ -6,7 +6,7 @@ description: General deployment requirements
 rblocks consist of two components, the **Backend** container and the **Editor** with rendering
 pipeline that lives inside your application (e.g. Next.js).
 
-The **Backend** further requires PostgreSQL, an [S3-compatible store](/self-hosting/storage), [imgproxy](https://imgproxy.net/)
+The **Backend** further requires PostgreSQL, an [S3-compatible store](/docs/self-hosting/storage), [imgproxy](https://imgproxy.net/)
 and any SMTP Provider (for example [resend](https://resend.com/) or [mailjet](https://www.mailjet.com/) etc.).
 
 The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development, and you can take it as reference for production.
@@ -41,7 +41,7 @@ Check out our `next-integration` package for an example `Dockerfile`. Also, chec
 
 ## Backend image
 
-`ghcr.io/bowlingx/rblocks-backend` is a multi-arch image for `linux/amd64` and `linux/arm64`. Its entrypoint is the [ops CLI](/self-hosting/cli); without a command it starts the server, and `GET /healthz` reports `status` and `version`.
+`ghcr.io/bowlingx/rblocks-backend` is a multi-arch image for `linux/amd64` and `linux/arm64`. Its entrypoint is the [ops CLI](/docs/self-hosting/cli); without a command it starts the server, and `GET /healthz` reports `status` and `version`.
 
 | Tag         | Meaning                                                     |
 | ----------- | ----------------------------------------------------------- |
@@ -76,7 +76,7 @@ Auth requests are rate-limited per client IP. The backend reads it from the head
 
 The backend appends the connection's address to the `x-forwarded-for` chain, so behind a reverse proxy set `TRUSTED_PROXIES` to its CIDR ranges, e.g. `["10.0.0.0/8"]`: the chain is then resolved past the proxy to the real client, and a direct client cannot spoof its address. The proxy must add `x-forwarded-for` and the ranges must cover the address it connects from, otherwise every user shares one rate-limit bucket. Without `TRUSTED_PROXIES`, the connection address replaces any forwarded header. `AUTH_RATE_LIMIT: 'false'` turns the limits off, e.g. for load tests.
 
-The remaining backend settings are on the [configuration page](/self-hosting/configuration).
+The remaining backend settings are on the [configuration page](/docs/self-hosting/configuration).
 
 ## Rolling out a new version
 

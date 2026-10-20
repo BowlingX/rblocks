@@ -18,9 +18,9 @@ import {
 
 rblocks (**reactive** blocks) is a self-hosted page builder and CMS framework for React. It works with your existing components inside Next.js and other React projects.
 
-Define your content model with [Zod](https://zod.dev/) schemas. rblocks generates TypeScript types, runtime validation, and a visual editor from that single definition - so content editors and [AI agents](/agents) can build pages with your components collaboratively.
+Define your content model with [Zod](https://zod.dev/) schemas. rblocks generates TypeScript types, runtime validation, and a visual editor from that single definition - so content editors and [AI agents](/docs/agents) can build pages with your components collaboratively.
 
-Please try the [Demo](/demo) to get a quick overview of what rblocks can do. If you want to start directly, try the [Quickstart](/quick-start) guide.
+Please try the [Demo](/demo) to get a quick overview of what rblocks can do. If you want to start directly, try the [Quickstart](/docs/quick-start) guide.
 
 <Callout type="warn">
   rblocks is prerelease software at 0.x. APIs, schemas and the database layout
@@ -59,34 +59,42 @@ From this definition rblocks derives:
 - **Validation**: the same schema validates content at runtime, at every boundary.
 
 Components nest through typed slots, where each slot declares which child types it accepts.
-The [schema reference](/schema) covers the full definition API.
+The [schema reference](/docs/schema) covers the full definition API.
 
 ## Learn more
 
 <Cards>
-  <Card icon={<Rocket />} title="Quick Start" href="/quick-start">
+  <Card icon={<Rocket />} title="Quick Start" href="/docs/quick-start">
     Run rblocks locally and build your first block.
   </Card>
-  <Card icon={<Boxes />} title="Core Concepts" href="/concepts">
+  <Card icon={<Boxes />} title="Core Concepts" href="/docs/concepts">
     Documents, slots, symbols, templates, variants, and publishing.
   </Card>
-  <Card icon={<Blocks />} title="Schemas" href="/schema">
+  <Card icon={<Blocks />} title="Schemas" href="/docs/schema">
     Define components, document types, and asset metadata.
   </Card>
   <Card
     icon={<TextCursorInput />}
     title="Field Reference"
-    href="/schema/fields/string"
+    href="/docs/schema/fields/string"
   >
     Every field type with a live, interactive example.
   </Card>
-  <Card icon={<SquareDashedMousePointer />} title="Rendering" href="/rendering">
+  <Card
+    icon={<SquareDashedMousePointer />}
+    title="Rendering"
+    href="/docs/rendering"
+  >
     Render draft and published content in your app.
   </Card>
-  <Card icon={<Server />} title="Self-Hosting" href="/self-hosting/deployment">
+  <Card
+    icon={<Server />}
+    title="Self-Hosting"
+    href="/docs/self-hosting/deployment"
+  >
     Deploy the backend with the official Docker images.
   </Card>
-  <Card icon={<Bot />} title="AI Agents" href="/agents">
+  <Card icon={<Bot />} title="AI Agents" href="/docs/agents">
     Let agents edit content through MCP, live alongside humans.
   </Card>
   <Card icon={<MonitorPlay />} title="Demo" href="/demo">

@@ -9,7 +9,7 @@ Three tables (migrations `current/17`–`20`):
 - `app_public.asset_tree`: the fourth editor tree.
 - `app_private.asset_upload`: in-flight upload bookkeeping.
 
-The [asset field](/schema/fields/asset) references assets from documents; the [asset metadata schema](/schema/assets) describes their API shape.
+The [asset field](/docs/schema/fields/asset) references assets from documents; the [asset metadata schema](/docs/schema/assets) describes their API shape.
 
 ## Upload state machine
 
@@ -58,7 +58,7 @@ The `reapAssetUploads` worker aborts and expires stale `pending` uploads past `e
 
 `finish_asset_processing` either enqueues the classification job atomically with the `ready` transition or marks it `skipped`. `classification_status` (`asset_classification_status`) is `pending | completed | failed | skipped`; `classification_provider`, `classification_model` and `classified_at` record the result. `set_asset_classification` seeds `alt_text` and `tags` only when they are empty; user edits are never overwritten.
 
-`update_asset_metadata` is the user-facing write for alt text, caption, tags, custom metadata and the [watermark](/self-hosting/watermarks) columns; the table grant allows updating only those columns (plus `updated_at`). Every such edit writes an `ASSET_METADATA_UPDATED` audit row.
+`update_asset_metadata` is the user-facing write for alt text, caption, tags, custom metadata and the [watermark](/docs/self-hosting/watermarks) columns; the table grant allows updating only those columns (plus `updated_at`). Every such edit writes an `ASSET_METADATA_UPDATED` audit row.
 
 ## GraphQL shape
 
@@ -72,7 +72,7 @@ The `reapAssetUploads` worker aborts and expires stale `pending` uploads past `e
 
 ## Asset tree
 
-`asset_tree` shares the [common editor-tree shape](/architecture/database/trees) (ltree `path`, `slug`/`slug_path`, `collate "C"` fractional `order_index`/`sort_path`, parent-must-be-a-folder trigger, `node_type` = `folder | asset` → `AssetFolder`/`AssetNode`). Differences from the document trees:
+`asset_tree` shares the [common editor-tree shape](/docs/architecture/database/trees) (ltree `path`, `slug`/`slug_path`, `collate "C"` fractional `order_index`/`sort_path`, parent-must-be-a-folder trigger, `node_type` = `folder | asset` → `AssetFolder`/`AssetNode`). Differences from the document trees:
 
 - `asset_id` is `on delete cascade` (not set-null): deleting an asset row removes its nodes. Asset nodes require it, folders forbid it.
 - `slug` and `slug_path` are `not null` even for folders; `slug` is unique per parent and `slug_path` globally.
@@ -87,7 +87,7 @@ Like templates, asset tree edits are audited directly (`audit_asset_tree`, writi
 
 Tree triggers drive the asset's `deleted_at`: removing the last node referencing an asset sets it; linking the asset back clears it.
 
-`restore_deleted_asset_node` re-creates a deleted node or folder subtree from its `ASSET_DELETED` audit rows with the original ids, which re-links the assets and clears their markers; `orphaned_documents(array['asset'])` lists what can be restored. See [History & restore](/architecture/history-restore).
+`restore_deleted_asset_node` re-creates a deleted node or folder subtree from its `ASSET_DELETED` audit rows with the original ids, which re-links the assets and clears their markers; `orphaned_documents(array['asset'])` lists what can be restored. See [History & restore](/docs/architecture/history-restore).
 
 The `purgeDeletedAssets` worker hard-deletes rows soft-deleted longer than `ASSET_TRASH_RETENTION_DAYS` and enqueues `deleteAssetObjects` for their storage keys in the same statement, so a re-link racing the purge keeps its asset and a crash cannot separate row removal from object cleanup.
 
@@ -116,7 +116,7 @@ The asset picker and editor enrichment read through the `assetPreviews` query in
 
 ## Permissions
 
-Selecting assets and tree nodes needs `asset_read`; updating assets and mutating the tree needs `asset_write` (see [auth](/architecture/database/auth)). Direct inserts and deletes on `asset` are disabled: the lifecycle functions own them.
+Selecting assets and tree nodes needs `asset_read`; updating assets and mutating the tree needs `asset_write` (see [auth](/docs/architecture/database/auth)). Direct inserts and deletes on `asset` are disabled: the lifecycle functions own them.
 
 ## Profile pictures
 

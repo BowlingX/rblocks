@@ -20,12 +20,12 @@ import { app } from './rblocks'
 export const content = createContentApi(app)
 ```
 
-Modules the app imports, such as an [external resolver](/external-data) that lists posts, would
+Modules the app imports, such as an [external resolver](/docs/external-data) that lists posts, would
 import `app` in a cycle. They create the API from the collections alone, and it finds the app when
 it reads: `createContentApi({ collections })`, plus `id` for an app with one. With a
-[collections factory](/schema/localization#collections), pass the resolved collections.
+[collections factory](/docs/schema/localization#collections), pass the resolved collections.
 
-Every registered [collection](/schema/collections) appears under `content.collections`, typed by
+Every registered [collection](/docs/schema/collections) appears under `content.collections`, typed by
 its schema:
 
 ```ts title="app/blog/page.tsx"
@@ -47,7 +47,7 @@ const { items, nextCursor } = await content.collections.posts.find({
 | `iterate(args)` | Every match, page by page, for sitemaps and `generateStaticParams`.              |
 | `for await`     | Every item, page by page: `for await (const post of content.collections.posts)`. |
 
-Reads return live items: the published state of a [publishable](/schema/collections) collection,
+Reads return live items: the published state of a [publishable](/docs/schema/collections) collection,
 the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex`, its
 timestamps and, in [trees](#trees), `tree`. `data` is parsed with the collection's schema, so
 defaults apply and its type is the schema's output; items whose stored data no longer fits are
@@ -109,7 +109,7 @@ The timestamps take ISO strings or dates:
 
 `orderBy` takes an indexed single-valued field that is not a boolean, or a system order: `$id`
 (creation order, the default), `$createdAt`, `$updatedAt`, `$publishedAt` in publishable
-collections and, in [sortable](/schema/collections) collections, `$order`, the order editors
+collections and, in [sortable](/docs/schema/collections) collections, `$order`, the order editors
 arrange. Items without a value come last when ascending.
 
 `search` runs a fulltext search over the searchable fields. Without `orderBy` the results come by
@@ -142,7 +142,7 @@ ordered by relevance ranks its first 5,000 matches, so offsets beyond them retur
 
 ### Trees
 
-In a [tree collection](/schema/collections#trees):
+In a [tree collection](/docs/schema/collections#trees):
 
 - `orderBy: '$tree'`, the default, lists every item right before the items below it, siblings in
   their order.
@@ -164,7 +164,7 @@ const stories = await posts.find({
 
 Each tree item carries `tree`: the ids from the root down to the item (`tree.ids.length - 1` is its
 depth) and its slug path, `null` when the item or one above it has no valid slug. Live reads follow
-the [live tree](/schema/collections#trees).
+the [live tree](/docs/schema/collections#trees).
 
 `$ancestors` in `expand` reads the items above, root first, under `ancestors`: alone for the items
 of a tree, or after a reference path into one, such as `category.$ancestors` for the breadcrumbs of
@@ -200,7 +200,7 @@ item published under that key ends the miss.
 - Arguments are part of the cache key, so pass dates at the precision you need (a day above, never
   `new Date()` itself).
 - Publishing an item, or saving one in a collection without a publish flow, revalidates the tag
-  through the app's [cache invalidation](/architecture/publish-flow#cache-invalidation).
+  through the app's [cache invalidation](/docs/architecture/publish-flow#cache-invalidation).
 - When the backend is unreachable during `next build`, reads return empty results with a short
   cache life, and the build goes on.
 
@@ -259,7 +259,7 @@ subtree.
 
 ## Referencing items
 
-A [`reference`](/schema/fields/reference) field stores items of another collection, for example a
+A [`reference`](/docs/schema/fields/reference) field stores items of another collection, for example a
 post's category. Mark it with `index: true` to query by the referenced item id:
 
 ```ts
@@ -402,7 +402,7 @@ query Categories {
 ## Reading documents in Next.js
 
 `content.documents` reads published pages the way `content.collections` reads items, typed by the
-app's [document types](/schema/documents):
+app's [document types](/docs/schema/documents):
 
 ```ts title="app/blog/page.tsx"
 const { items } = await content.documents.find({
@@ -436,7 +436,7 @@ two structural keys:
 - `$within` and `$notWithin`: a page, or up to 50, and every page below them.
 
 They combine with the operators, `$or` and `$not` of [collection filters](#filters-and-order).
-With a single `$type`, the type's [indexed meta fields](/schema/documents#indexing-meta-fields) take
+With a single `$type`, the type's [indexed meta fields](/docs/schema/documents#indexing-meta-fields) take
 the same conditions and orders:
 
 ```ts
@@ -534,7 +534,7 @@ precision you need.
 `resolve(items, paths)` shapes meta fields like component props under `props`, each page with its
 own type's schema.
 
-Components list pages with [`documentQuery`](/schema/fields/document-query), whose parent, filters
+Components list pages with [`documentQuery`](/docs/schema/fields/document-query), whose parent, filters
 and order editors can change.
 
 ## Clients outside Next.js

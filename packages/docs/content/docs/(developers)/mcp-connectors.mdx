@@ -5,7 +5,7 @@ description: Connect AI clients to rblocks.
 
 Connect Claude, ChatGPT or another [MCP](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro)
 client to `https://your-app.example.com/api/rblocks/mcp`.
-See [AI Agents](/agents) for what agents can do with rblocks.
+See [AI Agents](/docs/agents) for what agents can do with rblocks.
 
 You can also use the MCP server while developing locally (e.g. here with claude)
 
@@ -52,20 +52,20 @@ See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/au
 | `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates, `create_collection_items`², `patch_collection_item`², `delete_collection_item`², `restore_collection_item`², `move_collection_item`², `publish_collection_item`², `unpublish_collection_item`² |
 | `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                                                                                                                                                                                                        |
 | `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                                                                                                                                                                                                   |
-| `audit:read`                  | `list_audit_log`, the [audit timeline](/architecture/history-restore#the-audit-record) (admins only)                                                                                                                                                                                                                   |
+| `audit:read`                  | `list_audit_log`, the [audit timeline](/docs/architecture/history-restore#the-audit-record) (admins only)                                                                                                                                                                                                              |
 
-¹ When the workspace defines an [asset metadata schema](/schema/assets).
-² When the app defines [collections](/schema/collections); `move_collection_item` only for sortable collections and trees, the publish tools only for publishable ones.
+¹ When the workspace defines an [asset metadata schema](/docs/schema/assets).
+² When the app defines [collections](/docs/schema/collections); `move_collection_item` only for sortable collections and trees, the publish tools only for publishable ones.
 
-Changes follow the editor's [publish flow](/architecture/publish-flow).
+Changes follow the editor's [publish flow](/docs/architecture/publish-flow).
 MCP tools never submit a publish.
 
 ## Collections
 
-Agents read and write [collection](/schema/collections) items with the same rules as the [Content API](/content-api):
+Agents read and write [collection](/docs/schema/collections) items with the same rules as the [Content API](/docs/content-api):
 
 - `describe_collections` returns each collection's fields as JSON Schema, its `defaultValues`, and the keys `find_collection_items` filters and sorts by.
-- `create_collection_items` adds up to 100 items at once, all or none. With `upsertKey`, a [unique](/schema/collections) field, an item whose key value already exists updates that item instead.
+- `create_collection_items` adds up to 100 items at once, all or none. With `upsertKey`, a [unique](/docs/schema/collections) field, an item whose key value already exists updates that item instead.
 - `patch_collection_item` replaces only the top-level fields it names; `null` removes a field. Reference fields take ids, which the tools check before writing.
 - `delete_collection_item` reports what it would delete until it is called with `confirm`; `restore_collection_item` brings items back from the trash.
 - In a publishable collection every write lands in the draft publish. `publish_collection_item` and `unpublish_collection_item` only queue an item; it goes live when someone submits the draft publish in the editor.
@@ -73,7 +73,7 @@ Agents read and write [collection](/schema/collections) items with the same rule
 ## Machine clients
 
 Scripts and automations connect without a user through the [client credentials extension](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials).
-Create a [machine client](/self-hosting/auth#machine-clients) with at least `content:read` and `asset:read`, and add the scopes of the tools it needs.
+Create a [machine client](/docs/self-hosting/auth#machine-clients) with at least `content:read` and `asset:read`, and add the scopes of the tools it needs.
 It works under its own name, and the audit log and editor presence show that name with a machine badge.
 The SDK starts with the read scopes and steps up within the client's grant when a tool needs more.
 
@@ -100,14 +100,14 @@ A client registered with public keys uses `PrivateKeyJwtProvider` with its priva
 
 [WebMCP](https://developer.chrome.com/docs/ai/webmcp) lets browser agents work with the open editor (Try it in the [Demo](/demo)), including its selection and live document.
 
-| Tool                                    | Purpose                                                          |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| `get_editor_context`                    | Read the current route, open document, sync state and selection. |
-| `get_open_document`                     | Read the live document while it is open.                         |
-| `list_components`, `describe_component` | Discover available components and their schemas.                 |
-| `search_lookup`                         | Find valid values for [lookup](/schema/fields/lookup) props.     |
-| `edit_open_document`                    | Apply edits as one undo step. Requires `content:write`.          |
-| `screenshot_open_document`              | Capture the canvas as an image: the document or a single node.   |
+| Tool                                    | Purpose                                                           |
+| --------------------------------------- | ----------------------------------------------------------------- |
+| `get_editor_context`                    | Read the current route, open document, sync state and selection.  |
+| `get_open_document`                     | Read the live document while it is open.                          |
+| `list_components`, `describe_component` | Discover available components and their schemas.                  |
+| `search_lookup`                         | Find valid values for [lookup](/docs/schema/fields/lookup) props. |
+| `edit_open_document`                    | Apply edits as one undo step. Requires `content:write`.           |
+| `screenshot_open_document`              | Capture the canvas as an image: the document or a single node.    |
 
 Tools run as the signed-in user and need a browser with WebMCP support.
 
