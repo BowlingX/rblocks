@@ -30,47 +30,57 @@ interface CreateTemplateResult {
   slug: string
 }
 
+type CreatedTemplateRow = { rowId?: string; slug?: string } | null | undefined
+
+const refuseSlugConflict = (slug: string) => (error: unknown) => {
+  if (hasGraphQLErrorCode(error, ErrorCode.SlugConflict)) {
+    throw new SlugConflictError(slug)
+  }
+  throw error
+}
+
+function createdTemplate(
+  row: CreatedTemplateRow,
+  documentId: string,
+  slug: string,
+) {
+  if (!row?.rowId) {
+    throw new Error('createTemplateWithDocument returned no result')
+  }
+  return { templateTreeRowId: row.rowId, documentId, slug: row.slug ?? slug }
+}
+
 export function useCreateTemplate() {
   const [createTemplateMutation] = useMutation(
     CreateTemplateWithDocumentMutation,
   )
 
   return useCallback(
-    async (input: CreateTemplateInput): Promise<CreateTemplateResult> => {
+    async ({
+      name,
+      slug,
+      parentId = null,
+      type = null,
+    }: CreateTemplateInput): Promise<CreateTemplateResult> => {
       const documentId = crypto.randomUUID()
-      const parentId = input.parentId ?? null
-
       const result = await createTemplateMutation({
         variables: {
           documentId,
           parentId,
-          data: encodeBlankDocBase64(input.type ?? null),
-          slug: input.slug,
-          name: input.name,
+          data: encodeBlankDocBase64(type),
+          slug,
+          name,
         },
         refetchQueries: [
           { query: FetchTemplateSubtreeQuery, variables: ROOT_SUBTREE_VARS },
         ],
         awaitRefetchQueries: true,
-      }).catch((error) => {
-        if (hasGraphQLErrorCode(error, ErrorCode.SlugConflict)) {
-          throw new SlugConflictError(input.slug)
-        }
-        throw error
-      })
-
-      const row = result.data?.created?.result as
-        | { rowId?: string; slug?: string }
-        | null
-        | undefined
-      if (!row?.rowId) {
-        throw new Error('createTemplateWithDocument returned no result')
-      }
-      return {
-        templateTreeRowId: row.rowId,
+      }).catch(refuseSlugConflict(slug))
+      return createdTemplate(
+        result.data?.created?.result as CreatedTemplateRow,
         documentId,
-        slug: row.slug ?? input.slug,
-      }
+        slug,
+      )
     },
     [createTemplateMutation],
   )
