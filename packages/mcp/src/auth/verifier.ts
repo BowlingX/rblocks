@@ -41,10 +41,10 @@ export function createJwksVerifier(
         )
       }
 
-      // `sub` is the client id on a machine token, so it is not a user id here.
-      const clientId = payload['azp'] ?? payload.sub
+      // Session JWTs share the signing keys; only OAuth access tokens carry `azp`.
+      const clientId = payload['azp']
       if (typeof clientId !== 'string' || !clientId) {
-        throw invalidToken('Token is missing an azp or sub claim')
+        throw invalidToken('Token is missing an azp claim')
       }
       if (typeof payload.exp !== 'number') {
         throw invalidToken('Token is missing an exp claim')
@@ -56,7 +56,11 @@ export function createJwksVerifier(
         scopes: readScopes(payload['scope']),
         expiresAt: payload.exp,
         resource,
-        extra: { subject: payload.sub, sessionId: payload['sid'] },
+        extra: {
+          subject: payload.sub,
+          sessionId: payload['sid'],
+          cnf: payload['cnf'],
+        },
       }
     },
   }

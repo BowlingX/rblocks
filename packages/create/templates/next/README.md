@@ -13,15 +13,16 @@ docker compose up -d
 {{PM_RUN}} dev
 ```
 
-`@rblocks/create` already migrated the database and created your admin account and the OAuth client the app uses. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
+`@rblocks/create` already migrated the database and created your admin account and the OAuth clients the app and its MCP endpoint use. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
 
 ```sh
 docker compose run --rm -T backend migrate --current
 printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend create-user --email {{ADMIN_EMAIL}} --role admin --password-stdin --exists-ok
 docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIENT_ID}} --scopes content:read_published,content:read,publish:read,schema:sync --json
+docker compose run --rm -T backend create-oauth-client --kind resource-server --client-id {{APP_NAME}}-mcp --json
 ```
 
-Put the printed `clientId` and `clientSecret` into `.env` as `BLOCKS_OAUTH_CLIENT_ID` and `BLOCKS_OAUTH_CLIENT_SECRET`.
+Put the printed `clientId` and `clientSecret` pairs into `.env` as `BLOCKS_OAUTH_CLIENT_ID`/`BLOCKS_OAUTH_CLIENT_SECRET` and `BLOCKS_MCP_CLIENT_ID`/`BLOCKS_MCP_CLIENT_SECRET`.
 
 After changing `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD` or `DB_CLIENT_PASSWORD` in `.env`, apply them to the running database with `docker compose up -d postgres && docker compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh`. To rotate `BETTER_AUTH_SECRET`, add `BETTER_AUTH_SECRETS="2:<new>,1:<old>"` to the backend environment instead of replacing it (see Better Auth's [secret rotation](https://better-auth.com/docs/reference/security#secret-rotation) and the [`secrets` option](https://better-auth.com/docs/reference/options#secrets)); if the old secret is lost, run `docker compose run --rm -T backend reset-jwks`, restart the backend, and have users re-enrol two-factor authentication.
 

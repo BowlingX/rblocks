@@ -37,7 +37,13 @@ const kindMessages: Record<Kind, MessageDescriptor> = {
   machine: messages.kindMachine,
   app: messages.kindApp,
   self_registered: messages.kindSelfRegistered,
+  resource_server: messages.kindResourceServer,
 }
+
+const READ_ONLY_KINDS: ReadonlySet<Kind | null | undefined> = new Set([
+  'self_registered',
+  'resource_server',
+])
 
 export interface ClientsGridProps {
   clients: readonly OauthClientRowFragment[]
@@ -65,7 +71,7 @@ function clientActions(
   { onEdit, onRotate, onToggle, onDelete, onShowActivity }: ClientHandlers,
 ) {
   return formatRowActions(client, intl, [
-    client.kind !== 'self_registered' &&
+    !READ_ONLY_KINDS.has(client.kind) &&
       editAction(messages.actionEdit, onEdit),
     client.kind === 'machine' &&
       activityAction(messages.actionActivity, onShowActivity),

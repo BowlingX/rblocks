@@ -12,6 +12,10 @@ import type {
 
 import { McpServer } from '@modelcontextprotocol/server'
 
+import type {
+  BackendCredential,
+  BackendCredentials,
+} from './auth/backend-token.js'
 import type { GraphQLClient } from './graphql/client.js'
 import type { CollectionDescriptor } from './registry/collections.js'
 import type { DocumentTypeDescriptor } from './registry/document-types.js'
@@ -20,7 +24,6 @@ import type { McpAppOptions } from './tools/render/app-options.js'
 
 import packageJson from '../package.json' with { type: 'json' }
 import { listedScopes } from './auth/grantable-scopes.js'
-import { markTokenRejected } from './auth/rejected-token.js'
 import { BLOCKS_MCP_ICONS } from './brand.js'
 import { agentIdentity } from './collab/identity.js'
 import { createGraphQLClient } from './graphql/client.js'
@@ -93,7 +96,16 @@ export interface McpServerFactoryOptions {
   /** Mount of `@rblocks/mcp/app`; enables the MCP Apps preview tools. */
   app?: McpAppOptions
   serverInfo?: Implementation
+  /** Exchanges the caller's token for the backend credential the content tools act with. */
+  backendCredentials: BackendCredentials
   fetchFn?: typeof fetch
+}
+
+/** Who the content tools act for, and how they reach the backend as them. */
+interface Caller {
+  auth: AuthInfo
+  gql: GraphQLClient
+  credential: () => Promise<BackendCredential>
 }
 
 function editContextOf(options: McpServerFactoryOptions, gql: GraphQLClient) {
@@ -110,18 +122,16 @@ function editContextOf(options: McpServerFactoryOptions, gql: GraphQLClient) {
 function registerReadTools(
   tools: ToolServer,
   options: McpServerFactoryOptions,
-  gql: GraphQLClient,
-  auth: AuthInfo,
+  { auth, gql, credential }: Caller,
   preview: PreviewApp | null,
   assetMetadata: Record<string, unknown> | null,
 ) {
-  const { token } = auth
   registerContentReadTools(tools, {
     gql,
     readLive: async (target) =>
       await readLiveDocument({
         collabUrl: options.collabUrl,
-        token,
+        credential: await credential(),
         variantId: target.variantId,
         documentId: target.documentId,
         user: () => agentIdentity(gql),
@@ -137,7 +147,7 @@ function registerReadTools(
     registerRenderTools(tools, {
       ...editContextOf(options, gql),
       preview,
-      snapshotScope: snapshotScopeOf(token),
+      snapshotScope: snapshotScopeOf(auth.token),
       captureOwner: captureOwnerOf(auth),
     })
   }
@@ -146,8 +156,7 @@ function registerReadTools(
 function registerWriteTools(
   tools: ToolServer,
   options: McpServerFactoryOptions,
-  gql: GraphQLClient,
-  token: string,
+  { gql, credential }: Caller,
   createDocumentInput: CreateDocumentInputSchema,
 ) {
   registerManageTreeTool(tools, gql)
@@ -167,7 +176,7 @@ function registerWriteTools(
   registerEditDocumentTool(tools, {
     ...editContextOf(options, gql),
     collabUrl: options.collabUrl,
-    token,
+    credential,
   })
 }
 
@@ -201,15 +210,16 @@ export function buildMcpServerFactory(
     // Content tools act as the caller, so they exist only where a token does; the
     // endpoint gate already rejects unauthenticated requests, this guards other paths.
     if (auth?.token) {
-      const { token } = auth
       const gql = createGraphQLClient({
         endpoint: options.graphqlEndpoint,
-        token,
-        ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
-        onRefused: () => markTokenRejected(auth),
+        authInfo: auth,
+        backendCredentials: options.backendCredentials,
+        fetchFn: options.fetchFn,
       })
-      registerReadTools(tools, options, gql, auth, preview, assetMetadata)
-      registerWriteTools(tools, options, gql, token, createDocumentInput)
+      const credential = () => options.backendCredentials(auth)
+      const caller = { auth, gql, credential }
+      registerReadTools(tools, options, caller, preview, assetMetadata)
+      registerWriteTools(tools, options, caller, createDocumentInput)
       registerCollectionTools(tools, {
         gql,
         lookup: options.lookup,

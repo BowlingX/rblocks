@@ -66,7 +66,7 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
 
-      - name: Migrate and provision the app client
+      - name: Migrate and provision the app and MCP clients
         run: |
           set -euo pipefail
           login_password=$(openssl rand -hex 16)
@@ -103,6 +103,8 @@ jobs:
           next_app_secret=$(rblocks oauth-client create --json --client-id next-app \
             --scopes content:read_published,content:read,publish:read,schema:sync | tail -n 1 | jq -r '.clientSecret')
           echo "::add-mask::$next_app_secret"
+          mcp_secret=$(rblocks oauth-client create --json --kind resource-server --client-id mcp | tail -n 1 | jq -r '.clientSecret')
+          echo "::add-mask::$mcp_secret"
           cat > "$RUNNER_TEMP/frontend.env" <<EOF
           PORT=3100
           NODE_EXTRA_CA_CERTS=/tls/rootCA.pem
@@ -115,6 +117,8 @@ jobs:
           BLOCKS_MCP_RESOURCE=$MCP_URL
           BLOCKS_OAUTH_CLIENT_ID=next-app
           BLOCKS_OAUTH_CLIENT_SECRET=$next_app_secret
+          BLOCKS_MCP_CLIENT_ID=mcp
+          BLOCKS_MCP_CLIENT_SECRET=$mcp_secret
           BLOCKS_MCP_APP_SECRET=$(openssl rand -hex 16)
           BLOCKS_REVALIDATE_SECRET=$(openssl rand -hex 16)
           BLOCKS_PREVIEW_SECRET=$(openssl rand -hex 16)

@@ -3,6 +3,8 @@ import type { EditingPresence } from '@rblocks/core/sync/awareness'
 
 import { expect, it, vi } from 'vitest'
 
+import { stubCredential } from '#auth/__fixtures__/credential.js'
+
 import type { OpenRoom, RoomTarget } from './open-room.js'
 import type { RoomOpener } from './pool.js'
 
@@ -43,7 +45,7 @@ function fakeRoom(): FakeRoom {
 
 const options: RoomTarget = {
   collabUrl: 'ws://collab',
-  token: 'token',
+  credential: stubCredential('token'),
   variantId: 'variant',
   user: () => Promise.resolve({ name: 'Agent', color: '#000', kind: 'agent' }),
 }
@@ -96,7 +98,7 @@ it('shares one join between callers that overlap it', async () => {
 it('keys rooms by identity, never sharing across tokens', async () => {
   const { pool, open } = poolOf([])
   await pool.acquire(options)
-  await pool.acquire({ ...options, token: 'other' })
+  await pool.acquire({ ...options, credential: stubCredential('other') })
   expect(open).toHaveBeenCalledTimes(2)
 })
 

@@ -76,6 +76,12 @@ it('maps a valid token onto AuthInfo', async () => {
   expect(info.resource?.toString()).toBe(AUDIENCE)
 })
 
+it('carries the DPoP confirmation of a bound token', async () => {
+  const token = await sign({ ...claims, cnf: { jkt: 'key-thumbprint' } })
+  const info = await verifier().verifyAccessToken(token)
+  expect(info.extra?.['cnf']).toEqual({ jkt: 'key-thumbprint' })
+})
+
 it('accepts an array audience that contains the resource', async () => {
   const token = await sign({
     ...claims,
@@ -86,11 +92,13 @@ it('accepts an array audience that contains the resource', async () => {
   })
 })
 
-it('falls back to sub when azp is absent', async () => {
-  const { azp: _azp, ...withoutAzp } = claims
-  const token = await sign(withoutAzp)
-  const info = await verifier().verifyAccessToken(token)
-  expect(info.clientId).toBe('user-1')
+it('rejects a session JWT, which carries no azp', async () => {
+  const { azp: _azp, scope: _scope, ...session } = claims
+  const token = await sign(session)
+  await expect(verifier().verifyAccessToken(token)).rejects.toMatchObject({
+    ...INVALID_TOKEN,
+    message: 'Token is missing an azp claim',
+  })
 })
 
 it('reports no scopes when the claim is absent', async () => {
@@ -142,15 +150,6 @@ it('rejects a token signed by an unknown key', async () => {
   await expect(verifier().verifyAccessToken(token)).rejects.toMatchObject(
     INVALID_TOKEN,
   )
-})
-
-it('rejects a token with neither azp nor sub', async () => {
-  const { azp: _azp, sub: _sub, ...anonymous } = claims
-  const token = await sign(anonymous)
-  await expect(verifier().verifyAccessToken(token)).rejects.toMatchObject({
-    ...INVALID_TOKEN,
-    message: 'Token is missing an azp or sub claim',
-  })
 })
 
 it('rejects an opaque token', async () => {

@@ -6,6 +6,7 @@ import { print } from 'graphql'
 
 import type { GraphQLClient } from '#graphql/client.js'
 
+import { exchanging } from '#__fixtures__/handler.js'
 import { droppedKeyPaths } from '#edit/undeclared-keys.js'
 import { ToolServer } from '#tools/guard.js'
 
@@ -103,7 +104,7 @@ export function recordingClient(): RecordingClient {
 export function recordingFetch(): RecordingFetch {
   const { next, ...answers } = answerQueue()
   const calls = recorder<FetchRequest>()
-  const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchFn = exchanging(async (input, init) => {
     calls.sent.push({
       ...(JSON.parse(String(init?.body)) as SentRequest),
       url: String(input),
@@ -113,7 +114,7 @@ export function recordingFetch(): RecordingFetch {
     return Response.json(
       answer?.error ? { errors: [answer.error] } : { data: answer?.data ?? {} },
     )
-  }) as typeof fetch
+  })
 
   return { fetchFn, ...calls, ...answers }
 }

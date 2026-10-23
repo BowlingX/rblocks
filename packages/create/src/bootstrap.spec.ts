@@ -22,11 +22,18 @@ interface Outcome {
 const commandOf = (args: string[]) =>
   (args[1] === 'run' ? args[5] : args[1]) ?? ''
 
-function fakeRunner(outcomes: Record<string, Outcome> = {}) {
+/** A list answers successive calls of its command in order. */
+function fakeRunner(outcomes: Record<string, Outcome | Outcome[]> = {}) {
   const calls: Call[] = []
   const run: Runner = (_command, args, options) => {
     calls.push({ args, options })
-    return { stdout: '', stderr: '', status: 0, ...outcomes[commandOf(args)] }
+    const outcome = outcomes[commandOf(args)]
+    return {
+      stdout: '',
+      stderr: '',
+      status: 0,
+      ...(Array.isArray(outcome) ? outcome.shift() : outcome),
+    }
   }
   return { calls, run }
 }
@@ -35,7 +42,7 @@ function project() {
   const dir = mkdtempSync(path.join(tmpdir(), 'bootstrap-'))
   writeFileSync(
     path.join(dir, '.env'),
-    'BLOCKS_SELF_URL=http://localhost:3000\n# BLOCKS_OAUTH_CLIENT_ID=\n# BLOCKS_OAUTH_CLIENT_SECRET=\n',
+    'BLOCKS_SELF_URL=http://localhost:3000\n# BLOCKS_OAUTH_CLIENT_ID=\n# BLOCKS_OAUTH_CLIENT_SECRET=\n# BLOCKS_MCP_CLIENT_ID=\n# BLOCKS_MCP_CLIENT_SECRET=\n',
   )
   return dir
 }
@@ -64,10 +71,17 @@ const clientJson = {
   stdout: 'status\n{"clientId":"my-site-web","clientSecret":"s3cret"}\n',
 }
 
+const mcpClientJson = {
+  status: 0,
+  stdout: '{"clientId":"my-site-mcp","clientSecret":"mcp-s3cret"}\n',
+}
+
 describe('bootstrap', () => {
-  test('runs migrate, create-user, create-oauth-client and starts the backend', async () => {
+  test('runs migrate, create-user, creates the web and MCP clients and starts the backend', async () => {
     const dir = project()
-    const { calls, run } = fakeRunner({ 'create-oauth-client': clientJson })
+    const { calls, run } = fakeRunner({
+      'create-oauth-client': [clientJson, mcpClientJson],
+    })
     const result = await bootstrap(options(dir, run))
     expect(result).toEqual({
       client: { clientId: 'my-site-web', clientSecret: 's3cret' },
@@ -81,12 +95,13 @@ describe('bootstrap', () => {
       'compose run --rm -T backend reset-jwks',
       'compose run --rm -T backend create-user --email admin@example.com --role admin --password-stdin --exists-ok',
       'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,content:read,publish:read,schema:sync --replace --json',
+      'compose run --rm -T backend create-oauth-client --kind resource-server --client-id my-site-mcp --name my-site MCP --replace --json',
       'compose up -d backend',
     ])
     expect(calls[5]?.options.input).toBe('hunter22')
     expect(calls[6]?.options.capture).toBe(true)
     expect(readFileSync(path.join(dir, '.env'), 'utf8')).toBe(
-      'BLOCKS_SELF_URL=http://localhost:3000\nBLOCKS_OAUTH_CLIENT_ID=my-site-web\nBLOCKS_OAUTH_CLIENT_SECRET=s3cret\n',
+      'BLOCKS_SELF_URL=http://localhost:3000\nBLOCKS_OAUTH_CLIENT_ID=my-site-web\nBLOCKS_OAUTH_CLIENT_SECRET=s3cret\nBLOCKS_MCP_CLIENT_ID=my-site-mcp\nBLOCKS_MCP_CLIENT_SECRET=mcp-s3cret\n',
     )
   })
 

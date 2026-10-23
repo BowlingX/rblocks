@@ -40,7 +40,7 @@ printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend \
 
 ## `rblocks create-oauth-client`
 
-Creates an OAuth client. A machine client uses `client_credentials`; an app client signs users in and needs at least one redirect URI. The secret is printed exactly once, and a public app client has none. See [OAuth clients](/docs/self-hosting/auth#oauth-clients) for the rules each kind follows.
+Creates an OAuth client. A machine client uses `client_credentials`; an app client signs users in and needs at least one redirect URI; a [resource server](/docs/self-hosting/auth#resource-servers) exchanges the tokens issued for an MCP endpoint. The secret is printed exactly once, and a public app client has none. See [OAuth clients](/docs/self-hosting/auth#oauth-clients) for the rules each kind follows.
 
 ```sh
 docker compose run --rm -T backend \
@@ -51,21 +51,22 @@ docker compose run --rm -T backend \
   --redirect-uri https://intranet.example.com/callback
 ```
 
-| Option                             | Meaning                                                                                |
-| ---------------------------------- | -------------------------------------------------------------------------------------- |
-| `--kind <machine\|app>`            | Client kind (default `machine`).                                                       |
-| `--client-id <id>`                 | Client id (default: generated).                                                        |
-| `--name <name>`                    | Display name (default: the client id).                                                 |
-| `--scopes <scopes>`                | Comma-separated (machine: every scope but `user:manage`; app: `openid,profile,email`). |
-| `--redirect-uri <uri>`             | Redirect URI, repeatable. Required for `--kind app`.                                   |
-| `--application-type <web\|native>` | App clients: which redirect URIs are allowed (default `web`).                          |
-| `--public`                         | App clients: no secret, PKCE only.                                                     |
-| `--skip-consent`                   | App clients: sign people in without the consent screen.                                |
-| `--jwks-file <path>`               | Machine clients: public JWK Set to sign `private_key_jwt` assertions with; no secret.  |
-| `--jwks-uri <url>`                 | Machine clients: https URL serving that set instead; its origin must be trusted.       |
-| `--exists-ok`                      | Exit successfully when the client id exists; nothing changes and no secret is printed. |
-| `--replace`                        | Overwrite an existing client and rotate its secret.                                    |
-| `--json`                           | Print `{"clientId","clientSecret","created"}` on stdout; status goes to stderr.        |
+| Option                                   | Meaning                                                                                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--kind <machine\|app\|resource-server>` | Client kind (default `machine`).                                                                                            |
+| `--client-id <id>`                       | Client id (default: generated).                                                                                             |
+| `--name <name>`                          | Display name (default: the client id).                                                                                      |
+| `--scopes <scopes>`                      | Comma-separated (machine: every scope but `user:manage`; app: `openid,profile,email`).                                      |
+| `--redirect-uri <uri>`                   | Redirect URI, repeatable. Required for `--kind app`.                                                                        |
+| `--application-type <web\|native>`       | App clients: which redirect URIs are allowed (default `web`).                                                               |
+| `--public`                               | App clients: no secret, PKCE only.                                                                                          |
+| `--skip-consent`                         | App clients: sign people in without the consent screen.                                                                     |
+| `--jwks-file <path>`                     | Machine clients: public JWK Set to sign `private_key_jwt` assertions with; no secret.                                       |
+| `--jwks-uri <url>`                       | Machine clients: https URL serving that set instead; its origin must be trusted.                                            |
+| `--resource <url>`                       | Resource servers: an `MCP_RESOURCES` entry whose tokens it exchanges, repeatable (default: whatever `MCP_RESOURCES` lists). |
+| `--exists-ok`                            | Exit successfully when the client id exists; nothing changes and no secret is printed.                                      |
+| `--replace`                              | Overwrite an existing client and rotate its secret.                                                                         |
+| `--json`                                 | Print `{"clientId","clientSecret","created"}` on stdout; status goes to stderr.                                             |
 
 Exits with code 3 when the client id already exists and neither `--exists-ok` nor `--replace` is given; secrets are never rotated implicitly.
 

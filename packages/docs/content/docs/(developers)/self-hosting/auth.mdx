@@ -83,15 +83,16 @@ docker compose run --rm -T backend auth-settings --password-sign-in on --second-
 
 ## OAuth clients
 
-The **OAuth clients** tab lists three kinds of client:
+The **OAuth clients** tab lists four kinds of client:
 
 | Kind              | Origin                                                                                       |
 | ----------------- | -------------------------------------------------------------------------------------------- |
 | `machine`         | `client_credentials` clients that act for themselves, for example your app's service client. |
 | `app`             | Authorization-code clients that sign people in.                                              |
 | `self_registered` | Dynamically registered [MCP connectors](/docs/mcp-connectors).                               |
+| `resource_server` | Your app's MCP endpoint, which exchanges its callers' tokens for backend tokens.             |
 
-Admins create the first two kinds, in the editor or with the CLI. Secrets are shown exactly once, at creation or on rotation ([`rblocks oauth-client rotate-secret`](/docs/self-hosting/cli#rblocks-oauth-client-rotate-secret) rotates one from the shell). Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
+Admins create the first two kinds, in the editor or with the CLI; resource servers come from the CLI only. Secrets are shown exactly once, at creation or on rotation ([`rblocks oauth-client rotate-secret`](/docs/self-hosting/cli#rblocks-oauth-client-rotate-secret) rotates one from the shell). Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
 
 ### Machine clients
 
@@ -132,6 +133,19 @@ docker compose run --rm -T backend create-oauth-client \
 ```
 
 Add `--application-type native`, `--public` or `--skip-consent` for the cases above; `--scopes` defaults to `openid,profile,email`.
+
+### Resource servers
+
+The MCP endpoint never forwards a caller's token. It trades it at the token endpoint ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693) token exchange) for a token on the same user, agent and scopes, audience-bound to `AUTH_AUDIENCE` and DPoP-bound to a key the app process holds in memory; the result names the MCP endpoint in its `act` claim. A resource-server client authenticates that exchange with its secret, and only tokens issued for the `MCP_RESOURCES` it lists are exchanged; without `--resource` it follows whatever `MCP_RESOURCES` holds:
+
+```sh
+docker compose run --rm -T backend create-oauth-client \
+  --kind resource-server --client-id my-app-mcp --json
+```
+
+Put the result into the app's `BLOCKS_MCP_CLIENT_ID` and `BLOCKS_MCP_CLIENT_SECRET`. A resource server takes no scopes and only takes a new name afterwards. Only provisioned resource servers can exchange tokens; a dynamically registered client that lists the grant is refused at the token endpoint.
+
+DPoP proofs name the backend's public URL. A request through a host outside `ALLOWED_HOSTS`, such as an internal hostname, is checked against `AUTH_AUDIENCE`, so the MCP endpoint signs its proofs for `BLOCKS_BASE_URL` while it calls `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL` and `BLOCKS_AUTH_URL`.
 
 ### Sign in with rblocks
 

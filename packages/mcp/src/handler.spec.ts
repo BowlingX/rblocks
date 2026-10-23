@@ -16,11 +16,13 @@ import {
   defineLookupResolver,
   field,
 } from '@rblocks/core/schema'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
 import {
   connectClient,
+  exchangedToken,
+  exchanging,
   HOST,
   RESOURCE,
   ROUTE_OPTIONS,
@@ -95,6 +97,9 @@ const NARROW = 'narrow-token'
 const ADMIN = 'admin-token'
 const REFUSED = 'refused-token'
 const REFUSED_LIST = 'refused-list-token'
+const KEPT = 'kept-token'
+const UNEXCHANGED = 'unexchanged-token'
+const UNEXCHANGED_LIST = 'unexchanged-list-token'
 
 const verifier = stubVerifier({
   [VALID]: [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE],
@@ -103,6 +108,9 @@ const verifier = stubVerifier({
   [ADMIN]: [...MCP_REQUIRED_SCOPES, USER_MANAGE_SCOPE, AUDIT_READ_SCOPE],
   [REFUSED]: [...MCP_REQUIRED_SCOPES],
   [REFUSED_LIST]: [...MCP_REQUIRED_SCOPES],
+  [KEPT]: [...MCP_REQUIRED_SCOPES],
+  [UNEXCHANGED]: [...MCP_REQUIRED_SCOPES],
+  [UNEXCHANGED_LIST]: [...MCP_REQUIRED_SCOPES],
 })
 
 const APP = {
@@ -112,12 +120,15 @@ const APP = {
 }
 
 function grantableScopes(scopes: string[] | null) {
-  return () =>
-    Promise.resolve(Response.json({ data: { currentGrantableScopes: scopes } }))
+  return exchanging(() =>
+    Promise.resolve(
+      Response.json({ data: { currentGrantableScopes: scopes } }),
+    ),
+  )
 }
 
-function refused() {
-  return Promise.resolve(
+const unauthenticated = () =>
+  Promise.resolve(
     Response.json({
       errors: [
         {
@@ -127,6 +138,20 @@ function refused() {
       ],
     }),
   )
+
+const refusedGrant = () =>
+  Response.json({ error: 'invalid_grant' }, { status: 400 })
+
+const exchangeRefused = exchanging(unauthenticated, refusedGrant)
+
+/** The backend refuses every backend token, and the authorization server exchanges only once, as when a grant is revoked after the exchange. */
+function revokedAfterExchange() {
+  let exchanged = false
+  return exchanging(unauthenticated, (body) => {
+    if (exchanged) return refusedGrant()
+    exchanged = true
+    return exchangedToken(body)
+  })
 }
 
 function createHandler(options: ConnectOptions = {}) {
@@ -203,6 +228,7 @@ it.each(['edit_document', 'patch_collection_item'])(
     expect(response.status).toBe(403)
     const challenge = response.headers.get('www-authenticate')
     expect(challenge).toContain('error="insufficient_scope"')
+    expect(challenge).toContain('DPoP error="insufficient_scope"')
     expect(challenge).toContain(
       `scope="${[...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE].join(' ')}"`,
     )
@@ -234,7 +260,7 @@ it('authorization: asks for the write scope of the tree manage_tree changes, not
 })
 
 it('authorization: answers the next request of a token the backend refused with a 401, so the client re-authenticates', async () => {
-  const handler = createHandler({ fetchFn: refused })
+  const handler = createHandler({ fetchFn: revokedAfterExchange() })
   const call = await post(handler, REFUSED, {
     jsonrpc: '2.0',
     id: 4,
@@ -256,7 +282,7 @@ it('authorization: answers the next request of a token the backend refused with 
 
 it('authorization: answers a tool listing whose token the backend refused with a 401 at once', async () => {
   const response = await post(
-    createHandler({ fetchFn: refused }),
+    createHandler({ fetchFn: revokedAfterExchange() }),
     REFUSED_LIST,
     {
       jsonrpc: '2.0',
@@ -268,6 +294,49 @@ it('authorization: answers a tool listing whose token the backend refused with a
   expect(response.headers.get('www-authenticate')).toContain(
     'error="invalid_token"',
   )
+})
+
+it('authorization: keeps a token whose backend credential the backend refuses while it still exchanges', async () => {
+  const exchange = vi.fn(exchangedToken)
+  const handler = createHandler({
+    fetchFn: exchanging(unauthenticated, exchange),
+  })
+  const call = await post(handler, KEPT, {
+    jsonrpc: '2.0',
+    id: 8,
+    method: 'tools/call',
+    params: {
+      name: 'manage_tree',
+      arguments: { tree: 'asset', action: 'list' },
+    },
+  })
+  expect(await call.text()).toContain('Re-authenticate')
+  expect(exchange).toHaveBeenCalledTimes(2)
+  expect((await post(handler, KEPT)).status).toBe(200)
+})
+
+it('authorization: answers the next request of a token the authorization server no longer exchanges with a 401', async () => {
+  const handler = createHandler({ fetchFn: exchangeRefused })
+  const call = await post(handler, UNEXCHANGED, {
+    jsonrpc: '2.0',
+    id: 6,
+    method: 'tools/call',
+    params: {
+      name: 'manage_tree',
+      arguments: { tree: 'asset', action: 'list' },
+    },
+  })
+  expect(await call.text()).toContain('Re-authenticate')
+  expect((await post(handler, UNEXCHANGED)).status).toBe(401)
+})
+
+it('authorization: answers a tool listing whose token the authorization server no longer exchanges with a 401 at once', async () => {
+  const response = await post(
+    createHandler({ fetchFn: exchangeRefused }),
+    UNEXCHANGED_LIST,
+    { jsonrpc: '2.0', id: 7, method: 'tools/list' },
+  )
+  expect(response.status).toBe(401)
 })
 
 it('authorization: requires the scopes a deployment adds and builds the tool schemes on them', async () => {
@@ -353,7 +422,12 @@ it('CORS: answers preflight without authentication', async () => {
   expect(
     response.headers.get('access-control-allow-headers')?.split(','),
   ).toEqual(
-    expect.arrayContaining(['authorization', 'traceparent', 'tracestate']),
+    expect.arrayContaining([
+      'authorization',
+      'dpop',
+      'traceparent',
+      'tracestate',
+    ]),
   )
 })
 

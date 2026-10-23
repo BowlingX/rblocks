@@ -52,6 +52,11 @@ function buildRoutes(app: App): Route[] {
     resource: app.mcpResource,
     authUrl: env.BLOCKS_AUTH_URL,
     issuer: env.BLOCKS_AUTH_ISSUER,
+    backendUrl: env.BLOCKS_BASE_URL,
+    exchangeClient: {
+      clientId: env.BLOCKS_MCP_CLIENT_ID,
+      clientSecret: env.BLOCKS_MCP_CLIENT_SECRET,
+    },
     app: mcpAppOptions(app),
   })
   const revalidate = createRevalidateRouteHandler({

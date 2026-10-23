@@ -1,5 +1,7 @@
 import type { OAuthProtectedResourceMetadata } from '@modelcontextprotocol/server'
 
+import { DPOP_SIGNING_ALGORITHMS } from '@better-auth/core/oauth2'
+
 export interface ProtectedResourceMetadataOptions {
   /** Canonical public URL of the MCP endpoint this document describes. */
   resource: string
@@ -24,6 +26,8 @@ export function buildProtectedResourceMetadata(
     resource: options.resource,
     authorization_servers: options.authorizationServers,
     bearer_methods_supported: ['header'],
+    dpop_signing_alg_values_supported: [...DPOP_SIGNING_ALGORITHMS],
+    dpop_bound_access_tokens_required: false,
     ...(options.scopesSupported
       ? { scopes_supported: options.scopesSupported }
       : {}),

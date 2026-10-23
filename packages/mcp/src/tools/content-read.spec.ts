@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
 import {
+  backendToken,
   connectClient,
   GRAPHQL_ENDPOINT,
   ROUTE_OPTIONS,
@@ -71,7 +72,7 @@ beforeEach(() => {
   gql = recordingFetch()
 })
 
-it('content read tools: queries GraphQL as the caller, forwarding their bearer token', async () => {
+it('content read tools: queries GraphQL as the caller, with the backend token theirs was exchanged for', async () => {
   gql.queue(
     answer(FindDocumentsQuery, {
       findDocuments: {
@@ -85,7 +86,7 @@ it('content read tools: queries GraphQL as the caller, forwarding their bearer t
 
   expect(gql.sent).toHaveLength(1)
   expect(gql.sent[0]!.url).toBe(GRAPHQL_ENDPOINT)
-  expect(gql.sent[0]!.authorization).toBe(`Bearer ${TOKEN}`)
+  expect(gql.sent[0]!.authorization).toBe(`DPoP ${backendToken(TOKEN)}`)
   expect(result.structuredContent).toEqual({
     results: [{ rowId: 'r1', name: 'About', ...STAMPS }],
   })

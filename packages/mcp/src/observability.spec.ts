@@ -31,6 +31,7 @@ import { createServer } from 'node:http'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 
+import { stubCredential } from '#auth/__fixtures__/credential.js'
 import { createGraphQLClient } from '#graphql/client.js'
 import { ToolServer } from '#tools/guard.js'
 import { errorResult, jsonResult } from '#tools/result.js'
@@ -146,7 +147,12 @@ test.each([false, true])(
   'continues MCP metadata through GraphQL and HTTP (legacy: %s)',
   async (legacy) => {
     configureInputCapture(true)
-    const gql = createGraphQLClient({ endpoint, token: 'private-bearer' })
+    const gql = createGraphQLClient({
+      endpoint,
+      authInfo: { token: 'private-bearer', clientId: 'agent', scopes: [] },
+      backendCredentials: () =>
+        Promise.resolve(stubCredential('private-bearer')),
+    })
     const mcp = handler((tools) => {
       tools.registerTool('query', definition, async () =>
         jsonResult(await gql(query, {})),

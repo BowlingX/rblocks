@@ -1,6 +1,8 @@
 import { createPageDocument } from '@rblocks/core/cms'
 import * as z from 'zod'
 
+import type { BackendCredential } from '#auth/backend-token.js'
+
 import { agentIdentity } from '#collab/identity.js'
 import { withDocumentRoom } from '#collab/pool.js'
 import { staticOpProblems } from '#edit/static-checks.js'
@@ -54,7 +56,7 @@ const OutputSchema = z.object({
 
 export interface EditDocumentDeps extends EditContext {
   collabUrl: string
-  token: string
+  credential: () => Promise<BackendCredential>
 }
 
 async function resolveTarget(
@@ -83,7 +85,7 @@ export async function editInRoom(
   return await withDocumentRoom(
     {
       collabUrl: deps.collabUrl,
-      token: deps.token,
+      credential: await deps.credential(),
       variantId: target.variantId,
       user: () => agentIdentity(deps.gql),
       requireWritable: true,

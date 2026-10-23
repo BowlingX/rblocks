@@ -56,19 +56,35 @@ Pin the exact tag in production and move it together with `@rblocks/core` and `@
 
 The browser talks to the backend directly and the backend validates what the app sends, so these values must match. The scaffolded compose file derives the backend side from `.env`.
 
-| App (`BLOCKS_*`)                                             | Backend setting                  | Rule                                                                |
-| ------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------- |
-| `BLOCKS_BASE_URL`                                            | `AUTH_AUDIENCE`, `ALLOWED_HOSTS` | The public origin of the backend; `ALLOWED_HOSTS` lists its host    |
-| `BLOCKS_AUTH_ISSUER`                                         | `AUTH_ISSUER`                    | Identical URL, `<backend origin>/api/auth`                          |
-| `BLOCKS_SELF_URL`                                            | `TRUSTED_ORIGINS`, `APP_URL`     | The public origin of the app; `APP_URL` points at `/rblocks/editor` |
-| `BLOCKS_MCP_RESOURCE`                                        | `MCP_RESOURCES`                  | The app's MCP URL, listed verbatim                                  |
-| `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL`, `BLOCKS_AUTH_URL` | (derived from `BLOCKS_BASE_URL`) | Server-side endpoints; may use an internal hostname                 |
+| App (`BLOCKS_*`)                                             | Backend setting                  | Rule                                                                                                                           |
+| ------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `BLOCKS_BASE_URL`                                            | `AUTH_AUDIENCE`, `ALLOWED_HOSTS` | The public origin of the backend; `ALLOWED_HOSTS` lists its host                                                               |
+| `BLOCKS_AUTH_ISSUER`                                         | `AUTH_ISSUER`                    | Identical URL, `<backend origin>/api/auth`                                                                                     |
+| `BLOCKS_SELF_URL`                                            | `TRUSTED_ORIGINS`, `APP_URL`     | The public origin of the app; `APP_URL` points at `/rblocks/editor`                                                            |
+| `BLOCKS_MCP_RESOURCE`                                        | `MCP_RESOURCES`                  | The app's MCP URL, listed verbatim                                                                                             |
+| `BLOCKS_MCP_CLIENT_ID`, `BLOCKS_MCP_CLIENT_SECRET`           | a `resource_server` client       | The [resource server](/docs/self-hosting/auth#resource-servers) the MCP endpoint exchanges tokens with; required in production |
+| `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL`, `BLOCKS_AUTH_URL` | (derived from `BLOCKS_BASE_URL`) | Server-side endpoints; may use an internal hostname under the public paths                                                     |
 
 `S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone.
 
 ### Several app instances
 
 Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only.
+
+The MCP endpoint remembers the DPoP proofs it accepted in memory, so with several app instances a proof could be replayed against another one. Pass a shared store there, for example one backed by Redis:
+
+```ts
+export const app = defineApp({
+  // ...
+  mcp: {
+    dpopReplayStore: {
+      reserve: ({ key, expiresAt }) => reserveOnce(key, expiresAt),
+    },
+  },
+})
+```
+
+`reserve` returns `false` for a key it has seen before it expires.
 
 ### Reverse Proxy configuration
 

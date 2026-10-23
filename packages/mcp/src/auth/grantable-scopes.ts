@@ -3,25 +3,27 @@ import type { AuthInfo } from '@modelcontextprotocol/server'
 import { createGraphQLClient } from '#graphql/client.js'
 import { GrantableScopesQuery } from '#graphql/operations.js'
 
+import type { BackendCredentials } from './backend-token.js'
+
+import { isTokenRejected } from './rejected-token.js'
+
 const GRANTABLE_SCOPES = 'grantableScopes'
 
 /** The scopes the caller could obtain; null when the backend cannot tell, `refused` once it no longer accepts the token. */
 export function grantableScopesLoader(options: {
   graphqlEndpoint: string
+  backendCredentials: BackendCredentials
   fetchFn?: typeof fetch
 }) {
-  return async (token: string) => {
-    let refused = false
+  return async (authInfo: AuthInfo) => {
     const gql = createGraphQLClient({
       endpoint: options.graphqlEndpoint,
-      token,
+      authInfo,
+      backendCredentials: options.backendCredentials,
       fetchFn: options.fetchFn,
-      onRefused: () => {
-        refused = true
-      },
     })
     const data = await gql(GrantableScopesQuery, {}).catch(() => null)
-    if (refused) return 'refused' as const
+    if (isTokenRejected(authInfo)) return 'refused' as const
     return (
       data?.currentGrantableScopes?.filter(
         (scope): scope is string => scope !== null,

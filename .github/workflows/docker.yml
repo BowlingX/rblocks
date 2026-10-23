@@ -115,6 +115,7 @@ jobs:
           node packages/create/dist/cli.js "$RUNNER_TEMP/stack" --no-interaction --skip-install --backend-image rblocks-backend:smoke
           cd "$RUNNER_TEMP/stack"
           grep -q '^BLOCKS_OAUTH_CLIENT_ID=.' .env && grep -q '^BLOCKS_OAUTH_CLIENT_SECRET=.' .env
+          grep -q '^BLOCKS_MCP_CLIENT_ID=.' .env && grep -q '^BLOCKS_MCP_CLIENT_SECRET=.' .env
           curl -fsS http://localhost:9005/healthz | grep -q "\"version\":\"${{ needs.backend.outputs.version }}\""
           client_id=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_ID=//p' .env)
           client_secret=$(sed -n 's/^BLOCKS_OAUTH_CLIENT_SECRET=//p' .env)

@@ -5845,11 +5845,14 @@ export type OauthClientInput = {
 /**
  * `machine` clients authenticate with their own credentials (client_credentials),
  * `app` clients act on behalf of a consenting user, `self_registered` clients
- * registered themselves dynamically (for example MCP connectors).
+ * registered themselves dynamically (for example MCP connectors),
+ * `resource_server` clients exchange tokens issued for them for backend tokens
+ * (RFC 8693), as a separately hosted MCP endpoint does.
  */
 export type OauthClientKind =
   | 'app'
   | 'machine'
+  | 'resource_server'
   | 'self_registered';
 
 export type OauthClientPayload = {

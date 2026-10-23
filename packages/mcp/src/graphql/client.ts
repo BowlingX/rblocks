@@ -1,6 +1,12 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
+import type { AuthInfo } from '@modelcontextprotocol/server'
 
 import { executeGraphQL, isUnauthenticatedError } from '@rblocks/core/cms'
+
+import type {
+  BackendCredential,
+  BackendCredentials,
+} from '#auth/backend-token.js'
 
 export interface GraphQLClient {
   <TData, TVars>(
@@ -9,27 +15,34 @@ export interface GraphQLClient {
   ): Promise<TData>
 }
 
-/** Runs GraphQL as the user behind the MCP request by forwarding their bearer token verbatim. */
+/**
+ * Runs GraphQL as the user behind the MCP request, with the backend credential their token was exchanged for.
+ * A refused credential is exchanged once more, so a revoked grant surfaces as a refused exchange.
+ */
 export function createGraphQLClient(options: {
   endpoint: string
-  token: string
+  authInfo: AuthInfo
+  backendCredentials: BackendCredentials
   fetchFn?: typeof fetch
-  /** Called when the backend no longer accepts the token, such as after a revoked grant. */
-  onRefused?: () => void
 }) {
   return async function execute<TData, TVars>(
     document: TypedDocumentNode<TData, TVars>,
     variables: TVars,
   ) {
-    try {
-      return await executeGraphQL(document, variables, {
+    const run = (credential: BackendCredential) =>
+      executeGraphQL(document, variables, {
         endpoint: options.endpoint,
-        authToken: options.token,
-        ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
+        fetchInit: { headers: credential.headers('POST', options.endpoint) },
+        fetchFn: options.fetchFn,
       })
+    const credential = await options.backendCredentials(options.authInfo)
+    try {
+      return await run(credential)
     } catch (error) {
-      if (isUnauthenticatedError(error)) options.onRefused?.()
-      throw error
+      if (!isUnauthenticatedError(error)) throw error
+      return run(
+        await options.backendCredentials(options.authInfo, credential.token),
+      )
     }
   }
 }

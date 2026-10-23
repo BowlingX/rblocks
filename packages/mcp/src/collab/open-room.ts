@@ -7,11 +7,13 @@ import {
 import { createEditingPresence } from '@rblocks/core/sync/awareness'
 import { WebSocket as NodeWebSocket } from 'ws'
 
+import type { BackendCredential } from '#auth/backend-token.js'
+
 import { ToolError } from '#tools/result.js'
 
 import type { AgentAwarenessUser } from './awareness.js'
 
-import { bearerWebSocket } from './bearer-websocket.js'
+import { dpopWebSocket } from './dpop-websocket.js'
 
 const SYNC_TIMEOUT_MS = 15_000
 
@@ -25,8 +27,8 @@ export interface OpenRoom {
 
 export interface RoomTarget {
   collabUrl: string
-  /** Bearer forwarded on the upgrade request; the room authenticates as its user. */
-  token: string
+  /** Signs the upgrade request; the room authenticates as the caller it acts for. */
+  credential: BackendCredential
   /** Room name: the document VARIANT id, which is the document id only for the baseline. */
   variantId: string
   /** Presence identity, resolved only when a room is really joined; a pooled call never pays for it. */
@@ -69,7 +71,7 @@ function firstEvent(
  * presence before returning so editors already in the room see who arrived.
  */
 export async function openRoom(target: RoomTarget): Promise<OpenRoom> {
-  const Ctor = bearerWebSocket(NodeWebSocket, target.token)
+  const Ctor = dpopWebSocket(NodeWebSocket, target.credential)
   const socket = new HocuspocusProviderWebsocket({
     url: target.collabUrl,
     WebSocketPolyfill: Ctor as never,

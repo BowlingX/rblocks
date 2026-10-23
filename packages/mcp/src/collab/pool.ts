@@ -29,7 +29,7 @@ interface PooledRoom {
  * caller's connection serve another identity.
  */
 function poolKey(target: RoomTarget): string {
-  return [target.collabUrl, target.token, target.variantId].join(' ')
+  return [target.collabUrl, target.credential.token, target.variantId].join(' ')
 }
 
 /**

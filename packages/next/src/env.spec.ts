@@ -39,6 +39,8 @@ describe('parseEnv', () => {
       serving.parseEnv({
         BLOCKS_MCP_APP_SECRET: 'a'.repeat(16),
         BLOCKS_REVALIDATE_SECRET: 'b'.repeat(16),
+        BLOCKS_MCP_CLIENT_ID: 'mcp',
+        BLOCKS_MCP_CLIENT_SECRET: 'c'.repeat(16),
       }),
     ).not.toThrow()
   })

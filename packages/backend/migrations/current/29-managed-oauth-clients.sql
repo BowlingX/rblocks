@@ -1,6 +1,6 @@
-create type app_public.oauth_client_kind as enum ('machine', 'app', 'self_registered');
+create type app_public.oauth_client_kind as enum ('machine', 'app', 'self_registered', 'resource_server');
 
-comment on type app_public.oauth_client_kind is '`machine` clients authenticate with their own credentials (client_credentials), `app` clients act on behalf of a consenting user, `self_registered` clients registered themselves dynamically (for example MCP connectors).';
+comment on type app_public.oauth_client_kind is '`machine` clients authenticate with their own credentials (client_credentials), `app` clients act on behalf of a consenting user, `self_registered` clients registered themselves dynamically (for example MCP connectors), `resource_server` clients exchange tokens issued for them for backend tokens (RFC 8693), as a separately hosted MCP endpoint does.';
 
 
 --!include functions/oauth-client-kind.sql

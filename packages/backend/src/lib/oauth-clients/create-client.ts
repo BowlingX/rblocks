@@ -4,8 +4,11 @@ import {
   APP_CLIENT_SCOPES,
   IDENTITY_SCOPES,
   MACHINE_CLIENT_SCOPES,
+  TOKEN_EXCHANGE_GRANT,
   validateRedirectUris,
 } from '@rblocks/core/auth-actions'
+
+import { config } from '#config.js'
 
 import type { Queryable } from '../pg-actor.js'
 import type { AppClientSpec, MachineClientSpec } from './schema.js'
@@ -15,7 +18,7 @@ import { OAUTH_RESOURCES } from '../oauth-resources.js'
 import { hashClientSecret } from '../oauth-secret.js'
 import { type Actor, withActor } from '../pg-actor.js'
 import { clientKeysOf, hasClientKeys } from './client-keys.js'
-import { clientIdTaken } from './errors.js'
+import { ClientFieldError, clientIdTaken } from './errors.js'
 import { PROVISIONED_METADATA } from './schema.js'
 import { assertValidScopes } from './scopes.js'
 
@@ -70,6 +73,7 @@ interface ClientRow {
   applicationType: string | null
   requirePkce: boolean | null
   skipConsent: boolean | null
+  metadata?: Record<string, unknown>
 }
 
 const UNIQUE_VIOLATION = '23505'
@@ -115,7 +119,7 @@ function insertClient(
         row.applicationType,
         row.requirePkce,
         row.skipConsent,
-        JSON.stringify(PROVISIONED_METADATA),
+        JSON.stringify(row.metadata ?? PROVISIONED_METADATA),
         row.jwks,
         row.jwksUri,
       ],
@@ -264,4 +268,69 @@ export async function linkConfiguredResources(
      on conflict ("clientId", "resourceId") do nothing`,
     [clientId, identifiers, names],
   )
+}
+
+export interface CreateResourceServerClientInput extends ProvisionOptions {
+  clientId?: string | null
+  name?: string | null
+  /** Configured `MCP_RESOURCES` whose tokens the client may exchange; without them, whatever `MCP_RESOURCES` lists when it exchanges. */
+  subjectResources?: readonly string[]
+}
+
+function subjectResourceError() {
+  return new ClientFieldError(
+    'subjectResources',
+    `A resource server exchanges tokens for configured MCP resources: ${config.MCP_RESOURCES.join(', ') || 'none configured'}`,
+  )
+}
+
+/** An explicit list is stored; without one the client follows `MCP_RESOURCES` as configured at exchange time. */
+function subjectResourcesMetadata(resources: readonly string[] | undefined) {
+  if (resources === undefined) {
+    if (config.MCP_RESOURCES.length === 0) throw subjectResourceError()
+    return {}
+  }
+  const unique = [...new Set(resources)]
+  if (
+    unique.length === 0 ||
+    unique.some((resource) => !config.MCP_RESOURCES.includes(resource))
+  ) {
+    throw subjectResourceError()
+  }
+  return { subjectResources: unique }
+}
+
+/**
+ * A resource server, such as a separately hosted MCP endpoint, that trades the
+ * tokens clients send it for backend tokens (RFC 8693). It requests no scopes of
+ * its own: an exchanged token carries at most the scopes of the token it replaces.
+ */
+export async function createResourceServerClient(
+  pool: Pool,
+  input: CreateResourceServerClientInput,
+) {
+  const subjectResources = subjectResourcesMetadata(input.subjectResources)
+  const clientId = input.clientId ?? generateClientId()
+  const clientSecret = input.clientSecret ?? generateClientSecret()
+  const created = await insertClient(
+    pool,
+    {
+      clientId,
+      hashedSecret: await hashClientSecret(clientSecret),
+      jwks: null,
+      jwksUri: null,
+      name: input.name ?? clientId,
+      redirectUris: [],
+      grantTypes: [TOKEN_EXCHANGE_GRANT],
+      tokenEndpointAuthMethod: 'client_secret_basic',
+      scopes: [],
+      clientCredentialsScopes: [],
+      applicationType: null,
+      requirePkce: null,
+      skipConsent: null,
+      metadata: { ...PROVISIONED_METADATA, ...subjectResources },
+    },
+    { replace: input.replace, actor: input.actor },
+  )
+  return { clientId, clientSecret, created }
 }
