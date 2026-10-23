@@ -116,25 +116,30 @@ function printExisting(clientId: string, json: boolean) {
   if (json) emitJson({ clientId, clientSecret: null, created: false })
 }
 
+function grantSummary(request: ClientRequest) {
+  if (request.kind !== 'resource-server') {
+    return `with scopes ${request.scopes.join(', ')}`
+  }
+  return `exchanging tokens for ${request.resources.join(', ') || 'every MCP resource'}`
+}
+
+function secretlessNote(kind: ClientKind) {
+  return kind === 'app'
+    ? 'Public client: it authenticates with PKCE alone.'
+    : 'Private key JWT client: it signs its assertions and has no secret.'
+}
+
 function printClient(result: CreateAppClientResult, request: ClientRequest) {
   const { clientId, clientSecret, created } = result
-  const grants =
-    request.kind === 'resource-server'
-      ? `exchanging tokens for ${request.resources.join(', ') || 'every MCP resource'}`
-      : `with scopes ${request.scopes.join(', ')}`
   status(
-    `${created ? 'Created' : 'Replaced'} OAuth client ${clientId} ${grants}`,
+    `${created ? 'Created' : 'Replaced'} OAuth client ${clientId} ${grantSummary(request)}`,
   )
   if (request.json) {
     emitJson({ clientId, clientSecret, created })
     return
   }
   if (!clientSecret) {
-    status(
-      request.kind === 'app'
-        ? 'Public client: it authenticates with PKCE alone.'
-        : 'Private key JWT client: it signs its assertions and has no secret.',
-    )
+    status(secretlessNote(request.kind))
     return
   }
   status('Client secret (shown once, store it now):')
