@@ -15,7 +15,7 @@
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage"
   },
   "devDependencies": {
-    "@types/node": "^25.6.0",
+    "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0"

@@ -37,7 +37,7 @@ services:
     volumes:
       - rustfs-data:/data
   rustfs-init:
-    image: amazon/aws-cli:2.37.11@sha256:d55d5b391f1cc0d428a05eb07408bb1a730d7df9f656008f1117ed5e13b0c083
+    image: amazon/aws-cli:2.38.1@sha256:733d5be1015825e4038c6016f3fa9954868ddee1f611b73be795a9cc2e706bfd
     depends_on:
       - rustfs
     environment:
@@ -54,7 +54,7 @@ services:
   # Dev-only signing key/salt (the imgproxy docs example pair); production uses
   # its own secrets via IMGPROXY_KEY/IMGPROXY_SALT in the backend env.
   imgproxy:
-    image: darthsim/imgproxy:v4.0.17@sha256:db0b4b9cd690c8b3590203dea300fb759a18c4ec2af7b37424f0bdef23ce317d
+    image: darthsim/imgproxy:v4.0.18@sha256:03aec6708216c3e017d7ad3fb08eba11d6b83be65556262f8d6cd72803fefeb6
     depends_on:
       - rustfs
     environment:
@@ -77,7 +77,7 @@ services:
     ports:
       - '9020:8080'
   dex:
-    image: ghcr.io/dexidp/dex:v2.46.0@sha256:933fcd3f523338c847b88ef84a7145fb2fcb7b9917f08418612afeaaa2001777
+    image: ghcr.io/dexidp/dex:v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
     command: ['dex', 'serve', '/etc/dex/rblocks.yaml']
     environment:
       # Browser sessions: prompt=login, max_age and the auth_time claim SSO step-up relies on.
