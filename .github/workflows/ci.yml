@@ -17,6 +17,7 @@ jobs:
   qa:
     name: Quality Assurance
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -135,6 +136,7 @@ jobs:
   test-e2e:
     name: Playwright E2E
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       actions: read
       contents: read
@@ -196,6 +198,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     needs: [test, test-db, test-e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -244,6 +247,7 @@ jobs:
     # Also runs after failed tests; CRAP falls back to static estimates where coverage is missing.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -277,6 +281,7 @@ jobs:
   hadolint:
     name: Dockerfile lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
@@ -291,6 +296,7 @@ jobs:
   test-db:
     name: Database Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       actions: write
       contents: read
