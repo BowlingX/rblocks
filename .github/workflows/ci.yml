@@ -37,7 +37,9 @@ jobs:
           version: 1.7.12
   test:
     name: Tests
-    runs-on: ubuntu-latest
+    # Core's browser tests stall on the ubuntu-26.04 image that ubuntu-latest moved to.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       actions: write
       contents: read
