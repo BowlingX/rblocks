@@ -5,7 +5,9 @@ import { type ComponentProps, useCallback, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
+import { AuthCardSkeleton } from '#app/auth/auth-card-skeleton.jsx'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
+import { AnonymousLayout } from '#app/layouts/anonymous-layout'
 import { PasskeyWizard } from '#app/settings/security/passkey-wizard.jsx'
 import { fieldErrorSchema } from '#ui/form/json-form'
 
@@ -170,6 +172,12 @@ type SharedScreenProps = Pick<
   'token' | 'error' | 'onResetPassword' | 'onRequestReset' | 'onResetComplete'
 >
 
+const InviteSkeleton = () => (
+  <AnonymousLayout>
+    <AuthCardSkeleton rows={1} labelPosition="top" />
+  </AnonymousLayout>
+)
+
 /** An invitation: the setup methods the login settings allow, or a sign-out prompt inside someone else's session. */
 function InviteSetup(props: SharedScreenProps) {
   const authClient = useAuthClient()
@@ -183,7 +191,7 @@ function InviteSetup(props: SharedScreenProps) {
     void authClient.signOut()
   }, [authClient])
 
-  if (!loginOptions.ready || isInitialPending) return null
+  if (!loginOptions.ready || isInitialPending) return <InviteSkeleton />
   if (session && props.token && !props.error) {
     return (
       <InviteSignedInPanel email={session.user.email} onSignOut={signOut} />

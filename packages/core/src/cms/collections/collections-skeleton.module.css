@@ -1,0 +1,18 @@
+@layer blocks.components {
+  .root {
+    pointer-events: none;
+  }
+
+  .block {
+    display: block;
+  }
+}
+
+@layer blocks.modifiers {
+  .icon {
+    flex-shrink: 0;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: var(--blocks-radius-sm);
+  }
+}

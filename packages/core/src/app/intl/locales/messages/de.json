@@ -1975,6 +1975,12 @@
       "value": "Nebeneinander"
     }
   ],
+  "CRLF7E": [
+    {
+      "type": 0,
+      "value": "Dokument wird geladen"
+    }
+  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -7247,6 +7253,12 @@
     {
       "type": 0,
       "value": "Dieser Code hat nicht funktioniert. Bitte versuche es erneut."
+    }
+  ],
+  "m1ESfH": [
+    {
+      "type": 0,
+      "value": "Sammlungen werden geladen"
     }
   ],
   "m3Lt/m": [

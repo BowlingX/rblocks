@@ -61,3 +61,4 @@ packages/next-integration/public/sw.js.map
 .swc/
 
 /reports/
+.deepsec

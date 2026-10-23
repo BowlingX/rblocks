@@ -843,6 +843,9 @@
   "CO0if1": {
     "defaultMessage": "Side by side"
   },
+  "CRLF7E": {
+    "defaultMessage": "Loading document"
+  },
   "CW0Ho3": {
     "defaultMessage": "Loading document…"
   },
@@ -2981,6 +2984,9 @@
   },
   "m0ZLfG": {
     "defaultMessage": "That code didn’t work. Please try again."
+  },
+  "m1ESfH": {
+    "defaultMessage": "Loading collections"
   },
   "m3Lt/m": {
     "defaultMessage": "Could not load folders."

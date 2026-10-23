@@ -3761,5 +3761,11 @@
   },
   "s6/xrD": {
     "defaultMessage": "Die Website hat bereits eine Startseite. Nur eine Seite der obersten Ebene hat einen leeren Slug; gib dieser Seite einen Slug oder ändere die Startseite."
+  },
+  "m1ESfH": {
+    "defaultMessage": "Sammlungen werden geladen"
+  },
+  "CRLF7E": {
+    "defaultMessage": "Dokument wird geladen"
   }
 }

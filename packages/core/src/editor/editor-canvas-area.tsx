@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useState,
 } from 'react'
 
 import type { ViewportPresetId } from '#ui/viewport-presets'
@@ -18,6 +19,7 @@ import { preloadRichTextField } from '#ui/form/json-form/theme/fields/richtext-f
 import { CanvasContextMenu } from './canvas-context-menu.js'
 import { useRegisterEditorApi } from './canvas-controls/use-register-editor-api.js'
 import { useRegisterRenderError } from './canvas-controls/use-register-render-error.js'
+import { CanvasSkeleton } from './canvas-skeleton.js'
 import { getChromeInsetsFor } from './canvas/chrome-insets.js'
 import { NodeClipboardToast } from './clipboard/node-clipboard-toast.js'
 import { useDocumentNavigation } from './document-navigation.js'
@@ -69,52 +71,63 @@ export function EditorCanvasArea({
       ),
     [frameList],
   )
-  if (!navigation) return null
+  const [revealed, setRevealed] = useState(false)
+  const markRevealed = useCallback(() => setRevealed(true), [])
+  const skeleton = revealed ? null : (
+    <CanvasSkeleton framePadding={viewportPadding} />
+  )
+  if (!navigation) return skeleton
   const { currentDoc, registry, externalDataStore } = navigation
 
   return (
-    <CanvasContextMenu doc={currentDoc}>
-      <NodeShortcuts doc={currentDoc} suspended={suspendKeyBindings} />
-      <NodeClipboardToast />
-      <EditorDragWrapper doc={currentDoc}>
-        {/* First overlay in DOM order: equal z-overlay surfaces (selection
+    <>
+      <CanvasContextMenu doc={currentDoc}>
+        <NodeShortcuts doc={currentDoc} suspended={suspendKeyBindings} />
+        <NodeClipboardToast />
+        <EditorDragWrapper doc={currentDoc}>
+          {/* First overlay in DOM order: equal z-overlay surfaces (selection
             toolbar, presence) must paint above the ambient viewport bars. */}
-        <ViewportInfoOverlay onPlay={onPlay} />
-        <EditorVisualOverlay doc={currentDoc} />
-        <RemoteEditingOverlay doc={currentDoc} />
-        <EditorCanvas
-          viewportPadding={viewportPadding}
-          initialView={initialView}
-          suspendKeyBindings={suspendKeyBindings}
-        >
-          <RichTextEditorOverlay />
-          <EditorEventLayer doc={currentDoc} />
-          <div className={styles['canvasContent']}>
-            {frameList.map((frame) => (
-              <EditorIframe
-                key={frame.id}
-                id={frame.id}
-                data-testid={
-                  frame.role === 'primary' ? 'canvas-iframe' : undefined
-                }
-                data-canvas-fit={frame.role === 'primary' || undefined}
-                style={frameStyles.get(frame.id)}
-              >
-                <PageRenderer
-                  doc={currentDoc}
-                  registry={registry}
-                  externalDataStore={externalDataStore}
-                  emptyPlaceholder={<EmptyCanvasPlaceholder />}
-                  editorMode
-                  registerEditorApi={registerEditorApi}
-                  registerRenderError={registerRenderError}
-                />
-              </EditorIframe>
-            ))}
-          </div>
-          <RemoteCursorLayer />
-        </EditorCanvas>
-      </EditorDragWrapper>
-    </CanvasContextMenu>
+          <ViewportInfoOverlay onPlay={onPlay} />
+          <EditorVisualOverlay doc={currentDoc} />
+          <RemoteEditingOverlay doc={currentDoc} />
+          <EditorCanvas
+            viewportPadding={viewportPadding}
+            initialView={initialView}
+            suspendKeyBindings={suspendKeyBindings}
+          >
+            <RichTextEditorOverlay />
+            <EditorEventLayer doc={currentDoc} />
+            <div className={styles['canvasContent']}>
+              {frameList.map((frame) => (
+                <EditorIframe
+                  key={frame.id}
+                  id={frame.id}
+                  data-testid={
+                    frame.role === 'primary' ? 'canvas-iframe' : undefined
+                  }
+                  data-canvas-fit={frame.role === 'primary' || undefined}
+                  style={frameStyles.get(frame.id)}
+                  onRevealed={
+                    frame.role === 'primary' ? markRevealed : undefined
+                  }
+                >
+                  <PageRenderer
+                    doc={currentDoc}
+                    registry={registry}
+                    externalDataStore={externalDataStore}
+                    emptyPlaceholder={<EmptyCanvasPlaceholder />}
+                    editorMode
+                    registerEditorApi={registerEditorApi}
+                    registerRenderError={registerRenderError}
+                  />
+                </EditorIframe>
+              ))}
+            </div>
+            <RemoteCursorLayer />
+          </EditorCanvas>
+        </EditorDragWrapper>
+      </CanvasContextMenu>
+      {skeleton}
+    </>
   )
 }

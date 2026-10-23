@@ -37,10 +37,7 @@
   }
 
   .skeletonRow {
-    display: grid;
-    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
     align-items: center;
-    gap: var(--blocks-spacing-md);
     padding-block: var(--blocks-spacing-xs);
   }
 }
@@ -49,5 +46,9 @@
   .title {
     display: block;
     inline-size: 6rem;
+  }
+
+  .action {
+    inline-size: 5rem;
   }
 }
