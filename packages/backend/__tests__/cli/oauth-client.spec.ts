@@ -100,6 +100,23 @@ describe('create flags', () => {
       jwksUri: JWKS_URI,
     })
   })
+
+  test('takes resources for resource servers only, and no scopes', () => {
+    const resource = ['--resource', 'https://app.example/api/mcp']
+    const server = ['--kind', 'resource-server']
+    expect(parseCreateArgs([...server, ...resource])).toMatchObject({
+      kind: 'resource-server',
+      resources: ['https://app.example/api/mcp'],
+      scopes: [],
+    })
+    expect(parseCreateArgs(server)).toMatchObject({ resources: [] })
+    expect(() => parseCreateArgs(resource)).toThrow(
+      '--resource is for --kind resource-server only',
+    )
+    expect(() =>
+      parseCreateArgs([...server, ...resource, '--scopes', 'content:read']),
+    ).toThrow(UsageError)
+  })
 })
 
 describe('parseUpdateArgs', () => {

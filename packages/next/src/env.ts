@@ -43,6 +43,8 @@ export const envSchema = {
   BLOCKS_INSTANCE_URL: z.url().optional(),
   BLOCKS_MCP_RESOURCE: z.url().optional(),
   BLOCKS_MCP_APP_URL: z.url().optional(),
+  BLOCKS_MCP_CLIENT_ID: secret('blocks-local-mcp', 1),
+  BLOCKS_MCP_CLIENT_SECRET: secret('local-dev-only-rotate-in-prod-mcp'),
   BLOCKS_MCP_APP_SECRET: secret('thisisnotsuchagoodsecretreplaceme'),
   BLOCKS_REVALIDATE_SECRET: secret('thisisnotsuchagoodsecretplacereplaceme'),
   BLOCKS_EDITOR_SW: z.enum(['off', 'on', 'production']).default('off'),

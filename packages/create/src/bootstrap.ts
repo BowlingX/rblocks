@@ -81,19 +81,17 @@ export function parseClientJson(stdout: string): OAuthClient {
   return parsed.data
 }
 
-function createOAuthClient(options: BootstrapOptions): OAuthClient {
+function createOAuthClient(
+  options: BootstrapOptions,
+  args: string[],
+): OAuthClient {
   const result = options.run(
     'docker',
     [
       'compose',
       ...BACKEND_RUN,
       'create-oauth-client',
-      '--client-id',
-      options.oauthClientId,
-      '--name',
-      `${options.appName} web`,
-      '--scopes',
-      OAUTH_SCOPES,
+      ...args,
       '--replace',
       '--json',
     ],
@@ -157,10 +155,29 @@ export async function bootstrap(options: BootstrapOptions) {
     { input: options.admin.password },
   )
   options.log(`Creating OAuth client ${options.oauthClientId}`)
-  const client = createOAuthClient(options)
+  const client = createOAuthClient(options, [
+    '--client-id',
+    options.oauthClientId,
+    '--name',
+    `${options.appName} web`,
+    '--scopes',
+    OAUTH_SCOPES,
+  ])
+  const mcpClientId = `${options.appName}-mcp`
+  options.log(`Creating MCP resource server client ${mcpClientId}`)
+  const mcp = createOAuthClient(options, [
+    '--kind',
+    'resource-server',
+    '--client-id',
+    mcpClientId,
+    '--name',
+    `${options.appName} MCP`,
+  ])
   upsertEnv(path.join(options.dir, '.env'), {
     BLOCKS_OAUTH_CLIENT_ID: client.clientId,
     BLOCKS_OAUTH_CLIENT_SECRET: client.clientSecret,
+    BLOCKS_MCP_CLIENT_ID: mcp.clientId,
+    BLOCKS_MCP_CLIENT_SECRET: mcp.clientSecret,
   })
   options.log('Starting the backend')
   compose(options, ['up', '-d', 'backend'])

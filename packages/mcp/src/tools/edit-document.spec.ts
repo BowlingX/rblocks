@@ -9,6 +9,7 @@ import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 
+import { stubCredential } from '#auth/__fixtures__/credential.js'
 import {
   READY_IMAGE,
   READY_IMAGE_MARKER,
@@ -119,7 +120,7 @@ const deps: EditDocumentDeps = {
   documentTypes: projectDocumentTypeRegistry(documentTypeRegistry),
   documentTypeRegistry,
   collabUrl: 'ws://collab',
-  token: 'token',
+  credential: () => Promise.resolve(stubCredential('token')),
 }
 
 const target = { variantId: 'v1', documentId: 'd1' }

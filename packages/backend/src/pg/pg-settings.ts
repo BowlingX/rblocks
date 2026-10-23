@@ -1,28 +1,34 @@
+import type {
+  AccessTokenAuthorization,
+  DpopReplayReservations,
+} from '@better-auth/core/oauth2'
 import type { Permission } from '@rblocks/core/cms/static'
 import type { JWTPayload } from 'jose'
 import type { Pool } from 'pg'
 
+import {
+  createDpopReplayStore,
+  enforceDpopBinding,
+  isDpopBindingError,
+  parseAccessTokenAuthorization,
+} from '@better-auth/core/oauth2'
 import { scopesForPermissions } from '@rblocks/core/auth-actions'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
 import { decodeJwt } from 'jose'
 
+import { resolveAllowedOrigin } from '#lib/allowed-host.js'
+
 import type { AuthApi } from '../lib/auth.js'
-import type { AppPgSettings, SessionRole } from './types.js'
+import type { AppPgSettings } from './types.js'
 
 import { config } from '../config.js'
 import { SESSION_TOKEN_COOKIE } from '../lib/auth.js'
 import { UnauthenticatedError } from '../lib/graphql-errors.js'
-import { OAUTH_RESOURCE_IDENTIFIERS } from '../lib/oauth-resources.js'
-import { MACHINE_CLIENT_PERMISSIONS } from '../lib/oauth-scopes.js'
+import { banInForce, DEFAULT_ROLE } from '../lib/permissions.js'
 import {
-  appPermissionsForRole,
-  banInForce,
-  DEFAULT_ROLE,
-  grantedPermissions,
-  SERVICE_ROLE,
-} from '../lib/permissions.js'
-import { currentMachineIdentity } from './machine-identity.js'
-import { currentUserIdentity } from './user-role.js'
+  activeBearerIdentity,
+  resolveBearerIdentity,
+} from './bearer-identity.js'
 
 export const INVALID_BEARER_MESSAGE = 'Invalid or expired access token'
 
@@ -31,11 +37,75 @@ export const SECOND_FACTOR_REQUIRED_MESSAGE =
 
 export type BasePgSettings = AppPgSettings | null | undefined
 
-function extractBearerToken(headers: Headers) {
-  const value = headers.get('authorization')
-  if (!value) return null
-  const match = /^Bearer\s+(.+)$/iu.exec(value)
-  return match?.[1] ?? null
+/** The request a credential arrived on; a DPoP proof signs its method and URL. */
+export interface CredentialRequest {
+  headers: Headers
+  method: string
+  url: string
+  /** The socket a WebSocket operation runs on: all its operations share one upgrade proof. */
+  socket?: object
+}
+
+export interface AccessTokenAuth {
+  api: Pick<AuthApi, 'getJwks'>
+  $context: Promise<{ internalAdapter: DpopReplayReservations }>
+}
+
+function presentedAccessToken(headers: Headers) {
+  const authorization = parseAccessTokenAuthorization(
+    headers.get('authorization'),
+  )
+  return authorization?.scheme === 'Unknown' ? undefined : authorization
+}
+
+/** The public URL the client addressed; a request through an unlisted host, such as an internal hop, addresses `AUTH_AUDIENCE`. */
+function publicUrl({ headers, url }: CredentialRequest) {
+  const origin =
+    resolveAllowedOrigin(headers, url) ?? new URL(config.AUTH_AUDIENCE).origin
+  return `${origin}${new URL(url).pathname}`
+}
+
+async function senderBinding(
+  claims: JWTPayload,
+  request: CredentialRequest,
+  authorization: AccessTokenAuthorization,
+  authInstance: AccessTokenAuth,
+) {
+  const { internalAdapter } = await authInstance.$context
+  await enforceDpopBinding({
+    payload: claims,
+    authorization,
+    proofJwt: request.headers.get('dpop'),
+    method: request.method,
+    url: publicUrl(request),
+    replayStore: createDpopReplayStore(internalAdapter),
+  })
+}
+
+const socketBindings = new WeakMap<object, Promise<void>>()
+
+function checkedBinding(...args: Parameters<typeof senderBinding>) {
+  const { socket } = args[1]
+  if (!socket) return senderBinding(...args)
+  const check =
+    socketBindings.get(socket) ??
+    senderBinding(...args).catch((error: unknown) => {
+      socketBindings.delete(socket)
+      throw error
+    })
+  socketBindings.set(socket, check)
+  return check
+}
+
+async function enforceSenderConstraint(
+  ...args: Parameters<typeof senderBinding>
+) {
+  try {
+    await checkedBinding(...args)
+  } catch (error) {
+    if (isDpopBindingError(error)) throw new UnauthenticatedError(error.message)
+    throw error
+  }
 }
 
 async function tryVerifyServiceToken(
@@ -51,7 +121,7 @@ async function tryVerifyServiceToken(
       },
       verifyOptions: {
         issuer: config.AUTH_ISSUER,
-        audience: [...OAUTH_RESOURCE_IDENTIFIERS],
+        audience: config.AUTH_AUDIENCE,
       },
     })
   } catch {
@@ -91,119 +161,20 @@ export async function sessionPgSettings(
   }
 }
 
-export function readClaim(claims: JWTPayload, name: string) {
-  const value = claims[name]
-  return typeof value === 'string' && value ? value : null
-}
-
 /**
- * Null when no bearer is presented; throws when one is presented but fails
- * verification, so an unverifiable bearer never silently falls through to anon.
+ * Null when no access token is presented; throws when one is presented but fails
+ * verification or its DPoP binding, so it never silently falls through to anon.
  */
-export async function verifiedBearerClaims(
-  headers: Headers,
-  authInstance: { api: Pick<AuthApi, 'getJwks'> },
+export async function verifiedAccessClaims(
+  request: CredentialRequest,
+  authInstance: AccessTokenAuth,
 ) {
-  const bearer = extractBearerToken(headers)
-  if (!bearer) return null
-  const claims = await tryVerifyServiceToken(bearer, authInstance)
+  const authorization = presentedAccessToken(request.headers)
+  if (!authorization) return null
+  const claims = await tryVerifyServiceToken(authorization.token, authInstance)
   if (!claims) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)
+  await enforceSenderConstraint(claims, request, authorization, authInstance)
   return claims
-}
-
-export interface BearerIdentity {
-  /** `machine` when a client_credentials client acts as its service identity. */
-  kind: 'user' | 'machine'
-  userId: string
-  /** The OAuth client acting on the user's behalf, or the machine client itself. */
-  clientId: string | null
-  role: SessionRole
-  email: string
-  name: string
-  permissions: Permission[]
-  /** The most the caller could hold through this client. */
-  grantable: Permission[]
-  secondFactorPending: boolean
-}
-
-/** Null when the client is its own subject: 1.7 sets `sub` to the client id on a machine token. */
-function delegatedSubject(claims: JWTPayload) {
-  const subject = readClaim(claims, 'sub')
-  return subject && subject !== readClaim(claims, 'azp') ? subject : null
-}
-
-async function resolveUserIdentity(
-  subject: string,
-  claims: JWTPayload,
-  pool: Pool,
-): Promise<BearerIdentity | null> {
-  const clientId = readClaim(claims, 'azp')
-  const identity = await currentUserIdentity(
-    pool,
-    subject,
-    clientId,
-    claims.iat ?? 0,
-  )
-  if (!identity) return null
-  const ceiling = appPermissionsForRole(identity.role)
-  return {
-    kind: 'user',
-    userId: subject,
-    clientId,
-    role: identity.role,
-    email: identity.email,
-    name: identity.name,
-    secondFactorPending: identity.secondFactorPending,
-    permissions: grantedPermissions(readClaim(claims, 'scope') ?? '', ceiling),
-    grantable: identity.clientScopes
-      ? grantedPermissions(identity.clientScopes.join(' '), ceiling)
-      : ceiling,
-  }
-}
-
-async function resolveMachineIdentity(
-  clientId: string,
-  claims: JWTPayload,
-  pool: Pool,
-): Promise<BearerIdentity | null> {
-  const machine = await currentMachineIdentity(pool, clientId)
-  if (!machine) return null
-  const granted = grantedPermissions(
-    machine.scopes.join(' '),
-    MACHINE_CLIENT_PERMISSIONS,
-  )
-  return {
-    kind: 'machine',
-    userId: clientId,
-    clientId,
-    role: SERVICE_ROLE,
-    email: '',
-    name: machine.name,
-    secondFactorPending: false,
-    permissions: grantedPermissions(readClaim(claims, 'scope') ?? '', granted),
-    grantable: granted,
-  }
-}
-
-/**
- * The delegating user or machine client a bearer token acts as; null once that user
- * is removed or banned, the client is disabled or deleted, or the token predates a
- * revocation of the user's access or of their grant to the client. Permissions come
- * from the live role or grant, so a demotion takes effect immediately.
- */
-export function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
-  const subject = delegatedSubject(claims)
-  if (subject) return resolveUserIdentity(subject, claims, pool)
-  const clientId = readClaim(claims, 'azp')
-  return clientId
-    ? resolveMachineIdentity(clientId, claims, pool)
-    : Promise.resolve(null)
-}
-
-/** The bearer's identity while it may still act; null once it was removed, banned or disabled, or awaits a second factor. */
-export async function activeBearerIdentity(claims: JWTPayload, pool: Pool) {
-  const identity = await resolveBearerIdentity(claims, pool)
-  return identity && !identity.secondFactorPending ? identity : null
 }
 
 async function currentPermissions(
@@ -233,7 +204,7 @@ export function livePermissions(
   pool: Pool,
   fresh = false,
 ) {
-  const bearer = extractBearerToken(headers)
+  const bearer = presentedAccessToken(headers)?.token ?? null
   const credential = bearer
     ? `bearer:${bearer}`
     : `cookie:${headers.get('cookie') ?? ''}`
@@ -250,12 +221,12 @@ export function livePermissions(
 }
 
 export async function bearerPgSettings(
-  headers: Headers,
-  authInstance: { api: Pick<AuthApi, 'getJwks'> },
+  request: CredentialRequest,
+  authInstance: AccessTokenAuth,
   base: BasePgSettings,
   pool: Pool,
 ) {
-  const claims = await verifiedBearerClaims(headers, authInstance)
+  const claims = await verifiedAccessClaims(request, authInstance)
   if (!claims) return null
   const identity = await resolveBearerIdentity(claims, pool)
   if (!identity) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)

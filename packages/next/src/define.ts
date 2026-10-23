@@ -49,6 +49,7 @@ export type McpOptions = Pick<
   | 'serverInfo'
   | 'allowedHosts'
   | 'requiredScopes'
+  | 'dpopReplayStore'
 > & { watchdogMs?: number }
 
 export type AssetMetadataSchema = NonNullable<

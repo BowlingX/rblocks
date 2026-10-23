@@ -35,6 +35,7 @@ import { previewTokens } from './preview-token.js'
 import { reauthenticate } from './reauthenticate.js'
 import { setPassword } from './set-password.js'
 import { createSsoPlugin } from './sso/plugin.js'
+import { tokenExchangeExtension } from './token-exchange.js'
 import { avatarUrl } from './users/avatar-url.js'
 import { invitePasskeyRegistration } from './users/invite-passkey.js'
 
@@ -44,7 +45,7 @@ function canManageUsers(role: unknown) {
   ).includes('user_manage')
 }
 
-function oauthProviderPlugin() {
+function oauthProviderPlugin(pool: Pool) {
   return oauthProvider({
     // The signed authorization query is appended as a real query string;
     // `AuthRedirectGate` in the app bridges it to the SPA's hash route.
@@ -75,6 +76,7 @@ function oauthProviderPlugin() {
       scopes.includes('profile') || requestedClaims.includes('picture')
         ? { picture: avatarUrl(user.image) ?? undefined }
         : {},
+    extensions: [tokenExchangeExtension(pool)],
   })
 }
 
@@ -82,7 +84,7 @@ export function createAuthPlugins(
   pool: Pool,
   clientMetadataFetch: ClientMetadataResourceFetch,
 ) {
-  const provider = oauthProviderPlugin()
+  const provider = oauthProviderPlugin(pool)
   return [
     openAPI(),
     twoFactor({ allowPasswordless: true }),

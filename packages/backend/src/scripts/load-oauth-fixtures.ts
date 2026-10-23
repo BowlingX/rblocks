@@ -1,7 +1,11 @@
 import { parseEnv } from '@henriquecarv/znv'
 import * as z from 'zod'
 
-import { linkConfiguredResources } from '#lib/oauth-clients/create-client.js'
+import { config } from '#config.js'
+import {
+  createResourceServerClient,
+  linkConfiguredResources,
+} from '#lib/oauth-clients/create-client.js'
 import { PROVISIONED_METADATA } from '#lib/oauth-clients/schema.js'
 import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
@@ -10,6 +14,8 @@ import { authPool } from '#pg/pool.js'
 const fixturesConfig = parseEnv(process.env, {
   FIXTURES_OAUTH_CLIENT_ID: z.string().min(1),
   FIXTURES_OAUTH_CLIENT_SECRET: z.string().min(8),
+  FIXTURES_MCP_CLIENT_ID: z.string().min(1).optional(),
+  FIXTURES_MCP_CLIENT_SECRET: z.string().min(8).optional(),
 })
 
 const hashedSecret = await hashClientSecret(
@@ -47,5 +53,17 @@ await authPool.query(
 )
 
 await linkConfiguredResources(authPool, fixturesConfig.FIXTURES_OAUTH_CLIENT_ID)
+
+if (
+  fixturesConfig.FIXTURES_MCP_CLIENT_ID &&
+  fixturesConfig.FIXTURES_MCP_CLIENT_SECRET &&
+  config.MCP_RESOURCES.length > 0
+) {
+  await createResourceServerClient(authPool, {
+    clientId: fixturesConfig.FIXTURES_MCP_CLIENT_ID,
+    clientSecret: fixturesConfig.FIXTURES_MCP_CLIENT_SECRET,
+    replace: true,
+  })
+}
 
 await authPool.end()

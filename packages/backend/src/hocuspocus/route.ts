@@ -75,7 +75,7 @@ export function registerCollaborationRoute(
     '/api/collaboration',
     refuseUntrustedUpgrade,
     async (c, next) => {
-      const context = await resolveCollabContext(c.req.raw.headers, deps).catch(
+      const context = await resolveCollabContext(c.req.raw, deps).catch(
         () => null,
       )
       if (!context) return c.text('Unauthorized', 401)

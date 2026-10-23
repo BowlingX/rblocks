@@ -18,6 +18,7 @@ export const messages = {
     kindMachine: { defaultMessage: 'Machine' },
     kindApp: { defaultMessage: 'Application' },
     kindSelfRegistered: { defaultMessage: 'Self-registered' },
+    kindResourceServer: { defaultMessage: 'Resource server' },
     actionRotate: { defaultMessage: 'Rotate secret' },
     actionDisable: { defaultMessage: 'Disable' },
     actionEnable: { defaultMessage: 'Enable' },

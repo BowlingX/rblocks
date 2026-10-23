@@ -20,6 +20,14 @@ describe('createProtectedResourceMetadataHandler', () => {
       resource: 'https://app.example.com/api/mcp',
       authorization_servers: ['https://auth.example.com/api/auth'],
       bearer_methods_supported: ['header'],
+      dpop_signing_alg_values_supported: [
+        'EdDSA',
+        'ES256',
+        'ES512',
+        'PS256',
+        'RS256',
+      ],
+      dpop_bound_access_tokens_required: false,
       scopes_supported: ['content:read', 'content:write'],
       resource_name: 'Blocks CMS',
     })

@@ -37,8 +37,13 @@ setup()
 
 const MCP_RESOURCE = config.MCP_RESOURCES[0]!
 
+const GRAPHQL_URL = 'http://localhost/api/graphql'
+
 function bearer(token: string) {
-  return new Headers({ authorization: `Bearer ${token}` })
+  return new Request(GRAPHQL_URL, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+  })
 }
 
 function settingsFor(token: string) {
@@ -419,32 +424,16 @@ describe('second factor enforcement', () => {
 })
 
 describe('audience', () => {
-  test('a token minted for the MCP endpoint reaches this API', async () => {
+  test('a token minted for an MCP endpoint is refused; the MCP server exchanges it first', async () => {
     const user = await newUser('publisher')
     const { accessToken } = await delegatedToken(
       user.id,
       SCOPE_BY_PERMISSION.content_read,
       MCP_RESOURCE,
     )
-    const settings = await settingsFor(accessToken)
-
-    expect(settings?.['jwt.claims.user_id']).toBe(user.id)
-    expect(settings?.['jwt.claims.permissions']).toBe('content_read')
-  })
-
-  test('still binds the token to a registered audience', async () => {
-    const user = await newUser()
-    const { accessToken } = await delegatedToken(
-      user.id,
-      SCOPE_BY_PERMISSION.content_read,
-      MCP_RESOURCE,
+    await expect(settingsFor(accessToken)).rejects.toThrow(
+      'Invalid or expired access token',
     )
-    const { aud } = JSON.parse(
-      Buffer.from(accessToken.split('.')[1]!, 'base64url').toString(),
-    ) as { aud: string }
-    // An audience outside `resources` cannot be minted at all, so the
-    // negative path is enforced by the authorization server, not here.
-    expect(aud).toBe(MCP_RESOURCE)
   })
 })
 
@@ -457,7 +446,12 @@ describe('invalid bearers', () => {
 
   test('are ignored when no Authorization header is present', async () => {
     await expect(
-      bearerPgSettings(new Headers(), getTestAuth(), undefined, getAuthPool()),
+      bearerPgSettings(
+        new Request(GRAPHQL_URL, { method: 'POST' }),
+        getTestAuth(),
+        undefined,
+        getAuthPool(),
+      ),
     ).resolves.toBeNull()
   })
 })

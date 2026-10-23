@@ -61,6 +61,7 @@ export function requestClientToken(
   app: Hono,
   client: OAuthTestClient,
   params: Record<string, string>,
+  headers: Record<string, string> = {},
 ) {
   return app.request('/api/auth/oauth2/token', {
     method: 'POST',
@@ -70,6 +71,7 @@ export function requestClientToken(
         client.clientSecret,
       ),
       'content-type': 'application/x-www-form-urlencoded',
+      ...headers,
     },
     body: new URLSearchParams(params),
   })
@@ -113,13 +115,22 @@ export async function requestPrivateKeyJwtToken(
 export async function fetchClientCredentialsToken(
   app: Hono,
   client: OAuthTestClient,
-  options: { resource?: string; scope?: string } = {},
+  options: {
+    resource?: string
+    scope?: string
+    headers?: Record<string, string>
+  } = {},
 ): Promise<TokenResponse> {
-  const response = await requestClientToken(app, client, {
-    grant_type: 'client_credentials',
-    resource: options.resource ?? config.AUTH_AUDIENCE,
-    ...(options.scope ? { scope: options.scope } : {}),
-  })
+  const response = await requestClientToken(
+    app,
+    client,
+    {
+      grant_type: 'client_credentials',
+      resource: options.resource ?? config.AUTH_AUDIENCE,
+      ...(options.scope ? { scope: options.scope } : {}),
+    },
+    options.headers,
+  )
   const body = await response.text()
   if (!response.ok) {
     throw new Error(`Token request failed: ${response.status} ${body}`)

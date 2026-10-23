@@ -24,6 +24,7 @@ export {
   createJwksVerifier,
   type JwksVerifierOptions,
 } from './auth/verifier.js'
+export type { ExchangeClient } from './auth/backend-token.js'
 export { DEFAULT_SERVER_INFO } from './server.js'
 export {
   MCP_APP_VERIFY_PATH,

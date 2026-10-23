@@ -2794,12 +2794,15 @@ type ManagedOauthClient implements Node {
 """
 `machine` clients authenticate with their own credentials (client_credentials),
 `app` clients act on behalf of a consenting user, `self_registered` clients
-registered themselves dynamically (for example MCP connectors).
+registered themselves dynamically (for example MCP connectors),
+`resource_server` clients exchange tokens issued for them for backend tokens
+(RFC 8693), as a separately hosted MCP endpoint does.
 """
 enum OauthClientKind {
   machine
   app
   self_registered
+  resource_server
 }
 
 """

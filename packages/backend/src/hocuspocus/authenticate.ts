@@ -1,17 +1,17 @@
 import type { Pool } from 'pg'
 
+import type { AccessTokenAuth, CredentialRequest } from '#pg/pg-settings.js'
+
+import { activeBearerIdentity } from '#pg/bearer-identity.js'
+import { activeSession, verifiedAccessClaims } from '#pg/pg-settings.js'
+
 import type { AuthApi } from '../lib/auth.js'
 import type { CollabContext } from './context.js'
 
 import { DEFAULT_ROLE } from '../lib/permissions.js'
-import {
-  activeBearerIdentity,
-  activeSession,
-  verifiedBearerClaims,
-} from '../pg/pg-settings.js'
 
 export interface CollabAuthDeps {
-  auth: { api: Pick<AuthApi, 'getSession' | 'getJwks'> }
+  auth: AccessTokenAuth & { api: Pick<AuthApi, 'getSession'> }
   pool: Pool
 }
 
@@ -29,18 +29,18 @@ async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
 }
 
 /**
- * Resolves the collab identity from the pre-upgrade headers; a presented bearer is
+ * Resolves the collab identity from the upgrade request; a presented access token is
  * authoritative and throws when verification fails. Machine clients edit as their
  * service identity, within their grant.
  */
 export async function resolveCollabContext(
-  headers: Headers,
+  request: CredentialRequest,
   deps: CollabAuthDeps,
 ) {
-  const claims = await verifiedBearerClaims(headers, deps.auth)
+  const claims = await verifiedAccessClaims(request, deps.auth)
   const context = claims
     ? await activeBearerIdentity(claims, deps.pool)
-    : await contextFromSession(headers, deps)
+    : await contextFromSession(request.headers, deps)
   if (!context) return null
 
   // A cached room hands over the draft on sync without re-running any RLS

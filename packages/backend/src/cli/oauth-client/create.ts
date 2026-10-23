@@ -36,14 +36,16 @@ export const help = (cmd: string) => `Usage: ${cmd} [options]
 
 Create an OAuth client. A machine client uses the client_credentials grant; an
 app client signs users in through the authorization-code flow and needs at
-least one redirect URI. The client secret is generated and printed exactly
-once; store it securely. A public app client has no secret at all.
+least one redirect URI; a resource server, such as a separately hosted MCP
+endpoint, exchanges the tokens issued for its resource (RFC 8693). The client
+secret is generated and printed exactly once; store it securely. A public app
+client has no secret at all.
 Fails with exit code 3 if the client id already exists, unless --exists-ok or
 --replace is given. To change a client without rotating its secret, use
 \`${siblingCommand(cmd, 'update')}\`.
 
 Options:
-  --kind <machine|app>  Client kind (default: machine)
+  --kind <machine|app|resource-server>  Client kind (default: machine)
   --client-id <id>      Client id (default: generated; prompted when interactive)
   --name <name>         Display name (default: client id)
   --scopes <scopes>     Comma-separated scopes (machine default: ${MACHINE_CLIENT_SCOPES.join(',')}; app default: ${IDENTITY_SCOPES.join(',')})
@@ -53,6 +55,7 @@ Options:
   --jwks-file <path>    Machine clients: public JWK Set to sign private_key_jwt assertions with, instead of a secret
   --jwks-uri <url>      Machine clients: https URL serving that JWK Set instead; its origin must be in TRUSTED_ORIGINS
   --skip-consent        App clients: skip the consent screen (first-party apps)
+  --resource <url>      Resource servers: an MCP_RESOURCES entry whose tokens it exchanges, repeatable (default: whatever MCP_RESOURCES lists)
   --exists-ok           Exit successfully if the client id exists; nothing changes and no secret is printed
   --replace             Overwrite an existing client's configuration and rotate its secret
   --json                Print {"clientId","clientSecret","created"} as JSON on stdout
@@ -66,15 +69,29 @@ Safe to repeat in a provisioning job; the secret is printed on the first run onl
 Requires the full backend environment (database configuration).
 `
 
-export type ClientKind = OauthClientSpec['kind']
+export type ClientKind = OauthClientSpec['kind'] | 'resource-server'
 
-export function resolveKind(raw?: string): ClientKind {
-  if (raw === undefined || raw === 'machine') return 'machine'
-  if (raw === 'app') return 'app'
-  throw oneOfError('--kind', ['machine', 'app'])
+const CLIENT_KINDS: readonly ClientKind[] = [
+  'machine',
+  'app',
+  'resource-server',
+]
+
+export function resolveKind(raw = 'machine'): ClientKind {
+  const kind = CLIENT_KINDS.find((candidate) => candidate === raw)
+  if (!kind) throw oneOfError('--kind', [...CLIENT_KINDS])
+  return kind
 }
 
 export function resolveScopes(raw?: string, kind: ClientKind = 'machine') {
+  if (kind === 'resource-server') {
+    if (raw !== undefined) {
+      throw usageError(
+        new Error('A resource server has no scopes; it exchanges tokens'),
+      )
+    }
+    return []
+  }
   const defaults = kind === 'app' ? IDENTITY_SCOPES : MACHINE_CLIENT_SCOPES
   const scopes = raw === undefined ? [...defaults] : splitList(raw)
   try {
@@ -99,21 +116,30 @@ function printExisting(clientId: string, json: boolean) {
   if (json) emitJson({ clientId, clientSecret: null, created: false })
 }
 
+function grantSummary(request: ClientRequest) {
+  if (request.kind !== 'resource-server') {
+    return `with scopes ${request.scopes.join(', ')}`
+  }
+  return `exchanging tokens for ${request.resources.join(', ') || 'every MCP resource'}`
+}
+
+function secretlessNote(kind: ClientKind) {
+  return kind === 'app'
+    ? 'Public client: it authenticates with PKCE alone.'
+    : 'Private key JWT client: it signs its assertions and has no secret.'
+}
+
 function printClient(result: CreateAppClientResult, request: ClientRequest) {
   const { clientId, clientSecret, created } = result
   status(
-    `${created ? 'Created' : 'Replaced'} OAuth client ${clientId} with scopes ${request.scopes.join(', ')}`,
+    `${created ? 'Created' : 'Replaced'} OAuth client ${clientId} ${grantSummary(request)}`,
   )
   if (request.json) {
     emitJson({ clientId, clientSecret, created })
     return
   }
   if (!clientSecret) {
-    status(
-      request.kind === 'app'
-        ? 'Public client: it authenticates with PKCE alone.'
-        : 'Private key JWT client: it signs its assertions and has no secret.',
-    )
+    status(secretlessNote(request.kind))
     return
   }
   status('Client secret (shown once, store it now):')
@@ -132,6 +158,7 @@ function parseValues(argv: string[]) {
       'application-type': { type: 'string' },
       public: { type: 'boolean' },
       'skip-consent': { type: 'boolean' },
+      resource: { type: 'string', multiple: true },
       ...KEY_FLAG_OPTIONS,
       'exists-ok': { type: 'boolean' },
       replace: { type: 'boolean' },
@@ -148,6 +175,7 @@ interface ClientRequest {
   name: string | undefined
   scopes: string[]
   redirectUris: string[]
+  resources: string[]
   applicationType: ApplicationType
   confidential: boolean
   skipConsent: boolean
@@ -167,7 +195,7 @@ const APP_ONLY_FLAGS = [
 
 function assertNoAppFlags(values: Values, kind: ClientKind) {
   const given = APP_ONLY_FLAGS.filter((flag) => values[flag] !== undefined)
-  if (kind === 'machine' && given.length > 0) {
+  if (kind !== 'app' && given.length > 0) {
     throw usageError(
       new Error(
         `${given.map((flag) => `--${flag}`).join(', ')} are for --kind app only`,
@@ -179,12 +207,20 @@ function assertNoAppFlags(values: Values, kind: ClientKind) {
 function readMachineKeys(values: Values, kind: ClientKind) {
   const hasKeys =
     values['jwks-file'] !== undefined || values['jwks-uri'] !== undefined
-  if (kind === 'app' && hasKeys) {
+  if (kind !== 'machine' && hasKeys) {
     throw usageError(
       new Error('--jwks-file and --jwks-uri are for --kind machine only'),
     )
   }
   return readKeyFlags(values)
+}
+
+function readResources(values: Values, kind: ClientKind) {
+  const resources = values.resource ?? []
+  if (kind !== 'resource-server' && resources.length > 0) {
+    throw usageError(new Error('--resource is for --kind resource-server only'))
+  }
+  return resources
 }
 
 function readClientId(raw: string | undefined) {
@@ -215,6 +251,7 @@ function readRequest(values: Values): ClientRequest {
     name: values.name,
     scopes: resolveScopes(values.scopes, kind),
     redirectUris,
+    resources: readResources(values, kind),
     applicationType: resolveApplicationType(values['application-type']),
     confidential: values.public !== true,
     skipConsent: values['skip-consent'] === true,
@@ -241,9 +278,22 @@ async function createClient(
   request: ClientRequest,
 ): Promise<CreateAppClientResult> {
   // Deferred: the writers reach `config.ts` through the configured OAuth resources.
-  const { createAuthorizationCodeClient, createMachineClient } =
-    await import('#lib/oauth-clients/create-client.js')
+  const {
+    createAuthorizationCodeClient,
+    createMachineClient,
+    createResourceServerClient,
+  } = await import('#lib/oauth-clients/create-client.js')
   const { clientId, name, scopes, redirectUris, replace } = request
+  if (request.kind === 'resource-server') {
+    return createResourceServerClient(authPool, {
+      clientId,
+      name,
+      replace,
+      ...(request.resources.length > 0
+        ? { subjectResources: request.resources }
+        : {}),
+    })
+  }
   const common = { clientId, name, scopes, redirectUris, replace }
   if (request.kind === 'app') {
     return createAuthorizationCodeClient(authPool, {

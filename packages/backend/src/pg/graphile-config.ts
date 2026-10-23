@@ -28,6 +28,7 @@ import {
 import {
   anonPgSettings,
   bearerPgSettings,
+  type CredentialRequest,
   livePermissions,
   hasSessionCookie,
   INVALID_BEARER_MESSAGE,
@@ -148,28 +149,16 @@ function maskError(error: GraphQLError) {
   return (pgMeta && maskPgError(error, pgMeta)) ?? maskInternalError(error)
 }
 
-function getHeaders(requestContext: Partial<Grafast.RequestContext>) {
-  const honoHeaders = requestContext.honov4?.ctx?.req.raw.headers
-  if (honoHeaders) return honoHeaders
-
-  const nodeHeaders = requestContext.node?.req.headers
-  if (nodeHeaders) return new Headers(nodeHeaders as HeadersInit)
-
-  const wsRequest = requestContext.ws?.request as HonoRequest | undefined
-  const wsHeaders = wsRequest?.raw.headers
-  if (wsHeaders) return wsHeaders
-
-  return null
-}
-
-function getRequestOrigin(
+function getRequest(
   requestContext: Partial<Grafast.RequestContext>,
-  headers: Headers,
-): string | null {
-  const rawUrl =
-    requestContext.honov4?.ctx?.req.raw.url ??
-    (requestContext.ws?.request as HonoRequest | undefined)?.raw.url
-  return resolveAllowedOrigin(headers, rawUrl ?? undefined)
+): CredentialRequest | null {
+  const honoRequest = requestContext.honov4?.ctx?.req.raw
+  if (honoRequest) return honoRequest
+
+  const wsRequest = (requestContext.ws?.request as HonoRequest | undefined)?.raw
+  if (!wsRequest) return null
+  const { headers, method, url } = wsRequest
+  return { headers, method, url, socket: requestContext.ws?.socket }
 }
 
 const plugins = [
@@ -224,12 +213,13 @@ export function createPreset(
     grafast: {
       explain: config.GRAPHILE_ENV === 'development',
       async context(requestContext, args) {
-        const headers = getHeaders(requestContext)
-        if (!headers) return { ...admin }
-        const requestOrigin = getRequestOrigin(requestContext, headers)
+        const request = getRequest(requestContext)
+        if (!request) return { ...admin }
+        const { headers } = request
+        const requestOrigin = resolveAllowedOrigin(headers, request.url)
         const basePg = args.contextValue?.pgSettings
         const settings =
-          (await bearerPgSettings(headers, authInstance, basePg, pgPool)) ??
+          (await bearerPgSettings(request, authInstance, basePg, pgPool)) ??
           (await sessionPgSettings(headers, authInstance, basePg))
         if (settings) {
           const socket = requestContext.ws?.socket

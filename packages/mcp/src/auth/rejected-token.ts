@@ -12,6 +12,10 @@ export function markTokenRejected(authInfo: AuthInfo | undefined) {
   if (authInfo) rejected.set(authInfo.token, true)
 }
 
+export function isTokenRejected(authInfo: AuthInfo) {
+  return rejected.has(authInfo.token)
+}
+
 /** Refuses a token the backend already refused; an expired one never gets this far. */
 export function refusingRejected(
   verifier: OAuthTokenVerifier,

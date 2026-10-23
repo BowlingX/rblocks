@@ -52,6 +52,10 @@ export const OAUTH_CLIENT_ID_PARAM = 'client_id'
 
 export const OAUTH_CLIENT_SCOPES_PATH = '/client-scopes'
 
+export const TOKEN_EXCHANGE_GRANT =
+  'urn:ietf:params:oauth:grant-type:token-exchange'
+export const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token'
+
 export {
   ALL_OAUTH_SCOPES,
   APP_CLIENT_SCOPES,

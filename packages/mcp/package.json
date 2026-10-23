@@ -105,7 +105,7 @@
     "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {
-    "@better-auth/core": "^1.7.7",
+    "@better-auth/core": "^1.7.12",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@hocuspocus/provider": "^4.4.0",
     "@mcp-b/react-webmcp": "^5.0.1",

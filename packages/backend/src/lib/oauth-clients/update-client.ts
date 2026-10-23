@@ -4,6 +4,7 @@ import {
   APP_CLIENT_SCOPES,
   type ApplicationType,
   MACHINE_CLIENT_SCOPES,
+  TOKEN_EXCHANGE_GRANT,
   validateRedirectUris,
 } from '@rblocks/core/auth-actions'
 
@@ -44,8 +45,19 @@ function assertNoAppFields(input: OauthClientUpdate) {
   }
 }
 
+function assertOnlyName(input: OauthClientUpdate) {
+  const field = (['scopes', 'redirectUris', 'skipConsent'] as const).find(
+    (name) => input[name] != null,
+  )
+  if (field) {
+    throw new ClientFieldError(field, 'A resource server only takes a new name')
+  }
+}
+
 function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
-  const isMachine = (existing.grant_types ?? []).includes('client_credentials')
+  const grants = existing.grant_types ?? []
+  if (grants.includes(TOKEN_EXCHANGE_GRANT)) assertOnlyName(input)
+  const isMachine = grants.includes('client_credentials')
   if (input.scopes) {
     assertValidScopes(
       input.scopes,

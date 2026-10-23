@@ -52,17 +52,17 @@ async function delegated(userId: string, scope: string) {
   const { headers } = await loginTestUser(userId)
   return await fetchDelegatedToken(getTestApp(), headers, {
     scope,
-    resource: MCP_RESOURCE,
+    resource: config.AUTH_AUDIENCE,
     grantableScopes: ALL_OAUTH_SCOPES,
   })
 }
 
-async function machineToken(scopes: string[]) {
+async function machineToken(scopes: string[], resource = config.AUTH_AUDIENCE) {
   const client = await createTestOAuthClient({ scopes })
   const { access_token: token } = await fetchClientCredentialsToken(
     getTestApp(),
     client,
-    { resource: MCP_RESOURCE },
+    { resource },
   )
   return { clientId: client.clientId, token }
 }
@@ -280,6 +280,16 @@ describe('collaboration bearer auth', () => {
     ).toContain('401')
   })
 
+  test('refuses a token minted for an MCP endpoint', async () => {
+    const { token } = await machineToken(
+      [SCOPE_BY_PERMISSION.content_read],
+      MCP_RESOURCE,
+    )
+    expect(await upgradeOutcome(server.port, bearerHeaders(token))).toContain(
+      '401',
+    )
+  })
+
   test('a rejected bearer does not fall back to a session cookie sent alongside it', async () => {
     const client = await createTestOAuthClient({
       scopes: PUBLISH_CLIENT_SCOPES,
@@ -287,7 +297,6 @@ describe('collaboration bearer auth', () => {
     const { access_token: token } = await fetchClientCredentialsToken(
       getTestApp(),
       client,
-      { resource: MCP_RESOURCE },
     )
     const { headers } = await loginTestUser(writerId)
     const cookie = headers.get('cookie')

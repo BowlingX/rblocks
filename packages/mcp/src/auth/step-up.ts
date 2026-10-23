@@ -1,5 +1,6 @@
+import type { AuthInfo } from '@modelcontextprotocol/server'
+
 import {
-  bearerAuthChallengeResponse,
   isSpecType,
   OAuthError,
   OAuthErrorCode,
@@ -8,14 +9,14 @@ import { createMiddleware } from 'hono/factory'
 
 import { requiredScopes } from '#tool-scopes.js'
 
-import type { BearerAuthEnv } from './bearer-auth.js'
+import type { AccessTokenAuthEnv } from './access-token-auth.js'
 
+import { challengeResponse } from './access-token-auth.js'
 import { withGrantableScopes } from './grantable-scopes.js'
-import { markTokenRejected } from './rejected-token.js'
 import { invalidToken } from './verifier.js'
 
 export interface StepUpEnv {
-  Variables: BearerAuthEnv['Variables'] & { parsedBody: unknown }
+  Variables: AccessTokenAuthEnv['Variables'] & { parsedBody: unknown }
 }
 
 async function bodyOf(request: Request): Promise<unknown> {
@@ -41,7 +42,7 @@ function callScopes(messages: unknown[]) {
 export function stepUpGate(options: {
   resourceMetadataUrl: string
   loadGrantableScopes: (
-    token: string,
+    authInfo: AuthInfo,
   ) => Promise<readonly string[] | 'refused' | null>
 }) {
   return createMiddleware<StepUpEnv>(async (c, next) => {
@@ -52,7 +53,7 @@ export function stepUpGate(options: {
     const granted = new Set(authInfo.scopes)
     const missing = required.filter((scope) => !granted.has(scope))
     if (missing.length > 0) {
-      return bearerAuthChallengeResponse(
+      return challengeResponse(
         new OAuthError(
           OAuthErrorCode.InsufficientScope,
           `This call needs the ${missing.join(' ')} scope`,
@@ -64,13 +65,11 @@ export function stepUpGate(options: {
       )
     }
     if (messages.some((message) => isSpecType.ListToolsRequest(message))) {
-      const grantable = await options.loadGrantableScopes(authInfo.token)
+      const grantable = await options.loadGrantableScopes(authInfo)
       if (grantable === 'refused') {
-        markTokenRejected(authInfo)
-        return bearerAuthChallengeResponse(
-          invalidToken('The access token was revoked'),
-          { resourceMetadataUrl: options.resourceMetadataUrl },
-        )
+        return challengeResponse(invalidToken('The access token was revoked'), {
+          resourceMetadataUrl: options.resourceMetadataUrl,
+        })
       }
       c.set('authInfo', withGrantableScopes(authInfo, grantable))
     }

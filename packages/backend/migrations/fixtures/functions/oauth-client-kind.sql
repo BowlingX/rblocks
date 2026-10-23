@@ -5,6 +5,7 @@ create or replace function app_private.oauth_client_kind(
 language sql immutable as $$
   select case
     when not coalesce(p_metadata @> '{"provisioned": true}', false) then 'self_registered'
+    when coalesce(p_grant_types @> '["urn:ietf:params:oauth:grant-type:token-exchange"]', false) then 'resource_server'
     when coalesce(p_grant_types @> '["client_credentials"]', false) then 'machine'
     else 'app'
   end::app_public.oauth_client_kind;

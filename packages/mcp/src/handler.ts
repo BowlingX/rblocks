@@ -6,6 +6,10 @@ import type {
   DocumentTypeRegistry,
 } from '@rblocks/core/schema'
 
+import {
+  createInMemoryDpopReplayStore,
+  type DpopReplayStore,
+} from '@better-auth/core/oauth2'
 import { hostHeaderValidation } from '@modelcontextprotocol/hono'
 import {
   createMcpHandler,
@@ -18,7 +22,12 @@ import { TRACE_RESPONSE_HEADERS } from '@rblocks/core/observability'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
-import { bearerAuth } from './auth/bearer-auth.js'
+import { accessTokenAuth } from './auth/access-token-auth.js'
+import {
+  type BackendCredentials,
+  createBackendCredentials,
+  type ExchangeClient,
+} from './auth/backend-token.js'
 import { grantableScopesLoader } from './auth/grantable-scopes.js'
 import { stepUpGate, type StepUpEnv } from './auth/step-up.js'
 import { createJwksVerifier } from './auth/verifier.js'
@@ -63,6 +72,12 @@ export interface McpServerOptions<
   serverInfo?: Implementation
   /** Hostnames without ports. Defaults to the hostname of `resource`. */
   allowedHosts?: string[]
+  /** The provisioned resource-server client (`oauth-client create --kind resource-server`) that exchanges callers' tokens for backend tokens. */
+  exchangeClient: ExchangeClient
+  /** Public URL of the Blocks backend, such as `https://cms.example.com`. Proofs for backend requests name this origin, so `graphqlEndpoint`, `collabUrl` and `authUrl` may use internal hostnames; defaults to each endpoint's own origin. */
+  backendUrl?: string
+  /** Remembers used DPoP proofs. Defaults to an in-memory store, which only covers a single instance. */
+  dpopReplayStore?: DpopReplayStore
 }
 
 export interface McpRouteHandlerOptions<
@@ -71,15 +86,22 @@ export interface McpRouteHandlerOptions<
 > extends McpServerOptions<TRegistry, TDocumentTypes> {
   issuer: string
   jwksUrl: string
+  /** The authorization server's base URL, such as `https://cms.example.com/api/auth`. */
+  authUrl: string
   /** Enforced on every request and asked for up front; includes `MCP_REQUIRED_SCOPES`. */
   requiredScopes: readonly string[]
+  /** Must surface a DPoP-bound token's `cnf` claim as `extra.cnf`, or that token is accepted as a bearer token. */
   verifier?: OAuthTokenVerifier
-  /** Overrides global `fetch` for the GraphQL-backed tools. Tests only. */
+  /** Overrides global `fetch` for the token exchange and the GraphQL-backed tools. Tests only. */
   fetchFn?: typeof fetch
 }
 
-function serverFactoryOptions(options: McpRouteHandlerOptions) {
+function serverFactoryOptions(
+  options: McpRouteHandlerOptions,
+  backendCredentials: BackendCredentials,
+) {
   return {
+    backendCredentials,
     components: projectSchemaRegistry(options.schemaRegistry),
     documentTypes: projectDocumentTypeRegistry(
       options.documentTypeRegistry ?? {},
@@ -105,13 +127,14 @@ function serverFactoryOptions(options: McpRouteHandlerOptions) {
   }
 }
 
-// Wildcard and non-credentialed: auth is bearer-only, so the Origin carries
-// no authority and restricting it would only lock out browser-based clients.
+// Wildcard and non-credentialed: auth rides the authorization header, so the Origin
+// carries no authority and restricting it would only lock out browser-based clients.
 const corsPolicy = cors({
   origin: '*',
   allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
   allowHeaders: [
     'authorization',
+    'dpop',
     'content-type',
     'mcp-protocol-version',
     'mcp-session-id',
@@ -137,8 +160,19 @@ export function createMcpRouteHandler<
       audience: options.resource,
     })
   const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(resourceUrl)
-  const gate = bearerAuth(
-    { verifier, requiredScopes: [...options.requiredScopes] },
+  const backendCredentials = createBackendCredentials({
+    authUrl: options.authUrl,
+    backendUrl: options.backendUrl,
+    client: options.exchangeClient,
+    fetchFn: options.fetchFn,
+  })
+  const gate = accessTokenAuth(
+    {
+      verifier,
+      requiredScopes: options.requiredScopes,
+      resource: options.resource,
+      replayStore: options.dpopReplayStore ?? createInMemoryDpopReplayStore(),
+    },
     {
       requiredScopes: initialScopes(options.requiredScopes),
       resourceMetadataUrl,
@@ -146,10 +180,14 @@ export function createMcpRouteHandler<
   )
   const stepUp = stepUpGate({
     resourceMetadataUrl,
-    loadGrantableScopes: grantableScopesLoader(options),
+    loadGrantableScopes: grantableScopesLoader({
+      graphqlEndpoint: options.graphqlEndpoint,
+      backendCredentials,
+      fetchFn: options.fetchFn,
+    }),
   })
   const mcp = createMcpHandler(
-    buildMcpServerFactory(serverFactoryOptions(options)),
+    buildMcpServerFactory(serverFactoryOptions(options, backendCredentials)),
   )
 
   const app = new Hono<StepUpEnv>()
