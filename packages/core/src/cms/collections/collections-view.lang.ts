@@ -4,6 +4,7 @@ export const messages = {
   ...defineMessages({
     collections: { defaultMessage: 'Collections' },
     resizeCollections: { defaultMessage: 'Resize collections' },
+    loading: { defaultMessage: 'Loading collections' },
     noCollections: {
       defaultMessage: 'This app defines no collections yet.',
     },

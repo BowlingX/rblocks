@@ -1975,6 +1975,12 @@
       "value": "Side by side"
     }
   ],
+  "CRLF7E": [
+    {
+      "type": 0,
+      "value": "Loading document"
+    }
+  ],
   "CW0Ho3": [
     {
       "type": 0,
@@ -7275,6 +7281,12 @@
     {
       "type": 0,
       "value": "That code didn’t work. Please try again."
+    }
+  ],
+  "m1ESfH": [
+    {
+      "type": 0,
+      "value": "Loading collections"
     }
   ],
   "m3Lt/m": [

@@ -41,14 +41,16 @@ import { AssetCell } from './asset-cell.js'
 import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
+import {
+  COLLECTION_ASSET_ROW_SIZE,
+  COLLECTION_ROW_SIZE,
+} from './collection-layout.js'
 import { type CollectionTree, subRowsOf } from './collection-tree.js'
 import { messages as historyMessages } from './item-history.lang.js'
 import { ITEM_STATUS_LABELS, badgeStatus, publishKind } from './item-status.js'
 import { referencedItemLabel } from './item-title.js'
 
 const NO_IDS: ReadonlySet<string> = new Set()
-const ROW_SIZE = 44
-const ASSET_ROW_SIZE = 56
 const STATUS_BADGE = {
   draft: { variant: 'neutral', label: ITEM_STATUS_LABELS.draft },
   published: { variant: 'success', label: ITEM_STATUS_LABELS.published },
@@ -355,7 +357,9 @@ function useColumns(
 }
 
 const rowSizeOf = (fields: readonly CollectionField[]) =>
-  fields.some((field) => field.kind === 'asset') ? ASSET_ROW_SIZE : ROW_SIZE
+  fields.some((field) => field.kind === 'asset')
+    ? COLLECTION_ASSET_ROW_SIZE
+    : COLLECTION_ROW_SIZE
 
 function useGridCopy(list: CollectionList, searching: boolean) {
   const intl = useIntl()

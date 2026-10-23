@@ -12,6 +12,7 @@ import { ResizablePane } from '#ui/layout/resizable-pane'
 import { Panel } from '#ui/panel'
 import { Text } from '#ui/text'
 
+import { COLLECTION_LIST_PANE } from './collection-layout.js'
 import styles from './collection-list.module.css'
 import { messages } from './collections-view.lang.js'
 import { useCollectionCounts } from './use-collection-counts.js'
@@ -75,12 +76,8 @@ export function CollectionList({
   const counts = useCollectionCounts()
   return (
     <ResizablePane
-      side="start"
+      {...COLLECTION_LIST_PANE}
       label={intl.formatMessage(messages.resizeCollections)}
-      defaultWidth={240}
-      minWidth={180}
-      maxWidth={420}
-      storageKey="blocks:cms:collections-width"
     >
       <Panel.Root
         render={<nav aria-label={label} />}

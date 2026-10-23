@@ -32,3 +32,4 @@ packages/*/junit.xml
 packages/*/*.tsbuildinfo
 packages/*/schema.graphql
 **/Dockerfile
+.deepsec

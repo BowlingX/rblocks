@@ -9,7 +9,7 @@ import { EmailChangedRoute } from '#app/auth/email-changed-screen.jsx'
 import { ResetPasswordRoute } from '#app/auth/reset-password-screen.jsx'
 import { AppLayout } from '#app/layouts/app-layout'
 import { COLLECTIONS_PATH } from '#app/routes/cms/cms-path.js'
-import { LazyCollectionsRoute } from '#app/routes/cms/lazy.js'
+import { CollectionsRouteBoundary } from '#app/routes/cms/collections-route-boundary.jsx'
 import { LazyDocumentRoute } from '#app/routes/editor/lazy.js'
 import { EmptyState } from '#app/routes/empty-state'
 import {
@@ -67,7 +67,7 @@ const routes = [
               },
               {
                 path: 'cms/collections/:collection?/:itemId?',
-                Component: LazyCollectionsRoute,
+                Component: CollectionsRouteBoundary,
               },
               { path: '*', Component: EmptyState },
             ],

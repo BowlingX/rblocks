@@ -4,7 +4,7 @@ import { SelectCell, SelectColumnLabel, SelectHeader } from './select-cells.js'
 
 export const SELECT_COLUMN_ID = '__select'
 
-const SELECT_COLUMN_WIDTH = 44
+export const SELECT_COLUMN_WIDTH = 44
 
 export function createSelectColumn<TData extends RowData>(
   enableSelectAll = true,

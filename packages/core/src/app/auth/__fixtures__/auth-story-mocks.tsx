@@ -149,13 +149,17 @@ export interface LoginOptions {
 }
 
 /** Answers the anonymous login-options query the login and settings screens read. */
-export function loginOptionsHandler({
-  passwordSignInEnabled = true,
-  passkeySignInEnabled = true,
-  providers = SAMPLE_PUBLIC_PROVIDERS,
-}: LoginOptions = {}) {
-  return mockPublicLoginOptionsQueryBlocks(() =>
-    HttpResponse.json({
+export function loginOptionsHandler(
+  {
+    passwordSignInEnabled = true,
+    passkeySignInEnabled = true,
+    providers = SAMPLE_PUBLIC_PROVIDERS,
+  }: LoginOptions = {},
+  wait?: () => Promise<unknown>,
+) {
+  return mockPublicLoginOptionsQueryBlocks(async () => {
+    await wait?.()
+    return HttpResponse.json({
       data: {
         loginOptions: {
           __typename: 'LoginOption' as const,
@@ -170,8 +174,8 @@ export function loginOptionsHandler({
           })),
         },
       },
-    }),
-  )
+    })
+  })
 }
 
 /** Holds a mocked request open until `release`. */

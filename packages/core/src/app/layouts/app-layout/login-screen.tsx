@@ -6,6 +6,7 @@ import { type IntlShape, useIntl } from 'react-intl'
 import { useLocation } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
+import { AuthCardSkeleton } from '#app/auth/auth-card-skeleton.jsx'
 import { useAuthClient } from '#app/auth/client.jsx'
 import {
   ForgotPasswordForm,
@@ -160,7 +161,7 @@ function CredentialsStep({
   const { onProviderSignIn, error: providerError } = useProviderSignIn()
   const ssoError = useSsoErrorMessage(routedState?.ssoError, providerError)
 
-  if (!loginOptions.ready) return null
+  if (!loginOptions.ready) return <AuthCardSkeleton rows={3} />
 
   return (
     <>
