@@ -1,0 +1,73 @@
+---
+title: Why rblocks?
+description: Build custom React websites with a visual editing experience shaped around your clients, components, and infrastructure.
+---
+
+rblocks turns your React components into a visual editing experience for custom websites and storefronts, with live collaboration and publishing built in.
+
+## Who is it for?
+
+- **Agencies building custom websites and storefronts** that want to reuse their engineering work while giving each client their own design and editing experience.
+- **Freelancers taking on ambitious projects** with custom interactions or commerce integrations, whose clients need to manage content independently.
+- **Teams serving enterprise clients** with existing React components, business systems, and requirements for control over hosting and data.
+
+Your team should be comfortable developing React applications and operating the CMS infrastructure.
+
+## Your components become the editing tools
+
+Define each component's editable fields and nesting rules in a [schema](/docs/schema/components). rblocks derives TypeScript prop types, validation, and editor forms from it. Your React components control the markup, styling, and behavior in both the editor and the published site.
+
+For a custom storefront, you could build:
+
+- A **curated product grid** where merchandisers choose products and their order, with data from the commerce backend.
+- A **buying guide** pairing practical advice with selected products, such as outdoor furniture for a small balcony.
+- A **product comparison** with editable selections and specifications to highlight.
+- A **collection landing page** combining campaign copy, video, and product sections in the brand's design.
+
+You build these components for the project; rblocks supplies their editing infrastructure. Agencies can share component and schema packages across projects while giving each client their own design and content model.
+
+## Give clients freedom within their design system
+
+Expose approved background styles, make headlines editable inline, and restrict slots to suitable components. The client gets choices tailored to the site.
+
+[Templates and symbols](/docs/concepts#documents-pages-symbols-and-templates) make everyday work easier. A collection-page template gives merchandisers a starting layout they can adapt independently. A shared delivery and returns section can be maintained as one symbol, with published changes appearing on every page that references it.
+
+## Connect to the client's commerce backend
+
+The commerce backend remains responsible for products, prices, inventory, carts, and checkout. rblocks manages editorial content and page composition. You implement the integration through [external data resolvers](/docs/external-data): an editor selects a product, and a resolver retrieves the data your component needs.
+
+A skincare brand could combine routine advice with selected products. A furniture retailer could build a “Shop the room” page. A B2B supplier could pair technical specifications with application examples and a custom request-for-quote flow. Your application handles the commerce interactions.
+
+Use [collections](/docs/schema/collections) for structured editorial records such as buying guides, designers, or store locations.
+
+## Support the work after launch
+
+Copywriters and account managers can collaborate on the same draft while the published page stays live. The [publish workflow](/docs/architecture/publish-flow) releases selected changes, and [publish history](/docs/architecture/history-restore) lets the team inspect and restore earlier content.
+
+[Variants](/docs/architecture/variants) support scheduled campaigns at the same URL. Publish a weekend promotion with a start and end time, keeping an unbounded published baseline for the regular page to resume afterwards.
+
+Through the [MCP server](/docs/mcp-connectors), AI agents can discover your component schemas, assemble campaign drafts, and edit alongside people. Publishing remains a separate step in the editor.
+
+## Choose where it runs
+
+rblocks is open source and self-hostable. The editor lives in your React application; a separate backend uses PostgreSQL and S3-compatible asset storage. Your team manages [deployment](/docs/self-hosting/deployment), backups, monitoring, and upgrades.
+
+For enterprise clients, [OpenID Connect authentication](/docs/self-hosting/auth) connects to their identity provider. User, publisher, and admin roles separate editing, publishing, and administration.
+
+## How does it compare?
+
+These products offer different workflows for custom websites. The table summarizes their documented approaches; the fit guidance is our assessment.
+
+| Product                                                                                  | How you build and edit                                                                                                                                         | When to consider it                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **rblocks**                                                                              | React components and schemas, a collaborative canvas, and a self-hosted backend.                                                                               | A tailored React editing experience with control over infrastructure.                                                                                                                            |
+| **[Webflow](https://help.webflow.com/hc/en-us/articles/44650867960595-Code-components)** | Visual design with support for imported React components.                                                                                                      | Your team prefers Webflow's design workflow. Check [export limitations](https://help.webflow.com/hc/en-us/articles/33961386739347-How-do-I-export-my-Webflow-site-code) for independent hosting. |
+| **[WordPress](https://wordpress.org/documentation/article/site-editor/)**                | Themes, blocks, and site editing with block themes.                                                                                                            | The client and agency want a WordPress workflow.                                                                                                                                                 |
+| **[Builder.io Content](https://www.builder.io/c/docs/how-builder-works-technical)**      | A visual editor integrated with your frontend and registered components.                                                                                       | You want Builder's authoring platform around your component library.                                                                                                                             |
+| **[Storyblok](https://www.storyblok.com/docs/concepts/visual-editor.html)**              | Content blocks and a visual editor connected to your frontend.                                                                                                 | You want Storyblok's content workflow with a custom frontend.                                                                                                                                    |
+| **[Payload](https://payloadcms.com/docs/fields/blocks)**                                 | Collections and blocks in code, with [Live Preview](https://payloadcms.com/docs/live-preview/overview) and [self-hosting](https://payloadcms.com/get-started). | A configurable content backend and admin application, with page building as one part.                                                                                                            |
+| **[EmDash](https://docs.emdashcms.com/why-emdash/)**                                     | Structured content managed and rendered within an Astro application.                                                                                           | Your Astro site and CMS should share an application and deployment.                                                                                                                              |
+
+Choose based on the client's editing workflow, your development stack, and deployment needs. A straightforward site may be quicker to deliver in an existing builder; content shared across unrelated applications may favor a dedicated headless CMS.
+
+Try the [demo](/demo), then follow the [quick start](/docs/quick-start) to build a component from a real client brief, such as a product grid connected to their catalog.
