@@ -108,12 +108,6 @@ export function mergeIntoList(
   }
 
   for (const key of previousKeys.difference(usedKeys)) items.delete(key)
-
-  const orderUnchanged =
-    nextOrder.length === previousOrder.length &&
-    nextOrder.every((key, i) => key === previousOrder[i])
-  if (orderUnchanged) return
-
   syncOrder(order, previousOrder, nextOrder)
 }
 
@@ -165,11 +159,17 @@ function insertMissing(
 }
 
 /** Rewrites `order` from `current` into `next` touching only removed, moved and new keys, so a concurrent edit of other items merges instead of doubling the list. */
-function syncOrder(
+export function syncOrder(
   order: Y.Array<string>,
   current: readonly string[],
   next: readonly string[],
 ) {
+  if (
+    current.length === next.length &&
+    current.every((key, i) => key === next[i])
+  ) {
+    return
+  }
   const position = new Map(next.map((key, index) => [key, index]))
   const seen = new Set<string>()
   const candidates = current.flatMap((key, index) => {
@@ -189,7 +189,7 @@ function syncOrder(
   )
 }
 
-function duplicateEntry(items: Y.Map<unknown>, sourceKey: string) {
+export function duplicateEntry(items: Y.Map<unknown>, sourceKey: string) {
   const key = mintKey()
   items.set(key, cloneYValue(items.get(sourceKey)))
   return key

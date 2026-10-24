@@ -758,6 +758,50 @@ describe('PageDocument', () => {
       )
     })
 
+    it('should throw when deleting a $slot node and keep it intact', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const stackId = doc.addNode('root', 'stack', { gap: 8 })
+      const slotId = `${stackId}:children`
+      const childId = doc.addNode(slotId, 'text', { content: 'Child' })
+
+      expect(() => doc.deleteNode(slotId)).toThrow('Cannot delete a slot node')
+      expect(doc.getChildren(stackId)).toEqual([slotId])
+      expect(doc.getChildren(slotId)).toEqual([childId])
+    })
+
+    it('should throw when moving a $slot node', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const stackId = doc.addNode('root', 'stack', { gap: 8 })
+      const textId = doc.addNode('root', 'text', { content: 'Sibling' })
+      const slotId = `${stackId}:children`
+
+      expect(() => doc.moveNodeRelativeTo(slotId, textId, 'before')).toThrow(
+        'Cannot move a slot node',
+      )
+      expect(() => doc.moveNodeRelativeTo(slotId, 'root', 'inside')).toThrow(
+        'Cannot move a slot node',
+      )
+      expect(doc.getChildren(stackId)).toEqual([slotId])
+      expect(doc.getChildren('root')).toEqual([stackId, textId])
+    })
+
+    it('should refuse placing a node beside a $slot node', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const stackId = doc.addNode('root', 'stack', { gap: 8 })
+      const textId = doc.addNode('root', 'text', { content: 'Sibling' })
+      const slotId = `${stackId}:children`
+
+      expect(() => doc.moveNodeRelativeTo(textId, slotId, 'after')).toThrow(
+        'Cannot place a node beside a slot node',
+      )
+      expect(() =>
+        doc.addNodeRelativeTo(slotId, 'before', 'text', { content: 'New' }),
+      ).toThrow('Cannot place a node beside a slot node')
+      expect(doc.canDropType('text', slotId, 'before')).toBe(false)
+      expect(doc.getChildren(stackId)).toEqual([slotId])
+      expect(doc.getChildren('root')).toEqual([stackId, textId])
+    })
+
     it('should throw for nonexistent node', () => {
       const doc = createPageDocument({ ydoc, registry: testRegistry })
 

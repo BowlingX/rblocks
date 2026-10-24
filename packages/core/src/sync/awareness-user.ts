@@ -1,5 +1,7 @@
 import { formatHex } from 'culori'
 
+import { hasStringFields } from '#utils/has-string-fields.js'
+
 export interface AwarenessUser {
   name: string
   color: string
@@ -17,6 +19,26 @@ export interface AwarenessUser {
  * value is read keeps every render site safe.
  */
 export const MAX_VIA_LENGTH = 48
+
+const AWARENESS_COLOR = /^#[0-9a-f]{6}$/iu
+const AWARENESS_USER_KEYS = ['name', 'color'] as const
+
+/** Shown for a peer whose color is not a 6-digit hex value, so no raw wire string reaches a style. */
+export const FALLBACK_AWARENESS_COLOR = '#888888'
+
+export function isAwarenessColor(value: unknown): value is string {
+  return typeof value === 'string' && AWARENESS_COLOR.test(value)
+}
+
+export function isAwarenessUser(value: unknown): value is AwarenessUser {
+  return (
+    hasStringFields(value, AWARENESS_USER_KEYS) && isAwarenessColor(value.color)
+  )
+}
+
+export function collabColor(user: { color?: unknown }) {
+  return isAwarenessColor(user.color) ? user.color : FALLBACK_AWARENESS_COLOR
+}
 
 // y-prosemirror only accepts 6-digit hex colors; fixed saturation/lightness
 // keeps the white flag text readable.

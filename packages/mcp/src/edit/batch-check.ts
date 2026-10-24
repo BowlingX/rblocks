@@ -44,7 +44,7 @@ export function checkBatch(
 ) {
   using ydoc = makeYDoc()
   Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(doc.ydoc))
-  const copy = createPageDocument({
+  using copy = createPageDocument({
     ydoc,
     registry: doc.registry,
     documentId: doc.documentId,

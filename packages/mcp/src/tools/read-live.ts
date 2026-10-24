@@ -14,13 +14,12 @@ export interface LiveReadOptions extends RoomTarget {
 }
 
 export async function readLiveDocument(options: LiveReadOptions) {
-  return await withDocumentRoom(options, (ydoc) =>
-    readLiveFields(
-      createPageDocument({
-        ydoc,
-        registry: options.registry,
-        documentId: options.documentId,
-      }),
-    ),
-  )
+  return await withDocumentRoom(options, (ydoc) => {
+    using doc = createPageDocument({
+      ydoc,
+      registry: options.registry,
+      documentId: options.documentId,
+    })
+    return readLiveFields(doc)
+  })
 }

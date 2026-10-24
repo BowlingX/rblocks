@@ -139,3 +139,32 @@ describe('RemoteCaretFlags', () => {
     expect(screen.queryByText('Grace')).not.toBeNull()
   })
 })
+
+describe('RemoteCaretFlags with invalid peer users', () => {
+  it('renders no flag for a color that is not a 6-digit hex value', () => {
+    using harness = createHarness()
+    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
+    render(<RemoteCaretFlags editor={editor} />, { wrapper })
+
+    setRemoteCursor(
+      ydoc.clientID + 1,
+      remoteState('Mallory', '#000; background-image: url(https://x)'),
+    )
+
+    expect(screen.queryByText('Mallory')).toBeNull()
+    expect(document.body.innerHTML).not.toContain('background-image')
+  })
+
+  it('ignores a user whose name is not a string instead of crashing', () => {
+    using harness = createHarness()
+    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
+    render(<RemoteCaretFlags editor={editor} />, { wrapper })
+    const state = remoteState('ignored', '#123456')
+    state.user = { name: {} as unknown as string, color: '#123456' }
+
+    expect(() => setRemoteCursor(ydoc.clientID + 1, state)).not.toThrow()
+    expect(
+      document.body.querySelectorAll('[style*="--blocks-collab-color"]'),
+    ).toHaveLength(0)
+  })
+})

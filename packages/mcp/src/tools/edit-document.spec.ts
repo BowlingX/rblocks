@@ -3,6 +3,7 @@ import type { EditingPresence } from '@rblocks/core/sync/awareness'
 
 import { type SchemaRegistry, createPageDocument } from '@rblocks/core/cms'
 import { asset } from '@rblocks/core/fields'
+import { deepObserverCount } from '@rblocks/core/internal/yjs/__tests__/observers.js'
 import { expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import * as z from 'zod'
@@ -244,4 +245,21 @@ it('settles without applying when validation refuses the batch', async () => {
     { type: 'hold', targets: [{ node: 'missing' }] },
     { type: 'settle' },
   ])
+})
+
+it('leaves no observers on the room document after an edit', async () => {
+  const { editing } = fakeEditing()
+  const ydoc = new Y.Doc()
+  roomFake.ydoc = ydoc
+  roomFake.editing = editing
+
+  await editInRoom(
+    deps,
+    target,
+    [{ op: 'add_component', parent: 'root', type: 'article' }],
+    resolutions,
+  )
+
+  expect(deepObserverCount(ydoc.getMap('structure'))).toBe(0)
+  expect(deepObserverCount(ydoc.getMap('values'))).toBe(0)
 })

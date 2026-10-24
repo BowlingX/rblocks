@@ -36,6 +36,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       createPageDocument({ ydoc: symbolYdoc, registry, symbolStore }),
   })
 
+  /** Releases every observer, the undo manager and the symbol page documents. The Y.Doc stays with its owner. */
+  function destroy() {
+    symbolRuntime.destroy()
+    ctx.destroy()
+  }
+
   const doc = {
     tree: ctx.tree,
     ydoc,
@@ -44,6 +50,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     documentId: ctx.selfDocumentId,
     /** Cached reads are stale inside an open transaction. */
     references: ctx.references,
+    destroy,
+    [Symbol.dispose]: destroy,
     ...createMetaOps(ctx),
     ...createNodeReadOps(ctx),
     ...createFieldOps(ctx),

@@ -142,7 +142,7 @@ function cloneSymbolContent(ctx: Context, refNodeId: string) {
   const symId = requireSymbolRefId(ctx, refNodeId)
   const symbolYdoc = symbols.get(symId)
   if (!symbolYdoc) throw new Error(`Symbol "${symId}" not found`)
-  const symbol = openNodeTree(symbolYdoc)
+  using symbol = openNodeTree(symbolYdoc)
 
   const position = placement.captureNodePosition(refNodeId)
   if (!position) throw new Error(`Node "${refNodeId}" has no parent`)

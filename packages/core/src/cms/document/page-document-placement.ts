@@ -20,28 +20,29 @@ export type RelativePosition = 'before' | 'after' | 'inside'
 
 type Context = PageDocumentContext<SchemaRegistry>
 
+function nodeTypeOf({ values }: Context, nodeId: string) {
+  const nodeMap = values.get(nodeId)
+  return nodeMap ? nodeMapType(nodeMap) : undefined
+}
+
+function isSlotNode(ctx: Context, nodeId: string) {
+  return nodeTypeOf(ctx, nodeId) === NODE_TYPE_SLOT
+}
+
 function placementParent(
-  { slotRules, tree }: Context,
+  ctx: Context,
   targetId: string,
   position: RelativePosition,
   slotName: string | undefined,
 ) {
-  return position === 'inside'
-    ? slotRules.resolveInsideMoveTarget(targetId, slotName)
-    : tree.getNodeParentFromKey(targetId)
-}
-
-function validateMovedType(
-  { values, slotRules }: Context,
-  nodeId: string,
-  parentId: string,
-) {
-  const nodeMap = values.get(nodeId)
-  if (!nodeMap) return
-  const movedNodeType = nodeMapType(nodeMap)
-  if (movedNodeType !== NODE_TYPE_SLOT) {
-    slotRules.validateAllowedType(parentId, movedNodeType)
+  const { slotRules, tree } = ctx
+  if (position === 'inside') {
+    return slotRules.resolveInsideMoveTarget(targetId, slotName)
   }
+  if (isSlotNode(ctx, targetId)) {
+    throw new Error('Cannot place a node beside a slot node')
+  }
+  return tree.getNodeParentFromKey(targetId)
 }
 
 function moveRelativeTo(
@@ -52,20 +53,18 @@ function moveRelativeTo(
   slotName: string | undefined,
 ) {
   const { ydoc, tree, slotRules, placement } = ctx
+  const movedType = nodeTypeOf(ctx, nodeId)
+  if (movedType === NODE_TYPE_SLOT) throw new Error('Cannot move a slot node')
+  if (position !== 'inside' && nodeId === targetId) return
+
+  const targetParent = placementParent(ctx, targetId, position, slotName)
+  if (!targetParent) return
+  if (movedType) slotRules.validateAllowedType(targetParent, movedType)
+
   if (position === 'inside') {
-    const moveTargetId = slotRules.resolveInsideMoveTarget(targetId, slotName)
-    validateMovedType(ctx, nodeId, moveTargetId)
-    placement.moveNode(nodeId, moveTargetId)
+    placement.moveNode(nodeId, targetParent)
     return
   }
-
-  if (nodeId === targetId) return
-
-  const targetParent = tree.getNodeParentFromKey(targetId)
-  if (!targetParent) return
-
-  validateMovedType(ctx, nodeId, targetParent)
-
   ydoc.transact(() => {
     placement.moveNode(nodeId, targetParent)
     const targetIndex = tree
@@ -194,10 +193,10 @@ export function createInsertOps<TRegistry extends SchemaRegistry>(
   }
 }
 
-function requireNodeType({ values }: Context, nodeId: string) {
-  const nodeMap = values.get(nodeId)
-  if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
-  return nodeMapType(nodeMap)
+function requireNodeType(ctx: Context, nodeId: string) {
+  const type = nodeTypeOf(ctx, nodeId)
+  if (!type) throw new Error(`Node "${nodeId}" not found`)
+  return type
 }
 
 export function deleteSubtree({ ydoc, tree }: Context, nodeId: string) {
@@ -213,6 +212,7 @@ export function createStructureOps<TRegistry extends SchemaRegistry>(
 
   return {
     deleteNode(nodeId: string) {
+      if (isSlotNode(ctx, nodeId)) throw new Error('Cannot delete a slot node')
       deleteSubtree(ctx, nodeId)
     },
 

@@ -1,3 +1,5 @@
+import { attributeSelector } from '#utils/attribute-selector'
+
 import type { Column, RowData } from './table-features.js'
 
 import { columnVar } from './column-size-vars.js'
@@ -12,7 +14,7 @@ export function measureColumnContentWidth<TData extends RowData>(
   tableElement.style.setProperty(property, 'max-content')
   let width = 0
   for (const cell of tableElement.querySelectorAll(
-    `[data-column-id="${CSS.escape(column.id)}"]`,
+    attributeSelector('data-column-id', column.id),
   )) {
     width = Math.max(width, cell.getBoundingClientRect().width)
   }

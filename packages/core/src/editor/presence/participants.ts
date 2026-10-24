@@ -1,9 +1,9 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
-import { MAX_VIA_LENGTH } from '#sync/awareness-user.js'
+import { MAX_VIA_LENGTH, isAwarenessUser } from '#sync/awareness-user.js'
 import { isUuid } from '#utils/uuid'
 
-import { isAwarenessUser, type PresenceAwareness } from './pointer-presence.js'
+import type { PresenceAwareness } from './pointer-presence.js'
 
 export interface RemoteParticipant {
   clientId: number

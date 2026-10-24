@@ -90,21 +90,18 @@ export async function editInRoom(
       user: () => agentIdentity(deps.gql),
       requireWritable: true,
     },
-    (ydoc, editing) =>
-      applyHeld(editing, ops, () =>
-        applyBatch(
-          createPageDocument({
-            ydoc,
-            registry: deps.schemaRegistry,
-            // The DOCUMENT id, not the room's variant id; they diverge once a document has several variants.
-            documentId: target.documentId,
-            documentTypeRegistry: deps.documentTypeRegistry,
-          }),
-          deps,
-          ops,
-          resolutions,
-        ),
-      ),
+    (ydoc, editing) => {
+      using doc = createPageDocument({
+        ydoc,
+        registry: deps.schemaRegistry,
+        // The DOCUMENT id, not the room's variant id; they diverge once a document has several variants.
+        documentId: target.documentId,
+        documentTypeRegistry: deps.documentTypeRegistry,
+      })
+      return applyHeld(editing, ops, () =>
+        applyBatch(doc, deps, ops, resolutions),
+      )
+    },
   )
 }
 

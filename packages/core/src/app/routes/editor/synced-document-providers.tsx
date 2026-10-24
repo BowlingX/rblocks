@@ -12,7 +12,6 @@ import {
   type PageDocument,
   type SchemaRegistry,
   createExternalDataStore,
-  createPageDocument,
 } from '#cms'
 import { useReferencesReady } from '#cms/assets/use-references-ready.js'
 import { SymbolTrashContext, useIsSymbolTrashed } from '#cms/symbol-tree'
@@ -24,6 +23,7 @@ import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 import { useAssetRecordRefresh } from './use-asset-record-refresh.js'
 import { useCollectionFieldRefresh } from './use-collection-field-refresh.js'
 import { useDocumentFieldRefresh } from './use-document-field-refresh.js'
+import { useOwnedPageDocument } from './use-owned-page-document.js'
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
 import { type DocumentTarget } from './workspace-path.js'
 
@@ -78,18 +78,7 @@ function usePageDocument(
   const resolve = useListResolve({
     context: pinned ? { variants: [pinned] } : undefined,
   })
-  const doc = useMemo(
-    () =>
-      ydoc && documentId
-        ? createPageDocument({
-            ydoc,
-            registry: config.schemaRegistry,
-            documentId,
-            documentTypeRegistry: config.documentTypeRegistry,
-          })
-        : null,
-    [ydoc, config.schemaRegistry, documentId, config.documentTypeRegistry],
-  )
+  const doc = useOwnedPageDocument(ydoc, documentId, config)
 
   const externalDataStore = useMemo(
     () =>

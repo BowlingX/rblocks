@@ -17,6 +17,7 @@ import {
   readMoveSourceId,
   useLabelDragImage,
 } from '#ui/dnd-constants'
+import { attributeSelector } from '#utils/attribute-selector'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
@@ -47,7 +48,9 @@ function resolveDraggedElement(
   const win =
     state.iframes.get(draggedIframeId)?.iframeRef.current?.contentWindow
   const el =
-    win?.document.querySelector(`[data-node-id="${draggedNodeId}"]`) ?? null
+    win?.document.querySelector(
+      attributeSelector('data-node-id', draggedNodeId),
+    ) ?? null
   state.setDraggedElement(el)
   return el
 }

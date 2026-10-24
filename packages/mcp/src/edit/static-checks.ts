@@ -99,8 +99,6 @@ function checkDelete(
 ) {
   const verb = op.op === 'delete' ? 'deleted' : 'duplicated'
   if (op.node !== ROOT) return checkNotSlot(op.node, index, op.op, verb)
-  // deleteNode empties `values` before the tree layer throws, and Y.transact does not roll
-  // back, so the wipe would commit and broadcast.
   return [
     {
       index,

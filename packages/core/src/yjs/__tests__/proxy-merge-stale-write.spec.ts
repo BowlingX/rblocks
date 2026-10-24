@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import * as Y from 'yjs'
 
-import { getYTarget } from '../proxy/index.js'
 import {
+  countDeepEvents,
   expectItemFragment,
   fragmentText,
   itemContentFragment,
+  itemIds,
   setupItemsProxy,
   setupProxyTests,
 } from './proxy-test-setup.js'
@@ -17,21 +17,13 @@ const SEED = [
   { name: 'b', text: 'BBB' },
 ]
 
-function itemIds(proxy: { items: unknown[] }) {
-  return proxy.items.map((item) => (item as { __id?: string }).__id)
-}
-
 test('re-writing an identical array produces zero Yjs events', () => {
   const { proxy, json } = setupItemsProxy('identical-write', SEED)
-  const container = getYTarget(proxy.items) as Y.Map<unknown>
-  let eventCount = 0
-  container.observeDeep((events) => {
-    eventCount += events.length
-  })
+  const events = countDeepEvents(proxy.items)
 
   proxy.items = json.items as typeof proxy.items
 
-  expect(eventCount).toBe(0)
+  expect(events()).toBe(0)
 })
 
 test('a duplicate-id write (RJSF copy) mints only the copy and clones its content', () => {
@@ -44,7 +36,7 @@ test('a duplicate-id write (RJSF copy) mints only the copy and clones its conten
   ] as typeof proxy.items
 
   expect(proxy.items.length).toBe(3)
-  const next = itemIds(proxy)
+  const next = itemIds(proxy.items)
   expect(next[0]).toBe(ids[0])
   expect(next[1]).toBe(ids[1])
   expect(next[2]).not.toBe(ids[1])
@@ -73,13 +65,13 @@ test('replayed stale writes never churn the surviving originals', () => {
   ] as typeof proxy.items
 
   proxy.items = staleItems
-  const mintedOnce = itemIds(proxy)[2]
+  const mintedOnce = itemIds(proxy.items)[2]
 
   proxy.items = staleItems.map((item) =>
     Object.assign({}, item),
   ) as typeof proxy.items
 
-  const next = itemIds(proxy)
+  const next = itemIds(proxy.items)
   expect(next[0]).toBe(ids[0])
   expect(next[1]).toBe(ids[1])
   expect(next[2]).not.toBe(mintedOnce)
@@ -102,11 +94,7 @@ test('replayed stale writes never churn the surviving originals', () => {
 
 test('an untouched sibling receives zero events from a duplicate-id write', () => {
   const { proxy, json } = setupItemsProxy('sibling-quiet', SEED)
-  const firstItemMap = getYTarget(proxy.items[0]) as Y.Map<unknown>
-  let eventCount = 0
-  firstItemMap.observeDeep((events) => {
-    eventCount += events.length
-  })
+  const events = countDeepEvents(proxy.items[0])
 
   proxy.items = [
     json.items[0]!,
@@ -114,5 +102,5 @@ test('an untouched sibling receives zero events from a duplicate-id write', () =
     { ...json.items[1]! },
   ] as typeof proxy.items
 
-  expect(eventCount).toBe(0)
+  expect(events()).toBe(0)
 })

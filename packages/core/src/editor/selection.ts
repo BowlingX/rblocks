@@ -1,5 +1,7 @@
 import type { RefObject } from 'react'
 
+import { attributeSelector } from '#utils/attribute-selector'
+
 import type {
   EditorStore,
   OverlayRect,
@@ -53,7 +55,7 @@ export function getSelectionInfo(
 
   const element =
     iframe.iframeRef.current.contentWindow.document.querySelector<HTMLElement>(
-      `[data-node-id="${nodeId}"]`,
+      attributeSelector('data-node-id', nodeId),
     )
   if (!element) return null
 

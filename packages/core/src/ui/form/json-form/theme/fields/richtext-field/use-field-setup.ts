@@ -19,7 +19,6 @@ import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { useAssetDragLabel, useTiptapExtensions } from '#tiptap/extensions'
 import { editorContentFrom } from '#tiptap/json.js'
 import { useSlashPlaceholder } from '#tiptap/slash'
-import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
 import styles from './richtext-field.module.css'
 import { useBubbleMenuAppendTo } from './use-bubble-menu-append-to.js'
@@ -91,7 +90,6 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     props
 
   const id = fieldPathId.$id
-  const fieldPath = fieldPathOf(fieldPathId)
   const thisFieldTypeId = `${id}_type`
   const labelId = `${thisFieldTypeId}_label`
 
@@ -103,7 +101,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   const editorRef = useRef<Editor | null>(null)
   const { mode, fragment, focusStateRef } = useRichTextMode({
     formData,
-    fieldPath,
+    fieldPath: fieldPathId.path,
     editorRef,
   })
 

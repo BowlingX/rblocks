@@ -3,6 +3,7 @@ import type { RegisteredIframe } from '@rblocks/core/internal/editor/store.js'
 import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
 
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
+import { attributeSelector } from '@rblocks/core/utils/attribute-selector'
 
 import { ToolError } from '#tools/result.js'
 
@@ -29,7 +30,7 @@ export function frameBody(
 
 /** The node's box in the frame body, measured through `display: contents` wrappers. */
 export function nodeClip(body: HTMLElement, nodeId: string) {
-  const element = body.querySelector(`[data-node-id="${CSS.escape(nodeId)}"]`)
+  const element = body.querySelector(attributeSelector('data-node-id', nodeId))
   if (!element) {
     throw new ToolError(`Node "${nodeId}" is not rendered on the canvas.`)
   }

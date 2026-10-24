@@ -81,6 +81,11 @@ export function createPageDocumentContext<TRegistry extends SchemaRegistry>(
   const proxyConfig: ProxyConfig = { doc: ydoc }
   const symbolStore =
     config.symbolStore ?? createLocalSymbolStore(ydoc.getMap<Y.Doc>('symbols'))
+  const references = createReferenceIndex({ values, meta })
+  const undoManager = new Y.UndoManager([tree.structureMap, values, meta], {
+    captureTimeout: 500,
+    trackedOrigins: new Set([null, ySyncPluginKey]),
+  })
 
   return {
     ydoc,
@@ -89,7 +94,7 @@ export function createPageDocumentContext<TRegistry extends SchemaRegistry>(
     values,
     meta,
     nodes: { tree, values },
-    references: createReferenceIndex({ values, meta }),
+    references,
     symbolStore,
     symbols: symbolStore.symbols,
     selfDocumentId: config.documentId ?? ydoc.guid,
@@ -99,10 +104,12 @@ export function createPageDocumentContext<TRegistry extends SchemaRegistry>(
     placement: createNodePlacement(ydoc, tree),
     addNodeInternal: createNodeFactory({ tree, values, registry, slotRules })
       .addNodeInternal,
-    undoManager: new Y.UndoManager([tree.structureMap, values, meta], {
-      captureTimeout: 500,
-      trackedOrigins: new Set([null, ySyncPluginKey]),
-    }),
+    undoManager,
+    destroy() {
+      references.destroy()
+      undoManager.destroy()
+      tree.destroy()
+    },
   }
 }
 

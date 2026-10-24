@@ -5,6 +5,9 @@ export const EDITING_ROOT_DOC = 'root'
 /** Awareness is peer-published, so the cap is enforced on read. */
 export const MAX_EDITING_TARGETS = 16
 
+/** Upper bound for a target's `node`, `path` and `via`; no legitimate value comes close, so longer ones are dropped unread. */
+export const MAX_EDITING_TARGET_FIELD_LENGTH = 256
+
 export interface EditingTarget {
   node: string
   /** Richtext field path within the node; absent claims the whole node. */
@@ -41,16 +44,22 @@ export function normalizeEditingTargets(targets: EditingTarget[]) {
   return normalized
 }
 
+function isBoundedString(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.length <= MAX_EDITING_TARGET_FIELD_LENGTH
+  )
+}
+
 function isEditingTarget(value: unknown): value is EditingTarget {
   if (typeof value !== 'object' || value === null) return false
   const target = value as Record<string, unknown>
-  if (typeof target['node'] !== 'string' || target['node'].length === 0) {
+  if (!isBoundedString(target['node']) || target['node'].length === 0) {
     return false
   }
-  if (target['path'] !== undefined && typeof target['path'] !== 'string') {
+  if (target['path'] !== undefined && !isBoundedString(target['path'])) {
     return false
   }
-  return target['via'] === undefined || typeof target['via'] === 'string'
+  return target['via'] === undefined || isBoundedString(target['via'])
 }
 
 export function isEditingAwarenessState(

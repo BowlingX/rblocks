@@ -68,13 +68,20 @@ describe('computeRemotePointers', () => {
       [
         3,
         {
-          user: { name: 42, color: '#fff' },
+          user: { name: 42, color: '#ffffff' },
           pointer: { x: 1, y: 2, doc: 'root' },
         },
       ],
       [4, { user: user() }],
       [5, { user: user(), pointer: null }],
       [6, { user: user(), pointer: 'garbage' }],
+      [
+        7,
+        {
+          user: { name: 'Mallory', color: '#000; position: fixed' },
+          pointer: { x: 1, y: 2, doc: 'root' },
+        },
+      ],
     ])
 
     expect(computeRemotePointers(makeAwareness(states), 'root')).toBe(

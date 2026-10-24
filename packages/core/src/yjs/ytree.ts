@@ -41,6 +41,28 @@ export class Ytree<T = unknown> {
   // Per-node observers (callbacks only, no per-node Y.Map observers)
   #nodeObservers: Map<string, Set<TreeObserver>> = new Map()
 
+  readonly #onStructureChange = (events: StructureEvent[]) => {
+    const affectedParents = this.#processStructureEvents(events)
+
+    for (const parentKey of affectedParents) {
+      this.#sortedChildrenCache.delete(parentKey)
+    }
+    this.#repairCycles(affectedParents)
+    this.#removeOrphans(affectedParents)
+
+    notifyAll(this.#structureObservers)
+
+    for (const parentKey of affectedParents) {
+      notifyAll(this.#childrenObservers.get(parentKey))
+    }
+  }
+
+  readonly #onValuesChange = (events: Y.YEvent<Y.Map<T | null>>[]) => {
+    for (const nodeId of this.#extractChangedNodeIds(events)) {
+      notifyAll(this.#nodeObservers.get(nodeId))
+    }
+  }
+
   constructor(
     structure: Y.Map<Y.Map<string>>,
     values: Y.Map<T | null>,
@@ -67,28 +89,8 @@ export class Ytree<T = unknown> {
       }
     })
 
-    this.#structure.observeDeep((events) => {
-      const affectedParents = this.#processStructureEvents(events)
-
-      for (const parentKey of affectedParents) {
-        this.#sortedChildrenCache.delete(parentKey)
-      }
-      this.#repairCycles(affectedParents)
-      this.#removeOrphans(affectedParents)
-
-      notifyAll(this.#structureObservers)
-
-      for (const parentKey of affectedParents) {
-        notifyAll(this.#childrenObservers.get(parentKey))
-      }
-    })
-
-    this.#values.observeDeep((events) => {
-      const changedNodeIds = this.#extractChangedNodeIds(events)
-      for (const nodeId of changedNodeIds) {
-        notifyAll(this.#nodeObservers.get(nodeId))
-      }
-    })
+    this.#structure.observeDeep(this.#onStructureChange)
+    this.#values.observeDeep(this.#onValuesChange)
 
     this.#repairCycles(this.#structure.keys())
     this.#removeOrphans(this.#childrenIndex.keys())
@@ -565,5 +567,21 @@ export class Ytree<T = unknown> {
   /** Unsubscribe from changes for a specific node's value */
   unobserveNode(nodeKey: string, callback: TreeObserver) {
     removeFromSetMap(this.#nodeObservers, nodeKey, callback)
+  }
+
+  /** Stops listening to the Y.Doc and drops every observer and cache. The maps themselves stay untouched. */
+  destroy() {
+    this.#structure.unobserveDeep(this.#onStructureChange)
+    this.#values.unobserveDeep(this.#onValuesChange)
+    this.#structureObservers.clear()
+    this.#childrenObservers.clear()
+    this.#nodeObservers.clear()
+    this.#sortedChildrenCache.clear()
+    this.#parentCache.clear()
+    this.#childrenIndex.clear()
+  }
+
+  [Symbol.dispose]() {
+    this.destroy()
   }
 }
