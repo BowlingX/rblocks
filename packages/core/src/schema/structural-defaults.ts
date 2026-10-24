@@ -4,8 +4,7 @@ import { getFieldMeta } from './field-meta.js'
 import { unwrapZodSchema } from './unwrap.js'
 
 export function isOptionalOrNullable(schema: z.ZodType) {
-  // oxlint-disable-next-line unicorn/no-useless-undefined
-  return schema.safeParse(undefined).success || schema.safeParse(null).success
+  return [undefined, null].some((value) => schema.safeParse(value).success)
 }
 
 function objectDefault(shape: Record<string, z.ZodType>) {

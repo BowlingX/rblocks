@@ -216,6 +216,72 @@ describe('computeRemoteEditingTargets', () => {
     ).toHaveLength(MAX_REMOTE_EDITING_TARGETS)
   })
 
+  it('still clusters a claim on a shown marker once the cap is reached', () => {
+    const claims = (client: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({ node: `node-${client}-${i}` }))
+    const states: [number, Record<string, unknown>][] = []
+    let shown = 0
+    for (let client = 2; shown < MAX_REMOTE_EDITING_TARGETS - 1; client++) {
+      const count = Math.min(
+        MAX_EDITING_TARGETS,
+        MAX_REMOTE_EDITING_TARGETS - 1 - shown,
+      )
+      states.push([
+        client,
+        {
+          user: USER,
+          editing: { doc: 'root', targets: claims(client, count) },
+        },
+      ])
+      shown += count
+    }
+    states.push([
+      999,
+      {
+        user: USER,
+        editing: {
+          doc: 'root',
+          targets: [{ node: 'node-999-0' }, { node: 'node-2-0' }],
+        },
+      },
+    ])
+
+    const targets = computeRemoteEditingTargets(awarenessOf(states), 'root')
+    expect(targets).toHaveLength(MAX_REMOTE_EDITING_TARGETS)
+    expect(targets.find((target) => target.node === 'node-2-0')).toMatchObject({
+      parallel: true,
+    })
+  })
+
+  it('trims a claim via and treats a blank one as absent', () => {
+    const awareness = awarenessOf([
+      [
+        99,
+        {
+          user: USER,
+          editing: {
+            doc: 'root',
+            targets: [
+              { node: 'a', via: '  WebMCP  ' },
+              { node: 'b', via: '   ' },
+            ],
+          },
+        },
+      ],
+    ])
+    expect(computeRemoteEditingTargets(awareness, 'root')).toEqual([
+      {
+        name: 'Agent',
+        color: '#123456',
+        kind: 'agent',
+        via: 'WebMCP',
+        node: 'a',
+        parallel: false,
+      },
+      { name: 'Agent', color: '#123456', node: 'b', parallel: false },
+    ])
+  })
+
   it('sorts by node and path for stable comparison', () => {
     const awareness = awarenessOf([
       [

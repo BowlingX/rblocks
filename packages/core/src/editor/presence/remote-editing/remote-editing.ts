@@ -1,6 +1,6 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
-import { MAX_VIA_LENGTH, parseAwarenessUser } from '#sync/awareness-user.js'
+import { parseAwarenessUser, viaName } from '#sync/awareness-user.js'
 import {
   editingTargetKey,
   type EditingTarget,
@@ -41,8 +41,9 @@ interface ClientClaims {
 }
 
 function actorFieldsOf(user: AwarenessUser, target: EditingTarget) {
-  if (!target.via || user.kind === 'machine') return readActorFields(user)
-  return { kind: 'agent' as const, via: target.via.slice(0, MAX_VIA_LENGTH) }
+  const via = target.via === undefined ? undefined : viaName(target.via)
+  if (!via || user.kind === 'machine') return readActorFields(user)
+  return { kind: 'agent' as const, via }
 }
 
 function targetOf(
@@ -69,7 +70,9 @@ function mergeClientTarget(
   const key = editingTargetKey(target)
   const existing = grouped.get(key)
   if (!existing) {
-    grouped.set(key, { clientId, target: targetOf(user, target, false) })
+    if (grouped.size < MAX_REMOTE_EDITING_TARGETS) {
+      grouped.set(key, { clientId, target: targetOf(user, target, false) })
+    }
     return
   }
   existing.target.parallel = true
@@ -101,7 +104,6 @@ function mergeClientClaims(
   { user, targets }: ClientClaims,
 ) {
   for (const target of targets) {
-    if (grouped.size >= MAX_REMOTE_EDITING_TARGETS) return
     mergeClientTarget(grouped, clientId, user, target)
   }
 }
