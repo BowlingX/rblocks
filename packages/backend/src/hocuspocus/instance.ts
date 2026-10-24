@@ -11,7 +11,10 @@ import { config } from '#config.js'
 import type { CollabContext } from './context.js'
 
 import { collabReadOnly } from './authenticate.js'
-import { dropOversizedAwarenessStates } from './awareness-limits.js'
+import {
+  connectionAwarenessLimits,
+  dropOversizedAwarenessStates,
+} from './awareness-limits.js'
 import { createDatabaseExtension } from './persistence.js'
 
 export type Collaboration = Hocuspocus<CollabContext>
@@ -44,6 +47,7 @@ function socketRooms() {
 
 export function createCollaboration(pool: Pool) {
   const rooms = socketRooms()
+  const awarenessLimits = connectionAwarenessLimits()
   return new Hocuspocus<CollabContext>({
     extensions: buildExtensions(pool),
     onAuthenticate({
@@ -63,16 +67,40 @@ export function createCollaboration(pool: Pool) {
       connectionConfig.readOnly = collabReadOnly(context)
       return Promise.resolve(context)
     },
-    onDisconnect({ requestHeaders, documentName }) {
+    onDisconnect({ requestHeaders, documentName, socketId }) {
       rooms.close(requestHeaders, documentName)
+      awarenessLimits.forget(socketId, documentName)
       return Promise.resolve()
     },
-    beforeHandleAwareness({ states, documentName, socketId }) {
-      const dropped = dropOversizedAwarenessStates(states)
-      if (dropped.length > 0) {
+    beforeHandleAwareness({
+      states,
+      awareness,
+      connection,
+      documentName,
+      socketId,
+    }) {
+      const oversized = dropOversizedAwarenessStates(states)
+      if (!connection) return Promise.resolve()
+      const known = awareness.getStates()
+      const excess = awarenessLimits.dropExcessClients(
+        socketId,
+        documentName,
+        states,
+        (clientId) => known.has(clientId),
+      )
+      if (
+        oversized.length + excess.length > 0 &&
+        awarenessLimits.isFirstDrop(socketId, documentName)
+      ) {
         logger.warn(
-          { component: 'collaboration', documentName, socketId, dropped },
-          'Dropped oversized awareness states',
+          {
+            component: 'collaboration',
+            documentName,
+            socketId,
+            oversized,
+            excess,
+          },
+          'Dropped awareness states over the size or per-connection client limit; later drops on this connection are not logged',
         )
       }
       return Promise.resolve()

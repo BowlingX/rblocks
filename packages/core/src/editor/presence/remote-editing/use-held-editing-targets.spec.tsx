@@ -1,8 +1,10 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { RemoteEditingTarget } from './remote-editing.js'
-
+import {
+  MAX_REMOTE_EDITING_TARGETS,
+  type RemoteEditingTarget,
+} from './remote-editing.js'
 import {
   MIN_VISIBLE_MS,
   useHeldEditingTargets,
@@ -73,6 +75,22 @@ describe('useHeldEditingTargets', () => {
 
     act(() => vi.advanceTimersByTime(MIN_VISIBLE_MS + 5000))
     expect(result.current[0]).toMatchObject({ node: 'a', key })
+  })
+
+  it('evicts lingering targets so the held set stays within the reader cap', () => {
+    const batch = (prefix: string) =>
+      Array.from({ length: MAX_REMOTE_EDITING_TARGETS }, (_, i) =>
+        target(`${prefix}-${i}`),
+      )
+    const { result, rerender } = setup(batch('first'))
+
+    rerender({ targets: batch('second') })
+    rerender({ targets: batch('third') })
+
+    expect(result.current).toHaveLength(MAX_REMOTE_EDITING_TARGETS)
+    expect(result.current.every((held) => held.node.startsWith('third'))).toBe(
+      true,
+    )
   })
 
   it('cancels all timers on unmount', () => {

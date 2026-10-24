@@ -53,10 +53,20 @@ export function isAwarenessColor(value: unknown): value is string {
   return typeof value === 'string' && AWARENESS_COLOR.test(value)
 }
 
-/** The normalized user behind a peer's awareness state, or null when it cannot be shown. */
+const parsedUsers = new WeakMap<object, AwarenessUser | null>()
+
+/**
+ * The normalized user behind a peer's awareness state, or null when it cannot be shown.
+ * Parsed once per wire object and shared frozen, since every presence reader asks on each awareness change.
+ */
 export function parseAwarenessUser(value: unknown): AwarenessUser | null {
+  if (typeof value !== 'object' || value === null) return null
+  const cached = parsedUsers.get(value)
+  if (cached !== undefined) return cached
   const result = awarenessUserSchema.safeParse(value)
-  return result.success ? result.data : null
+  const user = result.success ? Object.freeze(result.data) : null
+  parsedUsers.set(value, user)
+  return user
 }
 
 export function collabColor(user: { color?: unknown }) {

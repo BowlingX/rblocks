@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { colorForUser, SESSION_COLOR } from './awareness-user.js'
+import {
+  colorForUser,
+  parseAwarenessUser,
+  SESSION_COLOR,
+} from './awareness-user.js'
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/u
 
@@ -26,5 +30,26 @@ describe('colorForUser', () => {
 describe('SESSION_COLOR', () => {
   it('is a 6-digit hex color', () => {
     expect(SESSION_COLOR).toMatch(HEX_COLOR)
+  })
+})
+
+describe('parseAwarenessUser', () => {
+  it('parses each wire object once and shares the frozen result', () => {
+    const wire = { name: 'Ada', color: '#112233', via: '  Claude  ' }
+
+    const first = parseAwarenessUser(wire)
+
+    expect(first).toEqual({ name: 'Ada', color: '#112233', via: 'Claude' })
+    expect(parseAwarenessUser(wire)).toBe(first)
+    expect(Object.isFrozen(first)).toBe(true)
+    expect(parseAwarenessUser({ ...wire })).not.toBe(first)
+  })
+
+  it('remembers a user that cannot be shown', () => {
+    const wire = { name: 'Ada', color: 'red' }
+
+    expect(parseAwarenessUser(wire)).toBeNull()
+    expect(parseAwarenessUser(wire)).toBeNull()
+    expect(parseAwarenessUser('Ada')).toBeNull()
   })
 })
