@@ -145,13 +145,10 @@ const corsPolicy = cors({
   exposeHeaders: ['mcp-session-id', ...TRACE_RESPONSE_HEADERS],
 })
 
-export function createMcpRouteHandler<
-  TRegistry extends SchemaRegistry,
-  TDocumentTypes extends DocumentTypeRegistry,
->(
-  options: McpRouteHandlerOptions<TRegistry, TDocumentTypes>,
-): (request: Request) => Promise<Response> {
-  const resourceUrl = new URL(options.resource)
+function accessGate(
+  options: McpRouteHandlerOptions,
+  resourceMetadataUrl: string,
+) {
   const verifier =
     options.verifier ??
     createJwksVerifier({
@@ -159,14 +156,7 @@ export function createMcpRouteHandler<
       issuer: options.issuer,
       audience: options.resource,
     })
-  const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(resourceUrl)
-  const backendCredentials = createBackendCredentials({
-    authUrl: options.authUrl,
-    backendUrl: options.backendUrl,
-    client: options.exchangeClient,
-    fetchFn: options.fetchFn,
-  })
-  const gate = accessTokenAuth(
+  return accessTokenAuth(
     {
       verifier,
       requiredScopes: options.requiredScopes,
@@ -178,6 +168,23 @@ export function createMcpRouteHandler<
       resourceMetadataUrl,
     },
   )
+}
+
+export function createMcpRouteHandler<
+  TRegistry extends SchemaRegistry,
+  TDocumentTypes extends DocumentTypeRegistry,
+>(
+  options: McpRouteHandlerOptions<TRegistry, TDocumentTypes>,
+): (request: Request) => Promise<Response> {
+  const resourceUrl = new URL(options.resource)
+  const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(resourceUrl)
+  const backendCredentials = createBackendCredentials({
+    authUrl: options.authUrl,
+    backendUrl: options.backendUrl,
+    client: options.exchangeClient,
+    fetchFn: options.fetchFn,
+  })
+  const gate = accessGate(options, resourceMetadataUrl)
   const stepUp = stepUpGate({
     resourceMetadataUrl,
     loadGrantableScopes: grantableScopesLoader({

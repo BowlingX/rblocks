@@ -94,6 +94,19 @@ function proofUrl(url: string, backendUrl: string | undefined) {
   )
 }
 
+async function exchangeResult(response: Response, authInfo: AuthInfo) {
+  const body: unknown = await response.json().catch(() => null)
+  if (response.ok) {
+    const parsed = exchangedToken.parse(body)
+    return { token: parsed.access_token, ttlMs: parsed.expires_in * 1000 }
+  }
+  if (tokenError.safeParse(body).data?.error === 'invalid_grant') {
+    markTokenRejected(authInfo)
+    throw new ExchangeRefusedError()
+  }
+  throw new Error(`Token exchange failed: ${response.status}`)
+}
+
 /**
  * Trades each caller's token for a backend token (RFC 8693) bound to a key that
  * never leaves this process, so a leaked backend token is useless elsewhere.
@@ -129,16 +142,7 @@ export function createBackendCredentials(options: {
         subject_token_type: ACCESS_TOKEN_TYPE,
       }),
     })
-    const body: unknown = await response.json().catch(() => null)
-    if (response.ok) {
-      const parsed = exchangedToken.parse(body)
-      return { token: parsed.access_token, ttlMs: parsed.expires_in * 1000 }
-    }
-    if (tokenError.safeParse(body).data?.error === 'invalid_grant') {
-      markTokenRejected(authInfo)
-      throw new ExchangeRefusedError()
-    }
-    throw new Error(`Token exchange failed: ${response.status}`)
+    return exchangeResult(response, authInfo)
   }
 
   function exchangeFor(authInfo: AuthInfo) {
