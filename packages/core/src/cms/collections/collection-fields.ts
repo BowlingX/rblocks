@@ -5,8 +5,9 @@ import type { CustomControlMeta } from '#schema/types.js'
 
 import { classifyField } from '#cms/index-spec/classify.js'
 import { REFERENCE_CONTROLS } from '#fields/reference-controls.js'
+import { getFieldMeta } from '#schema/field-meta.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
-import { getFieldMeta, getFieldTitle } from '#schema/schema-utils.js'
+import { getFieldTitle } from '#schema/unwrap.js'
 
 const SCALAR_KINDS = ['text', 'number', 'boolean', 'time'] as const
 

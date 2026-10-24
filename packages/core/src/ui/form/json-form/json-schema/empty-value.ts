@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-import { walkZodWrappers } from '#schema/schema-utils.js'
+import { walkZodWrappers } from '#schema/unwrap.js'
 
 export type EmptyValue =
   | { type: 'null' }

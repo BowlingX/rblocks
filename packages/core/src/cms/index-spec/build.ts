@@ -10,7 +10,7 @@ import {
   referenceTarget,
 } from '#fields/reference/targets.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
-import { isPlainStringSchema } from '#schema/schema-utils.js'
+import { isPlainStringSchema } from '#schema/unwrap.js'
 
 import { type ClassifiedField, classifyField } from './classify.js'
 import { compileJsonPath } from './json-path.js'

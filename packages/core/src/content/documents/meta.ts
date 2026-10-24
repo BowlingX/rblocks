@@ -2,7 +2,7 @@ import type * as z from 'zod'
 
 import type { DocumentSchemaInput } from '#schema/document.js'
 
-import { resolveStructuralDefaults } from '#schema/schema-utils.js'
+import { resolveStructuralDefaults } from '#schema/structural-defaults.js'
 
 import { pickSchema } from '../pick-schema.js'
 

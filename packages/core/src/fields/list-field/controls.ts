@@ -10,8 +10,9 @@ import {
   schemaFields,
 } from '#cms/collections/collection-fields.js'
 import { whereGroups } from '#content/collections/expand.js'
+import { getFieldMeta } from '#schema/field-meta.js'
 import { field } from '#schema/fields/index.js'
-import { getFieldMeta, literalValues } from '#schema/schema-utils.js'
+import { literalValues } from '#schema/unwrap.js'
 
 import { reference } from '../reference/reference.js'
 import { referenceTarget } from '../reference/targets.js'

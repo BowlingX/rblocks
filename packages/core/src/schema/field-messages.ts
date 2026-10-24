@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from 'react-intl'
 
-import { schemaSideStore } from './schema-utils.js'
+import { schemaSideStore } from './unwrap.js'
 
 /** A collection field whose label, or the label of its `option`, the editor's collections provide. */
 export interface CollectionLabel {

@@ -6,7 +6,8 @@ import type { StringKeyOf } from './type-utils.js'
 
 import { collectExternalFields } from './component.js'
 import { DOCUMENTS_RESOLVER_NAME } from './document.js'
-import { getFieldMeta, isPlainStringSchema } from './schema-utils.js'
+import { getFieldMeta } from './field-meta.js'
+import { isPlainStringSchema } from './unwrap.js'
 
 export const COLLECTION_NAME = /^[a-z][a-z0-9_-]{0,62}$/u
 

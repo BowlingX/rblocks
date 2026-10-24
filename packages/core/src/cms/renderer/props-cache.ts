@@ -3,7 +3,7 @@ import type * as z from 'zod'
 import * as Y from 'yjs'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
-import { schemaForValue } from '#schema/schema-utils.js'
+import { schemaForValue } from '#schema/schema-at-path.js'
 import {
   type RichTextPlaceholder,
   getYTarget,

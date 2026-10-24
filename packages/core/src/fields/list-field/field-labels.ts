@@ -5,11 +5,8 @@ import type { DocumentTypeRegistry } from '#schema/document.js'
 import type { SchemaFieldLabel } from '#schema/field-messages.js'
 import type { EnumFieldMeta } from '#schema/types.js'
 
-import {
-  getFieldMeta,
-  getFieldTitle,
-  literalValues,
-} from '#schema/schema-utils.js'
+import { getFieldMeta } from '#schema/field-meta.js'
+import { getFieldTitle, literalValues } from '#schema/unwrap.js'
 import { ownValue } from '#utils/own-value.js'
 
 function optionLabel(schema: z.ZodType, option: string) {

@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import type * as z from 'zod'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
-import { isRichTextField, schemaForValue } from '#schema/schema-utils.js'
+import { isRichTextField } from '#schema/field-meta.js'
+import { schemaForValue } from '#schema/schema-at-path.js'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 export type RichTextRenderFn = (

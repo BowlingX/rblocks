@@ -3,12 +3,9 @@ import type * as z from 'zod'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { CMSFieldMetaWithControl } from '#schema/types.js'
 
+import { getFieldMeta } from '#schema/field-meta.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
-import {
-  getFieldMeta,
-  schemaSideStore,
-  walkZodWrappers,
-} from '#schema/schema-utils.js'
+import { schemaSideStore, walkZodWrappers } from '#schema/unwrap.js'
 
 const targets = schemaSideStore<CollectionSchema | string>()
 
