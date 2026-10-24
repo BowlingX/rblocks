@@ -13,12 +13,16 @@ export function McpApp<TSchemas extends SchemaRegistry>({
   editorPath,
   verifyUrl,
   componentRegistry,
+  collections,
+  documentTypeRegistry,
   resolveDocumentHref,
   loadMessages,
 }: McpAppProps & ClientOptions<TSchemas>) {
   return (
     <McpAppShell
       registry={componentRegistry}
+      collections={collections}
+      documentTypeRegistry={documentTypeRegistry}
       resolve={resolve}
       resolveDocumentHref={resolveDocumentHref}
       editorUrl={editorPath}

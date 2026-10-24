@@ -16,6 +16,7 @@ import { shortcuts, useShortcut } from '#ui/shortcuts'
 import { Text } from '#ui/text'
 import { usePortalContainer } from '#ui/theme'
 
+import { listsReadDrafts } from './preview-resolution.js'
 import {
   PreviewErrorState,
   PreviewNoLiveState,
@@ -85,7 +86,7 @@ function DocumentContent({
   const config = useWorkspaceConfig()
   const resolve = useListResolve(
     read && {
-      drafts: !(read.published || read.publishedSymbols),
+      drafts: listsReadDrafts(read),
       context: read.context,
     },
   )

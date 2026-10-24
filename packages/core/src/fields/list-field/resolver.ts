@@ -14,7 +14,8 @@ import { failureMessage } from '#utils/failure-message.js'
 import { isLinkValue } from '../link/helpers.js'
 import { isItemReference } from '../reference/helpers.js'
 
-const UNIQUE_QUERIES_MAX = 50
+/** How many distinct queries one resolver call reads; the rest of its fields fail. */
+export const UNIQUE_QUERIES_MAX = 50
 
 export type Failed = { error: string }
 

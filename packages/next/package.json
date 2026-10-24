@@ -112,6 +112,11 @@
         "import": "./dist/config/index.js",
         "default": "./dist/config/index.js"
       },
+      "./content": {
+        "types": "./dist/content/index.d.ts",
+        "import": "./dist/content/index.js",
+        "default": "./dist/content/index.js"
+      },
       "./instrumentation": {
         "types": "./dist/instrumentation/index.d.ts",
         "import": "./dist/instrumentation/index.js",

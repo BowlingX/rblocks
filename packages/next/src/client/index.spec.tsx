@@ -73,6 +73,23 @@ describe('createClient', () => {
     })
   })
 
+  it('hands the preview app the collections and document types its list fields read', () => {
+    vi.mocked(McpAppShell).mockClear()
+    const collections = {}
+    const documentTypeRegistry = {}
+    renderToStaticMarkup(
+      <McpApp
+        {...previewProps}
+        componentRegistry={registry}
+        collections={collections}
+        documentTypeRegistry={documentTypeRegistry}
+      />,
+    )
+    const props = vi.mocked(McpAppShell).mock.calls[0]?.[0]
+    expect(props?.collections).toBe(collections)
+    expect(props?.documentTypeRegistry).toBe(documentTypeRegistry)
+  })
+
   it('resolves the lazy boundary to the preview app', async () => {
     vi.mocked(McpAppShell).mockClear()
     const client = createClient({ componentRegistry: registry })

@@ -31,6 +31,7 @@
     "scripts/generate-third-party-notices.mts",
     "scripts/mcp-conformance.mts",
     "dev-import-loader.mjs",
+    "dev-resolve-hooks.mjs",
     "packages/create/templates/**",
     "packages/create/scripts/check-templates.mts"
   ],

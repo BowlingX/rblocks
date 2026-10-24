@@ -12,8 +12,8 @@
     "./mock-api/offers": "./src/lib/mock-api/offers.ts"
   },
   "scripts": {
-    "dev": "next dev --turbopack",
-    "dev-https": "dotenvx run -f .env.https --overload -- next dev --turbopack --experimental-https",
+    "dev": "NODE_OPTIONS='--import ../../dev-resolve-hooks.mjs' next dev --turbopack",
+    "dev-https": "NODE_OPTIONS='--import ../../dev-resolve-hooks.mjs' dotenvx run -f .env.https --overload -- next dev --turbopack --experimental-https",
     "build": "next build && serwist build serwist.config.mts",
     "start": "next start",
     "lint-ts": "next typegen && tsc --noEmit",

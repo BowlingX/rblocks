@@ -109,6 +109,18 @@ export const SnapshotSchema = z.object({
 
 export type SnapshotResult = z.infer<typeof SnapshotSchema>
 
+const ListPageSchema = z.union([
+  z.object({ items: z.array(z.unknown()), nextCursor: z.string().nullable() }),
+  z.object({ error: z.string() }),
+])
+
+export type ListPage = z.infer<typeof ListPageSchema>
+
+export const ListPagesSchema = z.object({
+  collections: z.array(ListPageSchema).describe('One per collection query.'),
+  documents: z.array(ListPageSchema).describe('One per document query.'),
+})
+
 export const RefreshRenderSchema = z.object({
   render: SnapshotSchema.extend({ target: DocumentTargetSchema })
     .nullable()

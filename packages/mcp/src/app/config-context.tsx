@@ -5,6 +5,10 @@ import { type PropsWithChildren, createContext, use } from 'react'
 import type { RegistryInput } from '@rblocks/core/app/registry'
 import type { ComponentRegistry } from '@rblocks/core/cms'
 import type { ClientStaticRendererProps } from '@rblocks/core/cms/static'
+import type {
+  CollectionRegistry,
+  DocumentTypeRegistry,
+} from '@rblocks/core/schema'
 
 export interface McpAppConfig {
   renderer: Pick<
@@ -13,6 +17,10 @@ export interface McpAppConfig {
   > & {
     /** Factories resolve with the host's locale. */
     registry: RegistryInput<ComponentRegistry>
+    /** The collections given to `defineApp`; collection fields read drafts through the host. */
+    collections?: RegistryInput<CollectionRegistry>
+    /** The document types given to `defineApp`; document fields read drafts through the host. */
+    documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
   }
   editorUrl: string
   verifyUrl: string

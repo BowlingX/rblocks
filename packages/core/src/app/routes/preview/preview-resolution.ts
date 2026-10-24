@@ -39,6 +39,13 @@ export function previewRead({
     : null
 }
 
+/** A snapshot's lists read drafts unless it reads published content, or a template's published symbols. */
+export function listsReadDrafts(
+  read: Pick<PreviewSnapshotRead, 'published'> & { publishedSymbols?: boolean },
+) {
+  return !(read.published || read.publishedSymbols)
+}
+
 export function resolvePreview(
   target: PreviewTarget & {
     activeAtDateId: string | null

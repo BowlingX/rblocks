@@ -1,6 +1,7 @@
 import type { ResolveAction } from '@rblocks/core/cms'
 
 import { ASSET_RESOLVER_NAME } from '@rblocks/core/fields'
+import { COLLECTION_RESOLVER_NAME } from '@rblocks/core/schema'
 import { connection } from 'next/server'
 import { renderToReadableStream } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -82,6 +83,20 @@ describe('AppPage', () => {
     ])
     expect(appResolve).toHaveBeenLastCalledWith([
       { resolver: ASSET_RESOLVER_NAME, inputs: [{ value: marker }] },
+    ])
+  })
+
+  it('leaves list fields to the preview, which reads them through its host', async () => {
+    await render(['mcp-app'])
+    const weather = { resolver: 'weather', inputs: ['berlin'] }
+    const responses = await McpApp.mock.lastCall![0].resolve([
+      { resolver: COLLECTION_RESOLVER_NAME, inputs: [] },
+      weather,
+    ])
+    expect(appResolve).toHaveBeenLastCalledWith([weather])
+    expect(responses).toEqual([
+      { error: `"${COLLECTION_RESOLVER_NAME}" resolves in the preview` },
+      { data: ['app'] },
     ])
   })
 

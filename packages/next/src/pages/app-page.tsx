@@ -52,14 +52,22 @@ const EDITOR = SEGMENTS.editor
 const MCP_APP = SEGMENTS.mcpApp
 const REAUTH = SEGMENTS.reauthCallback
 
-const EDITOR_LOCAL_RESOLVERS: NamedResolver[] = [
+const LIST_RESOLVERS = [COLLECTION_RESOLVER_NAME, DOCUMENTS_RESOLVER_NAME]
+
+function resolvedIn(where: string, names: readonly string[]): NamedResolver[] {
+  return names.map((name) => ({
+    name,
+    adapter: () =>
+      Promise.reject(new Error(`"${name}" resolves in the ${where}`)),
+  }))
+}
+
+const EDITOR_LOCAL_RESOLVERS = resolvedIn('editor', [
   ASSET_RESOLVER_NAME,
-  COLLECTION_RESOLVER_NAME,
-  DOCUMENTS_RESOLVER_NAME,
-].map((name) => ({
-  name,
-  adapter: () => Promise.reject(new Error(`"${name}" resolves in the editor`)),
-}))
+  ...LIST_RESOLVERS,
+])
+
+const MCP_APP_LOCAL_RESOLVERS = resolvedIn('preview', LIST_RESOLVERS)
 
 /** The editor resolves built-in fields with its own session; only app resolvers go through the public action. */
 function editorResolve(resolve: ResolveAction): ResolveAction {
@@ -69,13 +77,14 @@ function editorResolve(resolve: ResolveAction): ResolveAction {
   }
 }
 
-/** The preview has no session, so a caller cannot lift or move a watermark through it. */
+/** The preview reads list fields through its MCP host; assets and app resolvers come here without a session, so a caller cannot lift or move a watermark. */
 function mcpAppResolve(resolve: ResolveAction): ResolveAction {
   return async (requests) => {
     'use server'
-    return await resolve(
-      requests.map((request) => withoutWatermarkOverrides(request)),
-    )
+    return await composeResolveAction(
+      resolve,
+      MCP_APP_LOCAL_RESOLVERS,
+    )(requests.map((request) => withoutWatermarkOverrides(request)))
   }
 }
 

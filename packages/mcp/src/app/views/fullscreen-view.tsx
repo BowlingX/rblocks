@@ -60,6 +60,7 @@ export function FullscreenView({ preview, onExit }: FullscreenViewProps) {
               >
                 <DocumentContent
                   document={document}
+                  snapshot={preview.target.snapshot}
                   onReadyChange={setReady}
                   onError={preview.onRenderError}
                 />

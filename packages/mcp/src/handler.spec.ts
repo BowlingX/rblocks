@@ -792,6 +792,9 @@ it('MCP Apps: binds the render tools to the preview resource', async () => {
   expect(byName.get('read_render_snapshot')?._meta).toMatchObject({
     ui: { visibility: ['app'] },
   })
+  expect(byName.get('read_render_lists')?._meta).toMatchObject({
+    ui: { visibility: ['app'] },
+  })
   expect(byName.get('preview_nonce')?._meta).toMatchObject({
     ui: { visibility: ['app'] },
   })

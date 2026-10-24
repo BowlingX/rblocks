@@ -163,6 +163,7 @@ export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
                   <div ref={pageRef}>
                     <DocumentContent
                       document={document}
+                      snapshot={preview.target.snapshot}
                       onReadyChange={setReady}
                       onError={preview.onRenderError}
                     />

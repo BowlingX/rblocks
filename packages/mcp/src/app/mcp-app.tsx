@@ -57,6 +57,8 @@ function BrowserApp({
   transport,
   editorUrl,
   registry,
+  collections,
+  documentTypeRegistry,
   resolve,
   resolveDocumentHref,
 }: McpAppProps) {
@@ -64,11 +66,25 @@ function BrowserApp({
   const router = useMemo(() => createAppRouter(), [])
   const config = useMemo<McpAppConfig>(
     () => ({
-      renderer: { registry, resolve, resolveDocumentHref },
+      renderer: {
+        registry,
+        collections,
+        documentTypeRegistry,
+        resolve,
+        resolveDocumentHref,
+      },
       editorUrl,
       verifyUrl,
     }),
-    [registry, resolve, resolveDocumentHref, editorUrl, verifyUrl],
+    [
+      registry,
+      collections,
+      documentTypeRegistry,
+      resolve,
+      resolveDocumentHref,
+      editorUrl,
+      verifyUrl,
+    ],
   )
   return (
     <AppConfigProvider value={config}>

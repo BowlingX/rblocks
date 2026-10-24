@@ -9,6 +9,7 @@ import type { SnapshotDeps } from './component-snapshot.js'
 import { registerPreviewComponentTool } from './preview-component.js'
 import { registerPreviewNonceTool } from './preview-nonce.js'
 import { registerPreviewResource } from './preview-resource.js'
+import { type ReadListsDeps, registerReadListsTool } from './read-lists.js'
 import { registerReadScreenshotTool } from './read-screenshot.js'
 import { registerReadSnapshotTool } from './read-snapshot.js'
 import { registerRefreshTargetTool } from './refresh-target.js'
@@ -36,7 +37,7 @@ export function preparePreviewApp(app: McpAppOptions): PreviewApp {
   }
 }
 
-interface RenderDeps extends SnapshotDeps {
+interface RenderDeps extends SnapshotDeps, ReadListsDeps {
   preview: PreviewApp
   captureOwner: CaptureOwner
 }
@@ -49,6 +50,7 @@ export function registerRenderTools(server: ToolServer, deps: RenderDeps) {
   registerRefreshTargetTool(server, renderDeps)
   registerPreviewComponentTool(server, deps, app.editorUrl)
   registerReadSnapshotTool(server, deps)
+  registerReadListsTool(server, deps)
   registerPreviewNonceTool(server, app.secret, appOrigin, app.verifyPath)
   registerScreenshotPreviewTool(server, { ...deps, ...renderDeps })
   registerSubmitScreenshotTool(server, deps.captureOwner)

@@ -34,7 +34,7 @@ const config = defineConfig({
   webServer: {
     command:
       process.env['RBLOCKS_E2E_DEV'] === '1'
-        ? `pnpm exec next dev --port ${port}`
+        ? `pnpm dev --port ${port}`
         : `pnpm exec next build && ${startCommand}`,
     url: `${site}/healthz`,
     timeout: 240_000,

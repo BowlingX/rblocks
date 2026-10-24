@@ -146,6 +146,7 @@ function registerReadTools(
   if (preview) {
     registerRenderTools(tools, {
       ...editContextOf(options, gql),
+      collectionRegistry: options.collectionRegistry,
       preview,
       snapshotScope: snapshotScopeOf(auth.token),
       captureOwner: captureOwnerOf(auth),
