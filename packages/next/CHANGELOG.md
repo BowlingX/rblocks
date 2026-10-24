@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.18.0] - 2026-10-24
+
+### 🚀 Features
+
+- Added loading skeletons for different routes and properly support DPoP
+
+### ⚙️ Miscellaneous Tasks
+
+- *(docs)* Publish storybook next to the docs on GitHub Pages (#254)
 ## [0.17.0] - 2026-10-20
 
 ### 🚀 Features

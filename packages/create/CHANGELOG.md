@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0] - 2026-10-24
+
+### 🚀 Features
+
+- Added loading skeletons for different routes and properly support DPoP
+
+### ⚙️ Miscellaneous Tasks
+
+- *(docs)* Publish storybook next to the docs on GitHub Pages (#254)
 ## [0.15.1] - 2026-10-20
 
 Released because its dependency `@rblocks/next` was updated.
