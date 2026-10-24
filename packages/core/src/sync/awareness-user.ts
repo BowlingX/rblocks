@@ -1,6 +1,7 @@
 import { formatHex } from 'culori'
 import * as z from 'zod'
 
+import { parseOncePerObject } from '#utils/parse-once.js'
 import { uuidSchema } from '#utils/uuid'
 
 export interface AwarenessUser {
@@ -26,13 +27,9 @@ export const MAX_VIA_LENGTH = 48
 
 const AWARENESS_COLOR = /^#[0-9a-f]{6}$/iu
 
-/** Shown for a peer whose color is not a 6-digit hex value, so no raw wire string reaches a style. */
-export const FALLBACK_AWARENESS_COLOR = '#888888'
-
 export const viaName = (value: string) =>
   value.trim().slice(0, MAX_VIA_LENGTH) || undefined
 
-/** A malformed optional wire field degrades to absent instead of hiding the peer. */
 function orAbsent<T extends z.ZodType>(schema: T) {
   return z
     .unknown()
@@ -49,29 +46,13 @@ const awarenessUserSchema = z.object({
   avatar: orAbsent(uuidSchema),
 }) satisfies z.ZodType<AwarenessUser>
 
-export function isAwarenessColor(value: unknown): value is string {
-  return typeof value === 'string' && AWARENESS_COLOR.test(value)
-}
-
-const parsedUsers = new WeakMap<object, AwarenessUser | null>()
-
-/**
- * The normalized user behind a peer's awareness state, or null when it cannot be shown.
- * Parsed once per wire object and shared frozen, since every presence reader asks on each awareness change.
- */
-export function parseAwarenessUser(value: unknown): AwarenessUser | null {
-  if (typeof value !== 'object' || value === null) return null
-  const cached = parsedUsers.get(value)
-  if (cached !== undefined) return cached
-  const result = awarenessUserSchema.safeParse(value)
-  const user = result.success ? Object.freeze(result.data) : null
-  parsedUsers.set(value, user)
-  return user
-}
-
-export function collabColor(user: { color?: unknown }) {
-  return isAwarenessColor(user.color) ? user.color : FALLBACK_AWARENESS_COLOR
-}
+/** The normalized user behind a peer's awareness state, or null when it cannot be shown; shared frozen across presence readers. */
+export const parseAwarenessUser = parseOncePerObject(
+  (value): AwarenessUser | null => {
+    const result = awarenessUserSchema.safeParse(value)
+    return result.success ? Object.freeze(result.data) : null
+  },
+)
 
 // y-prosemirror only accepts 6-digit hex colors; fixed saturation/lightness
 // keeps the white flag text readable.

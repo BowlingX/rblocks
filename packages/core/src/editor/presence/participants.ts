@@ -1,8 +1,6 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
-import { parseAwarenessUser } from '#sync/awareness-user.js'
-
-import type { PresenceAwareness } from './pointer-presence.js'
+import { type PresenceAwareness, remoteUserStates } from './pointer-presence.js'
 
 export interface RemoteParticipant {
   clientId: number
@@ -39,10 +37,7 @@ export function computeRemoteParticipants(
   avatarBase: string | null = null,
 ) {
   const byIdentity = new Map<string, RemoteParticipant>()
-  for (const [clientId, state] of awareness.getStates()) {
-    if (clientId === awareness.clientID) continue
-    const user = parseAwarenessUser(state.user)
-    if (!user) continue
+  for (const { clientId, user } of remoteUserStates(awareness)) {
     const actor = readActorFields(user)
     const identity = participantKey({
       name: user.name,

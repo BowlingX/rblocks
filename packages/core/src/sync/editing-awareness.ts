@@ -1,5 +1,9 @@
 import * as z from 'zod'
 
+import { parseOncePerObject } from '#utils/parse-once.js'
+
+import { viaName } from './awareness-user.js'
+
 export const EDITING_FIELD = 'editing'
 
 export const EDITING_ROOT_DOC = 'root'
@@ -27,41 +31,12 @@ export function editingTargetKey(target: EditingTarget) {
   return `${target.node}\u0000${target.path ?? ''}`
 }
 
-const withinFieldLength = (value: string | undefined) =>
-  value === undefined || value.length <= MAX_EDITING_TARGET_FIELD_LENGTH
-
-const isPublishable = ({ node, path, via }: EditingTarget) =>
-  [node, path, via].every((value) => withinFieldLength(value))
-
-/**
- * Whole-node claims subsume field claims, and a target with a field over the length limit is left out,
- * since peers reject a state carrying one; publisher and reader both apply this, the reader defensively.
- */
-export function normalizeEditingTargets(targets: EditingTarget[]) {
-  const publishable = targets.filter((target) => isPublishable(target))
-  const wholeNodes = new Set<string>()
-  for (const target of publishable) {
-    if (target.path === undefined) wholeNodes.add(target.node)
-  }
-  const seen = new Set<string>()
-  const normalized: EditingTarget[] = []
-  for (const target of publishable) {
-    if (normalized.length >= MAX_EDITING_TARGETS) break
-    if (target.path !== undefined && wholeNodes.has(target.node)) continue
-    const key = editingTargetKey(target)
-    if (seen.has(key)) continue
-    seen.add(key)
-    normalized.push(target)
-  }
-  return normalized
-}
-
 const boundedField = z.string().max(MAX_EDITING_TARGET_FIELD_LENGTH)
 
 const editingTargetSchema = z.object({
   node: boundedField.min(1),
   path: boundedField.optional(),
-  via: boundedField.optional(),
+  via: boundedField.transform(viaName).optional(),
 }) satisfies z.ZodType<EditingTarget>
 
 const boundedTargets = z.custom<unknown[]>(
@@ -74,8 +49,35 @@ const editingAwarenessStateSchema = z.object({
   targets: boundedTargets.pipe(z.array(editingTargetSchema)),
 }) satisfies z.ZodType<EditingAwarenessState>
 
-export function isEditingAwarenessState(
-  value: unknown,
-): value is EditingAwarenessState {
-  return editingAwarenessStateSchema.safeParse(value).success
+function subsumeEditingTargets(targets: EditingTarget[]) {
+  const wholeNodes = new Set<string>()
+  for (const target of targets) {
+    if (target.path === undefined) wholeNodes.add(target.node)
+  }
+  const seen = new Set<string>()
+  const normalized: EditingTarget[] = []
+  for (const target of targets) {
+    if (normalized.length >= MAX_EDITING_TARGETS) break
+    if (target.path !== undefined && wholeNodes.has(target.node)) continue
+    const key = editingTargetKey(target)
+    if (seen.has(key)) continue
+    seen.add(key)
+    normalized.push(target)
+  }
+  return normalized
 }
+
+/** Publishers apply this before writing: whole-node claims subsume field claims, and a target peers would reject is left out, since one hides every other claim of the client. */
+export function normalizeEditingTargets(targets: EditingTarget[]) {
+  return subsumeEditingTargets(
+    targets.filter((target) => editingTargetSchema.safeParse(target).success),
+  )
+}
+
+/** A peer's editing state with normalized targets, or null when it cannot be read. */
+export const parseEditingAwareness = parseOncePerObject((value) => {
+  const result = editingAwarenessStateSchema.safeParse(value)
+  if (!result.success) return null
+  const { doc, targets } = result.data
+  return { doc, targets: subsumeEditingTargets(targets) }
+})

@@ -8,18 +8,28 @@ export const MAX_AWARENESS_STATE_BYTES = 16 * 1024
  */
 export const MAX_AWARENESS_CLIENTS_PER_CONNECTION = 8
 
-/** Removes peer states above the size limit from an inbound update in place, so the rest of the update still applies and the connection stays open. Returns the dropped client ids. */
-export function dropOversizedAwarenessStates(
-  states: Map<number, Record<string, unknown>>,
+type AwarenessStates = Map<number, Record<string, unknown>>
+
+function dropStates(
+  states: AwarenessStates,
+  shouldDrop: (clientId: number, state: Record<string, unknown>) => boolean,
 ) {
   const dropped: number[] = []
   for (const [clientId, state] of states) {
-    if (Buffer.byteLength(JSON.stringify(state)) > MAX_AWARENESS_STATE_BYTES) {
-      states.delete(clientId)
-      dropped.push(clientId)
-    }
+    if (!shouldDrop(clientId, state)) continue
+    states.delete(clientId)
+    dropped.push(clientId)
   }
   return dropped
+}
+
+/** Removes peer states above the size limit from an inbound update in place, so the rest of the update still applies and the connection stays open. Returns the dropped client ids. */
+export function dropOversizedAwarenessStates(states: AwarenessStates) {
+  return dropStates(
+    states,
+    (_, state) =>
+      Buffer.byteLength(JSON.stringify(state)) > MAX_AWARENESS_STATE_BYTES,
+  )
 }
 
 interface ConnectionAwareness {
@@ -47,21 +57,16 @@ export function connectionAwarenessLimits() {
     dropExcessClients(
       socketId: string,
       documentName: string,
-      states: Map<number, Record<string, unknown>>,
+      states: AwarenessStates,
       isKnown: (clientId: number) => boolean,
     ) {
       const { introduced } = connectionOf(socketId, documentName)
-      const dropped: number[] = []
-      for (const clientId of states.keys()) {
-        if (isKnown(clientId) || introduced.has(clientId)) continue
-        if (introduced.size < MAX_AWARENESS_CLIENTS_PER_CONNECTION) {
-          introduced.add(clientId)
-        } else {
-          states.delete(clientId)
-          dropped.push(clientId)
-        }
-      }
-      return dropped
+      return dropStates(states, (clientId) => {
+        if (isKnown(clientId) || introduced.has(clientId)) return false
+        if (introduced.size >= MAX_AWARENESS_CLIENTS_PER_CONNECTION) return true
+        introduced.add(clientId)
+        return false
+      })
     },
     /** True only for the first drop on a connection, so a client resending a rejected state logs once instead of once per message. */
     isFirstDrop(socketId: string, documentName: string) {

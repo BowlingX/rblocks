@@ -253,6 +253,30 @@ describe('computeRemoteEditingTargets', () => {
     })
   })
 
+  it('clusters a later peer onto a shown marker after earlier peers filled the cap', () => {
+    const states: [number, Record<string, unknown>][] = []
+    for (
+      let client = 2;
+      states.length * MAX_EDITING_TARGETS < MAX_REMOTE_EDITING_TARGETS;
+      client++
+    ) {
+      const targets = Array.from({ length: MAX_EDITING_TARGETS }, (_, i) => ({
+        node: `node-${client}-${i}`,
+      }))
+      states.push([client, { user: USER, editing: { doc: 'root', targets } }])
+    }
+    states.push([
+      999,
+      { user: USER, editing: { doc: 'root', targets: [{ node: 'node-2-0' }] } },
+    ])
+
+    const targets = computeRemoteEditingTargets(awarenessOf(states), 'root')
+    expect(targets).toHaveLength(MAX_REMOTE_EDITING_TARGETS)
+    expect(targets.find((target) => target.node === 'node-2-0')).toMatchObject({
+      parallel: true,
+    })
+  })
+
   it('trims a claim via and treats a blank one as absent', () => {
     const awareness = awarenessOf([
       [

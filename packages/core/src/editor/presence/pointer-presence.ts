@@ -49,6 +49,14 @@ export interface RemotePointer {
 
 export const NO_POINTERS: RemotePointer[] = []
 
+export function* remoteUserStates(awareness: PresenceAwareness) {
+  for (const [clientId, state] of awareness.getStates()) {
+    if (clientId === awareness.clientID) continue
+    const user = parseAwarenessUser(state.user)
+    if (user) yield { clientId, state, user }
+  }
+}
+
 function pointerForDoc(value: unknown, docKey: string) {
   const result = pointerSchema.safeParse(value)
   return result.success && result.data.doc === docKey ? result.data : null
@@ -59,10 +67,7 @@ export function computeRemotePointers(
   docKey: string,
 ) {
   const pointers: RemotePointer[] = []
-  for (const [clientId, state] of awareness.getStates()) {
-    if (clientId === awareness.clientID) continue
-    const user = parseAwarenessUser(state.user)
-    if (!user) continue
+  for (const { clientId, state, user } of remoteUserStates(awareness)) {
     const pointer = pointerForDoc(state.pointer, docKey)
     if (!pointer) continue
     pointers.push({
