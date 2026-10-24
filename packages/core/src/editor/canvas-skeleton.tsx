@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 
 import { useIntl } from 'react-intl'
 
@@ -10,6 +10,7 @@ import { skeletonBar } from '#ui/shared/skeleton.js'
 
 import { messages } from './canvas-skeleton.lang.js'
 import styles from './canvas-skeleton.module.css'
+import { useEditorFrameList } from './editor-frames-context.js'
 import { FRAME_LABEL_SPACE } from './overlays/frame-label.js'
 
 const LABEL_ROW_STYLE = { blockSize: FRAME_LABEL_SPACE }
@@ -40,10 +41,18 @@ function usePlaceAtFrame(framePadding: () => Required<Insets>) {
   return ref
 }
 
+function usePrimaryFrameStyle() {
+  const width = useEditorFrameList().find(
+    (frame) => frame.role === 'primary',
+  )?.width
+  return useMemo(() => ({ maxInlineSize: width }), [width])
+}
+
 /** Placeholder for the primary canvas frame until its document first shows. */
 export function CanvasSkeleton({ framePadding }: CanvasSkeletonProps) {
   const intl = useIntl()
   const ref = usePlaceAtFrame(framePadding)
+  const pageStyle = usePrimaryFrameStyle()
   return (
     <output
       ref={ref}
@@ -51,27 +60,33 @@ export function CanvasSkeleton({ framePadding }: CanvasSkeletonProps) {
       aria-label={intl.formatMessage(messages.loading)}
       className={styles['root']}
     >
-      <div className={styles['labelRow']} style={LABEL_ROW_STYLE}>
-        <span className={skeletonBar({ className: styles['label'] })} />
-      </div>
-      <div className={styles['frame']}>
-        <div className={styles['header']}>
-          <span className={skeletonBar({ className: styles['logo'] })} />
-          <div className={styles['nav']}>
-            {NAV_STYLES.map((style) => (
-              <span key={style.width} className={skeletonBar()} style={style} />
+      <div className={styles['page']} style={pageStyle}>
+        <div className={styles['labelRow']} style={LABEL_ROW_STYLE}>
+          <span className={skeletonBar({ className: styles['label'] })} />
+        </div>
+        <div className={styles['frame']}>
+          <div className={styles['header']}>
+            <span className={skeletonBar({ className: styles['logo'] })} />
+            <div className={styles['nav']}>
+              {NAV_STYLES.map((style) => (
+                <span
+                  key={style.width}
+                  className={skeletonBar()}
+                  style={style}
+                />
+              ))}
+            </div>
+          </div>
+          <span className={skeletonBar({ className: styles['hero'] })} />
+          <div className={styles['text']}>
+            {TEXT_STYLES.map((style) => (
+              <span
+                key={style.width}
+                className={skeletonBar({ shape: 'line' })}
+                style={style}
+              />
             ))}
           </div>
-        </div>
-        <span className={skeletonBar({ className: styles['hero'] })} />
-        <div className={styles['text']}>
-          {TEXT_STYLES.map((style) => (
-            <span
-              key={style.width}
-              className={skeletonBar({ shape: 'line' })}
-              style={style}
-            />
-          ))}
         </div>
       </div>
     </output>
