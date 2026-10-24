@@ -11,7 +11,7 @@ import { isEqual } from 'es-toolkit'
 import { createPortal } from 'react-dom'
 
 import { useOptionalHocuspocusProvider } from '#sync'
-import { type AwarenessUser, parseAwarenessUser } from '#sync/awareness-user.js'
+import { parseAwarenessUser } from '#sync/awareness-user.js'
 
 import { collabCaretAnchorName } from './collaboration-caret.js'
 import styles from './collaboration-caret.module.css'
@@ -24,7 +24,7 @@ interface CaretFlag {
 }
 
 interface AwarenessStatesSource {
-  getStates?: () => Map<number, { user?: AwarenessUser }>
+  getStates?: () => Map<number, { user?: unknown }>
 }
 
 const NO_FLAGS: CaretFlag[] = []

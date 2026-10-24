@@ -4,7 +4,7 @@ import { Extension } from '@tiptap/core'
 import { defaultAwarenessStateFilter, yCursorPlugin } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
-import { isAwarenessUser } from '#sync/awareness-user.js'
+import { parseAwarenessUser } from '#sync/awareness-user.js'
 
 interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
   provider: { awareness: unknown }
@@ -37,7 +37,7 @@ function hasValidUser(
 ) {
   return (
     defaultAwarenessStateFilter(currentClientId, userClientId, state) &&
-    isAwarenessUser((state as { user?: unknown } | null)?.user)
+    parseAwarenessUser((state as { user?: unknown } | null)?.user) !== null
   )
 }
 

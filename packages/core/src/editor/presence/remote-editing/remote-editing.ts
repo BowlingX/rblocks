@@ -27,12 +27,17 @@ export interface RemoteEditingTarget {
 
 export const NO_EDITING_TARGETS: RemoteEditingTarget[] = []
 
-/** Distinct markers read per awareness change across all peers; the overlay cannot usefully show more and the nesting check is quadratic in them. */
+/** Distinct markers read per awareness change across all peers; the overlay cannot usefully show more. */
 export const MAX_REMOTE_EDITING_TARGETS = 128
 
 interface GroupedTarget {
   clientId: number
   target: RemoteEditingTarget
+}
+
+interface ClientClaims {
+  user: AwarenessUser
+  targets: EditingTarget[]
 }
 
 function actorFieldsOf(user: AwarenessUser, target: EditingTarget) {
@@ -74,23 +79,29 @@ function mergeClientTarget(
   }
 }
 
-function readClientClaims(state: PresenceAwarenessState, docKey: string) {
+function readClientClaims(
+  state: PresenceAwarenessState,
+  docKey: string,
+  own: boolean,
+): ClientClaims | null {
   const user = parseAwarenessUser(state.user)
   if (!user) return null
   const { editing } = state
   if (!isEditingAwarenessState(editing) || editing.doc !== docKey) return null
-  return { user, targets: normalizeEditingTargets(editing.targets) }
+  const targets = normalizeEditingTargets(editing.targets)
+  return {
+    user,
+    targets: own ? targets.filter((target) => target.via) : targets,
+  }
 }
 
 function mergeClientClaims(
   grouped: Map<string, GroupedTarget>,
   clientId: number,
-  own: boolean,
-  { user, targets }: NonNullable<ReturnType<typeof readClientClaims>>,
+  { user, targets }: ClientClaims,
 ) {
   for (const target of targets) {
     if (grouped.size >= MAX_REMOTE_EDITING_TARGETS) return
-    if (own && !target.via) continue
     mergeClientTarget(grouped, clientId, user, target)
   }
 }
@@ -102,14 +113,12 @@ export function computeRemoteEditingTargets(
   const grouped = new Map<string, GroupedTarget>()
   for (const [clientId, state] of awareness.getStates()) {
     if (grouped.size >= MAX_REMOTE_EDITING_TARGETS) break
-    const claims = readClientClaims(state, docKey)
-    if (!claims) continue
-    mergeClientClaims(
-      grouped,
-      clientId,
+    const claims = readClientClaims(
+      state,
+      docKey,
       clientId === awareness.clientID,
-      claims,
     )
+    if (claims) mergeClientClaims(grouped, clientId, claims)
   }
   if (grouped.size === 0) return NO_EDITING_TARGETS
   return [...grouped.values()]
