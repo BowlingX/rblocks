@@ -13,7 +13,7 @@ import { getCollectionItem } from './get.js'
 import { registerItemTool } from './item-tool.js'
 import { moveCollectionItem } from './move.js'
 import { patchCollectionItem } from './patch.js'
-import { registerQueueTool } from './queue.js'
+import { publishCollectionItem, unpublishCollectionItem } from './queue.js'
 import { restoreCollectionItem } from './restore.js'
 
 /** The collection tools; none without collections. */
@@ -30,6 +30,6 @@ export function registerCollectionTools(
   registerItemTool(server, ctx, deleteCollectionItem)
   registerItemTool(server, ctx, restoreCollectionItem)
   registerItemTool(server, ctx, moveCollectionItem)
-  registerQueueTool(server, ctx, 'publish_collection_item')
-  registerQueueTool(server, ctx, 'unpublish_collection_item')
+  registerItemTool(server, ctx, publishCollectionItem)
+  registerItemTool(server, ctx, unpublishCollectionItem)
 }

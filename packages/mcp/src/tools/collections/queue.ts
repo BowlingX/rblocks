@@ -1,15 +1,11 @@
 import * as z from 'zod'
 
-import type { ToolServer } from '#tools/guard.js'
-
 import { jsonResult } from '#tools/result.js'
-
-import type { CollectionToolsContext } from './context.js'
 
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { readItemState } from './item-state.js'
-import { collectionNameInput } from './schemas.js'
+import { itemTool } from './item-tool.js'
 import { ID_INPUT } from './writes.js'
 
 const SUBMIT_NOTE =
@@ -47,38 +43,35 @@ const OutputSchema = z.object({
   note: z.string(),
 })
 
-export function registerQueueTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-  tool: keyof typeof QUEUES,
-) {
-  const name = collectionNameInput(
-    ctx.collections.filter((descriptor) => descriptor.publishable),
-  )
-  if (!name) return
+function queueTool(tool: keyof typeof QUEUES) {
   const { title, description, queue, idle, destructive } = QUEUES[tool]
-  server.registerTool(
-    tool,
-    {
-      title,
-      description,
-      inputSchema: z.object({ collection: name, id: ID_INPUT }),
-      outputSchema: OutputSchema,
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: destructive,
-        openWorldHint: false,
+  return itemTool({
+    name: tool,
+    title,
+    description,
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: destructive,
+      openWorldHint: false,
+    },
+    input: (collection) => z.object({ collection, id: ID_INPUT }),
+    output: OutputSchema,
+    applies: (descriptor) => descriptor.publishable,
+    handle:
+      (ctx) =>
+      async ({ collection, id }) => {
+        await readItemState(ctx.gql, collection, id)
+        const { client } = collectionClient(ctx, collection)
+        const queued = await collectionCall(() => client[queue](id))
+        return jsonResult({
+          id,
+          queued,
+          note: queued ? `Queued. ${SUBMIT_NOTE}` : idle,
+        })
       },
-    },
-    async ({ collection, id }) => {
-      await readItemState(ctx.gql, collection, id)
-      const { client } = collectionClient(ctx, collection)
-      const queued = await collectionCall(() => client[queue](id))
-      return jsonResult({
-        id,
-        queued,
-        note: queued ? `Queued. ${SUBMIT_NOTE}` : idle,
-      })
-    },
-  )
+  })
 }
+
+export const publishCollectionItem = queueTool('publish_collection_item')
+
+export const unpublishCollectionItem = queueTool('unpublish_collection_item')

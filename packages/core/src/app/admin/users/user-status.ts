@@ -50,6 +50,4 @@ export function isPendingInvite(user: ManagedUserRowFragment) {
   return user.status === 'invited' || user.status === 'invite_expired'
 }
 
-export const userName = (user: ManagedUserRowFragment) => user.name
-
 export const userRowId = (user: ManagedUserRowFragment) => user.rowId

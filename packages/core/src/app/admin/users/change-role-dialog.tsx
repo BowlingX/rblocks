@@ -18,7 +18,7 @@ import {
 } from '#ui/form/form-dialog'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
-import { roleField, userName, userRowId } from './user-status.js'
+import { roleField } from './user-status.js'
 import { messages } from './users.lang.js'
 
 function createRoleDefinition(intl: IntlShape) {
@@ -107,8 +107,8 @@ export function ChangeRoleDialog({
       {...frame}
       subject={user}
       title={messages.changeRoleTitle}
-      name={userName}
-      subjectKey={userRowId}
+      name={user?.name}
+      subjectKey={user?.rowId}
     >
       {(form) => <ChangeRoleForm {...form} onSubmit={onSubmit} />}
     </SubjectFormDialog>

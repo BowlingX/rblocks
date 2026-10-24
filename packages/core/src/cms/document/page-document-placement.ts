@@ -2,7 +2,7 @@ import type { DefaultSlotChild } from '#schema'
 
 import type { PageDocumentContext } from './page-document-context.js'
 
-import { nodeMapType } from './node-map.js'
+import { nodeTypeIn } from './node-map.js'
 import {
   type NodeSnapshot,
   encodeNodeSnapshot,
@@ -20,13 +20,8 @@ export type RelativePosition = 'before' | 'after' | 'inside'
 
 type Context = PageDocumentContext<SchemaRegistry>
 
-function nodeTypeOf({ values }: Context, nodeId: string) {
-  const nodeMap = values.get(nodeId)
-  return nodeMap ? nodeMapType(nodeMap) : undefined
-}
-
-function isSlotNode(ctx: Context, nodeId: string) {
-  return nodeTypeOf(ctx, nodeId) === NODE_TYPE_SLOT
+function refuseSlotNode(type: string | undefined, verb: string) {
+  if (type === NODE_TYPE_SLOT) throw new Error(`Cannot ${verb} a slot node`)
 }
 
 function placementParent(
@@ -39,7 +34,7 @@ function placementParent(
   if (position === 'inside') {
     return slotRules.resolveInsideMoveTarget(targetId, slotName)
   }
-  if (isSlotNode(ctx, targetId)) {
+  if (nodeTypeIn(ctx.values, targetId) === NODE_TYPE_SLOT) {
     throw new Error('Cannot place a node beside a slot node')
   }
   return tree.getNodeParentFromKey(targetId)
@@ -53,8 +48,8 @@ function moveRelativeTo(
   slotName: string | undefined,
 ) {
   const { ydoc, tree, slotRules, placement } = ctx
-  const movedType = nodeTypeOf(ctx, nodeId)
-  if (movedType === NODE_TYPE_SLOT) throw new Error('Cannot move a slot node')
+  const movedType = nodeTypeIn(ctx.values, nodeId)
+  refuseSlotNode(movedType, 'move')
   if (position !== 'inside' && nodeId === targetId) return
 
   const targetParent = placementParent(ctx, targetId, position, slotName)
@@ -193,8 +188,8 @@ export function createInsertOps<TRegistry extends SchemaRegistry>(
   }
 }
 
-function requireNodeType(ctx: Context, nodeId: string) {
-  const type = nodeTypeOf(ctx, nodeId)
+function requireNodeType({ values }: Context, nodeId: string) {
+  const type = nodeTypeIn(values, nodeId)
   if (!type) throw new Error(`Node "${nodeId}" not found`)
   return type
 }
@@ -212,15 +207,13 @@ export function createStructureOps<TRegistry extends SchemaRegistry>(
 
   return {
     deleteNode(nodeId: string) {
-      if (isSlotNode(ctx, nodeId)) throw new Error('Cannot delete a slot node')
+      refuseSlotNode(nodeTypeIn(values, nodeId), 'delete')
       deleteSubtree(ctx, nodeId)
     },
 
     duplicateNode(nodeId: string) {
       return ydoc.transact(() => {
-        if (requireNodeType(ctx, nodeId) === NODE_TYPE_SLOT) {
-          throw new Error('Cannot duplicate a slot node')
-        }
+        refuseSlotNode(requireNodeType(ctx, nodeId), 'duplicate')
         const parentId = tree.getNodeParentFromKey(nodeId)
         if (!parentId) throw new Error(`Node "${nodeId}" has no parent`)
 
@@ -232,9 +225,7 @@ export function createStructureOps<TRegistry extends SchemaRegistry>(
 
     /** The node and its descendants as a standalone snapshot, e.g. for the clipboard. */
     copyNode(nodeId: string) {
-      if (requireNodeType(ctx, nodeId) === NODE_TYPE_SLOT) {
-        throw new Error('Cannot copy a slot node')
-      }
+      refuseSlotNode(requireNodeType(ctx, nodeId), 'copy')
       return encodeNodeSnapshot(tree, values, nodeId)
     },
   }

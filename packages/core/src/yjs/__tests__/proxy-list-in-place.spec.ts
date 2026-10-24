@@ -4,7 +4,6 @@ import * as Y from 'yjs'
 import { getYTarget } from '../proxy/index.js'
 import {
   SEED,
-  countDeepEvents,
   createArrayProxy,
   expectItemFragment,
   fragmentText,
@@ -27,23 +26,23 @@ test('sort without a comparator orders by string value and returns the proxy', (
 
 test('sort without a comparator keeps object items in place like Array.prototype.sort', () => {
   const proxy = createArrayProxy([{ name: 'b' }, { name: 'a' }])
-  const events = countDeepEvents(proxy)
+  const events = observeDeepTargets(proxy)
 
   proxy.sort()
 
   expect(proxy.map((item) => item.name)).toEqual(['b', 'a'])
-  expect(events()).toBe(0)
+  expect(events).toHaveLength(0)
 })
 
 test('sort rejects a comparator that is neither a function nor undefined', () => {
   const proxy = createArrayProxy([10, 9, 1])
-  const events = countDeepEvents(proxy)
+  const events = observeDeepTargets(proxy)
 
   for (const compare of [null, 'x', 0]) {
     expect(() => Reflect.apply(proxy.sort, proxy, [compare])).toThrow(TypeError)
   }
   expect([...proxy]).toEqual([10, 9, 1])
-  expect(events()).toBe(0)
+  expect(events).toHaveLength(0)
 })
 
 test('sort applies the comparator', () => {

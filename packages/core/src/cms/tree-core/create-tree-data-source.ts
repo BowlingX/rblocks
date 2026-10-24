@@ -1,5 +1,7 @@
 import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
+import { compareStrings } from '#utils/compare-strings.js'
+
 import type { TreeRowLike } from './types.js'
 
 export interface TreeRowNode extends TreeNode {
@@ -28,15 +30,14 @@ export function treeRowNode<TFields extends object>(
   }
 }
 
-const compareKeys = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
-
 export function createTreeDataSource<
   TRow extends TreeRowLike,
   TNode extends TreeNode,
 >(nodes: TRow[], mapRow: (row: TRow) => TNode): TreeDataSource<TNode> {
   const sorted = nodes.toSorted(
     (a, b) =>
-      compareKeys(a.sortPath, b.sortPath) || compareKeys(a.rowId, b.rowId),
+      compareStrings(a.sortPath, b.sortPath) ||
+      compareStrings(a.rowId, b.rowId),
   )
 
   const nodeMap = new Map<string, TNode>()

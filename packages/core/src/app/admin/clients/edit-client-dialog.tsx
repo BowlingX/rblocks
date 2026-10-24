@@ -14,7 +14,10 @@ import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { compactNodes } from '#cms/restore/use-compact-nodes.js'
 import { defineComponent, field } from '#schema'
-import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
+import {
+  type FormDialogFrameProps,
+  SubjectFormDialog,
+} from '#ui/form/form-dialog'
 import {
   CustomControlProvider,
   JsonForm,
@@ -204,20 +207,16 @@ export interface EditClientDialogProps extends FormDialogFrameProps {
 }
 
 export function EditClientDialog({ client, ...frame }: EditClientDialogProps) {
-  const intl = useIntl()
-  const title = intl.formatMessage(messages.editTitle, {
-    name: client ? clientName(client) : '',
-  })
   return (
-    <FormDialog {...frame} label={title} size="md">
-      {client ? (
-        <EditClientForm
-          key={client.clientId}
-          client={client}
-          title={title}
-          onClose={frame.onClose}
-        />
-      ) : null}
-    </FormDialog>
+    <SubjectFormDialog
+      {...frame}
+      size="md"
+      subject={client}
+      title={messages.editTitle}
+      name={client && clientName(client)}
+      subjectKey={client?.clientId}
+    >
+      {({ subject, ...form }) => <EditClientForm {...form} client={subject} />}
+    </SubjectFormDialog>
   )
 }

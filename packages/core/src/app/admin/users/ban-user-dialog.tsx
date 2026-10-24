@@ -20,7 +20,6 @@ import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
 import type { BanInput } from './use-user-actions.js'
 
-import { userName, userRowId } from './user-status.js'
 import { messages } from './users.lang.js'
 
 function createBanDefinition(intl: IntlShape) {
@@ -123,8 +122,8 @@ export function BanUserDialog({
       {...frame}
       subject={user}
       title={messages.banTitle}
-      name={userName}
-      subjectKey={userRowId}
+      name={user?.name}
+      subjectKey={user?.rowId}
     >
       {(form) => <BanUserForm {...form} onSubmit={onSubmit} />}
     </SubjectFormDialog>

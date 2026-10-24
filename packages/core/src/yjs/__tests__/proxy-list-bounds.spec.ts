@@ -5,7 +5,7 @@ import {
   SEED,
   asList,
   containerOf,
-  countDeepEvents,
+  observeDeepTargets,
   createArrayProxy,
   itemIds,
   setupItemsProxy,
@@ -57,12 +57,12 @@ test.each(SPLICE_ARGS)(
 
 test('splice with a stale index past the end is a no-op', () => {
   const proxy = createArrayProxy(['a', 'b', 'c'])
-  const events = countDeepEvents(proxy)
+  const events = observeDeepTargets(proxy)
 
   expect(proxy.splice(3, 1)).toEqual([])
 
   expect([...proxy]).toEqual(['a', 'b', 'c'])
-  expect(events()).toBe(0)
+  expect(events).toHaveLength(0)
 })
 
 test.each([
@@ -73,10 +73,10 @@ test.each([
   [Number.NaN, 1],
 ])('move(%s, %s) out of range leaves the list untouched', (from, to) => {
   const { proxy, ids } = setupItemsProxy('move-range', SEED)
-  const events = countDeepEvents(proxy.items)
+  const events = observeDeepTargets(proxy.items)
 
   asList(proxy.items).move(from, to)
 
   expect(itemIds(proxy.items)).toEqual(ids)
-  expect(events()).toBe(0)
+  expect(events).toHaveLength(0)
 })
