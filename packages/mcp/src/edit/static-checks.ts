@@ -76,8 +76,6 @@ function checkNotSlot(nodeId: string, index: number, op: string, verb: string) {
 }
 
 function checkMove(op: Extract<EditOp, { op: 'move' }>, index: number) {
-  // `canDropType` answers `true` for before/after against a slot id (it resolves the parent to
-  // the slot's owner, laundering allowedTypes), so this is the only gate for that case.
   if (isSlotId(op.target) && op.position !== 'inside') {
     return [
       {

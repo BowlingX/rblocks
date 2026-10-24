@@ -1115,6 +1115,26 @@ describe('YTree', () => {
       }
       expect(deepObserverCount(structure)).toBe(before)
     })
+
+    it('refuses writes once destroyed and ignores a second destroy', () => {
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+      tree.createNode('root', 'node1', { name: 'Node 1' })
+      tree.destroy()
+      tree.destroy()
+
+      expect(() => tree.createNode('root', 'node2', null)).toThrow(
+        'Ytree is destroyed',
+      )
+      expect(() => tree.deleteNodeAndDescendants('node1')).toThrow(
+        'Ytree is destroyed',
+      )
+      expect(() => tree.setNodeOrderToStart('node1')).toThrow(
+        'Ytree is destroyed',
+      )
+      expect(errors).not.toHaveBeenCalled()
+      expect(ydoc.getMap('structure').has('node1')).toBe(true)
+      errors.mockRestore()
+    })
   })
 
   describe('Yjs synchronization', () => {

@@ -41,6 +41,8 @@ export class Ytree<T = unknown> {
   // Per-node observers (callbacks only, no per-node Y.Map observers)
   #nodeObservers: Map<string, Set<TreeObserver>> = new Map()
 
+  #destroyed = false
+
   readonly #onStructureChange = (events: StructureEvent[]) => {
     const affectedParents = this.#processStructureEvents(events)
 
@@ -94,6 +96,12 @@ export class Ytree<T = unknown> {
 
     this.#repairCycles(this.#structure.keys())
     this.#removeOrphans(this.#childrenIndex.keys())
+  }
+
+  #assertLive() {
+    if (this.#destroyed) {
+      throw new Error('Ytree is destroyed')
+    }
   }
 
   #processStructureEvents(events: StructureEvent[]) {
@@ -346,6 +354,7 @@ export class Ytree<T = unknown> {
   }
 
   createNode(parentKey: string, nodeKey: string, value: T | null) {
+    this.#assertLive()
     if (this.#structure.has(nodeKey)) {
       throw new Error(`Node ${nodeKey} already exists`)
     }
@@ -373,6 +382,7 @@ export class Ytree<T = unknown> {
   }
 
   updateNodeValue(key: string, value: T | null) {
+    this.#assertLive()
     if (!this.#structure.has(key)) {
       throw new Error(`Node ${key} does not exist`)
     }
@@ -380,6 +390,7 @@ export class Ytree<T = unknown> {
   }
 
   deleteNode(key: string) {
+    this.#assertLive()
     if (key === this.#rootId) {
       throw new Error('Cannot delete root node')
     }
@@ -398,6 +409,7 @@ export class Ytree<T = unknown> {
   }
 
   deleteNodeAndDescendants(key: string) {
+    this.#assertLive()
     if (key === this.#rootId) {
       throw new Error('Cannot delete root node')
     }
@@ -427,6 +439,7 @@ export class Ytree<T = unknown> {
   }
 
   moveChildToParent(childKey: string, newParentKey: string) {
+    this.#assertLive()
     if (childKey === this.#rootId) {
       throw new Error('Cannot move root node')
     }
@@ -474,6 +487,7 @@ export class Ytree<T = unknown> {
   }
 
   #moveToBoundary(key: string, edge: Edge) {
+    this.#assertLive()
     const nodeMap = this.#structure.get(key)
     if (!nodeMap) return
 
@@ -513,6 +527,7 @@ export class Ytree<T = unknown> {
   }
 
   #moveAdjacent(key: string, pivotKey: string, side: 'after' | 'before') {
+    this.#assertLive()
     const nodeMap = this.#structure.get(key)
     const pivotMap = this.#structure.get(pivotKey)
     if (!nodeMap || !pivotMap) return
@@ -569,8 +584,10 @@ export class Ytree<T = unknown> {
     removeFromSetMap(this.#nodeObservers, nodeKey, callback)
   }
 
-  /** Stops listening to the Y.Doc and drops every observer and cache. The maps themselves stay untouched. */
+  /** Stops listening to the Y.Doc and drops every observer and cache; later writes throw. The maps themselves stay untouched. */
   destroy() {
+    if (this.#destroyed) return
+    this.#destroyed = true
     this.#structure.unobserveDeep(this.#onStructureChange)
     this.#values.unobserveDeep(this.#onValuesChange)
     this.#structureObservers.clear()

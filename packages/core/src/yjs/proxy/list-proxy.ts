@@ -370,6 +370,11 @@ function listInPlaceOps<T>(
 ) {
   return {
     sort: (compare?: Comparator) => {
+      if (compare !== undefined && typeof compare !== 'function') {
+        throw new TypeError(
+          'The comparison function must be either a function or undefined',
+        )
+      }
       const keys = listKeys(container)
       const items = listItems(container)
       const values = keys.map((key) => wrap(key, items))

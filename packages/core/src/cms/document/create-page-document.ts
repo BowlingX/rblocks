@@ -36,8 +36,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       createPageDocument({ ydoc: symbolYdoc, registry, symbolStore }),
   })
 
-  /** Releases every observer, the undo manager and the symbol page documents. The Y.Doc stays with its owner. */
+  let destroyed = false
+
+  /** Releases every observer, the undo manager and the symbol page documents. The Y.Doc stays with its owner; later structure writes throw. */
   function destroy() {
+    if (destroyed) return
+    destroyed = true
     symbolRuntime.destroy()
     ctx.destroy()
   }
