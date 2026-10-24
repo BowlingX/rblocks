@@ -5,11 +5,8 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import { referencesAt } from '#content/collections/field-keys.js'
 import { referenceTarget } from '#fields/reference/targets.js'
-import {
-  hasCustomControl,
-  isRichTextField,
-  unwrapZodSchema,
-} from '#schema/schema-utils.js'
+import { hasCustomControl, isRichTextField } from '#schema/field-meta.js'
+import { unwrapZodSchema } from '#schema/unwrap.js'
 
 import type { CsvDelimiter } from './rows.js'
 

@@ -4,12 +4,12 @@ import type { FieldPathVisit } from '#schema/field-paths.js'
 import type { CustomControlMeta, IndexableFieldMeta } from '#schema/types.js'
 
 import { REFERENCE_CONTROLS } from '#fields/reference-controls.js'
+import { getFieldMeta } from '#schema/field-meta.js'
 import {
   getArrayElementSchema,
-  getFieldMeta,
   isPlainStringSchema,
   unwrappedDef,
-} from '#schema/schema-utils.js'
+} from '#schema/unwrap.js'
 
 import type { IndexValueKind } from './schema.js'
 

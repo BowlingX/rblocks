@@ -6,12 +6,8 @@ import { isPrototypeKey } from '#utils/set-path'
 import type { CMSFieldMeta, CMSFieldMetaWithControl } from './types.js'
 
 import { cms } from './registry.js'
-import {
-  literalValues,
-  optionsOf,
-  unwrapZodSchema,
-  walkZodWrappers,
-} from './schema-utils.js'
+import { optionsOf } from './schema-at-path.js'
+import { literalValues, unwrapZodSchema, walkZodWrappers } from './unwrap.js'
 
 type BranchValue = string | number | boolean | null
 

@@ -6,7 +6,7 @@ import {
   type FieldMessages,
   getFieldMessages,
 } from '#schema/field-messages.js'
-import { literalValues } from '#schema/schema-utils.js'
+import { literalValues } from '#schema/unwrap.js'
 
 const TITLE_SOURCE = 'ui:titleSource'
 const OPTION_SOURCES = 'ui:optionSources'

@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
+import { getFieldMeta } from './field-meta.js'
 import { field } from './fields/index.js'
 import { cms } from './registry.js'
-import {
-  getFieldMeta,
-  getFieldMetaAtPath,
-  getSchemaAtPath,
-  resolveStructuralDefault,
-  unwrapZodSchema,
-} from './schema-utils.js'
+import { getFieldMetaAtPath, getSchemaAtPath } from './schema-at-path.js'
+import { resolveStructuralDefault } from './structural-defaults.js'
+import { unwrapZodSchema } from './unwrap.js'
 
 describe('unwrapZodSchema', () => {
   it('returns a plain schema as-is', () => {

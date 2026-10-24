@@ -5,9 +5,9 @@ import type { CollectionQuery } from '#content/collections/batch.js'
 import type { ExternalFieldMeta } from '#schema/types.js'
 
 import { defineCollection } from '#schema/collection.js'
+import { getFieldMeta } from '#schema/field-meta.js'
 import { field } from '#schema/fields/index.js'
 import { defineResolverInput, resolveErrorOf } from '#schema/resolvers.js'
-import { getFieldMeta } from '#schema/schema-utils.js'
 
 import type { CollectionQueryConfig } from './config.js'
 

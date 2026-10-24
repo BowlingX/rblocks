@@ -4,7 +4,8 @@ import { diagnostics } from '#observability'
 
 import type { ComponentEditorConfig } from './config.js'
 
-import { getSchemaAtPath, unwrapZodSchema } from '../schema-utils.js'
+import { getSchemaAtPath } from '../schema-at-path.js'
+import { unwrapZodSchema } from '../unwrap.js'
 
 export function validateEditorConfig(
   type: string,

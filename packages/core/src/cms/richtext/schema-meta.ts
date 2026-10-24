@@ -8,7 +8,7 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
-import { getFieldMeta } from '#schema/schema-utils.js'
+import { getFieldMeta } from '#schema/field-meta.js'
 import { isProseMirrorJson } from '#tiptap/json.js'
 
 import type { RichTextRenderFn } from './process-props.js'

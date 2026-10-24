@@ -10,12 +10,9 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import { itemReference } from '#fields/reference/helpers.js'
 import { referenceTarget } from '#fields/reference/targets.js'
-import {
-  getArrayElementSchema,
-  getSchemaAtPath,
-  isRichTextField,
-  unwrappedDef,
-} from '#schema/schema-utils.js'
+import { isRichTextField } from '#schema/field-meta.js'
+import { getSchemaAtPath } from '#schema/schema-at-path.js'
+import { getArrayElementSchema, unwrappedDef } from '#schema/unwrap.js'
 import { setPath } from '#utils/set-path'
 
 import { unescapeFormula } from './formula.js'

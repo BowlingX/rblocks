@@ -7,9 +7,9 @@ import type { ExternalFieldMeta } from '#schema/types.js'
 import { createDocumentBatchReader } from '#content/documents/batch.js'
 import { defineCollection } from '#schema/collection.js'
 import { defineDocument } from '#schema/document.js'
+import { getFieldMeta } from '#schema/field-meta.js'
 import { field } from '#schema/fields/index.js'
 import { resolveErrorOf } from '#schema/resolvers.js'
-import { getFieldMeta } from '#schema/schema-utils.js'
 
 import type { DocumentListConfig } from './config.js'
 

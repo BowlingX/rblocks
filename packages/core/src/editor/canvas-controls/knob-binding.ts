@@ -8,7 +8,7 @@ import {
   getSchemaAtPath,
   type SpacingKnob,
 } from '#schema'
-import { getFieldTitle } from '#schema/schema-utils.js'
+import { getFieldTitle } from '#schema/unwrap.js'
 
 import type { SpacingKnobBinding } from './types.js'
 

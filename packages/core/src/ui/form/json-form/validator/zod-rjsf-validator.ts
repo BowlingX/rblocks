@@ -18,7 +18,8 @@ import * as z from 'zod'
 
 import type { UnionFieldMeta } from '#schema/types.js'
 
-import { getFieldMeta, getSchemaAtPath } from '#schema/schema-utils.js'
+import { getFieldMeta } from '#schema/field-meta.js'
+import { getSchemaAtPath } from '#schema/schema-at-path.js'
 
 type ZodSafeParseResult = ReturnType<z.ZodType['safeParse']>
 

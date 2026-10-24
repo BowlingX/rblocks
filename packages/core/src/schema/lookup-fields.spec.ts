@@ -4,11 +4,11 @@ import * as z from 'zod'
 import type { PropsOf } from './type-utils.js'
 
 import { collectExternalFields, defineComponent } from './component.js'
+import { getFieldMeta } from './field-meta.js'
 import { field } from './fields/index.js'
 import { collectLookupFields, defineLookup } from './lookups.js'
 import { cms } from './registry.js'
 import { defineResolverInput } from './resolvers.js'
-import { getFieldMeta } from './schema-utils.js'
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
 const rooms = defineLookup({ name: 'rooms', value: z.number(), mode: 'tree' })

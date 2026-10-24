@@ -8,11 +8,8 @@ import type {
   UnionFieldMeta,
 } from '#schema/types.js'
 
-import {
-  fieldMetaCarrier,
-  getFieldMeta,
-  unwrapZodSchema,
-} from '#schema/schema-utils.js'
+import { fieldMetaCarrier, getFieldMeta } from '#schema/field-meta.js'
+import { unwrapZodSchema } from '#schema/unwrap.js'
 
 import {
   discriminatorValues,

@@ -2,7 +2,8 @@ import type { RJSFSchema } from '@rjsf/utils'
 
 import * as z from 'zod'
 
-import { hasCustomControl, unwrapZodSchema } from '#schema/schema-utils.js'
+import { hasCustomControl } from '#schema/field-meta.js'
+import { unwrapZodSchema } from '#schema/unwrap.js'
 
 import {
   discriminatorValues,

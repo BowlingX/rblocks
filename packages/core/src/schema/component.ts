@@ -11,7 +11,8 @@ import type { ExternalFieldSelect, ExternalRefetchMode } from './types.js'
 
 import { validateEditorConfig } from './editor/index.js'
 import { collectMetaFields, unionScopeOf } from './field-paths.js'
-import { getSchemaAtPath, optionsOf, unwrapZodSchema } from './schema-utils.js'
+import { getSchemaAtPath, optionsOf } from './schema-at-path.js'
+import { unwrapZodSchema } from './unwrap.js'
 
 export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,

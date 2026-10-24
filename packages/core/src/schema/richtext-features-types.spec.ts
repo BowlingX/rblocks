@@ -8,8 +8,8 @@ import type {
   ValidateRichTextToolbar,
 } from './types.js'
 
+import { getFieldMeta } from './field-meta.js'
 import { field } from './fields/index.js'
-import { getFieldMeta } from './schema-utils.js'
 
 type IsValid<T extends readonly unknown[]> =
   ValidateRichTextToolbar<T> extends T ? true : false

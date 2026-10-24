@@ -6,9 +6,9 @@ import type { CustomControlProps } from '#ui/form/json-form/theme/custom-control
 import { defineCustomControls } from '#ui/form/json-form/theme/define-custom-controls.js'
 
 import { createCustomField } from './custom-field.js'
+import { getFieldMeta } from './field-meta.js'
 import { field } from './fields/index.js'
 import { defineLookup } from './lookups.js'
-import { getFieldMeta } from './schema-utils.js'
 
 function StringControl(_props: CustomControlProps<string>) {
   return null

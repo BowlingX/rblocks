@@ -1,6 +1,6 @@
 import type * as z from 'zod'
 
-import { literalValues } from '#schema/schema-utils.js'
+import { literalValues } from '#schema/unwrap.js'
 
 export interface ZodDiscriminatedUnionLike {
   _zod: {
