@@ -29,7 +29,7 @@ const AWARENESS_COLOR = /^#[0-9a-f]{6}$/iu
 /** Shown for a peer whose color is not a 6-digit hex value, so no raw wire string reaches a style. */
 export const FALLBACK_AWARENESS_COLOR = '#888888'
 
-const viaName = (value: string) =>
+export const viaName = (value: string) =>
   value.trim().slice(0, MAX_VIA_LENGTH) || undefined
 
 /** A malformed optional wire field degrades to absent instead of hiding the peer. */
