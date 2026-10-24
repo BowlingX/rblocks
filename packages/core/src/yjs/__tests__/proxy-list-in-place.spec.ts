@@ -35,6 +35,17 @@ test('sort without a comparator keeps object items in place like Array.prototype
   expect(events()).toBe(0)
 })
 
+test('sort rejects a comparator that is neither a function nor undefined', () => {
+  const proxy = createArrayProxy([10, 9, 1])
+  const events = countDeepEvents(proxy)
+
+  for (const compare of [null, 'x', 0]) {
+    expect(() => Reflect.apply(proxy.sort, proxy, [compare])).toThrow(TypeError)
+  }
+  expect([...proxy]).toEqual([10, 9, 1])
+  expect(events()).toBe(0)
+})
+
 test('sort applies the comparator', () => {
   const proxy = createArrayProxy([10, 9, 1])
 

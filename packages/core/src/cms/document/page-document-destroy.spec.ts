@@ -101,8 +101,23 @@ describe('PageDocument destroy', () => {
     expect(deepObserverCount(structure)).toBe(0)
     expect(deepObserverCount(values)).toBe(0)
 
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
     const doc = createPageDocument({ ydoc, registry: testRegistry })
     doc.destroy()
-    expect(() => doc.destroy()).not.toThrow()
+    doc.destroy()
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
+  })
+
+  it('refuses structure writes once destroyed', () => {
+    const { ydoc, doc } = setup()
+    const first = doc.addNode('root', 'text', { content: 'a' })
+    doc.destroy()
+
+    expect(() => doc.addNode('root', 'text', { content: 'b' })).toThrow(
+      'Ytree is destroyed',
+    )
+    expect(() => doc.deleteNode(first)).toThrow('Ytree is destroyed')
+    expect(ydoc.getMap('structure').has(first)).toBe(true)
   })
 })

@@ -53,4 +53,19 @@ describe('useOwnedPageDocument', () => {
 
     expect(deepObserverCount(structure)).toBe(0)
   })
+
+  it('leaves no document behind from a render React discards', async () => {
+    const ydoc = new Y.Doc()
+    const structure = ydoc.getMap('structure')
+    const { result, unmount } = renderHook(
+      () => useOwnedPageDocument(ydoc, 'a', config),
+      { reactStrictMode: true },
+    )
+    expect(result.current).not.toBeNull()
+
+    unmount()
+    await nextFrame()
+
+    expect(deepObserverCount(structure)).toBe(0)
+  })
 })
