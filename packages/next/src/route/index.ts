@@ -37,12 +37,12 @@ function mcpAppOptions(app: App) {
   }
 }
 
-function buildRoutes(app: App): Route[] {
-  const { env, schemaRegistry, documentTypeRegistry, mcp } = app
-  const endpoints = createMcpEndpoints({
-    ...mcp,
-    schemaRegistry,
-    documentTypeRegistry,
+function mcpEndpoints(app: App) {
+  const { env } = app
+  return createMcpEndpoints({
+    ...app.mcp,
+    schemaRegistry: app.schemaRegistry,
+    documentTypeRegistry: app.documentTypeRegistry,
     lookups: app.lookups,
     collections: app.collections,
     indexSpec: app.indexSpec,
@@ -59,6 +59,11 @@ function buildRoutes(app: App): Route[] {
     },
     app: mcpAppOptions(app),
   })
+}
+
+function buildRoutes(app: App): Route[] {
+  const { env } = app
+  const endpoints = mcpEndpoints(app)
   const revalidate = createRevalidateRouteHandler({
     secret: env.BLOCKS_REVALIDATE_SECRET,
     revalidate: (tag) => revalidateTag(tag, { expire: 0 }),

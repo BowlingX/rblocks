@@ -22,7 +22,10 @@ import { useRegisterRenderError } from './canvas-controls/use-register-render-er
 import { CanvasSkeleton } from './canvas-skeleton.js'
 import { getChromeInsetsFor } from './canvas/chrome-insets.js'
 import { NodeClipboardToast } from './clipboard/node-clipboard-toast.js'
-import { useDocumentNavigation } from './document-navigation.js'
+import {
+  type DocumentNavigationContextValue,
+  useDocumentNavigation,
+} from './document-navigation.js'
 import { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
 import { useEditorFrameList } from './editor-frames-context.js'
 import styles from './editor.module.css'
@@ -45,6 +48,55 @@ export interface EditorCanvasAreaProps extends Pick<
   onPlay?: (presetId: ViewportPresetId) => void
 }
 
+interface CanvasFramesProps extends Pick<
+  DocumentNavigationContextValue,
+  'currentDoc' | 'registry' | 'externalDataStore'
+> {
+  onRevealed: () => void
+}
+
+function CanvasFrames({
+  currentDoc,
+  registry,
+  externalDataStore,
+  onRevealed,
+}: CanvasFramesProps) {
+  const frameList = useEditorFrameList()
+  const registerEditorApi = useRegisterEditorApi()
+  const registerRenderError = useRegisterRenderError()
+  const frameStyles = useMemo(
+    () =>
+      new Map<string, CSSProperties>(
+        frameList.map((frame) => [frame.id, { width: frame.width }]),
+      ),
+    [frameList],
+  )
+  return (
+    <div className={styles['canvasContent']}>
+      {frameList.map((frame) => (
+        <EditorIframe
+          key={frame.id}
+          id={frame.id}
+          data-testid={frame.role === 'primary' ? 'canvas-iframe' : undefined}
+          data-canvas-fit={frame.role === 'primary' || undefined}
+          style={frameStyles.get(frame.id)}
+          onRevealed={frame.role === 'primary' ? onRevealed : undefined}
+        >
+          <PageRenderer
+            doc={currentDoc}
+            registry={registry}
+            externalDataStore={externalDataStore}
+            emptyPlaceholder={<EmptyCanvasPlaceholder />}
+            editorMode
+            registerEditorApi={registerEditorApi}
+            registerRenderError={registerRenderError}
+          />
+        </EditorIframe>
+      ))}
+    </div>
+  )
+}
+
 export function EditorCanvasArea({
   viewportPadding: viewportPaddingProp,
   initialView = 'fit-width',
@@ -53,9 +105,6 @@ export function EditorCanvasArea({
 }: EditorCanvasAreaProps = {}) {
   useEffect(preloadRichTextField, [])
   const navigation = useDocumentNavigation()
-  const frameList = useEditorFrameList()
-  const registerEditorApi = useRegisterEditorApi()
-  const registerRenderError = useRegisterRenderError()
   const { canvasRef } = useEditorCanvasContext()
   const viewportPadding = useCallback(() => {
     const insets = resolveInsets(
@@ -64,20 +113,13 @@ export function EditorCanvasArea({
     )
     return { ...insets, top: insets.top + FRAME_LABEL_SPACE }
   }, [viewportPaddingProp, canvasRef])
-  const frameStyles = useMemo(
-    () =>
-      new Map<string, CSSProperties>(
-        frameList.map((frame) => [frame.id, { width: frame.width }]),
-      ),
-    [frameList],
-  )
   const [revealed, setRevealed] = useState(false)
   const markRevealed = useCallback(() => setRevealed(true), [])
   const skeleton = revealed ? null : (
     <CanvasSkeleton framePadding={viewportPadding} />
   )
   if (!navigation) return skeleton
-  const { currentDoc, registry, externalDataStore } = navigation
+  const { currentDoc } = navigation
 
   return (
     <>
@@ -97,32 +139,7 @@ export function EditorCanvasArea({
           >
             <RichTextEditorOverlay />
             <EditorEventLayer doc={currentDoc} />
-            <div className={styles['canvasContent']}>
-              {frameList.map((frame) => (
-                <EditorIframe
-                  key={frame.id}
-                  id={frame.id}
-                  data-testid={
-                    frame.role === 'primary' ? 'canvas-iframe' : undefined
-                  }
-                  data-canvas-fit={frame.role === 'primary' || undefined}
-                  style={frameStyles.get(frame.id)}
-                  onRevealed={
-                    frame.role === 'primary' ? markRevealed : undefined
-                  }
-                >
-                  <PageRenderer
-                    doc={currentDoc}
-                    registry={registry}
-                    externalDataStore={externalDataStore}
-                    emptyPlaceholder={<EmptyCanvasPlaceholder />}
-                    editorMode
-                    registerEditorApi={registerEditorApi}
-                    registerRenderError={registerRenderError}
-                  />
-                </EditorIframe>
-              ))}
-            </div>
+            <CanvasFrames {...navigation} onRevealed={markRevealed} />
             <RemoteCursorLayer />
           </EditorCanvas>
         </EditorDragWrapper>

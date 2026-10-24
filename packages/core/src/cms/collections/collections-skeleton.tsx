@@ -28,6 +28,36 @@ export interface CollectionsSkeletonProps {
   collections: number
 }
 
+function ItemsSkeleton() {
+  return (
+    <div className={viewStyles['items']}>
+      <ListToolbar
+        search={
+          <span
+            className={skeletonBar({
+              shape: 'control',
+              className: styles['block'],
+            })}
+          />
+        }
+        actions={
+          <span
+            className={skeletonBar({ shape: 'control' })}
+            style={ACTION_STYLE}
+          />
+        }
+      />
+      <DataGrid.Skeleton
+        selectable
+        columns={COLUMNS}
+        rowHeight={COLLECTION_ROW_SIZE}
+        rows={8}
+        footer
+      />
+    </div>
+  )
+}
+
 /** Placeholder for the CMS view while its code loads: the collections column, the toolbar and the item grid. */
 export function CollectionsSkeleton({ collections }: CollectionsSkeletonProps) {
   const intl = useIntl()
@@ -67,31 +97,7 @@ export function CollectionsSkeleton({ collections }: CollectionsSkeletonProps) {
           </Panel.Body>
         </Panel.Root>
       </ResizablePane>
-      <div className={viewStyles['items']}>
-        <ListToolbar
-          search={
-            <span
-              className={skeletonBar({
-                shape: 'control',
-                className: styles['block'],
-              })}
-            />
-          }
-          actions={
-            <span
-              className={skeletonBar({ shape: 'control' })}
-              style={ACTION_STYLE}
-            />
-          }
-        />
-        <DataGrid.Skeleton
-          selectable
-          columns={COLUMNS}
-          rowHeight={COLLECTION_ROW_SIZE}
-          rows={8}
-          footer
-        />
-      </div>
+      <ItemsSkeleton />
     </output>
   )
 }
