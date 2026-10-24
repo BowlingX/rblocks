@@ -1,46 +1,72 @@
+'use client'
+
 import type { ReactNode } from 'react'
 
-import type { IntlShape, MessageDescriptor } from 'react-intl'
+import { type MessageDescriptor, useIntl } from 'react-intl'
 
-import { Pencil, Power, ScrollText, Trash2 } from 'lucide-react'
+import type { DataGridColumn, DataGridRefresh, RowData } from '#ui/data-grid'
 
-import type { RowAction } from '#ui/data-grid'
+import { DataGrid, useDataGridCount } from '#ui/data-grid'
+import { EmptyState } from '#ui/empty-state'
 
-interface RowActionSpec<TRow> extends Omit<RowAction, 'label' | 'onSelect'> {
-  label: MessageDescriptor
-  onSelect: (row: TRow) => void
+interface AdminGridMessages {
+  gridLabel: MessageDescriptor
+  emptyTitle: MessageDescriptor
+  emptyDescription: MessageDescriptor
 }
 
-/** A row action with a fixed id, icon and tone; it is left out when the grid passes no handler. */
-export function defineRowAction(
-  id: string,
-  icon: ReactNode,
-  tone?: RowAction['tone'],
-) {
-  return <TRow,>(label: MessageDescriptor, onSelect?: (row: TRow) => void) =>
-    onSelect && { id, label, icon, tone, onSelect }
+export interface AdminGridProps<TRow extends RowData> {
+  rows: readonly TRow[]
+  columns: DataGridColumn<TRow>[]
+  getRowId: (row: TRow) => string
+  fluidColumnId: string
+  messages: AdminGridMessages
+  /** Footer count, formatted with `count`. */
+  count: MessageDescriptor
+  loading: boolean
+  /** Shown below the empty state, e.g. the create button. */
+  emptyAction?: ReactNode
+  refresh?: DataGridRefresh
 }
 
-export const editAction = defineRowAction('edit', <Pencil />)
-export const activityAction = defineRowAction('activity', <ScrollText />)
-export const toggleAction = defineRowAction('toggle', <Power />)
-export const deleteAction = defineRowAction('delete', <Trash2 />, 'destructive')
+/** Loading, empty and refresh state an admin section passes through to its grid. */
+export type AdminGridFrameProps = Pick<
+  AdminGridProps<RowData>,
+  'loading' | 'emptyAction' | 'refresh'
+>
 
-/** Formats one row's kebab entries and binds them to the row; falsy entries are left out. */
-export function formatRowActions<TRow>(
-  row: TRow,
-  intl: IntlShape,
-  actions: ReadonlyArray<RowActionSpec<TRow> | false | null | undefined>,
-) {
-  return actions.flatMap((action) =>
-    action
-      ? [
-          {
-            ...action,
-            label: intl.formatMessage(action.label),
-            onSelect: () => action.onSelect(row),
-          },
-        ]
-      : [],
+/** The filling grid of an admin section with its count footer and empty state. */
+export function AdminGrid<TRow extends RowData>({
+  rows,
+  columns,
+  getRowId,
+  fluidColumnId,
+  messages,
+  count,
+  loading,
+  emptyAction,
+  refresh,
+}: AdminGridProps<TRow>) {
+  const intl = useIntl()
+  const footer = useDataGridCount(count)
+  return (
+    <DataGrid.Root<TRow>
+      fill
+      count={footer}
+      aria-label={intl.formatMessage(messages.gridLabel)}
+      columns={columns}
+      data={rows as TRow[]}
+      getRowId={getRowId}
+      fluidColumnId={fluidColumnId}
+      isLoading={loading}
+      {...refresh}
+      emptyState={
+        <EmptyState
+          title={intl.formatMessage(messages.emptyTitle)}
+          description={intl.formatMessage(messages.emptyDescription)}
+          action={emptyAction}
+        />
+      }
+    />
   )
 }

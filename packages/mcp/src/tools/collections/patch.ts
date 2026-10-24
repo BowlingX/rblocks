@@ -1,7 +1,5 @@
 import * as z from 'zod'
 
-import type { ToolServer } from '#tools/guard.js'
-
 import { jsonResult } from '#tools/result.js'
 
 import type { CollectionToolsContext } from './context.js'
@@ -9,7 +7,8 @@ import type { CollectionToolsContext } from './context.js'
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { checkItemWrites } from './field-writes.js'
-import { collectionNameInput, ItemSchema } from './schemas.js'
+import { itemTool } from './item-tool.js'
+import { ItemSchema } from './schemas.js'
 import {
   DATA_INPUT,
   ID_INPUT,
@@ -52,21 +51,12 @@ async function patchItem(ctx: CollectionToolsContext, input: PatchInput) {
   return jsonResult({ item, note: writeNote(target.descriptor) })
 }
 
-export function registerPatchCollectionItemTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-) {
-  const name = collectionNameInput(ctx.collections)
-  if (!name) return
-  server.registerTool(
-    'patch_collection_item',
-    {
-      title: 'Patch a collection item',
-      description: DESCRIPTION,
-      inputSchema: patchInput(name),
-      outputSchema: OutputSchema,
-      annotations: { readOnlyHint: false, openWorldHint: false },
-    },
-    (input) => patchItem(ctx, input),
-  )
-}
+export const patchCollectionItem = itemTool({
+  name: 'patch_collection_item',
+  title: 'Patch a collection item',
+  description: DESCRIPTION,
+  annotations: { readOnlyHint: false, openWorldHint: false },
+  input: patchInput,
+  output: OutputSchema,
+  handle: (ctx) => (input) => patchItem(ctx, input),
+})

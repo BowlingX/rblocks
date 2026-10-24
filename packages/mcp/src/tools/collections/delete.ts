@@ -3,8 +3,6 @@ import type { CollectionSchema } from '@rblocks/core/schema'
 
 import * as z from 'zod'
 
-import type { ToolServer } from '#tools/guard.js'
-
 import { jsonResult, ToolError } from '#tools/result.js'
 
 import type { CollectionToolsContext } from './context.js'
@@ -13,11 +11,11 @@ import type { CollectionTarget } from './field-writes.js'
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { readItemState } from './item-state.js'
+import { itemTool } from './item-tool.js'
 import {
   DeleteCollectionItemMutation,
   ItemUsageCountQuery,
 } from './operations.js'
-import { collectionNameInput } from './schemas.js'
 import { ID_INPUT, REVISION_INPUT, targetOf } from './writes.js'
 
 const DESCRIPTION = [
@@ -139,25 +137,16 @@ async function deleteItem(ctx: CollectionToolsContext, input: DeleteInput) {
   })
 }
 
-export function registerDeleteCollectionItemTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-) {
-  const name = collectionNameInput(ctx.collections)
-  if (!name) return
-  server.registerTool(
-    'delete_collection_item',
-    {
-      title: 'Delete a collection item',
-      description: DESCRIPTION,
-      inputSchema: deleteInput(name),
-      outputSchema: OutputSchema,
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: true,
-        openWorldHint: false,
-      },
-    },
-    (input) => deleteItem(ctx, input),
-  )
-}
+export const deleteCollectionItem = itemTool({
+  name: 'delete_collection_item',
+  title: 'Delete a collection item',
+  description: DESCRIPTION,
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
+  input: deleteInput,
+  output: OutputSchema,
+  handle: (ctx) => (input) => deleteItem(ctx, input),
+})

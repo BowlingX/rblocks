@@ -3,8 +3,6 @@ import type { CollectionSchema } from '@rblocks/core/schema'
 
 import * as z from 'zod'
 
-import type { ToolServer } from '#tools/guard.js'
-
 import { jsonResult, ToolError } from '#tools/result.js'
 
 import type { CollectionToolsContext } from './context.js'
@@ -12,9 +10,9 @@ import type { CollectionToolsContext } from './context.js'
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { rawItem, readItemState } from './item-state.js'
+import { itemTool } from './item-tool.js'
 import { checkReads, withFields } from './read-args.js'
 import {
-  collectionNameInput,
   EXPAND_INPUT,
   FIELDS_INPUT,
   ItemSchema,
@@ -85,21 +83,12 @@ async function getItem(ctx: CollectionToolsContext, input: GetInput) {
   return jsonResult({ item })
 }
 
-export function registerGetCollectionItemTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-) {
-  const name = collectionNameInput(ctx.collections)
-  if (!name) return
-  server.registerTool(
-    'get_collection_item',
-    {
-      title: 'Get a collection item',
-      description: DESCRIPTION,
-      inputSchema: getInput(name),
-      outputSchema: OutputSchema,
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    (input) => getItem(ctx, input),
-  )
-}
+export const getCollectionItem = itemTool({
+  name: 'get_collection_item',
+  title: 'Get a collection item',
+  description: DESCRIPTION,
+  annotations: { readOnlyHint: true, openWorldHint: false },
+  input: getInput,
+  output: OutputSchema,
+  handle: (ctx) => (input) => getItem(ctx, input),
+})

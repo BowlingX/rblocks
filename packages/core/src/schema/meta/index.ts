@@ -20,11 +20,7 @@ export { collectFieldPaths, collectMetaFields } from '../field-paths.js'
 export type { LookupFieldDescriptor } from '../lookups.js'
 export { collectLookupFields } from '../lookups.js'
 export { cms } from '../registry.js'
-export {
-  getFieldMeta,
-  getFieldMetaAtPath,
-  getSchemaAtPath,
-  resolveStructuralDefaults,
-  unwrapZodSchema,
-  walkZodWrappers,
-} from '../schema-utils.js'
+export { getFieldMeta } from '../field-meta.js'
+export { getFieldMetaAtPath, getSchemaAtPath } from '../schema-at-path.js'
+export { resolveStructuralDefaults } from '../structural-defaults.js'
+export { unwrapZodSchema, walkZodWrappers } from '../unwrap.js'

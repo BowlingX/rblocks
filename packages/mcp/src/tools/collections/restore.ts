@@ -1,8 +1,6 @@
 import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
-import type { ToolServer } from '#tools/guard.js'
-
 import { jsonResult, ToolError } from '#tools/result.js'
 
 import type { CollectionToolsContext } from './context.js'
@@ -11,8 +9,9 @@ import type { CollectionTarget } from './field-writes.js'
 import { collectionCall } from './failures.js'
 import { checkItemWrites } from './field-writes.js'
 import { rawItem, readItemState } from './item-state.js'
+import { itemTool } from './item-tool.js'
 import { RestoreCollectionItemMutation } from './operations.js'
-import { collectionNameInput, ItemSchema } from './schemas.js'
+import { ItemSchema } from './schemas.js'
 import {
   DATA_INPUT,
   ID_INPUT,
@@ -106,21 +105,12 @@ async function restoreItem(ctx: CollectionToolsContext, input: RestoreInput) {
   })
 }
 
-export function registerRestoreCollectionItemTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-) {
-  const name = collectionNameInput(ctx.collections)
-  if (!name) return
-  server.registerTool(
-    'restore_collection_item',
-    {
-      title: 'Restore a collection item',
-      description: DESCRIPTION,
-      inputSchema: restoreInput(name),
-      outputSchema: OutputSchema,
-      annotations: { readOnlyHint: false, openWorldHint: false },
-    },
-    (input) => restoreItem(ctx, input),
-  )
-}
+export const restoreCollectionItem = itemTool({
+  name: 'restore_collection_item',
+  title: 'Restore a collection item',
+  description: DESCRIPTION,
+  annotations: { readOnlyHint: false, openWorldHint: false },
+  input: restoreInput,
+  output: OutputSchema,
+  handle: (ctx) => (input) => restoreItem(ctx, input),
+})

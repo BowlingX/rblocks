@@ -8,8 +8,9 @@ import { STAMPS } from '#tools/__fixtures__/stamps.js'
 import { callTool, recordingClient } from '#tools/__fixtures__/tool-harness.js'
 
 import { collectionContext, itemState } from './__fixtures__/items.js'
-import { registerFindCollectionItemsTool } from './find.js'
-import { registerGetCollectionItemTool } from './get.js'
+import { findCollectionItems } from './find.js'
+import { getCollectionItem } from './get.js'
+import { registerItemTool } from './item-tool.js'
 
 const posts = defineCollection({
   name: 'posts',
@@ -69,13 +70,16 @@ beforeEach(() => {
 const context = collectionContext(registry, () => client)
 
 const find = (args: Record<string, unknown>) =>
-  callTool((server) => registerFindCollectionItemsTool(server, context()), {
-    collection: 'posts',
-    ...args,
-  })
+  callTool(
+    (server) => registerItemTool(server, context(), findCollectionItems),
+    {
+      collection: 'posts',
+      ...args,
+    },
+  )
 
 const get = (args: Record<string, unknown>) =>
-  callTool((server) => registerGetCollectionItemTool(server, context()), {
+  callTool((server) => registerItemTool(server, context(), getCollectionItem), {
     collection: 'posts',
     id: 'a',
     ...args,

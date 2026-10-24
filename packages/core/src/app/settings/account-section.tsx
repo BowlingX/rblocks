@@ -4,6 +4,7 @@ import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import type { PublicProvider } from '#app/auth/sso/use-public-login-options.js'
+import type { AccountRow } from '#app/auth/use-linked-accounts.js'
 
 import {
   externalAccounts,
@@ -14,7 +15,10 @@ import { Alert } from '#ui/alert'
 
 import { ChangeEmailForm } from './account/change-email-form.js'
 import { ChangePasswordForm } from './account/change-password-form.js'
-import { LinkedAccountsSection } from './account/linked-accounts-section.js'
+import {
+  LinkedAccountsSection,
+  type LinkedAccountsSectionProps,
+} from './account/linked-accounts-section.js'
 import { messages as linkedMessages } from './account/linked-accounts.lang.js'
 import { SetPasswordForm } from './account/set-password-form.js'
 import { ProfileSection } from './profile/profile-section.js'
@@ -32,6 +36,44 @@ interface AccountSectionProps {
   onGoToSecurity: () => void
 }
 
+function PasswordForm({
+  accounts,
+}: {
+  accounts: readonly AccountRow[] | null
+}) {
+  if (accounts === null) return null
+  return hasCredentialAccount(accounts) ? (
+    <ChangePasswordForm />
+  ) : (
+    <SetPasswordForm />
+  )
+}
+
+interface LinkedAccountsGroupProps extends Omit<
+  LinkedAccountsSectionProps,
+  'passkeySignIn'
+> {
+  passkeySignInEnabled: boolean
+  passkeyCount: number | null
+}
+
+function LinkedAccountsGroup({
+  passkeySignInEnabled,
+  passkeyCount,
+  ...section
+}: LinkedAccountsGroupProps) {
+  const intl = useIntl()
+  if (section.providers.length === 0) return null
+  return (
+    <SettingsGroup title={intl.formatMessage(linkedMessages.title)}>
+      <LinkedAccountsSection
+        {...section}
+        passkeySignIn={passkeySignInEnabled && (passkeyCount ?? 0) > 0}
+      />
+    </SettingsGroup>
+  )
+}
+
 /** Profile, email, password and the identity providers connected to the account. */
 export function AccountSection({
   passwordSignInEnabled,
@@ -42,7 +84,6 @@ export function AccountSection({
 }: AccountSectionProps) {
   const intl = useIntl()
   const { accounts, failed } = useLinkedAccounts()
-  const withPassword = accounts !== null && hasCredentialAccount(accounts)
 
   return (
     <>
@@ -66,24 +107,17 @@ export function AccountSection({
         {passwordSignInEnabled ? (
           <>
             <ChangeEmailForm />
-            {accounts === null ? null : withPassword ? (
-              <ChangePasswordForm />
-            ) : (
-              <SetPasswordForm />
-            )}
+            <PasswordForm accounts={accounts} />
           </>
         ) : null}
-        {providers.length > 0 ? (
-          <SettingsGroup title={intl.formatMessage(linkedMessages.title)}>
-            <LinkedAccountsSection
-              providers={providers}
-              passwordSignInEnabled={passwordSignInEnabled}
-              passkeySignIn={passkeySignInEnabled && (passkeyCount ?? 0) > 0}
-              accounts={accounts}
-              failed={failed}
-            />
-          </SettingsGroup>
-        ) : null}
+        <LinkedAccountsGroup
+          providers={providers}
+          passwordSignInEnabled={passwordSignInEnabled}
+          passkeySignInEnabled={passkeySignInEnabled}
+          passkeyCount={passkeyCount}
+          accounts={accounts}
+          failed={failed}
+        />
       </div>
     </>
   )

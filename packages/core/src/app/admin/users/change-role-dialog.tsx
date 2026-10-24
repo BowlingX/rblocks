@@ -11,10 +11,14 @@ import type { ManagedUserRowFragment, UserRole } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { type PropsOf, defineComponent, field } from '#schema'
-import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
+import {
+  type FormDialogFrameProps,
+  SubjectFormDialog,
+  type SubjectFormProps,
+} from '#ui/form/form-dialog'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
-import { roleField } from './user-status.js'
+import { roleField, userName, userRowId } from './user-status.js'
 import { messages } from './users.lang.js'
 
 function createRoleDefinition(intl: IntlShape) {
@@ -28,15 +32,17 @@ function createRoleDefinition(intl: IntlShape) {
 
 type RoleFormData = PropsOf<ReturnType<typeof createRoleDefinition>>
 
-interface ChangeRoleFormProps {
-  user: ManagedUserRowFragment
-  title: string
-  onClose: () => void
-  onSubmit: (user: ManagedUserRowFragment, role: UserRole) => Promise<void>
+type RoleSubmit = (
+  user: ManagedUserRowFragment,
+  role: UserRole,
+) => Promise<void>
+
+interface ChangeRoleFormProps extends SubjectFormProps<ManagedUserRowFragment> {
+  onSubmit: RoleSubmit
 }
 
 function ChangeRoleForm({
-  user,
+  subject: user,
   title,
   onClose,
   onSubmit,
@@ -88,7 +94,7 @@ function ChangeRoleForm({
 
 export interface ChangeRoleDialogProps extends FormDialogFrameProps {
   user: ManagedUserRowFragment | null
-  onSubmit: (user: ManagedUserRowFragment, role: UserRole) => Promise<void>
+  onSubmit: RoleSubmit
 }
 
 export function ChangeRoleDialog({
@@ -96,22 +102,15 @@ export function ChangeRoleDialog({
   onSubmit,
   ...frame
 }: ChangeRoleDialogProps) {
-  const intl = useIntl()
-  const title = intl.formatMessage(messages.changeRoleTitle, {
-    name: user?.name ?? '',
-  })
-
   return (
-    <FormDialog {...frame} label={title}>
-      {user ? (
-        <ChangeRoleForm
-          key={user.rowId}
-          user={user}
-          title={title}
-          onClose={frame.onClose}
-          onSubmit={onSubmit}
-        />
-      ) : null}
-    </FormDialog>
+    <SubjectFormDialog
+      {...frame}
+      subject={user}
+      title={messages.changeRoleTitle}
+      name={userName}
+      subjectKey={userRowId}
+    >
+      {(form) => <ChangeRoleForm {...form} onSubmit={onSubmit} />}
+    </SubjectFormDialog>
   )
 }

@@ -1,10 +1,10 @@
+import type { StandardSchemaWithJSON } from '@modelcontextprotocol/server'
+
 import { GraphQLRequestError } from '@rblocks/core/cms'
 import { reference } from '@rblocks/core/fields'
 import { defineCollection, field } from '@rblocks/core/schema'
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as z from 'zod'
-
-import type { ToolServer } from '#tools/guard.js'
 
 import { projectCollectionRegistry } from '#registry/collections.js'
 import {
@@ -13,15 +13,14 @@ import {
   recordingClient,
 } from '#tools/__fixtures__/tool-harness.js'
 
-import type { CollectionToolsContext } from './context.js'
-
 import { collectionContext, itemState } from './__fixtures__/items.js'
-import { registerCreateCollectionItemsTool } from './create.js'
-import { registerDeleteCollectionItemTool } from './delete.js'
-import { registerMoveCollectionItemTool } from './move.js'
-import { registerPatchCollectionItemTool } from './patch.js'
+import { createCollectionItems } from './create.js'
+import { deleteCollectionItem } from './delete.js'
+import { type ItemTool, registerItemTool } from './item-tool.js'
+import { moveCollectionItem } from './move.js'
+import { patchCollectionItem } from './patch.js'
 import { registerQueueTool } from './queue.js'
-import { registerRestoreCollectionItemTool } from './restore.js'
+import { restoreCollectionItem } from './restore.js'
 
 const topics = defineCollection({
   name: 'topics',
@@ -85,15 +84,17 @@ beforeEach(() => {
 const context = collectionContext(registry, () => client)
 
 const run =
-  (register: (server: ToolServer, ctx: CollectionToolsContext) => void) =>
+  <Input extends StandardSchemaWithJSON, Output extends StandardSchemaWithJSON>(
+    tool: ItemTool<Input, Output>,
+  ) =>
   (args: Record<string, unknown>) =>
-    callTool((server) => register(server, context()), args)
+    callTool((server) => registerItemTool(server, context(), tool), args)
 
-const create = run(registerCreateCollectionItemsTool)
-const patch = run(registerPatchCollectionItemTool)
-const remove = run(registerDeleteCollectionItemTool)
-const restore = run(registerRestoreCollectionItemTool)
-const move = run(registerMoveCollectionItemTool)
+const create = run(createCollectionItems)
+const patch = run(patchCollectionItem)
+const remove = run(deleteCollectionItem)
+const restore = run(restoreCollectionItem)
+const move = run(moveCollectionItem)
 
 describe('create_collection_items', () => {
   it('writes item ids as references, fills defaults and clears nulls', async () => {
@@ -242,9 +243,10 @@ describe('create_collection_items', () => {
     })
     const result = await callTool(
       (server) =>
-        registerCreateCollectionItemsTool(
+        registerItemTool(
           server,
           collectionContext({ tags }, () => client)(),
+          createCollectionItems,
         ),
       {
         collection: 'tags',
@@ -588,17 +590,21 @@ describe('move_collection_item', () => {
   it('refuses a place in a collection that keeps no order', async () => {
     const result = await callTool(
       (server) =>
-        registerMoveCollectionItemTool(server, {
-          ...context(),
-          collections: projectCollectionRegistry({
-            topics: defineCollection({
-              name: 'topics',
-              titleField: 'title',
-              parentField: 'parent',
-              fields: topics.fields,
+        registerItemTool(
+          server,
+          {
+            ...context(),
+            collections: projectCollectionRegistry({
+              topics: defineCollection({
+                name: 'topics',
+                titleField: 'title',
+                parentField: 'parent',
+                fields: topics.fields,
+              }),
             }),
-          }),
-        }),
+          },
+          moveCollectionItem,
+        ),
       { collection: 'topics', id: TOPIC, position: 'first' },
     )
     expect(result.content[0]?.text).toContain(
