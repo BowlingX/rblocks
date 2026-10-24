@@ -11,6 +11,7 @@ import { config } from '#config.js'
 import type { CollabContext } from './context.js'
 
 import { collabReadOnly } from './authenticate.js'
+import { dropOversizedAwarenessStates } from './awareness-limits.js'
 import { createDatabaseExtension } from './persistence.js'
 
 export type Collaboration = Hocuspocus<CollabContext>
@@ -64,6 +65,16 @@ export function createCollaboration(pool: Pool) {
     },
     onDisconnect({ requestHeaders, documentName }) {
       rooms.close(requestHeaders, documentName)
+      return Promise.resolve()
+    },
+    beforeHandleAwareness({ states, documentName, socketId }) {
+      const dropped = dropOversizedAwarenessStates(states)
+      if (dropped.length > 0) {
+        logger.warn(
+          { component: 'collaboration', documentName, socketId, dropped },
+          'Dropped oversized awareness states',
+        )
+      }
       return Promise.resolve()
     },
   })

@@ -1,7 +1,6 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
-import { MAX_VIA_LENGTH, isAwarenessUser } from '#sync/awareness-user.js'
-import { isUuid } from '#utils/uuid'
+import { parseAwarenessUser } from '#sync/awareness-user.js'
 
 import type { PresenceAwareness } from './pointer-presence.js'
 
@@ -22,15 +21,11 @@ export const NO_PARTICIPANTS: RemoteParticipant[] = []
 export function readActorFields(user: AwarenessUser): ActorFields {
   if (user.kind === 'machine') return { kind: 'machine' }
   if (user.kind !== 'agent') return {}
-  const via = typeof user.via === 'string' ? user.via.trim() : ''
-  return {
-    kind: 'agent',
-    ...(via ? { via: via.slice(0, MAX_VIA_LENGTH) } : {}),
-  }
+  return { kind: 'agent', ...(user.via ? { via: user.via } : {}) }
 }
 
-function readImage(avatar: unknown, avatarBase: string | null) {
-  return avatarBase && isUuid(avatar) ? { image: `${avatarBase}${avatar}` } : {}
+function readImage(avatar: string | undefined, avatarBase: string | null) {
+  return avatarBase && avatar ? { image: `${avatarBase}${avatar}` } : {}
 }
 
 export function participantKey(
@@ -46,8 +41,8 @@ export function computeRemoteParticipants(
   const byIdentity = new Map<string, RemoteParticipant>()
   for (const [clientId, state] of awareness.getStates()) {
     if (clientId === awareness.clientID) continue
-    const { user } = state
-    if (!isAwarenessUser(user)) continue
+    const user = parseAwarenessUser(state.user)
+    if (!user) continue
     const actor = readActorFields(user)
     const identity = participantKey({
       name: user.name,

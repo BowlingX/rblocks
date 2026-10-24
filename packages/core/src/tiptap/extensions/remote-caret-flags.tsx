@@ -11,7 +11,7 @@ import { isEqual } from 'es-toolkit'
 import { createPortal } from 'react-dom'
 
 import { useOptionalHocuspocusProvider } from '#sync'
-import { type AwarenessUser, isAwarenessUser } from '#sync/awareness-user.js'
+import { type AwarenessUser, parseAwarenessUser } from '#sync/awareness-user.js'
 
 import { collabCaretAnchorName } from './collaboration-caret.js'
 import styles from './collaboration-caret.module.css'
@@ -46,8 +46,8 @@ function computeFlags(
   for (const deco of widgets) {
     const clientId = Number(deco.spec['key'])
     if (!Number.isFinite(clientId)) continue
-    const user = states?.get(clientId)?.user
-    if (!isAwarenessUser(user)) continue
+    const user = parseAwarenessUser(states?.get(clientId)?.user)
+    if (!user) continue
     flags.push({
       clientId,
       name: user.name,

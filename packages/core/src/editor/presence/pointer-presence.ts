@@ -1,6 +1,7 @@
 import { isEqual } from 'es-toolkit'
+import * as z from 'zod'
 
-import { isAwarenessUser } from '#sync/awareness-user.js'
+import { parseAwarenessUser } from '#sync/awareness-user.js'
 
 const POINTER_FIELD = 'pointer'
 
@@ -13,6 +14,14 @@ export interface PointerAwarenessState {
   y: number
   doc: string
 }
+
+const coordinate = z.number().min(-COORDINATE_LIMIT).max(COORDINATE_LIMIT)
+
+const pointerSchema = z.object({
+  x: coordinate,
+  y: coordinate,
+  doc: z.string(),
+}) satisfies z.ZodType<PointerAwarenessState>
 
 export interface PresenceAwarenessState {
   user?: unknown
@@ -40,25 +49,9 @@ export interface RemotePointer {
 
 export const NO_POINTERS: RemotePointer[] = []
 
-function isValidCoordinate(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isFinite(value) &&
-    Math.abs(value) <= COORDINATE_LIMIT
-  )
-}
-
-function isPointerForDoc(
-  value: unknown,
-  docKey: string,
-): value is PointerAwarenessState {
-  if (typeof value !== 'object' || value === null) return false
-  const pointer = value as Record<string, unknown>
-  return (
-    isValidCoordinate(pointer['x']) &&
-    isValidCoordinate(pointer['y']) &&
-    pointer['doc'] === docKey
-  )
+function pointerForDoc(value: unknown, docKey: string) {
+  const result = pointerSchema.safeParse(value)
+  return result.success && result.data.doc === docKey ? result.data : null
 }
 
 export function computeRemotePointers(
@@ -68,9 +61,10 @@ export function computeRemotePointers(
   const pointers: RemotePointer[] = []
   for (const [clientId, state] of awareness.getStates()) {
     if (clientId === awareness.clientID) continue
-    const { user, pointer } = state
-    if (!isAwarenessUser(user)) continue
-    if (!isPointerForDoc(pointer, docKey)) continue
+    const user = parseAwarenessUser(state.user)
+    if (!user) continue
+    const pointer = pointerForDoc(state.pointer, docKey)
+    if (!pointer) continue
     pointers.push({
       clientId,
       name: user.name,

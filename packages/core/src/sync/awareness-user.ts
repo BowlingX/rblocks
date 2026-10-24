@@ -1,6 +1,7 @@
 import { formatHex } from 'culori'
+import * as z from 'zod'
 
-import { hasStringFields } from '#utils/has-string-fields.js'
+import { uuidSchema } from '#utils/uuid'
 
 export interface AwarenessUser {
   name: string
@@ -13,6 +14,9 @@ export interface AwarenessUser {
   avatar?: string
 }
 
+/** Upper bound on a peer's `name`; account names never come close, so a longer one is dropped unread. */
+export const MAX_AWARENESS_NAME_LENGTH = 256
+
 /**
  * Upper bound on `via` as rendered. Client names come from open dynamic
  * registration, so they are attacker-chosen; capping at the one place the wire
@@ -21,19 +25,42 @@ export interface AwarenessUser {
 export const MAX_VIA_LENGTH = 48
 
 const AWARENESS_COLOR = /^#[0-9a-f]{6}$/iu
-const AWARENESS_USER_KEYS = ['name', 'color'] as const
 
 /** Shown for a peer whose color is not a 6-digit hex value, so no raw wire string reaches a style. */
 export const FALLBACK_AWARENESS_COLOR = '#888888'
+
+const viaName = (value: string) =>
+  value.trim().slice(0, MAX_VIA_LENGTH) || undefined
+
+/** A malformed optional wire field degrades to absent instead of hiding the peer. */
+function orAbsent<T extends z.ZodType>(schema: T) {
+  return z.preprocess(
+    (value) => (schema.safeParse(value).success ? value : undefined),
+    schema.optional(),
+  )
+}
+
+/** A peer is shown as long as `name` and `color` are valid; a malformed optional field degrades to absent. */
+export const awarenessUserSchema = z.object({
+  name: z.string().max(MAX_AWARENESS_NAME_LENGTH),
+  color: z.string().regex(AWARENESS_COLOR),
+  kind: orAbsent(z.enum(['agent', 'machine'])),
+  via: orAbsent(z.string().transform(viaName)),
+  avatar: orAbsent(uuidSchema),
+}) satisfies z.ZodType<AwarenessUser>
 
 export function isAwarenessColor(value: unknown): value is string {
   return typeof value === 'string' && AWARENESS_COLOR.test(value)
 }
 
-export function isAwarenessUser(value: unknown): value is AwarenessUser {
-  return (
-    hasStringFields(value, AWARENESS_USER_KEYS) && isAwarenessColor(value.color)
-  )
+/** The normalized user behind a peer's awareness state, or null when it cannot be shown. */
+export function parseAwarenessUser(value: unknown): AwarenessUser | null {
+  const result = awarenessUserSchema.safeParse(value)
+  return result.success ? result.data : null
+}
+
+export function isAwarenessUser(value: unknown) {
+  return awarenessUserSchema.safeParse(value).success
 }
 
 export function collabColor(user: { color?: unknown }) {

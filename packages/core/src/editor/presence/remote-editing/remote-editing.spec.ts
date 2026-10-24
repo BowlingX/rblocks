@@ -6,6 +6,7 @@ import type { PresenceAwareness } from '../pointer-presence.js'
 
 import {
   computeRemoteEditingTargets,
+  MAX_REMOTE_EDITING_TARGETS,
   NO_EDITING_TARGETS,
 } from './remote-editing.js'
 
@@ -177,16 +178,29 @@ describe('computeRemoteEditingTargets', () => {
     expect(targets.every((target) => !target.parallel)).toBe(true)
   })
 
-  it('caps the targets per client', () => {
-    const targets = Array.from({ length: MAX_EDITING_TARGETS + 4 }, (_, i) => ({
+  it('skips a client publishing more targets than the cap', () => {
+    const targets = Array.from({ length: MAX_EDITING_TARGETS + 1 }, (_, i) => ({
       node: `node-${i}`,
     }))
     const awareness = awarenessOf({
       99: { user: USER, editing: { doc: 'root', targets } },
     })
-    expect(computeRemoteEditingTargets(awareness, 'root')).toHaveLength(
-      MAX_EDITING_TARGETS,
+    expect(computeRemoteEditingTargets(awareness, 'root')).toBe(
+      NO_EDITING_TARGETS,
     )
+  })
+
+  it('bounds the markers read across all clients', () => {
+    const states: Record<number, Record<string, unknown>> = {}
+    for (let client = 2; client < 22; client++) {
+      const targets = Array.from({ length: MAX_EDITING_TARGETS }, (_, i) => ({
+        node: `node-${client}-${i}`,
+      }))
+      states[client] = { user: USER, editing: { doc: 'root', targets } }
+    }
+    expect(
+      computeRemoteEditingTargets(awarenessOf(states), 'root'),
+    ).toHaveLength(MAX_REMOTE_EDITING_TARGETS)
   })
 
   it('sorts by node and path for stable comparison', () => {

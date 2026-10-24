@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_VIA_LENGTH } from '#sync/awareness-user.js'
+import {
+  MAX_AWARENESS_NAME_LENGTH,
+  MAX_VIA_LENGTH,
+} from '#sync/awareness-user.js'
 
 import type {
   PresenceAwareness,
@@ -113,6 +116,45 @@ describe('computeRemoteParticipants', () => {
         kind: 'machine',
       },
     ])
+  })
+
+  it('skips a user with an overlong name', () => {
+    const states = new Map<number, PresenceAwarenessState>([
+      [
+        2,
+        {
+          user: {
+            name: 'x'.repeat(MAX_AWARENESS_NAME_LENGTH + 1),
+            color: '#111111',
+          },
+        },
+      ],
+    ])
+
+    expect(computeRemoteParticipants(makeAwareness(states))).toBe(
+      NO_PARTICIPANTS,
+    )
+  })
+
+  it('drops malformed optional fields instead of the user', () => {
+    const states = new Map<number, PresenceAwarenessState>([
+      [
+        2,
+        {
+          user: {
+            name: 'Ada',
+            color: '#111111',
+            kind: 'agent',
+            via: 42,
+            avatar: 'not-an-id',
+          },
+        },
+      ],
+    ])
+
+    expect(
+      computeRemoteParticipants(makeAwareness(states), 'https://a/avatars/'),
+    ).toEqual([{ clientId: 2, name: 'Ada', color: '#111111', kind: 'agent' }])
   })
 
   it('ignores kind and via unless the participant is an agent', () => {

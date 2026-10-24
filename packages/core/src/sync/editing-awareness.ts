@@ -1,3 +1,5 @@
+import * as z from 'zod'
+
 export const EDITING_FIELD = 'editing'
 
 export const EDITING_ROOT_DOC = 'root'
@@ -44,33 +46,26 @@ export function normalizeEditingTargets(targets: EditingTarget[]) {
   return normalized
 }
 
-function isBoundedString(value: unknown): value is string {
-  return (
-    typeof value === 'string' && value.length <= MAX_EDITING_TARGET_FIELD_LENGTH
-  )
-}
+const boundedField = z.string().max(MAX_EDITING_TARGET_FIELD_LENGTH)
 
-function isEditingTarget(value: unknown): value is EditingTarget {
-  if (typeof value !== 'object' || value === null) return false
-  const target = value as Record<string, unknown>
-  if (!isBoundedString(target['node']) || target['node'].length === 0) {
-    return false
-  }
-  if (target['path'] !== undefined && !isBoundedString(target['path'])) {
-    return false
-  }
-  return target['via'] === undefined || isBoundedString(target['via'])
-}
+const editingTargetSchema = z.object({
+  node: boundedField.min(1),
+  path: boundedField.optional(),
+  via: boundedField.optional(),
+}) satisfies z.ZodType<EditingTarget>
+
+const boundedTargets = z.custom<unknown[]>(
+  (value) => Array.isArray(value) && value.length <= MAX_EDITING_TARGETS,
+  { abort: true },
+)
+
+export const editingAwarenessStateSchema = z.object({
+  doc: z.string().min(1),
+  targets: boundedTargets.pipe(z.array(editingTargetSchema)),
+}) satisfies z.ZodType<EditingAwarenessState>
 
 export function isEditingAwarenessState(
   value: unknown,
 ): value is EditingAwarenessState {
-  if (typeof value !== 'object' || value === null) return false
-  const state = value as Record<string, unknown>
-  if (typeof state['doc'] !== 'string' || state['doc'].length === 0) {
-    return false
-  }
-  return (
-    Array.isArray(state['targets']) && state['targets'].every(isEditingTarget)
-  )
+  return editingAwarenessStateSchema.safeParse(value).success
 }
