@@ -1,19 +1,19 @@
 ---
 title: Core Concepts
-description: Schemas, documents, symbols, templates, variants, trees, and the publish lifecycle.
+description: Schemas, documents, collections, symbols, templates, variants, trees, and the publish lifecycle.
 icon: Boxes
 ---
 
-rblocks has two building blocks. **Schemas** are defined in code by developers and describe what
-content can exist: which components, which fields, which nesting. **Documents** are the content
-itself, created and edited in the visual editor (or by [AI agents](/docs/agents)) as trees of typed
-component nodes.
+rblocks uses **schemas** defined in code to describe what content can exist: which components,
+fields, collections, and nesting rules. **Documents** hold trees of typed component nodes, edited
+on the visual canvas. **Collection items** hold structured records, such as categories or store
+locations, managed in the CMS area. [AI agents](/docs/mcp-connectors) can work with both.
 
 Everything else (validation, editor forms, publishing, rendering) is machinery connecting the two.
 
 ## Available Schemas
 
-Our schemas are build on top of zod object schemas built from the same [`field.*` builders](/docs/schema), and all
+Schemas use Zod object schemas built from the same [`field.*` builders](/docs/schema), and all
 drive the same derived machinery: TypeScript types, generated inspector forms, and runtime
 validation.
 
@@ -23,6 +23,9 @@ validation.
 - **Document schemas**: [`defineDocument`](/docs/schema/documents) describes a document type
   (`page`, `blog-post`, …) with document-level meta fields such as SEO title, description.
 
+- **Collection schemas**: [`defineCollection`](/docs/schema/collections) describes structured
+  records, their fields, and options such as sorting, publishing, and public read access.
+
 - **Asset metadata schema**: Globally defined for all assets: It adds custom fields (for example a copyright
   notice, AI usage hints etc.).
 
@@ -31,12 +34,13 @@ graph TD
     subgraph Schemas
         C["Component schemas<br/><code>defineComponent()</code>"]
         D["Document schemas<br/><code>defineDocument()</code>"]
+        L["Collection schemas<br/><code>defineCollection()</code>"]
         A["Asset metadata schema<br/><code>createAssetField()</code>"]
     end
 
     C --> T["TypeScript types<br/><code>PropsOf&lt;T&gt;</code>"]
-    C & D & A --> F["Generated editor forms"]
-    C & D & A --> V["Runtime validation"]
+    C & D & L & A --> F["Generated editor forms"]
+    C & D & L & A --> V["Runtime validation"]
     C --> R["Component registry<br/>type → schema + React component"]
     R --> K["Canvas & published pages"]
 ```
@@ -70,6 +74,13 @@ A document is a tree of component nodes. There are three kinds, each living in i
 - **Templates** are starting points. Creating a page from a template copies the template's content
   and inherits its document type; after that the page evolves independently. You can also place symbols within templates.
 
+## Collections: structured records
+
+[Collections](/docs/schema/collections) hold records with their own fields, such as categories,
+store locations, or redirects. Editors manage items in the CMS area's searchable grid and edit
+them through generated forms. Collections can opt into publishing, manual ordering, and tree
+structures. Your application reads their items through the [Content API](/docs/content-api).
+
 ## Trees
 
 Date is organized in four trees: pages, symbols, templates, and [assets](/docs/schema/fields/asset). They share
@@ -93,7 +104,7 @@ version of a page goes live and expires without anyone touching the baseline. De
 
 ## Editing is collaborative by default
 
-The draft content is a [Yjs](https://yjs.dev) document, so concurrent edits merge without conflicts.
+Document draft content is a [Yjs](https://yjs.dev) document, so concurrent edits merge without conflicts.
 
 A proxy layer converts between Yjs types and plain JavaScript objects, so your React components
 receive _normal_ props while the underlying data stays synchronized. AI agents connect through
