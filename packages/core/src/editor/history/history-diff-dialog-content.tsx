@@ -89,6 +89,7 @@ export function HistoryDiffDialogContent({
 }) {
   return kind === 'item' ? (
     <VersionDiff
+      key="item"
       historyId={historyId}
       query={CollectionItemHistoryDiffQuery}
       versionOf={itemVersion}
@@ -103,6 +104,7 @@ export function HistoryDiffDialogContent({
     </VersionDiff>
   ) : (
     <VersionDiff
+      key="document"
       historyId={historyId}
       query={DocumentPublishHistoryDiffQuery}
       versionOf={documentVersion}
