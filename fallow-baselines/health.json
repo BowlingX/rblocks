@@ -6,241 +6,494 @@
         "count": 1
       }
     },
-    "packages/backend/nft-prune.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/backend/src/emails/preview/preview-intl.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/backend/src/pg/graphile-config.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/app/layouts/app-shell/app-shell-left-panel.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/app/settings/security/two-factor-wizard.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/assets/gallery/asset-gallery-browser.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/assets/gallery/asset-gallery-dialog-content.tsx": {
-      "complexity_critical": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/assets/gallery/gallery-grid-section.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/assets/gallery/grid/asset-grid.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/assets/gallery/tree/asset-gallery-tree.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/document-variants/diff-variants.ts": {
-      "complexity_high": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/document-variants/document-variants.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/renderer/node-renderer.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/renderer/readonly-tiptap-view.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/static/renderer.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/static/stories/fetch-and-render.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/event-layer/editor-event-layer.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/overlays/selection-overlay/use-knob-drag.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/presence/remote-editing/remote-editing-overlay.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/richtext/richtext-array-inline-edit.stories.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/sidebar/component-props-form/component-props-form.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/sidebar/structure-tree/structure-tree.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/store.ts": {
+    "packages/core/src/app/admin/audit/audit-detail-dialog-content.tsx": {
       "crap_moderate": {
         "count": 2
       }
     },
-    "packages/core/src/editor/utils.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/schema/schema-utils.ts": {
-      "complexity_high": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/tiptap/slash/richtext-slash-menu.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/canvas/hooks/useCanvasGestures.ts": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/audit/audit-event-format.ts": {
+      "crap_high": {
         "count": 1
       },
       "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/canvas/infinite-canvas.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/component-list/component-list.fixtures.tsx": {
+    "packages/core/src/app/admin/audit/audit-filters.tsx": {
       "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/data-grid/use-data-grid.ts": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/audit/audit-grid.tsx": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/app/admin/audit/publish-detail-toolbar.tsx": {
+      "crap_high": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/color-picker/color-picker.tsx": {
-      "complexity_high": {
+    "packages/core/src/app/admin/audit/use-audit-events.ts": {
+      "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/color-picker/use-color-value.ts": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/clients/client-secret-dialog.tsx": {
+      "crap_critical": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/combobox/async-combobox.tsx": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/clients/create-client-dialog.tsx": {
+      "crap_high": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/combobox/combobox.tsx": {
-      "complexity_high": {
+    "packages/core/src/app/admin/clients/edit-client-dialog.tsx": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/app/admin/login-settings/login-settings-section.tsx": {
+      "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/input/input.tsx": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/providers/provider-endpoints.tsx": {
+      "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/json-form/json-form.tsx": {
-      "complexity_high": {
+    "packages/core/src/app/admin/providers/provider-form-dialog.tsx": {
+      "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/json-form/theme/templates/base-input-template.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/form/json-form/theme/templates/field-template.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/form/json-form/theme/templates/object-field/object-field.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/form/json-form/theme/widgets/radio-widget.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/form/json-form/theme/widgets/select-widget.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/form/select/select.tsx": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/providers/role-mapping.ts": {
+      "crap_critical": {
         "count": 1
       },
       "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/form/tree-select/tree-select-trigger.tsx": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/providers/use-provider-submit.ts": {
+      "crap_high": {
         "count": 1
       }
     },
-    "packages/core/src/ui/layout/resizable-sidebar/resizable-sidebar.tsx": {
-      "complexity_moderate": {
+    "packages/core/src/app/admin/users/use-user-dialogs.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/admin/users/users-section.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/auth-redirect-gate.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/authorize-app/authorize-app-screen.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/authorize-app/use-client-metadata.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/reset-password-panels.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/reset-password-screen.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/sign-in-methods-card.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/sso/provider-sign-in-buttons.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/auth/two-factor-login-form/backup-code-form.tsx": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/app/auth/use-passkey-sign-in.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/breadcrumb/workspace-breadcrumb.tsx": {
+      "crap_high": {
+        "count": 2
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/editor-resolve.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/layouts/app-layout/login-screen.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/layouts/app-shell/app-shell-left-panel-header-suffix.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/layouts/app-shell/app-shell-right-panel.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/layouts/app-shell/app-shell-user-menu.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/pwa/service-worker-manager.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/routes/cms/collections-route.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/routes/editor/editor-workspace-gate.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/routes/editor/editor-workspace-provider.tsx": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/app/routes/editor/guards/use-document-content-restored-guard.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/routes/editor/guards/use-tree-node-exists-guard.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/routes/editor/synced-document-providers.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/routes/preview/preview-overlay.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/account/linked-accounts-list.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/profile/profile-section.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/security-reminder.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/security/passkey-section.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/security/passkey-wizard.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/security/two-factor-section.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/security/two-factor-wizard.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/security/use-passkey-removal-lock.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/security/use-second-factor-lock.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/sessions/describe-user-agent.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/sessions/sessions-section.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/settings/use-account-tab-data.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/collection-columns.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/collection-grid.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/collection-item-drawer.tsx": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/collection-items.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/collection-list.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/collection-trash.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/item-restore-conflict-dialog.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/use-collection-items.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/use-collection-mutations.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/use-collection-refresh.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/cms/collections/use-deleted-items.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/collections/use-item-save.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/publish/use-publish-flow.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/canvas-controls/use-node-overlay-controls.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/editor/clipboard/node-clipboard-store.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/clipboard/node-clipboard-toast.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/clipboard/use-node-clipboard.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/drag/editor-drag-wrapper.tsx": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/editor/event-layer/editor-event-layer.tsx": {
+      "crap_high": {
+        "count": 3
+      }
+    },
+    "packages/core/src/editor/event-layer/use-overlay-recalculation.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/iframe/use-gesture-forwarding.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/node-actions/create-symbol-dialog.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/node-actions/node-actions-menu.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/node-keys/use-node-selection.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/drop-indicator.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/selection-overlay/selection-overlay.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/selection-overlay/selection-toolbar.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/selection-overlay/spacing-knob.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/visual-overlay.tsx": {
+      "crap_high": {
+        "count": 2
+      }
+    },
+    "packages/core/src/editor/presence/remote-editing/remote-editing-overlay.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/publish/publish-button.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/publish/publish-form.tsx": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/publish/publish-ops-grid.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/publish/use-ops-selection.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/sidebar/add-component-popover/use-component-insertion.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/use-active-document.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/component-list/component-list-item.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/component-list/use-reveal-highlight.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/ui/component-preview/component-preview.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/drawer/side-drawer.tsx": {
+      "crap_moderate": {
         "count": 1
       }
     },
@@ -249,118 +502,63 @@
         "count": 1
       }
     },
-    "packages/core/src/ui/popover/conditional-form-popover.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/tree/tree-context.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/tree/tree-dnd-geometry.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/tree/tree-item.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/tree/tree.story-fixtures.tsx": {
-      "crap_high": {
-        "count": 3
-      }
-    },
-    "packages/core/src/ui/tree/tree.tsx": {
-      "complexity_critical": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/tree/use-tree-dnd.ts": {
-      "complexity_moderate": {
-        "count": 1
-      },
+    "packages/next-integration/src/lib/cms/blog/post.ts": {
       "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/ui/tree/use-tree-item-handlers.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/tree/use-tree-keyboard.ts": {
-      "complexity_high": {
-        "count": 1
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/yjs/ytree.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "complexity_high": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
-      },
+    "packages/next-integration/src/lib/cms/schemas/hero.schema.tsx": {
       "crap_moderate": {
         "count": 1
-      }
-    },
-    "scripts/generate-third-party-notices.mts": {
-      "crap_high": {
-        "count": 2
-      },
-      "crap_moderate": {
-        "count": 2
       }
     }
   },
   "runtime_coverage_findings": [],
   "target_keys": [
-    "packages/backend/src/cli/lib/prog.ts:high impact",
     "packages/mcp/src/app/bridge/tool-result-target.ts:high impact",
-    "packages/core/src/tiptap/extensions/asset-attrs.ts:high impact",
-    "packages/core/src/ui/form/color-picker/color-picker.tsx:complexity",
-    "packages/core/src/cms/assets/gallery/grid/asset-grid.tsx:complexity",
-    "packages/core/src/cms/renderer/use-slot-child-count.ts:high impact",
-    "packages/core/src/editor/publish/publish-op-format.tsx:high impact",
-    "packages/core/src/cms/assets/gallery/asset-gallery-dialog-content.tsx:complexity",
-    "packages/next-integration/src/lib/cms/routing.ts:high impact",
-    "packages/core/src/cms/document-variants/resolve-active-variant.ts:high impact",
     "packages/core/src/cms/tree-core/compute-drop-target.ts:high impact",
     "packages/core/src/ui/form/json-form/theme/templates/object-field/utils.ts:high impact",
+    "packages/mcp/src/edit/refs.ts:high impact",
+    "packages/core/src/yjs/proxy/ymap-proxy.ts:high impact",
+    "packages/core/src/cms/references/group-usages.ts:high impact",
+    "packages/core/src/schema/lookup-options.ts:high impact",
+    "packages/core/src/cms/collections/collection-tree.ts:high impact",
+    "packages/core/src/editor/publish/publish-op-format.tsx:high impact",
+    "packages/core/src/cms/assets/image-options.ts:high impact",
+    "packages/core/src/cms/wildcard-paths.ts:high impact",
+    "packages/mcp/src/edit/pm-json.ts:high impact",
+    "packages/next/src/content/collections.ts:hidden coupling",
+    "packages/core/src/content/collections/csv/items.ts:high impact",
+    "packages/core/src/tiptap/extensions/asset-attrs.ts:high impact",
+    "packages/core/src/cms/renderer/use-slot-child-count.ts:high impact",
     "packages/core/src/cms/assets/upload/upload-status.ts:high impact",
+    "packages/core/src/app/routes/preview/use-site-preview-actions.ts:high impact",
+    "packages/core/src/content/tree.ts:high impact",
+    "packages/core/src/cms/document/symbol-runtime.ts:high impact",
     "packages/core/src/ui/preview/use-animated-preview-actions.ts:high impact",
-    "packages/core/src/tiptap/toolbar/live-editor.ts:high impact",
+    "packages/core/src/schema/schema-at-path.ts:high impact",
+    "packages/core/src/utils/failure-message.ts:high impact",
+    "packages/perf-seed/src/arrays.ts:high impact",
     "packages/core/src/ui/form/json-form/theme/templates/object-field/stringify-preview.ts:high impact",
     "packages/core/src/tiptap/json.ts:high impact",
-    "packages/core/src/cms/assets/asset-records.ts:high impact",
-    "packages/core/src/tiptap/extensions/collaboration-sync.ts:high impact",
-    "packages/core/src/cms/assets/image-options.ts:high impact",
+    "packages/cli-kit/src/usage.ts:high impact",
+    "packages/core/src/utils/canonical-json/index.ts:high impact",
+    "packages/core/src/errors/extract-error-code.ts:high impact",
+    "packages/next-integration/src/lib/cms/routing.ts:high impact",
+    "packages/core/src/editor/node-keys/node-relations.ts:high impact",
+    "packages/core/src/utils/set-path/index.ts:high impact",
+    "packages/core/src/utils/own-value.ts:high impact",
+    "packages/core/src/cms/symbol-tree/use-is-symbol-trashed.ts:high impact",
+    "packages/backend/src/lib/oauth-clients/client-keys.ts:high impact",
+    "packages/core/src/cms/apollo/socket-reconnected.ts:high impact",
     "packages/core/src/cms/tree-order/index.ts:high impact",
-    "packages/core/src/ui/canvas/infinite-canvas.tsx:complexity",
     "packages/core/src/cms/assets/asset-records-context.ts:high impact",
     "packages/core/src/utils/url/index.ts:high impact",
-    "packages/core/src/ui/tree/tree.tsx:complexity",
-    "packages/core/src/cms/wildcard-paths.ts:high impact",
+    "packages/backend/src/observability/worker.ts:high impact",
+    "packages/next/src/instrumentation/http.ts:high impact",
+    "packages/core/src/ui/form/json-form/theme/templates/array-field/array-field-template.tsx:hidden coupling",
     "packages/create/src/package-manager.ts:high impact",
     "packages/core/src/app/admin/providers/role-mapping.ts:high impact",
-    "packages/core/src/ui/form/json-form/theme/templates/base-input-template.tsx:complexity",
-    "packages/core/src/ui/form/json-form/theme/templates/field-template.tsx:complexity",
-    "packages/core/src/yjs/ytree.ts:complexity"
+    "packages/core/src/ui/form/json-form/theme/templates/object-field/deep-nested-object.tsx:hidden coupling"
   ]
 }
