@@ -4,7 +4,6 @@ import {
   FALLBACK_AWARENESS_COLOR,
   collabColor,
   isAwarenessColor,
-  isAwarenessUser,
   MAX_AWARENESS_NAME_LENGTH,
   MAX_VIA_LENGTH,
   parseAwarenessUser,
@@ -40,16 +39,6 @@ describe('collabColor', () => {
   })
 })
 
-describe('isAwarenessUser', () => {
-  it('requires a string name and a 6-digit hex color', () => {
-    expect(isAwarenessUser({ name: 'A', color: '#7C3AED' })).toBe(true)
-    expect(isAwarenessUser({ name: 'A', color: INJECTED })).toBe(false)
-    expect(isAwarenessUser({ name: 'A', color: '#abc' })).toBe(false)
-    expect(isAwarenessUser({ name: {}, color: '#7c3aed' })).toBe(false)
-    expect(isAwarenessUser(null)).toBe(false)
-  })
-})
-
 describe('parseAwarenessUser', () => {
   it('returns only the known fields, normalized', () => {
     expect(
@@ -82,14 +71,17 @@ describe('parseAwarenessUser', () => {
     ).toEqual({ name: 'Ada', color: '#abcdef' })
   })
 
-  it('rejects an overlong name and an invalid color', () => {
+  it('requires a string name and a 6-digit hex color', () => {
+    expect(parseAwarenessUser({ name: 'A', color: '#7C3AED' })).not.toBeNull()
     expect(
       parseAwarenessUser({
         name: 'x'.repeat(MAX_AWARENESS_NAME_LENGTH + 1),
         color: '#abcdef',
       }),
     ).toBeNull()
-    expect(parseAwarenessUser({ name: 'Ada', color: INJECTED })).toBeNull()
+    expect(parseAwarenessUser({ name: {}, color: '#7c3aed' })).toBeNull()
+    expect(parseAwarenessUser({ name: 'A', color: INJECTED })).toBeNull()
+    expect(parseAwarenessUser({ name: 'A', color: '#abc' })).toBeNull()
     expect(parseAwarenessUser(null)).toBeNull()
   })
 })

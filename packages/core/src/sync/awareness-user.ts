@@ -34,14 +34,14 @@ const viaName = (value: string) =>
 
 /** A malformed optional wire field degrades to absent instead of hiding the peer. */
 function orAbsent<T extends z.ZodType>(schema: T) {
-  return z.preprocess(
-    (value) => (schema.safeParse(value).success ? value : undefined),
-    schema.optional(),
-  )
+  return z
+    .unknown()
+    .transform((value) => schema.safeParse(value).data)
+    .optional()
 }
 
 /** A peer is shown as long as `name` and `color` are valid; a malformed optional field degrades to absent. */
-export const awarenessUserSchema = z.object({
+const awarenessUserSchema = z.object({
   name: z.string().max(MAX_AWARENESS_NAME_LENGTH),
   color: z.string().regex(AWARENESS_COLOR),
   kind: orAbsent(z.enum(['agent', 'machine'])),
@@ -57,10 +57,6 @@ export function isAwarenessColor(value: unknown): value is string {
 export function parseAwarenessUser(value: unknown): AwarenessUser | null {
   const result = awarenessUserSchema.safeParse(value)
   return result.success ? result.data : null
-}
-
-export function isAwarenessUser(value: unknown) {
-  return awarenessUserSchema.safeParse(value).success
 }
 
 export function collabColor(user: { color?: unknown }) {

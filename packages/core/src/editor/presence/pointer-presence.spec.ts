@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { awarenessOf } from './__tests__/awareness.js'
 import {
   computeRemotePointers,
   NO_POINTERS,
-  type PresenceAwareness,
-  type PresenceAwarenessState,
   publishPointer,
   type RemotePointer,
   reuseRemotePointers,
@@ -12,24 +11,9 @@ import {
 
 const user = (name = 'Remote User', color = '#123456') => ({ name, color })
 
-function makeAwareness(
-  states: Map<number, PresenceAwarenessState>,
-  clientID = 1,
-) {
-  return {
-    clientID,
-    getLocalState: () => ({}),
-    setLocalState: () => {},
-    setLocalStateField: () => {},
-    getStates: () => states,
-    on: () => {},
-    off: () => {},
-  } satisfies PresenceAwareness
-}
-
 describe('computeRemotePointers', () => {
   it('returns remote pointers matching the doc key sorted by client id', () => {
-    const states = new Map<number, PresenceAwarenessState>([
+    const awareness = awarenessOf([
       [
         3,
         {
@@ -46,24 +30,22 @@ describe('computeRemotePointers', () => {
       ],
     ])
 
-    expect(computeRemotePointers(makeAwareness(states), 'root')).toEqual([
+    expect(computeRemotePointers(awareness, 'root')).toEqual([
       { clientId: 2, name: 'Ada', color: '#111111', x: 1, y: 2.5 },
       { clientId: 3, name: 'Grace', color: '#222222', x: 5, y: 6 },
     ])
   })
 
   it('skips the local client', () => {
-    const states = new Map<number, PresenceAwarenessState>([
+    const awareness = awarenessOf([
       [1, { user: user(), pointer: { x: 1, y: 2, doc: 'root' } }],
     ])
 
-    expect(computeRemotePointers(makeAwareness(states, 1), 'root')).toBe(
-      NO_POINTERS,
-    )
+    expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
   })
 
   it('skips states without a valid user or pointer', () => {
-    const states = new Map<number, PresenceAwarenessState>([
+    const awareness = awarenessOf([
       [2, { pointer: { x: 1, y: 2, doc: 'root' } }],
       [
         3,
@@ -84,23 +66,19 @@ describe('computeRemotePointers', () => {
       ],
     ])
 
-    expect(computeRemotePointers(makeAwareness(states), 'root')).toBe(
-      NO_POINTERS,
-    )
+    expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
   })
 
   it('skips pointers for a different doc key', () => {
-    const states = new Map<number, PresenceAwarenessState>([
+    const awareness = awarenessOf([
       [2, { user: user(), pointer: { x: 1, y: 2, doc: 'symbol-a' } }],
     ])
 
-    expect(computeRemotePointers(makeAwareness(states), 'root')).toBe(
-      NO_POINTERS,
-    )
+    expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
   })
 
   it('rejects non-finite and out-of-range coordinates', () => {
-    const states = new Map<number, PresenceAwarenessState>([
+    const awareness = awarenessOf([
       [2, { user: user(), pointer: { x: Number.NaN, y: 2, doc: 'root' } }],
       [
         3,
@@ -113,9 +91,7 @@ describe('computeRemotePointers', () => {
       [5, { user: user(), pointer: { x: '10', y: 2, doc: 'root' } }],
     ])
 
-    expect(computeRemotePointers(makeAwareness(states), 'root')).toBe(
-      NO_POINTERS,
-    )
+    expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
   })
 })
 
@@ -159,7 +135,7 @@ describe('publishPointer', () => {
   it('writes via setLocalStateField when local state exists', () => {
     const setLocalStateField = vi.fn()
     const awareness = {
-      ...makeAwareness(new Map()),
+      ...awarenessOf([]),
       setLocalStateField,
     }
 
@@ -176,7 +152,7 @@ describe('publishPointer', () => {
     const setLocalState = vi.fn()
     const setLocalStateField = vi.fn()
     const awareness = {
-      ...makeAwareness(new Map()),
+      ...awarenessOf([]),
       getLocalState: () => null,
       setLocalState,
       setLocalStateField,
@@ -194,7 +170,7 @@ describe('publishPointer', () => {
     const setLocalState = vi.fn()
     const setLocalStateField = vi.fn()
     const awareness = {
-      ...makeAwareness(new Map()),
+      ...awarenessOf([]),
       getLocalState: () => null,
       setLocalState,
       setLocalStateField,

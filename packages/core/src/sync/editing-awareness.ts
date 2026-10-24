@@ -59,7 +59,7 @@ const boundedTargets = z.custom<unknown[]>(
   { abort: true },
 )
 
-export const editingAwarenessStateSchema = z.object({
+const editingAwarenessStateSchema = z.object({
   doc: z.string().min(1),
   targets: boundedTargets.pipe(z.array(editingTargetSchema)),
 }) satisfies z.ZodType<EditingAwarenessState>
