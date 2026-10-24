@@ -19,7 +19,9 @@ describe('preview session cookie', () => {
     expect(cookie).not.toContain(data.subject)
     expect(codec.open(cookie)).toEqual(data)
     expect(codec.seal(data)).not.toBe(cookie)
-    expect(codec.open(`${cookie.slice(0, 10)}x${cookie.slice(11)}`)).toBeNull()
+    const tampered = Buffer.from(cookie, 'base64url')
+    tampered.writeUInt8(tampered.readUInt8(10) ^ 1, 10)
+    expect(codec.open(tampered.toString('base64url'))).toBeNull()
     expect(
       createPreviewSessionCodec('a'.repeat(32), 'other').open(cookie),
     ).toBeNull()
