@@ -1,11 +1,10 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
-import { parseAwarenessUser, viaName } from '#sync/awareness-user.js'
+import { parseAwarenessUser } from '#sync/awareness-user.js'
 import {
   editingTargetKey,
   type EditingTarget,
-  isEditingAwarenessState,
-  normalizeEditingTargets,
+  parseEditingAwareness,
 } from '#sync/editing-awareness.js'
 
 import type {
@@ -40,8 +39,7 @@ interface ClientClaims {
   targets: EditingTarget[]
 }
 
-function actorFieldsOf(user: AwarenessUser, target: EditingTarget) {
-  const via = target.via === undefined ? undefined : viaName(target.via)
+function actorFieldsOf(user: AwarenessUser, { via }: EditingTarget) {
   if (!via || user.kind === 'machine') return readActorFields(user)
   return { kind: 'agent' as const, via }
 }
@@ -89,9 +87,9 @@ function readClientClaims(
 ): ClientClaims | null {
   const user = parseAwarenessUser(state.user)
   if (!user) return null
-  const { editing } = state
-  if (!isEditingAwarenessState(editing) || editing.doc !== docKey) return null
-  const targets = normalizeEditingTargets(editing.targets)
+  const editing = parseEditingAwareness(state.editing)
+  if (!editing || editing.doc !== docKey) return null
+  const { targets } = editing
   return {
     user,
     targets: own ? targets.filter((target) => target.via) : targets,
@@ -114,7 +112,6 @@ export function computeRemoteEditingTargets(
 ) {
   const grouped = new Map<string, GroupedTarget>()
   for (const [clientId, state] of awareness.getStates()) {
-    if (grouped.size >= MAX_REMOTE_EDITING_TARGETS) break
     const claims = readClientClaims(
       state,
       docKey,

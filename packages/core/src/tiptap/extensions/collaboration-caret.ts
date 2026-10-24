@@ -1,4 +1,4 @@
-import { type AwarenessUser, collabColor } from '#sync/awareness-user.js'
+import type { AwarenessUser } from '#sync/awareness-user.js'
 
 import styles from './collaboration-caret.module.css'
 
@@ -11,7 +11,7 @@ export function collabCaretAnchorName(clientId: number) {
 export function renderCollabCaret(user: AwarenessUser, clientId: number) {
   const cursor = document.createElement('span')
   cursor.className = styles['cursor']!
-  cursor.style.setProperty('--blocks-collab-color', collabColor(user))
+  cursor.style.setProperty('--blocks-collab-color', user.color)
   cursor.style.setProperty('anchor-name', collabCaretAnchorName(clientId))
   return cursor
 }
@@ -19,6 +19,6 @@ export function renderCollabCaret(user: AwarenessUser, clientId: number) {
 export function renderCollabSelection(user: AwarenessUser) {
   return {
     class: styles['selection'],
-    style: `--blocks-collab-color: ${collabColor(user)}`,
+    style: `--blocks-collab-color: ${user.color}`,
   }
 }
