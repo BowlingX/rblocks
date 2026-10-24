@@ -6,7 +6,10 @@ import { isEqual } from 'es-toolkit'
 
 import { editingTargetKey } from '#sync/editing-awareness.js'
 
-import type { RemoteEditingTarget } from './remote-editing.js'
+import {
+  MAX_REMOTE_EDITING_TARGETS,
+  type RemoteEditingTarget,
+} from './remote-editing.js'
 
 export const MIN_VISIBLE_MS = 3000
 
@@ -18,6 +21,17 @@ interface HeldEntry {
   target: RemoteEditingTarget
   appearedAt: number
   deadline: number | null
+}
+
+function evictLingering(entries: Map<string, HeldEntry>) {
+  if (entries.size <= MAX_REMOTE_EDITING_TARGETS) return
+  const lingering = [...entries]
+    .filter(([, entry]) => entry.deadline !== null)
+    .toSorted(([, a], [, b]) => a.deadline! - b.deadline!)
+  for (const [key] of lingering) {
+    if (entries.size <= MAX_REMOTE_EDITING_TARGETS) return
+    entries.delete(key)
+  }
 }
 
 export function useHeldEditingTargets(targets: RemoteEditingTarget[]) {
@@ -90,6 +104,7 @@ export function useHeldEditingTargets(targets: RemoteEditingTarget[]) {
         continue
       entry.deadline = Math.max(Date.now(), entry.appearedAt + MIN_VISIBLE_MS)
     }
+    evictLingering(entries)
 
     scheduleSweep()
     emit()

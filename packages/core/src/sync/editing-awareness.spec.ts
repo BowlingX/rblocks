@@ -30,6 +30,21 @@ describe('normalizeEditingTargets', () => {
     }))
     expect(normalizeEditingTargets(targets)).toHaveLength(MAX_EDITING_TARGETS)
   })
+
+  it('leaves out targets that peers would reject for a field over the length limit', () => {
+    const long = 'x'.repeat(MAX_EDITING_TARGET_FIELD_LENGTH + 1)
+    const normalized = normalizeEditingTargets([
+      { node: 'a', path: long },
+      { node: long },
+      { node: 'b', via: long },
+      { node: 'c', path: 'content' },
+    ])
+
+    expect(normalized).toEqual([{ node: 'c', path: 'content' }])
+    expect(isEditingAwarenessState({ doc: 'root', targets: normalized })).toBe(
+      true,
+    )
+  })
 })
 
 describe('isEditingAwarenessState', () => {

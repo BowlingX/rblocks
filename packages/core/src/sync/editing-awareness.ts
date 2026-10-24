@@ -27,15 +27,25 @@ export function editingTargetKey(target: EditingTarget) {
   return `${target.node}\u0000${target.path ?? ''}`
 }
 
-/** Whole-node claims subsume field claims; publisher and reader both apply this, the reader defensively. */
+const withinFieldLength = (value: string | undefined) =>
+  value === undefined || value.length <= MAX_EDITING_TARGET_FIELD_LENGTH
+
+const isPublishable = ({ node, path, via }: EditingTarget) =>
+  [node, path, via].every((value) => withinFieldLength(value))
+
+/**
+ * Whole-node claims subsume field claims, and a target with a field over the length limit is left out,
+ * since peers reject a state carrying one; publisher and reader both apply this, the reader defensively.
+ */
 export function normalizeEditingTargets(targets: EditingTarget[]) {
+  const publishable = targets.filter((target) => isPublishable(target))
   const wholeNodes = new Set<string>()
-  for (const target of targets) {
+  for (const target of publishable) {
     if (target.path === undefined) wholeNodes.add(target.node)
   }
   const seen = new Set<string>()
   const normalized: EditingTarget[] = []
-  for (const target of targets) {
+  for (const target of publishable) {
     if (normalized.length >= MAX_EDITING_TARGETS) break
     if (target.path !== undefined && wholeNodes.has(target.node)) continue
     const key = editingTargetKey(target)
