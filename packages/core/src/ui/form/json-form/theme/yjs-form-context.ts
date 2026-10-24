@@ -11,11 +11,10 @@ import type { RichText, YArrayProxy } from '#yjs'
  */
 export interface YjsFormContextValue {
   /**
-   * Get a RichText wrapper for a field path.
-   * Returns the RichText wrapper if the field has an XmlFragment,
-   * or null if the field doesn't exist or isn't a fragment.
+   * Get a RichText wrapper at a field path, given as segments so keys that
+   * contain dots resolve. Null when the field doesn't exist or isn't a fragment.
    */
-  getRichText: (fieldPath: string) => RichText | null
+  getRichText: (path: ReadonlyArray<string | number>) => RichText | null
   /**
    * Resolve a Yjs-backed list proxy at a field path, or null when the path
    * does not point at a proxied list.

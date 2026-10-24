@@ -241,7 +241,7 @@ test('list proxies answer copying array methods from their items', () => {
 
   expect(proxy.items.slice(1)).toEqual([2, 3])
   expect(proxy.items.at(-1)).toBe(3)
-  expect('sort' in proxy.items).toBe(false)
+  expect('sort' in proxy.items).toBe(true)
 })
 
 test('record keys named like Object.prototype members read and delete as data', () => {

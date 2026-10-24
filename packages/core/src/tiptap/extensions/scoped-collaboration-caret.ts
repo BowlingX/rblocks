@@ -1,8 +1,10 @@
 import type { DecorationAttrs } from '@tiptap/pm/view'
 
 import { Extension } from '@tiptap/core'
-import { yCursorPlugin } from '@tiptap/y-tiptap'
+import { defaultAwarenessStateFilter, yCursorPlugin } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
+
+import { isAwarenessUser } from '#sync/awareness-user.js'
 
 interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
   provider: { awareness: unknown }
@@ -27,6 +29,17 @@ export interface AwarenessChange {
 type AwarenessChangeHandler = (change: AwarenessChange, origin: unknown) => void
 
 const CURSOR_FIELD = 'cursor'
+
+function hasValidUser(
+  currentClientId: number,
+  userClientId: number,
+  state: unknown,
+) {
+  return (
+    defaultAwarenessStateFilter(currentClientId, userClientId, state) &&
+    isAwarenessUser((state as { user?: unknown } | null)?.user)
+  )
+}
 
 type CursorAnchor = Y.AbstractType<unknown> | 'none' | 'unresolved'
 
@@ -228,6 +241,7 @@ const baseScopedCollaborationCaret =
         yCursorPlugin(
           scopedAwareness as unknown as Parameters<typeof yCursorPlugin>[0],
           {
+            awarenessStateFilter: hasValidUser,
             cursorBuilder: render,
             selectionBuilder: selectionRender,
           },

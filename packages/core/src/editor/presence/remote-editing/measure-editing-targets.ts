@@ -7,6 +7,7 @@ import type { OverlayRect, RegisteredIframe } from '#editor/store.js'
 
 import { calculateElementRect, toScreenRect } from '#editor/selection.js'
 import { getElementRect, getScale, unionRects } from '#editor/utils.js'
+import { attributeSelector } from '#utils/attribute-selector'
 
 import type { HeldEditingTarget } from './use-held-editing-targets.js'
 
@@ -51,7 +52,9 @@ function fieldElementOf(
   domPath: string | null | undefined,
 ) {
   if (!domPath) return null
-  const field = nodeElement.querySelector(`[data-richtext-field="${domPath}"]`)
+  const field = nodeElement.querySelector(
+    attributeSelector('data-richtext-field', domPath),
+  )
   if (!field) return null
   return insideOwnSymbol(field, nodeElement) ? null : field
 }
@@ -236,7 +239,9 @@ function measureIframeTargets(
 
 function heldNodeSelector(held: HeldEditingTarget[]) {
   return [
-    ...new Set(held.map((target) => `[data-node-id="${target.node}"]`)),
+    ...new Set(
+      held.map((target) => attributeSelector('data-node-id', target.node)),
+    ),
   ].join(', ')
 }
 

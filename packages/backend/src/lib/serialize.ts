@@ -42,7 +42,7 @@ function collectRefs(doc: ReturnType<typeof createPageDocument>) {
 export function serializeFromBinary(binary: Buffer): SerializedResult {
   using ydoc = makeYDoc()
   Y.applyUpdate(ydoc, new Uint8Array(binary))
-  const doc = createPageDocument({ ydoc, registry: {} })
+  using doc = createPageDocument({ ydoc, registry: {} })
 
   const fields = serializeMetaFields(doc)
   const metadata = {

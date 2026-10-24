@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
+import { deepObserverCount } from './__tests__/observers.js'
 import { Ytree } from './ytree.js'
 
 type NodeValue = { name: string } | null
@@ -1064,6 +1065,55 @@ describe('YTree', () => {
       tree.createNode('root', 'node2', { name: 'Node 2' })
       expect(childrenObserver).toHaveBeenCalled()
       expect(nodeObserver).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('destroy', () => {
+    it('stops notifying observers while a live tree on the same maps keeps working', () => {
+      const structure = ydoc.getMap('structure') as Y.Map<Y.Map<string>>
+      const values = ydoc.getMap('values') as Y.Map<{ name: string } | null>
+      const live = new Ytree<{ name: string }>(structure, values)
+      tree.createNode('root', 'node1', { name: 'Node 1' })
+      const structureObserver = vi.fn()
+      const childrenObserver = vi.fn()
+      const nodeObserver = vi.fn()
+      tree.observe(structureObserver)
+      tree.observeChildren('root', childrenObserver)
+      tree.observeNode('node1', nodeObserver)
+
+      tree.destroy()
+      live.createNode('root', 'node2', { name: 'Node 2' })
+      live.updateNodeValue('node1', { name: 'Renamed' })
+
+      expect(structureObserver).not.toHaveBeenCalled()
+      expect(childrenObserver).not.toHaveBeenCalled()
+      expect(nodeObserver).not.toHaveBeenCalled()
+      expect(live.getNodeChildrenFromKey('root')).toEqual(['node1', 'node2'])
+    })
+
+    it('removes its deep observers from the maps', () => {
+      const structure = ydoc.getMap('structure') as Y.Map<Y.Map<string>>
+      const values = ydoc.getMap('values') as Y.Map<{ name: string } | null>
+      const before = [deepObserverCount(structure), deepObserverCount(values)]
+      const extra = new Ytree<{ name: string }>(structure, values)
+      expect(deepObserverCount(structure)).toBe(before[0]! + 1)
+
+      extra.destroy()
+
+      expect(deepObserverCount(structure)).toBe(before[0])
+      expect(deepObserverCount(values)).toBe(before[1])
+    })
+
+    it('disposes with using', () => {
+      const structure = ydoc.getMap('structure') as Y.Map<Y.Map<string>>
+      const values = ydoc.getMap('values') as Y.Map<{ name: string } | null>
+      const before = deepObserverCount(structure)
+      {
+        using scoped = new Ytree<{ name: string }>(structure, values)
+        expect(scoped.hasNode('root')).toBe(true)
+        expect(deepObserverCount(structure)).toBe(before + 1)
+      }
+      expect(deepObserverCount(structure)).toBe(before)
     })
   })
 

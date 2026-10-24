@@ -11,8 +11,8 @@ describe('createVirtualAwareness', () => {
       changes.push(change)
     }) as () => void)
 
-    awareness.setRemoteState(2, { user: { name: 'A', color: '#000' } })
-    awareness.setRemoteState(2, { user: { name: 'B', color: '#000' } })
+    awareness.setRemoteState(2, { user: { name: 'A', color: '#000000' } })
+    awareness.setRemoteState(2, { user: { name: 'B', color: '#000000' } })
     awareness.setRemoteState(2, null)
 
     expect(changes).toEqual([
@@ -52,7 +52,7 @@ describe('createVirtualAwareness', () => {
   it('keeps the local client out of remote pointers', () => {
     const awareness = createVirtualAwareness(1)
     awareness.setLocalState({
-      user: { name: 'Me', color: '#111' },
+      user: { name: 'Me', color: '#111111' },
       pointer: { x: 1, y: 2, doc: 'root' },
     })
 
@@ -65,7 +65,7 @@ describe('createVirtualAwareness', () => {
     awareness.on('change', handler)
 
     awareness.destroy()
-    awareness.setRemoteState(2, { user: { name: 'A', color: '#000' } })
+    awareness.setRemoteState(2, { user: { name: 'A', color: '#000000' } })
     awareness.setLocalStateField('pointer', null)
 
     expect(handler).not.toHaveBeenCalled()

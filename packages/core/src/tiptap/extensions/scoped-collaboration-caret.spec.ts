@@ -27,11 +27,11 @@ describe('createScopedAwareness', () => {
     const { awareness, setLocalStateField } = makeFakeAwareness()
     const scoped = createScopedAwareness(awareness)
 
-    scoped.setLocalStateField('user', { name: 'Bob', color: '#abc' })
+    scoped.setLocalStateField('user', { name: 'Bob', color: '#aabbcc' })
 
     expect(setLocalStateField).toHaveBeenCalledExactlyOnceWith('user', {
       name: 'Bob',
-      color: '#abc',
+      color: '#aabbcc',
     })
   })
 

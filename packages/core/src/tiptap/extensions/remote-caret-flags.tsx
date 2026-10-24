@@ -10,9 +10,8 @@ import { cx } from 'cva'
 import { isEqual } from 'es-toolkit'
 import { createPortal } from 'react-dom'
 
-import type { AwarenessUser } from '#sync/awareness-user.js'
-
 import { useOptionalHocuspocusProvider } from '#sync'
+import { type AwarenessUser, isAwarenessUser } from '#sync/awareness-user.js'
 
 import { collabCaretAnchorName } from './collaboration-caret.js'
 import styles from './collaboration-caret.module.css'
@@ -48,7 +47,7 @@ function computeFlags(
     const clientId = Number(deco.spec['key'])
     if (!Number.isFinite(clientId)) continue
     const user = states?.get(clientId)?.user
-    if (!user) continue
+    if (!isAwarenessUser(user)) continue
     flags.push({
       clientId,
       name: user.name,

@@ -23,7 +23,7 @@ export function openNodeTree(ydoc: Y.Doc) {
     ydoc.getMap<Y.Map<string>>('structure'),
     values,
   )
-  return { tree, values }
+  return { tree, values, [Symbol.dispose]: () => tree.destroy() }
 }
 
 /** Copies `nodeId` with its descendants under `parentId` of `target`, returning the copy's new id. */
@@ -52,7 +52,7 @@ export function writeSubtreeDoc(
   source: NodeSource,
   nodeId: string,
 ) {
-  const target = openNodeTree(ydoc)
+  using target = openNodeTree(ydoc)
   ydoc.transact(() => cloneSubtree(source, nodeId, target, 'root'))
 }
 

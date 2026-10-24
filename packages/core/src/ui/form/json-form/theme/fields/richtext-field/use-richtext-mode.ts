@@ -9,10 +9,12 @@ import {
   type RefObject,
 } from 'react'
 
-import type { FieldProps, RJSFSchema } from '@rjsf/utils'
+import type { FieldPathList, FieldProps, RJSFSchema } from '@rjsf/utils'
 import type { JSONContent } from '@tiptap/core'
 import type { Editor } from '@tiptap/react'
 import type * as Y from 'yjs'
+
+import { useDeepCompareMemo } from '@rjsf/utils'
 
 import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.js'
 import { isProseMirrorJson, isRichTextPlaceholder } from '#yjs'
@@ -30,11 +32,12 @@ export function useRichTextMode({
   editorRef,
 }: {
   formData: unknown
-  fieldPath: string
+  fieldPath: FieldPathList
   editorRef: RefObject<Editor | null>
 }) {
   const yjsContext = useYjsFormContext()
   const focusStateRef = useRef<FocusState | null>(null)
+  const stableFieldPath = useDeepCompareMemo(fieldPath)
 
   // Detect current fragment - check on every render to catch transitions
   const currentFragment = useMemo(() => {
@@ -46,9 +49,9 @@ export function useRichTextMode({
     )
       return null
 
-    const richText = yjsContext?.getRichText(fieldPath)
+    const richText = yjsContext?.getRichText(stableFieldPath)
     return richText?.fragment ?? null
-  }, [yjsContext, fieldPath, formData])
+  }, [yjsContext, stableFieldPath, formData])
 
   const [mode, setMode] = useState<RichTextEditorMode>(() =>
     currentFragment ? 'collaborative' : 'standalone',

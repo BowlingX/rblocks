@@ -22,7 +22,7 @@ export function buildDocument(
 ) {
   using ydoc = makeYDoc()
   ydoc.clientID = faker.number.int({ min: 1, max: 2 ** 31 - 1 })
-  const doc = createPageDocument({
+  using doc = createPageDocument({
     ydoc,
     registry: schemaRegistry,
     type,

@@ -1,30 +1,20 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 
-import { type YArrayProxy, getYTarget } from '../proxy/index.js'
 import {
+  SEED,
+  asList,
+  countDeepEvents,
   expectItemFragment,
   fragmentText,
   itemContentFragment,
+  itemIds,
+  observeDeepTargets,
   setupItemsProxy,
   setupProxyTests,
 } from './proxy-test-setup.js'
 
 setupProxyTests()
-
-const SEED = [
-  { name: 'a', text: 'AAA' },
-  { name: 'b', text: 'BBB' },
-  { name: 'c', text: 'CCC' },
-]
-
-function itemIds(proxy: { items: unknown[] }) {
-  return proxy.items.map((item) => (item as { __id?: string }).__id)
-}
-
-function asList(items: unknown[]) {
-  return items as YArrayProxy<unknown>
-}
 
 test('duplicateAt inserts a clone with a fresh id below the source', () => {
   const { proxy, fragments, ids } = setupItemsProxy('dup-basic', SEED)
@@ -32,7 +22,7 @@ test('duplicateAt inserts a clone with a fresh id below the source', () => {
   asList(proxy.items).duplicateAt(1)
 
   expect(proxy.items.length).toBe(4)
-  const next = itemIds(proxy)
+  const next = itemIds(proxy.items)
   expect(next[0]).toBe(ids[0])
   expect(next[1]).toBe(ids[1])
   expect(next[3]).toBe(ids[2])
@@ -66,20 +56,16 @@ test('duplicateAt out of range is a no-op', () => {
   asList(proxy.items).duplicateAt(7)
 
   expect(proxy.items.length).toBe(3)
-  expect(itemIds(proxy)).toEqual(ids)
+  expect(itemIds(proxy.items)).toEqual(ids)
 })
 
 test('move rewrites only the order array', () => {
   const { proxy, fragments, ids } = setupItemsProxy('move-basic', SEED)
-  const container = getYTarget(proxy.items) as Y.Map<unknown>
-  const eventTargets: unknown[] = []
-  container.observeDeep((events) => {
-    for (const event of events) eventTargets.push(event.target)
-  })
+  const eventTargets = observeDeepTargets(proxy.items)
 
   asList(proxy.items).move(0, 2)
 
-  expect(itemIds(proxy)).toEqual([ids[1], ids[2], ids[0]])
+  expect(itemIds(proxy.items)).toEqual([ids[1], ids[2], ids[0]])
   expectItemFragment(proxy, 0, {
     name: 'b',
     fragment: fragments[1]!,
@@ -101,14 +87,10 @@ test('move rewrites only the order array', () => {
 
 test('move to the same index is a no-op', () => {
   const { proxy, ids } = setupItemsProxy('move-noop', SEED)
-  const container = getYTarget(proxy.items) as Y.Map<unknown>
-  let eventCount = 0
-  container.observeDeep((events) => {
-    eventCount += events.length
-  })
+  const events = countDeepEvents(proxy.items)
 
   asList(proxy.items).move(1, 1)
 
-  expect(itemIds(proxy)).toEqual(ids)
-  expect(eventCount).toBe(0)
+  expect(itemIds(proxy.items)).toEqual(ids)
+  expect(events()).toBe(0)
 })

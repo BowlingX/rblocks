@@ -1,8 +1,6 @@
 import { isEqual } from 'es-toolkit'
 
-import type { AwarenessUser } from '#sync/awareness-user.js'
-
-import { hasStringFields } from '#utils/has-string-fields.js'
+import { isAwarenessUser } from '#sync/awareness-user.js'
 
 const POINTER_FIELD = 'pointer'
 
@@ -41,12 +39,6 @@ export interface RemotePointer {
 }
 
 export const NO_POINTERS: RemotePointer[] = []
-
-const AWARENESS_USER_KEYS = ['name', 'color'] as const
-
-export function isAwarenessUser(value: unknown): value is AwarenessUser {
-  return hasStringFields(value, AWARENESS_USER_KEYS)
-}
 
 function isValidCoordinate(value: unknown): value is number {
   return (

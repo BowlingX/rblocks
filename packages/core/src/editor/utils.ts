@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 
 import { getRenderedScale } from '#ui/canvas'
+import { attributeSelector } from '#utils/attribute-selector'
 
 import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
@@ -218,7 +219,7 @@ export function getIframeElementScreenRect(
 
 function getSymbolSelector(currentDocId?: string) {
   return currentDocId
-    ? `[data-symbol-ref][data-doc-id="${currentDocId}"]`
+    ? `[data-symbol-ref]${attributeSelector('data-doc-id', currentDocId)}`
     : '[data-symbol-ref]'
 }
 
@@ -421,7 +422,7 @@ export function getNodeScreenPosition(
   nodeId: string,
 ): { x: number; y: number } | null {
   const node = iframe.contentDocument?.querySelector(
-    `[data-node-id="${nodeId}"]`,
+    attributeSelector('data-node-id', nodeId),
   )
   if (!node) return null
 

@@ -6,6 +6,7 @@ import {
   type SchemaRegistry,
 } from '#cms'
 import { type DragSource, isCreateSource } from '#ui/dnd-constants'
+import { attributeSelector } from '#utils/attribute-selector'
 
 import type { DropTarget, RegisteredIframe } from '../store.js'
 
@@ -111,7 +112,7 @@ function resolveAppendTarget(
   const hit = getIframeElementScreenRect(
     transformedElementRef,
     nearest.iframe,
-    `[data-node-id="${lastChildId}"]`,
+    attributeSelector('data-node-id', lastChildId),
   )
   if (!hit) return null
 

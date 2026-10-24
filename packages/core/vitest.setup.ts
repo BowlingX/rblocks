@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest'
+import 'css.escape'
 import { configure } from '@testing-library/react'
 
 // Increase the default timeout for CI runners

@@ -70,7 +70,7 @@ export function createVirtualParticipant(options: {
     destroy() {
       presence.dispose()
       awareness.setRemoteState(ydoc.clientID, null)
-      doc.undoManager.destroy()
+      doc.destroy()
       ydoc.destroy()
     },
   }

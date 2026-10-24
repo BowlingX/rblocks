@@ -12,6 +12,7 @@ import {
   type RichText,
   type YArrayProxy,
   createYMapProxy,
+  getYTarget,
   isRichText,
 } from '../proxy/index.js'
 
@@ -80,6 +81,42 @@ export interface ItemSeed {
   text: string
 }
 
+export const SEED: ItemSeed[] = [
+  { name: 'a', text: 'AAA' },
+  { name: 'b', text: 'BBB' },
+  { name: 'c', text: 'CCC' },
+]
+
+export function itemIds(items: unknown[]) {
+  return items.map((item) => (item as { __id?: string }).__id)
+}
+
+export function asList<T = unknown>(items: unknown[]) {
+  return items as YArrayProxy<T>
+}
+
+export function containerOf(value: unknown) {
+  return getYTarget(value) as Y.Map<unknown>
+}
+
+/** Collects the target of every deep event on the Yjs type behind `value`. */
+export function observeDeepTargets(value: unknown) {
+  const targets: unknown[] = []
+  containerOf(value).observeDeep((events) => {
+    for (const event of events) targets.push(event.target)
+  })
+  return targets
+}
+
+/** Counts deep events on the Yjs type behind `value`; call the result to read the count. */
+export function countDeepEvents(value: unknown) {
+  let count = 0
+  containerOf(value).observeDeep((events) => {
+    count += events.length
+  })
+  return () => count
+}
+
 /**
  * Build an `items` object-array through the proxy so it materialises as a list
  * container (the production shape). Returns the proxy plus the live richtext
@@ -96,10 +133,10 @@ export function setupItemsProxy(docKey: string, items: ItemSeed[]) {
     if (!isRichText(item.content)) throw new Error('content is not RichText')
     return item.content.fragment
   })
-  const ids = proxy.items.map(
-    (item) => (item as { __id?: string }).__id as string,
+  const ids = itemIds(proxy.items).filter(
+    (id): id is string => typeof id === 'string',
   )
-  for (const id of ids) expect(id).toBeTypeOf('string')
+  expect(ids).toHaveLength(items.length)
 
   return { ymap, proxy, fragments, ids, json: proxy.toJSON() }
 }

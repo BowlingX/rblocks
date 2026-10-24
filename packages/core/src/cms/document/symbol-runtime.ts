@@ -38,56 +38,86 @@ function watchReferences(deps: SymbolRuntimeDeps, page: AnyPageDocument) {
   const ensureReferenced = () =>
     ensureSymbols(deps, page.references.ids('symbol'))
   ensureReferenced()
-  page.references.subscribe(ensureReferenced)
+  return page.references.subscribe(ensureReferenced)
 }
 
-function whenStructured(symbolYdoc: Y.Doc, run: () => void) {
-  if (symbolYdoc.getMap('structure').size > 0) {
-    run()
-    return
-  }
-  symbolYdoc.on('update', function onUpdate() {
-    if (symbolYdoc.getMap('structure').size === 0) return
+function whenStructured(symbolYdoc: Y.Doc, open: () => () => void) {
+  const structure = symbolYdoc.getMap('structure')
+  if (structure.size > 0) return open()
+  let cleanup: () => void
+  const onUpdate = () => {
+    if (structure.size === 0) return
     symbolYdoc.off('update', onUpdate)
-    run()
-  })
+    cleanup = open()
+  }
+  cleanup = () => symbolYdoc.off('update', onUpdate)
+  symbolYdoc.on('update', onUpdate)
+  return () => cleanup()
 }
 
 export function createSymbolRuntime(deps: SymbolRuntimeDeps) {
   const { store } = deps
   const { symbols, pageDocs, readyListeners } = store
+  const cleanups = new Map<string, () => void>()
+  let unwatchRoot: (() => void) | undefined
 
   function notifyReady(symbolId: string) {
     for (const listener of readyListeners) listener(symbolId)
   }
 
+  function dropSymbolPage(symbolId: string) {
+    cleanups.get(symbolId)?.()
+    cleanups.delete(symbolId)
+    const page = pageDocs.get(symbolId)
+    if (!page) return false
+    page.destroy()
+    pageDocs.delete(symbolId)
+    return true
+  }
+
+  function openSymbolPage(symbolId: string, symbolYdoc: Y.Doc) {
+    const page = deps.createPage(symbolYdoc)
+    pageDocs.set(symbolId, page)
+    const unwatch = watchReferences(deps, page)
+    notifyReady(symbolId)
+    return unwatch
+  }
+
   function tryCreateSymbolPageDoc(symbolId: string) {
-    if (pageDocs.has(symbolId)) return
+    if (pageDocs.has(symbolId) || cleanups.has(symbolId)) return
     const symbolYdoc = symbols.get(symbolId)
     if (!symbolYdoc) return
-    whenStructured(symbolYdoc, () => {
-      if (pageDocs.has(symbolId)) return
-      const page = deps.createPage(symbolYdoc)
-      pageDocs.set(symbolId, page)
-      watchReferences(deps, page)
-      notifyReady(symbolId)
-    })
+    cleanups.set(
+      symbolId,
+      whenStructured(symbolYdoc, () => openSymbolPage(symbolId, symbolYdoc)),
+    )
+  }
+
+  const onSymbolsChange = (event: Y.YMapEvent<Y.Doc>) => {
+    for (const [key, change] of event.changes.keys) {
+      if (change.action !== 'add' && dropSymbolPage(key)) notifyReady(key)
+      tryCreateSymbolPageDoc(key)
+    }
   }
 
   function attachRootDoc(doc: AnyPageDocument) {
     if (!deps.ownsStore) return
     store.rootDoc = doc
-    watchReferences(deps, doc)
+    unwatchRoot = watchReferences(deps, doc)
     for (const symbolId of symbols.keys()) {
       tryCreateSymbolPageDoc(symbolId)
     }
-    symbols.observe((event) => {
-      for (const [key, change] of event.changes.keys) {
-        if (change.action !== 'add' && pageDocs.delete(key)) notifyReady(key)
-        tryCreateSymbolPageDoc(key)
-      }
-    })
+    symbols.observe(onSymbolsChange)
   }
 
-  return { attachRootDoc }
+  function destroy() {
+    if (!deps.ownsStore) return
+    symbols.unobserve(onSymbolsChange)
+    unwatchRoot?.()
+    for (const symbolId of cleanups.keys()) dropSymbolPage(symbolId)
+    readyListeners.clear()
+    store.rootDoc = undefined
+  }
+
+  return { attachRootDoc, destroy }
 }

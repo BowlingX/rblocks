@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   isEditingAwarenessState,
+  MAX_EDITING_TARGET_FIELD_LENGTH,
   MAX_EDITING_TARGETS,
   normalizeEditingTargets,
 } from './editing-awareness.js'
@@ -83,6 +84,38 @@ describe('isEditingAwarenessState', () => {
       isEditingAwarenessState({
         doc: 'root',
         targets: [{ node: 'n1', path: 3 }],
+      }),
+    ).toBe(false)
+  })
+})
+
+describe('isEditingAwarenessState bounds', () => {
+  const long = 'x'.repeat(MAX_EDITING_TARGET_FIELD_LENGTH + 1)
+  const atLimit = 'x'.repeat(MAX_EDITING_TARGET_FIELD_LENGTH)
+
+  it('accepts fields at the length limit', () => {
+    expect(
+      isEditingAwarenessState({
+        doc: 'root',
+        targets: [{ node: atLimit, path: atLimit, via: atLimit }],
+      }),
+    ).toBe(true)
+  })
+
+  it('rejects an overlong node, path or via', () => {
+    expect(
+      isEditingAwarenessState({ doc: 'root', targets: [{ node: long }] }),
+    ).toBe(false)
+    expect(
+      isEditingAwarenessState({
+        doc: 'root',
+        targets: [{ node: 'n1', path: long }],
+      }),
+    ).toBe(false)
+    expect(
+      isEditingAwarenessState({
+        doc: 'root',
+        targets: [{ node: 'n1', via: long }],
       }),
     ).toBe(false)
   })

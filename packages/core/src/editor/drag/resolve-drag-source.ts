@@ -5,6 +5,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { attributeSelector } from '#utils/attribute-selector'
 import { ownValue } from '#utils/own-value.js'
 
 import type { OverlayRect, RegisteredIframe } from '../store.js'
@@ -32,7 +33,7 @@ export function resolveToolbarDragSource(
   const element = iframes
     .get(iframeId)
     ?.iframeRef.current?.contentWindow?.document.querySelector<HTMLElement>(
-      `[data-node-id="${nodeId}"]`,
+      attributeSelector('data-node-id', nodeId),
     )
   const nodeType = doc.getNodeType(nodeId)
   if (!element || !nodeType) return null

@@ -36,31 +36,24 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
   deferStructural = false,
   registerFieldPath,
 }: YjsFormProviderProps<T>) {
-  const contextValue: YjsFormContextValue = useMemo(
-    () => ({
-      getRichText: (fieldPath: string) => {
-        if (!proxy) return null
-
-        const value = get(proxy, fieldPath)
-        if (isRichText(value)) {
-          return value
-        }
-        return null
+  const contextValue: YjsFormContextValue = useMemo(() => {
+    const valueAt = (path: ReadonlyArray<string | number>) =>
+      proxy && path.length > 0 ? get(proxy, path) : undefined
+    return {
+      getRichText: (path) => {
+        const value = valueAt(path)
+        return isRichText(value) ? value : null
       },
-      getList: (path: ReadonlyArray<string | number>) => {
-        if (!proxy || path.length === 0) return null
-
-        const value = get(proxy, path as (string | number)[])
-        if (Array.isArray(value) && getYTarget(value)) {
-          return value as YArrayProxy<unknown>
-        }
-        return null
+      getList: (path) => {
+        const value = valueAt(path)
+        return Array.isArray(value) && getYTarget(value)
+          ? (value as YArrayProxy<unknown>)
+          : null
       },
       deferStructural,
       registerFieldPath,
-    }),
-    [proxy, deferStructural, registerFieldPath],
-  )
+    }
+  }, [proxy, deferStructural, registerFieldPath])
 
   return (
     <YjsFormContext value={contextValue}>

@@ -47,7 +47,8 @@ const options: RoomTarget = {
   collabUrl: 'ws://collab',
   credential: stubCredential('token'),
   variantId: 'variant',
-  user: () => Promise.resolve({ name: 'Agent', color: '#000', kind: 'agent' }),
+  user: () =>
+    Promise.resolve({ name: 'Agent', color: '#000000', kind: 'agent' }),
 }
 
 function poolOf(rooms: FakeRoom[], opener?: RoomOpener) {

@@ -172,12 +172,13 @@ export function createFieldOps<TRegistry extends SchemaRegistry>(
       nodeId: string,
       props: Partial<PropsForType<TRegistry, TType>>,
     ) {
-      const propsMap = propsMapOf(ctx, nodeId)
-      if (!propsMap) return
+      const target = nodePropsProxy(ctx, nodeId)
+      if (!target) return
 
       ydoc.transact(() => {
-        for (const [key, value] of Object.entries(props))
-          propsMap.set(key, value)
+        for (const [key, value] of Object.entries(props)) {
+          setPath(target, [key], value)
+        }
       })
     },
   }

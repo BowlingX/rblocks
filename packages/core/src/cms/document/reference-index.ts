@@ -113,7 +113,7 @@ export function createReferenceIndex(deps: {
 
   flush([...values.keys(), META_OWNER])
 
-  values.observeDeep((events) => {
+  const onValues: Parameters<typeof values.observeDeep>[0] = (events) => {
     const dirty = new Set<string>()
     for (const event of events) {
       if (event.target === values) {
@@ -124,10 +124,17 @@ export function createReferenceIndex(deps: {
       if (owner) dirty.add(owner)
     }
     flush(dirty)
-  })
-  meta.observeDeep(() => flush([META_OWNER]))
+  }
+  const onMeta = () => flush([META_OWNER])
+  values.observeDeep(onValues)
+  meta.observeDeep(onMeta)
 
   return {
+    destroy() {
+      values.unobserveDeep(onValues)
+      meta.unobserveDeep(onMeta)
+      listeners.clear()
+    },
     has(key: string) {
       return ownersByKey.has(key)
     },

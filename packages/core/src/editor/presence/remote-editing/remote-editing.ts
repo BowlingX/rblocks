@@ -1,6 +1,6 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
-import { MAX_VIA_LENGTH } from '#sync/awareness-user.js'
+import { MAX_VIA_LENGTH, isAwarenessUser } from '#sync/awareness-user.js'
 import {
   editingTargetKey,
   type EditingTarget,
@@ -8,8 +8,9 @@ import {
   normalizeEditingTargets,
 } from '#sync/editing-awareness.js'
 
+import type { PresenceAwareness } from '../pointer-presence.js'
+
 import { readActorFields } from '../participants.js'
-import { isAwarenessUser, type PresenceAwareness } from '../pointer-presence.js'
 
 export interface RemoteEditingTarget {
   name: string
