@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import {
-  countDeepEvents,
+  observeDeepTargets,
   expectItemFragment,
   fragmentText,
   itemContentFragment,
@@ -19,11 +19,11 @@ const SEED = [
 
 test('re-writing an identical array produces zero Yjs events', () => {
   const { proxy, json } = setupItemsProxy('identical-write', SEED)
-  const events = countDeepEvents(proxy.items)
+  const events = observeDeepTargets(proxy.items)
 
   proxy.items = json.items as typeof proxy.items
 
-  expect(events()).toBe(0)
+  expect(events).toHaveLength(0)
 })
 
 test('a duplicate-id write (RJSF copy) mints only the copy and clones its content', () => {
@@ -94,7 +94,7 @@ test('replayed stale writes never churn the surviving originals', () => {
 
 test('an untouched sibling receives zero events from a duplicate-id write', () => {
   const { proxy, json } = setupItemsProxy('sibling-quiet', SEED)
-  const events = countDeepEvents(proxy.items[0])
+  const events = observeDeepTargets(proxy.items[0])
 
   proxy.items = [
     json.items[0]!,
@@ -102,5 +102,5 @@ test('an untouched sibling receives zero events from a duplicate-id write', () =
     { ...json.items[1]! },
   ] as typeof proxy.items
 
-  expect(events()).toBe(0)
+  expect(events).toHaveLength(0)
 })

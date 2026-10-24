@@ -4,7 +4,6 @@ import * as Y from 'yjs'
 import {
   SEED,
   asList,
-  countDeepEvents,
   expectItemFragment,
   fragmentText,
   itemContentFragment,
@@ -87,10 +86,10 @@ test('move rewrites only the order array', () => {
 
 test('move to the same index is a no-op', () => {
   const { proxy, ids } = setupItemsProxy('move-noop', SEED)
-  const events = countDeepEvents(proxy.items)
+  const events = observeDeepTargets(proxy.items)
 
   asList(proxy.items).move(1, 1)
 
   expect(itemIds(proxy.items)).toEqual(ids)
-  expect(events()).toBe(0)
+  expect(events).toHaveLength(0)
 })

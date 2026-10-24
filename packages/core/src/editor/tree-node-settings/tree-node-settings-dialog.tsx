@@ -134,10 +134,6 @@ export interface TreeNodeSettingsDialogProps extends FormDialogFrameProps {
   onSave: SaveSettings
 }
 
-const subjectLabel = (subject: TreeNodeSettingsSubject) => subject.label
-
-const subjectNodeId = (subject: TreeNodeSettingsSubject) => subject.nodeId
-
 /** Edits the name, slug and icon of a tree node. */
 export function TreeNodeSettingsDialog({
   subject,
@@ -149,8 +145,8 @@ export function TreeNodeSettingsDialog({
       {...frame}
       subject={subject}
       title={messages.title}
-      name={subjectLabel}
-      subjectKey={subjectNodeId}
+      name={subject?.label}
+      subjectKey={subject?.nodeId}
     >
       {(form) => <TreeNodeSettingsForm {...form} onSave={onSave} />}
     </SubjectFormDialog>

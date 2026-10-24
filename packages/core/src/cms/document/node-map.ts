@@ -16,6 +16,11 @@ export function nodeMapType(nodeMap: NodeMap): NodeType {
   return nodeMap.get('type') as NodeType
 }
 
+export function nodeTypeIn(values: NodeValues, nodeId: string) {
+  const nodeMap = values.get(nodeId)
+  return nodeMap ? nodeMapType(nodeMap) : undefined
+}
+
 export function nodeMapProps(nodeMap: NodeMap): PropsMap | undefined {
   return nodeMap.get('props') as PropsMap | undefined
 }

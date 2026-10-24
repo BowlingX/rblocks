@@ -1,5 +1,6 @@
 import * as Y from 'yjs'
 
+import { compareStrings } from '#utils/compare-strings.js'
 import { MAX_INDEX_GAP, parseIndexSegment } from '#utils/index-segment.js'
 
 import type { MaterializeContext, YArrayProxy } from './types.js'
@@ -260,11 +261,6 @@ function listMutators(
     duplicateAt: (index: number) => duplicateAt(container, config, index),
     move: (from: number, to: number) => moveItem(container, config, from, to),
   }
-}
-
-function compareStrings(a: string, b: string) {
-  if (a < b) return -1
-  return a > b ? 1 : 0
 }
 
 const compareAsStrings: Comparator = (a, b) =>

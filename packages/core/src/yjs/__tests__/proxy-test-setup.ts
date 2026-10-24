@@ -108,15 +108,6 @@ export function observeDeepTargets(value: unknown) {
   return targets
 }
 
-/** Counts deep events on the Yjs type behind `value`; call the result to read the count. */
-export function countDeepEvents(value: unknown) {
-  let count = 0
-  containerOf(value).observeDeep((events) => {
-    count += events.length
-  })
-  return () => count
-}
-
 /**
  * Build an `items` object-array through the proxy so it materialises as a list
  * container (the production shape). Returns the proxy plus the live richtext

@@ -19,7 +19,7 @@ import { deleteCollectionItem } from './delete.js'
 import { type ItemTool, registerItemTool } from './item-tool.js'
 import { moveCollectionItem } from './move.js'
 import { patchCollectionItem } from './patch.js'
-import { registerQueueTool } from './queue.js'
+import { publishCollectionItem, unpublishCollectionItem } from './queue.js'
 import { restoreCollectionItem } from './restore.js'
 
 const topics = defineCollection({
@@ -616,19 +616,19 @@ describe('move_collection_item', () => {
 describe('publish and unpublish', () => {
   it.each([
     {
-      tool: 'publish_collection_item' as const,
+      tool: publishCollectionItem,
       result: { queueCollectionItemPublish: { result: { rowId: 'op' } } },
       note: 'Queued.',
     },
     {
-      tool: 'unpublish_collection_item' as const,
+      tool: unpublishCollectionItem,
       result: { queueCollectionItemUnpublish: null },
       note: 'Nothing was queued: the item is not live.',
     },
-  ])('$tool queues only', async ({ tool, result, note }) => {
+  ])('$tool.name queues only', async ({ tool, result, note }) => {
     client.queue({ data: { collectionItem: state(TOPIC) } }, { data: result })
     const outcome = await callTool(
-      (server) => registerQueueTool(server, context(), tool),
+      (server) => registerItemTool(server, context(), tool),
       { collection: 'topics', id: TOPIC },
     )
     expect(outcome.structuredContent?.['note']).toContain(note)

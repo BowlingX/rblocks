@@ -1,6 +1,7 @@
 import { generateKeyBetween } from 'fractional-indexing'
 import * as Y from 'yjs'
 
+import { compareStrings } from '#utils/compare-strings.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
 import { directChildKey, eventBranchKey } from './event-branch-key.js'
@@ -308,11 +309,10 @@ export class Ytree<T = unknown> {
       })
     }
 
-    children.sort((a, b) => {
-      if (a.order < b.order) return -1
-      if (a.order > b.order) return 1
-      return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
-    })
+    children.sort(
+      (a, b) =>
+        compareStrings(a.order, b.order) || compareStrings(a.key, b.key),
+    )
 
     const sorted = children.map((c) => c.key)
     this.#sortedChildrenCache.set(key, sorted)

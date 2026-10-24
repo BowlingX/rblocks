@@ -9,6 +9,8 @@ import {
   useState,
 } from 'react'
 
+import { compareStrings } from '#utils/compare-strings.js'
+
 export const EXIT_FADE_MS = 300
 export const EXIT_GRACE_MS = 100
 
@@ -93,9 +95,7 @@ function toEntries<T>(
   for (const [key, entry] of exiting) {
     entries.push({ key, item: entry.item, phase: 'exiting' })
   }
-  return entries.toSorted((a, b) =>
-    a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
-  )
+  return entries.toSorted((a, b) => compareStrings(a.key, b.key))
 }
 
 export function useExitTransition<T>(

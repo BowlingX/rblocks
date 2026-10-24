@@ -4,7 +4,11 @@ import { Fragment, type ReactNode } from 'react'
 
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
-import { FormDialog, type FormDialogFrameProps } from './form-dialog.js'
+import {
+  FormDialog,
+  type FormDialogFrameProps,
+  type FormDialogProps,
+} from './form-dialog.js'
 
 /** What the form inside a `SubjectFormDialog` receives. */
 export interface SubjectFormProps<Subject> {
@@ -14,14 +18,15 @@ export interface SubjectFormProps<Subject> {
   onClose: () => void
 }
 
-export interface SubjectFormDialogProps<Subject> extends FormDialogFrameProps {
+export interface SubjectFormDialogProps<Subject>
+  extends FormDialogFrameProps, Pick<FormDialogProps, 'size'> {
   /** Null while the dialog closes; the form stays unmounted. */
   subject: Subject | null
   /** Formatted with the subject's `name`. */
   title: MessageDescriptor
-  name: (subject: Subject) => string | null | undefined
+  name: string | null | undefined
   /** Remounts the form when another subject opens. */
-  subjectKey: (subject: Subject) => string
+  subjectKey: string | undefined
   children: (form: SubjectFormProps<Subject>) => ReactNode
 }
 
@@ -35,13 +40,11 @@ export function SubjectFormDialog<Subject>({
   ...frame
 }: SubjectFormDialogProps<Subject>) {
   const intl = useIntl()
-  const label = intl.formatMessage(title, {
-    name: subject === null ? '' : (name(subject) ?? ''),
-  })
+  const label = intl.formatMessage(title, { name: name ?? '' })
   return (
     <FormDialog {...frame} label={label}>
       {subject === null ? null : (
-        <Fragment key={subjectKey(subject)}>
+        <Fragment key={subjectKey}>
           {children({ subject, title: label, onClose: frame.onClose })}
         </Fragment>
       )}

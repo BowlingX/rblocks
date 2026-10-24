@@ -15,6 +15,7 @@ import {
   nodeMapProps,
   nodeMapSlotName,
   nodeMapType,
+  nodeTypeIn,
   symbolRefId,
 } from './node-map.js'
 import {
@@ -79,8 +80,7 @@ export function createNodeReadOps<TRegistry extends SchemaRegistry>(
     },
 
     getNodeType(nodeId: string): (ComponentType | InternalNodeType) | null {
-      const nodeMap = values.get(nodeId)
-      return nodeMap ? (nodeMapType(nodeMap) as ComponentType) : null
+      return (nodeTypeIn(values, nodeId) as ComponentType | undefined) ?? null
     },
 
     getNode(nodeId: string): NodeData<ComponentType> | null {
