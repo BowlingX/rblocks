@@ -5,6 +5,9 @@ import {
   collabColor,
   isAwarenessColor,
   isAwarenessUser,
+  MAX_AWARENESS_NAME_LENGTH,
+  MAX_VIA_LENGTH,
+  parseAwarenessUser,
 } from './awareness-user.js'
 
 const INJECTED = '#000; background-image: url(https://evil.example/x)'
@@ -44,5 +47,49 @@ describe('isAwarenessUser', () => {
     expect(isAwarenessUser({ name: 'A', color: '#abc' })).toBe(false)
     expect(isAwarenessUser({ name: {}, color: '#7c3aed' })).toBe(false)
     expect(isAwarenessUser(null)).toBe(false)
+  })
+})
+
+describe('parseAwarenessUser', () => {
+  it('returns only the known fields, normalized', () => {
+    expect(
+      parseAwarenessUser({
+        name: 'Ada',
+        color: '#ABCDEF',
+        kind: 'agent',
+        via: `  ${'x'.repeat(MAX_VIA_LENGTH + 10)}  `,
+        avatar: '6f1a2b3c-4d5e-4f60-8a9b-0c1d2e3f4a5b',
+        extra: 'dropped',
+      }),
+    ).toEqual({
+      name: 'Ada',
+      color: '#ABCDEF',
+      kind: 'agent',
+      via: 'x'.repeat(MAX_VIA_LENGTH),
+      avatar: '6f1a2b3c-4d5e-4f60-8a9b-0c1d2e3f4a5b',
+    })
+  })
+
+  it('treats a blank via and an unknown kind or avatar as absent', () => {
+    expect(
+      parseAwarenessUser({
+        name: 'Ada',
+        color: '#abcdef',
+        kind: 'bot',
+        via: '   ',
+        avatar: 'not-an-id',
+      }),
+    ).toEqual({ name: 'Ada', color: '#abcdef' })
+  })
+
+  it('rejects an overlong name and an invalid color', () => {
+    expect(
+      parseAwarenessUser({
+        name: 'x'.repeat(MAX_AWARENESS_NAME_LENGTH + 1),
+        color: '#abcdef',
+      }),
+    ).toBeNull()
+    expect(parseAwarenessUser({ name: 'Ada', color: INJECTED })).toBeNull()
+    expect(parseAwarenessUser(null)).toBeNull()
   })
 })

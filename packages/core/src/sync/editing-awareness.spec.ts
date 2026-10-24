@@ -120,3 +120,36 @@ describe('isEditingAwarenessState bounds', () => {
     ).toBe(false)
   })
 })
+
+describe('isEditingAwarenessState target count', () => {
+  const targets = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ node: `node-${i}` }))
+
+  it('accepts the cap and rejects one more', () => {
+    expect(
+      isEditingAwarenessState({
+        doc: 'root',
+        targets: targets(MAX_EDITING_TARGETS),
+      }),
+    ).toBe(true)
+    expect(
+      isEditingAwarenessState({
+        doc: 'root',
+        targets: targets(MAX_EDITING_TARGETS + 1),
+      }),
+    ).toBe(false)
+  })
+
+  it('rejects a flood of targets without reading a single element', () => {
+    let reads = 0
+    const flood = new Proxy(targets(100_000), {
+      get(target, prop, receiver) {
+        if (typeof prop === 'string' && /^\d+$/u.test(prop)) reads++
+        return Reflect.get(target, prop, receiver)
+      },
+    })
+
+    expect(isEditingAwarenessState({ doc: 'root', targets: flood })).toBe(false)
+    expect(reads).toBe(0)
+  })
+})

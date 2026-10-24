@@ -1,6 +1,6 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
-import { MAX_VIA_LENGTH, isAwarenessUser } from '#sync/awareness-user.js'
+import { MAX_VIA_LENGTH, parseAwarenessUser } from '#sync/awareness-user.js'
 import {
   editingTargetKey,
   type EditingTarget,
@@ -8,7 +8,10 @@ import {
   normalizeEditingTargets,
 } from '#sync/editing-awareness.js'
 
-import type { PresenceAwareness } from '../pointer-presence.js'
+import type {
+  PresenceAwareness,
+  PresenceAwarenessState,
+} from '../pointer-presence.js'
 
 import { readActorFields } from '../participants.js'
 
@@ -23,6 +26,9 @@ export interface RemoteEditingTarget {
 }
 
 export const NO_EDITING_TARGETS: RemoteEditingTarget[] = []
+
+/** Distinct markers read per awareness change across all peers; the overlay cannot usefully show more and the nesting check is quadratic in them. */
+export const MAX_REMOTE_EDITING_TARGETS = 128
 
 interface GroupedTarget {
   clientId: number
@@ -68,22 +74,42 @@ function mergeClientTarget(
   }
 }
 
+function readClientClaims(state: PresenceAwarenessState, docKey: string) {
+  const user = parseAwarenessUser(state.user)
+  if (!user) return null
+  const { editing } = state
+  if (!isEditingAwarenessState(editing) || editing.doc !== docKey) return null
+  return { user, targets: normalizeEditingTargets(editing.targets) }
+}
+
+function mergeClientClaims(
+  grouped: Map<string, GroupedTarget>,
+  clientId: number,
+  own: boolean,
+  { user, targets }: NonNullable<ReturnType<typeof readClientClaims>>,
+) {
+  for (const target of targets) {
+    if (grouped.size >= MAX_REMOTE_EDITING_TARGETS) return
+    if (own && !target.via) continue
+    mergeClientTarget(grouped, clientId, user, target)
+  }
+}
+
 export function computeRemoteEditingTargets(
   awareness: PresenceAwareness,
   docKey: string,
 ) {
   const grouped = new Map<string, GroupedTarget>()
   for (const [clientId, state] of awareness.getStates()) {
-    const own = clientId === awareness.clientID
-    const { user, editing } = state
-    if (!isAwarenessUser(user)) continue
-    if (!isEditingAwarenessState(editing)) continue
-    if (editing.doc !== docKey) continue
-
-    for (const target of normalizeEditingTargets(editing.targets)) {
-      if (own && !target.via) continue
-      mergeClientTarget(grouped, clientId, user, target)
-    }
+    if (grouped.size >= MAX_REMOTE_EDITING_TARGETS) break
+    const claims = readClientClaims(state, docKey)
+    if (!claims) continue
+    mergeClientClaims(
+      grouped,
+      clientId,
+      clientId === awareness.clientID,
+      claims,
+    )
   }
   if (grouped.size === 0) return NO_EDITING_TARGETS
   return [...grouped.values()]
