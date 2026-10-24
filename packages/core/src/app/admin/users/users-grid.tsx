@@ -24,12 +24,13 @@ import {
   defineRowAction,
   deleteAction,
   formatRowActions,
-} from '../admin-grid.js'
+} from '../row-actions.js'
 import {
   isPendingInvite,
   roleMessages,
   statusMessages,
   statusVariants,
+  userRowId,
 } from './user-status.js'
 import { messages } from './users.lang.js'
 
@@ -195,8 +196,6 @@ function userColumns(
   ])
 }
 
-const rowId = (user: ManagedUserRowFragment) => user.rowId
-
 export function UsersGrid({
   users,
   currentUserId,
@@ -221,7 +220,7 @@ export function UsersGrid({
       aria-label={intl.formatMessage(messages.gridLabel)}
       columns={columns}
       data={users as ManagedUserRowFragment[]}
-      getRowId={rowId}
+      getRowId={userRowId}
       fluidColumnId="name"
       manualSorting
       {...gridProps}

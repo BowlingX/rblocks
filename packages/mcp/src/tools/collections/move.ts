@@ -7,7 +7,6 @@ import * as z from 'zod'
 
 import type { McpCollectionItemStateFragment } from '#gql/graphql.js'
 import type { CollectionDescriptor } from '#registry/collections.js'
-import type { ToolServer } from '#tools/guard.js'
 
 import { problemSummary } from '#tools/edit-core.js'
 import { jsonResult, ToolError } from '#tools/result.js'
@@ -18,8 +17,8 @@ import type { CollectionTarget } from './field-writes.js'
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { readItemState } from './item-state.js'
+import { itemTool } from './item-tool.js'
 import { MoveCollectionItemMutation } from './operations.js'
-import { collectionNameInput } from './schemas.js'
 import { ID_INPUT, notATree, targetOf, writeNote } from './writes.js'
 
 const DESCRIPTION = [
@@ -231,26 +230,14 @@ async function moveItem(ctx: CollectionToolsContext, input: MoveInput) {
   })
 }
 
-export function registerMoveCollectionItemTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-) {
-  const name = collectionNameInput(
-    ctx.collections.filter(
-      (descriptor) =>
-        descriptor.sortable || descriptor.parentField !== undefined,
-    ),
-  )
-  if (!name) return
-  server.registerTool(
-    'move_collection_item',
-    {
-      title: 'Move a collection item',
-      description: DESCRIPTION,
-      inputSchema: moveInput(name),
-      outputSchema: OutputSchema,
-      annotations: { readOnlyHint: false, openWorldHint: false },
-    },
-    (input) => moveItem(ctx, input),
-  )
-}
+export const moveCollectionItem = itemTool({
+  name: 'move_collection_item',
+  title: 'Move a collection item',
+  description: DESCRIPTION,
+  annotations: { readOnlyHint: false, openWorldHint: false },
+  applies: (descriptor) =>
+    descriptor.sortable || descriptor.parentField !== undefined,
+  input: moveInput,
+  output: OutputSchema,
+  handle: (ctx) => (input) => moveItem(ctx, input),
+})

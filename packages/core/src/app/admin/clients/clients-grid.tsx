@@ -1,34 +1,32 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { RefreshCw } from 'lucide-react'
 import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
-import type { CellContext, DataGridRefresh } from '#ui/data-grid'
+import type { CellContext } from '#ui/data-grid'
 
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { Badge, BadgeList } from '#ui/badge'
 import {
-  DataGrid,
   createActionsColumn,
   createDataGridColumns,
   createUserColumn,
-  useDataGridCount,
   createDateColumn,
 } from '#ui/data-grid'
-import { EmptyState } from '#ui/empty-state'
 
+import { AdminGrid, type AdminGridFrameProps } from '../admin-grid.js'
+import { EnabledCell, IdCell } from '../cells.js'
 import {
   activityAction,
   defineRowAction,
   deleteAction,
   editAction,
+  enableAction,
   formatRowActions,
-  toggleAction,
-} from '../admin-grid.js'
-import { EnabledCell, IdCell } from '../cells.js'
+} from '../row-actions.js'
 import { messages } from './clients.lang.js'
 
 type Kind = NonNullable<OauthClientRowFragment['kind']>
@@ -45,17 +43,14 @@ const READ_ONLY_KINDS: ReadonlySet<Kind | null | undefined> = new Set([
   'resource_server',
 ])
 
-export interface ClientsGridProps {
+export interface ClientsGridProps extends AdminGridFrameProps {
   clients: readonly OauthClientRowFragment[]
-  loading: boolean
   onEdit: (client: OauthClientRowFragment) => void
   onRotate: (client: OauthClientRowFragment) => void
   onToggle: (client: OauthClientRowFragment) => void
   onDelete: (client: OauthClientRowFragment) => void
   /** Opens the audit timeline of a machine client; hidden when absent. */
   onShowActivity?: (client: OauthClientRowFragment) => void
-  emptyAction?: ReactNode
-  refresh?: DataGridRefresh
 }
 
 type ClientHandlers = Pick<
@@ -76,10 +71,7 @@ function clientActions(
     client.kind === 'machine' &&
       activityAction(messages.actionActivity, onShowActivity),
     client.hasSecret && rotateAction(messages.actionRotate, onRotate),
-    toggleAction(
-      client.disabled ? messages.actionEnable : messages.actionDisable,
-      onToggle,
-    ),
+    enableAction(!client.disabled, messages, onToggle),
     deleteAction(messages.actionDelete, onDelete),
   ])
 }
@@ -168,14 +160,12 @@ const rowId = (client: OauthClientRowFragment) => client.clientId
 
 export function ClientsGrid({
   clients,
-  loading,
   onEdit,
   onRotate,
   onToggle,
   onDelete,
   onShowActivity,
-  emptyAction,
-  refresh,
+  ...grid
 }: ClientsGridProps) {
   const intl = useIntl()
   const columns = useMemo(
@@ -189,26 +179,15 @@ export function ClientsGrid({
       }),
     [intl, onEdit, onRotate, onToggle, onDelete, onShowActivity],
   )
-  const count = useDataGridCount(messages.clientCount)
-
   return (
-    <DataGrid.Root<OauthClientRowFragment>
-      fill
-      count={count}
-      aria-label={intl.formatMessage(messages.gridLabel)}
+    <AdminGrid
+      {...grid}
+      rows={clients}
       columns={columns}
-      data={clients as OauthClientRowFragment[]}
       getRowId={rowId}
       fluidColumnId="redirectUris"
-      isLoading={loading}
-      {...refresh}
-      emptyState={
-        <EmptyState
-          title={intl.formatMessage(messages.emptyTitle)}
-          description={intl.formatMessage(messages.emptyDescription)}
-          action={emptyAction}
-        />
-      }
+      messages={messages}
+      count={messages.clientCount}
     />
   )
 }

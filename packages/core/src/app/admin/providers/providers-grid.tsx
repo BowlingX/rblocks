@@ -1,40 +1,32 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
-import type { CellContext, DataGridRefresh } from '#ui/data-grid'
+import type { CellContext } from '#ui/data-grid'
 
 import { useCompactNodes } from '#cms/restore/use-compact-nodes.js'
 import { BadgeList } from '#ui/badge'
-import {
-  DataGrid,
-  createActionsColumn,
-  createDataGridColumns,
-  useDataGridCount,
-} from '#ui/data-grid'
-import { EmptyState } from '#ui/empty-state'
+import { createActionsColumn, createDataGridColumns } from '#ui/data-grid'
 
+import { AdminGrid, type AdminGridFrameProps } from '../admin-grid.js'
+import { EnabledCell, IdCell } from '../cells.js'
 import {
   deleteAction,
   editAction,
+  enableAction,
   formatRowActions,
-  toggleAction,
-} from '../admin-grid.js'
-import { EnabledCell, IdCell } from '../cells.js'
+} from '../row-actions.js'
 import { messages } from './providers.lang.js'
 import { roleMappingFromJson } from './role-mapping.js'
 
-export interface ProvidersGridProps {
+export interface ProvidersGridProps extends AdminGridFrameProps {
   providers: readonly IdentityProviderRowFragment[]
-  loading: boolean
   onEdit: (provider: IdentityProviderRowFragment) => void
   onToggle: (provider: IdentityProviderRowFragment) => void
   onDelete: (provider: IdentityProviderRowFragment) => void
-  emptyAction?: ReactNode
-  refresh?: DataGridRefresh
 }
 
 type Cell = CellContext<IdentityProviderRowFragment, unknown>
@@ -107,10 +99,7 @@ function providerColumns(
     createActionsColumn<IdentityProviderRowFragment>((provider) =>
       formatRowActions(provider, intl, [
         editAction(messages.actionEdit, handlers.onEdit),
-        toggleAction(
-          provider.enabled ? messages.actionDisable : messages.actionEnable,
-          handlers.onToggle,
-        ),
+        enableAction(Boolean(provider.enabled), messages, handlers.onToggle),
         deleteAction(messages.actionDelete, handlers.onDelete),
       ]),
     ),
@@ -121,38 +110,25 @@ const rowId = (provider: IdentityProviderRowFragment) => provider.rowId
 
 export function ProvidersGrid({
   providers,
-  loading,
   onEdit,
   onToggle,
   onDelete,
-  emptyAction,
-  refresh,
+  ...grid
 }: ProvidersGridProps) {
   const intl = useIntl()
   const columns = useMemo(
     () => providerColumns(intl, { onEdit, onToggle, onDelete }),
     [intl, onEdit, onToggle, onDelete],
   )
-  const count = useDataGridCount(messages.providerCount)
-
   return (
-    <DataGrid.Root<IdentityProviderRowFragment>
-      fill
-      count={count}
-      aria-label={intl.formatMessage(messages.gridLabel)}
+    <AdminGrid
+      {...grid}
+      rows={providers}
       columns={columns}
-      data={providers as IdentityProviderRowFragment[]}
       getRowId={rowId}
       fluidColumnId="issuer"
-      isLoading={loading}
-      {...refresh}
-      emptyState={
-        <EmptyState
-          title={intl.formatMessage(messages.emptyTitle)}
-          description={intl.formatMessage(messages.emptyDescription)}
-          action={emptyAction}
-        />
-      }
+      messages={messages}
+      count={messages.providerCount}
     />
   )
 }

@@ -11,11 +11,16 @@ import type { ManagedUserRowFragment } from '#gql/graphql.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { type PropsOf, defineComponent, field } from '#schema'
-import { FormDialog, type FormDialogFrameProps } from '#ui/form/form-dialog'
+import {
+  type FormDialogFrameProps,
+  SubjectFormDialog,
+  type SubjectFormProps,
+} from '#ui/form/form-dialog'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 
 import type { BanInput } from './use-user-actions.js'
 
+import { userName, userRowId } from './user-status.js'
 import { messages } from './users.lang.js'
 
 function createBanDefinition(intl: IntlShape) {
@@ -42,14 +47,26 @@ type BanFormData = PropsOf<ReturnType<typeof createBanDefinition>>
 
 const INITIAL: BanFormData = { reason: undefined, expiresAt: undefined }
 
-interface BanUserFormProps {
-  user: ManagedUserRowFragment
-  title: string
-  onClose: () => void
-  onSubmit: (user: ManagedUserRowFragment, input: BanInput) => Promise<void>
+const banInput = ({ reason, expiresAt }: BanFormData): BanInput => ({
+  reason: reason || null,
+  expiresAt: expiresAt || null,
+})
+
+type BanSubmit = (
+  user: ManagedUserRowFragment,
+  input: BanInput,
+) => Promise<void>
+
+interface BanUserFormProps extends SubjectFormProps<ManagedUserRowFragment> {
+  onSubmit: BanSubmit
 }
 
-function BanUserForm({ user, title, onClose, onSubmit }: BanUserFormProps) {
+function BanUserForm({
+  subject: user,
+  title,
+  onClose,
+  onSubmit,
+}: BanUserFormProps) {
   const intl = useIntl()
   const schemaProps = useFormSchemaProps(createBanDefinition)
   const { formData, handleChange, formKey } = useJsonFormState(INITIAL)
@@ -59,10 +76,7 @@ function BanUserForm({ user, title, onClose, onSubmit }: BanUserFormProps) {
     async (event: IChangeEvent<BanFormData>) => {
       setSubmitting(true)
       try {
-        await onSubmit(user, {
-          reason: event.formData?.reason || null,
-          expiresAt: event.formData?.expiresAt || null,
-        })
+        await onSubmit(user, banInput(event.formData ?? INITIAL))
         onClose()
       } finally {
         setSubmitting(false)
@@ -96,7 +110,7 @@ function BanUserForm({ user, title, onClose, onSubmit }: BanUserFormProps) {
 
 export interface BanUserDialogProps extends FormDialogFrameProps {
   user: ManagedUserRowFragment | null
-  onSubmit: (user: ManagedUserRowFragment, input: BanInput) => Promise<void>
+  onSubmit: BanSubmit
 }
 
 export function BanUserDialog({
@@ -104,22 +118,15 @@ export function BanUserDialog({
   onSubmit,
   ...frame
 }: BanUserDialogProps) {
-  const intl = useIntl()
-  const title = intl.formatMessage(messages.banTitle, {
-    name: user?.name ?? '',
-  })
-
   return (
-    <FormDialog {...frame} label={title}>
-      {user ? (
-        <BanUserForm
-          key={user.rowId}
-          user={user}
-          title={title}
-          onClose={frame.onClose}
-          onSubmit={onSubmit}
-        />
-      ) : null}
-    </FormDialog>
+    <SubjectFormDialog
+      {...frame}
+      subject={user}
+      title={messages.banTitle}
+      name={userName}
+      subjectKey={userRowId}
+    >
+      {(form) => <BanUserForm {...form} onSubmit={onSubmit} />}
+    </SubjectFormDialog>
   )
 }

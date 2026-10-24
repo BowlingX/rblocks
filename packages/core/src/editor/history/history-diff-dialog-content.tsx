@@ -2,6 +2,11 @@
 
 import { type ReactNode, useState } from 'react'
 
+import type {
+  ResultOf,
+  TypedDocumentNode,
+} from '@graphql-typed-document-node/core'
+
 import { useQuery } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
@@ -27,15 +32,25 @@ interface Version {
   previous?: { createdAt: string } | null
 }
 
-function VersionDiffFrame({
-  version,
+interface VersionDiffProps<Data, Current extends Version> {
+  historyId: string
+  query: TypedDocumentNode<Data, { historyId: string }>
+  /** The version `historyId` names in the result; absent while it loads. */
+  versionOf: (data: Data) => Current | null | undefined
+  children: (version: Current, layout: DiffLayout) => ReactNode
+}
+
+function VersionDiff<Data, Current extends Version>({
+  historyId,
+  query,
+  versionOf,
   children,
-}: {
-  version: Version
-  children: (layout: DiffLayout) => ReactNode
-}) {
+}: VersionDiffProps<Data, Current>) {
   const intl = useIntl()
   const [layout, setLayout] = useState<DiffLayout>('split')
+  const { data, loading } = useQuery(query, { variables: { historyId } })
+  const version = data === undefined ? undefined : versionOf(data)
+  if (!version) return <DiffState loading={loading} />
   return (
     <DiffDialogFrame
       toolbarLabel={intl.formatMessage(messages.diffToolbar)}
@@ -53,48 +68,17 @@ function VersionDiffFrame({
         </Text>
       }
     >
-      {children(layout)}
+      {children(version, layout)}
     </DiffDialogFrame>
   )
 }
 
-function DocumentVersionDiff({ historyId }: { historyId: string }) {
-  const { data, loading } = useQuery(DocumentPublishHistoryDiffQuery, {
-    variables: { historyId },
-  })
-  const version = data?.documentPublishHistory
-  if (!version) return <DiffState loading={loading} />
-  return (
-    <VersionDiffFrame version={version}>
-      {(layout) => (
-        <DocumentDiff
-          before={version.previous}
-          after={version}
-          layout={layout}
-        />
-      )}
-    </VersionDiffFrame>
-  )
-}
+const documentVersion = (
+  data: ResultOf<typeof DocumentPublishHistoryDiffQuery>,
+) => data.documentPublishHistory
 
-function ItemVersionDiff({ historyId }: { historyId: string }) {
-  const { data, loading } = useQuery(CollectionItemHistoryDiffQuery, {
-    variables: { historyId },
-  })
-  const version = data?.collectionItemHistory
-  if (!version) return <DiffState loading={loading} />
-  return (
-    <VersionDiffFrame version={version}>
-      {(layout) => (
-        <ItemDiff
-          before={version.previous?.data}
-          after={version.data}
-          layout={layout}
-        />
-      )}
-    </VersionDiffFrame>
-  )
-}
+const itemVersion = (data: ResultOf<typeof CollectionItemHistoryDiffQuery>) =>
+  data.collectionItemHistory
 
 export function HistoryDiffDialogContent({
   historyId,
@@ -104,8 +88,32 @@ export function HistoryDiffDialogContent({
   kind: VersionKind
 }) {
   return kind === 'item' ? (
-    <ItemVersionDiff historyId={historyId} />
+    <VersionDiff
+      historyId={historyId}
+      query={CollectionItemHistoryDiffQuery}
+      versionOf={itemVersion}
+    >
+      {(version, layout) => (
+        <ItemDiff
+          before={version.previous?.data}
+          after={version.data}
+          layout={layout}
+        />
+      )}
+    </VersionDiff>
   ) : (
-    <DocumentVersionDiff historyId={historyId} />
+    <VersionDiff
+      historyId={historyId}
+      query={DocumentPublishHistoryDiffQuery}
+      versionOf={documentVersion}
+    >
+      {(version, layout) => (
+        <DocumentDiff
+          before={version.previous}
+          after={version}
+          layout={layout}
+        />
+      )}
+    </VersionDiff>
   )
 }

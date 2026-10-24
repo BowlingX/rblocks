@@ -3,8 +3,6 @@ import type { CollectionSchema } from '@rblocks/core/schema'
 
 import * as z from 'zod'
 
-import type { ToolServer } from '#tools/guard.js'
-
 import { PAGE_INPUT, pageArgs, pageOf } from '#tools/paging.js'
 import { jsonResult, ToolError } from '#tools/result.js'
 
@@ -13,11 +11,11 @@ import type { CollectionToolsContext } from './context.js'
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { rawItem } from './item-state.js'
+import { itemTool } from './item-tool.js'
 import { withLinkDocumentIds } from './link-where.js'
 import { DeletedCollectionItemsQuery } from './operations.js'
 import { checkReads, withFields } from './read-args.js'
 import {
-  collectionNameInput,
   EXPAND_INPUT,
   FIELDS_INPUT,
   InvalidItemsSchema,
@@ -152,21 +150,12 @@ async function findItems(ctx: CollectionToolsContext, input: FindInput) {
   })
 }
 
-export function registerFindCollectionItemsTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-) {
-  const name = collectionNameInput(ctx.collections)
-  if (!name) return
-  server.registerTool(
-    'find_collection_items',
-    {
-      title: 'Find collection items',
-      description: DESCRIPTION,
-      inputSchema: findInput(name),
-      outputSchema: OutputSchema,
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    (input) => findItems(ctx, input),
-  )
-}
+export const findCollectionItems = itemTool({
+  name: 'find_collection_items',
+  title: 'Find collection items',
+  description: DESCRIPTION,
+  annotations: { readOnlyHint: true, openWorldHint: false },
+  input: findInput,
+  output: OutputSchema,
+  handle: (ctx) => (input) => findItems(ctx, input),
+})

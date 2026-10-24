@@ -100,19 +100,23 @@ export {
   resolveError,
   resolveErrorOf,
 } from './resolvers.js'
+export { getFieldMeta } from './field-meta.js'
 export {
-  getArrayElementSchema,
-  getFieldMeta,
   getFieldMetaAtPath,
   getFieldSchemaAtPath,
-  getNumericConstraints,
   getSchemaAtPath,
+} from './schema-at-path.js'
+export {
   isOptionalOrNullable,
-  type NumericConstraints,
   resolveStructuralDefault,
   resolveStructuralDefaults,
+} from './structural-defaults.js'
+export {
+  getArrayElementSchema,
+  getNumericConstraints,
+  type NumericConstraints,
   unwrapZodSchema,
-} from './schema-utils.js'
+} from './unwrap.js'
 export type {
   MetaPropsOf,
   PropsOf,

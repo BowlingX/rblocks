@@ -7,7 +7,6 @@ import { get } from 'es-toolkit/compat'
 import * as z from 'zod'
 
 import type { CollectionDescriptor } from '#registry/collections.js'
-import type { ToolServer } from '#tools/guard.js'
 
 import { projectDefaults } from '#registry/project-schema.js'
 import { jsonResult, ToolError } from '#tools/result.js'
@@ -17,8 +16,8 @@ import type { CollectionToolsContext } from './context.js'
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
 import { checkItemWrites } from './field-writes.js'
+import { itemTool } from './item-tool.js'
 import { quoted } from './read-args.js'
-import { collectionNameInput } from './schemas.js'
 import { DATA_INPUT, targetOf, writeNote } from './writes.js'
 
 const MAX_ITEMS = 100
@@ -147,21 +146,12 @@ async function createItems(ctx: CollectionToolsContext, input: CreateInput) {
   })
 }
 
-export function registerCreateCollectionItemsTool(
-  server: ToolServer,
-  ctx: CollectionToolsContext,
-) {
-  const name = collectionNameInput(ctx.collections)
-  if (!name) return
-  server.registerTool(
-    'create_collection_items',
-    {
-      title: 'Create collection items',
-      description: DESCRIPTION,
-      inputSchema: createInput(name),
-      outputSchema: OutputSchema,
-      annotations: { readOnlyHint: false, openWorldHint: false },
-    },
-    (input) => createItems(ctx, input),
-  )
-}
+export const createCollectionItems = itemTool({
+  name: 'create_collection_items',
+  title: 'Create collection items',
+  description: DESCRIPTION,
+  annotations: { readOnlyHint: false, openWorldHint: false },
+  input: createInput,
+  output: OutputSchema,
+  handle: (ctx) => (input) => createItems(ctx, input),
+})
