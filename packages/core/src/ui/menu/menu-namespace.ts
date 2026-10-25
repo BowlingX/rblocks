@@ -15,3 +15,5 @@ export {
   Submenu,
 } from './menu-parts.js'
 export { IconTrigger } from './icon-trigger.js'
+export { IconMenu } from './icon-menu.js'
+export { SharedMenu } from './shared-menu.js'

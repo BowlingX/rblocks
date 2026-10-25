@@ -22,6 +22,7 @@ export function useDocumentContentRestoredGuard({
 
   useSubscription(DocumentContentRestoredSubscription, {
     skip: !documentId,
+    ignoreResults: true,
     variables: { documentId: documentId ?? '' },
     onData({ data }) {
       const change = data.data?.documentContentRestored

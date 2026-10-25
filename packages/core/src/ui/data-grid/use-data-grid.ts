@@ -175,7 +175,24 @@ function useDataGridTable<TData extends RowData>(props: DataGridProps<TData>) {
     tableRef.current = table
   }, [table])
 
-  return { table, state, enableColumnResizing }
+  const rowRevision: unknown = useMemo(
+    () => ({
+      state: table.state,
+      columns,
+      enableMultiRowSelection,
+      enableSubRowSelection,
+      enableExpanding,
+    }),
+    [
+      table.state,
+      columns,
+      enableMultiRowSelection,
+      enableSubRowSelection,
+      enableExpanding,
+    ],
+  )
+
+  return { table, state, enableColumnResizing, rowRevision }
 }
 
 function useRowVirtualizer<TData extends RowData>(
@@ -226,7 +243,8 @@ function useRowVirtualizer<TData extends RowData>(
 export function useDataGrid<TData extends RowData>(
   props: DataGridProps<TData>,
 ) {
-  const { table, state, enableColumnResizing } = useDataGridTable(props)
+  const { table, state, enableColumnResizing, rowRevision } =
+    useDataGridTable(props)
   const rows = table.getRowModel().rows
   const { rowVirtualizer, handleScrollRef, estimateRowSize } =
     useRowVirtualizer(props, rows)
@@ -250,6 +268,7 @@ export function useDataGrid<TData extends RowData>(
     handleScrollRef,
     estimateRowSize,
     enableColumnResizing,
+    rowRevision,
     isResizing: table.state.columnResizing.isResizingColumn !== false,
     rowReorderDisabled:
       Boolean(props.rowReorderDisabled) || state.sorting.length > 0,

@@ -133,6 +133,7 @@ export function useTreeNodeExistsGuard(
 
   useSubscription(DocumentTreeChangedSubscription, {
     skip: kind !== 'document' || !treeRowId,
+    ignoreResults: true,
     onData({ data }) {
       if (deletesNode(data.data?.documentTreeChanged)) redirect()
     },
@@ -140,6 +141,7 @@ export function useTreeNodeExistsGuard(
 
   useSubscription(SymbolTreeChangedSubscription, {
     skip: kind !== 'symbol' || !treeRowId,
+    ignoreResults: true,
     onData({ data }) {
       if (deletesNode(data.data?.symbolTreeChanged)) redirect()
     },
@@ -147,6 +149,7 @@ export function useTreeNodeExistsGuard(
 
   useSubscription(TemplateTreeChangedSubscription, {
     skip: kind !== 'template' || !treeRowId,
+    ignoreResults: true,
     onData({ data }) {
       if (deletesNode(data.data?.templateTreeChanged)) redirect()
     },

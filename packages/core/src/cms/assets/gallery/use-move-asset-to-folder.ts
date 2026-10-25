@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import { MoveAssetNodeMutation } from '#cms/asset-tree/operations.js'
@@ -16,7 +16,7 @@ import { messages } from './use-gallery-mutations.lang.js'
 export function useMoveAssetToFolder(activeQuery: ActiveGalleryQuery) {
   const intl = useIntl()
   const toast = useToast()
-  const [moveMutation] = useMutation(MoveAssetNodeMutation)
+  const client = useApolloClient()
 
   return useCallback(
     (
@@ -24,26 +24,28 @@ export function useMoveAssetToFolder(activeQuery: ActiveGalleryQuery) {
       newParentId: string | null,
       parentName?: string | null,
     ) => {
-      void moveMutation({
-        variables: { nodeId: nodeRowId, newParentId },
-        refetchQueries: [activeQuery],
-        onCompleted() {
-          toast.add({
-            title: intl.formatMessage(messages.assetMoved, {
-              folder:
-                parentName ?? intl.formatMessage(treeMessages.uncategorized),
+      void client
+        .mutate({
+          mutation: MoveAssetNodeMutation,
+          variables: { nodeId: nodeRowId, newParentId },
+          refetchQueries: [activeQuery],
+        })
+        .then(
+          () =>
+            toast.add({
+              title: intl.formatMessage(messages.assetMoved, {
+                folder:
+                  parentName ?? intl.formatMessage(treeMessages.uncategorized),
+              }),
+              type: 'success',
             }),
-            type: 'success',
-          })
-        },
-        onError() {
-          toast.add({
-            title: intl.formatMessage(messages.moveAssetFailed),
-            type: 'error',
-          })
-        },
-      })
+          () =>
+            toast.add({
+              title: intl.formatMessage(messages.moveAssetFailed),
+              type: 'error',
+            }),
+        )
     },
-    [moveMutation, activeQuery, intl, toast],
+    [client, activeQuery, intl, toast],
   )
 }

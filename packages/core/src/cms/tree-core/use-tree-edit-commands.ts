@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
@@ -21,7 +21,7 @@ function useAddNode<
   TNode extends TreeNode,
 >(context: TreeCommandContext<TOps, TRow, TNode>) {
   const { descriptor, nodesRef, pending, notifyError } = context
-  const [addMutation] = useMutation(descriptor.operations.add)
+  const client = useApolloClient()
   return useCallback(
     (parentId: string | null, slug: string, opts?: AddNodeOpts) => {
       const tempId = crypto.randomUUID()
@@ -36,21 +36,23 @@ function useAddNode<
         notifyError(descriptor.messages.addFailed),
       )!
 
-      return addMutation({
-        variables: descriptor.buildAddVariables(fields),
-        optimisticResponse: descriptor.buildAddOptimistic({
-          rowId: tempId,
-          ...fields,
+      return settle(
+        client.mutate({
+          mutation: descriptor.operations.add,
+          variables: descriptor.buildAddVariables(fields),
+          optimisticResponse: descriptor.buildAddOptimistic({
+            rowId: tempId,
+            ...fields,
+          }),
+          update(cache, { data }) {
+            const newRow = descriptor.readAddedRow(data)
+            if (!newRow) return
+            appendSubtreeRow(cache, descriptor, newRow)
+          },
         }),
-        update(cache, { data }) {
-          const newRow = descriptor.readAddedRow(data)
-          if (!newRow) return
-          appendSubtreeRow(cache, descriptor, newRow)
-        },
-        ...settle,
-      })
+      )
     },
-    [addMutation, descriptor, nodesRef, pending, notifyError],
+    [client, descriptor, nodesRef, pending, notifyError],
   )
 }
 
@@ -61,48 +63,52 @@ export function useTreeEditCommands<
   TNode extends TreeNode,
 >(context: TreeCommandContext<TOps, TRow, TNode>) {
   const { descriptor, nodesRef, pending, notifyError } = context
+  const client = useApolloClient()
   const addNode = useAddNode(context)
-  const [deleteMutation] = useMutation(descriptor.operations.remove)
-  const [renameMutation] = useMutation(descriptor.operations.rename)
 
   const deleteNode = useCallback(
     async (nodeId: string) => {
       if (pending.ids.has(nodeId)) return
-      await deleteMutation({
-        variables: descriptor.buildDeleteVariables(nodeId),
-        optimisticResponse: descriptor.buildDeleteOptimistic(nodeId),
-        update(cache) {
-          updateSubtreeRows(cache, descriptor, ROOT_SUBTREE_VARS, (rows) => {
-            const removedIds = collectBranchIds(rows, nodeId)
-            return rows.filter((n) => !removedIds.has(n.rowId))
-          })
-        },
-        onError() {
+      await client
+        .mutate({
+          mutation: descriptor.operations.remove,
+          variables: descriptor.buildDeleteVariables(nodeId),
+          optimisticResponse: descriptor.buildDeleteOptimistic(nodeId),
+          update(cache) {
+            updateSubtreeRows(cache, descriptor, ROOT_SUBTREE_VARS, (rows) => {
+              const removedIds = collectBranchIds(rows, nodeId)
+              return rows.filter((n) => !removedIds.has(n.rowId))
+            })
+          },
+        })
+        .catch((error: unknown) => {
           notifyError(descriptor.messages.deleteFailed)
-        },
-      })
+          throw error
+        })
     },
-    [deleteMutation, descriptor, pending, notifyError],
+    [client, descriptor, pending, notifyError],
   )
 
   const setNodeName = useCallback(
     (nodeId: string, name: string) => {
       const current = nodesRef.current.find((n) => n.rowId === nodeId)
-      return renameMutation({
+      const result = client.mutate({
+        mutation: descriptor.operations.rename,
         variables: descriptor.buildRenameVariables(nodeId, name),
         optimisticResponse: current
           ? descriptor.buildRenameOptimistic(current, name)
           : undefined,
-        onError(error) {
-          notifyError(
-            isFolderNameConflict(error)
-              ? errorMessages.FOLDER_NAME_CONFLICT
-              : descriptor.messages.renameFailed,
-          )
-        },
       })
+      result.catch((error: unknown) =>
+        notifyError(
+          isFolderNameConflict(error)
+            ? errorMessages.FOLDER_NAME_CONFLICT
+            : descriptor.messages.renameFailed,
+        ),
+      )
+      return result
     },
-    [renameMutation, descriptor, nodesRef, notifyError],
+    [client, descriptor, nodesRef, notifyError],
   )
 
   return { addNode, deleteNode, setNodeName }

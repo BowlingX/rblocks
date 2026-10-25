@@ -979,3 +979,57 @@ export const ReorderAcrossPages = meta.story({
     expect(Number(move.previous?.id.replace('row-', ''))).toBeGreaterThan(9)
   },
 })
+
+const nameRenders = new Map<string, number>()
+
+const countedColumns = createDataGridColumns<DemoRow>([
+  {
+    accessorKey: 'name',
+    header: 'Name',
+    size: 180,
+    cell: ({ row, getValue }) => {
+      nameRenders.set(row.id, (nameRenders.get(row.id) ?? 0) + 1)
+      return getValue<string>()
+    },
+  },
+  { accessorKey: 'email', header: 'Email', size: 240 },
+])
+
+const stableRows = makeRows(200)
+const freshRowProps = (row: DemoRow) => ({ title: row.role })
+
+/** Rendered rows stay as they are while the grid scrolls or a row is dragged; a selection change still re-renders them. */
+export const StableRows = meta.story({
+  beforeEach: clearReorderSpy,
+  render: () => (
+    <GridFrame>
+      <DataGrid.Root<DemoRow>
+        aria-label="People"
+        columns={countedColumns}
+        data={stableRows}
+        getRowId={getRowId}
+        getRowProps={freshRowProps}
+        enableRowSelection
+        onRowReorder={onRowReorder}
+      />
+    </GridFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = await canvas.findByRole('table', { name: 'People' })
+    const firstRow = await within(table).findByText('Person 000')
+    const rendersBefore = nameRenders.get('row-0')
+    const scroller = table.parentElement as HTMLElement
+    scroller.scrollTop = 200
+    fireEvent.scroll(scroller)
+    await within(table).findByText('Person 023')
+    await keyboardDragRow(canvas, 'Person 008', 2)
+    await waitFor(() => expect(onRowReorder).toHaveBeenCalled())
+    expect(nameRenders.get('row-0')).toBe(rendersBefore)
+
+    const row = within(firstRow.closest('tr') as HTMLElement)
+    await userEvent.click(row.getByRole('checkbox'))
+    expect(row.getByRole('checkbox')).toBeChecked()
+    expect(nameRenders.get('row-0')).toBeGreaterThan(rendersBefore ?? 0)
+  },
+})

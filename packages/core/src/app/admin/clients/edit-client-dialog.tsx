@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { isEqual } from 'es-toolkit'
 import { type IntlShape, useIntl } from 'react-intl'
 
@@ -144,14 +144,15 @@ function EditClientForm({ client, title, onClose }: EditClientFormProps) {
     initial,
     clearExtraErrors,
   )
-  const [update] = useMutation(UpdateOauthClientMutation)
+  const apollo = useApolloClient()
 
   const handleSubmit = useCallback(
     async (event: IChangeEvent<ClientEditFormData>) => {
       const data = event.formData
       if (!data) return
       const saved = await submit(() =>
-        update({
+        apollo.mutate({
+          mutation: UpdateOauthClientMutation,
           variables: {
             clientId: client.clientId,
             input: {
@@ -173,7 +174,7 @@ function EditClientForm({ client, title, onClose }: EditClientFormProps) {
       })
       onClose()
     },
-    [update, client.clientId, initial.keys, submit, toast, intl, onClose],
+    [apollo, client.clientId, initial.keys, submit, toast, intl, onClose],
   )
 
   return (

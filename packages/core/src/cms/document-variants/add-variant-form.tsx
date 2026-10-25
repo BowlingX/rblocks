@@ -1,15 +1,12 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
-
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import { FormActions } from '#app/ui/form-actions'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
-import { useToast } from '#ui/toast'
 
 import { messages } from './add-variant-form.lang.js'
 import {
@@ -20,6 +17,10 @@ import {
   CreateDocumentVariantMutation,
   FetchDocumentVariantsQuery,
 } from './operations.js'
+import {
+  type DraftVariantValues,
+  useDraftVariantSubmit,
+} from './use-draft-variant-submit.js'
 
 const INITIAL_DATA: DraftVariantFormData = {
   displayName: '',
@@ -34,43 +35,27 @@ interface AddVariantFormProps {
 /** Always appends, so it can never re-key a sibling into a forbidden update. */
 export function AddVariantForm({ documentId }: AddVariantFormProps) {
   const intl = useIntl()
-  const toast = useToast()
+  const client = useApolloClient()
   const schemaProps = useDraftVariantSchemaProps()
   const { formData, handleChange, reset, formKey } =
     useJsonFormState(INITIAL_DATA)
-  const [saving, setSaving] = useState(false)
-  const [createVariant] = useMutation(CreateDocumentVariantMutation)
-
-  const handleSubmit = useCallback(
-    async (event: IChangeEvent<DraftVariantFormData>) => {
-      const displayName = event.formData?.displayName?.trim()
-      if (!displayName) return
-      setSaving(true)
-      try {
-        await createVariant({
-          variables: {
-            documentId,
-            variantId: crypto.randomUUID(),
-            displayName,
-            startAt: event.formData?.startAt ?? null,
-            endAt: event.formData?.endAt ?? null,
-          },
-          refetchQueries: [
-            { query: FetchDocumentVariantsQuery, variables: { documentId } },
-          ],
-          awaitRefetchQueries: true,
-        })
-        reset()
-      } catch {
-        toast.add({
-          title: intl.formatMessage(messages.createFailed),
-          type: 'error',
-        })
-      } finally {
-        setSaving(false)
-      }
+  const create = useCallback(
+    async (values: DraftVariantValues) => {
+      await client.mutate({
+        mutation: CreateDocumentVariantMutation,
+        variables: { documentId, variantId: crypto.randomUUID(), ...values },
+        refetchQueries: [
+          { query: FetchDocumentVariantsQuery, variables: { documentId } },
+        ],
+        awaitRefetchQueries: true,
+      })
+      reset()
     },
-    [createVariant, documentId, intl, reset, toast],
+    [client, documentId, reset],
+  )
+  const { submitting, handleSubmit } = useDraftVariantSubmit(
+    create,
+    messages.createFailed,
   )
 
   return (
@@ -86,7 +71,7 @@ export function AddVariantForm({ documentId }: AddVariantFormProps) {
       onSubmit={handleSubmit}
     >
       <FormActions
-        submitting={saving}
+        submitting={submitting}
         label={intl.formatMessage(messages.create)}
         submittingLabel={intl.formatMessage(messages.adding)}
       />

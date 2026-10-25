@@ -4,9 +4,12 @@ import { type CSSProperties, type HTMLAttributes, memo, useMemo } from 'react'
 
 import type { VirtualItem } from '@tanstack/react-virtual'
 
+import { parseOncePerObject } from '#utils/parse-once.js'
+
 import type { Row, RowData } from './table-features.js'
 
 import { DataGridRow } from './data-grid-row.js'
+import { RowRevisionContext } from './row-revision-context.js'
 import {
   type RowReorder,
   SortableDataGridRow,
@@ -21,6 +24,7 @@ interface DataGridBodyProps<TData extends RowData> {
   gridTemplate: string
   rowHeight: number
   isResizing: boolean
+  rowRevision: unknown
   getRowProps?: (row: TData) => HTMLAttributes<HTMLTableRowElement> | undefined
   onRowReorder?: (move: RowReorder<TData>) => void
   rowReorderDisabled?: boolean
@@ -45,12 +49,26 @@ function withActiveRow(
   ].toSorted((a, b) => a.index - b.index)
 }
 
+function useCachedRowProps<TData extends RowData>(
+  getRowProps: DataGridBodyProps<TData>['getRowProps'],
+) {
+  return useMemo(
+    () =>
+      getRowProps &&
+      parseOncePerObject(
+        (row) => getRowProps((row as Row<TData>).original) ?? null,
+      ),
+    [getRowProps],
+  )
+}
+
 function DataGridBodyImpl<TData extends RowData>({
   rows,
   virtualItems,
   totalSize,
   gridTemplate,
   rowHeight,
+  rowRevision,
   getRowProps,
   onRowReorder,
   rowReorderDisabled,
@@ -59,6 +77,7 @@ function DataGridBodyImpl<TData extends RowData>({
     () => ({ height: totalSize }),
     [totalSize],
   )
+  const rowPropsOf = useCachedRowProps(getRowProps)
   const RowComponent = onRowReorder ? SortableDataGridRow : DataGridRow
   const renderRows = (slots: readonly Slot[]) =>
     slots.map(({ index, start }) => {
@@ -71,26 +90,28 @@ function DataGridBodyImpl<TData extends RowData>({
           gridTemplate={gridTemplate}
           rowHeight={rowHeight}
           offsetY={start}
-          rowProps={getRowProps?.(row.original)}
+          rowProps={rowPropsOf?.(row) ?? undefined}
         />
       )
     })
   return (
     <tbody className={styles['body']} style={bodyStyle}>
-      {onRowReorder ? (
-        <SortableRows
-          rows={rows}
-          rowHeight={rowHeight}
-          disabled={rowReorderDisabled}
-          onReorder={onRowReorder}
-        >
-          {(activeIndex) =>
-            renderRows(withActiveRow(virtualItems, activeIndex, rowHeight))
-          }
-        </SortableRows>
-      ) : (
-        renderRows(virtualItems)
-      )}
+      <RowRevisionContext value={rowRevision}>
+        {onRowReorder ? (
+          <SortableRows
+            rows={rows}
+            rowHeight={rowHeight}
+            disabled={rowReorderDisabled}
+            onReorder={onRowReorder}
+          >
+            {(activeIndex) =>
+              renderRows(withActiveRow(virtualItems, activeIndex, rowHeight))
+            }
+          </SortableRows>
+        ) : (
+          renderRows(virtualItems)
+        )}
+      </RowRevisionContext>
     </tbody>
   )
 }

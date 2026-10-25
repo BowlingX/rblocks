@@ -6,6 +6,7 @@ import type { AssetProcessingEntry } from './use-asset-processing.js'
 
 import {
   canRetryUpload,
+  concernsUploads,
   deriveUploadError,
   deriveUploadStatus,
   isRetryableProcessingFailure,
@@ -20,10 +21,14 @@ function fileWith(overrides: {
   uploadStarted?: number | null
   uploadComplete?: boolean
   serverErrorCode?: string
+  assetId?: string
 }): AssetUppyFile {
   return {
     error: overrides.error ?? null,
-    meta: { serverErrorCode: overrides.serverErrorCode },
+    meta: {
+      serverErrorCode: overrides.serverErrorCode,
+      assetId: overrides.assetId,
+    },
     progress: {
       uploadStarted: overrides.uploadStarted ?? null,
       uploadComplete: overrides.uploadComplete ?? false,
@@ -206,5 +211,27 @@ describe('isRetryableProcessingFailure', () => {
       }),
     ).toBe(false)
     expect(isRetryableProcessingFailure()).toBe(false)
+  })
+})
+
+describe('concernsUploads', () => {
+  it('matches the asset of an upload', () => {
+    const files = [fileWith({ assetId: 'a' })]
+    expect(concernsUploads(files, 'a')).toBe(true)
+    expect(concernsUploads(files, 'b')).toBe(false)
+  })
+
+  it('accepts every asset while an upload waits for its asset id', () => {
+    expect(
+      concernsUploads([fileWith({}), fileWith({ assetId: 'a' })], 'b'),
+    ).toBe(true)
+  })
+
+  it('stops accepting every asset once that upload failed', () => {
+    expect(concernsUploads([fileWith({ error: 'boom' })], 'b')).toBe(false)
+  })
+
+  it('concerns nothing without uploads', () => {
+    expect(concernsUploads([], 'a')).toBe(false)
   })
 })

@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import { RenameAssetNodeMutation } from '#cms/asset-tree/operations.js'
 import { ErrorCode } from '#errors/codes.js'
@@ -40,24 +40,30 @@ function useSaveChanges({
   revision,
   onSaved,
 }: AssetEditTarget) {
-  const [rename] = useMutation(RenameAssetNodeMutation)
-  const [updateMetadata] = useMutation(UpdateAssetMetadataMutation)
+  const client = useApolloClient()
   return useCallback(
     (formData: AssetMetadataFormValues) => {
       const { name, metadata } = pendingChanges(formData, saved)
       return Promise.allSettled([
-        name !== null && rename({ variables: { rowId: nodeId, name } }),
-        metadata !== null &&
-          updateMetadata({
-            variables: { assetId, revision, ...metadata },
-          }).then(({ data }) => {
-            const result = data?.updateAssetMetadata?.result
-            if (result) onSaved(result.revision)
-            return result
+        name !== null &&
+          client.mutate({
+            mutation: RenameAssetNodeMutation,
+            variables: { rowId: nodeId, name },
           }),
+        metadata !== null &&
+          client
+            .mutate({
+              mutation: UpdateAssetMetadataMutation,
+              variables: { assetId, revision, ...metadata },
+            })
+            .then(({ data }) => {
+              const result = data?.updateAssetMetadata?.result
+              if (result) onSaved(result.revision)
+              return result
+            }),
       ])
     },
-    [saved, nodeId, assetId, revision, onSaved, rename, updateMetadata],
+    [saved, nodeId, assetId, revision, onSaved, client],
   )
 }
 

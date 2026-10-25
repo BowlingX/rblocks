@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 
 import type { IntlShape } from 'react-intl'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useUppyState } from '@uppy/react'
 import { useIntl } from 'react-intl'
 
@@ -129,7 +129,7 @@ export function useGalleryUploads({
 }: UseGalleryUploadsOptions): GalleryUploadsResult {
   const intl = useIntl()
   const files = useUppyState(uppy, (state) => state.files)
-  const [retryProcessingMutation] = useMutation(RetryAssetProcessingMutation)
+  const client = useApolloClient()
 
   const assetRefs = useMemo(
     () => items.map((item) => item.asset).filter((asset) => asset != null),
@@ -196,7 +196,12 @@ export function useGalleryUploads({
       uploadRetryAction(file, processing, {
         retryProcessing(assetId) {
           resetProcessing(assetId)
-          retryProcessingMutation({ variables: { assetId } }).catch(() => {})
+          client
+            .mutate({
+              mutation: RetryAssetProcessingMutation,
+              variables: { assetId },
+            })
+            .catch(() => {})
         },
         retryUpload(fileId) {
           uppy.setFileMeta(fileId, { serverErrorCode: undefined })
@@ -204,7 +209,7 @@ export function useGalleryUploads({
         },
       })
     },
-    [processingStates, resetProcessing, retryProcessingMutation, uppy],
+    [client, processingStates, resetProcessing, uppy],
   )
 
   return { rows, visibleItems, cancelUpload, retryUpload }

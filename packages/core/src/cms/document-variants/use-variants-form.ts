@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
@@ -10,12 +10,7 @@ import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphq
 import { useToast } from '#ui/toast'
 
 import { type PendingChanges, diffVariants } from './diff-variants.js'
-import {
-  CreateDocumentVariantMutation,
-  DeleteDocumentVariantMutation,
-  FetchDocumentVariantsQuery,
-  UpdateDocumentVariantSettingsMutation,
-} from './operations.js'
+import { saveVariants } from './save-variants.js'
 import { useDocumentVariants } from './use-document-variants.js'
 import { messages } from './use-variants-form.lang.js'
 import { byOrderIndexAsc } from './variant-order.js'
@@ -59,37 +54,6 @@ export interface VariantsFormController {
   reset(): void
 }
 
-function useSaveVariants(documentId: string) {
-  const [updateMutation] = useMutation(UpdateDocumentVariantSettingsMutation)
-  const [createMutation] = useMutation(CreateDocumentVariantMutation)
-  const [deleteMutation] = useMutation(DeleteDocumentVariantMutation)
-  return useCallback(
-    (pending: PendingChanges) => {
-      const refetch = {
-        refetchQueries: [
-          { query: FetchDocumentVariantsQuery, variables: { documentId } },
-        ],
-        awaitRefetchQueries: true,
-      }
-      return Promise.all([
-        ...pending.toUpdate.map(({ rowId, ...settings }) =>
-          updateMutation({
-            variables: { variantId: rowId, ...settings },
-            ...refetch,
-          }),
-        ),
-        ...pending.toCreate.map((variant) =>
-          createMutation({ variables: { documentId, ...variant }, ...refetch }),
-        ),
-        ...pending.toDelete.map((variantId) =>
-          deleteMutation({ variables: { variantId }, ...refetch }),
-        ),
-      ])
-    },
-    [documentId, updateMutation, createMutation, deleteMutation],
-  )
-}
-
 export function useVariantsForm(documentId: string): VariantsFormController {
   const intl = useIntl()
   const toast = useToast()
@@ -114,12 +78,12 @@ export function useVariantsForm(documentId: string): VariantsFormController {
   const isDirty = hasChanges(pending)
 
   const [saving, setSaving] = useState(false)
-  const saveVariants = useSaveVariants(documentId)
+  const client = useApolloClient()
 
   const save = useCallback(async () => {
     setSaving(true)
     try {
-      await saveVariants(pending)
+      await saveVariants(client, documentId, pending)
       setEdits(null)
     } catch {
       toast.add({
@@ -129,7 +93,7 @@ export function useVariantsForm(documentId: string): VariantsFormController {
     } finally {
       setSaving(false)
     }
-  }, [saveVariants, intl, pending, toast])
+  }, [client, documentId, intl, pending, toast])
 
   const reset = useCallback(() => {
     setEdits(null)

@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { useApolloClient, useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
@@ -30,13 +30,14 @@ export function useTreeNodeCommands<
 >(descriptor: CommandTreeDescriptor<TOps, TRow, TNode>) {
   const client = useApolloClient()
   const { commands } = descriptor
-  const [updateMutation] = useMutation(commands.update)
-  const [duplicateMutation] = useMutation(commands.duplicate)
 
   const updateNode = useCallback(
     (rowId: string, settings: TreeNodeSettings) =>
-      updateMutation({ variables: { rowId, ...settings } }),
-    [updateMutation],
+      client.mutate({
+        mutation: commands.update,
+        variables: { rowId, ...settings },
+      }),
+    [client, commands],
   )
 
   const duplicateNode = useCallback(
@@ -51,7 +52,8 @@ export function useTreeNodeCommands<
       const orderIndex = source
         ? orderIndexAfter(siblings, source.orderIndex)
         : nextOrderIndex(siblings)
-      const result = await duplicateMutation({
+      const result = await client.mutate({
+        mutation: commands.duplicate,
         variables: { rowId, orderIndex },
         update(cache, { data }) {
           const row = commands.readDuplicatedRow(data)
@@ -66,7 +68,7 @@ export function useTreeNodeCommands<
       })
       return commands.readDuplicatedRow(result.data)
     },
-    [client, commands, descriptor, duplicateMutation],
+    [client, commands, descriptor],
   )
 
   return { updateNode, duplicateNode }

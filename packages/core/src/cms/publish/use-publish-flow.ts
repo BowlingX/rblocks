@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import type { ApolloClient } from '@apollo/client'
 
-import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
+import { useApolloClient, useQuery } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { useConnectionPagination } from '#cms/restore/use-connection-pagination.js'
@@ -116,9 +116,6 @@ function useSubmitPublish(publishId: string | undefined) {
   const [submittedPublishId, setSubmittedPublishId] = useState<string | null>(
     null,
   )
-  const [submitMutation] = useMutation(SubmitPublishMutation, {
-    fetchPolicy: 'no-cache',
-  })
 
   const submitNow = useCallback(
     async (comment: string | null, selection: OpsSelection) => {
@@ -127,8 +124,10 @@ function useSubmitPublish(publishId: string | undefined) {
       setError(null)
       let submitted: SubmittedPublish | undefined
       try {
-        const res = await submitMutation({
+        const res = await client.mutate({
+          mutation: SubmitPublishMutation,
           variables: { publishId, comment, ...selection },
+          fetchPolicy: 'no-cache',
         })
         submitted = res.data?.submitPublish?.result ?? undefined
       } catch {
@@ -142,7 +141,7 @@ function useSubmitPublish(publishId: string | undefined) {
       )
       return true
     },
-    [publishId, submitMutation, client, intl],
+    [publishId, client, intl],
   )
 
   const clearError = useCallback(() => setError(null), [])

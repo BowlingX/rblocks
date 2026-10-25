@@ -25,12 +25,37 @@
             "name": "es-toolkit/compat",
             "importNames": ["set"],
             "message": "set follows constructor.prototype onto Object.prototype; use setPath from #utils/set-path (@rblocks/core/utils/set-path outside core)."
+          },
+          {
+            "name": "@apollo/client/react",
+            "importNames": ["useMutation"],
+            "message": "useMutation re-renders its owner on every call; use useApolloClient().mutate unless the component renders the mutation's loading or data."
           }
         ]
       }
     ]
   },
   "overrides": [
+    {
+      "files": [
+        "src/app/admin/login-settings/login-settings-section.tsx",
+        "src/cms/publish/use-pending-variant-op.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "es-toolkit/compat",
+                "importNames": ["set"],
+                "message": "set follows constructor.prototype onto Object.prototype; use setPath from #utils/set-path (@rblocks/core/utils/set-path outside core)."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["css-modules.d.ts", "vitest.setup.ts"],
       "rules": {

@@ -1,17 +1,14 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
-
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
 import { FormActions } from '#app/ui/form-actions'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
-import { useToast } from '#ui/toast'
 
 import {
   type DraftVariantFormData,
@@ -22,6 +19,10 @@ import {
   FetchDocumentVariantsQuery,
   UpdateDocumentVariantSettingsMutation,
 } from './operations.js'
+import {
+  type DraftVariantValues,
+  useDraftVariantSubmit,
+} from './use-draft-variant-submit.js'
 import { messages as variantsFormMessages } from './use-variants-form.lang.js'
 
 interface EditDraftVariantFormProps {
@@ -32,52 +33,37 @@ interface EditDraftVariantFormProps {
 /** Lets the author rename or reschedule an unpublished draft variant. */
 export function EditDraftVariantForm({ variant }: EditDraftVariantFormProps) {
   const intl = useIntl()
-  const toast = useToast()
+  const client = useApolloClient()
   const schemaProps = useDraftVariantSchemaProps()
   const { formData, handleChange } = useJsonFormState<DraftVariantFormData>({
     displayName: variant.displayName,
     startAt: variant.startAt ?? undefined,
     endAt: variant.endAt ?? undefined,
   })
-  const [saving, setSaving] = useState(false)
-  const [updateVariant] = useMutation(UpdateDocumentVariantSettingsMutation)
-
-  const handleSubmit = useCallback(
-    async (event: IChangeEvent<DraftVariantFormData>) => {
-      const displayName = event.formData?.displayName?.trim()
-      if (!displayName) return
-      const startAt = event.formData?.startAt ?? null
-      const endAt = event.formData?.endAt ?? null
-      setSaving(true)
-      try {
-        await updateVariant({
-          variables: {
-            variantId: variant.rowId,
-            displayName,
-            startAt,
-            endAt,
-            clearStart: !startAt,
-            clearEnd: !endAt,
-            orderIndex: null,
+  const update = useCallback(
+    (values: DraftVariantValues) =>
+      client.mutate({
+        mutation: UpdateDocumentVariantSettingsMutation,
+        variables: {
+          variantId: variant.rowId,
+          ...values,
+          clearStart: !values.startAt,
+          clearEnd: !values.endAt,
+          orderIndex: null,
+        },
+        refetchQueries: [
+          {
+            query: FetchDocumentVariantsQuery,
+            variables: { documentId: variant.documentId },
           },
-          refetchQueries: [
-            {
-              query: FetchDocumentVariantsQuery,
-              variables: { documentId: variant.documentId },
-            },
-          ],
-          awaitRefetchQueries: true,
-        })
-      } catch {
-        toast.add({
-          title: intl.formatMessage(variantsFormMessages.saveFailed),
-          type: 'error',
-        })
-      } finally {
-        setSaving(false)
-      }
-    },
-    [intl, toast, updateVariant, variant.documentId, variant.rowId],
+        ],
+        awaitRefetchQueries: true,
+      }),
+    [client, variant.documentId, variant.rowId],
+  )
+  const { submitting, handleSubmit } = useDraftVariantSubmit(
+    update,
+    variantsFormMessages.saveFailed,
   )
 
   return (
@@ -92,7 +78,7 @@ export function EditDraftVariantForm({ variant }: EditDraftVariantFormProps) {
     >
       <FormActions
         panel
-        submitting={saving}
+        submitting={submitting}
         label={intl.formatMessage(messages.save)}
         submittingLabel={intl.formatMessage(messages.saving)}
       />

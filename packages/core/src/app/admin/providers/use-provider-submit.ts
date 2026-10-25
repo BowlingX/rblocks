@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 
 import type { ErrorSchema } from '@rjsf/utils'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
@@ -70,10 +70,7 @@ export function useProviderSubmit(
   const intl = useIntl()
   const toast = useToast()
   const toErrorSchema = useErrorSchema()
-  const [create] = useMutation(CreateIdentityProviderMutation, {
-    refetchQueries: PROVIDER_REFETCH,
-  })
-  const [update] = useMutation(UpdateIdentityProviderMutation)
+  const client = useApolloClient()
 
   return useCallback(
     async (data: ProviderFormData): Promise<ErrorSchema<unknown> | null> => {
@@ -86,8 +83,15 @@ export function useProviderSubmit(
       const input = toInput(data)
       try {
         await (provider
-          ? update({ variables: { id: provider.rowId, input } })
-          : create({ variables: { input } }))
+          ? client.mutate({
+              mutation: UpdateIdentityProviderMutation,
+              variables: { id: provider.rowId, input },
+            })
+          : client.mutate({
+              mutation: CreateIdentityProviderMutation,
+              variables: { input },
+              refetchQueries: PROVIDER_REFETCH,
+            }))
       } catch (caught) {
         return toErrorSchema(caught)
       }
@@ -97,6 +101,6 @@ export function useProviderSubmit(
       })
       return null
     },
-    [provider, update, create, toast, intl, toErrorSchema],
+    [provider, client, toast, intl, toErrorSchema],
   )
 }

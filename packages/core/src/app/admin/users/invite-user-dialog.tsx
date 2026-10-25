@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
@@ -72,14 +72,15 @@ function InviteUserForm({
     INITIAL,
     clearExtraErrors,
   )
-  const [invite] = useMutation(InviteUserMutation, { refetchQueries })
+  const client = useApolloClient()
 
   const handleSubmit = useCallback(
     async (event: IChangeEvent<InviteFormData>) => {
       const data = event.formData
       if (!data) return
       const invited = await submit(() =>
-        invite({
+        client.mutate({
+          mutation: InviteUserMutation,
           variables: {
             input: {
               email: data.email,
@@ -87,6 +88,7 @@ function InviteUserForm({
               role: data.role,
             },
           },
+          refetchQueries,
         }),
       )
       if (!invited) return
@@ -96,7 +98,7 @@ function InviteUserForm({
       })
       onClose()
     },
-    [invite, toast, intl, onClose, submit],
+    [client, refetchQueries, toast, intl, onClose, submit],
   )
 
   return (

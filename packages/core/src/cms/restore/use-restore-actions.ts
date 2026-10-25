@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import type { TreeKind } from '#gql/graphql.js'
 
@@ -30,14 +30,15 @@ const REFETCH_AFTER_RESTORE: Record<TreeKind, string[]> = {
   asset: ['OrphanedDocuments', 'AssetFolderNodes', 'AssetSearchNodes'],
 }
 
+const RESTORE_DELETED = {
+  document: RestoreDeletedTreeNodeMutation,
+  symbol: RestoreDeletedSymbolNodeMutation,
+  template: RestoreDeletedTemplateNodeMutation,
+  asset: RestoreDeletedAssetNodeMutation,
+} satisfies Record<TreeKind, unknown>
+
 export function useRestoreActions() {
-  const [restoreTree] = useMutation(RestoreDeletedTreeNodeMutation)
-  const [restoreSymbol] = useMutation(RestoreDeletedSymbolNodeMutation)
-  const [restoreTemplate] = useMutation(RestoreDeletedTemplateNodeMutation)
-  const [restoreAsset] = useMutation(RestoreDeletedAssetNodeMutation)
-  const [restoreContent, { loading: restoringContent }] = useMutation(
-    RestoreDocumentContentMutation,
-  )
+  const client = useApolloClient()
 
   const restoreDeletedNode = useCallback(
     async ({
@@ -48,7 +49,8 @@ export function useRestoreActions() {
       restoreToRoot,
       newName,
     }: RestoreDeletedInput) => {
-      const options = {
+      await client.mutate({
+        mutation: RESTORE_DELETED[tree],
         variables: {
           nodeId,
           targetParentId: targetParentId ?? null,
@@ -57,30 +59,20 @@ export function useRestoreActions() {
           newName: newName ?? null,
         },
         refetchQueries: REFETCH_AFTER_RESTORE[tree],
-      }
-      const restore = {
-        document: restoreTree,
-        symbol: restoreSymbol,
-        template: restoreTemplate,
-        asset: restoreAsset,
-      }[tree]
-      await restore(options)
+      })
     },
-    [restoreAsset, restoreSymbol, restoreTemplate, restoreTree],
+    [client],
   )
 
   const restoreContentVersion = useCallback(
     async (historyId: string, variantId?: string | null) => {
-      await restoreContent({
+      await client.mutate({
+        mutation: RestoreDocumentContentMutation,
         variables: { historyId, variantId: variantId ?? null },
       })
     },
-    [restoreContent],
+    [client],
   )
 
-  return {
-    restoreDeletedNode,
-    restoreContentVersion,
-    restoringContent,
-  }
+  return { restoreDeletedNode, restoreContentVersion }
 }

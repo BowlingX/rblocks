@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 
-import { useMutation, useQuery } from '@apollo/client/react'
+import { useApolloClient, useQuery } from '@apollo/client/react'
 import { cx } from 'cva'
 import { Unplug } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -60,16 +60,19 @@ function AccessCell({ row }: CellContext<AuthorizedApp, unknown>) {
 function useRevoke() {
   const intl = useIntl()
   const run = useActionToast(messages.revokeFailed)
-  const [revoke] = useMutation(RevokeAppAccessMutation, {
-    refetchQueries: [{ query: AuthorizedAppsQuery }],
-  })
+  const client = useApolloClient()
   const revokeConfirmed = useCallback(
     (app: AuthorizedApp) =>
       run(
-        () => revoke({ variables: { clientId: app.clientId } }),
+        () =>
+          client.mutate({
+            mutation: RevokeAppAccessMutation,
+            variables: { clientId: app.clientId },
+            refetchQueries: [{ query: AuthorizedAppsQuery }],
+          }),
         intl.formatMessage(messages.revoked),
       ),
-    [run, revoke, intl],
+    [run, client, intl],
   )
   return useConfirmAction(REVOKE_COPY, revokeConfirmed, (app) => ({
     app: appName(app),

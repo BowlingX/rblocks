@@ -1,5 +1,5 @@
 import { Pencil, Trash2 } from 'lucide-react'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
@@ -51,7 +51,7 @@ const meta = preview.meta({
   },
 })
 
-/** The menu opens without activating the row, and items call back with the row. */
+/** The menu opens without activating the row, and items call back with the row that opened it. */
 export const Default = meta.story({
   render: () => (
     <div style={{ height: 240 }}>
@@ -66,10 +66,15 @@ export const Default = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
-    const [first] = canvas.getAllByRole('button', { name: 'Actions' })
+    const [first, second] = canvas.getAllByRole('button', { name: 'Actions' })
     await userEvent.click(first!)
     await userEvent.click(await body.findByRole('menuitem', { name: 'Delete' }))
     await expect(onDelete).toHaveBeenCalledWith('1')
+    await waitFor(() => expect(body.queryByRole('menu')).toBeNull())
+
+    await userEvent.click(second!)
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Edit' }))
+    await expect(onEdit).toHaveBeenCalledWith('2')
     await expect(onRowClick).not.toHaveBeenCalled()
   },
 })

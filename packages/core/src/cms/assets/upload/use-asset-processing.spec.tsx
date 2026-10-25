@@ -1,8 +1,12 @@
+import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+
+import type { AssetState } from '#gql/graphql.js'
 
 import type { AssetProcessingEntry } from './use-asset-processing.js'
 
-import { applyAssetState } from './use-asset-processing.js'
+import { createHarness } from '../../symbol-tree/__tests__/apollo-harness.js'
+import { applyAssetState, useAssetProcessing } from './use-asset-processing.js'
 
 const empty: ReadonlyMap<string, AssetProcessingEntry> = new Map()
 
@@ -64,5 +68,50 @@ describe('applyAssetState', () => {
   it('returns the same reference when nothing changes', () => {
     const map = applyAssetState(empty, 'a', 'processing')
     expect(applyAssetState(map, 'a', 'uploaded')).toBe(map)
+  })
+})
+
+function assetChanged(rowId: string, state: AssetState) {
+  return {
+    result: {
+      data: {
+        assetChanged: {
+          __typename: 'AssetChangedPayload',
+          event: 'update',
+          id: rowId,
+          asset: {
+            __typename: 'ImageAsset',
+            rowId,
+            state,
+            errorReason: null,
+            classificationStatus: 'pending',
+          },
+        },
+      },
+    },
+  }
+}
+
+describe('useAssetProcessing', () => {
+  it('records events for tracked assets only and leaves the rest without a render', async () => {
+    const { wrapper, subscriptionLink } = createHarness()
+    let renders = 0
+    const { result } = renderHook(
+      () => {
+        renders += 1
+        return useAssetProcessing({ tracks: (assetId) => assetId === 'mine' })
+      },
+      { wrapper },
+    )
+    await waitFor(() => expect(subscriptionLink.operation).toBeDefined())
+    const settled = renders
+
+    subscriptionLink.simulateResult(assetChanged('other', 'ready'))
+    subscriptionLink.simulateResult(assetChanged('mine', 'processing'))
+    await waitFor(() =>
+      expect(result.current.states.get('mine')?.state).toBe('processing'),
+    )
+    expect(result.current.states.has('other')).toBe(false)
+    expect(renders).toBe(settled + 1)
   })
 })

@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
@@ -31,34 +31,33 @@ export function useClientActions() {
   const run = useActionToast(messages.failed)
   const secretDialog = useDialogSubject<IssuedSecret>()
   const { show: setSecret } = secretDialog
-  const [rotate] = useMutation(RotateClientSecretMutation, {
-    refetchQueries: CLIENT_REFETCH,
-    fetchPolicy: 'no-cache',
-  })
-  const [setDisabled] = useMutation(SetOauthClientDisabledMutation)
-  const [remove] = useMutation(DeleteOauthClientMutation, {
-    refetchQueries: CLIENT_REFETCH,
-  })
+  const apollo = useApolloClient()
 
   const toggle = useCallback(
     (client: OauthClientRowFragment) => {
       const disabled = !client.disabled
       return run(
         () =>
-          setDisabled({ variables: { clientId: client.clientId, disabled } }),
+          apollo.mutate({
+            mutation: SetOauthClientDisabledMutation,
+            variables: { clientId: client.clientId, disabled },
+          }),
         intl.formatMessage(disabled ? messages.disabled : messages.enabled, {
           name: clientName(client),
         }),
       )
     },
-    [run, setDisabled, intl],
+    [run, apollo, intl],
   )
   const rotateSecret = useCallback(
     (client: OauthClientRowFragment) =>
       run(
         async () => {
-          const result = await rotate({
+          const result = await apollo.mutate({
+            mutation: RotateClientSecretMutation,
             variables: { clientId: client.clientId },
+            refetchQueries: CLIENT_REFETCH,
+            fetchPolicy: 'no-cache',
           })
           const payload = result.data?.rotateClientSecret
           if (payload) {
@@ -73,15 +72,20 @@ export function useClientActions() {
           name: clientName(client),
         }),
       ),
-    [run, rotate, intl, setSecret],
+    [run, apollo, intl, setSecret],
   )
   const deleteClient = useCallback(
     (client: OauthClientRowFragment) =>
       run(
-        () => remove({ variables: { clientId: client.clientId } }),
+        () =>
+          apollo.mutate({
+            mutation: DeleteOauthClientMutation,
+            variables: { clientId: client.clientId },
+            refetchQueries: CLIENT_REFETCH,
+          }),
         intl.formatMessage(messages.deleted, { name: clientName(client) }),
       ),
-    [run, remove, intl],
+    [run, apollo, intl],
   )
 
   return {

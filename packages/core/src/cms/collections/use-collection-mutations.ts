@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import type { ApolloCache, ApolloClient } from '@apollo/client'
 
-import { useApolloClient, useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import type { CollectionSchema } from '#schema/collection.js'
 import type { RowReorder } from '#ui/data-grid'
@@ -99,33 +99,31 @@ const restoring = (row: ItemRef, data: unknown, place?: RestorePlace) => ({
   },
 })
 
-function useMoveItem(collection: string) {
-  const client = useApolloClient()
-  const [moveItem] = useMutation(ContentMoveCollectionItemMutation)
-  return useCallback(
-    async (
-      { row, previous, next }: RowReorder<CollectionRow>,
-      hasNextPage: boolean,
-    ) => {
-      const upper =
-        next === null && previous !== null && hasNextPage
-          ? await followingOrderIndex(client, collection, previous.rowId)
-          : (next?.orderIndex ?? null)
-      const orderIndex = orderIndexBetween(previous?.orderIndex ?? null, upper)
-      const id = itemCacheId(client.cache, row.rowId)
-      client.cache.modify({ id, fields: { orderIndex: () => orderIndex } })
-      try {
-        await moveItem({ variables: { id: row.rowId, orderIndex } })
-      } catch (error) {
-        client.cache.modify({
-          id,
-          fields: { orderIndex: () => row.orderIndex },
-        })
-        throw error
-      }
-    },
-    [client, collection, moveItem],
-  )
+async function moveItem(
+  client: ApolloClient,
+  collection: string,
+  { row, previous, next }: RowReorder<CollectionRow>,
+  hasNextPage: boolean,
+) {
+  const upper =
+    next === null && previous !== null && hasNextPage
+      ? await followingOrderIndex(client, collection, previous.rowId)
+      : (next?.orderIndex ?? null)
+  const orderIndex = orderIndexBetween(previous?.orderIndex ?? null, upper)
+  const id = itemCacheId(client.cache, row.rowId)
+  client.cache.modify({ id, fields: { orderIndex: () => orderIndex } })
+  try {
+    await client.mutate({
+      mutation: ContentMoveCollectionItemMutation,
+      variables: { id: row.rowId, orderIndex },
+    })
+  } catch (error) {
+    client.cache.modify({
+      id,
+      fields: { orderIndex: () => row.orderIndex },
+    })
+    throw error
+  }
 }
 
 /** Writes to one collection's items, keeping the cached lists in step; `onListChanged` runs after a create, delete or restore. */
@@ -133,14 +131,7 @@ export function useCollectionMutations(
   collection: CollectionSchema,
   onListChanged: (collection: string) => void,
 ) {
-  const [create] = useMutation(ContentCreateCollectionItemMutation)
-  const [update] = useMutation(ContentUpdateCollectionItemMutation)
-  const [remove] = useMutation(ContentDeleteCollectionItemMutation)
-  const [restore] = useMutation(ContentRestoreCollectionItemMutation)
-  const [publish] = useMutation(ContentPublishCollectionItemMutation)
-  const [unpublish] = useMutation(ContentUnpublishCollectionItemMutation)
-  const [purge] = useMutation(PurgeCollectionItemMutation)
-  const move = useMoveItem(collection.name)
+  const client = useApolloClient()
 
   return useMemo(() => {
     const { name, fields } = collection
@@ -150,7 +141,8 @@ export function useCollectionMutations(
     }
     return {
       async create(data: unknown) {
-        const result = await create({
+        const result = await client.mutate({
+          mutation: ContentCreateCollectionItemMutation,
           variables: {
             collection: name,
             data: fields.parse(data),
@@ -160,37 +152,50 @@ export function useCollectionMutations(
         return listChanged(savedItem(result.data))
       },
       async update(rowId: string, data: unknown, revision: number) {
-        const result = await update({
+        const result = await client.mutate({
+          mutation: ContentUpdateCollectionItemMutation,
           variables: { id: rowId, data: fields.parse(data), revision },
         })
         return listChanged(savedItem(result.data))
       },
-      remove: (row: ItemRef) => remove(evicting(row)).then(listChanged),
+      remove: (row: ItemRef) =>
+        client
+          .mutate({
+            mutation: ContentDeleteCollectionItemMutation,
+            ...evicting(row),
+          })
+          .then(listChanged),
       /** Restores a deleted item with the items deleted with it. */
       restore: (row: ItemRef, data?: unknown, place?: RestorePlace) =>
-        restore(
-          restoring(row, data === undefined ? null : fields.parse(data), place),
-        ).then(listChanged),
+        client
+          .mutate({
+            mutation: ContentRestoreCollectionItemMutation,
+            ...restoring(
+              row,
+              data === undefined ? null : fields.parse(data),
+              place,
+            ),
+          })
+          .then(listChanged),
       /** Permanently deletes a deleted item that is not live. */
-      purge: (row: ItemRef) => purge(evicting(row)).then(listChanged),
+      purge: (row: ItemRef) =>
+        client
+          .mutate({ mutation: PurgeCollectionItemMutation, ...evicting(row) })
+          .then(listChanged),
       publish: (row: Pick<CollectionRow, 'rowId'>) =>
-        publish({ variables: { id: row.rowId } }),
+        client.mutate({
+          mutation: ContentPublishCollectionItemMutation,
+          variables: { id: row.rowId },
+        }),
       unpublish: (row: Pick<CollectionRow, 'rowId'>) =>
-        unpublish({ variables: { id: row.rowId } }),
-      move,
+        client.mutate({
+          mutation: ContentUnpublishCollectionItemMutation,
+          variables: { id: row.rowId },
+        }),
+      move: (reorder: RowReorder<CollectionRow>, hasNextPage: boolean) =>
+        moveItem(client, name, reorder, hasNextPage),
     }
-  }, [
-    collection,
-    onListChanged,
-    create,
-    update,
-    remove,
-    restore,
-    purge,
-    publish,
-    unpublish,
-    move,
-  ])
+  }, [client, collection, onListChanged])
 }
 
 export type CollectionMutations = ReturnType<typeof useCollectionMutations>

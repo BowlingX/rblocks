@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import { encodeBlankDocBase64 } from '#cms/encode-doc.js'
 import {
@@ -51,9 +51,7 @@ function createdTemplate(
 }
 
 export function useCreateTemplate() {
-  const [createTemplateMutation] = useMutation(
-    CreateTemplateWithDocumentMutation,
-  )
+  const client = useApolloClient()
 
   return useCallback(
     async ({
@@ -63,25 +61,28 @@ export function useCreateTemplate() {
       type = null,
     }: CreateTemplateInput): Promise<CreateTemplateResult> => {
       const documentId = crypto.randomUUID()
-      const result = await createTemplateMutation({
-        variables: {
-          documentId,
-          parentId,
-          data: encodeBlankDocBase64(type),
-          slug,
-          name,
-        },
-        refetchQueries: [
-          { query: FetchTemplateSubtreeQuery, variables: ROOT_SUBTREE_VARS },
-        ],
-        awaitRefetchQueries: true,
-      }).catch(refuseSlugConflict(slug))
+      const result = await client
+        .mutate({
+          mutation: CreateTemplateWithDocumentMutation,
+          variables: {
+            documentId,
+            parentId,
+            data: encodeBlankDocBase64(type),
+            slug,
+            name,
+          },
+          refetchQueries: [
+            { query: FetchTemplateSubtreeQuery, variables: ROOT_SUBTREE_VARS },
+          ],
+          awaitRefetchQueries: true,
+        })
+        .catch(refuseSlugConflict(slug))
       return createdTemplate(
         result.data?.created?.result as CreatedTemplateRow,
         documentId,
         slug,
       )
     },
-    [createTemplateMutation],
+    [client],
   )
 }

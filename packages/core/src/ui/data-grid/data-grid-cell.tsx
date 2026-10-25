@@ -1,20 +1,24 @@
 'use client'
 
+import { memo, use } from 'react'
+
 import { flexRender } from '@tanstack/react-table'
 import { cx } from 'cva'
 
 import type { Cell, RowData } from './table-features.js'
 
 import { pinnedCellStyle } from './pinned-cell.js'
+import { RowRevisionContext } from './row-revision-context.js'
 import styles from './styles.module.css'
 
 interface DataGridCellProps<TData extends RowData> {
   cell: Cell<TData, unknown>
 }
 
-export function DataGridCell<TData extends RowData>({
+function DataGridCellImpl<TData extends RowData>({
   cell,
 }: DataGridCellProps<TData>) {
+  use(RowRevisionContext)
   const { column } = cell
   const pinned = pinnedCellStyle(column)
   return (
@@ -27,3 +31,5 @@ export function DataGridCell<TData extends RowData>({
     </td>
   )
 }
+
+export const DataGridCell = memo(DataGridCellImpl) as typeof DataGridCellImpl

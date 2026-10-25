@@ -4,7 +4,7 @@ import { useCallback, useRef } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
@@ -60,10 +60,7 @@ export function CreateClientDialog({
     INITIAL_CLIENT,
     clearExtraErrors,
   )
-  const [create] = useMutation(CreateOauthClientMutation, {
-    refetchQueries: CLIENT_REFETCH,
-    fetchPolicy: 'no-cache',
-  })
+  const apollo = useApolloClient()
   const close = useCallback(() => {
     onClose()
     reset()
@@ -76,8 +73,11 @@ export function CreateClientDialog({
       if (!data) return
       kindRef.current = data.config.kind
       const created = await submit(async () => {
-        const result = await create({
+        const result = await apollo.mutate({
+          mutation: CreateOauthClientMutation,
           variables: { input: clientInput(data) },
+          refetchQueries: CLIENT_REFETCH,
+          fetchPolicy: 'no-cache',
         })
         const payload = result.data?.createOauthClient
         if (payload?.client) {
@@ -93,7 +93,7 @@ export function CreateClientDialog({
       })
       if (created) close()
     },
-    [create, onCreated, close, submit],
+    [apollo, onCreated, close, submit],
   )
 
   const title = intl.formatMessage(messages.createTitle)

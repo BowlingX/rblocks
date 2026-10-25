@@ -11,7 +11,11 @@ import { useToast } from '#ui/toast'
 import type { AssetUploadConfigValue, AssetUppy } from '../upload/index.js'
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
-import { useAssetProcessing, useAssetUppy } from '../upload/index.js'
+import {
+  concernsUploads,
+  useAssetProcessing,
+  useAssetUppy,
+} from '../upload/index.js'
 import { useGalleryDropzone } from './use-gallery-dropzone.js'
 import { useGalleryUploads } from './use-gallery-uploads.js'
 
@@ -60,7 +64,10 @@ function GalleryUploadBindings({
   children,
 }: GalleryUploadBindingsProps) {
   const toast = useToast()
-  const { states, reset } = useAssetProcessing({ skip: !subscribeToProcessing })
+  const { states, reset } = useAssetProcessing({
+    skip: !subscribeToProcessing,
+    tracks: (assetId) => concernsUploads(uppy.getFiles(), assetId),
+  })
   const uploads = useGalleryUploads({
     uppy,
     processingStates: states,

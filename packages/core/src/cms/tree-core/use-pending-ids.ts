@@ -25,18 +25,21 @@ export function usePendingIds() {
     [notify],
   )
 
-  /** Marks `id` pending until the returned callbacks settle; null while an earlier operation on it still runs. */
+  /** Marks `id` pending until the operation handed to the returned function settles; null while an earlier operation on it still runs. */
   const track = useCallback(
     (id: string, onFailure: () => void) => {
       if (idsRef.current.has(id)) return null
       idsRef.current = new Set(idsRef.current).add(id)
       notify()
-      return {
-        onCompleted: () => remove(id),
-        onError() {
-          remove(id)
-          onFailure()
-        },
+      return <T>(operation: Promise<T>) => {
+        void operation.then(
+          () => remove(id),
+          () => {
+            remove(id)
+            onFailure()
+          },
+        )
+        return operation
       }
     },
     [notify, remove],

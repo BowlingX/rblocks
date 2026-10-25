@@ -71,6 +71,7 @@ const inMenu = () => within(document.body)
 /**
  * Retries the click until `done` reports success: the bubble menu re-renders
  * on every selection change, so a click can hit a node that's already detached.
+ * An expanded popover trigger is left alone, as clicking it again closes it.
  */
 async function clickMenuButtonUntil(
   user: ReturnType<typeof userEvent.setup>,
@@ -82,7 +83,9 @@ async function clickMenuButtonUntil(
     async () => {
       if (!done()) {
         const button = inMenu().queryByRole('button', { name })
-        if (button) await user.click(button)
+        if (button && button.getAttribute('aria-expanded') !== 'true') {
+          await user.click(button)
+        }
       }
       expect(done()).toBe(true)
     },

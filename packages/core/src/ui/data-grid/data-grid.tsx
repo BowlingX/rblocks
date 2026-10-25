@@ -4,6 +4,7 @@ import { type HTMLAttributes, type ReactNode, memo } from 'react'
 
 import { cx } from 'cva'
 
+import { Menu } from '#ui/menu'
 import { scrollFade } from '#ui/shared/scroll-fade.js'
 import { SharedTooltip } from '#ui/tooltip'
 
@@ -176,6 +177,7 @@ function DataGridTable<TData extends RowData>({
             gridTemplate={grid.gridTemplate}
             rowHeight={grid.estimateRowSize}
             isResizing={grid.isResizing}
+            rowRevision={grid.rowRevision}
             getRowProps={props.getRowProps}
             onRowReorder={props.onRowReorder}
             rowReorderDisabled={grid.rowReorderDisabled}
@@ -197,40 +199,42 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
 
   return (
     <SharedTooltip>
-      <div
-        className={cx(
-          styles['frame'],
-          props.fill && styles['fill'],
-          props.className,
-        )}
-      >
-        <div ref={handleScrollRef} className={styles['scroller']}>
-          <DataGridTable {...props} grid={grid} />
-          <DataGridStates
-            phase={phase}
-            isLoadingMore={isLoadingMore}
-            rowHeight={grid.estimateRowSize}
-            width={grid.table.getTotalSize()}
-            columnIds={grid.leafColumnIds}
-            gridTemplate={grid.gridTemplate}
-            columnSizeVars={grid.columnSizeVars}
-            loadingState={props.loadingState}
-            skeletonRows={props.skeletonRows}
-            emptyState={props.emptyState}
-            loadingMoreState={props.loadingMoreState}
-            loadingMoreSkeletonRows={loadingMoreSkeletonRows}
+      <Menu.SharedMenu>
+        <div
+          className={cx(
+            styles['frame'],
+            props.fill && styles['fill'],
+            props.className,
+          )}
+        >
+          <div ref={handleScrollRef} className={styles['scroller']}>
+            <DataGridTable {...props} grid={grid} />
+            <DataGridStates
+              phase={phase}
+              isLoadingMore={isLoadingMore}
+              rowHeight={grid.estimateRowSize}
+              width={grid.table.getTotalSize()}
+              columnIds={grid.leafColumnIds}
+              gridTemplate={grid.gridTemplate}
+              columnSizeVars={grid.columnSizeVars}
+              loadingState={props.loadingState}
+              skeletonRows={props.skeletonRows}
+              emptyState={props.emptyState}
+              loadingMoreState={props.loadingMoreState}
+              loadingMoreSkeletonRows={loadingMoreSkeletonRows}
+            />
+            <div aria-hidden className={BLOCK_END_FADE} />
+          </div>
+          <DataGridFooter
+            count={props.count}
+            rowCount={grid.rows.length}
+            actions={props.footerActions}
+            onRefresh={props.onRefresh}
+            isRefreshing={props.isRefreshing}
           />
-          <div aria-hidden className={BLOCK_END_FADE} />
+          <DataGridOverlay>{props.overlay}</DataGridOverlay>
         </div>
-        <DataGridFooter
-          count={props.count}
-          rowCount={grid.rows.length}
-          actions={props.footerActions}
-          onRefresh={props.onRefresh}
-          isRefreshing={props.isRefreshing}
-        />
-        <DataGridOverlay>{props.overlay}</DataGridOverlay>
-      </div>
+      </Menu.SharedMenu>
     </SharedTooltip>
   )
 }

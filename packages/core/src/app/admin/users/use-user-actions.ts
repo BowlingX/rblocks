@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import type { TypedDocumentNode } from '@apollo/client'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { ManagedUserRowFragment, UserRole } from '#gql/graphql.js'
@@ -35,103 +35,76 @@ export interface BanInput {
 }
 
 type UserMutation = TypedDocumentNode<unknown, { userId: string }>
-type Run = (action: () => Promise<unknown>, title: string) => Promise<void>
-type Describe = (user: ManagedUserRowFragment) => string
-
-/** Mutations returning the row update the cached list themselves; only membership changes refetch. */
-function useUserMutation(
-  document: UserMutation,
-  run: Run,
-  describe: Describe,
-  refetchQueries?: RefetchTarget[],
-) {
-  const [mutate] = useMutation(document, { refetchQueries })
-  return useCallback(
-    (user: ManagedUserRowFragment) =>
-      run(() => mutate({ variables: { userId: user.rowId } }), describe(user)),
-    [run, mutate, describe],
-  )
-}
-
-/** Mutations of the users list; every one toasts its outcome. */
+/**
+ * Mutations of the users list; every one toasts its outcome. Mutations
+ * returning the row update the cached list themselves; only membership
+ * changes refetch.
+ */
 export function useUserActions(refetchQueries: RefetchTarget[]) {
   const intl = useIntl()
   const run = useActionToast(messages.failed)
-  const describe = useCallback(
-    (message: MessageDescriptor): Describe =>
-      (user) =>
-        intl.formatMessage(message, { name: user.name, email: user.email }),
-    [intl],
-  )
+  const client = useApolloClient()
 
-  const [setRoleMutation] = useMutation(SetUserRoleMutation)
-  const [banMutation] = useMutation(BanUserMutation)
+  return useMemo(() => {
+    const titleFor = (
+      message: MessageDescriptor,
+      user: ManagedUserRowFragment,
+    ) => intl.formatMessage(message, { name: user.name, email: user.email })
+    const byUserId =
+      (
+        mutation: UserMutation,
+        message: MessageDescriptor,
+        refetch?: RefetchTarget[],
+      ) =>
+      (user: ManagedUserRowFragment) =>
+        run(
+          () =>
+            client.mutate({
+              mutation,
+              variables: { userId: user.rowId },
+              refetchQueries: refetch,
+            }),
+          titleFor(message, user),
+        )
 
-  const setRole = useCallback(
-    (user: ManagedUserRowFragment, role: UserRole) =>
-      run(
-        () => setRoleMutation({ variables: { userId: user.rowId, role } }),
-        intl.formatMessage(messages.roleChanged, {
-          name: user.name,
-          role: intl.formatMessage(roleMessages[role]),
-        }),
+    return {
+      setRole: (user: ManagedUserRowFragment, role: UserRole) =>
+        run(
+          () =>
+            client.mutate({
+              mutation: SetUserRoleMutation,
+              variables: { userId: user.rowId, role },
+            }),
+          intl.formatMessage(messages.roleChanged, {
+            name: user.name,
+            role: intl.formatMessage(roleMessages[role]),
+          }),
+        ),
+      ban: (user: ManagedUserRowFragment, input: BanInput) =>
+        run(
+          () =>
+            client.mutate({
+              mutation: BanUserMutation,
+              variables: { userId: user.rowId, ...input },
+            }),
+          titleFor(messages.userBanned, user),
+        ),
+      unban: byUserId(UnbanUserMutation, messages.userUnbanned),
+      revokeSessions: byUserId(
+        RevokeUserSessionsMutation,
+        messages.sessionsRevoked,
       ),
-    [run, setRoleMutation, intl],
-  )
-  const ban = useCallback(
-    (user: ManagedUserRowFragment, input: BanInput) =>
-      run(
-        () => banMutation({ variables: { userId: user.rowId, ...input } }),
-        describe(messages.userBanned)(user),
+      resendInvite: byUserId(ResendInviteMutation, messages.inviteResent),
+      revokeInvite: byUserId(
+        RevokeInviteMutation,
+        messages.inviteRevoked,
+        refetchQueries,
       ),
-    [run, banMutation, describe],
-  )
-  const unban = useUserMutation(
-    UnbanUserMutation,
-    run,
-    describe(messages.userUnbanned),
-  )
-  const revokeSessions = useUserMutation(
-    RevokeUserSessionsMutation,
-    run,
-    describe(messages.sessionsRevoked),
-  )
-  const resendInvite = useUserMutation(
-    ResendInviteMutation,
-    run,
-    describe(messages.inviteResent),
-  )
-  const revokeInvite = useUserMutation(
-    RevokeInviteMutation,
-    run,
-    describe(messages.inviteRevoked),
-    refetchQueries,
-  )
-  const deleteUser = useUserMutation(
-    DeleteUserMutation,
-    run,
-    describe(messages.userDeleted),
-    refetchQueries,
-  )
-
-  return useMemo(
-    () => ({
-      setRole,
-      ban,
-      unban,
-      revokeSessions,
-      resendInvite,
-      revokeInvite,
-      delete: deleteUser,
-    }),
-    [
-      setRole,
-      ban,
-      unban,
-      revokeSessions,
-      resendInvite,
-      revokeInvite,
-      deleteUser,
-    ],
-  )
+      delete: byUserId(
+        DeleteUserMutation,
+        messages.userDeleted,
+        refetchQueries,
+      ),
+    }
+  }, [client, run, intl, refetchQueries])
 }

@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import { DeleteAssetNodeMutation } from '#cms/asset-tree/operations.js'
@@ -15,21 +15,24 @@ import { messages } from './use-gallery-mutations.lang.js'
 export function useDeleteAssetNode(activeQuery: ActiveGalleryQuery) {
   const intl = useIntl()
   const toast = useToast()
-  const [deleteMutation] = useMutation(DeleteAssetNodeMutation)
+  const client = useApolloClient()
 
   return useCallback(
     async (nodeRowId: string) => {
-      await deleteMutation({
-        variables: { nodeId: nodeRowId },
-        refetchQueries: [activeQuery],
-        onError() {
+      await client
+        .mutate({
+          mutation: DeleteAssetNodeMutation,
+          variables: { nodeId: nodeRowId },
+          refetchQueries: [activeQuery],
+        })
+        .catch((error: unknown) => {
           toast.add({
             title: intl.formatMessage(messages.deleteAssetFailed),
             type: 'error',
           })
-        },
-      })
+          throw error
+        })
     },
-    [deleteMutation, activeQuery, intl, toast],
+    [client, activeQuery, intl, toast],
   )
 }

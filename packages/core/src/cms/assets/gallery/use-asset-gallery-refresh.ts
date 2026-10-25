@@ -38,6 +38,7 @@ export function useAssetGalleryRefresh({
 
   useSubscription(AssetTreeChangedSubscription, {
     skip,
+    ignoreResults: true,
     onData({ data }) {
       if (data.data?.assetTreeChanged?.event) scheduleInvalidate()
     },
@@ -45,6 +46,7 @@ export function useAssetGalleryRefresh({
 
   useSubscription(AssetChangedSubscription, {
     skip,
+    ignoreResults: true,
     onData({ data }) {
       if (data.data?.assetChanged?.event) scheduleInvalidate()
     },

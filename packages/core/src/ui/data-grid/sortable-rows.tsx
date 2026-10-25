@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo } from 'react'
+import { type ReactNode, memo, useCallback, useMemo } from 'react'
 
 import { DndContext, type Modifier } from '@dnd-kit/core'
 import {
@@ -28,7 +28,7 @@ export interface RowReorder<TData> {
 
 const snapAfterDrop = () => false
 
-export function SortableDataGridRow<TData extends RowData>(
+function SortableDataGridRowImpl<TData extends RowData>(
   props: DataGridRowProps<TData>,
 ) {
   const {
@@ -61,6 +61,10 @@ export function SortableDataGridRow<TData extends RowData>(
     </SortableRowContext>
   )
 }
+
+export const SortableDataGridRow = memo(
+  SortableDataGridRowImpl,
+) as typeof SortableDataGridRowImpl
 
 function restrictToRows(
   activeIndex: number,

@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import type { FragmentType } from '#gql/fragment-masking.js'
 import type {
@@ -60,26 +60,29 @@ function seedVariables(input: CreateDocumentInput) {
  * with a sibling.
  */
 export function useCreateDocument() {
-  const [createPageMutation] = useMutation(CreatePageWithDocumentMutation)
+  const client = useApolloClient()
 
   return useCallback(
     async (input: CreateDocumentInput): Promise<CreateDocumentResult> => {
       const documentId = crypto.randomUUID()
       const parentId = input.parentId ?? null
 
-      const result = await createPageMutation({
-        variables: {
-          documentId,
-          parentId,
-          slug: input.slug,
-          name: input.name,
-          ...seedVariables(input),
-        },
-        refetchQueries: [
-          { query: FetchSubtreeQuery, variables: ROOT_SUBTREE_VARS },
-        ],
-        awaitRefetchQueries: true,
-      }).catch((error) => rethrowAsSlugConflict(error, input.slug))
+      const result = await client
+        .mutate({
+          mutation: CreatePageWithDocumentMutation,
+          variables: {
+            documentId,
+            parentId,
+            slug: input.slug,
+            name: input.name,
+            ...seedVariables(input),
+          },
+          refetchQueries: [
+            { query: FetchSubtreeQuery, variables: ROOT_SUBTREE_VARS },
+          ],
+          awaitRefetchQueries: true,
+        })
+        .catch((error) => rethrowAsSlugConflict(error, input.slug))
 
       const row = readCreatedRow(result)
       return {
@@ -88,7 +91,7 @@ export function useCreateDocument() {
         slug: row.slug ?? input.slug,
       }
     },
-    [createPageMutation],
+    [client],
   )
 }
 

@@ -2,7 +2,7 @@
 
 import { type TransitionStartFunction, useCallback, useTransition } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
@@ -35,9 +35,7 @@ export function useAvatarActions() {
   const run = useActionToast(messages.pictureFailed)
   const [uploading, startUpload] = useTransition()
   const [removing, startRemove] = useTransition()
-  const [createUpload] = useMutation(CreateAvatarUploadMutation)
-  const [finalizeUpload] = useMutation(FinalizeAvatarUploadMutation)
-  const [removeAvatar] = useMutation(RemoveAvatarMutation)
+  const client = useApolloClient()
 
   const change = useCallback(
     (
@@ -59,7 +57,8 @@ export function useAvatarActions() {
       change(
         startUpload,
         async () => {
-          const { data } = await createUpload({
+          const { data } = await client.mutate({
+            mutation: CreateAvatarUploadMutation,
             variables: {
               input: {
                 contentType: resolveAssetMime(file.type, file.name),
@@ -69,18 +68,24 @@ export function useAvatarActions() {
           })
           const target = data!.createAvatarUpload!
           await putFile(target, file)
-          await finalizeUpload({
+          await client.mutate({
+            mutation: FinalizeAvatarUploadMutation,
             variables: { userAssetId: target.userAssetId },
           })
         },
         messages.pictureUpdated,
       ),
-    [change, createUpload, finalizeUpload],
+    [change, client],
   )
 
   const remove = useCallback(
-    () => change(startRemove, () => removeAvatar(), messages.pictureRemoved),
-    [change, removeAvatar],
+    () =>
+      change(
+        startRemove,
+        () => client.mutate({ mutation: RemoveAvatarMutation }),
+        messages.pictureRemoved,
+      ),
+    [change, client],
   )
 
   return { upload, remove, uploading, pending: uploading || removing }

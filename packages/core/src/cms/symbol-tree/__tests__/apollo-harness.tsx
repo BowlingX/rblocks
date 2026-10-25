@@ -96,7 +96,9 @@ export function changedData(
 
 export function createHarness(mocks: MockLink.MockedResponse[] = []) {
   const fetchCount = { current: 0 }
+  const operations: string[] = []
   const countingLink = new ApolloLink((operation, forward) => {
+    operations.push(operation.operationName ?? '')
     if (operation.operationName === 'FetchSymbolSubtree') {
       fetchCount.current += 1
     }
@@ -123,5 +125,5 @@ export function createHarness(mocks: MockLink.MockedResponse[] = []) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ApolloProvider client={client}>{children}</ApolloProvider>
   )
-  return { client, wrapper, subscriptionLink, fetchCount }
+  return { client, wrapper, subscriptionLink, fetchCount, operations }
 }

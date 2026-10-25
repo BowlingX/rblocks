@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import type { TreeDropEvent } from '#ui/tree/tree-context.jsx'
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
@@ -24,7 +24,7 @@ function useMoveNode<
   TNode extends TreeNode,
 >(context: TreeCommandContext<TOps, TRow, TNode>) {
   const { descriptor, nodesRef, pending, notifyError } = context
-  const [moveMutation] = useMutation(descriptor.operations.move)
+  const client = useApolloClient()
   return useCallback(
     (nodeId: string, newParentId: string | null, newOrderIndex?: string) => {
       const settle = pending.track(nodeId, () =>
@@ -37,27 +37,29 @@ function useMoveNode<
       const orderIndex =
         newOrderIndex ?? nextOrderIndex(getSiblings(nodes, newParentId))
 
-      moveMutation({
-        variables: descriptor.buildMoveVariables(
-          nodeId,
-          newParentId,
-          orderIndex,
-        ),
-        optimisticResponse:
-          currentNode &&
-          descriptor.buildMoveOptimistic(
-            optimisticMoveFields(
-              nodes,
-              currentNode,
-              newParentId,
-              orderIndex,
-              descriptor.computeOptimisticSlugPath,
-            ),
+      void settle(
+        client.mutate({
+          mutation: descriptor.operations.move,
+          variables: descriptor.buildMoveVariables(
+            nodeId,
+            newParentId,
+            orderIndex,
           ),
-        ...settle,
-      })
+          optimisticResponse:
+            currentNode &&
+            descriptor.buildMoveOptimistic(
+              optimisticMoveFields(
+                nodes,
+                currentNode,
+                newParentId,
+                orderIndex,
+                descriptor.computeOptimisticSlugPath,
+              ),
+            ),
+        }),
+      )
     },
-    [moveMutation, descriptor, nodesRef, pending, notifyError],
+    [client, descriptor, nodesRef, pending, notifyError],
   )
 }
 
@@ -68,8 +70,8 @@ export function useTreeMoveCommands<
   TNode extends TreeNode,
 >(context: TreeCommandContext<TOps, TRow, TNode>) {
   const { descriptor, nodesRef, pending, notifyError } = context
+  const client = useApolloClient()
   const moveNode = useMoveNode(context)
-  const [reorderMutation] = useMutation(descriptor.operations.reorder)
 
   const reorderNode = useCallback(
     (nodeId: string, newOrderIndex: string) => {
@@ -77,18 +79,20 @@ export function useTreeMoveCommands<
         notifyError(descriptor.messages.reorderFailed),
       )
       if (!settle) return
-      reorderMutation({
-        variables: descriptor.buildReorderVariables(nodeId, newOrderIndex),
-        refetchQueries: [
-          {
-            query: descriptor.operations.fetchSubtree,
-            variables: ROOT_SUBTREE_VARS,
-          },
-        ],
-        ...settle,
-      })
+      void settle(
+        client.mutate({
+          mutation: descriptor.operations.reorder,
+          variables: descriptor.buildReorderVariables(nodeId, newOrderIndex),
+          refetchQueries: [
+            {
+              query: descriptor.operations.fetchSubtree,
+              variables: ROOT_SUBTREE_VARS,
+            },
+          ],
+        }),
+      )
     },
-    [reorderMutation, descriptor, pending, notifyError],
+    [client, descriptor, pending, notifyError],
   )
 
   const handleDrop = useCallback(

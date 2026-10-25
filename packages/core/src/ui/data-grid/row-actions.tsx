@@ -27,31 +27,24 @@ export function RowActions({ actions }: RowActionsProps) {
   const intl = useIntl()
   if (actions.length === 0) return null
   return (
-    <Menu.Root>
-      <Menu.IconTrigger
-        variant="ghost"
-        size="sm"
-        label={intl.formatMessage(messages.actions)}
-      >
-        <Ellipsis />
-      </Menu.IconTrigger>
-      <Menu.Portal>
-        <Menu.Positioner align="end">
-          <Menu.Popup>
-            {actions.map((action) => (
-              <Menu.Item
-                key={action.id}
-                icon={action.icon}
-                tone={action.tone}
-                disabled={action.disabled}
-                onClick={action.onSelect}
-              >
-                {action.label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+    <Menu.IconMenu
+      variant="ghost"
+      size="sm"
+      align="end"
+      label={intl.formatMessage(messages.actions)}
+      icon={<Ellipsis />}
+    >
+      {actions.map((action) => (
+        <Menu.Item
+          key={action.id}
+          icon={action.icon}
+          tone={action.tone}
+          disabled={action.disabled}
+          onClick={action.onSelect}
+        >
+          {action.label}
+        </Menu.Item>
+      ))}
+    </Menu.IconMenu>
   )
 }

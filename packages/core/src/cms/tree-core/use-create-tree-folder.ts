@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
@@ -41,19 +41,25 @@ export function useCreateTreeFolder<
   TRow extends TreeRowLike,
   TNode extends TreeNode,
 >(tree: SubtreeSource<TOps, TRow, TNode>) {
-  const [addFolder] = useMutation(tree.operations.addFolder)
+  const client = useApolloClient()
 
   return useCallback(
     async ({ name, parentId = null }: CreateFolderInput) => {
-      const result = await addFolder({
-        variables: { parentId, name },
-        refetchQueries: [
-          { query: tree.operations.fetchSubtree, variables: ROOT_SUBTREE_VARS },
-        ],
-        awaitRefetchQueries: true,
-      }).catch((error: unknown) => throwFolderCreateError(error, name))
+      const result = await client
+        .mutate({
+          mutation: tree.operations.addFolder,
+          variables: { parentId, name },
+          refetchQueries: [
+            {
+              query: tree.operations.fetchSubtree,
+              variables: ROOT_SUBTREE_VARS,
+            },
+          ],
+          awaitRefetchQueries: true,
+        })
+        .catch((error: unknown) => throwFolderCreateError(error, name))
       return requireCreatedRowId(result.data)
     },
-    [addFolder, tree],
+    [client, tree],
   )
 }

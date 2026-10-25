@@ -72,7 +72,14 @@ export interface AssetProcessingResult {
 
 // Monotonic on purpose: an event for an earlier lifecycle stage never
 // regresses a later one, so out-of-order subscription delivery is safe.
-export function useAssetProcessing({ skip = false }: { skip?: boolean } = {}) {
+export function useAssetProcessing({
+  skip = false,
+  tracks,
+}: {
+  skip?: boolean
+  /** Whether an event for this asset can matter to the caller; the subscription covers every asset, so the rest are dropped. */
+  tracks: (assetId: string) => boolean
+}) {
   const [states, setStates] = useState<
     ReadonlyMap<string, AssetProcessingEntry>
   >(() => new Map())
@@ -108,10 +115,11 @@ export function useAssetProcessing({ skip = false }: { skip?: boolean } = {}) {
 
   useSubscription(AssetChangedSubscription, {
     skip,
+    ignoreResults: true,
     onData({ data }) {
       const changed = data.data?.assetChanged
       const asset = changed?.asset
-      if (!asset) return
+      if (!asset || !tracks(asset.rowId)) return
       apply(
         asset.rowId,
         asset.state,

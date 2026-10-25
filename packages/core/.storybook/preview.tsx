@@ -30,7 +30,13 @@ function assetPlaceholderSvg(id: string) {
 }
 
 // Increase the default timeout for CI runners
-configure({ asyncUtilTimeout: 5000 })
+configure({
+  asyncUtilTimeout: 5000,
+  getElementError: (message) =>
+    Object.assign(new Error(message ?? ''), {
+      name: 'TestingLibraryElementError',
+    }),
+})
 
 export default definePreview({
   addons: [

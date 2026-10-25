@@ -5,6 +5,8 @@ import {
   type HTMLAttributes,
   type MouseEvent,
   type Ref,
+  memo,
+  use,
   useCallback,
   useMemo,
 } from 'react'
@@ -16,6 +18,7 @@ import type { Row, RowData } from './table-features.js'
 import { DataGridCell } from './data-grid-cell.js'
 import { EdgeFade } from './edge-fade.js'
 import { isRowEffectivelySelected } from './parent-selection.js'
+import { RowRevisionContext } from './row-revision-context.js'
 import styles from './styles.module.css'
 
 export interface DataGridRowProps<TData extends RowData> {
@@ -40,7 +43,7 @@ function activatesRow(event: MouseEvent<HTMLTableRowElement>) {
   return row.contains(target) && !(control && row.contains(control))
 }
 
-export function DataGridRow<TData extends RowData>({
+function DataGridRowImpl<TData extends RowData>({
   row,
   gridTemplate,
   rowHeight,
@@ -51,6 +54,7 @@ export function DataGridRow<TData extends RowData>({
   dragging,
   ref,
 }: DataGridRowProps<TData>) {
+  use(RowRevisionContext)
   const isSelected = isRowEffectivelySelected(row)
   const onRowClick = rowProps?.onClick
   const handleClick = useCallback(
@@ -96,3 +100,5 @@ export function DataGridRow<TData extends RowData>({
     </tr>
   )
 }
+
+export const DataGridRow = memo(DataGridRowImpl) as typeof DataGridRowImpl

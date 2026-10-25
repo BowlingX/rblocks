@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import * as Y from 'yjs'
 
 import { encodeBlankDocBase64, encodeUpdateBase64 } from '#cms/encode-doc.js'
@@ -55,7 +55,7 @@ function toCreateSymbolResult(
 }
 
 export function useCreateSymbol() {
-  const [createSymbol] = useMutation(CreateSymbolMutation)
+  const client = useApolloClient()
   return useCallback(
     async ({
       name,
@@ -64,7 +64,8 @@ export function useCreateSymbol() {
       symbolDoc,
       symbolId = crypto.randomUUID(),
     }: CreateSymbolInput): Promise<CreateSymbolResult> => {
-      const result = await createSymbol({
+      const result = await client.mutate({
+        mutation: CreateSymbolMutation,
         variables: {
           symbolId,
           data: encodeSymbolDoc(symbolDoc),
@@ -87,6 +88,6 @@ export function useCreateSymbol() {
         slug,
       )
     },
-    [createSymbol],
+    [client],
   )
 }

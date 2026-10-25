@@ -37,6 +37,17 @@ export function deriveUploadStatus(
   return 'queued'
 }
 
+/** Whether an asset event can concern one of the uploads; while a live upload waits for its asset id, every event counts. */
+export function concernsUploads(
+  files: readonly AssetUppyFile[],
+  assetId: string,
+) {
+  return files.some(
+    (file) =>
+      file.meta.assetId === assetId || (!file.meta.assetId && !file.error),
+  )
+}
+
 export function deriveUploadError(
   intl: IntlShape,
   file: AssetUppyFile,

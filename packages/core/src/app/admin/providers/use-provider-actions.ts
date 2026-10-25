@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
@@ -22,30 +22,36 @@ export const PROVIDER_REFETCH = [{ query: AdminIdentityProvidersQuery }]
 export function useProviderActions() {
   const intl = useIntl()
   const run = useActionToast(messages.failed)
-  const [setEnabled] = useMutation(SetIdentityProviderEnabledMutation)
-  const [remove] = useMutation(DeleteIdentityProviderMutation, {
-    refetchQueries: PROVIDER_REFETCH,
-  })
+  const client = useApolloClient()
 
   const toggle = useCallback(
     (provider: IdentityProviderRowFragment) => {
       const enabled = !provider.enabled
       return run(
-        () => setEnabled({ variables: { id: provider.rowId, enabled } }),
+        () =>
+          client.mutate({
+            mutation: SetIdentityProviderEnabledMutation,
+            variables: { id: provider.rowId, enabled },
+          }),
         intl.formatMessage(enabled ? messages.enabled : messages.disabled, {
           name: provider.displayName,
         }),
       )
     },
-    [run, setEnabled, intl],
+    [run, client, intl],
   )
   const deleteProvider = useCallback(
     (provider: IdentityProviderRowFragment) =>
       run(
-        () => remove({ variables: { id: provider.rowId } }),
+        () =>
+          client.mutate({
+            mutation: DeleteIdentityProviderMutation,
+            variables: { id: provider.rowId },
+            refetchQueries: PROVIDER_REFETCH,
+          }),
         intl.formatMessage(messages.deleted, { name: provider.displayName }),
       ),
-    [run, remove, intl],
+    [run, client, intl],
   )
 
   return { toggle, deleteProvider }

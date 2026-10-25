@@ -5,6 +5,7 @@ import { type ReactNode, memo, useId, useMemo, useRef } from 'react'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
+import { Menu } from '#ui/menu'
 import { SharedTooltip } from '#ui/tooltip'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
@@ -295,45 +296,47 @@ function TreeImpl<TNode extends TreeNode = TreeNode>(props: TreeProps<TNode>) {
   return (
     <TreeProvider value={contextValue}>
       <SharedTooltip>
-        <div className={styles['container']}>
-          {showSearch && (
-            <TreeSearch
-              onNavigateKeyDown={keyboard.handleSearchKeyDown}
-              controlsId={treeListId}
-              activeDescendantId={activeOptionId(
-                treeId,
-                state.focusedId,
-                view.getNodeIndex,
-              )}
-            />
-          )}
-          <div className={styles['viewport']}>
-            <div
-              ref={treeRef}
-              id={treeListId}
-              className={cx(styles['tree'], className)}
-              role="tree"
-              aria-label={intl.formatMessage(messages.treeLabel)}
-              tabIndex={0}
-              onKeyDown={keyboard.handleKeyDown}
-              onFocus={keyboard.handleFocus}
-              {...dnd.dropTargetProps}
-            >
-              <TreeList
-                nodes={view.nodes}
-                virtualizer={view.virtualizer}
-                dropIndicator={dnd.dropIndicator}
-              />
-            </div>
-            {view.nodes.length === 0 && (
-              <div className={styles['emptyLayer']}>
-                {emptyState ?? (
-                  <TreeEmptyState filtering={Boolean(state.filterText)} />
+        <Menu.SharedMenu>
+          <div className={styles['container']}>
+            {showSearch && (
+              <TreeSearch
+                onNavigateKeyDown={keyboard.handleSearchKeyDown}
+                controlsId={treeListId}
+                activeDescendantId={activeOptionId(
+                  treeId,
+                  state.focusedId,
+                  view.getNodeIndex,
                 )}
-              </div>
+              />
             )}
+            <div className={styles['viewport']}>
+              <div
+                ref={treeRef}
+                id={treeListId}
+                className={cx(styles['tree'], className)}
+                role="tree"
+                aria-label={intl.formatMessage(messages.treeLabel)}
+                tabIndex={0}
+                onKeyDown={keyboard.handleKeyDown}
+                onFocus={keyboard.handleFocus}
+                {...dnd.dropTargetProps}
+              >
+                <TreeList
+                  nodes={view.nodes}
+                  virtualizer={view.virtualizer}
+                  dropIndicator={dnd.dropIndicator}
+                />
+              </div>
+              {view.nodes.length === 0 && (
+                <div className={styles['emptyLayer']}>
+                  {emptyState ?? (
+                    <TreeEmptyState filtering={Boolean(state.filterText)} />
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </Menu.SharedMenu>
       </SharedTooltip>
     </TreeProvider>
   )
