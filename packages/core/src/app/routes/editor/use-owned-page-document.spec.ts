@@ -18,7 +18,7 @@ function nextFrame() {
   })
 }
 
-describe('useOwnedPageDocument', () => {
+describe('useOwnedPageDocument switching', () => {
   it('destroys the outgoing document after a switch and keeps the current one', async () => {
     const ydoc = new Y.Doc()
     const { result, rerender } = renderHook(
@@ -40,6 +40,31 @@ describe('useOwnedPageDocument', () => {
     expect(second.undoManager.undoStack).toHaveLength(1)
   })
 
+  it('keeps the current document until a registry change commits its replacement', () => {
+    const ydoc = new Y.Doc()
+    const rendered: unknown[] = []
+    const { result, rerender } = renderHook(
+      ({ schemaRegistry }) => {
+        const doc = useOwnedPageDocument(ydoc, 'a', {
+          ...config,
+          schemaRegistry,
+        })
+        rendered.push(doc)
+        return doc
+      },
+      { initialProps: { schemaRegistry: testRegistry } },
+    )
+    const first = result.current!
+    const localized = { ...testRegistry }
+
+    rerender({ schemaRegistry: localized })
+    expect(rendered.slice(1)).not.toContain(null)
+    expect(result.current).not.toBe(first)
+    expect(result.current!.registry).toBe(localized)
+  })
+})
+
+describe('useOwnedPageDocument cleanup', () => {
   it('destroys the document after unmount', async () => {
     const ydoc = new Y.Doc()
     const structure = ydoc.getMap('structure')

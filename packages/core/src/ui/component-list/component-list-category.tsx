@@ -17,6 +17,7 @@ import { Text } from '#ui/text'
 import { keepFocus } from '#utils/keep-focus.js'
 
 import type { ComponentListSection } from './component-list-rows.js'
+import type { SectionMotionRole } from './use-section-motion.js'
 
 import { messages } from './component-list.lang.js'
 import styles from './styles.module.css'
@@ -38,6 +39,7 @@ interface ComponentListGroupProps {
   category: string
   start: number
   size: number
+  motion?: SectionMotionRole | undefined
   children: ReactNode
 }
 
@@ -47,6 +49,7 @@ export function ComponentListGroup({
   category,
   start,
   size,
+  motion,
   children,
 }: ComponentListGroupProps) {
   const label = useCategoryLabel(category)
@@ -59,6 +62,7 @@ export function ComponentListGroup({
       aria-label={label}
       className={styles['section']}
       style={style}
+      data-motion={motion}
     >
       {children}
     </div>
@@ -67,9 +71,12 @@ export function ComponentListGroup({
 
 export interface ComponentListCategoryHeaderProps {
   section: ComponentListSection
+  /** Already true while the section animates closed */
+  collapsed: boolean
   groupId: string
   start: number
   size: number
+  motion?: SectionMotionRole | undefined
   onToggle: (category: string) => void
   ref?: Ref<HTMLDivElement>
 }
@@ -78,17 +85,19 @@ export interface ComponentListCategoryHeaderProps {
 export const ComponentListCategoryHeader = memo(
   function ComponentListCategoryHeader({
     section,
+    collapsed,
     groupId,
     start,
     size,
+    motion,
     onToggle,
     ref,
   }: ComponentListCategoryHeaderProps) {
     const label = useCategoryLabel(section.category)
     const style = useMemo(() => offsetStyle(start, size), [start, size])
     const triggerProps = useMemo(
-      () => (section.collapsed ? undefined : { 'aria-controls': groupId }),
-      [section.collapsed, groupId],
+      () => (collapsed ? undefined : { 'aria-controls': groupId }),
+      [collapsed, groupId],
     )
 
     const handleOpenChange = useCallback(() => {
@@ -98,14 +107,15 @@ export const ComponentListCategoryHeader = memo(
     return (
       <Panel.Root
         collapsible
-        open={!section.collapsed}
+        open={!collapsed}
         onOpenChange={handleOpenChange}
         className={cx(
           styles['section'],
           styles['headerLane'],
-          section.collapsed && styles['collapsed'],
+          collapsed && styles['collapsed'],
         )}
         style={style}
+        data-motion={motion}
       >
         <Panel.Header
           ref={ref}

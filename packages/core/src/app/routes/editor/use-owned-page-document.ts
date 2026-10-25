@@ -20,14 +20,13 @@ type OwnedDocumentConfig = Pick<
 
 interface OwnedDocument {
   doc: PageDocument<SchemaRegistry>
-  inputs: readonly unknown[]
+  ydoc: Y.Doc
+  documentId: string
 }
-
-const sameInputs = (a: readonly unknown[], b: readonly unknown[]) =>
-  a.every((value, index) => Object.is(value, b[index]))
 
 /**
  * The page document over `ydoc`, created on commit so a render React discards leaves no observers behind.
+ * A registry change, e.g. a new locale, keeps the current instance until its replacement commits.
  * The previous instance is destroyed after the DOM update that follows a switch or unmount.
  */
 export function useOwnedPageDocument(
@@ -46,15 +45,13 @@ export function useOwnedPageDocument(
       documentId,
       documentTypeRegistry,
     })
-    setOwned({
-      doc,
-      inputs: [ydoc, documentId, schemaRegistry, documentTypeRegistry],
-    })
+    setOwned({ doc, ydoc, documentId })
     return () => {
       scheduleAfterDomUpdate(() => doc.destroy())
     }
   }, [ydoc, documentId, schemaRegistry, documentTypeRegistry])
 
-  const inputs = [ydoc, documentId, schemaRegistry, documentTypeRegistry]
-  return owned && sameInputs(owned.inputs, inputs) ? owned.doc : null
+  return owned?.ydoc === ydoc && owned.documentId === documentId
+    ? owned.doc
+    : null
 }

@@ -1,3 +1,9 @@
+@property --section-shift {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer blocks.components {
   .headerControls {
     display: flex;
@@ -45,6 +51,13 @@
   .virtualList {
     position: relative;
     width: 100%;
+    height: calc(var(--list-size) + var(--section-shift, 0px));
+
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-motion] {
+        transition: --section-shift var(--blocks-transition-fast);
+      }
+    }
   }
 
   .itemOuter {
@@ -88,6 +101,15 @@
     inset-inline: 0;
     top: var(--section-start);
     height: var(--section-size);
+
+    &[data-motion='shift'] {
+      translate: 0 var(--section-shift, 0px);
+    }
+
+    &[data-motion='resize'] {
+      height: calc(var(--section-size) + var(--section-shift, 0px));
+      overflow: clip;
+    }
   }
 
   .item {

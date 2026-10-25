@@ -24,9 +24,9 @@ export default defineMain({
     name: '@storybook/react-vite',
     options: {},
   },
-  refs: (_config, { configType }) =>
+  refs: (refs, { configType }) =>
     configType === 'PRODUCTION'
-      ? { mcp: { title: 'MCP', url: './mcp' } }
-      : undefined,
+      ? { ...refs, mcp: { title: 'MCP', url: './mcp' } }
+      : refs,
   viteFinal: storybookViteFinal,
 })

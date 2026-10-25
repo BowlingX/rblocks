@@ -5,6 +5,7 @@ import {
   type ComponentType,
   type RefObject,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -48,6 +49,14 @@ function usePreviewMountNode(
     'style, link[rel="stylesheet"]',
   )
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
+  const schemedDocument = useRef<Document | null>(null)
+  const scheme = useMemo(
+    () => ({ dark: colorScheme === 'dark', colorScheme: preset }),
+    [colorScheme, preset],
+  )
+  const applyInitialScheme = useEffectEvent((root: HTMLElement) => {
+    applyColorScheme(root, scheme)
+  })
 
   useEffect(() => {
     const iframe = iframeRef.current
@@ -62,10 +71,7 @@ function usePreviewMountNode(
       const lang = document.documentElement.lang
       if (lang) doc.documentElement.lang = lang
 
-      applyColorScheme(doc.documentElement, {
-        dark: colorScheme === 'dark',
-        colorScheme: preset,
-      })
+      applyInitialScheme(doc.documentElement)
       doc.body.style.margin = '0'
 
       setMountNode(doc.body)
@@ -73,19 +79,16 @@ function usePreviewMountNode(
 
     whenSrcdocCommitted(iframe, setup, controller.signal)
     return () => controller.abort()
-  }, [iframeRef, colorScheme, preset])
+  }, [iframeRef])
 
   useEffect(() => {
-    const doc = iframeRef.current?.contentWindow?.document
-    if (doc) {
-      withViewTransition(doc, () => {
-        applyColorScheme(doc.documentElement, {
-          dark: colorScheme === 'dark',
-          colorScheme: preset,
-        })
-      })
-    }
-  }, [iframeRef, colorScheme, preset])
+    const doc = mountNode?.ownerDocument
+    if (!doc) return
+    const apply = () => applyColorScheme(doc.documentElement, scheme)
+    if (schemedDocument.current === doc) withViewTransition(doc, apply)
+    else apply()
+    schemedDocument.current = doc
+  }, [mountNode, scheme])
 
   return stylesReady ? mountNode : null
 }

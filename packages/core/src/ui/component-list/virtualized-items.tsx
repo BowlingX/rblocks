@@ -25,6 +25,12 @@ import {
   sectionRowCount,
 } from './component-list-rows.js'
 import styles from './styles.module.css'
+import {
+  renderedRows,
+  sectionLayout,
+  sectionMotion,
+  useSectionMotion,
+} from './use-section-motion.js'
 
 const ITEM_HEIGHT = 152
 const SECTION_GAP = 8
@@ -47,22 +53,14 @@ function rowKey(row: ComponentListRow | undefined, index: number) {
     : `item:${row.entry.type}`
 }
 
-function sectionLayout(
-  measurements: readonly VirtualItem[],
-  section: ComponentListSection,
-) {
-  const header = measurements[section.headerRow]
-  const last = measurements[section.headerRow + sectionRowCount(section) - 1]
-  if (!header || !last) return null
-  return { start: header.start, itemsStart: header.end, end: last.end }
-}
-
-/** Sections with at least one row in range, their item rows and offsets. */
+/** Sections with at least one row in range, their item rows, offsets and motion. */
 function visibleSections(
   sections: readonly ComponentListSection[],
   virtualizer: Virtualizer,
+  moving: ComponentListSection | undefined,
+  closing: boolean,
 ) {
-  const virtualItems = virtualizer.getVirtualItems()
+  const virtualItems = renderedRows(virtualizer, moving)
   return sections.flatMap((section, index) => {
     const end = section.headerRow + sectionRowCount(section)
     const inSection = virtualItems.filter(
@@ -71,9 +69,12 @@ function visibleSections(
     const layout = sectionLayout(virtualizer.measurementsCache, section)
     if (inSection.length === 0 || !layout) return []
     const items = inSection.filter((item) => item.index > section.headerRow)
-    return [{ section, index, items, layout }]
+    const motion = sectionMotion(section, moving, closing)
+    return [{ section, index, items, layout, ...motion }]
   })
 }
+
+type ShownSection = ReturnType<typeof visibleSections>[number]
 
 interface VirtualizedItemsProps {
   virtualizerRef: RefObject<Virtualizer | null>
@@ -83,12 +84,10 @@ interface VirtualizedItemsProps {
   onToggleCategory: ComponentListCategoryHeaderProps['onToggle']
 }
 
-function renderItem(
-  list: Pick<VirtualizedItemsProps, 'rows' | 'itemCount'> &
-    Pick<Virtualizer, 'measureElement'>,
-  virtualItem: VirtualItem,
-  offset: number,
-) {
+type ItemList = Pick<VirtualizedItemsProps, 'rows' | 'itemCount'> &
+  Pick<Virtualizer, 'measureElement'>
+
+function renderItem(list: ItemList, virtualItem: VirtualItem, offset: number) {
   const row = list.rows[virtualItem.index]
   if (row?.kind !== 'item') return null
   return (
@@ -102,6 +101,26 @@ function renderItem(
       ref={list.measureElement}
       virtualStart={virtualItem.start - offset}
     />
+  )
+}
+
+function renderGroup(
+  list: ItemList,
+  groupIdPrefix: string,
+  { section, index, items, layout, role }: ShownSection,
+) {
+  if (section.collapsed) return null
+  return (
+    <ComponentListGroup
+      key={section.category}
+      id={`${groupIdPrefix}-${index}`}
+      category={section.category}
+      start={layout.itemsStart}
+      size={layout.end - layout.itemsStart}
+      motion={role}
+    >
+      {items.map((item) => renderItem(list, item, layout.itemsStart))}
+    </ComponentListGroup>
   )
 }
 
@@ -144,7 +163,10 @@ function useSectionVirtualizer({
   )
 
   const totalSize = virtualizer.getTotalSize()
-  const listStyle = useMemo(() => ({ height: totalSize }), [totalSize])
+  const listStyle = useMemo(
+    () => ({ '--list-size': `${totalSize}px` }) as CSSProperties,
+    [totalSize],
+  )
   return { virtualizer, handleScrollRef, listStyle }
 }
 
@@ -155,7 +177,12 @@ export function VirtualizedItems({
   const groupIdPrefix = useId()
   const { virtualizer, handleScrollRef, listStyle } =
     useSectionVirtualizer(props)
-  const shown = visibleSections(props.sections, virtualizer)
+  const { listRef, moving, closing, toggle } = useSectionMotion({
+    virtualizer,
+    sections: props.sections,
+    onToggle: onToggleCategory,
+  })
+  const shown = visibleSections(props.sections, virtualizer, moving, closing)
   const items = { ...props, measureElement: virtualizer.measureElement }
 
   return (
@@ -164,37 +191,29 @@ export function VirtualizedItems({
       className={styles['listContainer']}
       style={LIST_STYLE}
     >
-      <div className={styles['virtualList']} style={listStyle}>
+      <div
+        ref={listRef}
+        className={styles['virtualList']}
+        style={listStyle}
+        data-motion={moving ? '' : undefined}
+      >
         <Autocomplete.List className={styles['listbox']}>
           {props.sections.length === 0
             ? virtualizer
                 .getVirtualItems()
                 .map((item) => renderItem(items, item, 0))
-            : shown.map(
-                ({ section, index, items: inSection, layout }) =>
-                  !section.collapsed && (
-                    <ComponentListGroup
-                      key={section.category}
-                      id={`${groupIdPrefix}-${index}`}
-                      category={section.category}
-                      start={layout.itemsStart}
-                      size={layout.end - layout.itemsStart}
-                    >
-                      {inSection.map((item) =>
-                        renderItem(items, item, layout.itemsStart),
-                      )}
-                    </ComponentListGroup>
-                  ),
-              )}
+            : shown.map((entry) => renderGroup(items, groupIdPrefix, entry))}
         </Autocomplete.List>
-        {shown.map(({ section, index, layout }) => (
+        {shown.map(({ section, index, layout, role, collapsed }) => (
           <ComponentListCategoryHeader
             key={section.category}
             section={section}
+            collapsed={collapsed}
             groupId={`${groupIdPrefix}-${index}`}
             start={layout.start}
             size={layout.end - layout.start}
-            onToggle={onToggleCategory}
+            motion={role}
+            onToggle={toggle}
             ref={virtualizer.measureElement}
           />
         ))}
