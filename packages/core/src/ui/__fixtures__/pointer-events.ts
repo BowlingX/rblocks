@@ -1,4 +1,9 @@
-export function createPointerEvent(type: string, x: number, y: number) {
+export function createPointerEvent(
+  type: string,
+  x: number,
+  y: number,
+  pointerType = 'mouse',
+) {
   return new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
@@ -6,7 +11,7 @@ export function createPointerEvent(type: string, x: number, y: number) {
     clientX: x,
     clientY: y,
     pointerId: 1,
-    pointerType: 'mouse',
+    pointerType,
     button: 0,
     isPrimary: true,
   })

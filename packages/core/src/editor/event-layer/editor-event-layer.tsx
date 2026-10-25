@@ -132,6 +132,11 @@ function useWindowClickHandlers(
   }, [doc, navigation, richTextStore, store])
 }
 
+/** Touch has no hover, so a tap must not flash a hover outline. */
+function hovers(e: React.PointerEvent) {
+  return e.pointerType !== 'touch'
+}
+
 function useLayerPointerHandlers(
   doc: PageDocument<SchemaRegistry> | null | undefined,
   isDragging: boolean,
@@ -142,7 +147,8 @@ function useLayerPointerHandlers(
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
-      if (!isDragging) recalculateHoverAtPoint(e.clientX, e.clientY)
+      if (!isDragging && hovers(e))
+        recalculateHoverAtPoint(e.clientX, e.clientY)
     },
     [isDragging, recalculateHoverAtPoint],
   )
@@ -150,7 +156,7 @@ function useLayerPointerHandlers(
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
       const state = store.getState()
-      if (state.isCanvasTransforming) return
+      if (state.isCanvasTransforming || !hovers(e)) return
       const result = hitTestAt(state, e.clientX, e.clientY, doc?.ydoc.guid)
       if (result) state.setHovered(result)
     },

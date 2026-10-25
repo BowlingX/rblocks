@@ -86,6 +86,33 @@ export const KeyboardResize = meta.story({
 })
 
 /**
+ * A collapsed sidebar keeps its content mounted but out of reach; the handle still expands it.
+ */
+export const CollapsedIsInert = meta.story({
+  args: {
+    position: 'left',
+    title: 'Layers',
+    header: 'Layers',
+    collapsed: true,
+    children: <Switch label="Visible" />,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ height: '100vh', paddingTop: '3rem' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    expect(canvasElement.querySelector('aside')).toHaveAttribute('inert')
+
+    const handle = canvas.getByRole('slider', { name: 'Resize left sidebar' })
+    expect(handle.closest('[inert]')).toBeNull()
+  },
+})
+
+/**
  * Right sidebar
  */
 export const Right = meta.story({

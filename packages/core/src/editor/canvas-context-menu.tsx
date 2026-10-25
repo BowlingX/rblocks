@@ -1,6 +1,9 @@
 'use client'
 
+import type React from 'react'
 import { type ReactNode, memo, useCallback, useState } from 'react'
+
+import type { BaseUIEvent } from '@base-ui/react/types'
 
 import { FormattedMessage } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
@@ -14,6 +17,7 @@ import { shortcuts } from '#ui/shortcuts'
 
 import { ClipboardMenuItems } from './clipboard/clipboard-menu-items.js'
 import { useEditorStoreApi } from './editor-store-context.js'
+import { hitTestAt } from './event-layer/hit-test.js'
 import { useRichTextEditingStore } from './richtext/richtext-store-context.js'
 import { getSelectionInfo } from './selection.js'
 import {
@@ -56,11 +60,45 @@ function selectAtPoint(target: ContextMenuTarget, result: PointResult) {
   if (info) target.state.setSelected(info)
 }
 
+function hitsNode(
+  store: EditorStoreApi,
+  doc: PageDocument<SchemaRegistry>,
+  { clientX, clientY }: { clientX: number; clientY: number },
+) {
+  return Boolean(hitTestAt(store.getState(), clientX, clientY, doc.ydoc.guid))
+}
+
+/** Leaves a touch long-press on a node to dragging instead of opening the menu. */
+function useNodeLongPressPassthrough(doc: PageDocument<SchemaRegistry>) {
+  const store = useEditorStoreApi()
+
+  const onTouchStart = useCallback(
+    (e: BaseUIEvent<React.TouchEvent<HTMLDivElement>>) => {
+      const touch = e.touches.length === 1 ? e.touches[0] : undefined
+      if (touch && hitsNode(store, doc, touch)) e.preventBaseUIHandler()
+    },
+    [doc, store],
+  )
+
+  const onContextMenu = useCallback(
+    (e: BaseUIEvent<React.MouseEvent<HTMLDivElement>>) => {
+      const isTouch =
+        e.nativeEvent instanceof PointerEvent &&
+        e.nativeEvent.pointerType === 'touch'
+      if (isTouch && hitsNode(store, doc, e)) e.preventBaseUIHandler()
+    },
+    [doc, store],
+  )
+
+  return { onTouchStart, onContextMenu }
+}
+
 export const CanvasContextMenu = memo(function CanvasContextMenu({
   doc,
   children,
 }: CanvasContextMenuProps) {
   const store = useEditorStoreApi()
+  const longPressPassthrough = useNodeLongPressPassthrough(doc)
   const [contextNodeId, setContextNodeId] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const isRichtextEditing = useRichTextEditingStore((s) => s.isEditing)
@@ -101,7 +139,10 @@ export const CanvasContextMenu = memo(function CanvasContextMenu({
       disabled={isRichtextEditing}
       onOpenChange={handleOpenChange}
     >
-      <ContextMenu.Trigger data-testid="canvas-context-menu">
+      <ContextMenu.Trigger
+        data-testid="canvas-context-menu"
+        {...longPressPassthrough}
+      >
         {children}
       </ContextMenu.Trigger>
       <ContextMenu.Portal>

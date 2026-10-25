@@ -146,11 +146,13 @@ function ResizableSidebar({
       data-position={position}
       data-open={open}
       data-collapsed={isCollapsed || undefined}
+      inert={!open}
     >
       <Panel.Root
         render={<aside aria-label={title} />}
         ref={ref as Ref<HTMLDivElement>}
         className={styles['panel']}
+        inert={isCollapsed}
       >
         {header && <Panel.Header title={header} suffix={headerSuffix} />}
         <Panel.Body className={styles['content']}>{children}</Panel.Body>
