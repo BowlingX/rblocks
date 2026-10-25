@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1] - 2026-10-25
+
+### 🐛 Bug Fixes
+
+- Fixed performance / rerendering issues for datagrid and tree (subscriptions)
+- Added missing animation for component preview collapsibles, fixed remounting documents on schema changes
+- Fixed issues with ios / webkit touch input handling for editor event's and tree rows
 ## [0.23.0] - 2026-10-25
 
 ### 🚀 Features
