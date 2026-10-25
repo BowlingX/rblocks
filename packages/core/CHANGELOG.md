@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.23.0] - 2026-10-25
+
+### 🚀 Features
+
+- Added missing draft resolvers for documents and collections within mcp apps, fixed local `development` conditions within next configuration with custom resolver
+
+### 🐛 Bug Fixes
+
+- *(editor)* Remount the version diff when the history kind changes
+- *(collab)* Cap awareness clients per connection and log drops once
+- *(document)* Refuse writes on destroyed documents and create owned documents on commit
+- *(collab)* Merge claims into shown markers at the cap and normalize claim via
+- *(editor)* Size the canvas skeleton like the primary frame
+- *(collab)* Bound peer awareness state on read and on the server
+- *(collab)* Close the Yjs proxy, document lifecycle and awareness findings from #218
+
+### 🚜 Refactor
+
+- Finish the item tool and subject dialog consolidation and share small helpers
+- *(collab)* Parse editing awareness once per state and keep one check per rule
+- *(schema)* Import schema helpers from their modules and drop the schema-utils barrel
+- Consolidate duplicated tool, dialog and grid code and split schema-utils
+- *(collab)* Simplify awareness parsing and the remote editing reader
 ## [0.22.0] - 2026-10-24
 
 ### 🚀 Features

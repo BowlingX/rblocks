@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.16.1] - 2026-10-25
+
+### 🐛 Bug Fixes
+
+- *(collab)* Close the Yjs proxy, document lifecycle and awareness findings from #218
 ## [0.16.0] - 2026-10-24
 
 ### 🚀 Features
