@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.2] - 2026-10-25
+
+### 🐛 Bug Fixes
+
+- *(collab)* Cap awareness clients per connection and log drops once
+- *(collab)* Bound peer awareness state on read and on the server
+- *(collab)* Close the Yjs proxy, document lifecycle and awareness findings from #218
+
+### 🚜 Refactor
+
+- *(collab)* Parse editing awareness once per state and keep one check per rule
+- *(collab)* Simplify awareness parsing and the remote editing reader
 ## [0.20.1] - 2026-10-24
 
 Released because its dependency `@rblocks/core` was updated.

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.1] - 2026-10-25
+
+### 🐛 Bug Fixes
+
+- *(collab)* Close the Yjs proxy, document lifecycle and awareness findings from #218
+
+### ⚙️ Miscellaneous Tasks
+
+- *(docs)* Publish storybook next to the docs on GitHub Pages (#254)
 ## [0.14.0] - 2026-10-19
 
 ### 🚀 Features

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.21.0] - 2026-10-25
+
+### 🚀 Features
+
+- Added missing draft resolvers for documents and collections within mcp apps, fixed local `development` conditions within next configuration with custom resolver
+
+### 🐛 Bug Fixes
+
+- *(document)* Refuse writes on destroyed documents and create owned documents on commit
+- *(collab)* Close the Yjs proxy, document lifecycle and awareness findings from #218
+
+### 🚜 Refactor
+
+- Finish the item tool and subject dialog consolidation and share small helpers
+- Consolidate duplicated tool, dialog and grid code and split schema-utils
 ## [0.20.0] - 2026-10-24
 
 ### 🚀 Features

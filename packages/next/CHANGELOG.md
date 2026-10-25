@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.19.0] - 2026-10-25
+
+### 🚀 Features
+
+- Added missing draft resolvers for documents and collections within mcp apps, fixed local `development` conditions within next configuration with custom resolver
+
+### 🐛 Bug Fixes
+
+- *(collab)* Close the Yjs proxy, document lifecycle and awareness findings from #218
 ## [0.18.0] - 2026-10-24
 
 ### 🚀 Features
