@@ -6,6 +6,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
   KeyboardSensor,
+  type KeyboardSensorOptions,
   PointerSensor,
   closestCenter,
   useSensor,
@@ -15,8 +16,9 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 
 const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 8 } }
 
-const KEYBOARD_SENSOR_OPTIONS = {
+const KEYBOARD_SENSOR_OPTIONS: KeyboardSensorOptions = {
   coordinateGetter: sortableKeyboardCoordinates,
+  scrollBehavior: 'instant',
 }
 
 /** `DndContext` props for a sortable list keyed by `ids`, calling `onMove` with list indices on drop. */

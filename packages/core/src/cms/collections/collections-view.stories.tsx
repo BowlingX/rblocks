@@ -23,7 +23,10 @@ import {
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
 import { waitForFocusWithin } from '#ui/__fixtures__/wait-for-focus.js'
-import { keyboardDragRow } from '#ui/data-grid/data-grid.story-fixtures.js'
+import {
+  keyboardDragRow,
+  startKeyboardDrag,
+} from '#ui/data-grid/data-grid.story-fixtures.js'
 
 import {
   collectionStoryHandlers,
@@ -526,7 +529,11 @@ export const ReorderAcrossPages = meta.story({
     const table = await findGrid(canvas, 'Categories', 'Category 000')
     scrollGrid(table, 40)
     await canvas.findByText('Category 045')
-    await keyboardDragRow(canvas, 'Category 045', 10)
+    const drag = await startKeyboardDrag(canvas, 'Category 045')
+    await drag.move(4)
+    await canvas.findByText('Category 050')
+    await drag.move(6)
+    await drag.drop()
     await waitFor(() =>
       expect(onWrite).toHaveBeenCalledWith('move', expect.anything()),
     )

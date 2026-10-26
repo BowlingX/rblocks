@@ -21,7 +21,10 @@ import type {
 
 import { createActionsColumn } from './actions-column.js'
 import { createDataGridColumns } from './data-grid-columns.js'
-import { keyboardDragRow } from './data-grid.story-fixtures.js'
+import {
+  keyboardDragRow,
+  startKeyboardDrag,
+} from './data-grid.story-fixtures.js'
 import { ExpandToggle } from './expand-toggle.js'
 import * as DataGrid from './namespace.js'
 
@@ -972,7 +975,11 @@ export const ReorderAcrossPages = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText('10 of 40 people')
-    await keyboardDragRow(canvas, 'Person 001', 12)
+    const drag = await startKeyboardDrag(canvas, 'Person 001')
+    await drag.move(8)
+    await canvas.findByText('20 of 40 people')
+    await drag.move(4)
+    await drag.drop()
     await waitFor(() => expect(onRowReorder).toHaveBeenCalledOnce())
     const [move] = onRowReorder.mock.calls[0] as [RowReorder<DemoRow>]
     expect(move.row.id).toBe('row-1')
