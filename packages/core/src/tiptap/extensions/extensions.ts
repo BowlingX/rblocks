@@ -187,7 +187,7 @@ export interface BuildExtensionsOptions {
   /** Replacement asset-node extension, e.g. the client variant with a React node view. */
   assetNode?: AnyExtension
   /** Replacement link mark, e.g. the client variant with the asset proxy base. */
-  linkMark?: AnyExtension
+  linkMark?: typeof LinkMark
   /**
    * Enable Tiptap's built-in undo/redo. Default: false — `CollaborationSync`
    * brings its own history and warns when both are active, so only enable this
@@ -295,7 +295,9 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)),
     // Unconditional, like the asset node: y-tiptap answers a mark missing from
     // the schema by deleting the item from the shared document.
-    linkMark ?? LinkMark.configure(classOrEmpty(nc.link)),
+    (linkMark ?? LinkMark.configure(classOrEmpty(nc.link))).configure({
+      enabled: features.link,
+    }),
     ...buildOptionalExtensions(features, nc),
   )
   return exts

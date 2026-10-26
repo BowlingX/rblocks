@@ -83,6 +83,22 @@ Document and asset links store the same references the
   field: it is not rewritten when the target moves or is renamed.
 </Callout>
 
+Leave `link` out of `features` for text that already sits inside a link or a
+button, such as the title of a card that is one big anchor. The field then offers
+no links, creates none through autolink, pasting or dropping, and renders links it
+already stores (from before the change, or written through the API) as their text,
+so an anchor never ends up inside another:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema'
+
+field.richtext({
+  label: 'Card title',
+  singleBlock: { tag: 'inline' },
+  features: ['bold', 'italic'],
+})
+```
+
 To control how a link is generated, use `resolveDocumentHref` (supported both on the canvas via `<Main />` and the static renderer).
 
 `resolveDocumentHref` is used for other internal link resolution as well (e.g. generating previews etc.)

@@ -339,6 +339,36 @@ describe('resolveRichTextAssets', () => {
     warn.mockRestore()
   })
 
+  it('renders the stored links of a field without the link feature as their text', async () => {
+    const linked = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'Visit',
+              marks: [
+                {
+                  type: 'link',
+                  attrs: { kind: 'external', href: 'https://example.com' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+    const { container } = await renderField(
+      linked,
+      null,
+      field.richtext({ features: ['bold', 'italic'] }),
+    )
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.textContent).toBe('Visit')
+  })
+
   it('returns undefined for non-richtext values', async () => {
     const renderFn = await resolveRichTextAssets({}, undefined, null)
     expect(renderFn('plain string', 'title', assetsSchema)).toBeUndefined()

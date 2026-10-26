@@ -52,6 +52,11 @@ export interface LinkMarkOptions extends LinkOptions {
   proxyBase?: string
   /** The app's routing, so the editor shows the same address the site serves. */
   resolveDocumentHref?: DocumentHrefResolver
+  /**
+   * False for a field without the `link` feature: links it already stores
+   * render as their text, and autolink, paste and drop add none.
+   */
+  enabled: boolean
 }
 
 /** Explicit, not spread: switching kind must clear the attrs the old kind owned. */
@@ -118,6 +123,7 @@ export const LinkMark = Link.extend<LinkMarkOptions>({
       // One predicate with the stored-value schema, so autolink and paste
       // cannot produce a mark that schema rejects.
       isAllowedUri: (uri: string) => isAllowedHref(uri),
+      enabled: true,
     }
   },
 
@@ -155,12 +161,14 @@ export const LinkMark = Link.extend<LinkMarkOptions>({
   },
 
   parseHTML() {
+    if (!this.options.enabled) return []
     // Outranks the inherited `a[href]` rule, which drops any href its protocol
-    // list rejects — including every document and asset link.
+    // list rejects; including every document and asset link.
     return [{ tag: 'a[data-link]', priority: 100 }, ...(this.parent?.() ?? [])]
   },
 
   renderHTML({ HTMLAttributes, mark }) {
+    if (!this.options.enabled) return ['span', 0]
     const attrs = readLinkMarkAttrs(mark.attrs)
     const base = editorHref(attrs, this.options)
     return [
@@ -172,7 +180,12 @@ export const LinkMark = Link.extend<LinkMarkOptions>({
     ]
   },
 
+  addPasteRules() {
+    return this.options.enabled ? (this.parent?.() ?? []) : []
+  },
+
   addProseMirrorPlugins() {
+    if (!this.options.enabled) return []
     // Ungated, autolink's `appendTransaction` rescans on every remote Yjs
     // update and lets read-only fields write link marks.
     const { editor } = this

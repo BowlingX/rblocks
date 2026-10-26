@@ -13,7 +13,7 @@ import { isProseMirrorJson } from '#tiptap/json.js'
 
 import type { RichTextRenderFn } from './process-props.js'
 
-import { renderRichTextJsonToReact } from './render-to-react.js'
+import { renderFieldRichText } from './render-to-react.js'
 
 interface RichTextMeta {
   nodeClasses?: RichTextNodeClasses
@@ -44,6 +44,5 @@ export const renderStaticRichText: RichTextRenderFn = (
   fieldSchema,
 ) => {
   if (!isProseMirrorJson(value)) return
-  const { nodeClasses, singleBlock } = getRichTextMetaFromSchema(fieldSchema)
-  return renderRichTextJsonToReact(value, undefined, nodeClasses, singleBlock)
+  return renderFieldRichText(value, getRichTextMetaFromSchema(fieldSchema))
 }

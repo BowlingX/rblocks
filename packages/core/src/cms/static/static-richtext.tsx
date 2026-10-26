@@ -21,8 +21,8 @@ import {
   type RichTextRenderFn,
   getRichTextMetaFromSchema,
   processPropsForRender,
-  renderRichTextJsonToReact,
 } from '../richtext.js'
+import { renderFieldRichText } from '../richtext/render-to-react.js'
 
 type DeliveryRows = Map<string, AssetDeliveryRaw>
 
@@ -43,20 +43,18 @@ function renderWithRows(
   resolveDocumentHref: DocumentHrefResolver | undefined,
 ) {
   const meta = getRichTextMetaFromSchema(fieldSchema)
-  return renderRichTextJsonToReact(
-    value,
-    undefined,
-    meta.nodeClasses,
-    meta.singleBlock,
-    { asset: createAssetDeliveryRenderer(rows, meta.nodeClasses, meta.assets) },
-    {
+  return renderFieldRichText(value, meta, {
+    nodes: {
+      asset: createAssetDeliveryRenderer(rows, meta.nodeClasses, meta.assets),
+    },
+    marks: {
       link: createLinkMarkRenderer({
         rows,
         resolveDocumentHref,
         className: meta.nodeClasses?.link,
       }),
     },
-  )
+  })
 }
 
 export function createStaticRichTextRender(
