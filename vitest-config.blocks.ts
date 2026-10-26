@@ -58,6 +58,7 @@ function storybookProject(dir: string): TestProjectInlineConfiguration {
     resolve: { alias: { '@vitest/browser/context': 'vitest/browser' } },
     test: {
       name: 'storybook',
+      isolate: false,
       testTimeout: 30_000,
       retry: 2,
       browser: {
