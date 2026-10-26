@@ -10,10 +10,11 @@ async function rules(config: ReturnType<typeof createNextConfig>) {
   }
 }
 
-test('createNextConfig enables cache components, the profiles and the well-known rewrite', async () => {
+test('createNextConfig enables cache components, partial prefetching, the profiles and the well-known rewrite', async () => {
   const config = createNextConfig({ output: 'standalone' })
   expect(config.output).toBe('standalone')
   expect(config.cacheComponents).toBe(true)
+  expect(config.partialPrefetching).toBe(true)
   expect(config.cacheLife).toEqual(CACHE_LIFE)
   const { redirects, rewrites } = await rules(config)
   expect(redirects).toBeUndefined()
@@ -61,6 +62,12 @@ test('createNextConfig keeps the app rules and lets the app override profiles', 
     afterFiles: [{ source: '/a', destination: '/b' }],
     fallback: [],
   })
+})
+
+test('createNextConfig lets the app turn partial prefetching off', () => {
+  expect(
+    createNextConfig({ partialPrefetching: false }).partialPrefetching,
+  ).toBe(false)
 })
 
 test('createNextConfig prepends to grouped app rewrites', async () => {

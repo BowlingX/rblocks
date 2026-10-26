@@ -36,6 +36,7 @@ export function createNextConfig(
 ): NextConfig {
   const paths = resolvePaths(options.paths)
   return {
+    partialPrefetching: true,
     ...config,
     cacheComponents: true,
     cacheLife: { ...CACHE_LIFE, ...config.cacheLife },
