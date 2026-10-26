@@ -1,12 +1,16 @@
 import { waitFor } from 'storybook/test'
 
 import { createPointerEvent } from '#ui/__fixtures__/pointer-events.js'
+import { waitForFocusWithin } from '#ui/__fixtures__/wait-for-focus.js'
 
+/** The canvas iframe once its content is mounted; it first swaps its initial `about:blank` document for the srcdoc one. */
 export function waitForCanvasIframe(canvasElement: HTMLElement) {
   return waitFor(
     () => {
       const el = canvasElement.querySelector<HTMLIFrameElement>('iframe')
-      if (!el?.contentDocument) throw new Error('iframe not mounted')
+      if (!el?.contentDocument?.body?.firstElementChild) {
+        throw new Error('iframe content not mounted')
+      }
       return el
     },
     { timeout: 5000 },
@@ -59,7 +63,8 @@ export function dispatchDblClickAt(target: EventTarget, x: number, y: number) {
 
 /**
  * Double-clicks the richtext field inside the canvas iframe until inline
- * editing activates, then returns the contenteditable element.
+ * editing activates, then returns the contenteditable element once it holds
+ * focus.
  */
 export async function startInlineEditing(
   canvasElement: HTMLElement,
@@ -78,7 +83,7 @@ export async function startInlineEditing(
     },
     { timeout: 5000 },
   )
-  return waitFor(
+  const editable = await waitFor(
     () => {
       const active = iframeDoc.querySelector<HTMLElement>(
         `[data-richtext-field="${fieldPath}"] [contenteditable="true"]`,
@@ -98,6 +103,7 @@ export async function startInlineEditing(
     },
     { timeout: 8000, interval: 250 },
   )
+  return waitForFocusWithin(editable)
 }
 
 /** Clicks an element inside the canvas iframe, in its own realm. */

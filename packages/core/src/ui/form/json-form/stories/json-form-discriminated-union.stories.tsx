@@ -76,6 +76,7 @@ async function selectShapeKind(
   await userEvent.click(typeSelect)
   const option = await body.findByRole('option', { name: optionName })
   await userEvent.click(option)
+  await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
   return typeSelect
 }
 

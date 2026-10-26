@@ -22,6 +22,7 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { waitForFocusWithin } from '#ui/__fixtures__/wait-for-focus.js'
 import { keyboardDragRow } from '#ui/data-grid/data-grid.story-fixtures.js'
 
 import {
@@ -208,8 +209,10 @@ async function restoreOlderVersion(
 }
 
 async function restoreAtRoot(body: ReturnType<typeof within>) {
-  await body.findByRole('dialog', { name: 'Choose a location' })
-  await userEvent.click(await body.findByText('Location'))
+  const dialog = await body.findByRole('dialog', { name: 'Choose a location' })
+  const location = await within(dialog).findByText('Location')
+  await waitForFocusWithin(dialog)
+  await userEvent.click(location)
   await userEvent.click(await body.findByRole('treeitem', { name: /root/iu }))
   await userEvent.click(body.getByRole('button', { name: 'Restore' }))
 }

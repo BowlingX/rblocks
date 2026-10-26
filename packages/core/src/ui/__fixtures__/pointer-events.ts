@@ -17,9 +17,9 @@ export function createPointerEvent(
   })
 }
 
-export function nextFrame() {
+export function nextFrame(view: Window = window) {
   return new Promise<void>((resolve) => {
-    requestAnimationFrame(() => resolve())
+    view.requestAnimationFrame(() => resolve())
   })
 }
 

@@ -1,6 +1,7 @@
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { waitForFocusWithin } from '#ui/__fixtures__/wait-for-focus.js'
 
 import { Root } from './preview-context.js'
 import {
@@ -73,9 +74,13 @@ async function chooseSitePreview(
   trigger: HTMLElement,
   label: 'Open draft' | 'Open live',
 ) {
+  const body = within(document.body)
   trigger.focus()
-  await userEvent.keyboard('{ArrowDown}{End}{ArrowRight}')
-  await within(document.body).findByRole('menuitem', { name: label })
+  await userEvent.keyboard('{ArrowDown}')
+  await waitForFocusWithin(await body.findByRole('menu'))
+  await userEvent.keyboard('{End}{ArrowRight}')
+  const item = await body.findByRole('menuitem', { name: label })
+  await waitForFocusWithin(item.closest('[role="menu"]')!)
   await userEvent.keyboard(
     label === 'Open live' ? '{End}{Enter}' : '{Home}{Enter}',
   )
