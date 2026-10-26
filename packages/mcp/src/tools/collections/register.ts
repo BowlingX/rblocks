@@ -16,7 +16,7 @@ import { patchCollectionItem } from './patch.js'
 import { publishCollectionItem, unpublishCollectionItem } from './queue.js'
 import { restoreCollectionItem } from './restore.js'
 
-/** The collection tools; none without collections. */
+/** The collection tools. */
 export function registerCollectionTools(
   server: ToolServer,
   ctx: CollectionToolsContext,

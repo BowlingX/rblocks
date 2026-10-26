@@ -181,9 +181,11 @@ function registerWriteTools(
   })
 }
 
-export function buildMcpServerFactory(
-  options: McpServerFactoryOptions,
-): McpServerFactory {
+/** The server factory, and the `fingerprint` of the tools it lists to a caller holding every scope: equal for equal tools. */
+export function buildMcpServerFactory(options: McpServerFactoryOptions): {
+  factory: McpServerFactory
+  fingerprint: string
+} {
   const serverInfo = options.serverInfo ?? DEFAULT_SERVER_INFO
   const preview = options.app ? preparePreviewApp(options.app) : null
   const assetMetadata = options.assetMetadataSchema
@@ -195,7 +197,15 @@ export function buildMcpServerFactory(
     ...options.documentTypes,
     ...options.collections,
   ])
-  return (ctx) => {
+  const fingerprint = JSON.stringify([
+    options.components,
+    options.documentTypes,
+    options.collections,
+    assetMetadata,
+    preview !== null,
+    options.lookup !== undefined,
+  ])
+  const factory: McpServerFactory = (ctx) => {
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,
       capabilities: { extensions: { [CLIENT_CREDENTIALS_EXTENSION]: {} } },
@@ -233,4 +243,5 @@ export function buildMcpServerFactory(
     }
     return server
   }
+  return { factory, fingerprint }
 }

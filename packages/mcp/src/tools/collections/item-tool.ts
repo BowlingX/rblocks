@@ -35,7 +35,7 @@ export function itemTool<
   return tool
 }
 
-/** Registers `tool`; not without a collection it applies to. */
+/** Registers `tool` for the collections it applies to. */
 export function registerItemTool<
   Input extends StandardSchemaWithJSON,
   Output extends StandardSchemaWithJSON,
@@ -47,7 +47,6 @@ export function registerItemTool<
   const collection = collectionNameInput(
     applies ? ctx.collections.filter(applies) : ctx.collections,
   )
-  if (!collection) return
   server.registerTool(
     name,
     { ...config, inputSchema: input(collection), outputSchema: output },
