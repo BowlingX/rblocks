@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 
-import { type MessageDescriptor, useIntl } from 'react-intl'
+import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 
 import { useDialogSubject } from './use-dialog-subject.js'
 
@@ -22,6 +22,21 @@ interface ConfirmSubject<T> {
   item: T
   copy: ConfirmCopy
   values: ConfirmValues | undefined
+}
+
+function confirmText(intl: IntlShape, subject: ConfirmSubject<unknown> | null) {
+  return {
+    title: subject
+      ? intl.formatMessage(subject.copy.title, subject.values)
+      : '',
+    description: subject?.copy.description
+      ? intl.formatMessage(subject.copy.description, subject.values)
+      : null,
+    confirmLabel: subject ? intl.formatMessage(subject.copy.action) : undefined,
+    variant: subject?.copy.destructive
+      ? ('destructive' as const)
+      : ('default' as const),
+  }
 }
 
 /**
@@ -78,16 +93,7 @@ export function useConfirmAction<T>(
     onOpenChangeComplete,
     finalFocus,
     onConfirm,
-    title: subject
-      ? intl.formatMessage(subject.copy.title, subject.values)
-      : '',
-    description: subject?.copy.description
-      ? intl.formatMessage(subject.copy.description, subject.values)
-      : null,
-    confirmLabel: subject ? intl.formatMessage(subject.copy.action) : undefined,
-    variant: subject?.copy.destructive
-      ? ('destructive' as const)
-      : ('default' as const),
+    ...confirmText(intl, subject),
   }
 
   return { request, dialog, subject: subject?.item ?? null }

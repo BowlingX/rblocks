@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { createContext } from 'react'
+import { createContext, useMemo } from 'react'
 
 import type { ComponentPreview } from '#ui/component-preview'
 
@@ -17,3 +17,34 @@ interface ComponentListItemSettings extends Pick<
 
 export const ComponentListItemContext =
   createContext<ComponentListItemSettings>({})
+
+export function useComponentListItemSettings({
+  viewportWidth,
+  viewportHeight,
+  colorScheme,
+  onDragStart,
+  onDragEnd,
+  onSelectType,
+  isTypeSelectable,
+}: ComponentListItemSettings): ComponentListItemSettings {
+  return useMemo(
+    () => ({
+      viewportWidth,
+      viewportHeight,
+      colorScheme,
+      onDragStart,
+      onDragEnd,
+      onSelectType,
+      isTypeSelectable,
+    }),
+    [
+      viewportWidth,
+      viewportHeight,
+      colorScheme,
+      onDragStart,
+      onDragEnd,
+      onSelectType,
+      isTypeSelectable,
+    ],
+  )
+}

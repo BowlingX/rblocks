@@ -112,6 +112,16 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
   )
 }
 
+function wrapperClassNames<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>({ classNames, schema, uiSchema }: FieldTemplateProps<T, S, F>) {
+  return classifyProperty(schema, uiSchema) === 'framed'
+    ? cx(classNames, styles['framed'])
+    : classNames
+}
+
 export function FieldTemplate<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -121,7 +131,6 @@ export function FieldTemplate<
     id,
     children,
     rawDescription,
-    classNames,
     style,
     disabled,
     label,
@@ -152,11 +161,7 @@ export function FieldTemplate<
   return (
     // oxlint-disable-next-line react/static-components -- stable RJSF registry template
     <WrapIfAdditionalTemplate
-      classNames={
-        classifyProperty(schema, uiSchema) === 'framed'
-          ? cx(classNames, styles['framed'])
-          : classNames
-      }
+      classNames={wrapperClassNames(props)}
       style={style}
       disabled={disabled}
       id={id}

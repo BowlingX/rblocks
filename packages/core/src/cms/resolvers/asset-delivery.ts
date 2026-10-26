@@ -50,33 +50,35 @@ function toDeliveryRaw(row: DeliveryRow): AssetDeliveryRaw {
   }
 }
 
+function queryDelivery(
+  options: BuiltinResolversOptions,
+  requests: AssetDeliveryRequest[],
+  config: unknown,
+  authToken: string,
+  signal: AbortSignal | undefined,
+) {
+  return executeGraphQL(
+    AssetDeliveryQuery,
+    {
+      // `null`, never `''`, so an unedited batch sends the variables it always did.
+      requests: requests.map(({ id, transform }) => ({
+        id,
+        transform: transform || null,
+      })),
+      image: (config as { image?: unknown } | undefined)?.image ?? null,
+    },
+    {
+      endpoint: options.endpoint,
+      authToken,
+      fetchFn: options.fetchFn,
+      fetchInit: { signal },
+    },
+  )
+}
+
 export function createAssetDeliveryFetcher(
   options: BuiltinResolversOptions,
 ): FetchAssetDelivery {
-  const fetchDelivery = (
-    requests: AssetDeliveryRequest[],
-    config: unknown,
-    authToken: string,
-    signal: AbortSignal | undefined,
-  ) =>
-    executeGraphQL(
-      AssetDeliveryQuery,
-      {
-        // `null`, never `''`, so an unedited batch sends the variables it always did.
-        requests: requests.map(({ id, transform }) => ({
-          id,
-          transform: transform || null,
-        })),
-        image: (config as { image?: unknown } | undefined)?.image ?? null,
-      },
-      {
-        endpoint: options.endpoint,
-        authToken,
-        fetchFn: options.fetchFn,
-        fetchInit: { signal },
-      },
-    )
-
   return async (requests, config, signal) => {
     if (requests.length === 0) return new Map()
 
@@ -87,7 +89,7 @@ export function createAssetDeliveryFetcher(
       token = await options.tokenClient
         .getAccessToken()
         .catch(() => options.tokenClient.getAccessToken())
-      return fetchDelivery(requests, config, token, signal)
+      return queryDelivery(options, requests, config, token, signal)
     }
 
     const data = await attempt().catch((error: unknown) => {

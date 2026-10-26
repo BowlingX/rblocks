@@ -116,37 +116,32 @@ function proofUrl(url: string, backendUrl: string | undefined) {
   )
 }
 
-/**
- * Trades each caller's token for a backend token (RFC 8693) bound to a key that
- * never leaves this process, so a leaked backend token is useless elsewhere.
- * Exchanges are cached per caller token until shortly before they expire.
- */
-export function createBackendCredentials(options: {
-  authUrl: string
-  backendUrl?: string
+interface TokenExchangeOptions {
+  tokenEndpoint: string
+  backendUrl: string | undefined
   client: ExchangeClient
-  fetchFn?: typeof fetch
-  /** Shares the proof key and exchanged tokens with other credentials given the same state. */
-  state?: ExchangeState
-}): BackendCredentials {
-  const fetchFn: typeof fetch =
-    options.fetchFn ?? ((input, init) => fetch(input, init))
-  const tokenEndpoint = deriveTokenEndpoint(options.authUrl)
-  const state = options.state ?? createExchangeState()
-  const signProof = dpopSigner(state.keys)
-  const clients = new WeakMap<TokenCache, TokenClient>()
+  fetchFn: typeof fetch
+  signProof: (claims: ProofClaims) => string
+}
 
+function tokenExchange({
+  tokenEndpoint,
+  backendUrl,
+  client,
+  fetchFn,
+  signProof,
+}: TokenExchangeOptions) {
   const send = (authInfo: AuthInfo) =>
     fetchFn(tokenEndpoint, {
       method: 'POST',
       headers: {
         authorization: encodeBasicCredentials(
-          options.client.clientId,
-          options.client.clientSecret,
+          client.clientId,
+          client.clientSecret,
         ),
         dpop: signProof({
           htm: 'POST',
-          htu: proofUrl(tokenEndpoint, options.backendUrl),
+          htu: proofUrl(tokenEndpoint, backendUrl),
         }),
       },
       body: new URLSearchParams({
@@ -156,7 +151,7 @@ export function createBackendCredentials(options: {
       }),
     })
 
-  async function exchange(authInfo: AuthInfo) {
+  return async (authInfo: AuthInfo) => {
     const response = await requestToken('Token exchange', tokenEndpoint, () =>
       send(authInfo),
     ).catch((error: unknown) => {
@@ -172,6 +167,32 @@ export function createBackendCredentials(options: {
     const parsed = exchangedToken.parse(await response.json())
     return { token: parsed.access_token, ttlMs: parsed.expires_in * 1000 }
   }
+}
+
+/**
+ * Trades each caller's token for a backend token (RFC 8693) bound to a key that
+ * never leaves this process, so a leaked backend token is useless elsewhere.
+ * Exchanges are cached per caller token until shortly before they expire.
+ */
+export function createBackendCredentials(options: {
+  authUrl: string
+  backendUrl?: string
+  client: ExchangeClient
+  fetchFn?: typeof fetch
+  /** Shares the proof key and exchanged tokens with other credentials given the same state. */
+  state?: ExchangeState
+}): BackendCredentials {
+  const tokenEndpoint = deriveTokenEndpoint(options.authUrl)
+  const state = options.state ?? createExchangeState()
+  const signProof = dpopSigner(state.keys)
+  const exchange = tokenExchange({
+    tokenEndpoint,
+    backendUrl: options.backendUrl,
+    client: options.client,
+    fetchFn: options.fetchFn ?? ((input, init) => fetch(input, init)),
+    signProof,
+  })
+  const clients = new WeakMap<TokenCache, TokenClient>()
 
   function exchangeFor(authInfo: AuthInfo) {
     const cache = getOrCreate(state.tokens, authInfo.token, (): TokenCache => ({

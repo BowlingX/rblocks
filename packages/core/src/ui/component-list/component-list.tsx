@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, type Ref, memo, useMemo, useRef } from 'react'
+import { type ComponentProps, type Ref, memo, useRef } from 'react'
 
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { cx } from 'cva'
@@ -14,7 +14,10 @@ import { Panel } from '#ui/panel'
 
 import type { ComponentListEntry } from './preview-props.js'
 
-import { ComponentListItemContext } from './component-list-context.js'
+import {
+  ComponentListItemContext,
+  useComponentListItemSettings,
+} from './component-list-context.js'
 import { messages } from './component-list.lang.js'
 import {
   PreviewAppearanceControls,
@@ -138,26 +141,13 @@ export const ComponentList = memo(function ComponentList({
   const intl = useIntl()
   const appearance = usePreviewAppearance()
 
-  const itemSettings = useMemo(
-    () => ({
-      viewportWidth: appearance.viewportWidth,
-      viewportHeight: appearance.viewportHeight,
-      colorScheme: appearance.colorScheme,
-      onDragStart,
-      onDragEnd,
-      onSelectType,
-      isTypeSelectable,
-    }),
-    [
-      appearance.viewportWidth,
-      appearance.viewportHeight,
-      appearance.colorScheme,
-      onDragStart,
-      onDragEnd,
-      onSelectType,
-      isTypeSelectable,
-    ],
-  )
+  const itemSettings = useComponentListItemSettings({
+    ...appearance,
+    onDragStart,
+    onDragEnd,
+    onSelectType,
+    isTypeSelectable,
+  })
 
   return (
     <Panel.Root className={cx(styles['panel'], className)} {...rest}>

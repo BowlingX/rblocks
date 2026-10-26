@@ -1,6 +1,13 @@
 'use client'
 
-import { type RefObject, useCallback, useMemo, useRef } from 'react'
+import {
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react'
 
 import { IFrame } from '@rblocks/core/frame'
 import { mergeRefs } from '@rblocks/core/internal/utils/merge-refs.js'
@@ -118,6 +125,24 @@ function InlineTopbar({ ref, preview, onReset, onFit }: InlineTopbarProps) {
   )
 }
 
+interface PageFrameProps {
+  ref: Ref<HTMLDivElement>
+  viewportHeight: number
+  children: ReactNode
+}
+
+function PageFrame({ ref, viewportHeight, children }: PageFrameProps) {
+  return (
+    <IFrame
+      rootClassName={styles['frameRoot']}
+      surface="component-preview"
+      viewportHeight={viewportHeight}
+    >
+      <div ref={ref}>{children}</div>
+    </IFrame>
+  )
+}
+
 export interface InlineCanvasViewProps {
   preview: PreviewState
   /** Set by screenshot_preview; kept from the tool result, since a refresh replaces the target */
@@ -164,20 +189,14 @@ export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
               viewportPadding={viewportPadding}
             >
               <div className={styles['page']} style={pageStyle}>
-                <IFrame
-                  rootClassName={styles['frameRoot']}
-                  surface="component-preview"
-                  viewportHeight={viewportHeight}
-                >
-                  <div ref={pageRef}>
-                    <DocumentContent
-                      document={document}
-                      snapshot={preview.target.snapshot}
-                      onReadyChange={setReady}
-                      onError={preview.onRenderError}
-                    />
-                  </div>
-                </IFrame>
+                <PageFrame ref={pageRef} viewportHeight={viewportHeight}>
+                  <DocumentContent
+                    document={document}
+                    snapshot={preview.target.snapshot}
+                    onReadyChange={setReady}
+                    onError={preview.onRenderError}
+                  />
+                </PageFrame>
               </div>
             </InfiniteCanvas>
           )}

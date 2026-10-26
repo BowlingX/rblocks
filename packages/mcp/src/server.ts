@@ -108,6 +108,14 @@ interface Caller {
   credential: () => Promise<BackendCredential>
 }
 
+/** What the factory derives from its options once, for every server it builds. */
+interface PreparedTools {
+  preview: PreviewApp | null
+  assetMetadata: Record<string, unknown> | null
+  createDocumentInput: CreateDocumentInputSchema
+  lookupInput: ReturnType<typeof searchLookupInput>
+}
+
 function editContextOf(options: McpServerFactoryOptions, gql: GraphQLClient) {
   return {
     gql,
@@ -123,8 +131,7 @@ function registerReadTools(
   tools: ToolServer,
   options: McpServerFactoryOptions,
   { auth, gql, credential }: Caller,
-  preview: PreviewApp | null,
-  assetMetadata: Record<string, unknown> | null,
+  { preview, assetMetadata }: PreparedTools,
 ) {
   registerContentReadTools(tools, {
     gql,
@@ -158,7 +165,7 @@ function registerWriteTools(
   tools: ToolServer,
   options: McpServerFactoryOptions,
   { gql, credential }: Caller,
-  createDocumentInput: CreateDocumentInputSchema,
+  { createDocumentInput }: PreparedTools,
 ) {
   registerManageTreeTool(tools, gql)
   registerUpdateAssetTool(tools, gql, options.assetMetadataSchema)
@@ -181,28 +188,57 @@ function registerWriteTools(
   })
 }
 
+function registerCallerTools(
+  tools: ToolServer,
+  options: McpServerFactoryOptions,
+  auth: AuthInfo,
+  prepared: PreparedTools,
+) {
+  const gql = createGraphQLClient({
+    endpoint: options.graphqlEndpoint,
+    authInfo: auth,
+    backendCredentials: options.backendCredentials,
+    fetchFn: options.fetchFn,
+  })
+  const credential = () => options.backendCredentials(auth)
+  const caller = { auth, gql, credential }
+  registerReadTools(tools, options, caller, prepared)
+  registerWriteTools(tools, options, caller, prepared)
+  registerCollectionTools(tools, {
+    gql,
+    lookup: options.lookup,
+    collections: options.collections,
+    registry: options.collectionRegistry,
+  })
+  if (options.lookup && prepared.lookupInput) {
+    registerLookupTool(tools, options.lookup, prepared.lookupInput)
+  }
+}
+
 /** The server factory, and the `fingerprint` of the tools it lists to a caller holding every scope: equal for equal tools. */
 export function buildMcpServerFactory(options: McpServerFactoryOptions): {
   factory: McpServerFactory
   fingerprint: string
 } {
   const serverInfo = options.serverInfo ?? DEFAULT_SERVER_INFO
-  const preview = options.app ? preparePreviewApp(options.app) : null
-  const assetMetadata = options.assetMetadataSchema
-    ? projectAssetMetadataSchema(options.assetMetadataSchema)
-    : null
-  const createDocumentInput = createDocumentInputSchema(options.documentTypes)
-  const lookupInput = searchLookupInput([
-    ...options.components,
-    ...options.documentTypes,
-    ...options.collections,
-  ])
+  const prepared: PreparedTools = {
+    preview: options.app ? preparePreviewApp(options.app) : null,
+    assetMetadata: options.assetMetadataSchema
+      ? projectAssetMetadataSchema(options.assetMetadataSchema)
+      : null,
+    createDocumentInput: createDocumentInputSchema(options.documentTypes),
+    lookupInput: searchLookupInput([
+      ...options.components,
+      ...options.documentTypes,
+      ...options.collections,
+    ]),
+  }
   const fingerprint = JSON.stringify([
     options.components,
     options.documentTypes,
     options.collections,
-    assetMetadata,
-    preview !== null,
+    prepared.assetMetadata,
+    prepared.preview !== null,
     options.lookup !== undefined,
   ])
   const factory: McpServerFactory = (ctx) => {
@@ -220,27 +256,7 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions): {
 
     // Content tools act as the caller, so they exist only where a token does; the
     // endpoint gate already rejects unauthenticated requests, this guards other paths.
-    if (auth?.token) {
-      const gql = createGraphQLClient({
-        endpoint: options.graphqlEndpoint,
-        authInfo: auth,
-        backendCredentials: options.backendCredentials,
-        fetchFn: options.fetchFn,
-      })
-      const credential = () => options.backendCredentials(auth)
-      const caller = { auth, gql, credential }
-      registerReadTools(tools, options, caller, preview, assetMetadata)
-      registerWriteTools(tools, options, caller, createDocumentInput)
-      registerCollectionTools(tools, {
-        gql,
-        lookup: options.lookup,
-        collections: options.collections,
-        registry: options.collectionRegistry,
-      })
-      if (options.lookup && lookupInput) {
-        registerLookupTool(tools, options.lookup, lookupInput)
-      }
-    }
+    if (auth?.token) registerCallerTools(tools, options, auth, prepared)
     return server
   }
   return { factory, fingerprint }
