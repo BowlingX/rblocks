@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.24.0] - 2026-10-26
+
+### 🚀 Features
+
+- *(core)* Render surface hooks, mirrored root classes and viewport height in canvas frames
+- Write receipts for tokens that may write but not read
+- *(core)* Type the optional __id on array items of collection data
+
+### 🐛 Bug Fixes
+
+- *(core)* Leave aria-readonly off combobox chips
+- *(core)* Focus a dialog that opens on its loading state
+- *(core)* Scroll at once while dragging rows with the keyboard
+- Keep msw mocks working after the service worker restarts
+- *(core)* Keep one auth client per AuthClientProvider mount
+- *(core)* Leave focus to the dialog that follows a confirm
+- *(core)* Keep the reauth dialog's content while it animates out
+- *(core)* Tell whether an upsert added the item it could not read back
+- *(core)* Keep a reversed stuck-header collapse in place
+- *(core)* Animate collapsing a component list category below its stuck header
+- *(core)* Separate array sections after the fields of a form pane
+- *(core)* No links inside richtext fields without the link feature
+- Report token errors and rate limits, and keep token clients per process
+- *(core)* Give the collection grid's publish status column its own id
+
+### 🚜 Refactor
+
+- *(core)* Generate the msw mocks over the client preset's typed documents
+
+### 🧪 Testing
+
+- *(core)* Load the link form before the bubble menu stories
+
+### ⚙️ Miscellaneous Tasks
+
+- Update fallow to 3.36 and drop config entries that change nothing
+- Update MCP SDK to 2.4, Storybook to 10.6.3, Vitest to 5.0.5 and msw to 3
 ## [0.23.1] - 2026-10-25
 
 ### 🐛 Bug Fixes
