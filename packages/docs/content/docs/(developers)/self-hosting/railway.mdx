@@ -63,7 +63,13 @@ pnpm railway:apply
 
 <Step>
 
-Add the DNS records Railway shows in each service's networking settings for `SITE_DOMAIN`, `CMS_DOMAIN` and `MEDIA_DOMAIN`.
+Add the domains:
+
+```sh
+pnpm railway:domains
+```
+
+Railway's configuration cannot register custom domains, so this adds `SITE_DOMAIN`, `CMS_DOMAIN` and `MEDIA_DOMAIN` to their services, prints the DNS records to create, and applies again to declare them and turn on the CDN for `MEDIA_DOMAIN`. Run it again to see the records and whether Railway verified them.
 
 </Step>
 
@@ -79,7 +85,7 @@ Change the stack in `.railway/railway.ts` and apply it again; an apply reverts c
 
 ## Secrets
 
-`@rblocks/create` writes the production secrets to `.env.railway`, which is gitignored. They seed the first apply; Railway keeps them afterwards. An apply without the file, for example from a fresh clone, leaves the values Railway already has, so keep a copy somewhere safe and rotate secrets in the Railway dashboard.
+`@rblocks/create` writes the production secrets to `.env.railway`, which is gitignored. They seed the first apply; Railway keeps them afterwards. An apply without the file, for example from a fresh clone, leaves the values Railway already has, so keep a copy somewhere safe and rotate secrets in the Railway dashboard. While the file is there, every plan lists its secrets as updates; the apply still keeps the values Railway has.
 
 ## Provisioning
 
@@ -93,11 +99,11 @@ Before every backend deploy, Railway runs [`rblocks provision`](/docs/self-hosti
 | `smtp`          | Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASSWORD` on the backend. Railway allows outgoing SMTP on the Pro plan only.                                                                                                |
 | `none`          | No invitations or password reset mails; the provisioned admin still signs in.                                                                                                                                                                  |
 
-Mail goes out as `no-reply@` the shared domain, so verify that domain in Resend or at your SMTP provider.
+Mail goes out as `no-reply@` the `MAIL_DOMAIN` input, or the domain the site and the backend share when it is empty, so verify that domain in Resend or at your SMTP provider. Change it later in `MAIL_DOMAIN` in `.railway/railway.ts`.
 
 ## Caching
 
-Railway's CDN serves imgproxy's renditions from the edge. Image URLs are signed and change with the asset, so the cache survives deploys. A removed asset stays cached until it expires, unless you purge the imgproxy CDN cache in the dashboard.
+Once `MEDIA_DOMAIN` is registered, Railway's CDN serves imgproxy's renditions from the edge. Image URLs are signed and change with the asset, so the cache survives deploys. A removed asset stays cached until it expires, unless you purge the imgproxy CDN cache in the dashboard.
 
 The backend and the app have no CDN: the backend serves images behind the session cookie, which is not part of the edge's cache key, and the app's pages are invalidated by tag on publish, which the edge cannot follow.
 

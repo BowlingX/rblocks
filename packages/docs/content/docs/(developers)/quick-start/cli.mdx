@@ -52,6 +52,8 @@ Missing values are asked for interactively.
 
 `package.json` records the package manager and version that installed the dependencies in `packageManager`, so Corepack and Docker builds install the lockfile with the same one.
 
+pnpm 11 and newer only install releases older than a day ([`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage)), so on the day of a release `pnpm create @rblocks` still runs the previous one. Each release pins the `@rblocks/*` versions it was built with, so with pnpm 10.16 or newer a project outside a pnpm workspace gets a `pnpm-workspace.yaml` that exempts `@rblocks/*` from that check. Inside a workspace, add `minimumReleaseAgeExclude: ["@rblocks/*"]` to its `pnpm-workspace.yaml` yourself.
+
 Unless the directory is already inside a git repository, the scaffold becomes the first commit of a new repository on `main`, after the dependencies are installed. Without git installed, this step is skipped.
 
 ## Non-Interactive usage
@@ -74,6 +76,7 @@ RBLOCKS_ADMIN_PASSWORD="$ADMIN_PASSWORD" pnpm create @rblocks my-site \
 | `MEDIA_DOMAIN`   | Public domain of imgproxy, e.g. `media.example.com`.                                         |
 | `RAILWAY_REGION` | `us-west2`, `us-east4-eqdc4a`, `europe-west4-drams3a` (default) or `asia-southeast1-eqsg3a`. |
 | `MAIL_PROVIDER`  | `resend` (default), `smtp` or `none`; see [Mail](/docs/self-hosting/railway#mail).           |
+| `MAIL_DOMAIN`    | Domain mail is sent from, e.g. `mail.example.com` (default: the domain site and CMS share).  |
 
 ```sh
 pnpm create @rblocks my-site --with railway --no-interaction \

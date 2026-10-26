@@ -29,7 +29,7 @@ Every prompt has a flag and an environment variable, so the command also runs un
 | `--skip-git`         | `RBLOCKS_SKIP_GIT=1`             | Do not create a git repository                                             |
 | `--no-interaction`   | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error              |
 
-Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with.
+Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with. With pnpm 10.16 or newer, a project outside a pnpm workspace gets a `pnpm-workspace.yaml` that exempts `@rblocks/*` from pnpm's `minimumReleaseAge`, so a fresh release installs on its first day.
 
 `package.json` records the package manager and version that installed the dependencies in `packageManager`, so Corepack and Docker builds install the lockfile with the same one.
 
@@ -41,7 +41,7 @@ Unless the directory is already inside a git repository, the scaffold becomes th
 
 `--with service-worker` adds an installable editor shell that stays available offline.
 
-`--with railway` adds `.railway/railway.ts`, a `Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region and the mail provider:
+`--with railway` adds `.railway/railway.ts`, a `Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region, the mail provider and the mail sender domain:
 
 ```sh
 pnpm create @rblocks my-site --with railway \
