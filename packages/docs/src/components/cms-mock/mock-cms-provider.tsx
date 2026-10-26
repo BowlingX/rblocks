@@ -445,9 +445,11 @@ function useAssetWorker(enabled: boolean) {
     const markReady = () => {
       if (!cancelled) setReady(true)
     }
-    import('./asset-worker')
-      .then(({ startAssetWorker }) => startAssetWorker())
-      .then(markReady, markReady)
+    if (typeof window !== 'undefined') {
+      import('./asset-worker')
+        .then(({ startAssetWorker }) => startAssetWorker())
+        .then(markReady, markReady)
+    }
     return () => {
       cancelled = true
     }
