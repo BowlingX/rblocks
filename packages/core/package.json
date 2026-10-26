@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/core",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "Schema-first collaborative React CMS framework",
   "homepage": "https://bowlingx.github.io/rblocks",
   "license": "MPL-2.0",

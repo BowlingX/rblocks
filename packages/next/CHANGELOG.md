@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.20.0] - 2026-10-26
+
+### 🚀 Features
+
+- *(create)* Add a Railway deployment feature and commit new sites
+- *(next)* Bind service tokens to BLOCKS_BASE_URL
 ## [0.19.2] - 2026-10-26
 
 ### 🐛 Bug Fixes

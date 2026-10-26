@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.25.0] - 2026-10-26
+
+### 🚀 Features
+
+- *(create)* Add a Railway deployment feature and commit new sites
+
+### 🚜 Refactor
+
+- Split the functions that grew past 60 lines
+
+### 📚 Documentation
+
+- *(core)* Say when a service token client needs its resource
 ## [0.24.0] - 2026-10-26
 
 ### 🚀 Features
