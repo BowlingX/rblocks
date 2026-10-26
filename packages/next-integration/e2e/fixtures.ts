@@ -1,4 +1,5 @@
-import { test as base } from 'next/experimental/testmode/playwright/msw.js'
+import { getResponse, isPassthroughResponse, type RequestHandler } from 'msw'
+import { test as base } from 'next/experimental/testmode/playwright.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -19,10 +20,29 @@ interface PreviewEntry {
   ) => Promise<void>
 }
 
+interface MswFixture {
+  use: (...handlers: RequestHandler[]) => void
+}
+
 export const test = base.extend<{
+  msw: MswFixture
   browserCoverage: void
   preview: PreviewEntry
 }>({
+  /** Answers the server's backend fetches from this test's MSW handlers; Next's own msw fixture still calls msw 2's `handleRequest`. */
+  msw: [
+    async ({ next }, use) => {
+      const handlers: RequestHandler[] = []
+      next.onFetch(async (request) => {
+        const response = await getResponse(handlers, request)
+        return response && isPassthroughResponse(response)
+          ? 'continue'
+          : response
+      })
+      await use({ use: (...added) => handlers.unshift(...added) })
+    },
+    { auto: true },
+  ],
   /** Preview POSTs sent by a site page, so testmode routes their backend fetches to this test's MSW handlers. */
   preview: async ({ page }, provide) => {
     const post = async (form: PreviewForm) => {
