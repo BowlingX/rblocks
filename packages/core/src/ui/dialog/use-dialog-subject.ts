@@ -12,6 +12,8 @@ export interface DialogSubject<T> {
   closeThen: (after: () => void) => void
   onOpenChange: (open: boolean) => void
   onOpenChangeComplete: (open: boolean) => void
+  /** False after `closeThen`: the closing popup leaves focus to the dialog that follows instead of returning it. */
+  finalFocus: boolean
 }
 
 /**
@@ -21,7 +23,7 @@ export interface DialogSubject<T> {
  */
 export function useDialogSubject<T>(): DialogSubject<T> {
   const [subject, setSubject] = useState<T | null>(null)
-  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<'closed' | 'open' | 'handoff'>('closed')
   const openRef = useRef(false)
   const afterCloseRef = useRef<(() => void) | null>(null)
 
@@ -29,17 +31,17 @@ export function useDialogSubject<T>(): DialogSubject<T> {
     openRef.current = true
     afterCloseRef.current = null
     setSubject(item)
-    setOpen(true)
+    setMode('open')
   }, [])
   const closeThen = useCallback((after: () => void) => {
     openRef.current = false
     afterCloseRef.current = after
-    setOpen(false)
+    setMode('handoff')
   }, [])
   const close = useCallback(() => {
     openRef.current = false
     afterCloseRef.current = null
-    setOpen(false)
+    setMode('closed')
   }, [])
   const onOpenChange = useCallback(
     (next: boolean) => {
@@ -58,13 +60,14 @@ export function useDialogSubject<T>(): DialogSubject<T> {
   return useMemo(
     () => ({
       subject,
-      open,
+      open: mode === 'open',
       show,
       close,
       closeThen,
       onOpenChange,
       onOpenChangeComplete,
+      finalFocus: mode !== 'handoff',
     }),
-    [subject, open, show, close, closeThen, onOpenChange, onOpenChangeComplete],
+    [subject, mode, show, close, closeThen, onOpenChange, onOpenChangeComplete],
   )
 }

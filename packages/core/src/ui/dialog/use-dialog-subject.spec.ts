@@ -30,4 +30,18 @@ describe('useDialogSubject', () => {
     expect(result.current.open).toBe(true)
     expect(result.current.subject).toBe('beta')
   })
+
+  it('leaves focus to the dialog that follows a closeThen', () => {
+    const { result } = renderHook(() => useDialogSubject<string>())
+
+    act(() => result.current.show('alpha'))
+    expect(result.current.finalFocus).toBe(true)
+
+    act(() => result.current.closeThen(() => {}))
+    expect(result.current.finalFocus).toBe(false)
+
+    act(() => result.current.show('beta'))
+    act(() => result.current.close())
+    expect(result.current.finalFocus).toBe(true)
+  })
 })

@@ -15,7 +15,7 @@ export interface ConfirmCopy {
 
 type ConfirmValues = Record<string, string | null | undefined>
 
-/** A follow-up runs once the confirm dialog finished closing, so a dialog it opens nests correctly. */
+/** A follow-up runs once the confirm dialog finished closing, so a dialog it opens nests correctly. The confirm leaves focus to it, so return one only to open a dialog or close the one around the confirm. */
 export type ConfirmFollowUp = void | (() => void)
 
 interface ConfirmSubject<T> {
@@ -44,6 +44,7 @@ export function useConfirmAction<T>(
     closeThen,
     onOpenChange,
     onOpenChangeComplete,
+    finalFocus,
   } = useDialogSubject<ConfirmSubject<T>>()
 
   const resolveRef = useRef({ copy, values })
@@ -75,6 +76,7 @@ export function useConfirmAction<T>(
     open,
     onOpenChange,
     onOpenChangeComplete,
+    finalFocus,
     onConfirm,
     title: subject
       ? intl.formatMessage(subject.copy.title, subject.values)
