@@ -257,6 +257,18 @@ posts of a category, a `/blog/[slug]` route for one post, and a `/blog/category/
 that finds a category by slug path and shows its breadcrumbs, subcategories and the posts of its
 subtree.
 
+### Keys for array items
+
+Items are saved as plain field values, so the items of their object arrays carry no id. Their type
+still includes the optional `__id` that block props carry, so `key={entry.__id ?? index}` works for
+both; for item data, it is the index.
+
+Under `props`, `resolve` gives each object array item an `__id` from its path, such as `links.1`
+for the second entry of a `links` field. It names the position, not the entry, so it moves when
+the entries are reordered, while a block's array items keep the ids the editor assigned them. When
+a client-side list has to keep each entry's state across a reorder, give the array item an id
+field of its own and key by that.
+
 ## Referencing items
 
 A [`reference`](/docs/schema/fields/reference) field stores items of another collection, for example a
