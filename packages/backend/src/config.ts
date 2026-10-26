@@ -82,6 +82,8 @@ const appConfig = parseEnv(process.env, {
   S3_FORCE_PATH_STYLE: z.boolean().default(true),
   S3_PUBLIC_URL: httpUrl.optional(),
   IMGPROXY_URL: httpUrl.optional(),
+  /** Where the backend itself fetches imgproxy renditions, such as a private-network address; signed URLs keep `IMGPROXY_URL`. */
+  IMGPROXY_INTERNAL_URL: httpUrl.optional(),
   IMGPROXY_KEY: z.hex().optional(),
   IMGPROXY_SALT: z.hex().optional(),
   /** Turns the asset watermark feature on; needs a mark image on imgproxy (`IMGPROXY_WATERMARK_PATH`). Off hides it in the editor and never bakes a mark. */

@@ -32,6 +32,16 @@ function signingMaterial() {
   return signing
 }
 
+/** The address the backend fetches a signed rendition from; the signature covers only the path. */
+export function imgproxyFetchUrl(signedUrl: string) {
+  const internal = config.IMGPROXY_INTERNAL_URL?.replace(/\/+$/u, '')
+  if (!internal) return signedUrl
+  const { baseUrl } = signingMaterial()
+  return signedUrl.startsWith(`${baseUrl}/`)
+    ? `${internal}${signedUrl.slice(baseUrl.length)}`
+    : signedUrl
+}
+
 function buildImgproxyUrl(storageKey: string, segments: string[]) {
   const { key, salt, baseUrl } = signingMaterial()
   const source = Buffer.from(`s3://${config.S3_BUCKET}/${storageKey}`).toString(
