@@ -89,6 +89,7 @@ export interface ServiceTokenClientOptions {
   graphqlUrl: string
   clientId: string
   clientSecret: string
+  /** The backend's `AUTH_AUDIENCE`; defaults to the origin of `graphqlUrl`, so pass it when that URL is internal. */
   resource?: string
   /** Narrows the token to least privilege; omit for the client's full scope. */
   scope?: string
