@@ -44,7 +44,12 @@ describe('useConfirmAction', () => {
   it('opens the follow-up once closed and leaves focus to it', async () => {
     const followUp = vi.fn()
     const { result } = renderHook(
-      () => useConfirmAction<string>(COPY, async () => followUp),
+      () =>
+        useConfirmAction<string>(
+          COPY,
+          async () => followUp,
+          () => ({ name: 'Alpha' }),
+        ),
       { wrapper },
     )
 
