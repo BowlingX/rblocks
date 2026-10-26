@@ -72,3 +72,6 @@ minimumReleaseAgeExclude:
   - '@fallow-cli/win32-x64-msvc@3.36.0'
   - fallow-type-aware@3.36.0
   - fallow@3.36.0
+
+patchedDependencies:
+  msw@3.0.3: patches/msw@3.0.3.patch
