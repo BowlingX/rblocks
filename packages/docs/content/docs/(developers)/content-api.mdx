@@ -575,9 +575,9 @@ await writer.patch(id, { title: 'Hello, world' }, revision)
 ```
 
 Without `receipts`, such a write is saved but rejects with `WrittenItemUnreadableError`, whose
-`receipt` names the saved item, so retrying it would add a second one. Ingest that may run again
-works best with `upsert`, or `import` with `upsert`, on a unique field: a repeated run patches the
-items it wrote before.
+`receipt` names the saved item, so retrying it would add a second one; for `upsert`, its `created`
+tells whether the item was added. Ingest that may run again works best with `upsert`, or `import`
+with `upsert`, on a unique field: a repeated run patches the items it wrote before.
 
 | Write                               | Effect                                                                                           |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------ |

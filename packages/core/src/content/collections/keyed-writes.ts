@@ -53,7 +53,7 @@ export function keyedWrites<C extends CollectionSchema, R extends boolean>(
   return {
     /** Adds the item or patches the one holding its `key` value, in draft or live data, with the fields `input` names. */
     async upsert(key: CollectionUniqueKey<C>, input: CollectionInput<C>) {
-      const { data, outcome } = await write(
+      const { outcome, created } = await write(
         ContentUpsertCollectionItemMutation,
         {
           collection: collection.name,
@@ -62,7 +62,7 @@ export function keyedWrites<C extends CollectionSchema, R extends boolean>(
           fields: Object.keys(input),
         },
       )
-      return { item: outcome, created: data.item?.created ?? false }
+      return { item: outcome, created: created ?? false }
     },
     /** Adds items in order, 10,000 per request, all of a request or none; with `upsert`, an item holding an input's key is patched instead. */
     async import(

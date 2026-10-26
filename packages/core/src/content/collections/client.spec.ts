@@ -340,21 +340,26 @@ describe('collection client', () => {
   })
 
   it('tells a saved write whose item the token may not read back', async () => {
+    const forbidden = [
+      {
+        message: "You don't have permission to do that.",
+        extensions: { code: 'FORBIDDEN' },
+      },
+    ]
     const { client } = clientOf(
       links,
       {
         data: {
           item: { result: { rowId: 'a', revision: 1, draftData: null } },
         },
-        errors: [
-          {
-            message: "You don't have permission to do that.",
-            extensions: { code: 'FORBIDDEN' },
-          },
-        ],
+        errors: forbidden,
       },
       {
         data: { item: { id: 'b', revision: 4, created: false, result: null } },
+      },
+      {
+        data: { item: { id: 'c', revision: 1, created: true, result: null } },
+        errors: forbidden,
       },
     )
 
@@ -363,10 +368,21 @@ describe('collection client', () => {
     ).rejects.toMatchObject({
       name: 'WrittenItemUnreadableError',
       receipt: { id: 'a', revision: 1 },
+      created: undefined,
+    })
+    const patched = client.upsert('slug', { slug: 'b', title: 'B' })
+    await expect(patched).rejects.toBeInstanceOf(WrittenItemUnreadableError)
+    await expect(patched).rejects.toMatchObject({
+      receipt: { id: 'b', revision: 4 },
+      created: false,
     })
     await expect(
-      client.upsert('slug', { slug: 'b', title: 'B' }),
-    ).rejects.toBeInstanceOf(WrittenItemUnreadableError)
+      client.upsert('slug', { slug: 'c', title: 'C' }),
+    ).rejects.toMatchObject({
+      name: 'WrittenItemUnreadableError',
+      receipt: { id: 'c', revision: 1 },
+      created: true,
+    })
   })
 
   it('imports upserts as data and fields entries, summing the counts of every request', async () => {

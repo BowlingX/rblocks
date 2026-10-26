@@ -18,7 +18,12 @@ export type WriteOutcome<
 
 type WritePayload = {
   item?:
-    | { id: string; revision: number; result?: DraftRow | null }
+    | {
+        id: string
+        revision: number
+        created?: boolean
+        result?: DraftRow | null
+      }
     | { result?: ({ rowId: string; revision: number } & DraftRow) | null }
     | null
 } | null
@@ -28,21 +33,24 @@ function writtenOf(data: WritePayload) {
   if (item && 'id' in item) {
     return {
       receipt: { id: item.id, revision: item.revision },
+      created: item.created,
       row: item.result,
     }
   }
   const row = item?.result
   return {
     receipt: row ? { id: row.rowId, revision: row.revision } : null,
+    created: undefined,
     row,
   }
 }
 
 /**
- * Sends the writes of a client and resolves each to its answer and outcome; a
- * saved write resolves to its receipt with `receipts`, also beside errors. A
- * write that was saved but whose item could not be read back throws
- * {@link WrittenItemUnreadableError}.
+ * Sends the writes of a client and resolves each to its outcome and whether an
+ * upsert added the item; a saved write resolves to its receipt with
+ * `receipts`, also beside errors. A write that was saved but whose item could
+ * not be read back throws {@link WrittenItemUnreadableError}, with whether an
+ * upsert added it.
  */
 export function collectionWriter<C extends CollectionSchema, R extends boolean>(
   collection: C,
@@ -50,8 +58,8 @@ export function collectionWriter<C extends CollectionSchema, R extends boolean>(
   reader: PageReader,
   receipts: R | undefined,
 ) {
-  return async <D extends WritePayload, V extends { read?: boolean }>(
-    document: TypedDocumentNode<D, V>,
+  return async <V extends { read?: boolean }>(
+    document: TypedDocumentNode<WritePayload, V>,
     variables: V,
   ) => {
     const data = await contentRequest(source, document, {
@@ -59,21 +67,28 @@ export function collectionWriter<C extends CollectionSchema, R extends boolean>(
       read: !receipts,
     }).catch((error: unknown) => {
       const answered = error instanceof GraphQLRequestError ? error.data : null
-      const saved = writtenOf(answered as WritePayload).receipt
-      if (!saved) throw error
-      if (receipts) return answered as D
-      throw new WrittenItemUnreadableError(collection.name, saved, error)
+      const { receipt, created } = writtenOf(answered as WritePayload)
+      if (!receipt) throw error
+      if (receipts) return answered as WritePayload
+      throw new WrittenItemUnreadableError(collection.name, receipt, {
+        cause: error,
+        created,
+      })
     })
-    const { receipt, row } = writtenOf(data)
+    const { receipt, created, row } = writtenOf(data)
     if (!receipt) {
       throw new Error(
         `Collection "${collection.name}": the write returned no item.`,
       )
     }
-    if (receipts) return { data, outcome: receipt as WriteOutcome<C, R> }
-    if (!row) throw new WrittenItemUnreadableError(collection.name, receipt)
+    if (receipts) return { outcome: receipt as WriteOutcome<C, R>, created }
+    if (!row) {
+      throw new WrittenItemUnreadableError(collection.name, receipt, {
+        created,
+      })
+    }
     const item = reader.writtenItem(row, collection)
-    return { data, outcome: item as WriteOutcome<C, R> }
+    return { outcome: item as WriteOutcome<C, R>, created }
   }
 }
 
