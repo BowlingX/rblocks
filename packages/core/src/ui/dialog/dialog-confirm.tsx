@@ -26,6 +26,8 @@ export interface ConfirmProps {
   onOpenChange: (open: boolean) => void
   /** Fires once the open or close transition finished; clear the subject here so the popup keeps its content while closing. */
   onOpenChangeComplete?: (open: boolean) => void
+  /** False leaves focus to a dialog that opens after this one closes, instead of returning it to the trigger. */
+  finalFocus?: boolean
   title: ReactNode
   description?: ReactNode
   confirmLabel?: ReactNode
@@ -88,6 +90,7 @@ export function Confirm({
   open,
   onOpenChange,
   onOpenChangeComplete,
+  finalFocus,
   title,
   description,
   confirmLabel,
@@ -124,7 +127,7 @@ export function Confirm({
     >
       <AlertDialog.Portal container={container}>
         <AlertDialog.Backdrop forceRender className={backdrop()} />
-        <AlertDialog.Popup className={popup({ size })}>
+        <AlertDialog.Popup className={popup({ size })} finalFocus={finalFocus}>
           <PopupSurface>
             <div className={styles['headerWrapper']}>
               <div className={surfaceHeader()}>

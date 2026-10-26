@@ -152,7 +152,7 @@ function useLocationDialog(flow: ReturnType<typeof useRestoreFlow>) {
   return { placing, onResolve, onCancel }
 }
 
-/** Writes items back through `write`; `tryRestore` resolves with what follows: the dialog asking for new unique values or a location, or `onRestored`. */
+/** Writes items back through `write`; `tryRestore` resolves with what follows: the dialog asking for new unique values or a location, or `onRestored`. A failure toasts at once and resolves with nothing. */
 export function useItemRestoreFlow(
   collection: CollectionSchema,
   write: RestoreWrite,
@@ -163,6 +163,10 @@ export function useItemRestoreFlow(
   const tryRestore = useCallback(
     async (item: StoredItem) => {
       const outcome = await attempt(item)
+      if (outcome.kind === 'failed') {
+        settle(item, outcome)
+        return
+      }
       return () => settle(item, outcome)
     },
     [attempt, settle],
@@ -186,7 +190,7 @@ export function useItemRestore(
     onRestored,
   )
   const restore = useCallback(
-    async (item: StoredItem) => (await tryRestore(item))(),
+    async (item: StoredItem) => (await tryRestore(item))?.(),
     [tryRestore],
   )
   return { restore, ...dialogs }
