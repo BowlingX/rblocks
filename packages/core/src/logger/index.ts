@@ -55,7 +55,10 @@ export function createLogger(options: LoggerOptions = {}): Logger {
         err: (error: Error) =>
           redactSensitive(pino.stdSerializers.errWithCause(error)),
       },
-      formatters: { log: (fields) => redactSensitive(fields) },
+      formatters: {
+        level: (label) => ({ level: label }),
+        log: (fields) => redactSensitive(fields),
+      },
       mixin() {
         const span = trace.getActiveSpan()?.spanContext()
         return {
