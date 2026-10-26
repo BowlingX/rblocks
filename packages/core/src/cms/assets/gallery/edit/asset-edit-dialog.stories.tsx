@@ -153,7 +153,7 @@ const handlers = [
           result: {
             ...baseAsset,
             altText: orNull(variables.altText),
-            tags: [variables.tags ?? []].flat(),
+            tags: [variables.tags ?? []].flat().map(orNull),
             customMetadata: variables.customMetadata,
             caption: orNull(variables.caption),
             watermark,

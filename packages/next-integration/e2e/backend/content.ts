@@ -1,4 +1,4 @@
-import type { DocumentVariantContextInput } from './operations'
+import type { DocumentVariantContextInput } from '@rblocks/core/internal/gql/graphql.js'
 
 export const richtext = (text: string) => ({
   type: 'doc',
