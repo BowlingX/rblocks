@@ -1,10 +1,10 @@
-import { ApolloClient, HttpLink } from '@apollo/client'
-import {
-  type GraphQLQuery,
-  type GraphQLResponseResolver,
-  type GraphQLVariables,
-  HttpResponse,
-} from 'msw'
+import type {
+  GraphQLQuery,
+  GraphQLResponseResolver,
+  GraphQLVariables,
+} from 'msw/graphql'
+
+import { HttpResponse } from 'msw/http'
 
 import type {
   AdminAuditEventsQuery,
@@ -18,7 +18,6 @@ import type {
   AuditPublishDetailQuery,
 } from '#cms/static/__mocks__/msw.js'
 
-import { createCmsCache } from '#cms/apollo'
 import {
   mockAdminAuditEventsCountQueryBlocks,
   mockAdminAuditEventsQueryBlocks,
@@ -62,13 +61,6 @@ interface StoryPublishChange {
   documentId?: string
   option: StoryChangeOption
   diff: NonNullable<AuditPublishChangeDiffQuery['auditPublishChange']>
-}
-
-export function createAdminStoryClient() {
-  return new ApolloClient({
-    link: new HttpLink({ uri: '/api/graphql' }),
-    cache: createCmsCache(),
-  })
 }
 
 export function storyUser(

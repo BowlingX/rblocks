@@ -26,19 +26,20 @@
     "release:dry": "super-release --dry-run"
   },
   "devDependencies": {
-    "@storybook/addon-vitest": "^10.6.0",
+    "@storybook/addon-vitest": "^10.6.3",
     "@swc-contrib/plugin-graphql-codegen-client-preset": "0.35.0",
     "@types/istanbul-lib-coverage": "^2.0.6",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
-    "@vitest/browser": "^5.0.0",
-    "@vitest/browser-playwright": "^5.0.0",
+    "@vitest/browser": "^5.0.5",
+    "@vitest/browser-playwright": "^5.0.5",
     "badge-maker": "^6.0.0",
     "eslint-plugin-formatjs": "^8.1.1",
     "fallow": "^3.34.0",
     "istanbul-lib-coverage": "^3.2.2",
+    "msw": "^3.0.3",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.85.0",
     "oxlint-plugin-react-doctor": "0.9.17",
@@ -49,7 +50,7 @@
     "turbo": "^2.10.5",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.5"
   },
   "packageManager": "pnpm@12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61"
 }

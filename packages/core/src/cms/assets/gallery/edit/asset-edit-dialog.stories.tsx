@@ -1,8 +1,7 @@
 import { useState } from 'react'
 
-import { ApolloClient, HttpLink } from '@apollo/client'
-import { ApolloProvider } from '@apollo/client/react'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import * as z from 'zod'
 
@@ -13,7 +12,6 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
-import { createCmsCache } from '#cms/apollo'
 import {
   mockAssetWatermarkConfigQueryBlocks,
   mockReloadAssetGalleryAssetQueryBlocks,
@@ -30,9 +28,9 @@ import {
   type CustomControlProps,
   defineCustomControls,
 } from '#ui/form/json-form'
-import { Toast, Toaster } from '#ui/toast'
 
 import { SAMPLE_THUMBHASH } from '../__fixtures__/gallery-story-mocks.js'
+import { GalleryStoryProviders } from '../__fixtures__/gallery-story-providers.jsx'
 import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetEditDialog } from './asset-edit-dialog.js'
 
@@ -168,11 +166,6 @@ const handlers = [
   }),
 ]
 
-const storyClient = new ApolloClient({
-  link: new HttpLink({ uri: '/api/graphql' }),
-  cache: createCmsCache(),
-})
-
 const workspaceConfig: WorkspaceConfigValue = {
   schemaRegistry: {},
   componentRegistry: {},
@@ -209,18 +202,12 @@ const meta = preview.meta({
   async beforeEach({ msw }) {
     watermarkConfigSpy.mockClear()
     msw.use(...handlers)
-    await storyClient.clearStore()
   },
   decorators: [
     (Story) => (
-      <ApolloProvider client={storyClient}>
-        <WorkspaceConfigProvider value={workspaceConfig}>
-          <Toast.Provider>
-            <Story />
-            <Toaster />
-          </Toast.Provider>
-        </WorkspaceConfigProvider>
-      </ApolloProvider>
+      <GalleryStoryProviders workspaceConfig={workspaceConfig}>
+        <Story />
+      </GalleryStoryProviders>
     ),
   ],
 })

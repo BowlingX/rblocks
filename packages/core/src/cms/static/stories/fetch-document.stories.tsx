@@ -1,10 +1,11 @@
-import {
-  HttpResponse,
-  type RequestHandler,
-  type GraphQLQuery,
-  type GraphQLResponseResolver,
-  type GraphQLVariables,
-} from 'msw'
+import type { RequestHandler } from 'msw'
+import type {
+  GraphQLQuery,
+  GraphQLResponseResolver,
+  GraphQLVariables,
+} from 'msw/graphql'
+
+import { HttpResponse } from 'msw/http'
 import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'

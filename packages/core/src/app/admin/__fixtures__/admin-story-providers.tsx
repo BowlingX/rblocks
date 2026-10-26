@@ -1,27 +1,24 @@
 'use client'
 
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import type { Decorator } from '@storybook/react-vite'
 
-import { ApolloProvider } from '@apollo/client/react'
 import { within } from 'storybook/test'
 
 import { withAuthClient } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import { Toast, Toaster } from '#ui/toast'
-
-import { createAdminStoryClient } from './admin-story-mocks.js'
 
 /** Fresh Apollo cache per story so listings never start from another story's data. */
 export function AdminStoryProviders({ children }: { children: ReactNode }) {
-  const [client] = useState(createAdminStoryClient)
   return (
-    <ApolloProvider client={client}>
+    <StoryApolloProvider>
       <Toast.Provider>
         {children}
         <Toaster />
       </Toast.Provider>
-    </ApolloProvider>
+    </StoryApolloProvider>
   )
 }
 

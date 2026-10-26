@@ -1,13 +1,11 @@
-import { type ReactNode, useMemo, useState } from 'react'
+import { useState } from 'react'
 
-import { ApolloClient, HttpLink } from '@apollo/client'
-import { ApolloProvider } from '@apollo/client/react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
-import { createCmsCache } from '#cms/apollo'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import {
   MISSING_DOCUMENT_ID,
   storyTreeHandlers,
@@ -23,18 +21,6 @@ import type { LinkFieldValue } from '../link/types.js'
 
 import { LinkControl } from './link-control.js'
 import { LinkListControl } from './link-list-control.js'
-
-function StoryApolloProvider({ children }: { children: ReactNode }) {
-  const client = useMemo(
-    () =>
-      new ApolloClient({
-        link: new HttpLink({ uri: '/api/graphql' }),
-        cache: createCmsCache(),
-      }),
-    [],
-  )
-  return <ApolloProvider client={client}>{children}</ApolloProvider>
-}
 
 /**
  * Built-in document link controls: a tree select over the document tree that

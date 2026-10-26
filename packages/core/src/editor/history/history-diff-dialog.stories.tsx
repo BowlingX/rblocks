@@ -1,14 +1,11 @@
-import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw/http'
 import { expect, fn, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import { mockDocumentPublishHistoryDiffQueryBlocks } from '#cms/static/__mocks__/msw.js'
 
 import { HistoryDiffDialog } from './history-diff-dialog.js'
-
-const client = createStoryApolloClient()
 
 const VERSION = {
   __typename: 'DocumentPublishHistory' as const,
@@ -32,9 +29,9 @@ const meta = preview.meta({
   args: { historyId: 'history-2', open: true, onOpenChange: fn() },
   decorators: [
     (Story) => (
-      <ApolloProvider client={client}>
+      <StoryApolloProvider>
         <Story />
-      </ApolloProvider>
+      </StoryApolloProvider>
     ),
   ],
 })

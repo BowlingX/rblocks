@@ -1,12 +1,10 @@
-import { ApolloClient, HttpLink } from '@apollo/client'
-import { HttpResponse, graphql } from 'msw'
+import { HttpResponse } from 'msw/http'
 
 import type {
   AssetFolderNodesQuery,
   FetchAssetFolderSubtreeQuery,
 } from '#cms/static/__mocks__/msw.js'
 
-import { createCmsCache } from '#cms/apollo'
 import {
   mockAssetFolderNodesQueryBlocks,
   mockAssetSearchNodesQueryBlocks,
@@ -17,44 +15,22 @@ type GalleryNodes = NonNullable<
   AssetFolderNodesQuery['assetFolderNodes']
 >['nodes']
 
-/**
- * Story-fixture Apollo client wired against the msw-mocked `/api/graphql`
- * endpoint with the asset gallery's possible types and key fields.
- */
 export const SAMPLE_THUMBHASH = '1QcSHQRnh493V4dIh4eXh1h4kJUI'
 
-export function createGalleryStoryClient() {
-  return new ApolloClient({
-    link: new HttpLink({ uri: '/api/graphql' }),
-    cache: createCmsCache(),
-  })
-}
-
-/**
- * The msw handlers every gallery story needs: a no-op `AssetTreeChanged`
- * subscription response plus the folder subtree listing.
- */
-export function baseGalleryStoryHandlers(
+/** The folder subtree listing every gallery story needs. */
+export function folderSubtreeHandler(
   folders: NonNullable<FetchAssetFolderSubtreeQuery['subtree']>['nodes'] = [],
 ) {
-  const blocksLink = graphql.link('/api/graphql')
-  return [
-    blocksLink.operation(({ operationName }) =>
-      operationName === 'AssetTreeChanged'
-        ? HttpResponse.json({ data: { assetTreeChanged: null } })
-        : undefined,
-    ),
-    mockFetchAssetFolderSubtreeQueryBlocks(() =>
-      HttpResponse.json({
-        data: {
-          subtree: {
-            __typename: 'AssetTreeConnection' as const,
-            nodes: folders,
-          },
+  return mockFetchAssetFolderSubtreeQueryBlocks(() =>
+    HttpResponse.json({
+      data: {
+        subtree: {
+          __typename: 'AssetTreeConnection' as const,
+          nodes: folders,
         },
-      }),
-    ),
-  ]
+      },
+    }),
+  )
 }
 
 function galleryConnection(nodes: GalleryNodes) {

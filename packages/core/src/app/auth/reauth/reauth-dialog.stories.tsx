@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
-import { HttpResponse, delay } from 'msw'
+import { HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'

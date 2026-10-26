@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react'
 
-import { ApolloClient, HttpLink } from '@apollo/client'
-import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse, graphql } from 'msw'
+import { HttpResponse } from 'msw/http'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { AssetTreeChangedSubscription } from '#cms/static/__mocks__/msw.js'
+
 import preview from '#.storybook/preview'
-import { createCmsCache } from '#cms/apollo'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
+import { openSubscriptions } from '#cms/apollo/apollo.story-fixtures.js'
 import { nodeUsagesHandler } from '#cms/references/references.story-fixtures.jsx'
 import {
   mockAddAssetFolderMutationBlocks,
+  mockAssetTreeChangedSubscriptionBlocks,
   mockDeleteAssetNodeMutationBlocks,
   mockFetchAssetFolderSubtreeQueryBlocks,
   mockRenameAssetNodeMutationBlocks,
@@ -72,7 +74,7 @@ const addSpy = fn()
 const renameSpy = fn()
 const deleteSpy = fn()
 
-const blocksLink = graphql.link('/api/graphql')
+const treeChanges = openSubscriptions<AssetTreeChangedSubscription>()
 
 const handlers = [
   nodeUsagesHandler([]),
@@ -128,17 +130,8 @@ const handlers = [
       },
     })
   }),
-  blocksLink.operation(({ operationName }) =>
-    operationName === 'AssetTreeChanged'
-      ? HttpResponse.json({ data: { assetTreeChanged: null } })
-      : undefined,
-  ),
+  mockAssetTreeChangedSubscriptionBlocks(treeChanges.resolver),
 ]
-
-const storyClient = new ApolloClient({
-  link: new HttpLink({ uri: '/api/graphql' }),
-  cache: createCmsCache(),
-})
 
 const FRAME_STYLE = {
   width: '18rem',
@@ -183,17 +176,16 @@ const meta = preview.meta({
   parameters: {
     layout: 'centered',
   },
-  async beforeEach({ msw }) {
+  beforeEach({ msw }) {
     msw.use(...handlers)
-    await storyClient.clearStore()
   },
   decorators: [
     (Story) => (
-      <ApolloProvider client={storyClient}>
+      <StoryApolloProvider>
         <Toast.Provider>
           <Story />
         </Toast.Provider>
-      </ApolloProvider>
+      </StoryApolloProvider>
     ),
   ],
 })
@@ -427,5 +419,40 @@ export const Dimmed = meta.story({
   play: async ({ canvasElement }) => {
     await awaitTree(canvasElement)
     await expect(canvasElement.querySelector('section[inert]')).not.toBeNull()
+  },
+})
+
+/**
+ * A folder another editor creates arrives over the `AssetTreeChanged`
+ * subscription and appears in the tree without a refetch. The event is
+ * published until it lands, as one arriving during the tree's first refresh
+ * is superseded by that refetch.
+ */
+export const RemoteFolderCreated = meta.story({
+  render: () => <TreePanelHost />,
+  play: async ({ canvasElement }) => {
+    const canvas = await awaitTree(canvasElement)
+    const remote = folderRowFixture({
+      rowId: 'folder-remote',
+      slug: 'remote',
+      orderIndex: 'a3',
+      name: 'Remote',
+    })
+    await waitFor(
+      () => {
+        treeChanges.publish({
+          data: {
+            assetTreeChanged: {
+              __typename: 'AssetTreeChangedPayload',
+              event: 'create',
+              id: remote.rowId,
+              row: remote,
+            },
+          },
+        })
+        expect(canvas.getByText('Remote')).toBeInTheDocument()
+      },
+      { timeout: 5000 },
+    )
   },
 })

@@ -1,6 +1,7 @@
 import type { Plugin, Rolldown, UserConfig } from 'vite'
 
 import react from '@vitejs/plugin-react-swc'
+import { msw } from 'msw/vite'
 import { globSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -210,9 +211,13 @@ export function nodeExternals(bundled: string[] = []) {
     !bundled.includes(id)
 }
 
-/** Static Storybook builds resolve workspace sources like dev mode does and take the lib CSS target, since Storybook forwards only `build.target`. */
+/**
+ * Static Storybook builds resolve workspace sources like dev mode does and take the lib CSS target, since Storybook forwards only `build.target`.
+ * The msw plugin serves and emits the Storybooks' `mockServiceWorker.js`.
+ */
 export function storybookViteFinal(config: UserConfig) {
   return mergeConfig(config, {
+    plugins: [msw({ mode: 'worker-only' })],
     resolve: { conditions: ['development', ...defaultClientConditions] },
     build: { cssTarget: CSS_TARGET },
   })

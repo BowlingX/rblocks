@@ -1,16 +1,13 @@
 import { useState } from 'react'
 
-import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse, delay, http } from 'msw'
+import { HttpResponse, http } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
 import type { AssetFolderNodesQuery } from '#cms/static/__mocks__/msw.js'
 
 import preview from '#.storybook/preview'
-import {
-  WorkspaceConfigProvider,
-  type WorkspaceConfigValue,
-} from '#app/workspace-config.jsx'
 import { assetUploadConfigFixture } from '#cms/assets/upload'
 import {
   mockAssetUploadConfigQueryBlocks,
@@ -19,14 +16,13 @@ import {
   mockUpdateAssetMetadataMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
 import { Button } from '#ui/button'
-import { Toast, Toaster } from '#ui/toast'
 
 import {
-  baseGalleryStoryHandlers,
-  createGalleryStoryClient,
+  folderSubtreeHandler,
   galleryNodeHandlers,
   SAMPLE_THUMBHASH,
 } from './__fixtures__/gallery-story-mocks.js'
+import { GalleryStoryProviders } from './__fixtures__/gallery-story-providers.jsx'
 import { AssetGalleryDialog } from './asset-gallery-dialog.js'
 
 type GalleryNodes = NonNullable<
@@ -151,7 +147,7 @@ function listedRootItems() {
 }
 
 const handlers = [
-  ...baseGalleryStoryHandlers(folders),
+  folderSubtreeHandler(folders),
   ...galleryNodeHandlers({
     folder: (variables) => {
       gallerySpy({ mode: 'folder', ...variables })
@@ -232,8 +228,6 @@ const handlers = [
   }),
 ]
 
-const storyClient = createGalleryStoryClient()
-
 const workspaceConfig: WorkspaceConfigValue = {
   schemaRegistry: {},
   componentRegistry: {},
@@ -265,14 +259,9 @@ const meta = preview.meta({
   },
   decorators: [
     (Story) => (
-      <ApolloProvider client={storyClient}>
-        <WorkspaceConfigProvider value={workspaceConfig}>
-          <Toast.Provider>
-            <Story />
-            <Toaster />
-          </Toast.Provider>
-        </WorkspaceConfigProvider>
-      </ApolloProvider>
+      <GalleryStoryProviders workspaceConfig={workspaceConfig}>
+        <Story />
+      </GalleryStoryProviders>
     ),
   ],
 })

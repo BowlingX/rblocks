@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react'
 
-import { ApolloProvider, useApolloClient } from '@apollo/client/react'
+import { useApolloClient } from '@apollo/client/react'
 import { noop } from 'es-toolkit'
-import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw/http'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -10,7 +10,7 @@ import {
   type WorkspaceConfigValue,
   WorkspaceConfigProvider,
 } from '#app/workspace-config.jsx'
-import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import {
   collectionStoryHandlers,
   seedItems,
@@ -95,9 +95,8 @@ function Harness({
   editing,
   children,
 }: HarnessProps) {
-  const [client] = useState(createStoryApolloClient)
   return (
-    <ApolloProvider client={client}>
+    <StoryApolloProvider>
       <WorkspaceConfigProvider value={workspaceConfig}>
         <CollectionItemContext
           value={editing ? { collection, itemId: editing } : null}
@@ -113,7 +112,7 @@ function Harness({
           </div>
         </CollectionItemContext>
       </WorkspaceConfigProvider>
-    </ApolloProvider>
+    </StoryApolloProvider>
   )
 }
 

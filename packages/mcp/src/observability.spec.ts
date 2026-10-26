@@ -117,7 +117,10 @@ function post(
       headers: {
         'content-type': 'application/json',
         accept: 'application/json, text/event-stream',
-        ...(!legacy && { 'mcp-method': method }),
+        ...(!legacy && {
+          'mcp-method': method,
+          'mcp-protocol-version': '2026-07-28',
+        }),
         ...(typeof params['name'] === 'string' && {
           'mcp-name': params['name'],
         }),

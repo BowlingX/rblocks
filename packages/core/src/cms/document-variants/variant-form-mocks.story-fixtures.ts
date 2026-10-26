@@ -1,4 +1,4 @@
-import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw/http'
 
 import { mockFetchDocumentVariantsQueryBlocks } from '../static/__mocks__/msw.js'
 

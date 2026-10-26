@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-import { ApolloProvider } from '@apollo/client/react'
 import * as Y from 'yjs'
 
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
@@ -9,7 +8,7 @@ import type { ResolveAction } from '#cms/external-data/types.js'
 
 import { WorkspaceConfigProvider } from '#app/workspace-config.jsx'
 import { createPageDocument } from '#cms'
-import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import { createExternalDataStore } from '#cms/external-data/store/create-store.js'
 import { EditorStoreProvider } from '#editor/editor-store-context.jsx'
 import {
@@ -96,14 +95,13 @@ export function ListFieldsStory({
   resolve: ResolveAction
   itemLabel?: (item: ResolvedItem) => string
 }) {
-  const [client] = useState(createStoryApolloClient)
   const [node] = useState(() => createStoryNode(props, initial, resolve))
   useEffect(() => {
     node.store.fetchAll()
     return node.store.observe()
   }, [node])
   return (
-    <ApolloProvider client={client}>
+    <StoryApolloProvider>
       <WorkspaceConfigProvider value={workspaceConfig}>
         <EditorStoreProvider>
           <SelectNodeOnMount nodeId={node.nodeId} />
@@ -129,6 +127,6 @@ export function ListFieldsStory({
           </div>
         </EditorStoreProvider>
       </WorkspaceConfigProvider>
-    </ApolloProvider>
+    </StoryApolloProvider>
   )
 }

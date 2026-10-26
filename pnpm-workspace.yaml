@@ -5,6 +5,10 @@ overrides:
   react: 19.3.0
   react-dom: 19.3.0
 
+peerDependencyRules:
+  allowedVersions:
+    '@graphql-codegen/typescript-msw>msw': '3'
+
 allowBuilds:
   '@parcel/watcher': true
   '@prisma/client': true
@@ -12,7 +16,6 @@ allowBuilds:
   better-sqlite3: true
   esbuild: true
   less: true
-  msw: true
   protobufjs: true
   sharp: true
 

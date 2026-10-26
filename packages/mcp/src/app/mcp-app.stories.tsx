@@ -4,7 +4,7 @@ import { getRenderedScale } from '@rblocks/core/ui/canvas'
 import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
 import { getCanvasParts } from '@rblocks/fixtures/canvas'
 import { frameDocument } from '@rblocks/fixtures/frame'
-import { HttpResponse, http } from 'msw'
+import { HttpResponse, http } from 'msw/http'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import type { HostContext } from '#app/bridge/host-types.js'

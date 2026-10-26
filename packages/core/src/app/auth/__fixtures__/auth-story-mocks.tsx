@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 
 import type { Decorator } from '@storybook/react-vite'
+import type { RequestHandler } from 'msw'
 
-import { HttpResponse, type RequestHandler, http } from 'msw'
+import { HttpResponse, http } from 'msw/http'
 import { userEvent, within } from 'storybook/test'
 
 import type { Permission } from '#gql/graphql.js'
