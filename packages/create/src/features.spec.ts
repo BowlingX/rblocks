@@ -56,6 +56,7 @@ describe('feature inputs', () => {
       ...domains,
       RAILWAY_REGION: 'europe-west4-drams3a',
       MAIL_PROVIDER: 'none',
+      MAIL_DOMAIN: '',
     })
   })
 
