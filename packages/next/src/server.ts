@@ -19,6 +19,7 @@ function scopedTokenClient(scope: string) {
   const client = {
     authUrl: env.BLOCKS_AUTH_URL,
     graphqlUrl: env.BLOCKS_GRAPHQL_URL,
+    resource: env.BLOCKS_BASE_URL,
     clientId: env.BLOCKS_OAUTH_CLIENT_ID,
     scope,
   }
