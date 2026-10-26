@@ -27,6 +27,7 @@ export function createRegister(options: RegisterOptions = {}) {
     registerCacheInvalidations({
       graphqlUrl: env.BLOCKS_GRAPHQL_URL,
       authUrl: env.BLOCKS_AUTH_URL,
+      resource: env.BLOCKS_BASE_URL,
       clientId: env.BLOCKS_OAUTH_CLIENT_ID,
       clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
       revalidateUrl: new URL(paths.revalidate, instanceUrl(env)).href,

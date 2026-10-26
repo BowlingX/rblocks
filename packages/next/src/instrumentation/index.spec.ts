@@ -44,6 +44,23 @@ describe('createRegister', () => {
     ])
   })
 
+  it('binds its tokens to BLOCKS_BASE_URL while subscribing over an internal URL', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+    vi.stubEnv('BLOCKS_BASE_URL', 'https://cms.example.com')
+    vi.stubEnv(
+      'BLOCKS_GRAPHQL_URL',
+      'http://backend.railway.internal:9005/api/graphql',
+    )
+    vi.mocked(registerCacheInvalidations).mockClear()
+    await createRegister()()
+    expect(registerCacheInvalidations).toHaveBeenCalledWith(
+      expect.objectContaining({
+        graphqlUrl: 'http://backend.railway.internal:9005/api/graphql',
+        resource: 'https://cms.example.com',
+      }),
+    )
+  })
+
   it('keeps telemetry without cache invalidations when they are off', async () => {
     vi.stubEnv('NEXT_RUNTIME', 'nodejs')
     vi.stubEnv('BLOCKS_CACHE_INVALIDATION', 'off')
