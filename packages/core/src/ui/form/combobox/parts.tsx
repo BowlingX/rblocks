@@ -9,12 +9,14 @@ import { X } from 'lucide-react'
 import { chipStyles } from '#ui/form/chip'
 import { popupSurface } from '#ui/form/popup-surface.js'
 
+/** A chip has no role, so it leaves out the `aria-readonly` Base UI sets in a read-only combobox; ARIA allows it only on form roles. */
 function Chip({
   className,
   ...props
 }: ComponentProps<typeof BaseCombobox.Chip>) {
   return (
     <BaseCombobox.Chip
+      aria-readonly={undefined}
       className={cx(chipStyles['chip'], className)}
       {...props}
     />
