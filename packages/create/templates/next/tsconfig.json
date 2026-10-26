@@ -15,7 +15,8 @@
     "noUncheckedSideEffectImports": true,
     "types": ["node"],
     "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"] },
+    "incremental": true
   },
   "include": [
     "next-env.d.ts",
