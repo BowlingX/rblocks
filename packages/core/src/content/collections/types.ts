@@ -3,7 +3,7 @@ import type * as z from 'zod'
 import type { ItemReferenceValue } from '#fields/reference/types.js'
 import type { DocumentStatus } from '#gql/graphql.js'
 import type { CollectionSchema } from '#schema/collection.js'
-import type { MetaPropsOf } from '#schema/type-utils.js'
+import type { MetaPropsOf, WithStableItemIds } from '#schema/type-utils.js'
 
 import type {
   FieldCondition,
@@ -127,8 +127,11 @@ export interface CollectionItem<
   K extends CollectionFieldKey<C> = CollectionFieldKey<C>,
 > {
   id: string
-  /** Only the read `fields` when a read names them. */
-  data: Pick<CollectionData<C>, K & keyof CollectionData<C>>
+  /** Only the read `fields` when a read names them. Array items carry no `__id`; key them by `item.__id ?? index`. */
+  data: Pick<
+    WithStableItemIds<C['fields'], CollectionData<C>>,
+    K & keyof CollectionData<C>
+  >
   /** Increases with every saved change; writes pass it to detect concurrent edits. */
   revision: number
   /** `draft` until first published, `published` while draft and live agree, `changed` otherwise. Always `draft` without a publish flow. */
