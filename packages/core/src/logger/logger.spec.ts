@@ -39,6 +39,28 @@ test('isolates concurrent log fields without an OpenTelemetry SDK', async () => 
   ])
 })
 
+test('writes level labels, which log platforms read as the severity', () => {
+  const records: Record<string, unknown>[] = []
+  const log = createLogger({
+    level: 'debug',
+    destination: {
+      write: (line) => {
+        records.push(JSON.parse(line))
+      },
+    },
+  })
+  log.debug('debug')
+  log.info('info')
+  log.warn('warn')
+  log.error('error')
+  expect(records.map(({ level }) => level)).toEqual([
+    'debug',
+    'info',
+    'warn',
+    'error',
+  ])
+})
+
 test('existing child loggers use the configured service without mutating the environment', () => {
   const records: Record<string, unknown>[] = []
   const log = createLogger({
