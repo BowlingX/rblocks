@@ -52,23 +52,27 @@ function getObject(
   })
 }
 
+export function createS3Client(config: StorageConfig) {
+  return new S3Client({
+    endpoint: config.endpoint,
+    region: config.region,
+    forcePathStyle: config.forcePathStyle,
+    credentials: {
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+    },
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
+  })
+}
+
 export class S3StorageAdapter implements StorageAdapter {
   private readonly client: S3Client
   private readonly bucket: string
 
   constructor(private readonly config: StorageConfig) {
     this.bucket = config.bucket
-    this.client = new S3Client({
-      endpoint: config.endpoint,
-      region: config.region,
-      forcePathStyle: config.forcePathStyle,
-      credentials: {
-        accessKeyId: config.accessKeyId,
-        secretAccessKey: config.secretAccessKey,
-      },
-      requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
-    })
+    this.client = createS3Client(config)
   }
 
   private expiry(ttlSeconds: number): Date {
