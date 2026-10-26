@@ -470,6 +470,22 @@ export const ReferenceColumn = meta.story({
   },
 })
 
+/** A field named `status` gets its own column next to the publish status. */
+export const StatusField = meta.story({
+  render: () => <CollectionsDemo initial="posts" />,
+  play: async ({ canvasElement }) => {
+    const { table } = await openPosts(canvasElement)
+    const grid = within(table)
+    await expect(
+      grid.getByRole('columnheader', { name: 'Status' }),
+    ).toBeVisible()
+    await expect(
+      grid.getByRole('columnheader', { name: 'Review status' }),
+    ).toBeVisible()
+    await expect(rowOf(table, 'Post 059').getByText('Approved')).toBeVisible()
+  },
+})
+
 /** A new item opens as a draft; creating it closes the drawer. */
 export const CreateItem = meta.story({
   render: () => <CollectionsDemo initial="posts" />,

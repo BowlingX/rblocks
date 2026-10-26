@@ -62,6 +62,7 @@ export const storyCollections = {
       featured: field.boolean({ label: 'Featured', index: true }),
       category: reference(categories, { label: 'Category' }),
       cover: asset({ label: 'Cover' }).optional(),
+      status: field.string({ label: 'Review status' }).optional(),
     }),
   }),
   categories,
@@ -140,6 +141,7 @@ export function seedItems(posts: number, categories: number) {
         slug: `post-${index}`,
         featured: index % 4 === 0,
         category: postCategory(index),
+        status: index % 2 === 0 ? 'In review' : 'Approved',
         ...(index % 3 === 0 && {
           cover: { $asset: true, id: `asset-${index}`, kind: 'image' },
         }),
