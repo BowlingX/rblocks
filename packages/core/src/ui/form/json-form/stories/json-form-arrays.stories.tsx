@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { defineComponent, field } from '#schema'
+import { FormPane } from '#ui/form/form-pane'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 import { Panel } from '#ui/panel'
 
@@ -598,5 +599,44 @@ export const LastSectionInPanel = meta.story({
       '[data-cmp="Panel"]',
     )!
     expect(getComputedStyle(section).marginBottom).toBe('-1px')
+  },
+})
+
+const entryForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'entry',
+    props: field.object({
+      role: field.string({ label: 'Role' }),
+      highlights: field.array(field.string({ label: 'Highlight' }), {
+        label: 'Highlights',
+      }),
+    }),
+  }),
+)
+
+/** In a form pane, an array section after the fields gets the same separator as any other section, even though the form wraps its panel in a field element. */
+export const ArrayAfterFieldsInFormPane = meta.story({
+  render: () => (
+    <FormPane.Root>
+      <FormPane.Body>
+        <JsonForm
+          idPrefix="root"
+          title="Entry"
+          schema={entryForm.jsonSchema}
+          uiSchema={entryForm.uiSchema}
+          validator={entryForm.validator}
+          formData={{ role: 'Engineer', highlights: ['One', 'Two'] }}
+        />
+      </FormPane.Body>
+    </FormPane.Root>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const section = (await canvas.findByText('Highlights')).closest(
+      '.rjsf-field',
+    )!
+    const fields = canvas.getByText('Entry').closest('[data-cmp="Panel"]')!
+    await expect(getComputedStyle(section).borderTopWidth).toBe('1px')
+    await expect(getComputedStyle(fields).borderTopWidth).toBe('0px')
   },
 })

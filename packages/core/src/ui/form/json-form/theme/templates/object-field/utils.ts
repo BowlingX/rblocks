@@ -34,11 +34,12 @@ export function framesItself<
   return takesEntries(schema) && !plain
 }
 
-export function classifyProperty(
-  propSchema: unknown,
-  uiSchema?: UiSchema,
-): PropertyKind {
-  const { field, plain } = getUiOptions(uiSchema)
+export function classifyProperty<
+  T,
+  S extends StrictRJSFSchema,
+  F extends FormContextType,
+>(propSchema: unknown, uiSchema?: UiSchema<T, S, F>): PropertyKind {
+  const { field, plain } = getUiOptions<T, S, F>(uiSchema)
   if (field === 'ExternalField') return 'collapsible'
   if (field !== undefined || isCustomWidget(uiSchema)) return 'primitive'
   const schema =

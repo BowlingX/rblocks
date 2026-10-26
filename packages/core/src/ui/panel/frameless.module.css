@@ -1,6 +1,7 @@
 @layer blocks.modifiers {
   .framelessPanels {
     --blocks-panel-stack-gap: 0;
+    --blocks-panel-separator: 1px solid var(--blocks-border);
   }
 
   .framelessPanels [data-cmp='Panel'] {
@@ -8,7 +9,7 @@
 
     & ~ [data-cmp='Panel'] {
       border-radius: 0;
-      border-top: 1px solid var(--blocks-border);
+      border-top: var(--blocks-panel-separator);
     }
   }
 }
