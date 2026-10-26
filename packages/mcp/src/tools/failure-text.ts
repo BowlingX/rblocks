@@ -2,7 +2,9 @@ import { FORBIDDEN_MESSAGE } from '@rblocks/core/auth-actions'
 import {
   GraphQLRequestError,
   isForbiddenError,
+  isTransientRequestError,
   isUnauthenticatedError,
+  rateLimitWaitOf,
 } from '@rblocks/core/cms'
 import { ErrorCode } from '@rblocks/core/errors'
 
@@ -43,6 +45,19 @@ export function toolFailure(toolName: string, error: unknown) {
   }
   const masked = maskedBackendMessage(error)
   if (masked) return { text: masked }
+  const waitMs = rateLimitWaitOf(error)
+  if (waitMs !== null) {
+    return {
+      text: `The rblocks backend is rate limiting requests and asked to wait ${Math.ceil(waitMs / 1000)} seconds. Try again after that.`,
+      code: ToolErrorCode.RateLimited,
+    }
+  }
+  if (isTransientRequestError(error)) {
+    return {
+      text: 'The rblocks backend could not be reached or failed to answer. Try again shortly.',
+      code: ToolErrorCode.Unavailable,
+    }
+  }
   return {
     text: `The ${toolName} tool failed unexpectedly. The error was logged on the server. Try again, or take a different approach.`,
     code: ToolErrorCode.ToolFailed,

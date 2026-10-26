@@ -16,13 +16,20 @@ const faqs = defineCollection({
 
 const fetchMock = vi.fn<typeof fetch>()
 
-function answer(graphql: () => Response | Promise<Response>) {
+const issued = () =>
+  Response.json({ access_token: 'token', token_type: 'Bearer' })
+
+function answer(
+  graphql: () => Response | Promise<Response>,
+  token: () => Response = issued,
+) {
   fetchMock.mockImplementation(async (input) =>
-    String(input).endsWith('/oauth2/token')
-      ? Response.json({ access_token: 'token', token_type: 'Bearer' })
-      : graphql(),
+    String(input).endsWith('/oauth2/token') ? token() : graphql(),
   )
 }
+
+const degradedMessage = (onDegraded: ReturnType<typeof vi.fn>) =>
+  String(onDegraded.mock.calls[0]?.[1]?.[0]?.message)
 
 const ok = () =>
   Response.json({ data: { syncContentIndexSpec: { changed: 1 } } })
@@ -48,7 +55,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   fetchMock.mockReset()
   delete (globalThis as Record<symbol, unknown>)[
-    Symbol.for('@rblocks/next/index-sync')
+    Symbol.for('@rblocks/process-shared')
   ]
 })
 
@@ -96,6 +103,47 @@ test('retries a failed request and reports a refused one', async () => {
       message: expect.stringContaining('the schema:sync scope'),
     }),
   ])
+})
+
+test('waits out a rate-limited token endpoint without reporting it', async () => {
+  const onDegraded = vi.fn()
+  answer(ok, () =>
+    Response.json(
+      { message: 'Too many requests. Please try again later.' },
+      { status: 429, headers: { 'x-retry-after': '30' } },
+    ),
+  )
+  defineTestApp({ onDegraded })
+  await vi.advanceTimersByTimeAsync(0)
+  answer(ok)
+  await vi.advanceTimersByTimeAsync(29_000)
+  expect(synced()).toHaveLength(0)
+
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(synced()).toHaveLength(1)
+  expect(onDegraded).not.toHaveBeenCalled()
+})
+
+test('names the schema:sync scope when the token endpoint refuses it', async () => {
+  const onDegraded = vi.fn()
+  answer(ok, () => Response.json({ error: 'invalid_scope' }, { status: 400 }))
+  defineTestApp({ onDegraded })
+  await vi.advanceTimersByTimeAsync(0)
+
+  expect(degradedMessage(onDegraded)).toContain('400 invalid_scope')
+  expect(degradedMessage(onDegraded)).toContain('the schema:sync scope')
+})
+
+test('reports other refusals without blaming the scope', async () => {
+  const onDegraded = vi.fn()
+  answer(() =>
+    Response.json({ errors: [{ message: 'Invalid spec' }] }, { status: 400 }),
+  )
+  defineTestApp({ onDegraded })
+  await vi.advanceTimersByTimeAsync(0)
+
+  expect(degradedMessage(onDegraded)).not.toContain('schema:sync scope')
+  expect(degradedMessage(onDegraded)).toContain('the next schema change')
 })
 
 test('refuses an app that indexes a type differently from another app', () => {

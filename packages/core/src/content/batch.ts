@@ -1,5 +1,5 @@
-import { isTransientRequestError } from '#cms/execute-graphql.js'
 import { canonicalJson } from '#utils/canonical-json'
+import { isTransientRequestError } from '#utils/request-errors.js'
 
 async function readTogether<Q, G, P>(
   queries: readonly Q[],

@@ -1,9 +1,15 @@
 import 'server-only'
 import type { ContentIndexSpec } from '@rblocks/core/cms/index-spec'
 
-import { isTransientRequestError } from '@rblocks/core/cms'
+import {
+  isForbiddenError,
+  isTransientRequestError,
+  retryAfterOf,
+} from '@rblocks/core/cms'
 import { SyncContentIndexSpecMutation } from '@rblocks/core/cms/index-spec'
+import { failureMessage } from '@rblocks/core/cms/static'
 import { contentRequest } from '@rblocks/core/content'
+import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
 import { canonicalJson } from '@rblocks/core/utils/canonical-json'
 
 import type { App } from './define.js'
@@ -22,12 +28,11 @@ interface SyncState {
   queue: Promise<void>
 }
 
-const STATE_KEY = Symbol.for('@rblocks/next/index-sync')
-
 function syncState() {
-  const holder = globalThis as { [STATE_KEY]?: SyncState }
-  holder[STATE_KEY] ??= { pushed: null, queue: Promise.resolve() }
-  return holder[STATE_KEY]
+  return processShared('index-sync', null, (): SyncState => ({
+    pushed: null,
+    queue: Promise.resolve(),
+  }))
 }
 
 /** Throws when another app on this server indexes a shared type differently. */
@@ -89,17 +94,21 @@ async function push(app: App, retryMs: number) {
     state.pushed = body
   } catch (error) {
     if (isTransientRequestError(error)) {
-      schedule(app, retryMs, Math.min(retryMs * 2, MAX_RETRY_MS))
+      const waitMs = Math.max(retryMs, retryAfterOf(error) ?? 0)
+      schedule(app, waitMs, Math.min(retryMs * 2, MAX_RETRY_MS))
       return
     }
     app.onDegraded('content index sync', [
-      {
-        resolver: 'schema:sync',
-        fieldPath: '',
-        message: `${error instanceof Error ? error.message : String(error)}. Search and collection indexes keep the last synced schema; grant the app's OAuth client the schema:sync scope.`,
-      },
+      { resolver: 'schema:sync', fieldPath: '', message: syncFailure(error) },
     ])
   }
+}
+
+function syncFailure(error: unknown) {
+  const remedy = isForbiddenError(error)
+    ? "grant the app's OAuth client the schema:sync scope"
+    : 'the next schema change syncs again'
+  return `${failureMessage(error)}. Search and collection indexes keep the last synced schema; ${remedy}.`
 }
 
 /** Pushes the merged index spec to the backend after module evaluation and on changes; off during builds, outside Node.js and with `BLOCKS_SCHEMA_SYNC=off`. */

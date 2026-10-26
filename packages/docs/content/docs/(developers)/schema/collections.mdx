@@ -137,6 +137,11 @@ docker compose run --rm -T backend \
   create-oauth-client --client-id my-app-web --scopes content:read_published,content:read,publish:read,schema:sync --exists-ok --json
 ```
 
+A push that fails on the network, on a 5xx or on a rate limit is retried with a backoff that honors
+the server's `Retry-After`. While the token endpoint is rate limited, no token client of the server
+process asks it again before that time. A refused push is logged as `Content degraded`; the message
+names the `schema:sync` scope only when the token endpoint or the API refused it.
+
 Set `BLOCKS_SCHEMA_SYNC=off` on servers that should not push, for example a second app that reads
 the same backend. Several apps on one server push one merged spec and must agree on every type they
 share.

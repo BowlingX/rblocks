@@ -1,7 +1,9 @@
 import {
   createCachedTokenClient,
+  type TokenCache,
   type TokenClient,
 } from '#utils/cached-token-client.js'
+import { requestToken } from '#utils/token-request.js'
 
 export interface OAuthTokenClientOptions {
   /** Full URL of the OAuth token endpoint, e.g. `http://localhost:9005/api/auth/oauth2/token`. */
@@ -19,6 +21,8 @@ export interface OAuthTokenClientOptions {
   fetchFn?: typeof fetch
   /** Defaults to `Date.now`. Override for tests. */
   now?: () => number
+  /** Shares the issued token with other clients given the same cache, such as those of each module copy Next.js dev builds. */
+  cache?: TokenCache
 }
 
 export type OAuthTokenClient = TokenClient
@@ -48,23 +52,24 @@ export function createOAuthTokenClient(options: OAuthTokenClientOptions) {
       resource: options.resource,
     })
     if (options.scope) body.set('scope', options.scope)
-    const response = await fetchFn(options.endpoint, {
-      method: 'POST',
-      headers: {
-        authorization: basicAuthorization(
-          options.clientId,
-          options.clientSecret,
-        ),
-        'content-type': 'application/x-www-form-urlencoded',
-        accept: 'application/json',
-      },
-      body,
-    })
-    if (!response.ok) {
-      throw new Error(
-        `OAuth token request failed: ${response.status} ${response.statusText}`,
-      )
-    }
+    const response = await requestToken(
+      'OAuth token request',
+      options.endpoint,
+      () =>
+        fetchFn(options.endpoint, {
+          method: 'POST',
+          headers: {
+            authorization: basicAuthorization(
+              options.clientId,
+              options.clientSecret,
+            ),
+            'content-type': 'application/x-www-form-urlencoded',
+            accept: 'application/json',
+          },
+          body,
+        }),
+      options.now,
+    )
     const json = (await response.json()) as TokenResponse
     return {
       token: json.access_token,
@@ -72,7 +77,7 @@ export function createOAuthTokenClient(options: OAuthTokenClientOptions) {
     }
   }
 
-  return createCachedTokenClient(fetchNewToken, options.now)
+  return createCachedTokenClient(fetchNewToken, options.now, options.cache)
 }
 
 export function deriveTokenEndpoint(authUrl: string) {
@@ -89,6 +94,7 @@ export interface ServiceTokenClientOptions {
   scope?: string
   fetchFn?: typeof fetch
   now?: () => number
+  cache?: TokenCache
 }
 
 export function createServiceTokenClient(options: ServiceTokenClientOptions) {
@@ -100,5 +106,6 @@ export function createServiceTokenClient(options: ServiceTokenClientOptions) {
     scope: options.scope,
     fetchFn: options.fetchFn,
     now: options.now,
+    cache: options.cache,
   })
 }

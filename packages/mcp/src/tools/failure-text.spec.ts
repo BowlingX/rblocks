@@ -3,7 +3,11 @@ import {
   FORBIDDEN_MESSAGE,
   UNAUTHENTICATED_CODE,
 } from '@rblocks/core/auth-actions'
-import { GraphQLRequestError } from '@rblocks/core/cms'
+import {
+  GraphQLRequestError,
+  NetworkRequestError,
+  TokenRequestError,
+} from '@rblocks/core/cms'
 import { ErrorCode } from '@rblocks/core/errors'
 import { expect, it } from 'vitest'
 
@@ -136,6 +140,41 @@ it('redacts arbitrary throwables', () => {
     const { text } = toolFailure('get_document', thrown)
     expect(text).toBe(
       'The get_document tool failed unexpectedly. The error was logged on the server. Try again, or take a different approach.',
+    )
+  }
+})
+
+it('tells the model how long a rate-limited backend asked to wait', () => {
+  const error = new TokenRequestError('Token exchange', {
+    status: 429,
+    statusText: 'Too Many Requests',
+    oauthError: null,
+    retryAfterMs: 30_000,
+  })
+
+  expect(toolFailure('find_documents', error)).toEqual({
+    text: 'The rblocks backend is rate limiting requests and asked to wait 30 seconds. Try again after that.',
+    code: ToolErrorCode.RateLimited,
+  })
+  expect(
+    toolFailure('find_documents', new GraphQLRequestError('x', 429, [])).text,
+  ).toContain('asked to wait 5 seconds')
+})
+
+it('reports an unreachable or failing backend as unavailable', () => {
+  for (const error of [
+    new NetworkRequestError('GraphQL request', new TypeError('fetch failed')),
+    new GraphQLRequestError('x', 502, []),
+    new TokenRequestError('Token exchange', {
+      status: 503,
+      statusText: 'Service Unavailable',
+      oauthError: null,
+      retryAfterMs: null,
+    }),
+    new GraphQLRequestError('x', 503, [], { retryAfterMs: 120_000 }),
+  ]) {
+    expect(toolFailure('get_document', error).code).toBe(
+      ToolErrorCode.Unavailable,
     )
   }
 })

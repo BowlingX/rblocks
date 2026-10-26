@@ -46,6 +46,12 @@ export const messages = defineMessages({
       'The session expired. Reconnect the MCP client and try again.',
   },
   forbidden: { defaultMessage: 'This account may not read this content.' },
+  rateLimited: {
+    defaultMessage: 'Too many requests right now. Wait a moment and try again.',
+  },
+  unavailable: {
+    defaultMessage: 'The content service is unreachable. Try again shortly.',
+  },
   toolFailed: {
     defaultMessage: 'The preview request failed unexpectedly.',
   },

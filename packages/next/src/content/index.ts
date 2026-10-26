@@ -5,10 +5,11 @@ import type {
   DocumentTypeRegistry,
 } from '@rblocks/core/schema'
 
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
+
 import type { App } from '#define.js'
 
 import { DEFAULT_APP_ID } from '#apps.js'
-import { getOrCreate } from '#memo.js'
 import { getPreviewRuntime } from '#preview/runtime.js'
 
 import { type CachedCollection, cachedCollection } from './collections.js'

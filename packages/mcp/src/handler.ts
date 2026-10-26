@@ -27,6 +27,7 @@ import {
   type BackendCredentials,
   createBackendCredentials,
   type ExchangeClient,
+  type ExchangeState,
 } from './auth/backend-token.js'
 import { grantableScopesLoader } from './auth/grantable-scopes.js'
 import { stepUpGate, type StepUpEnv } from './auth/step-up.js'
@@ -78,6 +79,8 @@ export interface McpServerOptions<
   backendUrl?: string
   /** Remembers used DPoP proofs. Defaults to an in-memory store, which only covers a single instance. */
   dpopReplayStore?: DpopReplayStore
+  /** The proof key and exchanged tokens; pass one from `createExchangeState` that outlives the handler to keep exchanged tokens when the handler is rebuilt. */
+  exchangeState?: ExchangeState
 }
 
 export interface McpRouteHandlerOptions<
@@ -183,6 +186,7 @@ export function createMcpRouteHandler<
     backendUrl: options.backendUrl,
     client: options.exchangeClient,
     fetchFn: options.fetchFn,
+    state: options.exchangeState,
   })
   const gate = accessGate(options, resourceMetadataUrl)
   const stepUp = stepUpGate({

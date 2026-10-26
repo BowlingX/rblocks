@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { secondsLeft, type PreviewSession } from '@rblocks/core/preview'
 import {
   createPreviewAuthorizer,
@@ -12,7 +13,6 @@ import { connection } from 'next/server'
 import type { App } from '#define.js'
 
 import { authKeys } from '#auth-keys.js'
-import { getOrCreate } from '#memo.js'
 
 export type PreviewApp = App & { preview: { secret: string } }
 

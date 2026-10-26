@@ -1,9 +1,10 @@
 import 'server-only'
 import type { OAuthTokenClient } from '@rblocks/core/cms/publish'
+import type { TokenCache } from '@rblocks/core/internal/utils/cached-token-client.js'
 
 import { createServiceTokenClient } from '@rblocks/core/cms/publish'
-
-import { getOrCreate } from '#memo.js'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
+import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
 
 import { parseEnv } from './env.js'
 
@@ -11,20 +12,27 @@ const RENDER_SCOPE = 'content:read_published'
 const DRAFT_SCOPE = 'content:read'
 const SCHEMA_SYNC_SCOPE = 'schema:sync'
 
-const tokenClients = new Map<string, OAuthTokenClient>()
+const tokenClients = new WeakMap<TokenCache, OAuthTokenClient>()
 
 function scopedTokenClient(scope: string) {
-  return getOrCreate(tokenClients, scope, () => {
-    const env = parseEnv()
-    return createServiceTokenClient({
-      authUrl: env.BLOCKS_AUTH_URL,
-      graphqlUrl: env.BLOCKS_GRAPHQL_URL,
-      clientId: env.BLOCKS_OAUTH_CLIENT_ID,
+  const env = parseEnv()
+  const client = {
+    authUrl: env.BLOCKS_AUTH_URL,
+    graphqlUrl: env.BLOCKS_GRAPHQL_URL,
+    clientId: env.BLOCKS_OAUTH_CLIENT_ID,
+    scope,
+  }
+  const cache = processShared('token-cache', client, (): TokenCache => ({
+    issued: null,
+  }))
+  return getOrCreate(tokenClients, cache, () =>
+    createServiceTokenClient({
+      ...client,
       clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
-      scope,
       fetchFn: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
-    })
-  })
+      cache,
+    }),
+  )
 }
 
 export function serviceTokenClient() {

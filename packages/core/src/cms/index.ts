@@ -31,9 +31,16 @@ export {
   GraphQLRequestError,
   hasErrorCode,
   isForbiddenError,
-  isTransientRequestError,
   isUnauthenticatedError,
 } from './execute-graphql.js'
+export { NetworkRequestError } from '#utils/network-request-error.js'
+export {
+  HttpRequestError,
+  isTransientRequestError,
+  rateLimitWaitOf,
+  retryAfterOf,
+} from '#utils/request-errors.js'
+export { TokenRequestError } from '#utils/token-request.js'
 export {
   composeResolveAction,
   createExternalDataStore,

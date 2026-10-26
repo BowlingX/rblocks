@@ -1,5 +1,8 @@
 import type { AuthInfo } from '@modelcontextprotocol/server'
-import type { TokenClient } from '@rblocks/core/internal/utils/cached-token-client.js'
+import type {
+  TokenCache,
+  TokenClient,
+} from '@rblocks/core/internal/utils/cached-token-client.js'
 
 import {
   deriveDpopAth,
@@ -12,9 +15,18 @@ import {
   ACCESS_TOKEN_TYPE,
   TOKEN_EXCHANGE_GRANT,
 } from '@rblocks/core/auth-actions'
+import { TokenRequestError } from '@rblocks/core/cms'
+import { deriveTokenEndpoint } from '@rblocks/core/internal/cms/publish/subscribe/token-client.js'
 import { createCachedTokenClient } from '@rblocks/core/internal/utils/cached-token-client.js'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { LRUMap } from '@rblocks/core/internal/utils/lru-map.js'
-import { generateKeyPairSync, randomUUID, sign } from 'node:crypto'
+import { requestToken } from '@rblocks/core/internal/utils/token-request.js'
+import {
+  generateKeyPairSync,
+  type KeyObject,
+  randomUUID,
+  sign,
+} from 'node:crypto'
 import * as z from 'zod'
 
 import { UNAUTHENTICATED_TOOL_MESSAGE } from '#tools/failure-text.js'
@@ -57,8 +69,6 @@ const exchangedToken = z.object({
   expires_in: z.number(),
 })
 
-const tokenError = z.object({ error: z.string() })
-
 interface ProofClaims {
   htm: string
   htu: string
@@ -68,9 +78,21 @@ interface ProofClaims {
 const encoded = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString('base64url')
 
+/** What credentials can keep across module copies, such as the bundles Next.js dev rebuilds: the proof key and the tokens exchanged for it. */
+export interface ExchangeState {
+  keys: { publicKey: KeyObject; privateKey: KeyObject }
+  tokens: LRUMap<string, TokenCache>
+}
+
+export function createExchangeState(): ExchangeState {
+  return {
+    keys: generateKeyPairSync('ed25519'),
+    tokens: new LRUMap(MAX_EXCHANGED),
+  }
+}
+
 /** Synchronous, because `ws` takes the upgrade headers in its constructor, which every reconnect calls. */
-function dpopSigner() {
-  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+function dpopSigner({ publicKey, privateKey }: ExchangeState['keys']) {
   const header = encoded({
     typ: DPOP_PROOF_TYPE,
     alg: 'EdDSA',
@@ -94,19 +116,6 @@ function proofUrl(url: string, backendUrl: string | undefined) {
   )
 }
 
-async function exchangeResult(response: Response, authInfo: AuthInfo) {
-  const body: unknown = await response.json().catch(() => null)
-  if (response.ok) {
-    const parsed = exchangedToken.parse(body)
-    return { token: parsed.access_token, ttlMs: parsed.expires_in * 1000 }
-  }
-  if (tokenError.safeParse(body).data?.error === 'invalid_grant') {
-    markTokenRejected(authInfo)
-    throw new ExchangeRefusedError()
-  }
-  throw new Error(`Token exchange failed: ${response.status}`)
-}
-
 /**
  * Trades each caller's token for a backend token (RFC 8693) bound to a key that
  * never leaves this process, so a leaked backend token is useless elsewhere.
@@ -117,14 +126,18 @@ export function createBackendCredentials(options: {
   backendUrl?: string
   client: ExchangeClient
   fetchFn?: typeof fetch
+  /** Shares the proof key and exchanged tokens with other credentials given the same state. */
+  state?: ExchangeState
 }): BackendCredentials {
-  const fetchFn = options.fetchFn ?? fetch
-  const tokenEndpoint = `${options.authUrl.replace(/\/+$/u, '')}/oauth2/token`
-  const signProof = dpopSigner()
-  const exchanges = new LRUMap<string, TokenClient>(MAX_EXCHANGED)
+  const fetchFn: typeof fetch =
+    options.fetchFn ?? ((input, init) => fetch(input, init))
+  const tokenEndpoint = deriveTokenEndpoint(options.authUrl)
+  const state = options.state ?? createExchangeState()
+  const signProof = dpopSigner(state.keys)
+  const clients = new WeakMap<TokenCache, TokenClient>()
 
-  async function exchange(authInfo: AuthInfo) {
-    const response = await fetchFn(tokenEndpoint, {
+  const send = (authInfo: AuthInfo) =>
+    fetchFn(tokenEndpoint, {
       method: 'POST',
       headers: {
         authorization: encodeBasicCredentials(
@@ -142,15 +155,31 @@ export function createBackendCredentials(options: {
         subject_token_type: ACCESS_TOKEN_TYPE,
       }),
     })
-    return exchangeResult(response, authInfo)
+
+  async function exchange(authInfo: AuthInfo) {
+    const response = await requestToken('Token exchange', tokenEndpoint, () =>
+      send(authInfo),
+    ).catch((error: unknown) => {
+      if (
+        error instanceof TokenRequestError &&
+        error.oauthError === 'invalid_grant'
+      ) {
+        markTokenRejected(authInfo)
+        throw new ExchangeRefusedError()
+      }
+      throw error
+    })
+    const parsed = exchangedToken.parse(await response.json())
+    return { token: parsed.access_token, ttlMs: parsed.expires_in * 1000 }
   }
 
   function exchangeFor(authInfo: AuthInfo) {
-    const cached = exchanges.get(authInfo.token)
-    if (cached) return cached
-    const client = createCachedTokenClient(() => exchange(authInfo))
-    exchanges.set(authInfo.token, client)
-    return client
+    const cache = getOrCreate(state.tokens, authInfo.token, (): TokenCache => ({
+      issued: null,
+    }))
+    return getOrCreate(clients, cache, () =>
+      createCachedTokenClient(() => exchange(authInfo), Date.now, cache),
+    )
   }
 
   return async (authInfo, refused) => {

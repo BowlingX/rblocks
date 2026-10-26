@@ -1,5 +1,6 @@
 import type { Configuration } from '@vercel/otel'
 
+import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
 import { initializeLogging } from '@rblocks/core/logger'
 import { tracesConfigured } from '@rblocks/core/observability/env'
 
@@ -7,8 +8,8 @@ import type { Env } from '#env.js'
 
 import { instanceUrl, withTelemetryEnvironment } from '#env.js'
 
-const key = Symbol.for('@rblocks/next-telemetry')
-const shared = globalThis as typeof globalThis & { [key]?: string }
+const registration = () =>
+  processShared('telemetry', null, (): { serviceName?: string } => ({}))
 
 export function propagationUrls(env: Env) {
   return [
@@ -45,11 +46,19 @@ export async function registerTelemetry(
   env: Env,
   options: Configuration | false = {},
 ) {
+  const registered = registration()
   const serviceName =
-    shared[key] || (options && options.serviceName) || env.OTEL_SERVICE_NAME
+    registered.serviceName ||
+    (options && options.serviceName) ||
+    env.OTEL_SERVICE_NAME
   initializeLogging({ ...env, OTEL_SERVICE_NAME: serviceName })
-  if (options === false || shared[key] || !exportsTraces(env, options)) return
-  shared[key] = serviceName
+  if (
+    options === false ||
+    registered.serviceName ||
+    !exportsTraces(env, options)
+  )
+    return
+  registered.serviceName = serviceName
   const [{ registerOTel }, { httpInstrumentations }] = await Promise.all([
     import('@vercel/otel'),
     import('#instrumentation/http.js'),

@@ -13,6 +13,9 @@ import type { TokenClient } from '#utils/cached-token-client.js'
 import { FORBIDDEN_CODE, UNAUTHENTICATED_CODE } from '#auth-actions'
 import { fieldErrorsOf } from '#errors/details.js'
 import { graphqlOperationAttributes, withSpan } from '#observability'
+import { fetchResponse } from '#utils/network-request-error.js'
+import { HttpRequestError, retryAfterMsOf } from '#utils/request-errors.js'
+import { TokenRequestError } from '#utils/token-request.js'
 
 export interface GraphQLErrorEntry {
   message: string
@@ -25,21 +28,23 @@ export interface GraphQLErrorEntry {
 }
 
 /** Carries the individual errors the API answered with, so a caller can tell an expired token from a real failure. */
-export class GraphQLRequestError extends Error {
-  readonly status: number
+export class GraphQLRequestError extends HttpRequestError {
   readonly errors: readonly GraphQLErrorEntry[]
   readonly codes: readonly string[]
+  /** The `data` the API answered with next to its errors, such as the fields a mutation could still read; null without any. Not enumerable, so logged errors leave it out. */
+  declare readonly data: unknown
 
   constructor(
     message: string,
     status: number,
     errors: readonly GraphQLErrorEntry[],
+    answer: { data?: unknown; retryAfterMs?: number | null } = {},
   ) {
-    super(message)
+    super(message, status, answer.retryAfterMs ?? null)
     this.name = 'GraphQLRequestError'
-    this.status = status
     this.errors = errors
     this.codes = errors.flatMap((entry) => (entry.code ? [entry.code] : []))
+    Object.defineProperty(this, 'data', { value: answer.data ?? null })
   }
 }
 
@@ -52,19 +57,13 @@ export function isUnauthenticatedError(error: unknown) {
   return error.status === 401 || error.codes.includes(UNAUTHENTICATED_CODE)
 }
 
+/** Whether the API, or the token endpoint for lack of a scope, refused the request for missing rights. */
 export function isForbiddenError(error: unknown) {
+  if (error instanceof TokenRequestError) {
+    return error.status === 403 || error.oauthError === 'invalid_scope'
+  }
   if (!(error instanceof GraphQLRequestError)) return false
   return error.status === 403 || error.codes.includes(FORBIDDEN_CODE)
-}
-
-/**
- * Whether a request failure may pass on its own: a network error (`fetch`
- * rejects with a `TypeError`) or a 5xx answer. Anything else — a 4xx, a
- * response carrying errors, a malformed body — is a definitive answer.
- */
-export function isTransientRequestError(error: unknown) {
-  if (error instanceof GraphQLRequestError) return error.status >= 500
-  return error instanceof TypeError
 }
 
 export interface ExecuteGraphQLOptions {
@@ -163,6 +162,7 @@ async function dataOf<TData>(response: Response) {
       `GraphQL request failed: ${response.status}`,
       response.status,
       [],
+      { retryAfterMs: retryAfterMsOf(response) },
     )
   }
   const json = (await response.json()) as ExecutionResult<TData>
@@ -171,6 +171,7 @@ async function dataOf<TData>(response: Response) {
       `GraphQL errors: ${json.errors.map((e) => e.message).join('; ')}`,
       response.status,
       json.errors.map(errorEntry),
+      { data: json.data },
     )
   }
   if (!json.data) {
@@ -195,9 +196,8 @@ async function sendGraphQL<TData, TVars>(
         options?.fetchInit,
         authToken,
       )
-      const response = await (options?.fetchFn ?? fetch)(
-        endpointOf(options),
-        init,
+      const response = await fetchResponse('GraphQL request', () =>
+        (options?.fetchFn ?? fetch)(endpointOf(options), init),
       )
       return await dataOf<TData>(response)
     },

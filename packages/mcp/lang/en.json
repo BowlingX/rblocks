@@ -26,6 +26,9 @@
   "F2kgPk": {
     "defaultMessage": "This account may not read this content."
   },
+  "IKqvpQ": {
+    "defaultMessage": "Too many requests right now. Wait a moment and try again."
+  },
   "KQvWvD": {
     "defaultMessage": "Deleted"
   },
@@ -73,6 +76,9 @@
   },
   "umWDeO": {
     "defaultMessage": "Open the editor"
+  },
+  "wMEZkp": {
+    "defaultMessage": "The content service is unreachable. Try again shortly."
   },
   "zvKOAu": {
     "defaultMessage": "Fullscreen"

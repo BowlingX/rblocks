@@ -135,6 +135,7 @@ services:
       MCP_RESOURCES: '["${BLOCKS_MCP_RESOURCE}"]'
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_SECRETS: ${BETTER_AUTH_SECRETS:-}
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-false}
       S3_ENDPOINT: http://localhost:${RBLOCKS_S3_PORT}
       S3_BUCKET: rblocks
       S3_REGION: us-east-1

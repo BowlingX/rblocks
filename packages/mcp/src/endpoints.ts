@@ -63,6 +63,7 @@ export function createMcpEndpoints<
       exchangeClient: options.exchangeClient,
       backendUrl: options.backendUrl,
       dpopReplayStore: options.dpopReplayStore,
+      exchangeState: options.exchangeState,
       requiredScopes: required,
       ...(options.serverInfo ? { serverInfo: options.serverInfo } : {}),
       ...(options.allowedHosts ? { allowedHosts: options.allowedHosts } : {}),

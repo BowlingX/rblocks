@@ -12,16 +12,13 @@ import { ContentDocumentIndexChangedSubscription as DocumentIndexDoc } from '#co
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
 import { logger } from '#logger'
 import { LRUMap } from '#utils/lru-map.js'
+import { isTransientRequestError } from '#utils/request-errors.js'
 
 import {
   DocumentVariantChangedSubscription as VariantDoc,
   ContentPublishingAssetsQuery as PublishingDoc,
 } from '../document-variants/operations.js'
-import {
-  executeGraphQL,
-  GraphQLRequestError,
-  isTransientRequestError,
-} from '../execute-graphql.js'
+import { executeGraphQL, GraphQLRequestError } from '../execute-graphql.js'
 import { PublishChangedSubscription as PublishDoc } from '../publish/operations.js'
 import {
   createServiceTokenClient,
