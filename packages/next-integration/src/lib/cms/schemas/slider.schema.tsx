@@ -11,6 +11,13 @@ import { heading, inline, paragraph } from './richtext-defaults'
 
 const base = heroDefaults()
 
+const INTERVAL_SECONDS = { min: 1, max: 60 }
+
+/** Keeps a stored autoplay interval within the field's bounds, even when it was written past their validation. */
+export function clampInterval(seconds: number) {
+  return Math.min(Math.max(seconds, INTERVAL_SECONDS.min), INTERVAL_SECONDS.max)
+}
+
 type SliderEditorApi = {
   nextSlide(): void
   previousSlide(): void
@@ -55,7 +62,10 @@ export const sliderSchema = defineComponent({
   }),
   props: field.object({
     autoplay: field.boolean({ label: 'Autoplay' }),
-    interval: field.number({ label: 'Interval (seconds)' }).min(1).max(60),
+    interval: field
+      .number({ label: 'Interval (seconds)' })
+      .min(INTERVAL_SECONDS.min)
+      .max(INTERVAL_SECONDS.max),
   }),
   editor: {
     api: editorApi<SliderEditorApi>(),

@@ -7,7 +7,10 @@ import autoplayPlugin from 'embla-carousel-autoplay'
 import fadePlugin from 'embla-carousel-fade'
 import useEmblaCarousel from 'embla-carousel-react'
 
-import type { SliderProps } from '@/lib/cms/schemas/slider.schema'
+import {
+  clampInterval,
+  type SliderProps,
+} from '@/lib/cms/schemas/slider.schema'
 
 import styles from './slider.module.css'
 import { SliderControls } from './SliderControls'
@@ -16,9 +19,10 @@ import { useSlotSlider } from './use-slot-slider'
 export function Slider({
   slots,
   autoplay,
-  interval,
+  interval: storedInterval,
   editorApiRef,
 }: SliderProps) {
+  const interval = clampInterval(storedInterval)
   const plugins = useMemo(
     () => [fadePlugin(), autoplayPlugin({ delay: interval * 1000 })],
     [interval],
