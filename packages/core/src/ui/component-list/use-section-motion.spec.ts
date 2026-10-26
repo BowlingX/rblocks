@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ComponentListSection } from './component-list-rows.js'
 
 import {
+  type ListMotion,
   renderedRows,
   sectionMotion,
   useSectionMotion,
@@ -17,6 +18,7 @@ const BOUNDS: [number, number][] = [
   [189, 349],
   [349, 386],
   [386, 546],
+  [546, 706],
 ]
 
 const MEASUREMENTS: VirtualItem[] = BOUNDS.map(([start, end], index) => ({
@@ -44,6 +46,10 @@ const CLOSED: ComponentListSection = {
 
 const SECTIONS = [OPEN, CLOSED]
 
+function closingOpen(anchor = 0, scrollTop = 0): ListMotion {
+  return { category: 'open', closing: true, anchor, scrollTop, moving: OPEN }
+}
+
 function lazyMeasurements(items: readonly VirtualItem[]) {
   const holes: VirtualItem[] = []
   holes.length = items.length
@@ -62,7 +68,7 @@ function fakeVirtualizer({ scrollOffset = 0 } = {}) {
     measurementsCache: lazyMeasurements(MEASUREMENTS),
     getVirtualItems: () => MEASUREMENTS.slice(0, 2),
     scrollOffset,
-    scrollRect: { width: 300, height: 300 },
+    scrollRect: { width: 300, height: 150 },
     scrollToOffset: vi.fn(),
   } as unknown as Virtualizer<HTMLDivElement, Element>
 }
@@ -93,30 +99,46 @@ function setup({
 describe('renderedRows', () => {
   it('passes the virtual rows through without a moving section', () => {
     const virtualizer = fakeVirtualizer()
-    expect(renderedRows(virtualizer)).toEqual(MEASUREMENTS.slice(0, 2))
+    expect(renderedRows(virtualizer, null)).toEqual(MEASUREMENTS.slice(0, 2))
   })
 
   it('adds the rows after the moving section that slide into view', () => {
-    const rows = renderedRows(fakeVirtualizer(), OPEN)
+    const rows = renderedRows(fakeVirtualizer(), closingOpen())
     expect(rows.map((row) => row.index)).toEqual([0, 1, 3, 4])
+  })
+
+  it('renders the anchored rows below the viewport and drops those held above it', () => {
+    const rows = renderedRows(fakeVirtualizer(), closingOpen(160))
+    expect(rows.map((row) => row.index)).toEqual([0, 2, 3, 4])
+  })
+
+  it('measures from where an anchored motion rests while the virtualizer lags', () => {
+    const virtualizer = fakeVirtualizer({ scrollOffset: 120 })
+    const rows = renderedRows(virtualizer, closingOpen(120, 0))
+    expect(rows.map((row) => row.index)).toEqual([0, 1, 2, 3, 4])
   })
 })
 
 describe('sectionMotion', () => {
   it('leaves sections alone without a motion or before the moving one', () => {
-    expect(sectionMotion(OPEN, undefined, false)).toEqual({ collapsed: false })
-    expect(sectionMotion(OPEN, CLOSED, false)).toEqual({ collapsed: false })
+    const closingClosed = {
+      ...closingOpen(),
+      category: 'closed',
+      moving: CLOSED,
+    }
+    expect(sectionMotion(OPEN, null)).toEqual({ collapsed: false })
+    expect(sectionMotion(OPEN, closingClosed)).toEqual({ collapsed: false })
   })
 
   it('resizes the moving section and shows it collapsed while closing', () => {
-    expect(sectionMotion(OPEN, OPEN, true)).toEqual({
+    expect(sectionMotion(OPEN, closingOpen())).toEqual({
       role: 'resize',
       collapsed: true,
     })
   })
 
   it('slides the sections after the moving one', () => {
-    expect(sectionMotion(CLOSED, OPEN, true)).toEqual({
+    expect(sectionMotion(CLOSED, closingOpen())).toEqual({
       role: 'shift',
       collapsed: true,
     })
@@ -129,14 +151,14 @@ describe('useSectionMotion with a running transition', () => {
     const { result, onToggle, list } = setup({ animations: [transition] })
 
     act(() => result.current.toggle('open'))
-    expect(result.current.moving).toBe(OPEN)
-    expect(result.current.closing).toBe(true)
+    expect(result.current.motion?.moving).toBe(OPEN)
+    expect(result.current.motion?.closing).toBe(true)
     expect(list.style.getPropertyValue('--section-shift')).toBe('-312px')
     expect(onToggle).not.toHaveBeenCalled()
 
     await act(async () => finish())
     expect(onToggle).toHaveBeenCalledWith('open')
-    expect(result.current.moving).toBeUndefined()
+    expect(result.current.motion).toBeNull()
     expect(list.style.getPropertyValue('--section-shift')).toBe('')
   })
 
@@ -146,8 +168,8 @@ describe('useSectionMotion with a running transition', () => {
 
     act(() => result.current.toggle('closed'))
     expect(onToggle).toHaveBeenCalledWith('closed')
-    expect(result.current.moving).toBe(CLOSED)
-    expect(result.current.closing).toBe(false)
+    expect(result.current.motion?.moving).toBe(CLOSED)
+    expect(result.current.motion?.closing).toBe(false)
     expect(list.style.getPropertyValue('--section-shift')).toBe('0px')
   })
 
@@ -157,11 +179,11 @@ describe('useSectionMotion with a running transition', () => {
 
     act(() => result.current.toggle('open'))
     act(() => result.current.toggle('open'))
-    expect(result.current.closing).toBe(false)
+    expect(result.current.motion?.closing).toBe(false)
 
     await act(async () => finish())
     expect(onToggle).not.toHaveBeenCalled()
-    expect(result.current.moving).toBeUndefined()
+    expect(result.current.motion).toBeNull()
   })
 
   it('settles a running collapse before toggling another section', () => {
@@ -171,19 +193,69 @@ describe('useSectionMotion with a running transition', () => {
     act(() => result.current.toggle('open'))
     act(() => result.current.toggle('closed'))
     expect(onToggle.mock.calls).toEqual([['open'], ['closed']])
-    expect(result.current.moving).toBeUndefined()
+    expect(result.current.motion).toBeNull()
+  })
+})
+
+describe('useSectionMotion below a stuck header', () => {
+  it('scrolls back to the header and collapses from there', async () => {
+    const { transition, finish } = deferredTransition()
+    const virtualizer = fakeVirtualizer({ scrollOffset: 120 })
+    const { result, onToggle, list } = setup({
+      virtualizer,
+      animations: [transition],
+    })
+
+    act(() => result.current.toggle('open'))
+    expect(virtualizer.scrollToOffset).toHaveBeenCalledWith(0)
+    expect(result.current.motion).toMatchObject({ anchor: 120, scrollTop: 0 })
+    expect(list.style.getPropertyValue('--section-shift')).toBe('-312px')
+    expect(list.style.getPropertyValue('--section-anchor')).toBe('120px')
+    expect(onToggle).not.toHaveBeenCalled()
+
+    await act(async () => finish())
+    expect(onToggle).toHaveBeenCalledWith('open')
+    expect(virtualizer.scrollToOffset).toHaveBeenCalledOnce()
+    expect(list.style.getPropertyValue('--section-anchor')).toBe('')
+  })
+
+  it('scrolls back to where it was when the collapse reverses', async () => {
+    const { transition, finish } = deferredTransition()
+    const virtualizer = fakeVirtualizer({ scrollOffset: 120 })
+    const { result, onToggle, list } = setup({
+      virtualizer,
+      animations: [transition],
+    })
+
+    act(() => result.current.toggle('open'))
+    act(() => result.current.toggle('open'))
+    expect(list.style.getPropertyValue('--section-shift')).toBe('-120px')
+    expect(list.style.getPropertyValue('--section-anchor')).toBe('120px')
+
+    await act(async () => finish())
+    expect(onToggle).not.toHaveBeenCalled()
+    expect(virtualizer.scrollToOffset).toHaveBeenLastCalledWith(120)
+    expect(list.style.getPropertyValue('--section-anchor')).toBe('')
+  })
+
+  it('holds no more than the items when only the header is left in view', () => {
+    const virtualizer = fakeVirtualizer({ scrollOffset: 340 })
+    const { result } = setup({ virtualizer, animations: [] })
+
+    act(() => result.current.toggle('open'))
+    expect(virtualizer.scrollToOffset).toHaveBeenCalledWith(28)
   })
 })
 
 describe('useSectionMotion applying at once', () => {
-  it('collapses a stuck header at once and scrolls back to it', () => {
+  it('collapses below a stuck header at once without a transition', () => {
     const virtualizer = fakeVirtualizer({ scrollOffset: 120 })
     const { result, onToggle } = setup({ virtualizer })
 
     act(() => result.current.toggle('open'))
-    expect(virtualizer.scrollToOffset).toHaveBeenCalledWith(0)
+    expect(virtualizer.scrollToOffset).toHaveBeenCalledExactlyOnceWith(0)
     expect(onToggle).toHaveBeenCalledWith('open')
-    expect(result.current.moving).toBeUndefined()
+    expect(result.current.motion).toBeNull()
   })
 
   it('settles at once without a running transition', () => {
@@ -191,6 +263,6 @@ describe('useSectionMotion applying at once', () => {
 
     act(() => result.current.toggle('open'))
     expect(onToggle).toHaveBeenCalledWith('open')
-    expect(result.current.moving).toBeUndefined()
+    expect(result.current.motion).toBeNull()
   })
 })

@@ -26,6 +26,7 @@ import {
 } from './component-list-rows.js'
 import styles from './styles.module.css'
 import {
+  type ListMotion,
   renderedRows,
   sectionLayout,
   sectionMotion,
@@ -57,10 +58,9 @@ function rowKey(row: ComponentListRow | undefined, index: number) {
 function visibleSections(
   sections: readonly ComponentListSection[],
   virtualizer: Virtualizer,
-  moving: ComponentListSection | undefined,
-  closing: boolean,
+  motion: ListMotion | null,
 ) {
-  const virtualItems = renderedRows(virtualizer, moving)
+  const virtualItems = renderedRows(virtualizer, motion)
   return sections.flatMap((section, index) => {
     const end = section.headerRow + sectionRowCount(section)
     const inSection = virtualItems.filter(
@@ -69,8 +69,9 @@ function visibleSections(
     const layout = sectionLayout(virtualizer.measurementsCache, section)
     if (inSection.length === 0 || !layout) return []
     const items = inSection.filter((item) => item.index > section.headerRow)
-    const motion = sectionMotion(section, moving, closing)
-    return [{ section, index, items, layout, ...motion }]
+    return [
+      { section, index, items, layout, ...sectionMotion(section, motion) },
+    ]
   })
 }
 
@@ -177,12 +178,12 @@ export function VirtualizedItems({
   const groupIdPrefix = useId()
   const { virtualizer, handleScrollRef, listStyle } =
     useSectionVirtualizer(props)
-  const { listRef, moving, closing, toggle } = useSectionMotion({
+  const { listRef, motion, toggle } = useSectionMotion({
     virtualizer,
     sections: props.sections,
     onToggle: onToggleCategory,
   })
-  const shown = visibleSections(props.sections, virtualizer, moving, closing)
+  const shown = visibleSections(props.sections, virtualizer, motion)
   const items = { ...props, measureElement: virtualizer.measureElement }
 
   return (
@@ -195,7 +196,7 @@ export function VirtualizedItems({
         ref={listRef}
         className={styles['virtualList']}
         style={listStyle}
-        data-motion={moving ? '' : undefined}
+        data-motion={motion ? '' : undefined}
       >
         <Autocomplete.List className={styles['listbox']}>
           {props.sections.length === 0

@@ -109,6 +109,10 @@
     &[data-motion='resize'] {
       height: calc(var(--section-size) + var(--section-shift, 0px));
       overflow: clip;
+
+      & > .itemOuter {
+        translate: 0 calc(-1 * var(--section-anchor, 0px));
+      }
     }
   }
 
