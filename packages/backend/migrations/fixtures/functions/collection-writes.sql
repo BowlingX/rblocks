@@ -51,8 +51,9 @@ comment on function app_private.lock_written_items(uuid, uuid[], integer[]) is '
 create or replace function app_private.write_collection_items(
   p_collection text,
   p_creates jsonb,
-  p_updates jsonb default '[]'
-) returns table (created uuid[], changed uuid[])
+  p_updates jsonb default '[]',
+  p_revisions boolean default false
+) returns table (created uuid[], changed uuid[], revisions integer[])
 language plpgsql volatile security definer set search_path = pg_catalog, public set jit = off as $$
 declare
   v_collection app_public.collection := app_private.writable_collection(p_collection);
@@ -115,30 +116,36 @@ begin
   select coalesce(array_agg(f.id order by f.n), '{}') into created from fresh f;
 
   v_written := created || changed;
-  if cardinality(v_written) = 0 then
-    return next;
-    return;
+  if cardinality(v_written) > 0 then
+    perform app_private.assert_collection_parents(v_collection.id, created || v_moved);
+    foreach v_id in array v_moved loop
+      perform app_private.assert_collection_acyclic(v_collection.id, v_id);
+    end loop;
+    perform app_private.index_collection_items(v_written, false);
+    v_placed := created || v_placed;
+    if v_collection.parent_field is not null and cardinality(v_placed) > 0 then
+      perform app_private.refresh_collection_paths(v_collection.id, v_placed, false, true);
+    end if;
+    perform app_private.collection_items_written(v_collection.id, v_written);
+    if not v_collection.publishable and cardinality(changed) > 0 then
+      perform app_private.audit_collection_items('COLLECTION_ITEM_UPDATED', changed);
+    end if;
   end if;
-  perform app_private.assert_collection_parents(v_collection.id, created || v_moved);
-  foreach v_id in array v_moved loop
-    perform app_private.assert_collection_acyclic(v_collection.id, v_id);
-  end loop;
-  perform app_private.index_collection_items(v_written, false);
-  v_placed := created || v_placed;
-  if v_collection.parent_field is not null and cardinality(v_placed) > 0 then
-    perform app_private.refresh_collection_paths(v_collection.id, v_placed, false, true);
-  end if;
-  perform app_private.collection_items_written(v_collection.id, v_written);
-  if not v_collection.publishable and cardinality(changed) > 0 then
-    perform app_private.audit_collection_items('COLLECTION_ITEM_UPDATED', changed);
+  if p_revisions then
+    revisions := array(
+      select i.revision
+      from unnest(created || v_ids) with ordinality as w(id, n)
+      join app_public.collection_item i on i.id = w.id
+      order by w.n
+    );
   end if;
   return next;
 end;
 $$;
 
-comment on function app_private.write_collection_items(text, jsonb, jsonb) is 'Adds the items `p_creates` (data objects, in order) and replaces the drafts of `p_updates` (`{id, data}`) in one set-based write of at most 10,000 items, with the follow-ups of single writes. Returns the created ids in input order and the ids whose data changed; unchanged updates keep their revision.';
+comment on function app_private.write_collection_items(text, jsonb, jsonb, boolean) is 'Adds the items `p_creates` (data objects, in order) and replaces the drafts of `p_updates` (`{id, data}`) in one set-based write of at most 10,000 items, with the follow-ups of single writes. Returns the created ids in input order, the ids whose data changed, and with `p_revisions` the revision of every created then updated item after the write, in input order (null without); unchanged updates keep their revision.';
 
-grant execute on function app_private.write_collection_items(text, jsonb, jsonb) to ":DB_ROLE_USER";
+grant execute on function app_private.write_collection_items(text, jsonb, jsonb, boolean) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.upsert_key_holders(p_field app_private.index_field, p_items jsonb)

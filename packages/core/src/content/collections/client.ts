@@ -1,5 +1,3 @@
-import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
-
 import type {
   CollectionRegistry,
   CollectionSchema,
@@ -47,8 +45,8 @@ import {
   filterVariables,
   pageVariables,
   type PageReader,
-  type WriteResult,
 } from './page-reader.js'
+import { type CollectionWrite, collectionWriter } from './send-write.js'
 
 /** A collection's `find`: one page of items with their `expand` and `referencedBy` reads. */
 export type CollectionFind<C extends CollectionSchema> = <
@@ -127,19 +125,13 @@ function collectionFind<C extends CollectionSchema>(
   return find
 }
 
-function itemWrites<C extends CollectionSchema>(
+const outcomeOf = async <O>(written: Promise<{ outcome: O }>) =>
+  (await written).outcome
+
+function itemWrites<C extends CollectionSchema, R extends boolean>(
   collection: C,
-  source: ContentSource,
-  reader: PageReader,
+  write: CollectionWrite<C, R>,
 ) {
-  const write = async <V>(
-    document: TypedDocumentNode<WriteResult, V>,
-    variables: V,
-  ) =>
-    reader.writtenItem(
-      await contentRequest(source, document, variables),
-      collection,
-    )
   const parse = (input: CollectionInput<C>) => collection.fields.parse(input)
 
   return {
@@ -148,34 +140,40 @@ function itemWrites<C extends CollectionSchema>(
       input: CollectionInput<C>,
       placement: { orderIndex?: string } = {},
     ) =>
-      write(ContentCreateCollectionItemMutation, {
-        collection: collection.name,
-        data: parse(input),
-        orderIndex: placement.orderIndex ?? null,
-      }),
+      outcomeOf(
+        write(ContentCreateCollectionItemMutation, {
+          collection: collection.name,
+          data: parse(input),
+          orderIndex: placement.orderIndex ?? null,
+        }),
+      ),
     /** Replaces an item's draft, provided it is still at `revision`. */
     update: (id: string, input: CollectionInput<C>, revision: number) =>
-      write(ContentUpdateCollectionItemMutation, {
-        id,
-        data: parse(input),
-        revision,
-      }),
+      outcomeOf(
+        write(ContentUpdateCollectionItemMutation, {
+          id,
+          data: parse(input),
+          revision,
+        }),
+      ),
     /** Replaces the top-level fields `input` names in an item's draft and keeps the others; an own `undefined` removes a field. With `revision` it refuses an item that changed since. */
     async patch(
       id: string,
       input: Partial<CollectionInput<C>>,
       revision?: number,
     ) {
-      return await write(ContentPatchCollectionItemMutation, {
-        collection: collection.name,
-        id,
-        ...parsePatch(collection.fields, input),
-        revision: revision ?? null,
-      })
+      return await outcomeOf(
+        write(ContentPatchCollectionItemMutation, {
+          collection: collection.name,
+          id,
+          ...parsePatch(collection.fields, input),
+          revision: revision ?? null,
+        }),
+      )
     },
     /** Deletes an item's draft at `revision` with its tree subtree; live items stay until the deletion is published. */
     delete: (id: string, revision: number) =>
-      write(ContentDeleteCollectionItemMutation, { id, revision }),
+      outcomeOf(write(ContentDeleteCollectionItemMutation, { id, revision })),
     /** Restores a deleted item's draft at `revision` with its deleted subtree; `input` replaces its data, `place` re-homes it when its parent is gone. */
     restore: (
       id: string,
@@ -183,26 +181,35 @@ function itemWrites<C extends CollectionSchema>(
       input?: CollectionInput<C>,
       place?: RestorePlace,
     ) =>
-      write(ContentRestoreCollectionItemMutation, {
-        id,
-        revision,
-        data: input === undefined ? null : parse(input),
-        ...restoreVariables(place),
-      }),
+      outcomeOf(
+        write(ContentRestoreCollectionItemMutation, {
+          id,
+          revision,
+          data: input === undefined ? null : parse(input),
+          ...restoreVariables(place),
+        }),
+      ),
     /** Moves an item of a sortable collection to a fractional order key. */
     move: (id: string, orderIndex: string) =>
-      write(ContentMoveCollectionItemMutation, { id, orderIndex }),
+      outcomeOf(write(ContentMoveCollectionItemMutation, { id, orderIndex })),
   }
 }
 
 /** Typed reads and writes for one collection; read data is parsed with its schema. */
-export function createCollectionClient<C extends CollectionSchema>(
+export function createCollectionClient<
+  C extends CollectionSchema,
+  R extends boolean = false,
+>(
   collection: C,
   source: ContentSource,
-  options: CollectionClientOptions = {},
+  options: CollectionClientOptions & {
+    /** Writes resolve to `{ id, revision }` receipts instead of reading the written item back, for a token with `content:write` alone. */
+    receipts?: R
+  } = {},
 ) {
   const reader = createPageReader(options)
   const find = collectionFind(collection, source, reader, options.collections)
+  const write = collectionWriter(collection, source, reader, options.receipts)
 
   return {
     collection,
@@ -223,8 +230,8 @@ export function createCollectionClient<C extends CollectionSchema>(
       )
       return data.collectionItemsCount ?? 0
     },
-    ...itemWrites(collection, source, reader),
-    ...keyedWrites(collection, source, reader),
+    ...itemWrites(collection, write),
+    ...keyedWrites(collection, source, write),
     /** Queues making the draft live with the next publish; on a live item it drops a queued unpublish. False when nothing was queued. */
     async publish(id: string) {
       const data = await contentRequest(

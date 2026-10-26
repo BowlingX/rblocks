@@ -23,6 +23,12 @@ type Entries<C extends CollectionSchema> = IndexEntries<C['fields']>
 
 export type CollectionData<C extends CollectionSchema> = z.output<C['fields']>
 
+/** What a write of a client with `receipts: true` resolves to: the written item's id and its revision after the write. */
+export type CollectionWriteReceipt = Pick<
+  CollectionItem<CollectionSchema>,
+  'id' | 'revision'
+>
+
 /** Item data a write accepts; defaults fill the rest. */
 export type CollectionInput<C extends CollectionSchema> = z.input<C['fields']>
 

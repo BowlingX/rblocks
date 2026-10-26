@@ -2636,7 +2636,12 @@ export type CollectionItemWritePayload = {
   __typename?: 'CollectionItemWritePayload';
   /** Whether the write added the item. */
   created: Scalars['Boolean']['output'];
+  /** Id of the written item. */
+  id: Scalars['UUID']['output'];
+  /** The written item; null when the token may not read it, as with `content_write` alone. Its draft fields need `content_read`. */
   result?: Maybe<CollectionItem>;
+  /** Revision of the written item after the write. */
+  revision: Scalars['Int']['output'];
 };
 
 /** The page one query of `collectionItemsBatch` reads. */

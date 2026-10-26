@@ -32,6 +32,7 @@ export {
   type CollectionWriteFailure,
 } from './collections/write-failure.js'
 export { WrittenItemUnfitError } from './collections/page-reader.js'
+export { WrittenItemUnreadableError } from './collections/written-item-unreadable-error.js'
 export type {
   DeletedItem,
   FieldError,
@@ -100,6 +101,7 @@ export type {
   CollectionSortKey,
   CollectionUniqueKey,
   CollectionWhere,
+  CollectionWriteReceipt,
   ExpandedItem,
   ExpandEntry,
   ExpandPath,

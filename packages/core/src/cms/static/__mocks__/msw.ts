@@ -2638,7 +2638,12 @@ export type CollectionItemWritePayload = {
   __typename?: 'CollectionItemWritePayload';
   /** Whether the write added the item. */
   created: Scalars['Boolean']['output'];
+  /** Id of the written item. */
+  id: Scalars['UUID']['output'];
+  /** The written item; null when the token may not read it, as with `content_write` alone. Its draft fields need `content_read`. */
   result?: Maybe<CollectionItem>;
+  /** Revision of the written item after the write. */
+  revision: Scalars['Int']['output'];
 };
 
 /** The page one query of `collectionItemsBatch` reads. */
@@ -12267,27 +12272,30 @@ export type ContentCreateCollectionItemMutationVariables = Exact<{
   collection: Scalars['String']['input'];
   data: Scalars['JSON']['input'];
   orderIndex?: InputMaybe<Scalars['String']['input']>;
+  read?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentCreateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentCreateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', rowId: string, revision: number, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentUpdateCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
   data: Scalars['JSON']['input'];
   revision: Scalars['Int']['input'];
+  read?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentUpdateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'UpdateCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentUpdateCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'UpdateCollectionItemPayload', result?: { __typename?: 'CollectionItem', rowId: string, revision: number, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentDeleteCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
   revision: Scalars['Int']['input'];
+  read?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentDeleteCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'DeleteCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentDeleteCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'DeleteCollectionItemPayload', result?: { __typename?: 'CollectionItem', rowId: string, revision: number, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentRestoreCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -12295,18 +12303,20 @@ export type ContentRestoreCollectionItemMutationVariables = Exact<{
   data?: InputMaybe<Scalars['JSON']['input']>;
   parentId?: InputMaybe<Scalars['UUID']['input']>;
   toRoot?: InputMaybe<Scalars['Boolean']['input']>;
+  read?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentRestoreCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'RestoreCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentRestoreCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'RestoreCollectionItemPayload', result?: { __typename?: 'CollectionItem', rowId: string, revision: number, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentMoveCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
   orderIndex: Scalars['String']['input'];
+  read?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentMoveCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'MoveCollectionItemPayload', result?: { __typename?: 'CollectionItem', rowId: string, revision: number, draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentPublishCollectionItemMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -12344,20 +12354,22 @@ export type ContentPatchCollectionItemMutationVariables = Exact<{
   data: Scalars['JSON']['input'];
   fields: Array<Scalars['String']['input']> | Scalars['String']['input'];
   revision?: InputMaybe<Scalars['Int']['input']>;
+  read?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentPatchCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CollectionItemWritePayload', result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentPatchCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CollectionItemWritePayload', id: string, revision: number, result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentUpsertCollectionItemMutationVariables = Exact<{
   collection: Scalars['String']['input'];
   key: Scalars['String']['input'];
   data: Scalars['JSON']['input'];
   fields: Array<Scalars['String']['input']> | Scalars['String']['input'];
+  read?: Scalars['Boolean']['input'];
 }>;
 
 
-export type ContentUpsertCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CollectionItemWritePayload', created: boolean, result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
+export type ContentUpsertCollectionItemMutation = { __typename?: 'Mutation', item?: { __typename?: 'CollectionItemWritePayload', id: string, revision: number, created: boolean, result?: { __typename?: 'CollectionItem', draftData?: unknown | null, orderKey?: string | null, treePath?: Array<string | null> | null, slugPath?: string | null, rowId: string, revision: number, status?: DocumentStatus | null, orderIndex?: string | null, createdAt: string, updatedAt: string, publishedAt?: string | null } | null } | null };
 
 export type ContentImportCollectionItemsMutationVariables = Exact<{
   collection: Scalars['String']['input'];
@@ -15368,7 +15380,7 @@ export const mockContentCollectionItemsCountQueryBlocks = (resolver: GraphQLResp
  * @example
  * mockContentCreateCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { collection, data, orderIndex } = variables;
+ *     const { collection, data, orderIndex, read } = variables;
  *     return HttpResponse.json({
  *       data: { createCollectionItem }
  *     })
@@ -15390,7 +15402,7 @@ export const mockContentCreateCollectionItemMutationBlocks = (resolver: GraphQLR
  * @example
  * mockContentUpdateCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { id, data, revision } = variables;
+ *     const { id, data, revision, read } = variables;
  *     return HttpResponse.json({
  *       data: { updateCollectionItem }
  *     })
@@ -15412,7 +15424,7 @@ export const mockContentUpdateCollectionItemMutationBlocks = (resolver: GraphQLR
  * @example
  * mockContentDeleteCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { id, revision } = variables;
+ *     const { id, revision, read } = variables;
  *     return HttpResponse.json({
  *       data: { deleteCollectionItem }
  *     })
@@ -15434,7 +15446,7 @@ export const mockContentDeleteCollectionItemMutationBlocks = (resolver: GraphQLR
  * @example
  * mockContentRestoreCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { id, revision, data, parentId, toRoot } = variables;
+ *     const { id, revision, data, parentId, toRoot, read } = variables;
  *     return HttpResponse.json({
  *       data: { restoreCollectionItem }
  *     })
@@ -15456,7 +15468,7 @@ export const mockContentRestoreCollectionItemMutationBlocks = (resolver: GraphQL
  * @example
  * mockContentMoveCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { id, orderIndex } = variables;
+ *     const { id, orderIndex, read } = variables;
  *     return HttpResponse.json({
  *       data: { moveCollectionItem }
  *     })
@@ -15522,7 +15534,7 @@ export const mockContentUnpublishCollectionItemMutationBlocks = (resolver: Graph
  * @example
  * mockContentPatchCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { collection, id, data, fields, revision } = variables;
+ *     const { collection, id, data, fields, revision, read } = variables;
  *     return HttpResponse.json({
  *       data: { patchCollectionItem }
  *     })
@@ -15544,7 +15556,7 @@ export const mockContentPatchCollectionItemMutationBlocks = (resolver: GraphQLRe
  * @example
  * mockContentUpsertCollectionItemMutationBlocks(
  *   ({ query, variables }) => {
- *     const { collection, key, data, fields } = variables;
+ *     const { collection, key, data, fields, read } = variables;
  *     return HttpResponse.json({
  *       data: { upsertCollectionItem }
  *     })

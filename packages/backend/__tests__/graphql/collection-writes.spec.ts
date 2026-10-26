@@ -16,6 +16,7 @@ import {
   extensionsOf,
   fieldErrorsOf,
   runAuthenticatedGraphQLQuery,
+  serviceBearerHeaders,
   setup,
   signedInUser,
 } from '../helpers/utils.js'
@@ -39,6 +40,8 @@ const PatchMutation = graphql(`
         revision: $revision
       }
     ) {
+      id
+      revision
       created
       result {
         rowId
@@ -58,6 +61,8 @@ const UpsertMutation = graphql(`
     upsertCollectionItem(
       input: { collection: $collection, key: $key, data: $data }
     ) {
+      id
+      revision
       created
       result {
         rowId
@@ -122,6 +127,8 @@ test('patches the named fields of a draft and removes named fields the data lack
 
     const renamed = await patch({ title: 'B' })
     expect(renamed.data?.patchCollectionItem).toEqual({
+      id,
+      revision: 2,
       created: false,
       result: {
         rowId: id,
@@ -204,9 +211,11 @@ test('upserts by a unique key, patching the holder with the fields it was given'
     expect(created.data?.upsertCollectionItem?.created).toBe(true)
     const patched = await upsert({ slug: 'u', title: 'V' })
     expect(patched.data?.upsertCollectionItem).toEqual({
+      id: created.data?.upsertCollectionItem?.id,
+      revision: 2,
       created: false,
       result: {
-        rowId: created.data?.upsertCollectionItem?.result?.rowId,
+        rowId: created.data?.upsertCollectionItem?.id,
         draftData: { slug: 'u', title: 'V', note: 'keep' },
       },
     })
@@ -214,6 +223,47 @@ test('upserts by a unique key, patching the holder with the fields it was given'
     expect(extensionsOf(refused.errors)).toEqual({
       code: 'CONTENT_REQUEST_INVALID',
       reason: 'Field title is not indexed',
+    })
+  })
+})
+
+test('tells a token that may only write which revision its patch or upsert left', async () => {
+  await withSyncedCollections([links], async () => {
+    const writer = await serviceBearerHeaders(['content:write'])
+    const upsert = (data: object) =>
+      runAuthenticatedGraphQLQuery(UpsertMutation, writer, {
+        collection: 'graphql-links',
+        key: 'slug',
+        data,
+      })
+    const upserted = await upsert({ slug: 'receipt', title: 'R' })
+    expect(upserted.errors).toBeUndefined()
+    const id = upserted.data?.upsertCollectionItem?.id ?? ''
+    expect(upserted.data?.upsertCollectionItem).toEqual({
+      id,
+      revision: 1,
+      created: true,
+      result: null,
+    })
+
+    const patched = await runAuthenticatedGraphQLQuery(PatchMutation, writer, {
+      collection: 'graphql-links',
+      id,
+      data: { title: 'S' },
+    })
+    expect(patched.errors).toBeUndefined()
+    expect(patched.data?.patchCollectionItem).toEqual({
+      id,
+      revision: 2,
+      created: false,
+      result: null,
+    })
+
+    const unchanged = await upsert({ slug: 'receipt', title: 'S' })
+    expect(unchanged.data?.upsertCollectionItem).toMatchObject({
+      id,
+      revision: 2,
+      created: false,
     })
   })
 })
@@ -237,6 +287,8 @@ test('retries an upsert once when a concurrent create takes its key', async () =
     await rival.client.query('commit')
 
     expect((await upserted).data?.upsertCollectionItem).toEqual({
+      id: taken.id,
+      revision: 2,
       created: false,
       result: { rowId: taken.id, draftData: { slug: 'raced', title: 'U' } },
     })

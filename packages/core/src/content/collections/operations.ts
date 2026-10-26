@@ -154,6 +154,7 @@ export const ContentCreateCollectionItemMutation = graphql(`
     $collection: String!
     $data: JSON!
     $orderIndex: String
+    $read: Boolean! = true
   ) {
     item: createCollectionItem(
       input: {
@@ -163,7 +164,9 @@ export const ContentCreateCollectionItemMutation = graphql(`
       }
     ) {
       result {
-        ...ContentCollectionItemDraft
+        rowId
+        revision
+        ...ContentCollectionItemDraft @include(if: $read)
       }
     }
   }
@@ -174,22 +177,31 @@ export const ContentUpdateCollectionItemMutation = graphql(`
     $id: UUID!
     $data: JSON!
     $revision: Int!
+    $read: Boolean! = true
   ) {
     item: updateCollectionItem(
       input: { pId: $id, pData: $data, pRevision: $revision }
     ) {
       result {
-        ...ContentCollectionItemDraft
+        rowId
+        revision
+        ...ContentCollectionItemDraft @include(if: $read)
       }
     }
   }
 `)
 
 export const ContentDeleteCollectionItemMutation = graphql(`
-  mutation ContentDeleteCollectionItem($id: UUID!, $revision: Int!) {
+  mutation ContentDeleteCollectionItem(
+    $id: UUID!
+    $revision: Int!
+    $read: Boolean! = true
+  ) {
     item: deleteCollectionItem(input: { pId: $id, pRevision: $revision }) {
       result {
-        ...ContentCollectionItemDraft
+        rowId
+        revision
+        ...ContentCollectionItemDraft @include(if: $read)
       }
     }
   }
@@ -202,6 +214,7 @@ export const ContentRestoreCollectionItemMutation = graphql(`
     $data: JSON
     $parentId: UUID
     $toRoot: Boolean = false
+    $read: Boolean! = true
   ) {
     item: restoreCollectionItem(
       input: {
@@ -213,17 +226,25 @@ export const ContentRestoreCollectionItemMutation = graphql(`
       }
     ) {
       result {
-        ...ContentCollectionItemDraft
+        rowId
+        revision
+        ...ContentCollectionItemDraft @include(if: $read)
       }
     }
   }
 `)
 
 export const ContentMoveCollectionItemMutation = graphql(`
-  mutation ContentMoveCollectionItem($id: UUID!, $orderIndex: String!) {
+  mutation ContentMoveCollectionItem(
+    $id: UUID!
+    $orderIndex: String!
+    $read: Boolean! = true
+  ) {
     item: moveCollectionItem(input: { pId: $id, pOrderIndex: $orderIndex }) {
       result {
-        ...ContentCollectionItemDraft
+        rowId
+        revision
+        ...ContentCollectionItemDraft @include(if: $read)
       }
     }
   }
@@ -256,6 +277,7 @@ export const ContentPatchCollectionItemMutation = graphql(`
     $data: JSON!
     $fields: [String!]!
     $revision: Int
+    $read: Boolean! = true
   ) {
     item: patchCollectionItem(
       input: {
@@ -266,7 +288,9 @@ export const ContentPatchCollectionItemMutation = graphql(`
         revision: $revision
       }
     ) {
-      result {
+      id
+      revision
+      result @include(if: $read) {
         ...ContentCollectionItemDraft
       }
     }
@@ -279,6 +303,7 @@ export const ContentUpsertCollectionItemMutation = graphql(`
     $key: String!
     $data: JSON!
     $fields: [String!]!
+    $read: Boolean! = true
   ) {
     item: upsertCollectionItem(
       input: {
@@ -288,8 +313,10 @@ export const ContentUpsertCollectionItemMutation = graphql(`
         fields: $fields
       }
     ) {
+      id
+      revision
       created
-      result {
+      result @include(if: $read) {
         ...ContentCollectionItemDraft
       }
     }

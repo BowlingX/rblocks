@@ -7028,7 +7028,16 @@ input ImportCollectionItemsInput {
 }
 
 type CollectionItemWritePayload {
+  """
+  The written item; null when the token may not read it, as with `content_write` alone. Its draft fields need `content_read`.
+  """
   result: CollectionItem
+
+  """Id of the written item."""
+  id: UUID!
+
+  """Revision of the written item after the write."""
+  revision: Int!
 
   """Whether the write added the item."""
   created: Boolean!

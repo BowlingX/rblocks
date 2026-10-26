@@ -8,10 +8,15 @@ import { type CollectionSchema, defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 
 import type { CollectionClientOptions } from './page-reader.js'
-import type { CollectionItem, ReferrerFieldKey } from './types.js'
+import type {
+  CollectionItem,
+  CollectionWriteReceipt,
+  ReferrerFieldKey,
+} from './types.js'
 
 import { createCollectionClient } from './client.js'
 import { expandPaths, readCollections, withinKeys } from './expand.js'
+import { WrittenItemUnreadableError } from './written-item-unreadable-error.js'
 
 const posts = defineCollection({
   name: 'posts',
@@ -40,9 +45,9 @@ function clientOf<C extends CollectionSchema>(
   return clientWith(collection, {}, ...responses)
 }
 
-function clientWith<C extends CollectionSchema>(
+function clientWith<C extends CollectionSchema, R extends boolean = false>(
   collection: C,
-  options: CollectionClientOptions,
+  options: CollectionClientOptions & { receipts?: R },
   ...responses: unknown[]
 ) {
   const fetchFn = vi.fn<typeof fetch>(async () => {
@@ -86,6 +91,8 @@ const written = (data: unknown, created?: boolean) => {
   return {
     data: {
       item: {
+        id: 'a',
+        revision: 1,
         created,
         result: {
           ...item,
@@ -263,6 +270,7 @@ describe('collection client', () => {
       data: { title: 'B' },
       fields: ['title', 'note'],
       revision: 3,
+      read: true,
     })
     expect(item.data).toEqual({ slug: 'a', title: 'B', pinned: false })
   })
@@ -289,8 +297,76 @@ describe('collection client', () => {
       key: 'slug',
       data: { slug: 'a', title: 'A', pinned: false },
       fields: ['slug', 'title'],
+      read: true,
     })
     expect([item.id, created]).toEqual(['a', false])
+  })
+
+  it('resolves writes to receipts without reading the items back', async () => {
+    const { client, variables } = clientWith(
+      links,
+      { receipts: true },
+      { data: { item: { result: { rowId: 'a', revision: 2 } } } },
+      { data: { item: { id: 'b', revision: 1, created: true, result: null } } },
+    )
+    const created = await client.create({ slug: 'a', title: 'A' })
+    const upserted = await client.upsert('slug', { slug: 'b', title: 'B' })
+
+    expect(created).toEqual({ id: 'a', revision: 2 })
+    expect(upserted).toEqual({
+      item: { id: 'b', revision: 1 },
+      created: true,
+    })
+    expect([variables(0).read, variables(1).read]).toEqual([false, false])
+    expectTypeOf(
+      createCollectionClient(links, { request: vi.fn() }, { receipts: true })
+        .create,
+    ).returns.resolves.toEqualTypeOf<CollectionWriteReceipt>()
+  })
+
+  it('resolves a saved write to its receipt beside an error', async () => {
+    const { client } = clientWith(
+      links,
+      { receipts: true },
+      {
+        data: { item: { id: 'b', revision: 1, created: true, result: null } },
+        errors: [{ message: 'Audit log unavailable' }],
+      },
+    )
+
+    await expect(
+      client.upsert('slug', { slug: 'b', title: 'B' }),
+    ).resolves.toEqual({ item: { id: 'b', revision: 1 }, created: true })
+  })
+
+  it('tells a saved write whose item the token may not read back', async () => {
+    const { client } = clientOf(
+      links,
+      {
+        data: {
+          item: { result: { rowId: 'a', revision: 1, draftData: null } },
+        },
+        errors: [
+          {
+            message: "You don't have permission to do that.",
+            extensions: { code: 'FORBIDDEN' },
+          },
+        ],
+      },
+      {
+        data: { item: { id: 'b', revision: 4, created: false, result: null } },
+      },
+    )
+
+    await expect(
+      client.create({ slug: 'a', title: 'A' }),
+    ).rejects.toMatchObject({
+      name: 'WrittenItemUnreadableError',
+      receipt: { id: 'a', revision: 1 },
+    })
+    await expect(
+      client.upsert('slug', { slug: 'b', title: 'B' }),
+    ).rejects.toBeInstanceOf(WrittenItemUnreadableError)
   })
 
   it('imports upserts as data and fields entries, summing the counts of every request', async () => {
