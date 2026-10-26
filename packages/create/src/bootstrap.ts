@@ -85,7 +85,8 @@ function createOAuthClient(
   options: BootstrapOptions,
   args: string[],
 ): OAuthClient {
-  const result = options.run(
+  const result = runChecked(
+    options.run,
     'docker',
     [
       'compose',
@@ -97,8 +98,7 @@ function createOAuthClient(
     ],
     { cwd: options.dir, capture: true },
   )
-  if (result.status === 0) return parseClientJson(result.stdout)
-  throw new Error(`create-oauth-client failed:\n${result.stderr.trim()}`)
+  return parseClientJson(result.stdout)
 }
 
 async function healthVersion(fetchFn: typeof fetch, url: string) {

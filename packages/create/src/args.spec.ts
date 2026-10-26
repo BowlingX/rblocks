@@ -96,3 +96,37 @@ test('requireAdmin enforces an email shape and password bounds', () => {
     requireAdmin({ adminEmail: 'a@b.co', adminPassword: 'longenough' }),
   ).toEqual({ email: 'a@b.co', password: 'longenough' })
 })
+
+test('parseInput collects feature inputs and the git switch', () => {
+  const input = parseInput(
+    [
+      '--input',
+      'SITE_DOMAIN=www.example.com',
+      '--input',
+      'EMPTY=',
+      '--skip-git',
+    ],
+    { RBLOCKS_INPUT: 'IGNORED=1' },
+  )
+  expect(input.input).toEqual({ SITE_DOMAIN: 'www.example.com', EMPTY: '' })
+  expect(input.skipGit).toBe(true)
+  expect(parseInput([], { RBLOCKS_SKIP_GIT: '1' }).skipGit).toBe(true)
+  expect(() => parseInput(['--input', 'lower=x'], {})).toThrow(
+    'Expected NAME=value',
+  )
+})
+
+test('parseInput rejects values that cannot be written into the templates', () => {
+  expect(() => parseInput(['--oauth-client-id', "o'brien-web"], {})).toThrow(
+    '--oauth-client-id takes',
+  )
+  expect(() =>
+    parseInput(['--backend-image', "rblocks-backend:x'; process.exit()"], {}),
+  ).toThrow('--backend-image takes an image reference')
+  expect(
+    parseInput(
+      ['--backend-image', 'ghcr.io/bowlingx/rblocks-backend:0.3.2@sha256:abc'],
+      {},
+    ).backendImage,
+  ).toBe('ghcr.io/bowlingx/rblocks-backend:0.3.2@sha256:abc')
+})

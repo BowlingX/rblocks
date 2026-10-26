@@ -6,7 +6,8 @@
       "files": [
         "templates/**/src/app/**/{page,layout,not-found}.tsx",
         "templates/**/next.config.ts",
-        "templates/**/serwist.config.mts"
+        "templates/**/serwist.config.mts",
+        "templates/**/.railway/railway.ts"
       ],
       "rules": {
         "import/no-default-export": "off"

@@ -8,8 +8,8 @@ import {
 } from '@rblocks/cli-kit'
 import path from 'node:path'
 
-import type { Admin, CliInput } from './args.ts'
-import type { Feature } from './features.ts'
+import type { CliInput } from './args.ts'
+import type { Feature, FeatureInput } from './features.ts'
 import type { ResolvedOptions } from './options.ts'
 
 import {
@@ -27,7 +27,15 @@ import {
   pullImages,
   stopLeftoverStack,
 } from './docker.ts'
-import { listFeatures } from './features.ts'
+import {
+  givenInputs,
+  inputProblem,
+  inputsOf,
+  listFeatures,
+  missingFeatureInputs,
+  resolveFeatures,
+} from './features.ts'
+import { initRepository } from './git.ts'
 import { resolveOptions } from './options.ts'
 import { pickPorts } from './ports.ts'
 import { runChecked, runCommand } from './run.ts'
@@ -47,6 +55,37 @@ async function promptFeatures(
   if (!feature) return chosen
   const wanted = await promptYesNo(`Add ${feature.label}?`)
   return promptFeatures(rest, wanted ? [...chosen, feature.name] : chosen)
+}
+
+function inputLabel(input: FeatureInput) {
+  if (input.choices) return `${input.label} (${input.choices.join(', ')})`
+  return input.example ? `${input.label}, e.g. ${input.example}` : input.label
+}
+
+async function promptInput(input: FeatureInput): Promise<string> {
+  const value = await promptText(inputLabel(input), input.default)
+  const problem = inputProblem(input, value)
+  if (!problem) return value
+  log(problem)
+  return promptInput(input)
+}
+
+async function promptInputs(
+  pending: FeatureInput[],
+  values: Record<string, string>,
+): Promise<Record<string, string>> {
+  const [input, ...rest] = pending
+  if (!input) return values
+  return promptInputs(rest, {
+    ...values,
+    [input.name]: await promptInput(input),
+  })
+}
+
+function promptFeatureInputs(features: Feature[], inputs: CliInput['input']) {
+  const given = givenInputs(features, inputs)
+  const pending = inputsOf(features).filter((each) => !(each.name in given))
+  return promptInputs(pending, given)
 }
 
 async function promptAdmin(input: CliInput) {
@@ -76,12 +115,19 @@ async function promptMissing(
   const admin = input.skipDocker ? {} : await promptAdmin(input)
   const chosen =
     input.with.length > 0 ? input.with : await promptFeatures(available)
-  return { ...input, ...target, ...admin, with: chosen }
+  const inputs = await promptFeatureInputs(
+    resolveFeatures(chosen, available),
+    input.input,
+  )
+  return { ...input, ...target, ...admin, with: chosen, input: inputs }
 }
 
 function complete(input: CliInput, available: Feature[]) {
   if (input.noInteraction || !isInteractive()) {
-    assertComplete(input)
+    assertComplete(
+      input,
+      missingFeatureInputs(resolveFeatures(input.with, available), input.input),
+    )
     return Promise.resolve(input)
   }
   return promptMissing(input, available)
@@ -124,7 +170,9 @@ async function choosePorts() {
   return ports
 }
 
-async function provision(options: ResolvedOptions, admin: Admin) {
+async function provision(options: ResolvedOptions) {
+  const { admin } = options
+  if (!admin) return
   log('Pulling the Docker images')
   pullImages(runCommand, options.dir)
   try {
@@ -142,10 +190,11 @@ async function create(options: ResolvedOptions) {
   log(`Creating ${options.appName} in ${options.dir}`)
   scaffold({ ...options, secrets: generateSecrets() })
   if (!options.skipInstall) install(options)
-  const backendVersion = options.admin
-    ? await provision(options, options.admin)
-    : undefined
-  for (const line of summaryLines({ ...options, backendVersion })) log(line)
+  const git = options.skipGit
+    ? undefined
+    : initRepository(runCommand, options.dir, log)
+  const backendVersion = await provision(options)
+  log(summaryLines({ ...options, backendVersion, git }).join('\n'))
 }
 
 async function main(argv: string[]) {

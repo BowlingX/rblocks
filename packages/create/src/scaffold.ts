@@ -20,7 +20,8 @@ import type { Versions } from './versions.ts'
 import { renderEnv } from './env-file.ts'
 import { copyFeatureFiles } from './features.ts'
 import { Strings } from './manifest.ts'
-import { runPrefix } from './package-manager.ts'
+import { frozenInstall, LOCKFILES, runPrefix } from './package-manager.ts'
+import { generateSecret } from './secrets.ts'
 
 export const templatesDir = path.join(import.meta.dirname, '..', 'templates')
 
@@ -38,13 +39,16 @@ export interface ScaffoldOptions {
   dir: string
   appName: string
   admin?: Admin
+  adminEmail?: string | undefined
   oauthClientId: string
   versions: Versions
   secrets: Record<string, string>
   backendImage: string
   ports: StackPorts
   features: Feature[]
+  inputs: Record<string, string>
   packageManager: PackageManager
+  packageManagerVersion?: string
 }
 
 export function appNameFrom(dir: string) {
@@ -111,6 +115,10 @@ function writeManifest(dir: string, options: ScaffoldOptions) {
   const manifest = Manifest.parse(merged)
   manifest.name = options.appName
   manifest.devDependencies = sorted(manifest.devDependencies)
+  if (options.packageManagerVersion) {
+    manifest['packageManager'] =
+      `${options.packageManager}@${options.packageManagerVersion}`
+  }
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
@@ -121,6 +129,55 @@ function appendLines(file: string, lines: string[]) {
 function appendSections(file: string, sections: string[]) {
   for (const section of sections) {
     appendFileSync(file, `\n${section.trimEnd()}\n`)
+  }
+}
+
+function writeFeatureSecrets(dir: string, features: Feature[]) {
+  for (const { secrets } of features) {
+    if (!secrets) continue
+    const values = Object.fromEntries(
+      Object.entries(secrets.values).map(([name, kind]) => [
+        name,
+        generateSecret(kind),
+      ]),
+    )
+    writeFileSync(
+      path.join(dir, secrets.file),
+      renderEnv(secrets.template, values),
+    )
+  }
+}
+
+function tokensOf(options: ScaffoldOptions): Record<string, string> {
+  return {
+    '{{APP_NAME}}': options.appName,
+    '{{TARGET_DIR}}': options.dir
+      .replaceAll("'", "''")
+      .replaceAll('$', () => '$$'),
+    '{{ADMIN_EMAIL}}': options.adminEmail ?? 'admin@example.com',
+    '{{OAUTH_CLIENT_ID}}': options.oauthClientId,
+    '{{CORE_VERSION}}': options.versions.core,
+    '{{RBLOCKS_NEXT_VERSION}}': options.versions.next,
+    '{{BACKEND_IMAGE}}': options.backendImage,
+    ...Object.fromEntries(
+      Object.entries(options.ports).map(([service, port]) => [
+        `{{${service.toUpperCase()}_PORT}}`,
+        String(port),
+      ]),
+    ),
+    ...Object.fromEntries(
+      Object.entries(options.inputs).map(([name, value]) => [
+        `{{${name}}}`,
+        value,
+      ]),
+    ),
+    '{{PM_RUN}}': runPrefix(options.packageManager),
+    '{{PM_FROZEN_INSTALL}}': frozenInstall(
+      options.packageManager,
+      options.packageManagerVersion,
+    ),
+    '{{PM_LOCKFILE}}': LOCKFILES[options.packageManager],
+    '{{PM}}': options.packageManager,
   }
 }
 
@@ -136,7 +193,10 @@ export function scaffold(options: ScaffoldOptions) {
   writeManifest(dir, options)
   appendLines(
     path.join(dir, '.gitignore'),
-    features.flatMap((feature) => feature.gitignore),
+    features.flatMap((feature) => [
+      ...feature.gitignore,
+      ...(feature.secrets ? [feature.secrets.file] : []),
+    ]),
   )
   const example = path.join(dir, '.env.example')
   writeFileSync(
@@ -152,25 +212,8 @@ export function scaffold(options: ScaffoldOptions) {
     path.join(dir, 'README.md'),
     features.map((feature) => feature.readme).filter(Boolean),
   )
-  replaceInFiles(dir, {
-    '{{APP_NAME}}': options.appName,
-    '{{TARGET_DIR}}': options.dir
-      .replaceAll("'", "''")
-      .replaceAll('$', () => '$$'),
-    '{{ADMIN_EMAIL}}': options.admin?.email ?? 'admin@example.com',
-    '{{OAUTH_CLIENT_ID}}': options.oauthClientId,
-    '{{CORE_VERSION}}': options.versions.core,
-    '{{RBLOCKS_NEXT_VERSION}}': options.versions.next,
-    '{{BACKEND_IMAGE}}': options.backendImage,
-    ...Object.fromEntries(
-      Object.entries(options.ports).map(([service, port]) => [
-        `{{${service.toUpperCase()}_PORT}}`,
-        String(port),
-      ]),
-    ),
-    '{{PM_RUN}}': runPrefix(options.packageManager),
-    '{{PM}}': options.packageManager,
-  })
+  writeFeatureSecrets(dir, features)
+  replaceInFiles(dir, tokensOf(options))
   writeFileSync(
     path.join(dir, '.env'),
     renderEnv(readFileSync(example, 'utf8'), options.secrets),

@@ -75,7 +75,8 @@
     "@swc-contrib/plugin-graphql-codegen-client-preset",
     "@rblocks/backend",
     "@serwist/next",
-    "@apollo/client"
+    "@apollo/client",
+    "railway"
   ],
   "health": {
     "thresholdOverrides": [

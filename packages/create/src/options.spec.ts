@@ -72,3 +72,33 @@ test('resolveOptions validates admin credentials unless docker is skipped', () =
     ),
   ).not.toThrow()
 })
+
+test('resolveOptions resolves the inputs of the chosen features', () => {
+  const options = resolveOptions(
+    parseInput(['site', '--skip-docker', '--with', 'railway'], {}),
+    available,
+    {
+      ...defaults,
+      env: {
+        RBLOCKS_SITE_DOMAIN: 'www.example.com',
+        RBLOCKS_CMS_DOMAIN: 'cms.example.com',
+        RBLOCKS_MEDIA_DOMAIN: 'media.example.com',
+      },
+    },
+  )
+  expect(options.inputs).toMatchObject({
+    SITE_DOMAIN: 'www.example.com',
+    MAIL_PROVIDER: 'resend',
+  })
+  expect(options.skipGit).toBe(false)
+})
+
+test('resolveOptions keeps the admin email for the deployment without Docker', () => {
+  const options = resolveOptions(
+    parseInput(['site', '--skip-docker', '--admin-email', 'me@corp.com'], {}),
+    available,
+    defaults,
+  )
+  expect(options.admin).toBeUndefined()
+  expect(options.adminEmail).toBe('me@corp.com')
+})

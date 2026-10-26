@@ -14,26 +14,42 @@ yarn create @rblocks my-site
 
 Every prompt has a flag and an environment variable, so the command also runs unattended:
 
-| Flag                | Environment                      | Meaning                                                                    |
-| ------------------- | -------------------------------- | -------------------------------------------------------------------------- |
-| `<dir>`             |                                  | Project directory (must be empty or absent)                                |
-| `--admin-email`     | `RBLOCKS_ADMIN_EMAIL`            | Admin account email                                                        |
-| `--admin-password`  | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters)                               |
-| `--oauth-client-id` | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`)                       |
-| `--with <feature>`  | `RBLOCKS_WITH` (comma-separated) | Optional features, e.g. `service-worker`                                   |
-| `--package-manager` | `RBLOCKS_PACKAGE_MANAGER`        | `pnpm`, `npm` or `yarn` (default: the one that ran the command)            |
-| `--backend-image`   | `RBLOCKS_BACKEND_IMAGE`          | Backend image reference (default: the release this version was built with) |
-| `--skip-install`    | `RBLOCKS_SKIP_INSTALL=1`         | Do not install dependencies                                                |
-| `--skip-docker`     | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack                                 |
-| `--no-interaction`  | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error              |
+| Flag                 | Environment                      | Meaning                                                                    |
+| -------------------- | -------------------------------- | -------------------------------------------------------------------------- |
+| `<dir>`              |                                  | Project directory (must be empty or absent)                                |
+| `--admin-email`      | `RBLOCKS_ADMIN_EMAIL`            | Admin account email                                                        |
+| `--admin-password`   | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters)                               |
+| `--oauth-client-id`  | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`)                       |
+| `--with <feature>`   | `RBLOCKS_WITH` (comma-separated) | Optional features, e.g. `service-worker`                                   |
+| `--input NAME=value` | `RBLOCKS_<NAME>`                 | A value a feature asks for, repeatable                                     |
+| `--package-manager`  | `RBLOCKS_PACKAGE_MANAGER`        | `pnpm`, `npm` or `yarn` (default: the one that ran the command)            |
+| `--backend-image`    | `RBLOCKS_BACKEND_IMAGE`          | Backend image reference (default: the release this version was built with) |
+| `--skip-install`     | `RBLOCKS_SKIP_INSTALL=1`         | Do not install dependencies                                                |
+| `--skip-docker`      | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack                                 |
+| `--skip-git`         | `RBLOCKS_SKIP_GIT=1`             | Do not create a git repository                                             |
+| `--no-interaction`   | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error              |
 
 Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with.
+
+`package.json` records the package manager and version that installed the dependencies in `packageManager`, so Corepack and Docker builds install the lockfile with the same one.
+
+Unless the directory is already inside a git repository, the scaffold becomes the first commit of a new repository on `main`. Without git installed, this step is skipped.
 
 **Note**: In case bootstrapping fails (for whatever reason), you can rerun the command (with the same project-name); It will then try to continue where it left off.
 
 ## Optional features
 
 `--with service-worker` adds an installable editor shell that stays available offline.
+
+`--with railway` adds `.railway/railway.ts`, a `Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region and the mail provider:
+
+```sh
+pnpm create @rblocks my-site --with railway \
+  --input SITE_DOMAIN=www.example.com --input CMS_DOMAIN=cms.example.com \
+  --input MEDIA_DOMAIN=media.example.com
+```
+
+See the [Railway guide](https://bowlingx.github.io/rblocks/docs/self-hosting/railway).
 
 ## Local tracing
 

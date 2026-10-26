@@ -6,8 +6,8 @@ import type { StackPorts } from './stack.ts'
 import type { Versions } from './versions.ts'
 
 import { requireAdmin } from './args.ts'
-import { resolveFeatures } from './features.ts'
-import { detectPackageManager } from './package-manager.ts'
+import { resolveFeatures, resolveInputs } from './features.ts'
+import { resolvePackageManager } from './package-manager.ts'
 import { appNameFrom } from './scaffold.ts'
 import { DEFAULT_PORTS } from './stack.ts'
 import { backendImageFor, readVersions } from './versions.ts'
@@ -16,19 +16,24 @@ export interface ResolvedOptions {
   dir: string
   appName: string
   admin?: Admin
+  adminEmail: string | undefined
   oauthClientId: string
   features: Feature[]
+  inputs: Record<string, string>
   versions: Versions
   backendImage: string
   ports: StackPorts
   packageManager: PackageManager
+  packageManagerVersion: string | undefined
   skipInstall: boolean
   skipDocker: boolean
+  skipGit: boolean
 }
 
 interface OptionDefaults {
   versions?: Versions
   packageManager?: PackageManager
+  env?: NodeJS.ProcessEnv
 }
 
 function adminOf(input: CliInput) {
@@ -43,18 +48,25 @@ export function resolveOptions(
   const dir = path.resolve(input.dir ?? '')
   const appName = appNameFrom(dir)
   const versions = defaults.versions ?? readVersions()
+  const features = resolveFeatures(input.with, available)
+  const packageManager = resolvePackageManager(
+    input.packageManager ?? defaults.packageManager,
+  )
   return {
     dir,
     appName,
     admin: adminOf(input),
+    adminEmail: input.adminEmail,
     oauthClientId: input.oauthClientId ?? `${appName}-web`,
-    features: resolveFeatures(input.with, available),
+    features,
+    inputs: resolveInputs(features, input.input, defaults.env),
     versions,
     backendImage: input.backendImage ?? backendImageFor(versions),
     ports: DEFAULT_PORTS,
-    packageManager:
-      input.packageManager ?? defaults.packageManager ?? detectPackageManager(),
+    packageManager: packageManager.name,
+    packageManagerVersion: packageManager.version,
     skipInstall: input.skipInstall,
     skipDocker: input.skipDocker,
+    skipGit: input.skipGit,
   }
 }

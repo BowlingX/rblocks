@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { expect, test } from 'vitest'
 
-import { listFeatures } from './features.ts'
+import type { ScaffoldOptions } from './scaffold.ts'
+
+import { listFeatures, resolveFeatures } from './features.ts'
 import { appNameFrom, scaffold, templatesDir } from './scaffold.ts'
 import { DEFAULT_PORTS } from './stack.ts'
 
@@ -13,6 +15,15 @@ const secrets = { BETTER_AUTH_SECRET: 'auth-secret', POSTGRES_PASSWORD: 'pgpw' }
 const backendImage = 'ghcr.io/bowlingx/rblocks-backend:0.3.2'
 const ports = { ...DEFAULT_PORTS, backend: 9006 }
 const allFeatures = () => listFeatures(path.join(templatesDir, 'features'))
+const feature = (name: string) => resolveFeatures([name], allFeatures())
+const railwayInputs = {
+  SITE_DOMAIN: 'www.example.com',
+  CMS_DOMAIN: 'cms.example.com',
+  MEDIA_DOMAIN: 'media.example.com',
+  RAILWAY_REGION: 'us-east4-eqdc4a',
+  MAIL_PROVIDER: 'resend',
+}
+const leftoverToken = /\{\{[A-Z_]+\}\}/u
 
 function files(dir: string) {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -20,19 +31,26 @@ function files(dir: string) {
     .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
 }
 
-function scaffoldInto(features = allFeatures(), name = 'my-site') {
+function scaffoldInto(
+  features = feature('service-worker'),
+  name = 'my-site',
+  overrides: Partial<ScaffoldOptions> = {},
+) {
   const dir = path.join(mkdtempSync(path.join(tmpdir(), 'scaffold-')), name)
   scaffold({
     dir,
     appName: 'my-site',
     admin: { email: 'me@example.com', password: 'hunter22' },
+    adminEmail: 'me@example.com',
     oauthClientId: 'my-site-web',
     versions,
     secrets,
     backendImage,
     ports,
     features,
+    inputs: {},
     packageManager: 'npm',
+    ...overrides,
   })
   return dir
 }
@@ -73,7 +91,9 @@ test('scaffold renames template files, pins versions and renders the env', () =>
   expect(read(dir, '.env.example')).toContain(
     `RBLOCKS_BACKEND_IMAGE=${backendImage}`,
   )
-  const leftovers = files(dir).filter((file) => read(dir, file).includes('{{'))
+  const leftovers = files(dir).filter((file) =>
+    leftoverToken.test(read(dir, file)),
+  )
   expect(leftovers).toEqual([])
   expect(read(dir, 'README.md')).toMatch(/^# my-site/u)
   expect(read(dir, 'README.md')).toContain('npm run dev')
@@ -132,7 +152,62 @@ test('scaffold refuses a non-empty directory', () => {
       backendImage,
       ports,
       features: [],
+      inputs: {},
       packageManager: 'npm',
     }),
   ).toThrow(UsageError)
+})
+
+test('scaffold applies the Railway overlay with its inputs and secrets', () => {
+  const dir = scaffoldInto(feature('railway'), 'my-site', {
+    inputs: railwayInputs,
+  })
+  const railway = read(dir, '.railway/railway.ts')
+  expect(railway).toContain("const SITE_DOMAIN = 'www.example.com'")
+  expect(railway).toContain(
+    "const REGION: keyof typeof BUCKET_REGIONS = 'us-east4-eqdc4a'",
+  )
+  expect(railway).toContain(`const BACKEND_IMAGE = '${backendImage}'`)
+  expect(railway).toContain("const OAUTH_CLIENT_ID = 'my-site-web'")
+  expect(read(dir, 'Dockerfile')).toContain('npm ci &&')
+  expect(read(dir, 'Dockerfile')).toContain(
+    'COPY package.json package-lock.json',
+  )
+  expect(read(dir, 'README.md')).toContain('## Deploy on Railway')
+  expect(read(dir, 'README.md')).toContain('npm run railway:apply')
+  const secrets = read(dir, '.env.railway')
+  expect(secrets).toContain('PROVISION_ADMIN_EMAIL=me@example.com')
+  expect(secrets).toMatch(/^BETTER_AUTH_SECRET=[A-Za-z0-9_-]{43}$/mu)
+  expect(secrets).toMatch(/^IMGPROXY_KEY=[0-9a-f]{64}$/mu)
+  expect(secrets).toContain('# RESEND_API_KEY=')
+  expect(read(dir, '.gitignore')).toMatch(/^\.env\.railway$/mu)
+  const leftovers = files(dir).filter((file) =>
+    leftoverToken.test(read(dir, file)),
+  )
+  expect(leftovers).toEqual([])
+})
+
+test('scaffold pins the package manager that writes the lockfile', () => {
+  const dir = scaffoldInto(feature('railway'), 'my-site', {
+    inputs: railwayInputs,
+    packageManager: 'pnpm',
+    packageManagerVersion: '10.33.4',
+  })
+  const manifest = JSON.parse(read(dir, 'package.json')) as {
+    packageManager: string
+  }
+  expect(manifest.packageManager).toBe('pnpm@10.33.4')
+  const dockerfile = read(dir, 'Dockerfile')
+  expect(dockerfile).toContain('corepack enable')
+  expect(dockerfile).toContain('pnpm install --frozen-lockfile')
+})
+
+test('every Railway choice is handled by the stack', () => {
+  const [railway] = feature('railway')
+  const stack = readFileSync(
+    path.join(railway!.dir, 'files/.railway/railway.ts'),
+    'utf8',
+  )
+  const choices = railway!.inputs.flatMap((input) => input.choices ?? [])
+  expect(choices.filter((choice) => !stack.includes(`'${choice}'`))).toEqual([])
 })

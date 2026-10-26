@@ -42,8 +42,9 @@ export function runChecked(
 ) {
   const result = run(command, args, options)
   if (result.status !== 0) {
+    const detail = result.stderr.trim()
     throw new Error(
-      `${command} ${args.join(' ')} failed with exit code ${result.status}`,
+      `${command} ${args.join(' ')} failed with exit code ${result.status}${detail && `:\n${detail}`}`,
     )
   }
   return result
