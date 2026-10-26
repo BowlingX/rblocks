@@ -1,24 +1,22 @@
 'use client'
 
 import type React from 'react'
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  useLayoutEffect,
-} from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
+import {
+  type RenderSurface,
+  RenderSurfaceContext,
+} from '#cms/renderer/render-surface.js'
 import { useOptionalTheme, useResolvedColorScheme } from '#ui/theme'
 import { mergeRefs } from '#utils/merge-refs.js'
 
-import { applyColorScheme } from './color-scheme.js'
 import styles from './iframe.module.css'
 import { whenSrcdocCommitted } from './srcdoc.js'
 import { useSyncWindowHeadNodes } from './sync.js'
+import { useFrameRoot, useFrameSizing } from './use-frame-root.js'
 
 interface IFrameProps extends React.PropsWithChildren<
   React.HTMLAttributes<HTMLIFrameElement>
@@ -36,28 +34,20 @@ interface IFrameProps extends React.PropsWithChildren<
   scrollable?: boolean
   /** Additional class for the wrapper element around the iframe. */
   rootClassName?: string
+  /** What the frame renders on, for `useRenderSurface` and the `data-rblocks-surface` attribute of its `<html>`. */
+  surface: RenderSurface
+  /** For a frame sized to its content: the height of the viewport it stands for, given to the content as `--rblocks-viewport-height`. */
+  viewportHeight?: number
 }
 
-function inheritParentLang(target: Document) {
-  const lang = document.documentElement.lang
-  if (lang) target.documentElement.lang = lang
-}
-
-/**
- * Mirrors the ThemeProvider's resolved color scheme and preset onto the
- * iframe's root element as a `dark`/`light` class, `color-scheme` and
- * `data-color-scheme`, so canvas-rendered components style dark mode with
- * plain `.dark` selectors.
- */
-function useMirrorColorScheme(mountNode: HTMLElement | null) {
-  const scheme = useResolvedColorScheme()
+/** Follows the ThemeProvider's resolved color scheme and preset. */
+function useThemedFrameRoot(
+  mountNode: HTMLElement | null,
+  surface: RenderSurface,
+) {
+  const dark = useResolvedColorScheme() === 'dark'
   const colorScheme = useOptionalTheme()?.colorScheme ?? 'default'
-
-  useLayoutEffect(() => {
-    const root = mountNode?.ownerDocument.documentElement
-    if (!root) return
-    applyColorScheme(root, { dark: scheme === 'dark', colorScheme })
-  }, [mountNode, scheme, colorScheme])
+  useFrameRoot(mountNode, { surface, dark, colorScheme })
 }
 
 function useIframeMountNode(
@@ -75,7 +65,6 @@ function useIframeMountNode(
     const sync = () => {
       const body = iframe.contentDocument?.body
       if (!body) return
-      inheritParentLang(body.ownerDocument)
       setMountNode(body)
       loaded()
     }
@@ -127,6 +116,8 @@ export function IFrame({
   scrollable = false,
   className,
   rootClassName,
+  surface,
+  viewportHeight,
   ...props
 }: IFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -135,7 +126,8 @@ export function IFrame({
     'style, link[rel="stylesheet"]',
   )
   const mountNode = useIframeMountNode(frameRef, onLoad)
-  useMirrorColorScheme(mountNode)
+  useThemedFrameRoot(mountNode, surface)
+  useFrameSizing(mountNode, { viewportHeight, scrollable })
 
   return (
     <div className={cx(styles['root'], rootClassName)}>
@@ -149,7 +141,9 @@ export function IFrame({
         ref={mergeRefs(frameRef, ref)}
       >
         <IFramePortal mountNode={stylesReady ? mountNode : null}>
-          {children}
+          <RenderSurfaceContext value={surface}>
+            {children}
+          </RenderSurfaceContext>
         </IFramePortal>
       </iframe>
       <EventBlocker visible={!interactive} />

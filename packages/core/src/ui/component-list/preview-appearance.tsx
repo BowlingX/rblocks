@@ -9,6 +9,7 @@ import { useResolvedColorScheme } from '#ui/theme'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 import {
+  VIEWPORT_HEIGHTS,
   VIEWPORT_PRESETS,
   VIEWPORT_WIDTHS,
   type ViewportPresetId,
@@ -26,6 +27,7 @@ export function usePreviewAppearance() {
   return {
     viewport,
     viewportWidth: VIEWPORT_WIDTHS[viewport],
+    viewportHeight: VIEWPORT_HEIGHTS[viewport],
     colorScheme: schemeOverride ?? ambientScheme,
     setViewport,
     setColorScheme: setSchemeOverride,

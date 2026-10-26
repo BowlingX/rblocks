@@ -1,6 +1,6 @@
 import { scheduleAfterDomUpdate } from './utils.js'
 
-type LayoutChangeCallback = () => void
+type LayoutChangeCallback = (domChanged: boolean) => void
 type LayoutPhase = 'size' | 'measure'
 
 interface IframeObserverEntry {
@@ -12,6 +12,7 @@ interface IframeObserverEntry {
   measureSubscribers: Set<LayoutChangeCallback>
   rafId: number | null
   syncFlushTime: CSSNumberish | null
+  domChanged: boolean
 }
 
 function createEntry(): IframeObserverEntry {
@@ -22,6 +23,7 @@ function createEntry(): IframeObserverEntry {
     measureSubscribers: new Set(),
     rafId: null,
     syncFlushTime: null,
+    domChanged: false,
   }
 }
 
@@ -32,22 +34,25 @@ function frameTime() {
 }
 
 function runSubscribers(entry: IframeObserverEntry) {
+  const { domChanged } = entry
+  entry.domChanged = false
   // Size producers first, so measurers see the synced iframe box
   for (const cb of entry.sizeSubscribers) {
-    cb()
+    cb(domChanged)
   }
   for (const cb of entry.measureSubscribers) {
-    cb()
+    cb(domChanged)
   }
 }
 
-function notify(entry: IframeObserverEntry) {
-  // rAF-debounced: coalesce multiple resize events into one notification per frame
-  if (entry.rafId !== null) return
+function notify(entry: IframeObserverEntry, domChanged = false) {
   // A sync flush already covered this frame's DOM (see flushLayoutSync)
   if (entry.syncFlushTime !== null && entry.syncFlushTime === frameTime()) {
     return
   }
+  entry.domChanged ||= domChanged
+  // rAF-debounced: coalesce multiple resize events into one notification per frame
+  if (entry.rafId !== null) return
   entry.rafId = requestAnimationFrame(() => {
     entry.rafId = null
     runSubscribers(entry)
@@ -76,7 +81,7 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   // Content edits can reflow the document without resizing the body, so
   // overlays also re-measure on DOM mutations.
   const mutationObserver = new MutationObserver(() => {
-    notify(entry)
+    notify(entry, true)
   })
   mutationObserver.observe(iframeDoc.body, {
     subtree: true,
@@ -119,7 +124,8 @@ export function stopObserving(iframeId: string) {
 
 /**
  * `size` subscribers sync the iframe's own box (e.g. auto-resize) and run
- * before `measure` subscribers, which read layout for overlays.
+ * before `measure` subscribers, which read layout for overlays. Both learn
+ * whether the frame's DOM changed since they last ran.
  */
 export function subscribe(
   iframeId: string,
@@ -171,5 +177,6 @@ export function flushLayoutSync(iframeId: string) {
     entry.rafId = null
   }
   entry.syncFlushTime = frameTime()
+  entry.domChanged = true
   runSubscribers(entry)
 }

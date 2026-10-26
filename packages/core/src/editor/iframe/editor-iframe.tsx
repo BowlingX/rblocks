@@ -12,6 +12,7 @@ import {
 import { cx } from 'cva'
 
 import { IFrame, useIframeReveal } from '#frame'
+import { VIEWPORT_HEIGHTS } from '#ui/viewport-presets'
 
 import { useEditorStore } from '../editor-store-context.js'
 import * as iframeLayoutObserver from '../iframe-observer.js'
@@ -35,6 +36,8 @@ interface EditorIframeProps extends Omit<
    * moment `data-ready` flips true.
    */
   onRevealed?: () => void
+  /** Height of the viewport the frame stands for, given to its content as `--rblocks-viewport-height`; desktop by default. */
+  viewportHeight?: number
 }
 
 function useRevealEffects(
@@ -61,6 +64,7 @@ export const EditorIframe = memo(function EditorIframe({
   style,
   className,
   onRevealed,
+  viewportHeight = VIEWPORT_HEIGHTS.desktop,
   ...rest
 }: EditorIframeProps) {
   const registerIframe = useEditorStore((s) => s.registerIframe)
@@ -81,7 +85,7 @@ export const EditorIframe = memo(function EditorIframe({
     return () => unregisterIframe(id)
   }, [id, registerIframe, unregisterIframe])
 
-  useAutoResize(id, iframeRef, containerRef)
+  useAutoResize(id, iframeRef, containerRef, viewportHeight)
   useGestureForwarding(iframeRef, interactive)
 
   return (
@@ -94,7 +98,10 @@ export const EditorIframe = memo(function EditorIframe({
       <IFrame
         ref={iframeRef}
         className={cssStyles['iframe']}
+        rootClassName={cssStyles['frameRoot']}
         interactive={interactive}
+        surface="canvas"
+        viewportHeight={viewportHeight}
         {...rest}
       >
         <IframeIdProvider value={id}>{children}</IframeIdProvider>

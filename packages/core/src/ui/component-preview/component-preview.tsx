@@ -5,7 +5,6 @@ import {
   type ComponentType,
   type RefObject,
   useEffect,
-  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -14,15 +13,17 @@ import {
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
+import { RenderSurfaceContext } from '#cms/renderer/render-surface.js'
 import {
-  applyColorScheme,
+  useFrameRoot,
+  useFrameSizing,
   useSyncWindowHeadNodes,
   whenSrcdocCommitted,
 } from '#frame'
 import { type Size, useContainerSize } from '#ui/shared/use-container-size.js'
 import { useContentHeight } from '#ui/shared/use-content-height.js'
 import { useOptionalTheme } from '#ui/theme'
-import { withViewTransition } from '#utils/view-transition.js'
+import { VIEWPORT_HEIGHTS } from '#ui/viewport-presets'
 
 import styles from './component-preview.module.css'
 
@@ -35,6 +36,8 @@ interface ComponentPreviewProps<TProps extends Record<string, unknown>> {
   data: TProps
   /** Simulated viewport width in pixels */
   viewportWidth?: number
+  /** Height of the simulated viewport in pixels, given to the component as `--rblocks-viewport-height` */
+  viewportHeight?: number
   className?: string
   style?: CSSProperties
 }
@@ -42,6 +45,7 @@ interface ComponentPreviewProps<TProps extends Record<string, unknown>> {
 function usePreviewMountNode(
   iframeRef: RefObject<HTMLIFrameElement | null>,
   colorScheme: 'light' | 'dark',
+  viewportHeight: number,
 ) {
   const preset = useOptionalTheme()?.colorScheme ?? 'default'
   const stylesReady = useSyncWindowHeadNodes(
@@ -49,46 +53,30 @@ function usePreviewMountNode(
     'style, link[rel="stylesheet"]',
   )
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
-  const schemedDocument = useRef<Document | null>(null)
-  const scheme = useMemo(
-    () => ({ dark: colorScheme === 'dark', colorScheme: preset }),
-    [colorScheme, preset],
-  )
-  const applyInitialScheme = useEffectEvent((root: HTMLElement) => {
-    applyColorScheme(root, scheme)
-  })
 
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
 
     const controller = new AbortController()
-
     const setup = () => {
-      const doc = iframe.contentWindow?.document
-      if (!doc?.body) return
-
-      const lang = document.documentElement.lang
-      if (lang) doc.documentElement.lang = lang
-
-      applyInitialScheme(doc.documentElement)
-      doc.body.style.margin = '0'
-
-      setMountNode(doc.body)
+      const body = iframe.contentWindow?.document.body
+      if (!body) return
+      body.style.margin = '0'
+      setMountNode(body)
     }
 
     whenSrcdocCommitted(iframe, setup, controller.signal)
     return () => controller.abort()
   }, [iframeRef])
 
-  useEffect(() => {
-    const doc = mountNode?.ownerDocument
-    if (!doc) return
-    const apply = () => applyColorScheme(doc.documentElement, scheme)
-    if (schemedDocument.current === doc) withViewTransition(doc, apply)
-    else apply()
-    schemedDocument.current = doc
-  }, [mountNode, scheme])
+  useFrameRoot(mountNode, {
+    surface: 'component-preview',
+    dark: colorScheme === 'dark',
+    colorScheme: preset,
+    transition: true,
+  })
+  useFrameSizing(mountNode, { viewportHeight })
 
   return stylesReady ? mountNode : null
 }
@@ -117,15 +105,16 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
   component: Component,
   data,
   viewportWidth = 1024,
+  viewportHeight = VIEWPORT_HEIGHTS.desktop,
   className,
   style,
 }: ComponentPreviewProps<TProps>) {
   const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
-  const mountNode = usePreviewMountNode(iframeRef, colorScheme)
+  const mountNode = usePreviewMountNode(iframeRef, colorScheme, viewportHeight)
   const containerSize = useContainerSize(containerRef)
-  const [contentRefCallback, contentHeight] = useContentHeight()
+  const [contentRefCallback, contentHeight] = useContentHeight(viewportHeight)
 
   const transform = useMemo(
     () => fitTransform(containerSize, contentHeight, viewportWidth),
@@ -175,7 +164,9 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
       {mountNode?.ownerDocument.defaultView &&
         createPortal(
           <div ref={contentRefCallback} style={portalStyle}>
-            <Component {...data} />
+            <RenderSurfaceContext value="component-preview">
+              <Component {...data} />
+            </RenderSurfaceContext>
           </div>,
           mountNode,
         )}

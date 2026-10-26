@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react'
 
+import { frameDocument } from '@rblocks/fixtures/frame'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { useRenderSurface } from '#cms/renderer/render-surface.js'
 
+import { withParentStyle } from './__fixtures__/parent-style.js'
 import { IFrame } from './iframe.js'
 
 const mountUrls: string[] = []
@@ -39,7 +42,7 @@ export const MountsOnlyIntoCommittedSrcdoc = meta.story({
     mountUrls.length = 0
   },
   render: () => (
-    <IFrame>
+    <IFrame surface="canvas">
       <MountProbe />
     </IFrame>
   ),
@@ -65,6 +68,101 @@ export const MountsOnlyIntoCommittedSrcdoc = meta.story({
           'style, link[rel="stylesheet"]',
         ),
       ).not.toBeNull()
+    })
+  },
+})
+
+function SurfaceProbe() {
+  return <div data-testid="surface-probe">{useRenderSurface()}</div>
+}
+
+/**
+ * The frame names its surface for `useRenderSurface` and on its `<html>`, and
+ * keeps the classes of the parent's `<html>` and `<body>`, such as the font
+ * variables of `next/font`, next to its own color scheme class.
+ */
+export const MirrorsRootClassesAndSurface = meta.story({
+  beforeEach: withParentStyle(
+    '.font-probe { --probe-font: Probe; }',
+    'font-probe',
+  ),
+  render: () => (
+    <IFrame surface="component-preview">
+      <SurfaceProbe />
+    </IFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const frame = await frameDocument(canvasElement, 'component-preview')
+    const root = frame.documentElement
+    expect(root.dataset['rblocksSurface']).toBe('component-preview')
+    await waitFor(() => {
+      expect(
+        getComputedStyle(frame.body).getPropertyValue('--probe-font').trim(),
+      ).toBe('Probe')
+    })
+
+    document.body.classList.add('font-probe-next')
+    await waitFor(() => {
+      expect(frame.body).toHaveClass('font-probe', 'font-probe-next')
+    })
+    expect(
+      root.classList.contains('dark') || root.classList.contains('light'),
+    ).toBe(true)
+  },
+})
+
+/** Edits of a mirrored `<style>`, as hot reloads make them, reach the frame. */
+export const MirrorsStyleTextChanges = meta.story({
+  beforeEach: withParentStyle(':root { --edited: before; }'),
+  render: () => (
+    <IFrame surface="canvas">
+      <SurfaceProbe />
+    </IFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const frame = await frameDocument(canvasElement, 'canvas')
+    const edited = () =>
+      getComputedStyle(frame.documentElement)
+        .getPropertyValue('--edited')
+        .trim()
+    await waitFor(() => expect(edited()).toBe('before'))
+
+    const style = document.head.querySelector<HTMLStyleElement>(
+      'style[data-testid="parent-style"]',
+    )!
+    ;(style.firstChild as Text).data = ':root { --edited: after; }'
+    await waitFor(() => expect(edited()).toBe('after'))
+  },
+})
+
+/**
+ * A frame that scrolls itself keeps scrolling when a mirrored root class,
+ * such as a scroll lock, hides the parent's overflow; its horizontal overflow
+ * stays hidden.
+ */
+export const ScrollsDespiteParentScrollLock = meta.story({
+  beforeEach: withParentStyle(
+    '.scroll-lock { overflow: hidden; }',
+    'scroll-lock',
+  ),
+  render: () => (
+    <IFrame surface="preview" scrollable>
+      <SurfaceProbe />
+    </IFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const frame = await frameDocument(canvasElement, 'preview')
+    const overflowOf = (element: Element) => {
+      const { overflowX, overflowY } = getComputedStyle(element)
+      return { x: overflowX, y: overflowY }
+    }
+
+    await waitFor(() => {
+      expect(overflowOf(frame.body)).toEqual({ x: 'hidden', y: 'auto' })
+    })
+    expect(overflowOf(frame.documentElement)).toEqual({
+      x: 'visible',
+      y: 'visible',
     })
   },
 })

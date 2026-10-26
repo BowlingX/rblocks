@@ -1,5 +1,6 @@
-export { applyColorScheme } from './color-scheme.js'
+export { createGrowthGuard } from './content-height.js'
 export { IFrame } from './iframe.js'
 export { whenSrcdocCommitted } from './srcdoc.js'
 export { syncNodes, useSyncWindowHeadNodes } from './sync.js'
+export { useFrameRoot, useFrameSizing } from './use-frame-root.js'
 export { useIframeReveal } from './use-iframe-reveal.js'

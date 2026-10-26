@@ -96,6 +96,11 @@
       "types": "./dist/cms/renderer/use-slot-child-count.d.ts",
       "import": "./dist/cms/renderer/use-slot-child-count.js"
     },
+    "./cms/renderer/render-surface.js": {
+      "development": "./src/cms/renderer/render-surface.ts",
+      "types": "./dist/cms/renderer/render-surface.d.ts",
+      "import": "./dist/cms/renderer/render-surface.js"
+    },
     "./*": {
       "development": "./src/*/index.ts",
       "types": "./dist/*/index.d.ts",
@@ -153,6 +158,10 @@
       "./cms/renderer/use-slot-child-count.js": {
         "types": "./dist/cms/renderer/use-slot-child-count.d.ts",
         "import": "./dist/cms/renderer/use-slot-child-count.js"
+      },
+      "./cms/renderer/render-surface.js": {
+        "types": "./dist/cms/renderer/render-surface.d.ts",
+        "import": "./dist/cms/renderer/render-surface.js"
       },
       "./*": {
         "types": "./dist/*/index.d.ts",

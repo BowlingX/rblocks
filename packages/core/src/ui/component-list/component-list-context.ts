@@ -7,7 +7,7 @@ import type { ComponentPreview } from '#ui/component-preview'
 
 interface ComponentListItemSettings extends Pick<
   ComponentProps<typeof ComponentPreview>,
-  'viewportWidth' | 'colorScheme'
+  'viewportWidth' | 'viewportHeight' | 'colorScheme'
 > {
   onDragStart?: (type: string) => void
   onDragEnd?: () => void

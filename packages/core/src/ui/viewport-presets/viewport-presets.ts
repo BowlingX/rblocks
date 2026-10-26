@@ -12,6 +12,13 @@ export const VIEWPORT_WIDTHS = {
 
 export type ViewportPresetId = keyof typeof VIEWPORT_WIDTHS
 
+/** The height of the viewport each preset stands for, which canvas frames give `--rblocks-viewport-height`. */
+export const VIEWPORT_HEIGHTS = {
+  mobile: 812,
+  tablet: 1024,
+  desktop: 768,
+} as const satisfies Record<ViewportPresetId, number>
+
 export interface ViewportPreset {
   id: ViewportPresetId
   width: number

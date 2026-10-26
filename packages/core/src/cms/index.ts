@@ -69,8 +69,11 @@ export {
   PageRenderer,
   type PageRendererProps,
   type RegistryKeys,
+  type RenderSurface,
   slotFixture,
+  useIsEditing,
   useNode,
+  useRenderSurface,
   useSlotChildCount,
 } from './renderer/index.js'
 export {

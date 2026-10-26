@@ -15,8 +15,6 @@ const manrope = Manrope({
   variable: '--font-manrope',
 })
 
-const fontRootVariables = `:root { --font-marcellus: ${marcellus.style.fontFamily}; --font-manrope: ${manrope.style.fontFamily}; }`
-
 export const metadata: Metadata = {
   title: 'Adonis Hotels · Greece',
   description:
@@ -30,9 +28,6 @@ export default function CmsRootLayout({ children }: LayoutProps<'/'>) {
       <body
         className={`${marcellus.variable} ${manrope.variable} min-h-screen`}
       >
-        <style href="adonis-font-vars" precedence="high">
-          {fontRootVariables}
-        </style>
         {children}
       </body>
     </html>

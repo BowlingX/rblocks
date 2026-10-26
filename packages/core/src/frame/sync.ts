@@ -24,35 +24,63 @@ export const syncNodes = ({
     return
   }
 
-  const observer = new MutationObserver((nodeList) => {
-    nodeList.forEach((rec) => {
-      rec.removedNodes.forEach((node) => {
-        const foreignNode = nodeMap.get(node)
-        if (foreignNode) {
-          foreignNode.remove()
-          nodeMap.delete(node)
-        }
-      })
+  const replicates = (element: Element) =>
+    sourceElement.contains(element) && element.matches(replicateNodesSelector)
+
+  const replicatedOf = (node: Node) => {
+    const element = node instanceof Element ? node : node.parentElement
+    return element && replicates(element) ? element : null
+  }
+
+  const add = (element: Element) => {
+    const targetNode = ownerDocument.importNode(element, true)
+    targetElement.append(targetNode)
+    nodeMap.set(element, targetNode)
+  }
+
+  const remove = (node: Node) => {
+    nodeMap.get(node)?.remove()
+    nodeMap.delete(node)
+  }
+
+  const syncAttribute = (element: Element, name: string) => {
+    const foreignNode = nodeMap.get(element)
+    const value = element.getAttribute(name)
+    if (!replicates(element)) remove(element)
+    else if (!foreignNode) add(element)
+    else if (value === null) foreignNode.removeAttribute(name)
+    else foreignNode.setAttribute(name, value)
+  }
+
+  const reimport = (element: Element) => {
+    const foreignNode = nodeMap.get(element)
+    if (!foreignNode) return
+    const targetNode = ownerDocument.importNode(element, true)
+    foreignNode.replaceWith(targetNode)
+    nodeMap.set(element, targetNode)
+  }
+
+  const observer = new MutationObserver((records) => {
+    const imported = new Set<Node>()
+    const rewritten = new Set<Element>()
+    records.forEach((rec) => {
+      rec.removedNodes.forEach(remove)
       rec.addedNodes.forEach((node) => {
         if (node instanceof Element && node.matches(replicateNodesSelector)) {
-          const targetNode = ownerDocument.importNode(node, true)
-          targetElement.append(targetNode)
-          nodeMap.set(node, targetNode)
+          add(node)
+          imported.add(node)
         }
       })
-
-      // in case the content of e.g. a `styles` element changes
-      if (
-        rec.target instanceof Element &&
-        rec.target.matches(replicateNodesSelector)
-      ) {
-        const foreignNode = nodeMap.get(rec.target)
-        if (foreignNode) {
-          const targetNode = ownerDocument.importNode(rec.target, true)
-          foreignNode.parentNode?.replaceChild(targetNode, foreignNode)
-          nodeMap.set(rec.target, targetNode)
-        }
+      if (rec.attributeName) {
+        syncAttribute(rec.target as Element, rec.attributeName)
+        return
       }
+      const element = replicatedOf(rec.target)
+      if (element) rewritten.add(element)
+    })
+
+    rewritten.forEach((element) => {
+      if (!imported.has(element)) reimport(element)
     })
   })
 
@@ -71,6 +99,8 @@ export const syncNodes = ({
   observer.observe(sourceElement, {
     subtree: true,
     childList: true,
+    characterData: true,
+    attributes: true,
   })
 
   return observer
