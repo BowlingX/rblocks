@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.2] - 2026-10-26
+
+### 🐛 Bug Fixes
+
+- Keep msw mocks working after the service worker restarts
+
+### 🚜 Refactor
+
+- *(core)* Generate the msw mocks over the client preset's typed documents
+
+### ⚙️ Miscellaneous Tasks
+
+- Update fallow to 3.36 and drop config entries that change nothing
+- Update MCP SDK to 2.4, Storybook to 10.6.3, Vitest to 5.0.5 and msw to 3
 ## [0.14.1] - 2026-10-25
 
 ### 🐛 Bug Fixes
