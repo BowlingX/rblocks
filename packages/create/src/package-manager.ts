@@ -49,6 +49,12 @@ export const LOCKFILES: Record<PackageManager, string> = {
   yarn: 'yarn.lock',
 }
 
+/** pnpm 10.16 added `minimumReleaseAge` and reads settings from a `pnpm-workspace.yaml` without `packages`. */
+export function supportsReleaseAge(version?: string) {
+  const [major = 0, minor = 0] = version?.split('.').map(Number) ?? []
+  return major > 10 || (major === 10 && minor >= 16)
+}
+
 /** Installs exactly the lockfile, with the frozen flag of the yarn line that wrote it. */
 export function frozenInstall(pm: PackageManager, version?: string) {
   if (pm === 'npm') return 'npm ci'

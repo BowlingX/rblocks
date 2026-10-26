@@ -20,7 +20,12 @@ import type { Versions } from './versions.ts'
 import { renderEnv } from './env-file.ts'
 import { copyFeatureFiles } from './features.ts'
 import { Strings } from './manifest.ts'
-import { frozenInstall, LOCKFILES, runPrefix } from './package-manager.ts'
+import {
+  frozenInstall,
+  LOCKFILES,
+  runPrefix,
+  supportsReleaseAge,
+} from './package-manager.ts'
 import { generateSecret } from './secrets.ts'
 
 export const templatesDir = path.join(import.meta.dirname, '..', 'templates')
@@ -29,6 +34,8 @@ const RENAMES: Record<string, string> = {
   _gitignore: '.gitignore',
   'env.example': '.env.example',
 }
+
+const PNPM_WORKSPACE = 'minimumReleaseAgeExclude:\n  - "@rblocks/*"\n'
 
 const Manifest = z.looseObject({
   name: z.string(),
@@ -122,6 +129,25 @@ function writeManifest(dir: string, options: ScaffoldOptions) {
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
+function insidePnpmWorkspace(dir: string): boolean {
+  const parent = path.dirname(dir)
+  return (
+    parent !== dir &&
+    (existsSync(path.join(parent, 'pnpm-workspace.yaml')) ||
+      insidePnpmWorkspace(parent))
+  )
+}
+
+function writePnpmWorkspace(dir: string, options: ScaffoldOptions) {
+  if (
+    options.packageManager === 'pnpm' &&
+    supportsReleaseAge(options.packageManagerVersion) &&
+    !insidePnpmWorkspace(path.resolve(dir))
+  ) {
+    writeFileSync(path.join(dir, 'pnpm-workspace.yaml'), PNPM_WORKSPACE)
+  }
+}
+
 function appendLines(file: string, lines: string[]) {
   if (lines.length > 0) appendFileSync(file, `${lines.join('\n')}\n`)
 }
@@ -191,6 +217,7 @@ export function scaffold(options: ScaffoldOptions) {
   for (const feature of features) copyFeatureFiles(feature, dir)
   renameTemplateFiles(dir)
   writeManifest(dir, options)
+  writePnpmWorkspace(dir, options)
   appendLines(
     path.join(dir, '.gitignore'),
     features.flatMap((feature) => [

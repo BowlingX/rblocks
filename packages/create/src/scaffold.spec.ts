@@ -1,5 +1,11 @@
 import { UsageError } from '@rblocks/cli-kit'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { expect, test } from 'vitest'
@@ -36,9 +42,8 @@ function scaffoldInto(
   name = 'my-site',
   overrides: Partial<ScaffoldOptions> = {},
 ) {
-  const dir = path.join(mkdtempSync(path.join(tmpdir(), 'scaffold-')), name)
-  scaffold({
-    dir,
+  const options: ScaffoldOptions = {
+    dir: path.join(mkdtempSync(path.join(tmpdir(), 'scaffold-')), name),
     appName: 'my-site',
     admin: { email: 'me@example.com', password: 'hunter22' },
     adminEmail: 'me@example.com',
@@ -51,8 +56,9 @@ function scaffoldInto(
     inputs: {},
     packageManager: 'npm',
     ...overrides,
-  })
-  return dir
+  }
+  scaffold(options)
+  return options.dir
 }
 
 function read(dir: string, file: string) {
@@ -68,6 +74,7 @@ test('scaffold renames template files, pins versions and renders the env', () =>
   const dir = scaffoldInto([])
   expect(existsSync(path.join(dir, '.gitignore'))).toBe(true)
   expect(existsSync(path.join(dir, '_gitignore'))).toBe(false)
+  expect(existsSync(path.join(dir, 'pnpm-workspace.yaml'))).toBe(false)
   expect(existsSync(path.join(dir, '.env.example'))).toBe(true)
   const manifest = JSON.parse(read(dir, 'package.json')) as {
     name: string
@@ -197,9 +204,26 @@ test('scaffold pins the package manager that writes the lockfile', () => {
     packageManager: string
   }
   expect(manifest.packageManager).toBe('pnpm@10.33.4')
+  expect(read(dir, 'pnpm-workspace.yaml')).toContain('"@rblocks/*"')
   const dockerfile = read(dir, 'Dockerfile')
   expect(dockerfile).toContain('corepack enable')
   expect(dockerfile).toContain('pnpm install --frozen-lockfile')
+})
+
+test('scaffold leaves pnpm settings to older pnpm and to an enclosing workspace', () => {
+  const old = scaffoldInto([], 'my-site', {
+    packageManager: 'pnpm',
+    packageManagerVersion: '10.0.0',
+  })
+  expect(existsSync(path.join(old, 'pnpm-workspace.yaml'))).toBe(false)
+  const root = mkdtempSync(path.join(tmpdir(), 'workspace-'))
+  writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'packages: [apps/*]\n')
+  const dir = scaffoldInto([], 'my-site', {
+    dir: path.join(root, 'apps', 'my-site'),
+    packageManager: 'pnpm',
+    packageManagerVersion: '10.33.4',
+  })
+  expect(existsSync(path.join(dir, 'pnpm-workspace.yaml'))).toBe(false)
 })
 
 test('every Railway choice is handled by the stack', () => {

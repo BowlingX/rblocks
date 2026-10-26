@@ -1,6 +1,10 @@
 import { expect, test } from 'vitest'
 
-import { frozenInstall, resolvePackageManager } from './package-manager.ts'
+import {
+  frozenInstall,
+  resolvePackageManager,
+  supportsReleaseAge,
+} from './package-manager.ts'
 
 const unprobed = () => {
   throw new Error('probed')
@@ -34,6 +38,14 @@ test('resolvePackageManager prefers an installed pnpm over npm', () => {
       pm === 'npm' ? '11.6.0' : undefined,
     ),
   ).toEqual({ name: 'npm', version: '11.6.0' })
+})
+
+test('supportsReleaseAge starts at pnpm 10.16', () => {
+  expect(
+    ['9.15.9', '10.0.0', '10.15.1', '10.16.0', '11.0.0', undefined].map(
+      supportsReleaseAge,
+    ),
+  ).toEqual([false, false, false, true, true, false])
 })
 
 test('frozenInstall uses the frozen flag of the yarn line', () => {
