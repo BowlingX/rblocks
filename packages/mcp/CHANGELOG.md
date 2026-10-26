@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.23.0] - 2026-10-26
+
+### 🚀 Features
+
+- *(create)* Add a Railway deployment feature and commit new sites
+
+### 🚜 Refactor
+
+- Split the functions that grew past 60 lines
 ## [0.22.0] - 2026-10-26
 
 ### 🚀 Features

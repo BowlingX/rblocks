@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.0] - 2026-10-26
+
+### 🚀 Features
+
+- *(create)* Add a Railway deployment feature and commit new sites
 ## [0.14.2] - 2026-10-26
 
 ### 🐛 Bug Fixes

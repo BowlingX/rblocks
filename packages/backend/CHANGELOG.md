@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0] - 2026-10-26
+
+### 🚀 Features
+
+- *(create)* Add a Railway deployment feature and commit new sites
+- *(backend)* Add rblocks provision for pre-deploy setup
+- *(backend)* Fetch imgproxy renditions over IMGPROXY_INTERNAL_URL
 ## [0.21.0] - 2026-10-26
 
 ### 🚀 Features
