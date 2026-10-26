@@ -28,6 +28,7 @@ const railwayInputs = {
   MEDIA_DOMAIN: 'media.example.com',
   RAILWAY_REGION: 'us-east4-eqdc4a',
   MAIL_PROVIDER: 'resend',
+  MAIL_DOMAIN: 'mail.example.com',
 }
 const leftoverToken = /\{\{[A-Z_]+\}\}/u
 
@@ -176,12 +177,14 @@ test('scaffold applies the Railway overlay with its inputs and secrets', () => {
   )
   expect(railway).toContain(`const BACKEND_IMAGE = '${backendImage}'`)
   expect(railway).toContain("const OAUTH_CLIENT_ID = 'my-site-web'")
+  expect(railway).toContain("const MAIL_DOMAIN: string = 'mail.example.com'")
   expect(read(dir, 'Dockerfile')).toContain('npm ci &&')
   expect(read(dir, 'Dockerfile')).toContain(
     'COPY package.json package-lock.json',
   )
   expect(read(dir, 'README.md')).toContain('## Deploy on Railway')
   expect(read(dir, 'README.md')).toContain('npm run railway:apply')
+  expect(read(dir, 'README.md')).toContain('npm run railway:domains')
   const secrets = read(dir, '.env.railway')
   expect(secrets).toContain('PROVISION_ADMIN_EMAIL=me@example.com')
   expect(secrets).toMatch(/^BETTER_AUTH_SECRET=[A-Za-z0-9_-]{43}$/mu)

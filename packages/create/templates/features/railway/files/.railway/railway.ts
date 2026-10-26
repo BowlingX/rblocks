@@ -1,8 +1,8 @@
 import type { BucketRegion, SourceConfig, VariableValue } from 'railway/iac'
 
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { parseEnv } from 'node:util'
+import { parseEnv, promisify } from 'node:util'
 import {
   bucket,
   defineRailway,
@@ -29,6 +29,7 @@ const CMS_DOMAIN = '{{CMS_DOMAIN}}'
 const MEDIA_DOMAIN = '{{MEDIA_DOMAIN}}'
 const REGION: keyof typeof BUCKET_REGIONS = '{{RAILWAY_REGION}}'
 const MAIL_PROVIDER = '{{MAIL_PROVIDER}}' as MailProvider
+const MAIL_DOMAIN: string = '{{MAIL_DOMAIN}}'
 
 const BACKEND_IMAGE = '{{BACKEND_IMAGE}}'
 const IMGPROXY_IMAGE =
@@ -41,6 +42,35 @@ const BACKEND_PORT = 9005
 const IMGPROXY_PORT = 8080
 const MAIL_SMTP_PORT = 2525
 const MAIL_HEALTH_PORT = 8080
+
+export const PUBLIC_DOMAINS = [
+  { service: 'app', domain: SITE_DOMAIN, port: APP_PORT },
+  { service: 'backend', domain: CMS_DOMAIN, port: BACKEND_PORT },
+  { service: 'imgproxy', domain: MEDIA_DOMAIN, port: IMGPROXY_PORT },
+] as const
+
+const execFileAsync = promisify(execFile)
+
+async function serviceDomains(name: string, environment?: string) {
+  const args = ['domain', 'list', '--service', name, '--json']
+  if (environment) args.push('--environment', environment)
+  try {
+    const { stdout } = await execFileAsync('railway', args)
+    const { domains } = JSON.parse(stdout) as { domains: { domain: string }[] }
+    return domains.map((entry) => entry.domain)
+  } catch (error) {
+    const { stderr } = error as { stderr?: string }
+    if (stderr?.includes(`Service '${name}' not found`)) return []
+    throw error
+  }
+}
+
+export async function registeredDomains(environment?: string) {
+  const listed = await Promise.all(
+    PUBLIC_DOMAINS.map((entry) => serviceDomains(entry.service, environment)),
+  )
+  return new Set(listed.flat())
+}
 
 const projectFile = (file: string) => new URL(`../${file}`, import.meta.url)
 
@@ -132,6 +162,7 @@ const watermark = readFileSync(projectFile('watermarks/ai-white.svg')).toString(
 )
 
 const domain = sharedDomain(SITE_DOMAIN, CMS_DOMAIN)
+const mailDomain = MAIL_DOMAIN || domain
 const site = `https://${SITE_DOMAIN}`
 const cms = `https://${CMS_DOMAIN}`
 const authIssuer = `${cms}/api/auth`
@@ -176,7 +207,7 @@ function mailSetup(repository: SourceConfig) {
       SMTP_LISTEN_ADDR: `:${MAIL_SMTP_PORT}`,
       SMTP_USER: 'rblocks',
       SMTP_PASS: secret('MAIL_SMTP_PASSWORD'),
-      ALLOWED_FROM_DOMAINS: domain,
+      ALLOWED_FROM_DOMAINS: mailDomain,
       RESEND_API_KEY: secret('RESEND_API_KEY'),
     },
   })
@@ -192,7 +223,11 @@ function mailSetup(repository: SourceConfig) {
   }
 }
 
-export default defineRailway((_ctx, project) => {
+export default defineRailway(async (ctx, project) => {
+  const registered = await registeredDomains(ctx.environmentId)
+  const publicDomain = (hostname: string, port: number) =>
+    registered.has(hostname) ? [{ domain: hostname, port }] : undefined
+
   const repository = github(githubRepository(), {
     branch: process.env['RAILWAY_GITHUB_BRANCH'] ?? 'main',
   })
@@ -205,8 +240,10 @@ export default defineRailway((_ctx, project) => {
     source: image(IMGPROXY_IMAGE),
     regions,
     healthcheck: '/health',
-    domains: [{ domain: MEDIA_DOMAIN, port: IMGPROXY_PORT }],
-    cdn: { enabled: true, purgeOnDeploy: 'off' },
+    domains: publicDomain(MEDIA_DOMAIN, IMGPROXY_PORT),
+    cdn: registered.has(MEDIA_DOMAIN)
+      ? { enabled: true, purgeOnDeploy: 'off' }
+      : undefined,
     env: {
       PORT: String(IMGPROXY_PORT),
       IMGPROXY_BIND: `:${IMGPROXY_PORT}`,
@@ -236,7 +273,7 @@ export default defineRailway((_ctx, project) => {
     regions,
     preDeploy: 'rblocks provision',
     healthcheck: '/healthz',
-    domains: [{ domain: CMS_DOMAIN, port: BACKEND_PORT }],
+    domains: publicDomain(CMS_DOMAIN, BACKEND_PORT),
     tracing,
     env: {
       PORT: String(BACKEND_PORT),
@@ -272,7 +309,7 @@ export default defineRailway((_ctx, project) => {
       IMGPROXY_SALT: imgproxy.env.IMGPROXY_SALT,
       ASSET_WATERMARK_ENABLED: 'true',
       APP_NAME,
-      EMAIL_FROM: `${APP_NAME} <no-reply@${domain}>`,
+      EMAIL_FROM: `${APP_NAME} <no-reply@${mailDomain}>`,
       ...mail.env,
       ANTHROPIC_API_KEY: preserve(),
       PROVISION_ADMIN_EMAIL: secret('PROVISION_ADMIN_EMAIL'),
@@ -290,19 +327,10 @@ export default defineRailway((_ctx, project) => {
     build: {
       builder: 'DOCKERFILE',
       dockerfilePath: 'Dockerfile',
-      watchPatterns: [
-        '/**',
-        '!/.railway/**',
-        '!/deploy/**',
-        '!/**/*.md',
-        '!/docker-compose.yaml',
-        '!/postgres/**',
-        '!/watermarks/**',
-      ],
     },
     regions,
     healthcheck: '/healthz',
-    domains: [{ domain: SITE_DOMAIN, port: APP_PORT }],
+    domains: publicDomain(SITE_DOMAIN, APP_PORT),
     tracing,
     env: {
       PORT: String(APP_PORT),

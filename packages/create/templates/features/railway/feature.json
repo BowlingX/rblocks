@@ -4,7 +4,8 @@
   "packageJson": {
     "scripts": {
       "railway:plan": "railway config plan",
-      "railway:apply": "railway config apply"
+      "railway:apply": "railway config apply",
+      "railway:domains": "node .railway/domains.ts && railway config apply"
     },
     "devDependencies": {
       "railway": "3.16.0"
@@ -45,6 +46,13 @@
       "label": "Outgoing mail",
       "default": "resend",
       "choices": ["resend", "smtp", "none"]
+    },
+    {
+      "name": "MAIL_DOMAIN",
+      "label": "Mail sender domain, empty for the site's domain",
+      "example": "mail.example.com",
+      "default": "",
+      "pattern": "(?:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63})?"
     }
   ],
   "secrets": {
@@ -67,7 +75,7 @@
   },
   "nextSteps": [
     "gh repo create --private --source . --push (or push to any GitHub repository)",
-    "Follow \"Deploy on Railway\" in README.md; .env.railway holds the production admin password"
+    "Follow \"Deploy on Railway\" in README.md: railway:apply creates the stack, railway:domains adds the domains; .env.railway holds the production admin password"
   ],
   "readme": "README.md"
 }
