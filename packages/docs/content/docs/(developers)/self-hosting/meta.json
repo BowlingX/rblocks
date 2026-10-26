@@ -2,6 +2,7 @@
   "title": "Self-Hosting",
   "pages": [
     "deployment",
+    "railway",
     "configuration",
     "observability",
     "storage",

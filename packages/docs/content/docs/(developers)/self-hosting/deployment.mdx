@@ -9,7 +9,7 @@ pipeline that lives inside your application (e.g. Next.js).
 The **Backend** further requires PostgreSQL, an [S3-compatible store](/docs/self-hosting/storage), [imgproxy](https://imgproxy.net/)
 and any SMTP Provider (for example [resend](https://resend.com/) or [mailjet](https://www.mailjet.com/) etc.).
 
-The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development, and you can take it as reference for production.
+The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development, and you can take it as reference for production. `--with railway` scaffolds a complete production setup for [Railway](/docs/self-hosting/railway).
 
 ## Hosting
 
@@ -65,7 +65,7 @@ The browser talks to the backend directly and the backend validates what the app
 | `BLOCKS_MCP_CLIENT_ID`, `BLOCKS_MCP_CLIENT_SECRET`           | a `resource_server` client       | The [resource server](/docs/self-hosting/auth#resource-servers) the MCP endpoint exchanges tokens with; required in production |
 | `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL`, `BLOCKS_AUTH_URL` | (derived from `BLOCKS_BASE_URL`) | Server-side endpoints; may use an internal hostname under the public paths                                                     |
 
-`S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone.
+`S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone. Set `IMGPROXY_INTERNAL_URL` to an internal address of imgproxy, for example `http://imgproxy.internal:8080`, and the backend fetches the renditions it relays (asset previews, downloads and avatars) there instead of through `IMGPROXY_URL`.
 
 ### Several app instances
 
@@ -113,6 +113,8 @@ docker compose pull
 docker compose run --rm -T backend migrate --current
 docker compose up -d
 ```
+
+A platform with pre-deploy commands can run [`provision`](/docs/self-hosting/cli#rblocks-provision) instead, which refuses to reset the schemas.
 
 </Step>
 
