@@ -4,12 +4,16 @@ import {
   parseImgproxyOptions,
 } from '@rblocks/core/cms/assets'
 import { createHmac } from 'node:crypto'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
-import { isImgproxyConfigured, renditionSigner } from '#lib/assets/imgproxy.js'
+import {
+  imgproxyFetchUrl,
+  isImgproxyConfigured,
+  renditionSigner,
+} from '#lib/assets/imgproxy.js'
 
-function signed(path: string): string {
+function signed(path: string, base = config.IMGPROXY_URL!): string {
   const signature = createHmac(
     'sha256',
     Buffer.from(config.IMGPROXY_KEY!, 'hex'),
@@ -17,7 +21,7 @@ function signed(path: string): string {
     .update(Buffer.from(config.IMGPROXY_SALT!, 'hex'))
     .update(path)
     .digest('base64url')
-  return `${config.IMGPROXY_URL!.replace(/\/+$/u, '')}/${signature}${path}`
+  return `${base.replace(/\/+$/u, '')}/${signature}${path}`
 }
 
 function source(storageKey: string): string {
@@ -133,6 +137,31 @@ describe('renditionSigner with a watermark', () => {
   test('clean mode skips the watermark', () => {
     expect(sign('w:800', marked(), 'clean')).toBe(
       signed(`/w:800/f:webp/${source(key)}`),
+    )
+  })
+})
+
+describe('imgproxyFetchUrl', () => {
+  const path = `/w:800/f:webp/${source(key)}`
+  const url = signed(path)
+
+  afterEach(() => {
+    Object.assign(config, { IMGPROXY_INTERNAL_URL: undefined })
+  })
+
+  test('fetches the signed URL itself without an internal address', () => {
+    expect(imgproxyFetchUrl(url)).toBe(url)
+  })
+
+  test('swaps the public origin for the internal address and keeps the signed path', () => {
+    Object.assign(config, {
+      IMGPROXY_INTERNAL_URL: 'http://imgproxy.railway.internal:8080/',
+    })
+    expect(imgproxyFetchUrl(url)).toBe(
+      signed(path, 'http://imgproxy.railway.internal:8080'),
+    )
+    expect(imgproxyFetchUrl('https://elsewhere.test/x')).toBe(
+      'https://elsewhere.test/x',
     )
   })
 })

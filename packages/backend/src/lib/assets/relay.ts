@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 
+import { imgproxyFetchUrl } from './imgproxy.js'
+
 interface RelayOptions {
   ifNoneMatch: string | undefined
   cacheControl: string
@@ -25,7 +27,7 @@ export async function relayImgproxy(
   const opaque = new RegExp(`"${tag}\\.([^"]*)"`, 'u').exec(
     ifNoneMatch ?? '',
   )?.[1]
-  const upstream = await fetch(target, {
+  const upstream = await fetch(imgproxyFetchUrl(target), {
     headers: opaque === undefined ? {} : { 'if-none-match': `"${opaque}"` },
   })
 
