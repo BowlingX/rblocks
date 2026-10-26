@@ -63,7 +63,13 @@
       }
     },
     {
-      "files": ["vitest.setup.ts", "src/app/main.tsx"],
+      "files": [
+        "vitest.setup.ts",
+        "src/app/main.tsx",
+        "src/**/*.stories.tsx",
+        "src/**/*.spec.tsx",
+        "src/**/__fixtures__/**"
+      ],
       "rules": {
         "import/no-unassigned-import": "off"
       }

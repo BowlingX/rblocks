@@ -10,7 +10,6 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { withGoneAsset } from '#cms/assets/image-edit/__fixtures__/image-edit-story-fixtures.jsx'
-// oxlint-disable-next-line import/no-unassigned-import
 import '#ui/form/json-form/theme/fields/richtext-field/richtext-field.jsx'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 import { dragWithDragImage } from '#ui/__fixtures__/drag-events.js'

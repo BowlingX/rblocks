@@ -14,6 +14,8 @@ import type {
 } from '#schema'
 
 import preview from '#.storybook/preview'
+// Warm up lazy chunks
+import '#tiptap/toolbar/link-popover-form.jsx'
 import {
   ASSET_ID,
   withGoneAsset,
