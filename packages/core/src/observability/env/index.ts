@@ -1,7 +1,7 @@
 import { parseEnv } from '@henriquecarv/znv'
 import * as z from 'zod'
 
-const endpoint = z.url({ protocol: /^https?$/u }).optional()
+const endpoint = z.url({ protocol: /^(?:https?|unix)$/u }).optional()
 const protocol = z.enum(['grpc', 'http/protobuf', 'http/json']).optional()
 
 export const observabilityEnvSchema = {
@@ -39,12 +39,11 @@ export function parseObservabilityEnv(
 
 export type ObservabilityEnv = ReturnType<typeof parseObservabilityEnv>
 
-/** Whether traces have an exporter; without one, hosts load and patch nothing. */
+/** Whether traces have an exporter; without one, hosts load and patch nothing. A Unix socket endpoint, such as the one Docker BuildKit sets in build steps, has none. */
 export function tracesConfigured(env: ObservabilityEnv) {
   if (env.OTEL_SDK_DISABLED || env.OTEL_TRACES_EXPORTER === 'none') return false
-  return Boolean(
-    env.OTEL_EXPORTER_OTLP_ENDPOINT ||
-    env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ||
-    env.OTEL_TRACES_EXPORTER,
-  )
+  const target =
+    env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT || env.OTEL_EXPORTER_OTLP_ENDPOINT
+  if (target?.startsWith('unix:')) return false
+  return Boolean(target || env.OTEL_TRACES_EXPORTER)
 }
