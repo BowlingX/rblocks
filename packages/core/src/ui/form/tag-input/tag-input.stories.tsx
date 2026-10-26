@@ -69,3 +69,17 @@ export const Normalized = meta.story({
     )
   },
 })
+
+/** A read-only tag input keeps its chips valid ARIA: they carry no `aria-readonly`. */
+export const ReadOnly = meta.story({
+  render: () => (
+    <div style={{ width: 360 }}>
+      <TagInput
+        value={['example.com', 'corp.example']}
+        onValueChange={() => {}}
+        readOnly
+        inputProps={{ 'aria-label': 'Allowed domains' }}
+      />
+    </div>
+  ),
+})
