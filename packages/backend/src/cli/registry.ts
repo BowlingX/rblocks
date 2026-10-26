@@ -7,6 +7,11 @@ export const rootSpec: GroupSpec = {
         'Apply committed database migrations (--current also applies migrations/current)',
       load: () => import('./migrate.js'),
     },
+    provision: {
+      description:
+        'Provision the database, migrations, admin, OAuth clients and bucket CORS from the environment (safe to repeat)',
+      load: () => import('./provision.js'),
+    },
     user: {
       description: 'Manage users and their roles',
       load: () => import('./user/index.js'),

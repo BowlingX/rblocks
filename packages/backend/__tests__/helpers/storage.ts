@@ -1,12 +1,13 @@
 import type { PoolClient } from 'pg'
 
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
+import { CreateBucketCommand } from '@aws-sdk/client-s3'
 import { assetCategoryForMime } from '@rblocks/core/cms/assets'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
 import { config } from '#config.js'
-import { getStorage } from '#lib/storage/index.js'
+import { getStorage, storageConfig } from '#lib/storage/index.js'
+import { createS3Client } from '#lib/storage/s3.js'
 
 import { openOwnerClient, withOwner } from './pg-session.js'
 
@@ -25,17 +26,7 @@ export async function objectDeletionQueued(jobKey: string) {
 
 export async function ensureTestBucket(): Promise<void> {
   if (bucketReady) return
-  const client = new S3Client({
-    endpoint: config.S3_ENDPOINT,
-    region: config.S3_REGION,
-    forcePathStyle: config.S3_FORCE_PATH_STYLE,
-    credentials: {
-      accessKeyId: config.S3_ACCESS_KEY_ID!,
-      secretAccessKey: config.S3_SECRET_ACCESS_KEY!,
-    },
-    requestChecksumCalculation: 'WHEN_REQUIRED',
-    responseChecksumValidation: 'WHEN_REQUIRED',
-  })
+  const client = createS3Client(storageConfig())
   try {
     await client.send(new CreateBucketCommand({ Bucket: config.S3_BUCKET }))
   } catch (error) {
