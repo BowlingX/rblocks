@@ -154,6 +154,7 @@ export const ReversesBelowStuckHeader = meta.story({
     const { option, header, scroller, contentStart, tops, before } =
       await scrollIntoContent(canvasElement)
     const list = scroller.firstElementChild as HTMLElement
+    list.style.setProperty('--blocks-transition-fast', '1s ease-out')
 
     await userEvent.click(header)
     await userEvent.click(header)

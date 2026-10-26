@@ -55,19 +55,12 @@ function itemsExtent(
   return layout ? layout.end - layout.itemsStart : 0
 }
 
-/** The offset a click sees; the virtualizer's follows on the next scroll event. */
-function currentScrollTop(virtualizer: ListVirtualizer) {
+function liveScrollTop(virtualizer: ListVirtualizer) {
   return virtualizer.scrollElement?.scrollTop ?? virtualizer.scrollOffset ?? 0
 }
 
-/** Until the scroll event of an anchored motion arrives, the virtualizer's offset is still the one before it. */
-function viewportEnd(
-  virtualizer: ListVirtualizer,
-  { anchor, scrollTop }: ListMotion,
-) {
-  const offset = virtualizer.scrollOffset ?? 0
-  const top = anchor > 0 ? Math.min(offset, scrollTop) : offset
-  return top + (virtualizer.scrollRect?.height ?? 0)
+function viewportEnd(virtualizer: ListVirtualizer) {
+  return liveScrollTop(virtualizer) + (virtualizer.scrollRect?.height ?? 0)
 }
 
 export function sectionMotion(
@@ -106,7 +99,7 @@ function rowsSlidingIn(
 ) {
   const { moving, anchor } = motion
   const measurements = virtualizer.measurementsCache
-  const end = viewportEnd(virtualizer, motion)
+  const end = viewportEnd(virtualizer)
   const sectionEnd = moving.headerRow + sectionRowCount(moving)
   const next = (rows.at(-1)?.index ?? -1) + 1
   return [
@@ -140,7 +133,7 @@ function plannedMotion(
 ): SectionMotion | null {
   if (!section) return null
   const measurements = virtualizer.measurementsCache
-  const top = currentScrollTop(virtualizer)
+  const top = liveScrollTop(virtualizer)
   const start = measurements[section.headerRow]?.start ?? top
   const anchor = clamp(top - start, 0, itemsExtent(measurements, section))
   return {
@@ -174,40 +167,38 @@ function clearShift(list: HTMLElement) {
   list.style.removeProperty(ANCHOR_PROPERTY)
 }
 
-/** Reading the computed style commits the shift before the transition is restored. */
-function jumpShift(list: HTMLElement, offset: number, anchor: number) {
+/** Reading the computed style commits the change before the transition is restored. */
+function withoutTransition(list: HTMLElement, change: () => void) {
   list.style.transition = 'none'
-  setShift(list, offset, anchor)
+  change()
   getComputedStyle(list).getPropertyValue(SHIFT_PROPERTY)
   list.style.removeProperty('transition')
 }
 
-/**
- * Scrolls back by `anchor` while the section's items stay held up by as much,
- * so the list looks the same and the collapse can run from the header.
- */
 function rebase(
   list: HTMLElement,
   virtualizer: ListVirtualizer,
   { anchor, scrollTop }: SectionMotion,
 ) {
-  jumpShift(list, -anchor, anchor)
+  withoutTransition(list, () => setShift(list, -anchor, anchor))
   virtualizer.scrollToOffset(scrollTop)
 }
 
-/** Undoes {@link rebase} once a reversed collapse is open again. */
 function restore(
   list: HTMLElement,
   virtualizer: ListVirtualizer,
-  { anchor, scrollTop }: SectionMotion,
+  { anchor }: SectionMotion,
 ) {
-  clearShift(list)
-  virtualizer.scrollToOffset(scrollTop + anchor)
+  const top = liveScrollTop(virtualizer)
+  withoutTransition(list, () => clearShift(list))
+  virtualizer.scrollToOffset(top + anchor)
 }
 
 function runShift(list: HTMLElement, motion: SectionMotion, extent: number) {
   const { closing, anchor } = motion
-  if (!closing && !shiftTransition(list)) jumpShift(list, -extent, anchor)
+  if (!closing && !shiftTransition(list)) {
+    withoutTransition(list, () => setShift(list, -extent, anchor))
+  }
   setShift(list, closing ? -extent : -anchor, anchor)
   return shiftTransition(list)
 }
