@@ -4,16 +4,35 @@ import type { PackageManager } from './args.ts'
 
 import { PACKAGE_MANAGERS } from './args.ts'
 
-function pnpmAvailable() {
-  return spawnSync('pnpm', ['--version'], { stdio: 'ignore' }).status === 0
+const VERSION = /^\d+\.\d+\.\d+\S*$/u
+
+function installedVersion(pm: PackageManager) {
+  const { status, stdout } = spawnSync(pm, ['--version'], { encoding: 'utf8' })
+  const version = status === 0 ? stdout.trim() : ''
+  return VERSION.test(version) ? version : undefined
 }
 
-export function detectPackageManager(
+/** The requested package manager, else the one that ran the command, else pnpm when installed, else npm; with its version when known. */
+export function resolvePackageManager(
+  requested: PackageManager | undefined,
   userAgent = process.env['npm_config_user_agent'],
-  hasPnpm = pnpmAvailable,
-): PackageManager {
-  const agent = PACKAGE_MANAGERS.find((pm) => userAgent?.startsWith(`${pm}/`))
-  return agent ?? (hasPnpm() ? 'pnpm' : 'npm')
+  probe = installedVersion,
+): { name: PackageManager; version: string | undefined } {
+  const [agentName, agentVersion = ''] =
+    userAgent?.split(' ')[0]?.split('/') ?? []
+  const agent = PACKAGE_MANAGERS.find((pm) => pm === agentName)
+  const name = requested ?? agent
+  if (name && name === agent) {
+    return {
+      name,
+      version: VERSION.test(agentVersion) ? agentVersion : undefined,
+    }
+  }
+  if (name) return { name, version: probe(name) }
+  const pnpm = probe('pnpm')
+  return pnpm
+    ? { name: 'pnpm', version: pnpm }
+    : { name: 'npm', version: probe('npm') }
 }
 
 export function runPrefix(pm: PackageManager) {
@@ -22,4 +41,19 @@ export function runPrefix(pm: PackageManager) {
 
 export function devCommand(pm: PackageManager) {
   return `${runPrefix(pm)} dev`
+}
+
+export const LOCKFILES: Record<PackageManager, string> = {
+  pnpm: 'pnpm-lock.yaml',
+  npm: 'package-lock.json',
+  yarn: 'yarn.lock',
+}
+
+/** Installs exactly the lockfile, with the frozen flag of the yarn line that wrote it. */
+export function frozenInstall(pm: PackageManager, version?: string) {
+  if (pm === 'npm') return 'npm ci'
+  if (pm === 'pnpm') return 'pnpm install --frozen-lockfile'
+  return version?.startsWith('1.')
+    ? 'yarn install --frozen-lockfile'
+    : 'yarn install --immutable'
 }

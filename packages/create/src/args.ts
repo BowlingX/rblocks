@@ -30,12 +30,22 @@ const OPTIONS = {
     multiple: true,
     help: 'Optional feature, repeatable (comma-separated in the environment)',
   },
+  input: {
+    type: 'string',
+    multiple: true,
+    help: 'Feature input as NAME=value, repeatable (or RBLOCKS_<NAME>)',
+    env: false,
+  },
   'package-manager': { type: 'string', help: 'pnpm, npm or yarn' },
   'backend-image': { type: 'string', help: 'Backend image reference' },
   'skip-install': { type: 'boolean', help: 'Do not install dependencies' },
   'skip-docker': {
     type: 'boolean',
     help: 'Do not start or provision Docker',
+  },
+  'skip-git': {
+    type: 'boolean',
+    help: 'Do not create a git repository',
   },
   'no-interaction': { type: 'boolean', help: 'Never prompt' },
   version: {
@@ -52,6 +62,18 @@ type Flag = keyof typeof OPTIONS
 const FLAGS = Object.keys(OPTIONS) as Flag[]
 
 const flag = z.union([z.boolean(), z.stringbool()]).default(false)
+
+const InputPairs = z
+  .array(z.string().regex(/^[A-Z][A-Z0-9_]*=/u, 'Expected NAME=value'))
+  .default([])
+  .transform((pairs) =>
+    Object.fromEntries(
+      pairs.map((pair) => {
+        const at = pair.indexOf('=')
+        return [pair.slice(0, at), pair.slice(at + 1)]
+      }),
+    ),
+  )
 
 const AdminEmail = z.email('Invalid admin email')
 
@@ -74,14 +96,25 @@ const Input = z.object({
   dir: z.string().min(1).optional(),
   adminEmail: AdminEmail.optional(),
   adminPassword: AdminPassword.optional(),
-  oauthClientId: z.string().min(1).optional(),
+  oauthClientId: z
+    .string()
+    .regex(
+      /^[a-z0-9][a-z0-9._-]{1,62}$/u,
+      '--oauth-client-id takes 2 to 63 lowercase letters, digits, ".", "_" or "-"',
+    )
+    .optional(),
   with: z
     .union([z.array(z.string().min(1)), z.string().transform(splitList)])
     .default([]),
+  input: InputPairs,
   packageManager: z.enum(PACKAGE_MANAGERS).optional(),
-  backendImage: z.string().min(1).optional(),
+  backendImage: z
+    .string()
+    .regex(/^[\w.\-/:@]+$/u, '--backend-image takes an image reference')
+    .optional(),
   skipInstall: flag,
   skipDocker: flag,
+  skipGit: flag,
   noInteraction: flag,
   version: flag,
   help: flag,
@@ -89,7 +122,7 @@ const Input = z.object({
 
 export type CliInput = z.infer<typeof Input>
 
-function envName(name: Flag) {
+export function envName(name: string) {
   return `RBLOCKS_${name.toUpperCase().replaceAll('-', '_')}`
 }
 
@@ -106,9 +139,10 @@ function helpRow(name: Flag): [string, string] {
 
 export const help = `Usage: ${PROG} [dir] [options]
 
-Scaffold a rblocks site into <dir>, install its dependencies, start the Docker
-stack, migrate the database, and create the admin account and OAuth client.
-Every prompt has a flag and an environment variable for unattended runs.
+Scaffold a rblocks site into <dir>, install its dependencies, commit it to a
+new git repository, start the Docker stack, migrate the database, and create
+the admin account and OAuth client. Every prompt has a flag and an environment
+variable for unattended runs.
 
 Options:
 ${formatRows(FLAGS.map((name) => helpRow(name))).join('\n')}
@@ -157,8 +191,11 @@ export function missingInputs(input: CliInput) {
   return missing
 }
 
-export function assertComplete(input: CliInput) {
-  const missing = missingInputs(input)
+export function assertComplete(
+  input: CliInput,
+  missingElsewhere: string[] = [],
+) {
+  const missing = [...missingInputs(input), ...missingElsewhere]
   if (missing.length > 0) throw missingFlagsError(missing)
 }
 

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
+import type { Feature } from './features.ts'
+
 import { DEFAULT_PORTS } from './stack.ts'
 import { summaryLines } from './summary.ts'
 
@@ -12,6 +14,7 @@ describe('summaryLines', () => {
       skipInstall: false,
       skipDocker: false,
       ports: { ...DEFAULT_PORTS, backend: 9006 },
+      features: [],
       backendVersion: '0.3.2',
     }).join('\n')
     expect(lines).toContain(
@@ -32,9 +35,30 @@ describe('summaryLines', () => {
       skipInstall: true,
       skipDocker: true,
       ports: DEFAULT_PORTS,
+      features: [],
     }).join('\n')
     expect(lines).toContain('  npm install')
     expect(lines).toContain('README.md')
     expect(lines).toContain('  npm run dev')
+  })
+
+  test('reports the repository and the next steps of each feature', () => {
+    const lines = summaryLines({
+      dir: 'my-site',
+      packageManager: 'pnpm',
+      skipInstall: true,
+      skipDocker: true,
+      ports: DEFAULT_PORTS,
+      git: 'committed',
+      features: [
+        {
+          name: 'railway',
+          nextSteps: ['Push the repository'],
+        } as Feature,
+      ],
+    }).join('\n')
+    expect(lines).toContain('first commit of a new git repository on main')
+    expect(lines).toContain('  pnpm install, then commit pnpm-lock.yaml')
+    expect(lines).toContain('Next steps for railway:\n  Push the repository')
   })
 })

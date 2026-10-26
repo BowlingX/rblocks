@@ -1,0 +1,73 @@
+{
+  "name": "railway",
+  "label": "Railway deployment (.railway/railway.ts, Dockerfile)",
+  "packageJson": {
+    "scripts": {
+      "railway:plan": "railway config plan",
+      "railway:apply": "railway config apply"
+    },
+    "devDependencies": {
+      "railway": "3.16.0"
+    }
+  },
+  "inputs": [
+    {
+      "name": "SITE_DOMAIN",
+      "label": "Public site domain",
+      "example": "www.example.com",
+      "pattern": "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}"
+    },
+    {
+      "name": "CMS_DOMAIN",
+      "label": "Backend domain on the same site",
+      "example": "cms.example.com",
+      "pattern": "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}"
+    },
+    {
+      "name": "MEDIA_DOMAIN",
+      "label": "Image domain",
+      "example": "media.example.com",
+      "pattern": "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}"
+    },
+    {
+      "name": "RAILWAY_REGION",
+      "label": "Railway region",
+      "default": "europe-west4-drams3a",
+      "choices": [
+        "us-west2",
+        "us-east4-eqdc4a",
+        "europe-west4-drams3a",
+        "asia-southeast1-eqsg3a"
+      ]
+    },
+    {
+      "name": "MAIL_PROVIDER",
+      "label": "Outgoing mail",
+      "default": "resend",
+      "choices": ["resend", "smtp", "none"]
+    }
+  ],
+  "secrets": {
+    "file": ".env.railway",
+    "template": "env.railway",
+    "values": {
+      "PROVISION_ADMIN_PASSWORD": "alphanumeric",
+      "BETTER_AUTH_SECRET": "token",
+      "DB_OWNER_PASSWORD": "alphanumeric",
+      "DB_ROLE_CLIENT_PASSWORD": "alphanumeric",
+      "IMGPROXY_KEY": "hex",
+      "IMGPROXY_SALT": "hex",
+      "BLOCKS_OAUTH_CLIENT_SECRET": "token",
+      "BLOCKS_MCP_CLIENT_SECRET": "token",
+      "BLOCKS_MCP_APP_SECRET": "token",
+      "BLOCKS_REVALIDATE_SECRET": "token",
+      "BLOCKS_PREVIEW_SECRET": "token",
+      "MAIL_SMTP_PASSWORD": "token"
+    }
+  },
+  "nextSteps": [
+    "gh repo create --private --source . --push (or push to any GitHub repository)",
+    "Follow \"Deploy on Railway\" in README.md; .env.railway holds the production admin password"
+  ],
+  "readme": "README.md"
+}

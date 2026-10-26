@@ -17,6 +17,20 @@ function alphanumeric(length = 24) {
   ).join('')
 }
 
+export const SECRET_KINDS = ['token', 'hex', 'alphanumeric'] as const
+
+export type SecretKind = (typeof SECRET_KINDS)[number]
+
+const GENERATORS: Record<SecretKind, () => string> = {
+  token,
+  hex: hexKey,
+  alphanumeric,
+}
+
+export function generateSecret(kind: SecretKind) {
+  return GENERATORS[kind]()
+}
+
 export function generateSecrets(): Record<string, string> {
   return {
     BLOCKS_MCP_APP_SECRET: token(),

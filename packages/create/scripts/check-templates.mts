@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process'
-import { readFileSync, rmSync } from 'node:fs'
+import { readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
-import { listFeatures } from '../src/features.ts'
+import { inputsOf, listFeatures, resolveInputs } from '../src/features.ts'
 import { scaffold, templatesDir } from '../src/scaffold.ts'
 import { generateSecrets } from '../src/secrets.ts'
 import { DEFAULT_PORTS } from '../src/stack.ts'
@@ -18,9 +18,25 @@ const variants = [
   { name: 'base', features: [] },
   ...features.map((feature) => ({ name: feature.name, features: [feature] })),
 ]
-const sharedWithDemo: Record<string, string[]> = {
+const sharedWithDemo = ['src/app/healthz/route.ts']
+const featureFilesSharedWithDemo: Record<string, string[]> = {
   'service-worker': ['src/sw.ts', 'serwist.config.mts'],
 }
+const exampleInputs = (selected: typeof features) =>
+  resolveInputs(
+    selected,
+    Object.fromEntries(
+      inputsOf(selected).flatMap((input) =>
+        input.example ? [[input.name, input.example]] : [],
+      ),
+    ),
+    {},
+  )
+const projectsIn = (dir: string) =>
+  readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(
+    (file) =>
+      path.basename(file) === 'tsconfig.json' && !file.includes('node_modules'),
+  )
 
 function assertSameAsDemo(dir: string, files: string[]) {
   for (const file of files) {
@@ -37,10 +53,16 @@ function assertSameAsDemo(dir: string, files: string[]) {
 async function typecheck(name: string, dir: string) {
   try {
     await run('pnpm', ['exec', 'next', 'typegen', dir], { cwd: packageDir })
-    await run(
-      'pnpm',
-      ['exec', 'tsc', '--noEmit', '-p', path.join(dir, 'tsconfig.json')],
-      { cwd: packageDir },
+    await Promise.all(
+      projectsIn(dir).map((project) =>
+        run(
+          'pnpm',
+          ['exec', 'tsc', '--noEmit', '-p', path.join(dir, project)],
+          {
+            cwd: packageDir,
+          },
+        ),
+      ),
     )
   } catch (error) {
     const { stdout = '', stderr = '' } = error as {
@@ -68,9 +90,13 @@ await Promise.all(
       backendImage: backendImageFor(versions),
       ports: DEFAULT_PORTS,
       features: variant.features,
+      inputs: exampleInputs(variant.features),
       packageManager: 'pnpm',
     })
-    assertSameAsDemo(dir, sharedWithDemo[variant.name] ?? [])
+    assertSameAsDemo(dir, [
+      ...sharedWithDemo,
+      ...(featureFilesSharedWithDemo[variant.name] ?? []),
+    ])
     return typecheck(variant.name, dir)
   }),
 )
