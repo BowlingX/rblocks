@@ -4,7 +4,6 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 // Warm up lazy chunks
-// oxlint-disable-next-line import/no-unassigned-import
 import '#app/admin/admin-dialog-content.jsx'
 import {
   ADMIN_SESSION,

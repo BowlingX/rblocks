@@ -11,7 +11,6 @@ import type { Permission } from '#gql/graphql.js'
 import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth/index.js'
 // Warm up lazy chunks
-// oxlint-disable-next-line import/no-unassigned-import
 import '#app/auth/reauth/reauth-methods.jsx'
 import { useReauthStore } from '#app/auth/reauth/reauth-store.js'
 import { AppLoader } from '#app/ui/app-loader'
