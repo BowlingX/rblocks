@@ -15,7 +15,6 @@ const nextConfig: NextConfig = withBlocksCore({
           experimental: { testProxy: true },
         }
       : {}),
-    partialPrefetching: true,
     output: process.env['RBLOCKS_E2E'] === '1' ? undefined : 'standalone',
     outputFileTracingRoot: path.join(__dirname, '../..'),
     typescript: {
