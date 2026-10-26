@@ -487,11 +487,6 @@
         "count": 2
       }
     },
-    "packages/core/src/ui/component-preview/component-preview.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/core/src/ui/drawer/side-drawer.tsx": {
       "crap_moderate": {
         "count": 1
