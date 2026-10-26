@@ -26,6 +26,7 @@ const ReauthMethods = lazy(() =>
 export function ReauthDialog() {
   const intl = useIntl()
   const open = useReauthStore((state) => state.pending !== null)
+  const request = useReauthStore((state) => state.request)
   const settle = useReauthStore((state) => state.settle)
   const [busy, setBusy] = useState(false)
 
@@ -55,13 +56,12 @@ export function ReauthDialog() {
             </>
           }
         >
-          {open ? (
-            <ReauthMethods
-              onBusyChange={setBusy}
-              onConfirmed={handleSuccess}
-              onCancel={cancel}
-            />
-          ) : null}
+          <ReauthMethods
+            key={request}
+            onBusyChange={setBusy}
+            onConfirmed={handleSuccess}
+            onCancel={cancel}
+          />
         </Suspense>
       </Dialog.Window>
     </Dialog.Root>
