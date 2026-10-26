@@ -82,6 +82,33 @@ type AddStableIdToArrayItem<TItem, TInferred> =
           : TInferred
         : TInferred
 
+type UnionWithStableItemIds<TOptions extends readonly unknown[]> =
+  TOptions extends readonly [infer Head, ...infer Tail]
+    ?
+        | WithStableItemIds<Head, z.output<Head & z.ZodType>>
+        | UnionWithStableItemIds<Tail>
+    : never
+
+/** `TOut`, the output of `TSchema`, with the optional {@link StableItemId} on the items of its object arrays at every depth. */
+export type WithStableItemIds<TSchema, TOut> =
+  UnwrapZodModifiers<TSchema> extends z.ZodArray<infer TItem>
+    ? TOut extends readonly (infer TElement)[]
+      ? AddStableIdToArrayItem<TItem, WithStableItemIds<TItem, TElement>>[]
+      : TOut
+    : UnwrapZodModifiers<TSchema> extends z.ZodObject<
+          infer TShape extends z.ZodRawShape
+        >
+      ? TOut extends object
+        ? {
+            [K in keyof TOut]: K extends keyof TShape
+              ? WithStableItemIds<TShape[K], TOut[K]>
+              : TOut[K]
+          }
+        : TOut
+      : UnwrapZodModifiers<TSchema> extends z.ZodUnion<infer TOptions>
+        ? UnionWithStableItemIds<TOptions> | Exclude<TOut, object>
+        : TOut
+
 type InferDiscriminatedUnionOptions<T extends readonly unknown[]> =
   T extends readonly [infer Head, ...infer Tail]
     ? InferFieldWithExternals<Head> | InferDiscriminatedUnionOptions<Tail>

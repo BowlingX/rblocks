@@ -323,6 +323,7 @@ describe('nested expand types', () => {
       NonNullable<Extract<Section, { kind: 'quote' }>['by']>['item']
     >().toEqualTypeOf<CollectionItem<typeof authors> | null>()
     expectTypeOf<Extract<Section, { kind: 'text' }>>().toEqualTypeOf<{
+      readonly __id?: string
       kind: 'text'
       body: string
     }>()
@@ -347,5 +348,66 @@ describe('nested expand types', () => {
         >['item']
       >['props']['bio']
     >().toEqualTypeOf<string>()
+  })
+})
+
+const menus = defineCollection({
+  name: 'menus',
+  titleField: 'name',
+  fields: z.object({
+    name: field.string(),
+    body: field.richtext(),
+    tags: field.array(field.string()),
+    links: field.array(
+      field.object({
+        label: field.string(),
+        children: field.array(field.object({ label: field.string() })),
+      }),
+    ),
+    footer: field
+      .object({ columns: field.array(field.object({ title: field.string() })) })
+      .optional(),
+    hero: field
+      .discriminatedUnion('kind', [
+        z.object({ kind: z.literal('text'), text: field.string() }),
+        z.object({
+          kind: z.literal('slides'),
+          slides: field.array(field.object({ title: field.string() })),
+        }),
+      ])
+      .nullable(),
+  }),
+})
+
+describe('collection item data', () => {
+  type Data = CollectionItem<typeof menus>['data']
+  type Link = Data['links'][number]
+
+  it('types an optional __id on object array items, as block props do', () => {
+    expectTypeOf<Link['__id']>().toEqualTypeOf<string | undefined>()
+    expectTypeOf<Link['children'][number]['__id']>().toEqualTypeOf<
+      string | undefined
+    >()
+    expectTypeOf<
+      NonNullable<Data['footer']>['columns'][number]['__id']
+    >().toEqualTypeOf<string | undefined>()
+    expectTypeOf<
+      Extract<Data['hero'], { kind: 'slides' }>['slides'][number]['__id']
+    >().toEqualTypeOf<string | undefined>()
+    expectTypeOf<Extract<Data['hero'], null>>().toEqualTypeOf<null>()
+  })
+
+  it('leaves primitive arrays, richtext and optional keys as they are', () => {
+    expectTypeOf<Data['tags']>().toEqualTypeOf<string[]>()
+    expectTypeOf<Data['body']>().toEqualTypeOf<
+      z.output<typeof menus.fields>['body']
+    >()
+    expectTypeOf<{
+      name: string
+      body: Data['body']
+      tags: []
+      links: []
+      hero: null
+    }>().toExtend<Data>()
   })
 })
