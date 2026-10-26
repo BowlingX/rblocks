@@ -1,4 +1,4 @@
-import { PropsWithChildren, createContext, use, useMemo } from 'react'
+import { PropsWithChildren, createContext, use, useMemo, useState } from 'react'
 
 import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 import { passkeyClient } from '@better-auth/passkey/client'
@@ -132,13 +132,11 @@ export const useListSessions = () => {
   return authClient.useListSessions()
 }
 
+/** Provides one auth client per mount; its options are read once, so remount (e.g. with a `key`) to change them. */
 export const AuthClientProvider = ({
   children,
   ...authClientOptions
 }: Props) => {
-  const authClient = useMemo(
-    () => createAppAuthClient(authClientOptions),
-    [authClientOptions],
-  )
+  const [authClient] = useState(() => createAppAuthClient(authClientOptions))
   return <AuthClientContext value={authClient}>{children}</AuthClientContext>
 }
