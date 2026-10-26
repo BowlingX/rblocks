@@ -2,4 +2,8 @@
   .hidden {
     display: none;
   }
+
+  [data-cmp='Panel'] ~ .framed {
+    border-top: var(--blocks-panel-separator, none);
+  }
 }

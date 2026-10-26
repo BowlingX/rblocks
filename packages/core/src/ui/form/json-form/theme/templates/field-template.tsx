@@ -13,12 +13,16 @@ import {
   getUiOptions,
   isCustomWidget,
 } from '@rjsf/utils'
+import { cx } from 'cva'
 
 import { Field } from '#ui/form/field'
 import { useFormSubmitted } from '#ui/form/json-form/theme/errors-context.jsx'
 import { FieldHeaderContext } from '#ui/form/json-form/theme/field-header-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
-import { fieldPathOf } from '#ui/form/json-form/theme/templates/object-field/utils.js'
+import {
+  classifyProperty,
+  fieldPathOf,
+} from '#ui/form/json-form/theme/templates/object-field/utils.js'
 import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.js'
 
 import styles from './field-template.module.css'
@@ -148,7 +152,11 @@ export function FieldTemplate<
   return (
     // oxlint-disable-next-line react/static-components -- stable RJSF registry template
     <WrapIfAdditionalTemplate
-      classNames={classNames}
+      classNames={
+        classifyProperty(schema, uiSchema) === 'framed'
+          ? cx(classNames, styles['framed'])
+          : classNames
+      }
       style={style}
       disabled={disabled}
       id={id}
