@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { clampInterval } from './slider.schema'
+import { clampInterval } from './slider-interval'
 
 describe('clampInterval', () => {
   it('keeps an interval within the field bounds', () => {

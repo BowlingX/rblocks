@@ -8,15 +8,9 @@ import { ChevronLeft, ChevronRight, GalleryHorizontal } from 'lucide-react'
 
 import { heroDefaults, heroSchema } from './hero.schema'
 import { heading, inline, paragraph } from './richtext-defaults'
+import { INTERVAL_SECONDS } from './slider-interval'
 
 const base = heroDefaults()
-
-const INTERVAL_SECONDS = { min: 1, max: 60 }
-
-/** Keeps a stored autoplay interval within the field's bounds, even when it was written past their validation. */
-export function clampInterval(seconds: number) {
-  return Math.min(Math.max(seconds, INTERVAL_SECONDS.min), INTERVAL_SECONDS.max)
-}
 
 type SliderEditorApi = {
   nextSlide(): void
