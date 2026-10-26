@@ -69,13 +69,21 @@ async function writeChanges(
   collection: string,
   creates: readonly Data[],
   updates: readonly { id: string; data: Data }[],
+  revisions = false,
 ) {
-  const { rows } = await client.query<{ created: string[]; changed: string[] }>(
-    {
-      text: 'select created, changed from app_private.write_collection_items($1, $2::jsonb, $3::jsonb)',
-      values: [collection, JSON.stringify(creates), JSON.stringify(updates)],
-    },
-  )
+  const { rows } = await client.query<{
+    created: string[]
+    changed: string[]
+    revisions: number[] | null
+  }>({
+    text: 'select created, changed, revisions from app_private.write_collection_items($1, $2::jsonb, $3::jsonb, $4)',
+    values: [
+      collection,
+      JSON.stringify(creates),
+      JSON.stringify(updates),
+      revisions,
+    ],
+  })
   return rows[0]!
 }
 
@@ -92,8 +100,14 @@ export async function patchItem(
   const target = await schemaOf(client, input.collection)
   const data = patched(rows[0]!.data, entry, target.fields)
   check(schemaProblems(target.schema, data))
-  await writeChanges(client, input.collection, [], [{ id: input.id, data }])
-  return { id: input.id, created: false }
+  const { revisions } = await writeChanges(
+    client,
+    input.collection,
+    [],
+    [{ id: input.id, data }],
+    true,
+  )
+  return { id: input.id, revision: revisions![0]!, created: false }
 }
 
 const keysOf = (entries: readonly Entry[], key: string) => {
@@ -150,12 +164,29 @@ async function planEntries(
   return { writes, problems }
 }
 
+interface WriteOptions {
+  pathOf?: PathOf
+  /** Also returns the revision of each written item. */
+  revisions?: boolean
+}
+
+/** The revisions of `writes`, which the write returns for the created items first, then the updated. */
+function inInputOrder(
+  writes: readonly { id: string | null }[],
+  revisions: readonly number[],
+  creates: number,
+) {
+  const fresh = revisions.values()
+  const updated = revisions.slice(creates).values()
+  return writes.map((write) => (write.id ? updated : fresh).next().value!)
+}
+
 async function writeOnce(
   client: PgClient,
   collection: string,
   entries: readonly Entry[],
   key: string | null,
-  pathOf?: PathOf,
+  options: WriteOptions,
 ) {
   const { writes, problems } = await planEntries(
     client,
@@ -163,15 +194,24 @@ async function writeOnce(
     entries,
     key,
   )
-  check(problems, pathOf)
+  check(problems, options.pathOf)
   const creates = writes.filter((write) => !write.id).map((write) => write.data)
   const updates = writes.flatMap((write) =>
     write.id ? [{ id: write.id, data: write.data }] : [],
   )
-  const written = await writeChanges(client, collection, creates, updates)
+  const written = await writeChanges(
+    client,
+    collection,
+    creates,
+    updates,
+    options.revisions,
+  )
   const fresh = written.created.values()
   return {
     ids: writes.map((write) => write.id ?? fresh.next().value!),
+    revisions:
+      written.revisions &&
+      inInputOrder(writes, written.revisions, creates.length),
     created: creates.length,
     updated: written.changed.length,
     unchanged: updates.length - written.changed.length,
@@ -202,9 +242,9 @@ async function writeEntries(
   collection: string,
   entries: readonly Entry[],
   key: string | null,
-  pathOf?: PathOf,
+  options: WriteOptions = {},
 ) {
-  const write = () => writeOnce(client, collection, entries, key, pathOf)
+  const write = () => writeOnce(client, collection, entries, key, options)
   if (!key) return write()
   await client.query({ text: 'savepoint key_race' })
   try {
@@ -222,14 +262,14 @@ export async function upsertItem(
   input: UpsertCollectionItemInput,
 ) {
   const entry = { data: parse(DataSchema, input.data), fields: input.fields }
-  const { ids, created } = await writeEntries(
+  const { ids, revisions, created } = await writeEntries(
     client,
     input.collection,
     [entry],
     input.key,
-    ([, ...path]) => path,
+    { pathOf: ([, ...path]) => path, revisions: true },
   )
-  return { id: ids[0]!, created: created > 0 }
+  return { id: ids[0]!, revision: revisions![0]!, created: created > 0 }
 }
 
 /** Creates or, with `upsert`, patches the items holding each key, in one validated set-based write. */

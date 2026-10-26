@@ -4,7 +4,7 @@ import type { CollectionSchema } from '#schema/collection.js'
 
 import { type ContentSource, contentRequest } from '#content/source.js'
 
-import type { PageReader } from './page-reader.js'
+import type { CollectionWrite } from './send-write.js'
 import type {
   CollectionImportOptions,
   CollectionImportResult,
@@ -45,16 +45,15 @@ async function importInOrder(
 }
 
 /** Upserts and imports of one collection's items; inputs are validated before the first request. */
-export function keyedWrites<C extends CollectionSchema>(
+export function keyedWrites<C extends CollectionSchema, R extends boolean>(
   collection: C,
   source: ContentSource,
-  reader: PageReader,
+  write: CollectionWrite<C, R>,
 ) {
   return {
     /** Adds the item or patches the one holding its `key` value, in draft or live data, with the fields `input` names. */
     async upsert(key: CollectionUniqueKey<C>, input: CollectionInput<C>) {
-      const data = await contentRequest(
-        source,
+      const { data, outcome } = await write(
         ContentUpsertCollectionItemMutation,
         {
           collection: collection.name,
@@ -63,10 +62,7 @@ export function keyedWrites<C extends CollectionSchema>(
           fields: Object.keys(input),
         },
       )
-      return {
-        item: reader.writtenItem(data, collection),
-        created: data.item?.created ?? false,
-      }
+      return { item: outcome, created: data.item?.created ?? false }
     },
     /** Adds items in order, 10,000 per request, all of a request or none; with `upsert`, an item holding an input's key is patched instead. */
     async import(

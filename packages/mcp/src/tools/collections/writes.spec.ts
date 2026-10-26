@@ -312,6 +312,7 @@ describe('patch_collection_item', () => {
       data: { topic: null },
       fields: ['summary', 'topic'],
       revision: 2,
+      read: true,
     })
     expect(result.content[0]?.text).toBe(
       'Refused (COLLECTION_ITEM_CONFLICT). Read it again with get_collection_item, or leave out `revision`.\n  the item is at revision 7 now',

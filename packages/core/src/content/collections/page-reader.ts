@@ -49,8 +49,6 @@ export type PageRow = FragmentType<typeof ContentCollectionPageItemFragment>
 
 export type DraftRow = FragmentType<typeof ContentCollectionItemDraftFragment>
 
-export type WriteResult = { item?: { result?: DraftRow | null } | null }
-
 type ReferrerRow = FragmentType<typeof ContentCollectionReferrerFragment>
 
 type StoredRow = FragmentType<typeof ContentCollectionItemFragment> & {
@@ -321,11 +319,7 @@ export class WrittenItemUnfitError extends Error {
 export function createPageReader(options: CollectionClientOptions) {
   return {
     published: !options.drafts,
-    writtenItem: <C extends CollectionSchema>(data: WriteResult, of: C) => {
-      const row = data.item?.result
-      if (!row) {
-        throw new Error(`Collection "${of.name}": the write returned no item.`)
-      }
+    writtenItem: <C extends CollectionSchema>(row: DraftRow, of: C) => {
       const read = unmask(ContentCollectionItemDraftFragment, row)
       const unfit = (id: string, issues: z.ZodError) => {
         throw new WrittenItemUnfitError(of.name, id, issues)
