@@ -38,6 +38,7 @@ import { projectDocumentTypeRegistry } from './registry/document-types.js'
 import { projectSchemaRegistry } from './registry/project-schema.js'
 import { initialScopes } from './scopes.js'
 import { buildMcpServerFactory } from './server.js'
+import { announceTools, toolSurfaceOf } from './tool-surface.js'
 import {
   type McpAppOptions,
   validateAppOptions,
@@ -173,6 +174,19 @@ function accessGate(
   )
 }
 
+function mcpHandlerOf(
+  options: McpRouteHandlerOptions,
+  backendCredentials: BackendCredentials,
+) {
+  const { factory, fingerprint } = buildMcpServerFactory(
+    serverFactoryOptions(options, backendCredentials),
+  )
+  const surface = toolSurfaceOf(options.resource)
+  const mcp = createMcpHandler(factory, { bus: surface.bus })
+  announceTools(surface, mcp.notify, fingerprint)
+  return mcp
+}
+
 export function createMcpRouteHandler<
   TRegistry extends SchemaRegistry,
   TDocumentTypes extends DocumentTypeRegistry,
@@ -197,9 +211,7 @@ export function createMcpRouteHandler<
       fetchFn: options.fetchFn,
     }),
   })
-  const mcp = createMcpHandler(
-    buildMcpServerFactory(serverFactoryOptions(options, backendCredentials)),
-  )
+  const mcp = mcpHandlerOf(options, backendCredentials)
 
   const app = new Hono<StepUpEnv>()
   app.use('*', corsPolicy)

@@ -2,12 +2,24 @@ import * as z from 'zod'
 
 import type { CollectionDescriptor } from '#registry/collections.js'
 
-/** A `collection` input naming one of `descriptors`; null without any. */
+const NO_COLLECTION =
+  'The app defines no collection this tool works on yet; once it adds one, call the tool again.'
+
+const NO_COLLECTION_INPUT = z
+  .string()
+  .refine(() => false, NO_COLLECTION)
+  .describe(NO_COLLECTION)
+
+/**
+ * A `collection` input naming one of `descriptors`. Without any it refuses
+ * every name but still lets the tool be listed, so a client that lists tools
+ * once finds it after the app adds its first collection.
+ */
 export function collectionNameInput(
   descriptors: readonly CollectionDescriptor[],
-) {
+): z.ZodType<string> {
   const [first, ...rest] = descriptors.map((descriptor) => descriptor.name)
-  return first === undefined ? null : z.enum([first, ...rest])
+  return first === undefined ? NO_COLLECTION_INPUT : z.enum([first, ...rest])
 }
 
 const StoredItemSchema = z.object({

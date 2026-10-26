@@ -55,7 +55,9 @@ See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/au
 | `audit:read`                  | `list_audit_log`, the [audit timeline](/docs/architecture/history-restore#the-audit-record) (admins only)                                                                                                                                                                                                              |
 
 ¹ When the workspace defines an [asset metadata schema](/docs/schema/assets).
-² When the app defines [collections](/docs/schema/collections); `move_collection_item` only for sortable collections and trees, the publish tools only for publishable ones.
+² For the app's [collections](/docs/schema/collections); `move_collection_item` accepts only sortable collections and trees, the publish tools only publishable ones. The tools are listed before such a collection exists and refuse calls until one does, so a client that reads the tool list once still finds them after the app adds its first collection.
+
+When the tools change, as after a schema change in development, clients listening on the 2026-07-28 protocol receive `notifications/tools/list_changed`.
 
 Changes follow the editor's [publish flow](/docs/architecture/publish-flow).
 MCP tools never submit a publish.

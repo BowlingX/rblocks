@@ -113,6 +113,7 @@ async function listCollections(
   gql: GraphQLClient,
   collections: readonly CollectionDescriptor[],
 ) {
+  if (collections.length === 0) return jsonResult({ collections: [] })
   const data = await gql(CollectionsQuery, {})
   const rows = new Map(
     (data.collections?.nodes ?? []).flatMap((row) =>
@@ -142,7 +143,6 @@ export function registerListCollectionsTool(
   gql: GraphQLClient,
   collections: readonly CollectionDescriptor[],
 ) {
-  if (collections.length === 0) return
   server.registerTool(
     'list_collections',
     {
@@ -160,8 +160,6 @@ export function registerDescribeCollectionsTool(
   server: ToolServer,
   collections: readonly CollectionDescriptor[],
 ) {
-  const name = collectionNameInput(collections)
-  if (!name) return
   const byName = new Map(
     collections.map((descriptor) => [descriptor.name, descriptor]),
   )
@@ -172,7 +170,7 @@ export function registerDescribeCollectionsTool(
       description: DESCRIBE_DESCRIPTION,
       inputSchema: z.object({
         names: z
-          .array(name)
+          .array(collectionNameInput(collections))
           .min(1)
           .describe('Every collection you intend to read or write, at once.'),
       }),

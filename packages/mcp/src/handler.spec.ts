@@ -6,6 +6,7 @@ import {
   CLIENT_CAPABILITIES_META_KEY,
   CLIENT_INFO_META_KEY,
   PROTOCOL_VERSION_META_KEY,
+  type ServerEvent,
 } from '@modelcontextprotocol/server'
 import { createLookupRegistry } from '@rblocks/core/cms/lookups'
 import { reference } from '@rblocks/core/fields'
@@ -44,6 +45,7 @@ import {
   USER_MANAGE_SCOPE,
   AUDIT_READ_SCOPE,
 } from './scopes.js'
+import { toolSurfaceOf } from './tool-surface.js'
 import { MCP_APP_VERIFY_PATH } from './tools/render/app-options.js'
 import { UI_EXTENSION_ID } from './tools/render/ui-meta.js'
 
@@ -191,6 +193,9 @@ interface ConnectOptions {
   app?: typeof APP
   fetchFn?: typeof fetch
   requiredScopes?: readonly string[]
+  collections?: CollectionRegistry
+  assetMetadataSchema?: z.ZodObject
+  resource?: string
 }
 
 function connect(token: string, options: ConnectOptions = {}) {
@@ -483,24 +488,27 @@ function postRpc(
   )
 }
 
-async function toolsList(meta?: Record<string, unknown>) {
+async function toolsList(protocolVersion?: string) {
+  const modern = protocolVersion !== undefined
   const response = await postRpc(
     createHandler(),
     'tools/list',
-    meta && { _meta: meta },
-    meta && { 'mcp-method': 'tools/list' },
+    modern ? { _meta: envelope(protocolVersion) } : undefined,
+    modern
+      ? { 'mcp-method': 'tools/list', 'mcp-protocol-version': protocolVersion }
+      : undefined,
   )
   return { status: response.status, body: await response.text() }
 }
 
 it('protocol revisions: serves a 2026-07-28 envelope request', async () => {
-  const { status, body } = await toolsList(envelope('2026-07-28'))
+  const { status, body } = await toolsList('2026-07-28')
   expect(status).toBe(200)
   expect(body).toContain('list_components')
 })
 
 it('protocol revisions: rejects an envelope naming an unsupported revision', async () => {
-  const { body } = await toolsList(envelope('1999-01-01'))
+  const { body } = await toolsList('1999-01-01')
   expect(body).not.toContain('list_components')
   expect(body).toContain('error')
 })
@@ -515,39 +523,82 @@ function describeComponent(client: Client, args: DescribeComponentInput) {
   return client.callTool({ name: 'describe_component', arguments: args })
 }
 
+const FULL_TOOL_SURFACE = [
+  'create_collection_items',
+  'create_document',
+  'create_variant',
+  'delete_collection_item',
+  'describe_asset_metadata',
+  'describe_collections',
+  'describe_component',
+  'edit_document',
+  'find_assets',
+  'find_collection_items',
+  'find_documents',
+  'find_usages',
+  'finish_asset_upload',
+  'get_collection_item',
+  'get_document',
+  'list_collections',
+  'list_components',
+  'list_document_types',
+  'manage_tree',
+  'move_collection_item',
+  'patch_collection_item',
+  'publish_collection_item',
+  'restore_collection_item',
+  'unpublish_collection_item',
+  'update_asset',
+  'update_variant',
+  'upload_asset',
+]
+
 it('tools: exposes the full tool surface', async () => {
   const client = await connect(VALID)
   const { tools } = await client.listTools()
-  expect(tools.map((tool) => tool.name).toSorted()).toEqual([
-    'create_collection_items',
-    'create_document',
-    'create_variant',
-    'delete_collection_item',
-    'describe_asset_metadata',
-    'describe_collections',
-    'describe_component',
-    'edit_document',
-    'find_assets',
-    'find_collection_items',
-    'find_documents',
-    'find_usages',
-    'finish_asset_upload',
-    'get_collection_item',
-    'get_document',
-    'list_collections',
-    'list_components',
-    'list_document_types',
-    'manage_tree',
-    'move_collection_item',
-    'patch_collection_item',
-    'publish_collection_item',
-    'restore_collection_item',
-    'unpublish_collection_item',
-    'update_asset',
-    'update_variant',
-    'upload_asset',
-  ])
+  expect(tools.map((tool) => tool.name).toSorted()).toEqual(FULL_TOOL_SURFACE)
   await client.close()
+})
+
+it('tools: lists the collection tools before the app defines a collection, and refuses their calls', async () => {
+  const client = await connect(VALID, { collections: {} })
+  const { tools } = await client.listTools()
+  expect(tools.map((tool) => tool.name).toSorted()).toEqual(FULL_TOOL_SURFACE)
+
+  expect(
+    await client.callTool({ name: 'list_collections', arguments: {} }),
+  ).toMatchObject({ structuredContent: { collections: [] } })
+  const result = await client.callTool({
+    name: 'describe_collections',
+    arguments: { names: ['posts'] },
+  })
+  expect(result).toMatchObject({
+    isError: true,
+    content: [
+      { text: expect.stringContaining('defines no collection this tool') },
+    ],
+  })
+  await client.close()
+})
+
+it('tools: tells listening clients when a rebuilt handler serves other tools', () => {
+  const resource = `${RESOURCE}-rebuilt`
+  createHandler({ resource, collections: {} })
+  const events: ServerEvent[] = []
+  toolSurfaceOf(resource).bus.subscribe((event) => events.push(event))
+
+  createHandler({ resource, collections: {} })
+  expect(events).toEqual([])
+  createHandler({ resource })
+  expect(events).toHaveLength(1)
+  createHandler({
+    resource,
+    assetMetadataSchema: z.object({ alt: z.string() }),
+  })
+  expect(events).toEqual([
+    { kind: 'tools_list_changed' },
+    { kind: 'tools_list_changed' },
+  ])
 })
 
 const hotels = defineLookup({ name: 'hotels', value: z.string() })
