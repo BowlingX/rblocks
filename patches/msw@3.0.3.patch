@@ -1,0 +1,45 @@
+Stops awaiting the worker's messages to its clients inside `event.waitUntil`.
+The client never answers them, so Chromium stops the worker after about five
+minutes, and the restarted worker has no active clients: every request then
+bypasses the mocks. Remove this patch once
+https://github.com/mswjs/msw/issues/2801 is fixed.
+
+diff --git a/lib/mockServiceWorker.js b/lib/mockServiceWorker.js
+index 5497876c406862e8ecd860c29dc37ed4d7b66f75..0a3c1fc4b1d805a397657a3103c1f1db332ff052 100644
+--- a/lib/mockServiceWorker.js
++++ b/lib/mockServiceWorker.js
+@@ -61,7 +61,7 @@ addEventListener('message', function (event) {
+         const client = await self.clients.get(clientId)
+ 
+         if (client != null) {
+-          await sendToClient(client, {
++          void sendToClient(client, {
+             type: 'CLIENT_CLOSED',
+           })
+         }
+@@ -83,14 +83,14 @@ addEventListener('message', function (event) {
+ 
+       switch (event.data) {
+         case 'KEEPALIVE_REQUEST': {
+-          await sendToClient(client, {
++          void sendToClient(client, {
+             type: 'KEEPALIVE_RESPONSE',
+           })
+           break
+         }
+ 
+         case 'INTEGRITY_CHECK_REQUEST': {
+-          await sendToClient(client, {
++          void sendToClient(client, {
+             type: 'INTEGRITY_CHECK_RESPONSE',
+             payload: {
+               packageVersion: PACKAGE_VERSION,
+@@ -103,7 +103,7 @@ addEventListener('message', function (event) {
+         case 'MOCK_ACTIVATE': {
+           activeClientIds.add(clientId)
+ 
+-          await sendToClient(client, {
++          void sendToClient(client, {
+             type: 'MOCKING_ENABLED',
+             payload: {
+               client: {
