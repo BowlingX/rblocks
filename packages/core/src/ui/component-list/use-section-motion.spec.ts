@@ -63,13 +63,20 @@ function lazyMeasurements(items: readonly VirtualItem[]) {
   })
 }
 
-function fakeVirtualizer({ scrollOffset = 0 } = {}) {
+function fakeVirtualizer({
+  scrollOffset = 0,
+  scrollTop = scrollOffset,
+}: { scrollOffset?: number; scrollTop?: number } = {}) {
+  const scrollElement = { scrollTop }
   return {
     measurementsCache: lazyMeasurements(MEASUREMENTS),
     getVirtualItems: () => MEASUREMENTS.slice(0, 2),
+    scrollElement,
     scrollOffset,
     scrollRect: { width: 300, height: 150 },
-    scrollToOffset: vi.fn(),
+    scrollToOffset: vi.fn((offset: number) => {
+      scrollElement.scrollTop = offset
+    }),
   } as unknown as Virtualizer<HTMLDivElement, Element>
 }
 
@@ -112,8 +119,8 @@ describe('renderedRows', () => {
     expect(rows.map((row) => row.index)).toEqual([0, 2, 3, 4])
   })
 
-  it('measures from where an anchored motion rests while the virtualizer lags', () => {
-    const virtualizer = fakeVirtualizer({ scrollOffset: 120 })
+  it('measures from where the list is scrolled while the virtualizer lags', () => {
+    const virtualizer = fakeVirtualizer({ scrollOffset: 120, scrollTop: 0 })
     const rows = renderedRows(virtualizer, closingOpen(120, 0))
     expect(rows.map((row) => row.index)).toEqual([0, 1, 2, 3, 4])
   })
@@ -236,6 +243,19 @@ describe('useSectionMotion below a stuck header', () => {
     expect(onToggle).not.toHaveBeenCalled()
     expect(virtualizer.scrollToOffset).toHaveBeenLastCalledWith(120)
     expect(list.style.getPropertyValue('--section-anchor')).toBe('')
+  })
+
+  it('keeps what the user scrolled while a reversed collapse runs', async () => {
+    const { transition, finish } = deferredTransition()
+    const virtualizer = fakeVirtualizer({ scrollOffset: 120 })
+    const { result } = setup({ virtualizer, animations: [transition] })
+
+    act(() => result.current.toggle('open'))
+    virtualizer.scrollToOffset(40)
+    act(() => result.current.toggle('open'))
+
+    await act(async () => finish())
+    expect(virtualizer.scrollToOffset).toHaveBeenLastCalledWith(160)
   })
 
   it('holds no more than the items when only the header is left in view', () => {
