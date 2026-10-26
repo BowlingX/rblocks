@@ -257,7 +257,7 @@
     "@github-ui/storybook-addon-performance-panel": "^1.1.4",
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
-    "@graphql-codegen/typescript-msw": "^4.0.1",
+    "@graphql-codegen/visitor-plugin-common": "^6.3.0",
     "@opentelemetry/context-async-hooks": "^2.12.0",
     "@opentelemetry/sdk-trace-base": "^2.12.0",
     "@rblocks/fixtures": "workspace:*",
