@@ -1,21 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export function useContentHeight() {
+import { createGrowthGuard } from '#frame/content-height.js'
+
+export function useContentHeight(viewportHeight: number) {
   const observerRef = useRef<ResizeObserver | null>(null)
   const [height, setHeight] = useState<number | null>(null)
 
-  const refCallback = useCallback((el: HTMLDivElement | null) => {
-    observerRef.current?.disconnect()
-    observerRef.current = null
+  const refCallback = useCallback(
+    (el: HTMLDivElement | null) => {
+      observerRef.current?.disconnect()
+      observerRef.current = null
 
-    if (!el) return
+      if (!el) return
 
-    const observer = new ResizeObserver(([entry]) => {
-      setHeight(entry!.contentRect.height)
-    })
-    observer.observe(el)
-    observerRef.current = observer
-  }, [])
+      const guard = createGrowthGuard(viewportHeight)
+      const observer = new ResizeObserver(([entry]) => {
+        setHeight(guard(entry!.contentRect.height, false))
+      })
+      observer.observe(el)
+      observerRef.current = observer
+    },
+    [viewportHeight],
+  )
 
   useEffect(() => {
     return () => observerRef.current?.disconnect()

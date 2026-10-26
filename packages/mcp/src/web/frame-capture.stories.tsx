@@ -12,7 +12,10 @@ const meta = preview.meta({
   title: 'Web/FrameCapture',
   parameters: { layout: 'fullscreen' },
   render: () => (
-    <IFrame style={{ width: 300, height: 200, border: 0 }}>
+    <IFrame
+      surface="component-preview"
+      style={{ width: 300, height: 200, border: 0 }}
+    >
       <div style={{ height: 50, background: 'rgb(255, 0, 0)' }} />
       <div data-node-id="n2" style={{ display: 'contents' }}>
         <div

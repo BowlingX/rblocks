@@ -1,4 +1,4 @@
 {
   "title": "Components",
-  "pages": ["index", "canvas-actions"]
+  "pages": ["index", "canvas-actions", "canvas-rendering"]
 }

@@ -141,6 +141,7 @@ export const ComponentList = memo(function ComponentList({
   const itemSettings = useMemo(
     () => ({
       viewportWidth: appearance.viewportWidth,
+      viewportHeight: appearance.viewportHeight,
       colorScheme: appearance.colorScheme,
       onDragStart,
       onDragEnd,
@@ -149,6 +150,7 @@ export const ComponentList = memo(function ComponentList({
     }),
     [
       appearance.viewportWidth,
+      appearance.viewportHeight,
       appearance.colorScheme,
       onDragStart,
       onDragEnd,

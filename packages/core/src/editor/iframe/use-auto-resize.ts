@@ -2,40 +2,41 @@
 
 import { type RefObject, useEffect } from 'react'
 
-import { whenSrcdocCommitted } from '#frame'
+import { createGrowthGuard, whenSrcdocCommitted } from '#frame'
 
 import * as iframeLayoutObserver from '../iframe-observer.js'
+
+function setHeight(container: HTMLElement | null, height: number) {
+  const value = `${height}px`
+  if (container && container.style.height !== value) {
+    container.style.height = value
+  }
+}
 
 export function useAutoResize(
   id: string,
   iframeRef: RefObject<HTMLIFrameElement | null>,
   containerRef: RefObject<HTMLDivElement | null>,
+  viewportHeight: number,
 ) {
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
 
-    let lastHeight: string | null = null
+    let guard: ReturnType<typeof createGrowthGuard>
 
-    const readContentHeight = () => {
+    const syncHeight = (domChanged: boolean) => {
       const body = iframe.contentDocument?.body
-      return body ? `${body.scrollHeight}px` : null
-    }
-
-    const syncHeight = () => {
-      const height = readContentHeight()
-      const container = containerRef.current
-      if (!height || !container || height === lastHeight) return
-      lastHeight = height
-      iframe.style.height = height
-      container.style.height = height
+      if (body) {
+        setHeight(containerRef.current, guard(body.scrollHeight, domChanged))
+      }
     }
 
     const setup = () => {
-      lastHeight = null
+      guard = createGrowthGuard(viewportHeight)
       iframeLayoutObserver.startObserving(id, iframe)
       iframeLayoutObserver.subscribe(id, syncHeight, 'size')
-      syncHeight()
+      syncHeight(true)
     }
 
     const controller = new AbortController()
@@ -46,5 +47,5 @@ export function useAutoResize(
       iframeLayoutObserver.unsubscribe(id, syncHeight)
       iframeLayoutObserver.stopObserving(id)
     }
-  }, [id, iframeRef, containerRef])
+  }, [id, iframeRef, containerRef, viewportHeight])
 }

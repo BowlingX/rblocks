@@ -9,7 +9,10 @@ import { InfiniteCanvas, type InfiniteCanvasRef } from '@rblocks/core/ui/canvas'
 import { TooltipIconButton } from '@rblocks/core/ui/icon-button'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
 import { Text } from '@rblocks/core/ui/text'
-import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
+import {
+  VIEWPORT_HEIGHTS,
+  VIEWPORT_WIDTHS,
+} from '@rblocks/core/ui/viewport-presets'
 import { RotateCcw, Scan } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
@@ -124,7 +127,9 @@ export interface InlineCanvasViewProps {
 /** The page at its viewport width (desktop unless a screenshot asked otherwise) on a pan/zoom canvas, fitted into the chat's box. */
 export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
   const canvasRef = useRef<InfiniteCanvasRef>(null)
-  const pageWidth = VIEWPORT_WIDTHS[capture?.viewport ?? 'desktop']
+  const viewport = capture?.viewport ?? 'desktop'
+  const pageWidth = VIEWPORT_WIDTHS[viewport]
+  const viewportHeight = VIEWPORT_HEIGHTS[viewport]
   const {
     rootRef,
     topbarRef,
@@ -135,7 +140,7 @@ export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
     fit,
     ready,
     setReady,
-  } = useInlineCanvas(canvasRef, pageWidth)
+  } = useInlineCanvas(canvasRef, pageWidth, viewportHeight)
   const captureRef = usePreviewCapture(capture, ready)
   const pageRef = useMemo(
     () => mergeRefs<HTMLDivElement | null>(contentRef, captureRef),
@@ -159,7 +164,11 @@ export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
               viewportPadding={viewportPadding}
             >
               <div className={styles['page']} style={pageStyle}>
-                <IFrame rootClassName={styles['frameRoot']}>
+                <IFrame
+                  rootClassName={styles['frameRoot']}
+                  surface="component-preview"
+                  viewportHeight={viewportHeight}
+                >
                   <div ref={pageRef}>
                     <DocumentContent
                       document={document}

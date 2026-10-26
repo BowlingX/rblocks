@@ -73,7 +73,9 @@ export const ComponentListItem = memo(function ComponentListItem({
   ref,
   ...item
 }: ComponentListItemProps) {
-  const { viewportWidth, colorScheme } = use(ComponentListItemContext)
+  const { viewportWidth, viewportHeight, colorScheme } = use(
+    ComponentListItemContext,
+  )
   const label = entry.displayLabel || entry.type
   const { unavailable, handleClick, handleDragStart, onDragEnd } =
     useItemHandlers(entry.type, label)
@@ -109,6 +111,7 @@ export const ComponentListItem = memo(function ComponentListItem({
           component={entry.component}
           data={entry.data}
           viewportWidth={viewportWidth}
+          viewportHeight={viewportHeight}
           colorScheme={colorScheme}
           className={styles['preview']}
         />

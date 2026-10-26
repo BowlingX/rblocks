@@ -80,6 +80,7 @@ function CanvasFrames({
           data-testid={frame.role === 'primary' ? 'canvas-iframe' : undefined}
           data-canvas-fit={frame.role === 'primary' || undefined}
           style={frameStyles.get(frame.id)}
+          viewportHeight={frame.height}
           onRevealed={frame.role === 'primary' ? onRevealed : undefined}
         >
           <PageRenderer

@@ -206,6 +206,7 @@ function FrameContent({
       ref={frameRef}
       interactive
       scrollable
+      surface="preview"
       rootClassName={cx(
         styles['frameRoot'],
         revealed && styles['frameRootReady'],

@@ -135,12 +135,12 @@ function usePlacement(
   )
 }
 
-function useInlineLayout() {
+function useInlineLayout(viewportHeight: number) {
   const rootRef = useRef<HTMLDivElement>(null)
   const topbarRef = useRef<HTMLElement>(null)
   const size = useContainerSize(rootRef)
   const toolbarHeight = useContainerSize(topbarRef)?.height ?? TOOLBAR_HEIGHT
-  const [contentRef, contentHeight] = useContentHeight()
+  const [contentRef, contentHeight] = useContentHeight(viewportHeight)
   return { rootRef, topbarRef, contentRef, size, toolbarHeight, contentHeight }
 }
 
@@ -194,8 +194,9 @@ function useInlineCamera(
 export function useInlineCanvas(
   canvasRef: RefObject<InfiniteCanvasRef | null>,
   pageWidth: number,
+  viewportHeight: number,
 ) {
-  const layout = { ...useInlineLayout(), pageWidth }
+  const layout = { ...useInlineLayout(viewportHeight), pageWidth }
   const [ready, setReady] = useState(false)
   useReportInlineSize(layout, ready)
   const camera = useInlineCamera(canvasRef, layout.rootRef, layout, ready)

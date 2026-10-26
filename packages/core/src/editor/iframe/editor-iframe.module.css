@@ -5,6 +5,7 @@
     border: 1px solid var(--blocks-border);
     border-radius: var(--blocks-radius-md);
     min-height: 24rem;
+    position: relative;
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
@@ -22,6 +23,11 @@
 }
 
 @layer blocks.modifiers {
+  .frameRoot {
+    position: absolute;
+    inset: 0;
+  }
+
   .iframe {
     width: 100%;
   }

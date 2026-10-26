@@ -1,0 +1,125 @@
+---
+title: Rendering in the Canvas
+description: How components render in the editor's frames, with render surfaces, viewport units, fixed elements and fonts.
+---
+
+The editor renders your components in same-origin frames: the canvas frames (desktop and mobile),
+the thumbnails of the component list, and the preview. Your stylesheets are mirrored into every
+frame and stay in sync, hot reloads included, so components look as they do on your site. A canvas
+frame has no viewport of its own, though: it is as tall as its content. The sections below cover what
+follows from that.
+
+## Render surfaces
+
+`useRenderSurface()` tells a client component where it renders:
+
+| Surface             | Where                                                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `canvas`            | The editor's canvas frames                                                                                       |
+| `component-preview` | Static renders sized to their content: the thumbnails in the component list and the page previews of the MCP app |
+| `preview`           | The editor's preview                                                                                             |
+| `live`              | Your site, and everywhere else                                                                                   |
+
+`useIsEditing()` is true on `canvas` and `component-preview`. Use it to skip what only makes sense
+for visitors, such as reveal-on-scroll animations or autoplay:
+
+```tsx
+'use client'
+
+import type { ReactNode } from 'react'
+
+import { useIsEditing } from '@rblocks/core/cms'
+
+export function Reveal({ children }: { children: ReactNode }) {
+  const editing = useIsEditing()
+  return (
+    <div className={editing ? 'reveal is-revealed' : 'reveal'}>{children}</div>
+  )
+}
+```
+
+Both hooks need a client component. A component that should not pull in all of `@rblocks/core/cms`
+can import them from `@rblocks/core/cms/renderer/render-surface.js`. Server Components have no React
+context and always see `live`; style them through the attribute instead.
+
+Every frame names its surface on its `<html>` as `data-rblocks-surface`, so CSS can do the same
+without JavaScript:
+
+```css
+[data-rblocks-surface='canvas'] .reveal,
+[data-rblocks-surface='component-preview'] .reveal {
+  opacity: 1;
+  transform: none;
+}
+```
+
+## Viewport units
+
+Inside a canvas frame, `100vh`, `100svh` and `100dvh` are the height of the whole page, not of a
+screen. A block with `min-height: 100svh` grows with the frame, and the frame grows with its content.
+Canvas frames, thumbnails and the MCP app's page previews therefore set `--rblocks-viewport-height` to the height of the device
+they stand for: 768px on desktop, 1024px on tablet and 812px on mobile. Use it with a fallback for
+your site:
+
+```css
+.hero {
+  min-height: var(--rblocks-viewport-height, 100svh);
+}
+```
+
+On your site the variable is not set, so the hero keeps `100svh`. In the preview, which has a real
+viewport, it is not set either.
+
+If a frame keeps growing with its own height anyway, the editor stops it once it grew by more than
+the device height and logs a console warning naming the variable. Until the block uses the variable, the content below it is cut
+off in the canvas.
+
+## Fixed elements
+
+The canvas frame does not scroll, so `position: fixed` elements are placed against the whole page: a
+`top: 0` header sits at the top, a `bottom: 0` banner at the very end, and an `inset: 0` overlay
+covers the whole page. Fixed elements add no height to the frame; a page of only fixed elements
+still gets the canvas's minimum height, so they stay visible. To show a fixed element where it sits
+in the markup while editing:
+
+```css
+[data-rblocks-surface='canvas'] .cookie-banner {
+  position: static;
+}
+```
+
+## Fonts and root classes
+
+Frames copy the class names of your layout's `<html>` and `<body>`, and the `lang` of `<html>`, and
+keep them in sync. Fonts from `next/font` that set a CSS variable through a class on `<body>`
+therefore reach the canvas without extra setup:
+
+```tsx title="app/layout.tsx"
+import type { ReactNode } from 'react'
+
+import { Marcellus } from 'next/font/google'
+
+const display = Marcellus({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-display',
+})
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body className={display.variable}>{children}</body>
+    </html>
+  )
+}
+```
+
+```css
+.title {
+  font-family: var(--font-display), serif;
+}
+```
+
+The frame then sets its own `dark` or `light` class on `<html>`, following the editor's color mode.
+Its `<html>` and `<body>` take no height from the frame, so a copied class that gives `<body>`
+`min-height: 100vh` does not stretch the canvas.
