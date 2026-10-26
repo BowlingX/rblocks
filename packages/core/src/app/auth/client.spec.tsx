@@ -16,6 +16,15 @@ afterEach(() => {
 })
 
 describe('auth client', () => {
+  it('keeps one client across re-renders', () => {
+    const { result, rerender } = renderHook(useAuthClient, { wrapper })
+    const first = result.current
+
+    rerender()
+
+    expect(result.current).toBe(first)
+  })
+
   it('resolves a request that never reaches the server as a NETWORK_ERROR result', async () => {
     vi.stubGlobal(
       'fetch',
