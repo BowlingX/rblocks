@@ -8,6 +8,7 @@ import { expect, it, vi } from 'vitest'
 
 import {
   createBackendCredentials,
+  createExchangeState,
   ExchangeRefusedError,
 } from './backend-token.js'
 import { refusingRejected } from './rejected-token.js'
@@ -116,6 +117,38 @@ it('exchanges each caller token once, also for concurrent requests', async () =>
   expect(exchanges(fetchFn)).toHaveLength(1)
   await backend(caller('b'))
   expect(exchanges(fetchFn)).toHaveLength(2)
+})
+
+it('reuses the exchanges and proof key of credentials given the same state', async () => {
+  const fetchFn = authorizationServer()
+  const options = {
+    authUrl: AUTH_URL,
+    backendUrl: BACKEND_URL,
+    client,
+    fetchFn,
+    state: createExchangeState(),
+  }
+  const url = `${BACKEND_URL}/api/graphql`
+  const proofOf = async (
+    backend: ReturnType<typeof createBackendCredentials>,
+  ) => (await backend(caller('a'))).headers('GET', url).dpop
+
+  const first = await verifyDpopProof({
+    proofJwt: await proofOf(createBackendCredentials(options)),
+    method: 'GET',
+    url,
+  })
+  const second = proofOf(createBackendCredentials(options))
+
+  await expect(
+    verifyDpopProof({
+      proofJwt: await second,
+      method: 'GET',
+      url,
+      expectedJkt: first.jkt,
+    }),
+  ).resolves.toBeDefined()
+  expect(exchanges(fetchFn)).toHaveLength(1)
 })
 
 it('exchanges again once the backend token is about to expire', async () => {

@@ -7,12 +7,9 @@ import type {
 import type { AssetDeliveryQuery as AssetDeliveryData } from '#gql/graphql.js'
 
 import { assetVariantKey } from '#cms/assets'
+import { isTransientRequestError, retryAfterOf } from '#utils/request-errors.js'
 
-import {
-  executeGraphQL,
-  isTransientRequestError,
-  isUnauthenticatedError,
-} from '../execute-graphql.js'
+import { executeGraphQL, isUnauthenticatedError } from '../execute-graphql.js'
 import { AssetDeliveryQuery } from './operations.js'
 
 export interface BuiltinResolversOptions {
@@ -99,7 +96,10 @@ export function createAssetDeliveryFetcher(
       if (isUnauthenticatedError(error)) {
         if (!options.tokenClient.invalidate) throw error
         options.tokenClient.invalidate(token)
-      } else if (!isTransientRequestError(error)) {
+      } else if (
+        !isTransientRequestError(error) ||
+        retryAfterOf(error) !== null
+      ) {
         throw error
       }
       return attempt()

@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 
+import { TokenRequestError } from '#utils/token-request.js'
+
 import { createOAuthTokenClient } from '../token-client.js'
 
 interface MockFetchOptions {
@@ -182,5 +184,70 @@ describe('createOAuthTokenClient', () => {
     })
 
     await expect(client.getAccessToken()).rejects.toThrow(/401/u)
+  })
+
+  test('a rate-limited endpoint holds off every client of it until the retry time', async () => {
+    let now = 1_000_000
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json(
+          { message: 'Too many requests. Please try again later.' },
+          { status: 429, headers: { 'x-retry-after': '20' } },
+        ),
+      )
+      .mockResolvedValue(
+        Response.json({ access_token: 'tok', token_type: 'Bearer' }),
+      )
+    const clientFor = (scope: string) =>
+      createOAuthTokenClient({
+        endpoint: 'https://limited.example/oauth2/token',
+        clientId: 'c',
+        clientSecret: 's',
+        resource: 'https://api.example',
+        scope,
+        fetchFn,
+        now: () => now,
+      })
+    const render = clientFor('content:read_published')
+    const sync = clientFor('schema:sync')
+
+    const refused = await render
+      .getAccessToken()
+      .catch((error: unknown) => error)
+    expect(refused).toBeInstanceOf(TokenRequestError)
+    expect(refused).toMatchObject({ status: 429, retryAfterMs: 20_000 })
+    now += 19_000
+    await expect(sync.getAccessToken()).rejects.toMatchObject({
+      status: 429,
+      retryAfterMs: 1000,
+    })
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+
+    now += 1000
+    expect(await sync.getAccessToken()).toBe('tok')
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  test('refusals carry the OAuth error code and ask nobody to wait', async () => {
+    const fetchFn = vi.fn(async () =>
+      Response.json({ error: 'invalid_scope' }, { status: 400 }),
+    )
+    const client = createOAuthTokenClient({
+      endpoint: 'https://example/oauth2/token',
+      clientId: 'c',
+      clientSecret: 's',
+      resource: 'https://api.example',
+      fetchFn,
+    })
+
+    await expect(client.getAccessToken()).rejects.toMatchObject({
+      status: 400,
+      oauthError: 'invalid_scope',
+      retryAfterMs: null,
+      message: 'OAuth token request failed: 400 invalid_scope',
+    })
+    await expect(client.getAccessToken()).rejects.toThrow(/invalid_scope/u)
+    expect(fetchFn).toHaveBeenCalledTimes(2)
   })
 })

@@ -66,7 +66,7 @@ afterAll(async () => {
   context.disable()
   trace.disable()
   propagation.disable()
-  Reflect.deleteProperty(globalThis, Symbol.for('@rblocks/next-telemetry'))
+  Reflect.deleteProperty(globalThis, Symbol.for('@rblocks/process-shared'))
 })
 
 test('propagates concurrent requests after Next.js replaces global fetch, with response correlation headers', async () => {

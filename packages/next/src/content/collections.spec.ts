@@ -1,3 +1,4 @@
+import { NetworkRequestError } from '@rblocks/core/cms'
 import {
   collectionCacheTag,
   collectionItemCacheTag,
@@ -206,7 +207,13 @@ describe('cachedCollectionQueries', () => {
   it('caches a batch with a transient failure briefly and keeps only failure messages', async () => {
     readBatch.mockResolvedValue([
       { status: 'fulfilled', value: page },
-      { status: 'rejected', reason: new TypeError('fetch failed') },
+      {
+        status: 'rejected',
+        reason: new NetworkRequestError(
+          'GraphQL request',
+          new TypeError('fetch failed'),
+        ),
+      },
     ])
     await expect(
       cachedCollectionQueries('collections', [
@@ -215,7 +222,10 @@ describe('cachedCollectionQueries', () => {
       ]),
     ).resolves.toEqual([
       { status: 'fulfilled', value: page },
-      { status: 'rejected', reason: 'fetch failed' },
+      {
+        status: 'rejected',
+        reason: 'GraphQL request failed: fetch failed',
+      },
     ])
     expect(cacheLife).toHaveBeenCalledWith('cms-unreachable')
   })

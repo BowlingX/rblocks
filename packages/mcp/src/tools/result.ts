@@ -10,6 +10,8 @@ export const ToolErrorCode = {
   RowIsFolder: 'ROW_IS_FOLDER',
   Unauthenticated: 'UNAUTHENTICATED',
   Forbidden: 'FORBIDDEN',
+  RateLimited: 'RATE_LIMITED',
+  Unavailable: 'UNAVAILABLE',
   ToolFailed: 'TOOL_FAILED',
 } as const
 

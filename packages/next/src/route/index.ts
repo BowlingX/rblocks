@@ -1,7 +1,8 @@
 import 'server-only'
 import { createRevalidateRouteHandler } from '@rblocks/core/cms/cache-invalidation'
 import { createLookupHandler } from '@rblocks/core/cms/lookups'
-import { createMcpEndpoints } from '@rblocks/mcp'
+import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
+import { createExchangeState, createMcpEndpoints } from '@rblocks/mcp'
 import { revalidateTag } from 'next/cache'
 
 import type { App } from '#define.js'
@@ -57,6 +58,11 @@ function mcpEndpoints(app: App) {
       clientId: env.BLOCKS_MCP_CLIENT_ID,
       clientSecret: env.BLOCKS_MCP_CLIENT_SECRET,
     },
+    exchangeState: processShared(
+      'mcp-exchange-state',
+      { authUrl: env.BLOCKS_AUTH_URL, clientId: env.BLOCKS_MCP_CLIENT_ID },
+      createExchangeState,
+    ),
     app: mcpAppOptions(app),
   })
 }

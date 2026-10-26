@@ -26,6 +26,9 @@
   "F2kgPk": {
     "defaultMessage": "Dieses Konto darf diesen Inhalt nicht lesen."
   },
+  "IKqvpQ": {
+    "defaultMessage": "Gerade zu viele Anfragen. Warte einen Moment und versuche es erneut."
+  },
   "KQvWvD": {
     "defaultMessage": "Gelöscht"
   },
@@ -73,6 +76,9 @@
   },
   "umWDeO": {
     "defaultMessage": "Editor öffnen"
+  },
+  "wMEZkp": {
+    "defaultMessage": "Der Inhaltsdienst ist nicht erreichbar. Versuche es gleich noch einmal."
   },
   "zvKOAu": {
     "defaultMessage": "Vollbild"

@@ -192,6 +192,19 @@ describe('createAssetDeliveryFetcher', () => {
     expect(rows.get('a')?.src).toBe('signed/a')
   })
 
+  it.each([429, 503])(
+    'does not repeat a %i that asked to wait',
+    async (status) => {
+      const { fetchFn, requests } = mockFetch([
+        () => new Response('', { status, headers: { 'retry-after': '30' } }),
+      ])
+      await expect(
+        createAssetDeliveryFetcher({ tokenClient, fetchFn })([{ id: 'a' }]),
+      ).rejects.toThrow(new RegExp(String(status), 'u'))
+      expect(requests).toHaveLength(1)
+    },
+  )
+
   it('retries a network failure once', async () => {
     const { fetchFn } = mockFetch([
       () => {

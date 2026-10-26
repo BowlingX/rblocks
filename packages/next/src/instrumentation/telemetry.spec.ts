@@ -17,7 +17,7 @@ vi.mock('#instrumentation/http.js', () => ({
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.clearAllMocks()
-  Reflect.deleteProperty(globalThis, Symbol.for('@rblocks/next-telemetry'))
+  Reflect.deleteProperty(globalThis, Symbol.for('@rblocks/process-shared'))
 })
 
 test('propagates to exact configured origins including local revalidation', () => {

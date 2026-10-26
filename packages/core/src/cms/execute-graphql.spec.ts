@@ -60,4 +60,20 @@ describe('executeGraphQL', () => {
       },
     ])
   })
+
+  it('keeps the data answered next to errors out of serialized errors', async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+      answer(200, {
+        data: { ok: 'partial' },
+        errors: [{ message: 'denied', extensions: { code: 'FORBIDDEN' } }],
+      }),
+    )
+
+    const failure = (await executeGraphQL(query, {}, { fetchFn }).catch(
+      (thrown: unknown) => thrown,
+    )) as GraphQLRequestError
+
+    expect(failure.data).toEqual({ ok: 'partial' })
+    expect(Object.keys(failure)).not.toContain('data')
+  })
 })

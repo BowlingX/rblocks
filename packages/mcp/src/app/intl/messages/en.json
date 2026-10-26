@@ -53,6 +53,12 @@
       "value": "This account may not read this content."
     }
   ],
+  "IKqvpQ": [
+    {
+      "type": 0,
+      "value": "Too many requests right now. Wait a moment and try again."
+    }
+  ],
   "KQvWvD": [
     {
       "type": 0,
@@ -147,6 +153,12 @@
     {
       "type": 0,
       "value": "Open the editor"
+    }
+  ],
+  "wMEZkp": [
+    {
+      "type": 0,
+      "value": "The content service is unreachable. Try again shortly."
     }
   ],
   "zvKOAu": [

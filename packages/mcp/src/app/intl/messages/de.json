@@ -53,6 +53,12 @@
       "value": "Dieses Konto darf diesen Inhalt nicht lesen."
     }
   ],
+  "IKqvpQ": [
+    {
+      "type": 0,
+      "value": "Gerade zu viele Anfragen. Warte einen Moment und versuche es erneut."
+    }
+  ],
   "KQvWvD": [
     {
       "type": 0,
@@ -147,6 +153,12 @@
     {
       "type": 0,
       "value": "Editor öffnen"
+    }
+  ],
+  "wMEZkp": [
+    {
+      "type": 0,
+      "value": "Der Inhaltsdienst ist nicht erreichbar. Versuche es gleich noch einmal."
     }
   ],
   "zvKOAu": [

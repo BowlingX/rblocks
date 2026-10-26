@@ -5,9 +5,9 @@ import {
   StaticPageRenderer,
   collectStaticExternalData,
 } from '@rblocks/core/cms/static'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
 import { appById } from '#apps.js'
-import { getOrCreate } from '#memo.js'
 import { resolvePreview } from '#preview/resolve.js'
 
 import { DegradedRenderReport } from './degraded.js'
