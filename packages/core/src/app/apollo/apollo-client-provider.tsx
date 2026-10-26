@@ -7,23 +7,19 @@ import {
   ApolloLink,
   CombinedGraphQLErrors,
   CombinedProtocolErrors,
-  HttpLink,
 } from '@apollo/client'
 import { ErrorLink } from '@apollo/client/link/error'
-import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { ApolloProvider } from '@apollo/client/react'
-import { getMainDefinition } from '@apollo/client/utilities'
-import { createClient as createWsClient } from 'graphql-ws'
 
 import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.js'
 import { reportPossibleSessionExpiry } from '#app/session-expired'
 import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
 import { createCmsCache } from '#cms/apollo'
+import { createCmsLink } from '#cms/apollo/cms-link.js'
 import {
   reconnectSignal,
   SocketReconnectedContext,
 } from '#cms/apollo/socket-reconnected.js'
-import { toWsUrl } from '#utils/to-ws-url.js'
 
 import {
   DEFAULT_GRAPHQL_URL,
@@ -59,26 +55,7 @@ function isUnauthenticated(error: unknown) {
 }
 
 function createClient(uri: string) {
-  const httpLink = new HttpLink({ uri, credentials: 'include' })
-
-  const wsClient = createWsClient({
-    url: toWsUrl(uri),
-    keepAlive: 10_000,
-    lazy: true,
-    retryAttempts: Infinity,
-  })
-  const wsLink = new GraphQLWsLink(wsClient)
-
-  const link = ApolloLink.split(
-    ({ query }) => {
-      const def = getMainDefinition(query)
-      return (
-        def.kind === 'OperationDefinition' && def.operation === 'subscription'
-      )
-    },
-    wsLink,
-    httpLink,
-  )
+  const { link, wsClient } = createCmsLink(uri)
 
   const errorLink = new ErrorLink(({ error }) => {
     if (isUnauthenticated(error)) void reportPossibleSessionExpiry()

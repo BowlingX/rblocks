@@ -1,4 +1,5 @@
-import { graphql, type GraphQLResponseResolver, type RequestHandlerOptions } from 'msw'
+import { graphql, type GraphQLResponseResolver, type GraphQLSubscriptionHandlerOptions, type GraphQLSubscriptionResolver } from 'msw/graphql'
+import type { RequestHandlerOptions } from 'msw'
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
@@ -15669,3 +15670,73 @@ export const mockAssetWatermarkConfigQueryBlocks = (resolver: GraphQLResponseRes
     options
   )
 
+
+export const mockAssetTreeChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<AssetTreeChangedSubscription, AssetTreeChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<AssetTreeChangedSubscription, AssetTreeChangedSubscriptionVariables>('AssetTreeChanged', resolver, options)
+
+export const mockAssetChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<AssetChangedSubscription, AssetChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<AssetChangedSubscription, AssetChangedSubscriptionVariables>('AssetChanged', resolver, options)
+
+export const mockDocumentTreeChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<DocumentTreeChangedSubscription, DocumentTreeChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<DocumentTreeChangedSubscription, DocumentTreeChangedSubscriptionVariables>('DocumentTreeChanged', resolver, options)
+
+export const mockDocumentVariantChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<DocumentVariantChangedSubscription, DocumentVariantChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<DocumentVariantChangedSubscription, DocumentVariantChangedSubscriptionVariables>('DocumentVariantChanged', resolver, options)
+
+export const mockDocumentMetaChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<DocumentMetaChangedSubscription, DocumentMetaChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<DocumentMetaChangedSubscription, DocumentMetaChangedSubscriptionVariables>('DocumentMetaChanged', resolver, options)
+
+export const mockDocumentVariantChangedForDocumentSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<DocumentVariantChangedForDocumentSubscription, DocumentVariantChangedForDocumentSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<DocumentVariantChangedForDocumentSubscription, DocumentVariantChangedForDocumentSubscriptionVariables>('DocumentVariantChangedForDocument', resolver, options)
+
+export const mockPublishChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<PublishChangedSubscription, PublishChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<PublishChangedSubscription, PublishChangedSubscriptionVariables>('PublishChanged', resolver, options)
+
+export const mockPublishOperationChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<PublishOperationChangedSubscription, PublishOperationChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<PublishOperationChangedSubscription, PublishOperationChangedSubscriptionVariables>('PublishOperationChanged', resolver, options)
+
+export const mockDocumentContentRestoredSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<DocumentContentRestoredSubscription, DocumentContentRestoredSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<DocumentContentRestoredSubscription, DocumentContentRestoredSubscriptionVariables>('DocumentContentRestored', resolver, options)
+
+export const mockSymbolTreeChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<SymbolTreeChangedSubscription, SymbolTreeChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<SymbolTreeChangedSubscription, SymbolTreeChangedSubscriptionVariables>('SymbolTreeChanged', resolver, options)
+
+export const mockTemplateTreeChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<TemplateTreeChangedSubscription, TemplateTreeChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<TemplateTreeChangedSubscription, TemplateTreeChangedSubscriptionVariables>('TemplateTreeChanged', resolver, options)
+
+export const mockContentCollectionChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<ContentCollectionChangedSubscription, ContentCollectionChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<ContentCollectionChangedSubscription, ContentCollectionChangedSubscriptionVariables>('ContentCollectionChanged', resolver, options)
+
+export const mockContentDocumentIndexChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<ContentDocumentIndexChangedSubscription, ContentDocumentIndexChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<ContentDocumentIndexChangedSubscription, ContentDocumentIndexChangedSubscriptionVariables>('ContentDocumentIndexChanged', resolver, options)
+
+export const mockAssetRecordChangedSubscriptionBlocks = (
+  resolver: GraphQLSubscriptionResolver<AssetRecordChangedSubscription, AssetRecordChangedSubscriptionVariables>,
+  options?: GraphQLSubscriptionHandlerOptions,
+) => blocks.subscription<AssetRecordChangedSubscription, AssetRecordChangedSubscriptionVariables>('AssetRecordChanged', resolver, options)

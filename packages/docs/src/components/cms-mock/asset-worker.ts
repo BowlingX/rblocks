@@ -8,8 +8,8 @@ import {
   placementWatermark,
   readWatermarkPlacement,
 } from '@rblocks/core/cms/assets'
-import { http, HttpResponse, type HttpResponseResolver } from 'msw'
 import { setupWorker } from 'msw/browser'
+import { http, HttpResponse, type HttpResponseResolver } from 'msw/http'
 
 import { basePath } from '@/lib/site'
 
@@ -91,7 +91,7 @@ export function startAssetWorker() {
     http.get('*/api/assets/:id/proxy', demoImageResponse),
     http.get('*/api/assets/:id/proxy/*', demoImageResponse),
   ).start({
-    onUnhandledRequest: 'bypass',
+    onUnhandledFrame: 'bypass',
     quiet: true,
     serviceWorker: { url: `${basePath}/mockServiceWorker.js` },
   })

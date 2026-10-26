@@ -5,7 +5,6 @@ import { storybookViteFinal } from '../../../vite-config.blocks.js'
 
 export default defineMain({
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  staticDirs: ['../public'],
   addons: [
     '@github-ui/storybook-addon-performance-panel',
     '@chromatic-com/storybook',

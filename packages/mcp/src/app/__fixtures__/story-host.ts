@@ -1,5 +1,5 @@
+import { InMemoryTransport } from '@modelcontextprotocol/client'
 import { AppBridge } from '@modelcontextprotocol/ext-apps/app-bridge'
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 
 import type { DisplayMode, HostContext } from '#app/bridge/host-types.js'
 import type { RenderTarget } from '#tools/render/target.js'

@@ -5,8 +5,6 @@
     "**/dist/**",
     "**/__mocks__/**",
     "**/schema.graphql",
-    "packages/core/public/**",
-    "packages/mcp/public/**",
     "packages/docs/public/**",
     "packages/create/.variants/**",
     "packages/create/templates/features/*/files/**"
@@ -27,6 +25,7 @@
     "packages/backend/vitest.global-setup.ts",
     "packages/backend/vite-database-env.ts",
     "packages/backend/nft-prune.ts",
+    "packages/core/codegen-msw-plugin.ts",
     "packages/next-integration/src/sw.ts",
     "scripts/generate-third-party-notices.mts",
     "scripts/mcp-conformance.mts",

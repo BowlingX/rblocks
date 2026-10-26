@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import type { definePreview } from '@storybook/react-vite'
-import type { RequestHandler } from 'msw'
+import type { AnyHandler } from 'msw'
 
 import addonMsw from 'msw-storybook-addon'
 import { setupWorker } from 'msw/browser'
@@ -16,11 +16,11 @@ export function stubClipboard(writeText: (text: string) => unknown) {
 }
 
 /** The msw worker every story may add handlers to through `beforeEach({ msw })`. */
-export function withMsw(...handlers: RequestHandler[]) {
+export function withMsw(...handlers: AnyHandler[]) {
   return addonMsw(async () => {
     const worker = setupWorker(...handlers)
     await worker.start({
-      onUnhandledRequest: 'bypass',
+      onUnhandledFrame: 'bypass',
       quiet: true,
       serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
     })

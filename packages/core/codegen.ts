@@ -48,7 +48,11 @@ const config: CodegenConfig = {
       },
     },
     './src/cms/static/__mocks__/msw.ts': {
-      plugins: ['typescript', 'typescript-operations', 'typescript-msw'],
+      plugins: [
+        'typescript',
+        'typescript-operations',
+        './codegen-msw-plugin.ts',
+      ],
       config: {
         link: { name: 'blocks', endpoint: '/api/graphql' },
         enumsAsTypes: true,

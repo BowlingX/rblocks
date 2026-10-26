@@ -17,6 +17,8 @@
     "vitest.setup.ts",
     "vitest.config.ts",
     "vite.config.ts",
+    "codegen.ts",
+    "codegen-msw-plugin.ts",
     ".storybook/**.ts",
     ".storybook/**.tsx"
   ]

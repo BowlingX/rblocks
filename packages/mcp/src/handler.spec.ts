@@ -813,7 +813,11 @@ async function callModern(name: string, capabilities: Record<string, unknown>) {
         [CLIENT_CAPABILITIES_META_KEY]: capabilities,
       },
     },
-    { 'mcp-method': 'tools/call', 'mcp-name': name },
+    {
+      'mcp-method': 'tools/call',
+      'mcp-name': name,
+      'mcp-protocol-version': '2026-07-28',
+    },
   )
   const body = (await response.json()) as {
     result: { isError?: boolean; content: { text?: string }[] }

@@ -2,8 +2,7 @@
 
 import { type PropsWithChildren, useState } from 'react'
 
-import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw/http'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { useLocation } from 'react-router'
 import {
@@ -27,7 +26,7 @@ import {
   ProductComponent,
   productSchema,
 } from '#cms/__tests__/static-render-fixtures.jsx'
-import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import {
   mockFetchDocumentTreeNodeQueryBlocks,
   mockFetchDocumentVariantsQueryBlocks,
@@ -145,7 +144,6 @@ function StoryHarness({
   config = workspaceConfig,
   children,
 }: PropsWithChildren<{ entry: string; config?: WorkspaceConfigValue }>) {
-  const [client] = useState(createStoryApolloClient)
   const [router] = useState(() =>
     createMemoryRouter(
       [
@@ -159,14 +157,14 @@ function StoryHarness({
   )
 
   return (
-    <ApolloProvider client={client}>
+    <StoryApolloProvider>
       <WorkspaceConfigProvider value={config}>
         <Toast.Provider>
           <RouterProvider router={router} />
           <Toaster />
         </Toast.Provider>
       </WorkspaceConfigProvider>
-    </ApolloProvider>
+    </StoryApolloProvider>
   )
 }
 

@@ -1,14 +1,15 @@
-import { type PropsWithChildren, useState } from 'react'
+import type { PropsWithChildren } from 'react'
 
 import type { Decorator } from '@storybook/react-vite'
+import type { RequestHandler } from 'msw'
 
-import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse, type RequestHandler, delay } from 'msw'
+import { HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 import { MemoryRouter } from 'react-router'
 
 import type { DocumentStatus } from '#gql/graphql.js'
 
-import { createStoryApolloClient } from '#cms/apollo/apollo.story-fixtures.js'
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 
 import {
   type NodeUsagesQuery,
@@ -266,10 +267,9 @@ export const failingUsagesHandler = mockNodeUsagesQueryBlocks(() =>
 )
 
 function UsageProviders({ children }: PropsWithChildren) {
-  const [client] = useState(createStoryApolloClient)
   return (
     <MemoryRouter>
-      <ApolloProvider client={client}>{children}</ApolloProvider>
+      <StoryApolloProvider>{children}</StoryApolloProvider>
     </MemoryRouter>
   )
 }

@@ -1,12 +1,10 @@
 import type { ComponentType } from 'react'
 
-import { ApolloProvider } from '@apollo/client/react'
-
 import type { AssetFolderNodesQuery } from '#cms/static/__mocks__/msw.js'
 
+import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import {
-  baseGalleryStoryHandlers,
-  createGalleryStoryClient,
+  folderSubtreeHandler,
   galleryNodeHandlers,
 } from '#cms/assets/gallery/__fixtures__/gallery-story-mocks.js'
 import { Toast, Toaster } from '#ui/toast'
@@ -57,23 +55,21 @@ const galleryNodes = [
 
 /** msw handlers serving a single-image gallery ("Sunset" / asset-sunset). */
 export const galleryStoryHandlers = [
-  ...baseGalleryStoryHandlers(),
+  folderSubtreeHandler(),
   ...galleryNodeHandlers({
     folder: () => galleryNodes,
     search: () => galleryNodes,
   }),
 ]
 
-const galleryStoryClient = createGalleryStoryClient()
-
 /** Story decorator wiring the Apollo client and toast providers the gallery dialog needs. */
 export function withGalleryProviders(Story: ComponentType) {
   return (
-    <ApolloProvider client={galleryStoryClient}>
+    <StoryApolloProvider>
       <Toast.Provider>
         <Story />
         <Toaster />
       </Toast.Provider>
-    </ApolloProvider>
+    </StoryApolloProvider>
   )
 }

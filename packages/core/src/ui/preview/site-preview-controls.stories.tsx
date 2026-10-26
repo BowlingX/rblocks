@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useState } from 'react'
 
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 import {
   expect,
   fireEvent,

@@ -2,7 +2,7 @@ import type { Hono } from 'hono'
 
 import { withQuery } from '@rblocks/core/utils/url'
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 
@@ -77,7 +77,7 @@ export function installFakeOidcIssuer() {
       alg: 'RS256',
       use: 'sig',
     }
-    server.listen({ onUnhandledRequest: 'bypass' })
+    server.listen({ onUnhandledFrame: 'bypass' })
   })
   afterEach(() => codes.clear())
   afterAll(() => server.close())

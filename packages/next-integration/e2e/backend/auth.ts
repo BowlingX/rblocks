@@ -4,7 +4,7 @@ import {
   PREVIEW_TOKEN_TYPE,
 } from '@rblocks/core/preview'
 import { importJWK, SignJWT } from 'jose'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 
 import type { BackendContext } from './operations'
 
