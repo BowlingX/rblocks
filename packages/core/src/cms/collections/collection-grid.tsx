@@ -249,7 +249,7 @@ function buildColumns(
     ...(collection.publishable
       ? [
           {
-            id: 'status',
+            id: '$status',
             header: intl.formatMessage(messages.colStatus),
             size: 100,
             enableSorting: false,
