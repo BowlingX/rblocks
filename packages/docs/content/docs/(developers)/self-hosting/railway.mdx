@@ -1,0 +1,119 @@
+---
+title: Railway
+description: Deploy a scaffolded site with its backend, database, storage and imgproxy to Railway.
+---
+
+`pnpm create @rblocks my-site --with railway` adds the configuration to run the whole stack on [Railway](https://railway.com). The stack is described as code in `.railway/railway.ts` ([Railway Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)), which lives in your repository: add your own services there.
+
+| Service    | Source                                          | Public domain  | Purpose                                                       |
+| ---------- | ----------------------------------------------- | -------------- | ------------------------------------------------------------- |
+| `postgres` | Railway PostgreSQL 18                           |                | Database                                                      |
+| `media`    | Railway bucket                                  |                | Uploaded assets                                               |
+| `imgproxy` | `darthsim/imgproxy`                             | `MEDIA_DOMAIN` | Image renditions, cached by Railway's CDN                     |
+| `mail`     | `deploy/mail/Dockerfile`                        |                | SMTP gateway to Resend; only with `MAIL_PROVIDER=resend`      |
+| `backend`  | `ghcr.io/bowlingx/rblocks-backend`              | `CMS_DOMAIN`   | rblocks backend; runs `rblocks provision` before every deploy |
+| `app`      | `Dockerfile`, built from your GitHub repository | `SITE_DOMAIN`  | Your Next.js site with the editor                             |
+
+The app reaches the backend, and the backend reaches imgproxy and the mail gateway, over Railway's private network (`*.railway.internal`). Browsers use the public domains.
+
+## Requirements
+
+- The [Railway CLI](https://docs.railway.com/cli) 5.63.0 or newer, signed in with `railway login`.
+- A paid Railway plan, for the bucket.
+- The Railway GitHub app with access to your repository. Railway builds the app and the mail gateway from it.
+- Three domains on one registrable domain, for example `www.example.com`, `cms.example.com` and `media.example.com`. The editor's session cookie is `SameSite=Lax`, so the site and the backend must be the same site; two `*.up.railway.app` domains are not, because `up.railway.app` is a public suffix.
+- While the rblocks packages and the backend image are private: `NPM_TOKEN` to install `@rblocks/*`, and `GHCR_USERNAME`/`GHCR_TOKEN` (a GitHub token with `read:packages`) to pull the image. Put them in `.env.railway`.
+
+## Deploy
+
+<Steps>
+
+<Step>
+
+Push the repository to GitHub:
+
+```sh
+gh repo create --private --source . --push
+```
+
+`railway.ts` reads the repository from the `origin` remote; set `RAILWAY_GITHUB_REPO=owner/name` (and `RAILWAY_GITHUB_BRANCH`, default `main`) to deploy another one.
+
+</Step>
+
+<Step>
+
+Create a Railway project, or link an existing one:
+
+```sh
+railway init
+```
+
+</Step>
+
+<Step>
+
+Review the changes, then create the stack:
+
+```sh
+pnpm railway:plan
+pnpm railway:apply
+```
+
+</Step>
+
+<Step>
+
+Add the DNS records Railway shows in each service's networking settings for `SITE_DOMAIN`, `CMS_DOMAIN` and `MEDIA_DOMAIN`.
+
+</Step>
+
+<Step>
+
+Sign in at `https://<SITE_DOMAIN>/rblocks/editor` as `PROVISION_ADMIN_EMAIL` with `PROVISION_ADMIN_PASSWORD` from `.env.railway`.
+
+</Step>
+
+</Steps>
+
+Change the stack in `.railway/railway.ts` and apply it again; an apply reverts changes made in the dashboard. Never rename a resource: Railway replaces it, and a new `postgres` is an empty database.
+
+## Secrets
+
+`@rblocks/create` writes the production secrets to `.env.railway`, which is gitignored. They seed the first apply; Railway keeps them afterwards. An apply without the file, for example from a fresh clone, leaves the values Railway already has, so keep a copy somewhere safe and rotate secrets in the Railway dashboard.
+
+## Provisioning
+
+Before every backend deploy, Railway runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision). It creates the database roles and the database, applies the migrations, creates the admin, provisions the app's OAuth clients from their environment secrets and allows uploads from `SITE_DOMAIN` to the bucket. A failed provision keeps the running version online.
+
+## Mail
+
+| `MAIL_PROVIDER` | Behavior                                                                                                                                                                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resend`        | The `mail` service runs [resend-railway-gateway](https://github.com/igorrius/resend-railway-gateway), which takes SMTP on the private network and sends through Resend's HTTPS API, so it works on every plan. Set `RESEND_API_KEY` on `mail`. |
+| `smtp`          | Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASSWORD` on the backend. Railway allows outgoing SMTP on the Pro plan only.                                                                                                |
+| `none`          | No invitations or password reset mails; the provisioned admin still signs in.                                                                                                                                                                  |
+
+Mail goes out as `no-reply@` the shared domain, so verify that domain in Resend or at your SMTP provider.
+
+## Caching
+
+Railway's CDN serves imgproxy's renditions from the edge. Image URLs are signed and change with the asset, so the cache survives deploys. A removed asset stays cached until it expires, unless you purge the imgproxy CDN cache in the dashboard.
+
+The backend and the app have no CDN: the backend serves images behind the session cookie, which is not part of the edge's cache key, and the app's pages are invalidated by tag on publish, which the edge cannot follow.
+
+## Traces
+
+[Railway tracing](https://docs.railway.com/observability/tracing) is on for the app and the backend. Railway injects the `OTEL_EXPORTER_OTLP_*` variables, and the [instrumentation](/docs/self-hosting/observability) that both already ship exports to it; the backend's spans continue the app's over the private network. Don't set `OTEL_EXPORTER_OTLP_ENDPOINT` yourself, or Railway stops injecting its exporter.
+
+## Upgrading
+
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.railway/railway.ts` to the same release, run `pnpm railway:apply` and push.
+
+<Callout type="warn">
+  Until rblocks ships committed migrations, a release that changes the current
+  migration stops at the pre-deploy with "The current migration changed since it
+  was applied", and the running version keeps serving. Running it anyway deletes
+  all content, users and OAuth clients: back up the database, set
+  `PROVISION_ALLOW_SCHEMA_RESET=true` on the backend for one deploy, and remove
+  it afterwards.
+</Callout>

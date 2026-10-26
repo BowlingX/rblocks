@@ -31,22 +31,28 @@ description: Arguments and envs you may pass to the scaffolding command
 
 ## Options
 
-| Flag                       | Environment                      | Meaning                                                                     |
-| -------------------------- | -------------------------------- | --------------------------------------------------------------------------- |
-| `<dir>`                    |                                  | Project directory (optional)                                                |
-| `--admin-email <email>`    | `RBLOCKS_ADMIN_EMAIL`            | Admin account email.                                                        |
-| `--admin-password <value>` | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters).                               |
-| `--oauth-client-id <id>`   | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`).                       |
-| `--with <feature>`         | `RBLOCKS_WITH` (comma-separated) | Optional feature, repeatable.                                               |
-| `--package-manager <pm>`   | `RBLOCKS_PACKAGE_MANAGER`        | `pnpm`, `npm` or `yarn` (default: the one that ran the command).            |
-| `--backend-image <ref>`    | `RBLOCKS_BACKEND_IMAGE`          | Backend image reference (default: the release this version was built with). |
-| `--skip-install`           | `RBLOCKS_SKIP_INSTALL=1`         | Do not install dependencies.                                                |
-| `--skip-docker`            | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack; no admin account is created.    |
-| `--no-interaction`         | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error.              |
-| `--help`, `-h`             |                                  | Print the options.                                                          |
-| `--version`, `-V`          |                                  | Print the version.                                                          |
+| Flag                       | Environment                      | Meaning                                                                        |
+| -------------------------- | -------------------------------- | ------------------------------------------------------------------------------ |
+| `<dir>`                    |                                  | Project directory (optional)                                                   |
+| `--admin-email <email>`    | `RBLOCKS_ADMIN_EMAIL`            | Admin account email.                                                           |
+| `--admin-password <value>` | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters).                                  |
+| `--oauth-client-id <id>`   | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`).                          |
+| `--with <feature>`         | `RBLOCKS_WITH` (comma-separated) | Optional feature, repeatable.                                                  |
+| `--input NAME=value`       | `RBLOCKS_<NAME>`                 | A value a feature asks for, repeatable.                                        |
+| `--package-manager <pm>`   | `RBLOCKS_PACKAGE_MANAGER`        | `pnpm`, `npm` or `yarn` (default: the one that ran the command).               |
+| `--backend-image <ref>`    | `RBLOCKS_BACKEND_IMAGE`          | Backend image reference (default: the release this version was built with).    |
+| `--skip-install`           | `RBLOCKS_SKIP_INSTALL=1`         | Do not install dependencies.                                                   |
+| `--skip-docker`            | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack; no local admin account is created. |
+| `--skip-git`               | `RBLOCKS_SKIP_GIT=1`             | Do not create a git repository.                                                |
+| `--no-interaction`         | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error.                 |
+| `--help`, `-h`             |                                  | Print the options.                                                             |
+| `--version`, `-V`          |                                  | Print the version.                                                             |
 
 Missing values are asked for interactively.
+
+`package.json` records the package manager and version that installed the dependencies in `packageManager`, so Corepack and Docker builds install the lockfile with the same one.
+
+Unless the directory is already inside a git repository, the scaffold becomes the first commit of a new repository on `main`, after the dependencies are installed. Without git installed, this step is skipped.
 
 ## Non-Interactive usage
 
@@ -58,3 +64,22 @@ RBLOCKS_ADMIN_PASSWORD="$ADMIN_PASSWORD" pnpm create @rblocks my-site \
 ## Optional features
 
 `--with service-worker` adds an installable editor shell that stays available offline.
+
+`--with railway` adds the configuration to [deploy on Railway](/docs/self-hosting/railway). It asks for these inputs:
+
+| Input            | Meaning                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `SITE_DOMAIN`    | Public domain of the site, e.g. `www.example.com`.                                           |
+| `CMS_DOMAIN`     | Public domain of the backend on the same registrable domain, e.g. `cms.example.com`.         |
+| `MEDIA_DOMAIN`   | Public domain of imgproxy, e.g. `media.example.com`.                                         |
+| `RAILWAY_REGION` | `us-west2`, `us-east4-eqdc4a`, `europe-west4-drams3a` (default) or `asia-southeast1-eqsg3a`. |
+| `MAIL_PROVIDER`  | `resend` (default), `smtp` or `none`; see [Mail](/docs/self-hosting/railway#mail).           |
+
+```sh
+pnpm create @rblocks my-site --with railway --no-interaction \
+  --admin-email admin@example.com --skip-docker \
+  --input SITE_DOMAIN=www.example.com --input CMS_DOMAIN=cms.example.com \
+  --input MEDIA_DOMAIN=media.example.com
+```
+
+`--admin-email` also names the production admin that the first deploy creates, with the password from `.env.railway`.
