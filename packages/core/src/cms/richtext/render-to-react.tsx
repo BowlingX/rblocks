@@ -5,7 +5,13 @@ import type { Schema } from '@tiptap/pm/model'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 
-import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
+import type {
+  RichTextFieldMeta,
+  RichTextNodeClasses,
+  SingleBlockConfig,
+} from '#schema'
+
+import { resolveEnabledFeatures } from '#tiptap/schema'
 
 import {
   type RichTextMarkMapping,
@@ -28,6 +34,8 @@ function toRenderContent(json: Record<string, unknown>, schema: Schema) {
 
 const renderChildren = ({ children }: { children?: ReactNode }) =>
   children ?? null
+
+const TEXT_LINKS: RichTextMarkMapping = { link: renderChildren }
 
 /** Stored JSON the schema cannot load (a stray attribute, a misplaced mark) renders as nothing. */
 function renderOrNothing(render: () => ReactNode) {
@@ -77,4 +85,31 @@ export function renderRichTextJsonToReact(
   }
 
   return <span className={styles['richtext']}>{content}</span>
+}
+
+interface FieldRenderMeta {
+  nodeClasses?: RichTextNodeClasses | null
+  singleBlock?: SingleBlockConfig | null
+  features?: RichTextFieldMeta['features']
+}
+
+interface FieldRenderOverrides {
+  nodes?: RichTextNodeMapping
+  marks?: RichTextMarkMapping
+}
+
+/** Renders a field's stored JSON; without the `link` feature its stored links render as their text, whatever `marks` maps. */
+export function renderFieldRichText(
+  json: Record<string, unknown>,
+  { nodeClasses, singleBlock, features }: FieldRenderMeta,
+  { nodes, marks }: FieldRenderOverrides = {},
+) {
+  return renderRichTextJsonToReact(
+    json,
+    undefined,
+    nodeClasses,
+    singleBlock,
+    nodes,
+    resolveEnabledFeatures(features).link ? marks : { ...marks, ...TEXT_LINKS },
+  )
 }

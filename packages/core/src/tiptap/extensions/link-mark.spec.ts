@@ -5,7 +5,7 @@ import {
   type JSONContent,
 } from '@tiptap/core'
 import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as Y from 'yjs'
 
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
@@ -50,6 +50,9 @@ const linkedDoc = (attrs: Record<string, unknown>) => ({
 const markOf = (json: JSONContent) =>
   (json.content?.[0]?.content ?? []).find((t) => t.marks?.length)?.marks?.[0]
 
+const noLinks = () =>
+  buildExtensions({ features: resolveEnabledFeatures(['bold']) })
+
 describe('LinkMark', () => {
   it('is part of the unconditional base schema used for serialization', () => {
     const mark = getSchema(buildExtensions()).marks[LINK_MARK_NAME]
@@ -58,9 +61,7 @@ describe('LinkMark', () => {
   })
 
   it('stays in the schema of a field that disables the link feature', () => {
-    const schema = getSchema(
-      buildExtensions({ features: resolveEnabledFeatures(['bold']) }),
-    )
+    const schema = getSchema(noLinks())
     expect(schema.marks[LINK_MARK_NAME]).toBeDefined()
   })
 
@@ -230,6 +231,55 @@ describe('LinkMark', () => {
       type: LINK_MARK_NAME,
       attrs: { kind: 'asset', asset: { $asset: true, id: ASSET_ID } },
     })
+  })
+})
+
+describe('LinkMark in a field without the link feature', () => {
+  const hasLink = (editor: DisposableEditor) =>
+    markOf(editor.getJSON())?.type === LINK_MARK_NAME
+  const pastes = {
+    URL: (editor: DisposableEditor) =>
+      editor.view.pasteText('https://example.com'),
+    link: (editor: DisposableEditor) =>
+      editor.view.pasteHTML('<p><a href="https://example.com">site</a></p>'),
+  }
+
+  it.each([
+    { paste: 'URL', links: false },
+    { paste: 'link', links: false },
+    { paste: 'URL', links: true },
+    { paste: 'link', links: true },
+  ] as const)(
+    'links a pasted $paste only in a field with links (links: $links)',
+    ({ paste, links }) => {
+      vi.stubGlobal('ClipboardEvent', class ClipboardEvent extends Event {})
+      onTestFinished(() => void vi.unstubAllGlobals())
+      using editor = new DisposableEditor({
+        extensions: links ? buildExtensions() : noLinks(),
+        content: '<p></p>',
+      })
+      pastes[paste](editor)
+      expect(hasLink(editor)).toBe(links)
+    },
+  )
+
+  it('does not autolink a typed URL', () => {
+    using editor = new DisposableEditor({
+      extensions: noLinks(),
+      content: '<p></p>',
+    })
+    editor.commands.insertContent('https://example.com ')
+    expect(editor.getText()).toContain('https://example.com')
+    expect(hasLink(editor)).toBe(false)
+  })
+
+  it('renders a stored link as its text', () => {
+    const html = generateHTML(
+      linkedDoc({ kind: 'external', href: 'https://example.com' }),
+      noLinks(),
+    )
+    expect(html).not.toContain('<a')
+    expect(html).toContain('brochure')
   })
 })
 

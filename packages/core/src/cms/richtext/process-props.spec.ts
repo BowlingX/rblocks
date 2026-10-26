@@ -1,5 +1,6 @@
 import { isValidElement } from 'react'
 
+import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import * as z from 'zod'
 
@@ -55,4 +56,36 @@ it('renders each document of a rich-text list and nothing for an invalid one', (
 
   expect(isValidElement(notes[0])).toBe(true)
   expect(notes[1]).toBeNull()
+})
+
+it('renders the stored links of a field without the link feature as their text', () => {
+  const linked = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [
+          {
+            type: 'text',
+            text: 'Visit',
+            marks: [
+              {
+                type: 'link',
+                attrs: { kind: 'external', href: 'https://example.com' },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  }
+  const html = renderToStaticMarkup(
+    renderStaticRichText(
+      linked,
+      'body',
+      field.richtext({ features: ['bold', 'italic'] }),
+    ),
+  )
+  expect(html).not.toContain('<a')
+  expect(html).toContain('Visit')
 })
