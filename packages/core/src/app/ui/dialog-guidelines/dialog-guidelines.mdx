@@ -45,6 +45,7 @@ import * as Patterns from './dialog-patterns.stories'
 - Content with a known shape (grids, forms) loads behind its skeleton.
 - Everything else, including lazy chunks, shows `Dialog.Loading`: a centered spinner that holds the body open, with an optional line below. `Dialog.LazyWindow` uses it as its fallback; step dialogs keep their header and put it in `Dialog.Body`.
 - Never place a bare `Spinner` in a window: it collapses the dialog and jumps once the content arrives.
+- A dialog that opens on `Dialog.Loading` focuses the popup itself, so focus stays inside when the content arrives.
 
 ## Behaviour
 

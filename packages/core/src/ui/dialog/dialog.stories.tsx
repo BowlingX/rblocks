@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import { X } from 'lucide-react'
+import { flushSync } from 'react-dom'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { waitForFocusWithin } from '#ui/__fixtures__/wait-for-focus.js'
 import { Button } from '#ui/button'
 import { IconButton } from '#ui/icon-button'
 import { Text } from '#ui/text'
@@ -61,6 +63,13 @@ export const ControlledOpen = meta.story({
   render: () => <ControlledStory />,
 })
 
+async function openDialog(canvasElement: HTMLElement, name: string) {
+  await userEvent.click(within(canvasElement).getByRole('button'))
+  return within(canvasElement.ownerDocument.body).findByRole('dialog', {
+    name,
+  })
+}
+
 /** `Dialog.Banner` spans the full width above the padded body and doubles as the dialog's accessible description. */
 export const WithBanner = meta.story({
   render: () => (
@@ -81,12 +90,7 @@ export const WithBanner = meta.story({
     </Dialog.Root>
   ),
   play: async ({ canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(within(canvasElement).getByRole('button'))
-
-    const dialog = await body.findByRole('dialog', {
-      name: 'API token created',
-    })
+    const dialog = await openDialog(canvasElement, 'API token created')
     await expect(dialog).toHaveAccessibleDescription(
       'Copy the token now. It is shown only once.',
     )
@@ -256,5 +260,41 @@ export const SubjectDialog = meta.story({
     await expect(await body.findByRole('dialog')).toHaveTextContent(
       'Subject Beta',
     )
+  },
+})
+
+function LoadsOnOpen() {
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => flushSync(() => setLoaded(true)))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return (
+    <Fragment key={loaded ? 'loaded' : 'loading'}>
+      <Dialog.Header title="Move item" />
+      <Dialog.Body>
+        {loaded ? <Text>Choose where the item goes.</Text> : <Dialog.Loading />}
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Dialog.Close render={<Button variant="ghost">Cancel</Button>} />
+      </Dialog.Footer>
+    </Fragment>
+  )
+}
+
+/** A dialog that opens on `Dialog.Loading` focuses itself, so focus stays inside when the content replaces the placeholder before the next frame. */
+export const OpensWhileLoading = meta.story({
+  render: () => (
+    <Dialog.Root>
+      <Dialog.Trigger render={<Button>Open dialog</Button>} />
+      <Dialog.Window>
+        <LoadsOnOpen />
+      </Dialog.Window>
+    </Dialog.Root>
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await openDialog(canvasElement, 'Move item')
+    await within(dialog).findByText('Choose where the item goes.')
+    await waitForFocusWithin(dialog)
   },
 })
