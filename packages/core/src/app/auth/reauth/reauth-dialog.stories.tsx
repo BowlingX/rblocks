@@ -112,6 +112,26 @@ export const Password = meta.story({
   },
 })
 
+/** Cancelling animates the dialog out with its content still in place. */
+export const ClosesWithItsContent = meta.story({
+  beforeEach: serveAccountSetup({ password: true, linked: [] }),
+  play: async () => {
+    const popup = await findReauthDialog()
+    const reauth = within(popup)
+    const password = await reauth.findByLabelText(/password/iu)
+    await Promise.all(
+      popup.getAnimations().map((animation) => animation.finished),
+    )
+    popup.style.setProperty('--blocks-transition-fast', '1s ease-out')
+    await userEvent.click(reauth.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(popup).toHaveAttribute('data-ending-style'))
+    await expect(password).toBeInTheDocument()
+    await waitFor(() => expect(popup).not.toBeInTheDocument(), {
+      timeout: 3000,
+    })
+  },
+})
+
 /** The password comes first; a linked provider is one switch away. */
 export const PasswordWithAlternatives = meta.story({
   beforeEach: serveAccountSetup({ password: true }),
