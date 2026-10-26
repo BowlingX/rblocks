@@ -14,6 +14,7 @@ import { ReauthDialog } from '#app/auth/reauth/index.js'
 // oxlint-disable-next-line import/no-unassigned-import
 import '#app/auth/reauth/reauth-methods.jsx'
 import { useReauthStore } from '#app/auth/reauth/reauth-store.js'
+import { AppLoader } from '#app/ui/app-loader'
 import {
   mockAvatarUploadConfigQueryBlocks,
   mockPublicLoginOptionsQueryBlocks,
@@ -113,10 +114,12 @@ function linkedAccountsHandlers(
   ]
 }
 
-/** Mounts the auth client against the story's msw-mocked `/api/auth`. */
+/** Mounts the auth client against the story's msw-mocked `/api/auth` and, as the app does, renders the story once the first session read settles. */
 export const withAuthClient: Decorator = (Story) => (
   <AuthClientProvider baseURL={`${window.location.origin}/api/auth`}>
-    <Story />
+    <AppLoader>
+      <Story />
+    </AppLoader>
   </AuthClientProvider>
 )
 

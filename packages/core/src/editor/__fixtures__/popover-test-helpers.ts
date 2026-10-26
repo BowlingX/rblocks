@@ -1,5 +1,7 @@
 import { type userEvent, waitFor, within } from 'storybook/test'
 
+import { waitForFocusWithin } from '#ui/__fixtures__/wait-for-focus.js'
+
 /**
  * The Storybook play-context `userEvent` is already a fully set-up instance
  * (you don't call `.setup()` on it). Helpers below take this instance so the
@@ -31,6 +33,12 @@ export async function openItemPopover(
     { timeout: 5000 },
   )
   await user.click(previewTrigger)
+  const popup = await waitFor(() => {
+    const found = findPopoverPopup(ownerDoc)
+    if (!found) throw new Error('popover popup is not open')
+    return found
+  })
+  await waitForFocusWithin(popup)
 
   return { ownerDoc, body, user }
 }

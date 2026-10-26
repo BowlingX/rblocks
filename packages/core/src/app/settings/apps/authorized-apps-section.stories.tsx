@@ -99,10 +99,9 @@ export const Revoke = meta.story({
         name: 'Revoke access',
       }),
     )
-    const dialog = await within(document.body).findByRole('alertdialog')
-    expect(
-      within(dialog).getByText('Revoke access for Site preview?'),
-    ).toBeVisible()
+    const dialog = await within(document.body).findByRole('alertdialog', {
+      name: 'Revoke access for Site preview?',
+    })
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Revoke access' }),
     )
