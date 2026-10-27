@@ -1,14 +1,16 @@
-import { NetworkRequestError } from '@rblocks/core/cms'
+import { GraphQLRequestError, NetworkRequestError } from '@rblocks/core/cms'
 import {
   collectionCacheTag,
   collectionItemCacheTag,
   collectionItemsCacheTag,
 } from '@rblocks/core/content'
+import { ErrorCode } from '@rblocks/core/errors'
 import { itemReference, reference } from '@rblocks/core/fields'
+import { logger } from '@rblocks/core/logger'
 import { defineCollection, field } from '@rblocks/core/schema'
 import { cacheLife, cacheTag } from 'next/cache'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type { App } from '../define.js'
 
@@ -65,6 +67,12 @@ registerApp({
 } as unknown as App)
 
 const page = { items: [], nextCursor: null }
+
+const unsynced = new GraphQLRequestError(
+  'GraphQL errors: unknown collection',
+  200,
+  [{ message: 'unknown collection', code: ErrorCode.CollectionUnknown }],
+)
 
 afterEach(() => {
   vi.clearAllMocks()
@@ -182,15 +190,42 @@ describe('cachedCollection', () => {
     )
   })
 
-  it('serves nothing for a while when the CMS is unreachable during the build', async () => {
-    process.env['NEXT_PHASE'] = PHASE_PRODUCTION_BUILD
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    find.mockRejectedValue(new Error('down'))
-    count.mockRejectedValue(new Error('down'))
+  it.each([
+    [
+      'the CMS is unreachable during the build',
+      () => {
+        process.env['NEXT_PHASE'] = PHASE_PRODUCTION_BUILD
+        return new Error('down')
+      },
+    ],
+    ['the backend does not know the collection yet', () => unsynced],
+  ])('serves nothing for a while when %s', async (_, failure) => {
+    const error = failure()
+    find.mockRejectedValue(error)
+    count.mockRejectedValue(error)
     const cached = cachedCollection('collections', posts)
     await expect(cached.find()).resolves.toEqual(page)
     await expect(cached.count()).resolves.toBe(0)
     expect(cacheLife).toHaveBeenCalledWith('cms-unreachable')
+    expect(cacheTag).toHaveBeenCalledWith(collectionCacheTag('posts'))
+  })
+
+  it('warns once per collection the backend does not know yet', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    onTestFinished(() => warn.mockRestore())
+    find.mockRejectedValue(unsynced)
+    const cached = cachedCollection('collections', categories)
+    await cached.find()
+    await cached.find()
+    expect(warn).toHaveBeenCalledOnce()
+  })
+
+  it('throws other failures outside the build', async () => {
+    find.mockRejectedValue(new Error('down'))
+    await expect(cachedCollection('collections', posts).find()).rejects.toThrow(
+      'down',
+    )
+    expect(cacheLife).not.toHaveBeenCalled()
   })
 
   it('resolves items like component props', async () => {
@@ -227,6 +262,12 @@ describe('cachedCollectionQueries', () => {
         reason: 'GraphQL request failed: fetch failed',
       },
     ])
+    expect(cacheLife).toHaveBeenCalledWith('cms-unreachable')
+  })
+
+  it('caches a batch briefly while the backend does not know a collection', async () => {
+    readBatch.mockResolvedValue([{ status: 'rejected', reason: unsynced }])
+    await cachedCollectionQueries('collections', [{ collection: 'posts' }])
     expect(cacheLife).toHaveBeenCalledWith('cms-unreachable')
   })
 
