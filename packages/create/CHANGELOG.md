@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.20.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(create)* Scale the Railway backend and app with BACKEND_REPLICAS and APP_REPLICAS
+- *(backend)* Share auth rate limits and trace collaboration over REDIS_URL
+
+### 🐛 Bug Fixes
+
+- Turn off Web Storage in the app images
+
+### ⚙️ Miscellaneous Tasks
+
+- Run Valkey for the Redis tests
 ## [0.19.0] - 2026-10-27
 
 ### 🚀 Features

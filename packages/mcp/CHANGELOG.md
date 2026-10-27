@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.24.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(mcp)* Share used proofs, nonces and screenshots between instances with createRedisStores
+- *(backend)* Share auth rate limits and trace collaboration over REDIS_URL
+
+### ⚙️ Miscellaneous Tasks
+
+- Run Valkey for the Redis tests
 ## [0.23.1] - 2026-10-27
 
 Released because its dependency `@rblocks/core` was updated.

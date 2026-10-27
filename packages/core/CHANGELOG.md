@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.26.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(backend)* Share auth rate limits and trace collaboration over REDIS_URL
+- *(core)* Log Redis outages once and share the ioredis tracing config
+
+### ⚙️ Miscellaneous Tasks
+
+- Run Valkey for the Redis tests
 ## [0.25.1] - 2026-10-27
 
 ### 🐛 Bug Fixes
