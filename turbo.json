@@ -67,6 +67,7 @@
       "outputs": []
     },
     "test": {
+      "env": ["TEST_REDIS_URL"],
       "inputs": [
         "src/**",
         "vitest.config.*",
@@ -79,6 +80,7 @@
       "cache": false
     },
     "test-ci": {
+      "env": ["TEST_REDIS_URL"],
       "inputs": [
         "src/**",
         "vitest.config.*",
