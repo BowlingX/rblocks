@@ -6,7 +6,7 @@ export {
   readStdin,
 } from './prompt.ts'
 export { ConflictError } from './conflict.ts'
-export { emit, emitJson, status } from './output.ts'
+export { emit, emitJson, status, writeStatusTo } from './output.ts'
 export {
   definedOnly,
   EXIT_CODES,

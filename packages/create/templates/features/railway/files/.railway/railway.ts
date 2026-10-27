@@ -320,6 +320,7 @@ export default defineRailway(async (ctx, project) => {
       BLOCKS_MCP_CLIENT_ID: MCP_CLIENT_ID,
       BLOCKS_MCP_CLIENT_SECRET: secret('BLOCKS_MCP_CLIENT_SECRET'),
       ...telemetry,
+      RBLOCKS_CLI_LOG_FORMAT: telemetry.LOG_FORMAT,
     },
   })
 

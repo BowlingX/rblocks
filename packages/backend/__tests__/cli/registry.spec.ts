@@ -55,3 +55,25 @@ test.each([
     expect(result.stdout).toBe(expected)
   },
 )
+
+test('with LOG_FORMAT=json the CLI reports failures as JSON log lines', async () => {
+  const result = await $({
+    cwd: new URL('../../', import.meta.url),
+    env: { LOG_FORMAT: 'json' },
+    preferLocal: true,
+    reject: false,
+  })`vite-node --mode test ./src/cli-entry.ts user create`
+
+  const lines = result.stderr
+    .split('\n')
+    .filter((line) => line.startsWith('{'))
+    .map((line) => JSON.parse(line) as { level: string; msg: string })
+
+  expect(result.exitCode).toBe(2)
+  expect(lines).toContainEqual(
+    expect.objectContaining({
+      level: 'error',
+      msg: 'Run `cli user create --help` for usage.',
+    }),
+  )
+})
