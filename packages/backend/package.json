@@ -62,6 +62,7 @@
     "@dotenvx/dotenvx": "^1.51.2",
     "@graphile/simplify-inflection": "^9.0.0",
     "@henriquecarv/znv": "^0.6.4",
+    "@hocuspocus/common": "^4.4.0",
     "@hocuspocus/extension-database": "^4.4.0",
     "@hocuspocus/extension-redis": "^4.4.0",
     "@hocuspocus/server": "^4.4.0",

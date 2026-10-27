@@ -1,10 +1,8 @@
+import type { Extension, Hocuspocus } from '@hocuspocus/server'
 import type { Pool } from 'pg'
 
-import { Redis as HocuspocusRedis } from '@hocuspocus/extension-redis'
-import { type Extension, Hocuspocus } from '@hocuspocus/server'
 import { logger } from '@rblocks/core/logger'
 import { MAX_ROOMS_PER_SOCKET } from '@rblocks/core/sync/room-limit'
-import { Redis as IORedis } from 'ioredis'
 
 import { config } from '#config.js'
 
@@ -16,16 +14,14 @@ import {
   dropOversizedAwarenessStates,
 } from './awareness-limits.js'
 import { createDatabaseExtension } from './persistence.js'
+import { createRedisExtension } from './redis.js'
+import { TracedHocuspocus } from './traced.js'
 
 export type Collaboration = Hocuspocus<CollabContext>
 
 function buildExtensions(pool: Pool) {
   const extensions: Extension[] = [createDatabaseExtension(pool)]
-  if (config.REDIS_URL) {
-    extensions.push(
-      new HocuspocusRedis({ redis: new IORedis(config.REDIS_URL) }),
-    )
-  }
+  if (config.REDIS_URL) extensions.push(createRedisExtension(config.REDIS_URL))
   return extensions
 }
 
@@ -45,10 +41,10 @@ function socketRooms() {
   }
 }
 
-export function createCollaboration(pool: Pool) {
+export function createCollaboration(pool: Pool): Collaboration {
   const rooms = socketRooms()
   const awarenessLimits = connectionAwarenessLimits()
-  return new Hocuspocus<CollabContext>({
+  return new TracedHocuspocus<CollabContext>({
     extensions: buildExtensions(pool),
     onAuthenticate({
       context,
