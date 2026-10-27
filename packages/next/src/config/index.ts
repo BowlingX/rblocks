@@ -39,6 +39,10 @@ export function createNextConfig(
     partialPrefetching: true,
     ...config,
     cacheComponents: true,
+    serverExternalPackages: [
+      ...(config.serverExternalPackages ?? []),
+      'ioredis',
+    ],
     cacheLife: { ...CACHE_LIFE, ...config.cacheLife },
     rewrites: async () => {
       const user = await userRewrites(config)

@@ -16,6 +16,7 @@ test('createNextConfig enables cache components, partial prefetching, the profil
   expect(config.cacheComponents).toBe(true)
   expect(config.partialPrefetching).toBe(true)
   expect(config.cacheLife).toEqual(CACHE_LIFE)
+  expect(config.serverExternalPackages).toEqual(['ioredis'])
   const { redirects, rewrites } = await rules(config)
   expect(redirects).toBeUndefined()
   expect(rewrites).toEqual({
@@ -42,9 +43,11 @@ test('createNextConfig keeps the app rules and lets the app override profiles', 
           { source: '/old', destination: '/new', permanent: false },
         ]),
       rewrites: () => Promise.resolve([{ source: '/a', destination: '/b' }]),
+      serverExternalPackages: ['sharp'],
     },
     { paths: { api: '/api/cms' } },
   )
+  expect(config.serverExternalPackages).toEqual(['sharp', 'ioredis'])
   expect(config.cacheLife).toMatchObject({
     'cms-absent': { revalidate: 10 },
     'cms-degraded': { revalidate: 30 },
