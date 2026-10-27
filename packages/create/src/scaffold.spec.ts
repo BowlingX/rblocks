@@ -189,6 +189,7 @@ test('scaffold applies the Railway overlay with its inputs and secrets', () => {
   expect(secrets).toContain('PROVISION_ADMIN_EMAIL=me@example.com')
   expect(secrets).toMatch(/^BETTER_AUTH_SECRET=[A-Za-z0-9_-]{43}$/mu)
   expect(secrets).toMatch(/^IMGPROXY_KEY=[0-9a-f]{64}$/mu)
+  expect(secrets).toMatch(/^VALKEY_PASSWORD=[A-Za-z0-9]{24}$/mu)
   expect(secrets).toContain('# RESEND_API_KEY=')
   expect(read(dir, '.gitignore')).toMatch(/^\.env\.railway$/mu)
   const leftovers = files(dir).filter((file) =>
