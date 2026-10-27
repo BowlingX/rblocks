@@ -67,4 +67,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD ["wget", "-qO", "/dev/null", "http://127.0.0.1:3000/healthz"]
 
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "/app/packages/next-integration/server.js"]
+CMD ["node", "--no-experimental-webstorage", "/app/packages/next-integration/server.js"]
