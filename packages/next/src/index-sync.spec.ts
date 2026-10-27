@@ -1,5 +1,6 @@
 import { defineCollection, field } from '@rblocks/core/schema'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createRequire } from 'node:module'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 
 import { defineTestApp } from './__fixtures__/app.js'
 
@@ -71,6 +72,26 @@ test('pushes the merged spec of every app, again only when it changes', async ()
     ['posts', 'faqs'],
   ])
 })
+
+test.each(['processChild.js', 'threadChild.js'])(
+  'leaves the push to the server in the next dev workers started from %s',
+  async (entry) => {
+    const { argv } = process
+    onTestFinished(() => {
+      process.argv = argv
+    })
+    process.argv = [
+      process.execPath,
+      createRequire(import.meta.url).resolve(
+        `next/dist/compiled/jest-worker/${entry}`,
+      ),
+    ]
+    defineTestApp({ collections: { posts } })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(synced()).toEqual([])
+  },
+)
 
 test('sends a newer spec only after the running push finished', async () => {
   const held = Promise.withResolvers<void>()
