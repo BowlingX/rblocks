@@ -1,9 +1,45 @@
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
-import { createLogger, initializeLogging, withLogContext } from '#logger'
+import {
+  createLogger,
+  initializeLogging,
+  logger,
+  logRedisConnection,
+  withLogContext,
+} from '#logger'
 import { parseObservabilityEnv } from '#observability/env'
 
-afterEach(() => initializeLogging())
+afterEach(() => {
+  initializeLogging()
+  vi.restoreAllMocks()
+})
+
+test('logs a Redis outage once and its recovery', () => {
+  const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
+  const info = vi.spyOn(logger, 'info').mockImplementation(() => {})
+  const listeners = new Map<string, (error?: unknown) => void>()
+  logRedisConnection(
+    { on: (event, listener) => listeners.set(event, listener) },
+    { purpose: 'test' },
+  )
+  const emit = (event: string, error?: Error) => listeners.get(event)?.(error)
+
+  emit('ready')
+  emit('error', new Error('refused'))
+  emit('error', new Error('refused again'))
+  emit('ready')
+
+  expect(error).toHaveBeenCalledTimes(1)
+  expect(error).toHaveBeenCalledWith(
+    expect.objectContaining({ purpose: 'test' }),
+    'Redis connection failed',
+  )
+  expect(info).toHaveBeenCalledTimes(1)
+  expect(info).toHaveBeenCalledWith(
+    { purpose: 'test' },
+    'Redis connection restored',
+  )
+})
 
 test('isolates concurrent log fields without an OpenTelemetry SDK', async () => {
   const records: Record<string, unknown>[] = []

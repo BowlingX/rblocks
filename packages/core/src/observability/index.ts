@@ -28,6 +28,12 @@ export function recordError(span: Span, error: unknown) {
   span.recordException(error instanceof Error ? error : String(error))
 }
 
+/** `@opentelemetry/instrumentation-ioredis` settings: only commands under an active span, by name, without arguments, keys or payloads. */
+export const IOREDIS_INSTRUMENTATION_CONFIG = {
+  requireParentSpan: true,
+  dbStatementSerializer: (command: string) => command,
+}
+
 export function withSpan<T>(
   name: string,
   attributes: Attributes,
