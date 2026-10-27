@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.18.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(next)* Sync the schema when the server starts with createRegister({ app })
+- *(create)* Register Railway domains with railway:domains and add MAIL_DOMAIN
+
+### 🐛 Bug Fixes
+
+- *(create)* Set incremental in the template tsconfig so next does not rewrite it
+- *(create)* Exempt @rblocks/* from pnpm's minimum release age
+
+### 📚 Documentation
+
+- Document railway:domains, MAIL_DOMAIN and the pnpm release age exemption
 ## [0.17.0] - 2026-10-26
 
 ### 🚀 Features
