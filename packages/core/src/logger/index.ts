@@ -93,6 +93,43 @@ export function initializeLogging(
   )
 }
 
+/** Logs the first failure of an outage and stays quiet until `recovered` ends it, which returns whether one was going on. */
+export function createOutageLog(
+  level: 'error' | 'warn',
+  fields: Record<string, unknown>,
+  message: string,
+) {
+  let failing = false
+  return {
+    failed(error: unknown) {
+      if (failing) return
+      failing = true
+      logger[level]({ ...fields, err: error }, message)
+    },
+    recovered() {
+      const ended = failing
+      failing = false
+      return ended
+    },
+  }
+}
+
+interface RedisConnectionEvents {
+  on(event: 'error' | 'ready', listener: (error?: unknown) => void): unknown
+}
+
+/** Logs a Redis client's failure once per outage and its recovery, instead of every failed reconnect attempt. */
+export function logRedisConnection(
+  client: RedisConnectionEvents,
+  fields: Record<string, unknown>,
+) {
+  const outage = createOutageLog('error', fields, 'Redis connection failed')
+  client.on('error', outage.failed)
+  client.on('ready', () => {
+    if (outage.recovered()) logger.info(fields, 'Redis connection restored')
+  })
+}
+
 export function flushLogs(): Promise<void> {
   return new Promise((resolve, reject) =>
     logger.flush((error) => (error ? reject(error) : resolve())),
