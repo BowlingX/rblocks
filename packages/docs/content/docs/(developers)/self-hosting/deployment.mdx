@@ -21,8 +21,7 @@ Set `IMGPROXY_MAX_ANIMATION_FRAMES` above 1 (the compose file uses 100) so anima
 Set `IMGPROXY_MAX_SRC_FILE_SIZE` to the image upload limit (`ASSET_MAX_BYTES_IMAGE`, 50 MiB by default) so imgproxy never downloads a larger source.
 Set `IMGPROXY_S3_ALLOWED_BUCKETS` to the backend's `S3_BUCKET` so imgproxy reads from no other bucket.
 
-The backend optionally uses `redis` for [scaling](https://tiptap.dev/docs/hocuspocus/server/extensions/redis) the `hocuspocus` server (via `@hocuspocus/extension-redis`).
-If you want to horizontally scale the backend, you have to configure redis.
+To run several backend instances, see [Several backend instances](#several-backend-instances).
 
 ### Frontend
 
@@ -67,24 +66,22 @@ The browser talks to the backend directly and the backend validates what the app
 
 `S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone. Set `IMGPROXY_INTERNAL_URL` to an internal address of imgproxy, for example `http://imgproxy.internal:8080`, and the backend fetches the renditions it relays (asset previews, downloads and avatars) there instead of through `IMGPROXY_URL`.
 
+### Several backend instances
+
+Set `REDIS_URL` on every backend instance to one Redis or Valkey, for example `redis://default:<password>@valkey.internal:6379`. The instances then share:
+
+- Collaboration rooms, through Hocuspocus's [Redis extension](https://tiptap.dev/docs/hocuspocus/server/extensions/redis): an edit reaches the editors connected to every instance, and only one instance stores a document at a time. While Redis is unreachable, each instance stores its documents without that lock, so no edits are dropped.
+- Auth rate limits, which otherwise count per instance. While Redis is unreachable, each instance counts on its own until it answers again.
+
+Sessions, OAuth state, jobs and GraphQL subscriptions are in PostgreSQL and need no Redis. Nothing has to persist: after a Redis restart, editors reconnect and rebuild their rooms. On a private network that resolves to IPv6 only, such as Railway's, add `?family=0` to the URL so the client looks up both address families.
+
 ### Several app instances
 
 Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only.
 
-The MCP endpoint remembers the DPoP proofs it accepted in memory, so with several app instances a proof could be replayed against another one. Pass a shared store there, for example one backed by Redis:
+The MCP endpoint keeps state that one request writes and another reads: the DPoP proofs and preview nonces it accepted, so that neither works twice, and the screenshots the preview app submits for `read_preview_screenshot`. Set `BLOCKS_REDIS_URL` to a Redis or Valkey that all app instances share, which can be the backend's, and the instances keep this state there. Without it, a screenshot taken through one instance is unknown to the others, and a proof could be replayed against another instance. While Redis is unreachable, proofs and nonces are checked per instance. The tokens the endpoint exchanges for backend access stay in each instance, because they are bound to a key that never leaves it.
 
-```ts
-export const app = defineApp({
-  // ...
-  mcp: {
-    dpopReplayStore: {
-      reserve: ({ key, expiresAt }) => reserveOnce(key, expiresAt),
-    },
-  },
-})
-```
-
-`reserve` returns `false` for a key it has seen before it expires.
+A `dpopReplayStore` passed to `defineApp({ mcp })` still takes precedence for DPoP proofs.
 
 ### Reverse Proxy configuration
 

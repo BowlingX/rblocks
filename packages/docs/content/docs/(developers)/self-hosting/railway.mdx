@@ -11,6 +11,7 @@ description: Deploy a scaffolded site with its backend, database, storage and im
 | `media`    | Railway bucket                                  |                | Uploaded assets                                               |
 | `imgproxy` | `darthsim/imgproxy`                             | `MEDIA_DOMAIN` | Image renditions, cached by Railway's CDN                     |
 | `mail`     | `deploy/mail/Dockerfile`                        |                | SMTP gateway to Resend; only with `MAIL_PROVIDER=resend`      |
+| `valkey`   | `valkey/valkey`                                 |                | State the replicas share; only with more than one replica     |
 | `backend`  | `ghcr.io/bowlingx/rblocks-backend`              | `CMS_DOMAIN`   | rblocks backend; runs `rblocks provision` before every deploy |
 | `app`      | `Dockerfile`, built from your GitHub repository | `SITE_DOMAIN`  | Your Next.js site with the editor                             |
 
@@ -90,6 +91,14 @@ Change the stack in `.railway/railway.ts` and apply it again; an apply reverts c
 ## Provisioning
 
 Before every backend deploy, Railway runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision). It creates the database roles and the database, applies the migrations, creates the admin, provisions the app's OAuth clients from their environment secrets and allows uploads from `SITE_DOMAIN` to the bucket. A failed provision keeps the running version online.
+
+## Scaling
+
+Each service runs one replica. To run more, set `BACKEND_REPLICAS` or `APP_REPLICAS` in `.railway/railway.ts` and apply. Railway spreads requests over the replicas at random and has no sticky sessions, so as soon as either count is above 1, the apply adds a `valkey` service on the private network. A backend with more than one replica gets `REDIS_URL` and shares collaboration rooms and auth rate limits through it; an app with more than one replica gets `BLOCKS_REDIS_URL` and shares the MCP endpoint's state; see [Several backend instances](/docs/self-hosting/deployment#several-backend-instances) and [Several app instances](/docs/self-hosting/deployment#several-app-instances).
+
+Valkey keeps nothing on disk: after a restart, editors reconnect and rebuild their rooms. Its password is `VALKEY_PASSWORD` from `.env.railway`. Projects scaffolded before this setting existed add a `VALKEY_PASSWORD` of letters and digits to the file before the apply that adds Valkey. Setting both counts back to 1 removes the service.
+
+The backend has 30 seconds after `SIGTERM` to store open documents and close its connections before Railway stops it.
 
 ## Mail
 
