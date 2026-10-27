@@ -892,15 +892,16 @@ it('MCP Apps: issues nonces the verify handler accepts', async () => {
   const client = await connect(VALID, { app: APP })
   const result = await client.callTool({ name: 'preview_nonce' })
   const { nonce } = result.structuredContent as { nonce: string }
-  const verify = createMcpAppVerifyHandler(APP)
   const url = `https://app.example.com${MCP_APP_VERIFY_PATH}?n=`
-  expect(verify(new Request(url + encodeURIComponent(nonce))).status).toBe(204)
-  expect(verify(new Request(`${url}forged`)).status).toBe(403)
+  const status = async (app: typeof APP, query: string) =>
+    (await createMcpAppVerifyHandler(app)(new Request(url + query))).status
+  expect(await status(APP, encodeURIComponent(nonce))).toBe(204)
+  expect(await status(APP, 'forged')).toBe(403)
   expect(
-    createMcpAppVerifyHandler({
-      ...APP,
-      secret: 'another-secret-long-enough',
-    })(new Request(url + encodeURIComponent(nonce))).status,
+    await status(
+      { ...APP, secret: 'another-secret-long-enough' },
+      encodeURIComponent(nonce),
+    ),
   ).toBe(403)
   await client.close()
 })

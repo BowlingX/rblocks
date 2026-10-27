@@ -20,6 +20,7 @@ import type { GraphQLClient } from './graphql/client.js'
 import type { CollectionDescriptor } from './registry/collections.js'
 import type { DocumentTypeDescriptor } from './registry/document-types.js'
 import type { ComponentDescriptor } from './registry/project-schema.js'
+import type { CaptureStore } from './stores/capture-store.js'
 import type { McpAppOptions } from './tools/render/app-options.js'
 
 import packageJson from '../package.json' with { type: 'json' }
@@ -98,6 +99,8 @@ export interface McpServerFactoryOptions {
   serverInfo?: Implementation
   /** Exchanges the caller's token for the backend credential the content tools act with. */
   backendCredentials: BackendCredentials
+  /** Hands screenshots from the app view to the model. */
+  captures: CaptureStore
   fetchFn?: typeof fetch
 }
 
@@ -156,6 +159,7 @@ function registerReadTools(
       collectionRegistry: options.collectionRegistry,
       preview,
       snapshotScope: snapshotScopeOf(auth.token),
+      captures: options.captures,
       captureOwner: captureOwnerOf(auth),
     })
   }

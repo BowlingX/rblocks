@@ -2,11 +2,11 @@ import * as z from 'zod'
 
 import type { ToolServer } from '#tools/guard.js'
 
+import { CAPTURE_PENDING } from '#stores/capture-store.js'
 import { errorResult, imageResult } from '#tools/result.js'
 
-import type { CaptureOwner } from './capture-store.js'
+import type { CaptureAccess } from './capture-store.js'
 
-import { CAPTURE_PENDING, waitForCapture } from './capture-store.js'
 import { CapturedImageSchema } from './target.js'
 
 const WAIT_MS = 20_000
@@ -21,8 +21,11 @@ const OutputSchema = CapturedImageSchema.pick({
   cropped: true,
 })
 
-async function readScreenshot(owner: CaptureOwner, captureId: string) {
-  const result = await waitForCapture(owner, captureId, WAIT_MS)
+async function readScreenshot(
+  { captures, captureOwner }: CaptureAccess,
+  captureId: string,
+) {
+  const result = await captures.wait(captureOwner, captureId, WAIT_MS)
   if (result === null) {
     return errorResult(
       'Unknown or expired captureId; call screenshot_preview again.',
@@ -41,7 +44,7 @@ async function readScreenshot(owner: CaptureOwner, captureId: string) {
 
 export function registerReadScreenshotTool(
   server: ToolServer,
-  owner: CaptureOwner,
+  access: CaptureAccess,
 ) {
   server.registerTool(
     'read_preview_screenshot',
@@ -52,6 +55,6 @@ export function registerReadScreenshotTool(
       outputSchema: OutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    (args) => readScreenshot(owner, args.captureId),
+    (args) => readScreenshot(access, args.captureId),
   )
 }

@@ -1,35 +1,32 @@
 import type { McpAppOptions } from './tools/render/app-options.js'
 
+import { createMemoryOnceStore, type OnceStore } from './stores/once-store.js'
 import {
   NONCE_TTL_MS,
   previewNonceAudience,
   verifyPreviewNonce,
 } from './tools/render/nonce.js'
 
-function singleUse(now: () => number) {
-  const consumed = new Map<string, number>()
-  return (nonce: string) => {
-    const at = now()
-    for (const [used, expiresAt] of consumed) {
-      if (expiresAt <= at) consumed.delete(used)
-    }
-    if (consumed.has(nonce)) return false
-    consumed.set(nonce, at + NONCE_TTL_MS)
-    return true
-  }
+interface McpAppVerifyOptions {
+  /** The endpoint's `stores.once`, so a nonce is accepted once across instances. */
+  once?: OnceStore
+  now?: () => number
 }
 
 /** Mount at `app.verifyPath` on the app origin: answers the preview app's nonce check without authentication. */
 export function createMcpAppVerifyHandler(
   app: Pick<McpAppOptions, 'secret' | 'url' | 'verifyPath'>,
-  now: () => number = Date.now,
+  {
+    now = Date.now,
+    once = createMemoryOnceStore(now),
+  }: McpAppVerifyOptions = {},
 ) {
   const audience = previewNonceAudience(new URL(app.url).origin, app.verifyPath)
-  const firstUse = singleUse(now)
-  return (request: Request) => {
+  return async (request: Request) => {
     const nonce = new URL(request.url).searchParams.get('n') ?? ''
     const ok =
-      verifyPreviewNonce(app.secret, audience, nonce, now()) && firstUse(nonce)
+      verifyPreviewNonce(app.secret, audience, nonce, now()) &&
+      (await once.claim(`nonce:${nonce}`, NONCE_TTL_MS))
     return new Response(null, {
       status: ok ? 204 : 403,
       headers: {

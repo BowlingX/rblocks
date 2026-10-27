@@ -7,6 +7,7 @@ import { createMcpAppVerifyHandler } from './app-verify.js'
 import { createMcpRouteHandler } from './handler.js'
 import { createProtectedResourceMetadataHandler } from './protected-resource.js'
 import { endpointScopes, initialScopes, type McpScope } from './scopes.js'
+import { createMemoryStores } from './stores/index.js'
 
 export interface McpEndpointsOptions<
   TRegistry extends SchemaRegistry = SchemaRegistry,
@@ -27,10 +28,10 @@ export interface McpEndpoints {
   /** Mount at `/.well-known/oauth-protected-resource/**`. */
   protectedResource: (request: Request) => Response
   /** Mount at `app.verifyPath` (default `MCP_APP_VERIFY_PATH`) on the app origin; answers 404 until `app` is configured. */
-  appVerify: (request: Request) => Response
+  appVerify: (request: Request) => Promise<Response>
 }
 
-const notFound = () => new Response(null, { status: 404 })
+const notFound = () => Promise.resolve(new Response(null, { status: 404 }))
 
 /** Builds both surfaces from one config so their advertised scopes cannot drift. */
 export function createMcpEndpoints<
@@ -38,6 +39,7 @@ export function createMcpEndpoints<
   TDocumentTypes extends DocumentTypeRegistry,
 >(options: McpEndpointsOptions<TRegistry, TDocumentTypes>): McpEndpoints {
   const required = endpointScopes(options.requiredScopes)
+  const stores = options.stores ?? createMemoryStores()
   return {
     mcp: createMcpRouteHandler({
       schemaRegistry: options.schemaRegistry,
@@ -63,6 +65,7 @@ export function createMcpEndpoints<
       exchangeClient: options.exchangeClient,
       backendUrl: options.backendUrl,
       dpopReplayStore: options.dpopReplayStore,
+      stores,
       exchangeState: options.exchangeState,
       requiredScopes: required,
       ...(options.serverInfo ? { serverInfo: options.serverInfo } : {}),
@@ -74,6 +77,8 @@ export function createMcpEndpoints<
       scopesSupported: initialScopes(required),
       ...(options.resourceName ? { resourceName: options.resourceName } : {}),
     }),
-    appVerify: options.app ? createMcpAppVerifyHandler(options.app) : notFound,
+    appVerify: options.app
+      ? createMcpAppVerifyHandler(options.app, { once: stores.once })
+      : notFound,
   }
 }

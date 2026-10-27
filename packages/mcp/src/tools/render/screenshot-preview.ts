@@ -4,11 +4,10 @@ import type { ToolServer } from '#tools/guard.js'
 
 import { jsonResult, ToolError } from '#tools/result.js'
 
-import type { CaptureOwner } from './capture-store.js'
+import type { CaptureAccess } from './capture-store.js'
 import type { SnapshotDeps } from './component-snapshot.js'
 import type { RenderDocumentDeps } from './document-target.js'
 
-import { openCapture } from './capture-store.js'
 import {
   PreviewComponentInputSchema,
   componentTarget,
@@ -34,9 +33,8 @@ const InputSchema = z.object({
 
 type ScreenshotPreviewInput = z.infer<typeof InputSchema>
 
-interface ScreenshotDeps extends SnapshotDeps, RenderDocumentDeps {
-  captureOwner: CaptureOwner
-}
+interface ScreenshotDeps
+  extends SnapshotDeps, RenderDocumentDeps, CaptureAccess {}
 
 function targetOf(deps: ScreenshotDeps, args: ScreenshotPreviewInput) {
   if (args.document && !args.component) {
@@ -54,7 +52,7 @@ async function screenshotPreview(
 ) {
   const target = await targetOf(deps, args)
   const capture = {
-    id: openCapture(deps.captureOwner),
+    id: await deps.captures.open(deps.captureOwner),
     viewport: args.viewport ?? 'desktop',
   }
   return jsonResult(

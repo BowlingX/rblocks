@@ -35,4 +35,12 @@ export {
   type McpAppOptions,
 } from './tools/render/app-options.js'
 export { createMcpAppVerifyHandler } from './app-verify.js'
+export {
+  createMemoryStores,
+  type McpStores,
+  type OnceStore,
+} from './stores/index.js'
+export { createRedisStores, type RedisMcpStores } from './stores/redis.js'
+export type { CaptureStore } from './stores/capture-store.js'
+export type { DpopReplayStore } from '@better-auth/core/oauth2'
 export { BLOCKS_MCP_ICONS } from './brand.js'
