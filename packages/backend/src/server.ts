@@ -17,6 +17,7 @@ import { registerCollaborationRoute } from '#hocuspocus/route.js'
 import { shutdownExiftool } from '#lib/assets/metadata/exiftool.js'
 import { createAuth } from '#lib/auth.js'
 import { closeListener } from '#lib/close-listener.js'
+import { createRateLimitStorage } from '#lib/rate-limit-storage.js'
 import { shutdownTelemetry } from '#observability/instrumentation.js'
 import { requestLogging } from '#observability/request.js'
 import { createPgl, releaseDatabase } from '#pg/pgl.js'
@@ -25,7 +26,13 @@ import { startWorker } from '#worker/run.js'
 import { registerWorkerAddJob, releaseWorkerUtils } from '#worker/utils.js'
 
 const resources = new AsyncDisposableStack()
-const auth = createAuth(authPool)
+const rateLimit =
+  config.REDIS_URL && config.AUTH_RATE_LIMIT !== false
+    ? resources.adopt(createRateLimitStorage(config.REDIS_URL), ({ client }) =>
+        client.disconnect(),
+      )
+    : undefined
+const auth = createAuth(authPool, { rateLimitStorage: rateLimit?.storage })
 await auth.$context
 const pgl = resources.adopt(createPgl(auth), releaseDatabase)
 const hocuspocus = resources.adopt(

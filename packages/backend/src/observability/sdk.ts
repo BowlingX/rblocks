@@ -6,6 +6,7 @@ import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici'
 import { resourceFromAttributes } from '@opentelemetry/resources'
 import { NodeSDK } from '@opentelemetry/sdk-node'
 import { logger } from '@rblocks/core/logger'
+import { IOREDIS_INSTRUMENTATION_CONFIG } from '@rblocks/core/observability'
 import { createAddHookMessageChannel } from 'import-in-the-middle'
 import {
   register as registerSyncHooks,
@@ -39,10 +40,7 @@ const createInstrumentations = () => [
       request.url?.split('?')[0] === '/healthz',
   }),
   new UndiciInstrumentation(),
-  new IORedisInstrumentation({
-    requireParentSpan: true,
-    dbStatementSerializer: (command) => command,
-  }),
+  new IORedisInstrumentation(IOREDIS_INSTRUMENTATION_CONFIG),
   new PgInstrumentation({
     enhancedDatabaseReporting: false,
     requireParentSpan: true,

@@ -1,3 +1,4 @@
+import type { BetterAuthRateLimitStorage } from '@better-auth/core'
 import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import type { Pool } from 'pg'
 
@@ -27,6 +28,8 @@ export interface CreateAuthOverrides<T extends BetterAuthPlugin[]> {
   plugins?: T
   /** Replaces the CIMD network transport, which reaches attacker-named hosts. */
   clientMetadataFetch?: ClientMetadataResourceFetch
+  /** Shares the rate limit counters between backend instances. */
+  rateLimitStorage?: BetterAuthRateLimitStorage
 }
 
 export function createAuth<const T extends BetterAuthPlugin[]>(
@@ -78,7 +81,10 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
       sendVerificationEmail,
     },
     trustedOrigins: config.TRUSTED_ORIGINS as string[],
-    rateLimit: { enabled: config.AUTH_RATE_LIMIT },
+    rateLimit: {
+      enabled: config.AUTH_RATE_LIMIT,
+      customStorage: overrides?.rateLimitStorage,
+    },
     hooks: { before: createBeforeHook(pool), after: createAfterHook() },
     databaseHooks: createDatabaseHooks(),
     advanced: {
