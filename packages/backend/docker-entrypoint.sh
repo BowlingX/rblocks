@@ -8,7 +8,7 @@ fi
 
 if [ -z "$1" ] || [ "$1" = "server" ]; then
   unset PROVISION_SUPERUSER_DATABASE_URL PROVISION_ADMIN_PASSWORD
-  exec node dist/server.js
+  exec node --no-experimental-webstorage dist/server.js
 else
   exec /usr/local/bin/rblocks "$@"
 fi
