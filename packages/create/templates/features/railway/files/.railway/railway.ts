@@ -59,8 +59,9 @@ async function serviceDomains(name: string, environment?: string) {
     const { domains } = JSON.parse(stdout) as { domains: { domain: string }[] }
     return domains.map((entry) => entry.domain)
   } catch (error) {
-    const { stderr } = error as { stderr?: string }
-    if (stderr?.includes(`Service '${name}' not found`)) return []
+    const { stderr = '' } = error as { stderr?: string }
+    const missing = [`Service '${name}' not found`, 'Project has no services']
+    if (missing.some((message) => stderr.includes(message))) return []
     throw error
   }
 }
