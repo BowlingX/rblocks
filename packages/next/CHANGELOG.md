@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.22.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(next)* Keep the MCP endpoint's state in BLOCKS_REDIS_URL
+- *(backend)* Share auth rate limits and trace collaboration over REDIS_URL
+
+### ⚙️ Miscellaneous Tasks
+
+- Run Valkey for the Redis tests
 ## [0.21.0] - 2026-10-27
 
 ### 🚀 Features

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.24.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(backend)* Share auth rate limits and trace collaboration over REDIS_URL
+
+### ⚙️ Miscellaneous Tasks
+
+- Run Valkey for the Redis tests
 ## [0.23.0] - 2026-10-27
 
 ### 🚀 Features
