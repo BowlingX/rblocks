@@ -46,6 +46,11 @@ jobs:
       contents: read
       artifact-metadata: write
       pull-requests: write
+    services:
+      valkey:
+        image: valkey/valkey:9.1.3-alpine@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+        ports:
+          - 6380:6379
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -59,6 +64,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium --only-shell
 
       - run: pnpm test-ci
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6380
 
       - name: Upload test results
         if: ${{ !cancelled() }}
@@ -333,8 +340,8 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
 
-      - name: Start RustFS and imgproxy
-        run: docker compose up -d rustfs imgproxy
+      - name: Start RustFS, imgproxy and Valkey
+        run: docker compose up -d rustfs imgproxy valkey
 
       - run: pnpm test-db-ci
 

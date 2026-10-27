@@ -16,6 +16,12 @@ services:
       - '5556:5432'
     volumes:
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
+  # Shared state for several backend or app instances; one of each needs none.
+  valkey:
+    image: valkey/valkey:9.1.3-alpine@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+    command: ['valkey-server', '--save', '', '--appendonly', 'no']
+    ports:
+      - '127.0.0.1:6380:6379'
   mailcrab:
     image: marlonb/mailcrab:v1.10.0@sha256:dd0e3933e35200ed9956aeb76bb27fc700dd452bd6586448107ccf8fe411c0a1
     ports:
