@@ -2,7 +2,12 @@ import 'server-only'
 import { createRevalidateRouteHandler } from '@rblocks/core/cms/cache-invalidation'
 import { createLookupHandler } from '@rblocks/core/cms/lookups'
 import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
-import { createExchangeState, createMcpEndpoints } from '@rblocks/mcp'
+import {
+  createExchangeState,
+  createMcpEndpoints,
+  createMemoryStores,
+  createRedisStores,
+} from '@rblocks/mcp'
 import { revalidateTag } from 'next/cache'
 
 import type { App } from '#define.js'
@@ -62,6 +67,11 @@ function mcpEndpoints(app: App) {
       'mcp-exchange-state',
       { authUrl: env.BLOCKS_AUTH_URL, clientId: env.BLOCKS_MCP_CLIENT_ID },
       createExchangeState,
+    ),
+    stores: processShared(
+      'mcp-stores',
+      { url: env.BLOCKS_REDIS_URL },
+      ({ url }) => (url ? createRedisStores(url) : createMemoryStores()),
     ),
     app: mcpAppOptions(app),
   })

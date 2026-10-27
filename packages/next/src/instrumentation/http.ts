@@ -1,8 +1,12 @@
 import type { FetchInstrumentationConfig } from '@vercel/otel'
 
 import { HttpInstrumentation } from '@opentelemetry/instrumentation-http'
+import { IORedisInstrumentation } from '@opentelemetry/instrumentation-ioredis'
 import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici'
-import { traceResponseHeaders } from '@rblocks/core/observability'
+import {
+  IOREDIS_INSTRUMENTATION_CONFIG,
+  traceResponseHeaders,
+} from '@rblocks/core/observability'
 
 function matches(url: string, patterns: (string | RegExp)[] = []) {
   return patterns.some((pattern) =>
@@ -38,5 +42,6 @@ export function httpInstrumentations(config: FetchInstrumentationConfig) {
         )
       },
     }),
+    new IORedisInstrumentation(IOREDIS_INSTRUMENTATION_CONFIG),
   ]
 }
