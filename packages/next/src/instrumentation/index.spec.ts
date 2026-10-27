@@ -1,5 +1,5 @@
 import { registerCacheInvalidations } from '@rblocks/core/cms/cache-invalidation'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createRegister } from '#instrumentation/index.js'
 import { registerTelemetry } from '#instrumentation/telemetry.js'
@@ -11,8 +11,13 @@ vi.mock('@rblocks/core/cms/cache-invalidation', () => ({
 }))
 
 describe('createRegister', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+  })
+
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.clearAllMocks()
   })
 
   it('does nothing outside the node runtime', async () => {
@@ -23,7 +28,6 @@ describe('createRegister', () => {
   })
 
   it("posts invalidations to this instance's own port, or the configured instance URL", async () => {
-    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
     vi.stubEnv('BLOCKS_SELF_URL', 'https://example.com')
     vi.stubEnv('PORT', '4123')
     await createRegister({ paths: { api: '/api/cms' } })()
@@ -45,13 +49,11 @@ describe('createRegister', () => {
   })
 
   it('binds its tokens to BLOCKS_BASE_URL while subscribing over an internal URL', async () => {
-    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
     vi.stubEnv('BLOCKS_BASE_URL', 'https://cms.example.com')
     vi.stubEnv(
       'BLOCKS_GRAPHQL_URL',
       'http://backend.railway.internal:9005/api/graphql',
     )
-    vi.mocked(registerCacheInvalidations).mockClear()
     await createRegister()()
     expect(registerCacheInvalidations).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -61,11 +63,30 @@ describe('createRegister', () => {
     )
   })
 
+  it('loads the app after subscribing so its schema syncs at startup', async () => {
+    const app = vi.fn(async () => ({}))
+    await createRegister({ app })()
+    expect(app).toHaveBeenCalledOnce()
+    expect(
+      vi.mocked(registerCacheInvalidations).mock.invocationCallOrder[0],
+    ).toBeLessThan(app.mock.invocationCallOrder[0]!)
+  })
+
+  it('leaves loading the app to the first request in development', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const app = vi.fn(async () => ({}))
+    await createRegister({ app })()
+    expect(app).not.toHaveBeenCalled()
+  })
+
+  it('starts the server when the app fails to load', async () => {
+    const app = vi.fn(() => Promise.reject(new Error('broken registry')))
+    await expect(createRegister({ app })()).resolves.toBeUndefined()
+    expect(app).toHaveBeenCalledOnce()
+  })
+
   it('keeps telemetry without cache invalidations when they are off', async () => {
-    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
     vi.stubEnv('BLOCKS_CACHE_INVALIDATION', 'off')
-    vi.mocked(registerTelemetry).mockClear()
-    vi.mocked(registerCacheInvalidations).mockClear()
     await createRegister()()
     expect(registerTelemetry).toHaveBeenCalledOnce()
     expect(registerCacheInvalidations).not.toHaveBeenCalled()

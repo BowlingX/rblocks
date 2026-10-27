@@ -1,5 +1,6 @@
 import type { Configuration } from '@vercel/otel'
 
+import type { Env } from '#env.js'
 import type { PathsInput } from '#paths.js'
 
 import { resolvePaths } from '#paths.js'
@@ -8,6 +9,35 @@ export interface RegisterOptions {
   paths?: PathsInput
   /** Configure @vercel/otel, or false when the host application owns its SDK. */
   tracing?: Configuration | false
+  /** Imports the module that calls `defineApp()`, such as `() => import('./rblocks')`, so the schema syncs when the server starts instead of with the first request that loads it. Skipped in development, where hot reloads would leave this copy of the app stale. */
+  app?: () => Promise<unknown>
+}
+
+async function subscribeInvalidations(env: Env, revalidateUrl: string) {
+  const { registerCacheInvalidations } =
+    await import('@rblocks/core/cms/cache-invalidation')
+  registerCacheInvalidations({
+    graphqlUrl: env.BLOCKS_GRAPHQL_URL,
+    authUrl: env.BLOCKS_AUTH_URL,
+    resource: env.BLOCKS_BASE_URL,
+    clientId: env.BLOCKS_OAUTH_CLIENT_ID,
+    clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
+    revalidateUrl,
+    revalidateSecret: env.BLOCKS_REVALIDATE_SECRET,
+  })
+}
+
+async function loadApp(app: RegisterOptions['app']) {
+  if (!app || process.env.NODE_ENV === 'development') return
+  try {
+    await app()
+  } catch (error) {
+    const { logger } = await import('@rblocks/core/logger')
+    logger.error(
+      { err: error },
+      'Loading the app at startup failed; it loads again with the first request',
+    )
+  }
 }
 
 export function createRegister(options: RegisterOptions = {}) {
@@ -20,18 +50,13 @@ export function createRegister(options: RegisterOptions = {}) {
       ])
     const env = parseEnv()
     await registerTelemetry(env, options.tracing)
-    if (env.BLOCKS_CACHE_INVALIDATION === 'off') return
-    const { registerCacheInvalidations } =
-      await import('@rblocks/core/cms/cache-invalidation')
-    const paths = resolvePaths(options.paths)
-    registerCacheInvalidations({
-      graphqlUrl: env.BLOCKS_GRAPHQL_URL,
-      authUrl: env.BLOCKS_AUTH_URL,
-      resource: env.BLOCKS_BASE_URL,
-      clientId: env.BLOCKS_OAUTH_CLIENT_ID,
-      clientSecret: env.BLOCKS_OAUTH_CLIENT_SECRET,
-      revalidateUrl: new URL(paths.revalidate, instanceUrl(env)).href,
-      revalidateSecret: env.BLOCKS_REVALIDATE_SECRET,
-    })
+    if (env.BLOCKS_CACHE_INVALIDATION === 'on') {
+      const { revalidate } = resolvePaths(options.paths)
+      await subscribeInvalidations(
+        env,
+        new URL(revalidate, instanceUrl(env)).href,
+      )
+    }
+    void loadApp(options.app)
   }
 }
