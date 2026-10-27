@@ -111,11 +111,16 @@ function syncFailure(error: unknown) {
   return `${failureMessage(error)}. Search and collection indexes keep the last synced schema; ${remedy}.`
 }
 
-/** Pushes the merged index spec to the backend after module evaluation and on changes; off during builds, outside Node.js and with `BLOCKS_SCHEMA_SYNC=off`. */
+const NEXT_WORKER_ENTRY = /next[/\\]dist[/\\]compiled[/\\]jest-worker[/\\]/u
+
+const inNextWorker = () => NEXT_WORKER_ENTRY.test(process.argv[1] ?? '')
+
+/** Pushes the merged index spec to the backend after module evaluation and on changes; off during builds, in the workers `next dev` starts to validate routes and collect static params, outside Node.js and with `BLOCKS_SCHEMA_SYNC=off`. */
 export function scheduleIndexSpecSync(app: App) {
   if (
     process.env['NEXT_RUNTIME'] !== 'nodejs' ||
     isProductionBuild() ||
+    inNextWorker() ||
     app.env.BLOCKS_SCHEMA_SYNC === 'off'
   ) {
     return
