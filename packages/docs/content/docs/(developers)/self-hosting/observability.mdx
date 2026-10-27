@@ -27,13 +27,14 @@ Every call reads the active span and includes `trace_id`, `span_id`, `trace_flag
 
 Instrumented Node.js responses from Next.js and the backend include `x-trace-id` and `x-span-id`. The trace ID stays the same across services; each service has its own request span ID. Copy `x-trace-id` from the browser's Network panel into Jaeger. Unsampled requests retain their IDs but are not exported.
 
-| Variable               | Default                            | Meaning                                                                                                                  |
-| ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `LOG_LEVEL`            | `info`                             | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                                                           |
-| `LOG_FORMAT`           | `auto`                             | `auto`, `json` or `pretty`; auto selects pretty only in development                                                      |
-| `OTEL_SERVICE_NAME`    | `rblocks-backend` / `rblocks-next` | Service identity in logs and traces                                                                                      |
-| `RBLOCKS_VERSION`      | `dev`                              | Backend release version for `service.version`, health checks, startup logs and CLI output; supplied by the backend image |
-| `RBLOCKS_TRACE_INPUTS` | Development only                   | `true` captures bounded resolver inputs; `false` disables capture                                                        |
+| Variable                 | Default                            | Meaning                                                                                                                  |
+| ------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `LOG_LEVEL`              | `info`                             | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                                                           |
+| `LOG_FORMAT`             | `auto`                             | `auto`, `json` or `pretty`; auto selects pretty only in development                                                      |
+| `RBLOCKS_CLI_LOG_FORMAT` | `auto`                             | `LOG_FORMAT` for the backend image's [CLI commands](/docs/self-hosting/cli)                                              |
+| `OTEL_SERVICE_NAME`      | `rblocks-backend` / `rblocks-next` | Service identity in logs and traces                                                                                      |
+| `RBLOCKS_VERSION`        | `dev`                              | Backend release version for `service.version`, health checks, startup logs and CLI output; supplied by the backend image |
+| `RBLOCKS_TRACE_INPUTS`   | Development only                   | `true` captures bounded resolver inputs; `false` disables capture                                                        |
 
 Keep logs structured: pass errors as `err` and attach identifiers as fields. Common credential fields and authorization/cookie headers are redacted. Do not log whole requests or arbitrary sensitive objects; key-based redaction cannot recognize every application-specific secret.
 

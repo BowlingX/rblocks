@@ -11,6 +11,8 @@ docker compose run --rm -T backend <command> [options]
 
 `-T` disables the pseudo-terminal so you can pipe secrets on stdin.
 
+Commands print data on stdout, and progress and errors on stderr. They ignore the server's `LOG_FORMAT`: set `RBLOCKS_CLI_LOG_FORMAT=json` (default `auto`) to print progress and errors as JSON log lines at `info` and `error` level, so log platforms can tell them apart. The [Railway setup](/docs/self-hosting/railway) sets it.
+
 ## `rblocks --version`
 
 Prints the version the image was built from; needs no database.

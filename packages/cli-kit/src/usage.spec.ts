@@ -50,19 +50,25 @@ describe('usage helpers', () => {
   })
 
   test('reportError maps error kinds to exit codes and prints the usage hint', () => {
-    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const stderr = vi
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(() => true)
     expect(reportError(new UsageError('bad flag'), 'prog --help')).toBe(2)
-    expect(stderr).toHaveBeenLastCalledWith('Run `prog --help` for usage.')
+    expect(stderr).toHaveBeenLastCalledWith('Run `prog --help` for usage.\n')
     expect(reportError(new ConflictError('exists'), 'prog --help')).toBe(3)
     expect(reportError('boom', 'prog --help')).toBe(1)
-    expect(stderr).toHaveBeenLastCalledWith('boom')
+    expect(stderr).toHaveBeenLastCalledWith('boom\n')
     stderr.mockRestore()
   })
 
   test('reportError prefers the hint the usage error carries', () => {
-    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const stderr = vi
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(() => true)
     reportError(new UsageError('bad flag', 'prog sub --help'), 'prog --help')
-    expect(stderr).toHaveBeenLastCalledWith('Run `prog sub --help` for usage.')
+    expect(stderr).toHaveBeenLastCalledWith(
+      'Run `prog sub --help` for usage.\n',
+    )
     stderr.mockRestore()
   })
 })

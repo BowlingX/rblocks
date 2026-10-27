@@ -1,6 +1,7 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util'
 
 import { ConflictError } from './conflict.ts'
+import { statusError } from './output.ts'
 
 export const EXIT_CODES = { failure: 1, usage: 2, conflict: 3 } as const
 
@@ -77,9 +78,9 @@ export function formatRows(rows: readonly (readonly string[])[]) {
 }
 
 export function reportError(error: unknown, usageHint: string) {
-  console.error(messageOf(error))
+  statusError(messageOf(error))
   if (error instanceof UsageError) {
-    console.error(`Run \`${error.hint ?? usageHint}\` for usage.`)
+    statusError(`Run \`${error.hint ?? usageHint}\` for usage.`)
     return EXIT_CODES.usage
   }
   return error instanceof ConflictError
