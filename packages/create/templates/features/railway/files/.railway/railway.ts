@@ -30,10 +30,14 @@ const MEDIA_DOMAIN = '{{MEDIA_DOMAIN}}'
 const REGION: keyof typeof BUCKET_REGIONS = '{{RAILWAY_REGION}}'
 const MAIL_PROVIDER = '{{MAIL_PROVIDER}}' as MailProvider
 const MAIL_DOMAIN: string = '{{MAIL_DOMAIN}}'
+const BACKEND_REPLICAS: number = 1
+const APP_REPLICAS: number = 1
 
 const BACKEND_IMAGE = '{{BACKEND_IMAGE}}'
 const IMGPROXY_IMAGE =
   'darthsim/imgproxy:v4.0.18@sha256:03aec6708216c3e017d7ad3fb08eba11d6b83be65556262f8d6cd72803fefeb6'
+const VALKEY_IMAGE =
+  'valkey/valkey:9.1.3-alpine@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b'
 const OAUTH_CLIENT_ID = '{{OAUTH_CLIENT_ID}}'
 const MCP_CLIENT_ID = '{{APP_NAME}}-mcp'
 
@@ -42,6 +46,8 @@ const BACKEND_PORT = 9005
 const IMGPROXY_PORT = 8080
 const MAIL_SMTP_PORT = 2525
 const MAIL_HEALTH_PORT = 8080
+const VALKEY_PORT = 6379
+const BACKEND_DRAINING_SECONDS = 30
 
 export const PUBLIC_DOMAINS = [
   { service: 'app', domain: SITE_DOMAIN, port: APP_PORT },
@@ -51,7 +57,7 @@ export const PUBLIC_DOMAINS = [
 
 const execFileAsync = promisify(execFile)
 
-async function serviceDomains(name: string, environment?: string) {
+async function listDomains(name: string, environment?: string) {
   const args = ['domain', 'list', '--service', name, '--json']
   if (environment) args.push('--environment', environment)
   try {
@@ -61,16 +67,16 @@ async function serviceDomains(name: string, environment?: string) {
   } catch (error) {
     const { stderr = '' } = error as { stderr?: string }
     const missing = [`Service '${name}' not found`, 'Project has no services']
-    if (missing.some((message) => stderr.includes(message))) return []
+    if (missing.some((message) => stderr.includes(message))) return null
     throw error
   }
 }
 
 export async function registeredDomains(environment?: string) {
   const listed = await Promise.all(
-    PUBLIC_DOMAINS.map((entry) => serviceDomains(entry.service, environment)),
+    PUBLIC_DOMAINS.map((entry) => listDomains(entry.service, environment)),
   )
-  return new Set(listed.flat())
+  return new Set(listed.flatMap((domains) => domains ?? []))
 }
 
 const projectFile = (file: string) => new URL(`../${file}`, import.meta.url)
@@ -224,6 +230,40 @@ function mailSetup(repository: SourceConfig) {
   }
 }
 
+async function valkeyPassword(environment?: string) {
+  if (
+    configured('VALKEY_PASSWORD') ||
+    (await listDomains('valkey', environment))
+  ) {
+    return secret('VALKEY_PASSWORD')
+  }
+  throw new Error(
+    'Set VALKEY_PASSWORD in .env.railway, for example to the output of `openssl rand -hex 24`, before the first apply with more than one replica.',
+  )
+}
+
+async function sharedState(environment?: string) {
+  const none: Record<string, VariableValue> = {}
+  if (Math.max(BACKEND_REPLICAS, APP_REPLICAS) === 1) {
+    return { resources: [], backend: none, app: none }
+  }
+  const password = sameService('VALKEY_PASSWORD')
+  const valkey = service('valkey', {
+    source: image(VALKEY_IMAGE),
+    regions,
+    env: {
+      VALKEY_PASSWORD: await valkeyPassword(environment),
+      VALKEY_EXTRA_FLAGS: `--requirepass ${password} --save --appendonly no`,
+      REDIS_URL: `redis://default:${password}@${sameService('RAILWAY_PRIVATE_DOMAIN')}:${VALKEY_PORT}?family=0`,
+    },
+  })
+  return {
+    resources: [valkey],
+    backend: BACKEND_REPLICAS > 1 ? { REDIS_URL: valkey.env.REDIS_URL } : none,
+    app: APP_REPLICAS > 1 ? { BLOCKS_REDIS_URL: valkey.env.REDIS_URL } : none,
+  }
+}
+
 export default defineRailway(async (ctx, project) => {
   const registered = await registeredDomains(ctx.environmentId)
   const publicDomain = (hostname: string, port: number) =>
@@ -267,11 +307,15 @@ export default defineRailway(async (ctx, project) => {
   })
 
   const mail = mailSetup(repository)
+  const shared = await sharedState(ctx.environmentId)
 
   const backend = service('backend', {
     source: image(BACKEND_IMAGE),
-    deploy: registryCredentials(),
-    regions,
+    deploy: {
+      ...registryCredentials(),
+      drainingSeconds: BACKEND_DRAINING_SECONDS,
+    },
+    regions: { [REGION]: BACKEND_REPLICAS },
     preDeploy: 'rblocks provision',
     healthcheck: '/healthz',
     domains: publicDomain(CMS_DOMAIN, BACKEND_PORT),
@@ -312,6 +356,7 @@ export default defineRailway(async (ctx, project) => {
       APP_NAME,
       EMAIL_FROM: `${APP_NAME} <no-reply@${mailDomain}>`,
       ...mail.env,
+      ...shared.backend,
       ANTHROPIC_API_KEY: preserve(),
       PROVISION_ADMIN_EMAIL: secret('PROVISION_ADMIN_EMAIL'),
       PROVISION_ADMIN_PASSWORD: secret('PROVISION_ADMIN_PASSWORD'),
@@ -330,7 +375,7 @@ export default defineRailway(async (ctx, project) => {
       builder: 'DOCKERFILE',
       dockerfilePath: 'Dockerfile',
     },
-    regions,
+    regions: { [REGION]: APP_REPLICAS },
     healthcheck: '/healthz',
     domains: publicDomain(SITE_DOMAIN, APP_PORT),
     tracing,
@@ -351,12 +396,21 @@ export default defineRailway(async (ctx, project) => {
       BLOCKS_REVALIDATE_SECRET: secret('BLOCKS_REVALIDATE_SECRET'),
       BLOCKS_PREVIEW_SECRET: secret('BLOCKS_PREVIEW_SECRET'),
       NPM_TOKEN: secret('NPM_TOKEN'),
+      ...shared.app,
       ...appFlags(),
       ...telemetry,
     },
   })
 
   return project(APP_NAME, {
-    resources: [database, media, imgproxy, ...mail.resources, backend, app],
+    resources: [
+      database,
+      media,
+      imgproxy,
+      ...mail.resources,
+      ...shared.resources,
+      backend,
+      app,
+    ],
   })
 })

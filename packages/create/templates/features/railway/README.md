@@ -22,6 +22,10 @@ Before every backend deploy, Railway runs `rblocks provision`: it creates the da
 
 Change the stack in `.railway/railway.ts` and apply it; an apply undoes changes made in the dashboard. Add your own services there too. Never rename a resource: Railway replaces it, and a new `postgres` is an empty database.
 
+### Scaling
+
+Each service runs one replica. To run more, set `BACKEND_REPLICAS` or `APP_REPLICAS` in `.railway/railway.ts` and run `{{PM_RUN}} railway:apply`. Railway spreads requests over the replicas at random, so as soon as either count is above 1, the apply adds a `valkey` service on the private network. Backend replicas share collaboration rooms and auth rate limits through it, and app replicas share the MCP endpoint's used DPoP proofs, preview nonces and screenshots; a service with one replica keeps its state in memory. Valkey keeps nothing on disk; after a restart, editors reconnect and rebuild their rooms. Setting both counts back to 1 removes it.
+
 ### Mail
 
 - `resend`: create an API key and verify the sending domain in Resend, then set `RESEND_API_KEY` on the `mail` service (or in `.env.railway` before the first apply). Mail goes out as `no-reply@` the domain in `MAIL_DOMAIN` in `.railway/railway.ts`, or the domain the site and the backend share when it is empty.

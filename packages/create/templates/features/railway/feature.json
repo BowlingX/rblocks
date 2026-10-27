@@ -70,6 +70,7 @@
       "BLOCKS_MCP_APP_SECRET": "token",
       "BLOCKS_REVALIDATE_SECRET": "token",
       "BLOCKS_PREVIEW_SECRET": "token",
+      "VALKEY_PASSWORD": "alphanumeric",
       "MAIL_SMTP_PASSWORD": "token"
     }
   },
