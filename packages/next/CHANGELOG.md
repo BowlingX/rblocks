@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(next)* Sync the schema when the server starts with createRegister({ app })
+- *(next)* Enable partial prefetching by default in createNextConfig
+
+### 🐛 Bug Fixes
+
+- *(next)* Skip the schema sync in the workers next dev starts
+- *(next)* Serve collections the backend has not synced yet as empty for a few seconds
 ## [0.20.0] - 2026-10-26
 
 ### 🚀 Features

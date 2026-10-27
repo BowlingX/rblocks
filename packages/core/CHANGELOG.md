@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.25.1] - 2026-10-27
+
+### 🐛 Bug Fixes
+
+- *(core)* Accept Unix socket OTLP endpoints without exporting to them
+- *(core)* Write log levels as labels so log platforms read the severity
 ## [0.25.0] - 2026-10-26
 
 ### 🚀 Features
