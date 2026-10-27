@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.23.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(backend)* Print CLI progress and errors as JSON log lines with RBLOCKS_CLI_LOG_FORMAT=json
+
+### 🐛 Bug Fixes
+
+- *(backend)* Turn off Web Storage in the image
 ## [0.22.1] - 2026-10-27
 
 Released because its dependency `@rblocks/core` was updated.
