@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.16.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(backend)* Print CLI progress and errors as JSON log lines with RBLOCKS_CLI_LOG_FORMAT=json
 ## [0.15.0] - 2026-10-26
 
 ### 🚀 Features

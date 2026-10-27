@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.19.0] - 2026-10-27
+
+### 🚀 Features
+
+- *(backend)* Print CLI progress and errors as JSON log lines with RBLOCKS_CLI_LOG_FORMAT=json
+
+### 🐛 Bug Fixes
+
+- *(create)* Treat a Railway project without services as having no domains
 ## [0.18.0] - 2026-10-27
 
 ### 🚀 Features
