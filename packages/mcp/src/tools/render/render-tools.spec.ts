@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 
 import { RenderSnapshotQuery, ResolvePageQuery } from '#graphql/operations.js'
+import { createMemoryCaptureStore } from '#stores/capture-store.js'
 import { editContext } from '#tools/__fixtures__/edit-context.js'
 import { aboutPageRow, noPageRow } from '#tools/__fixtures__/rows.js'
 import { STAMPS } from '#tools/__fixtures__/stamps.js'
@@ -224,17 +225,16 @@ it('read_render_snapshot: builds a component snapshot', async () => {
   })
 })
 
-const owner = { id: 'client:user', quota: 'user' }
+const access = {
+  captures: createMemoryCaptureStore(),
+  captureOwner: { id: 'client:user', quota: 'user' },
+}
 
 function screenshot(args: Record<string, unknown>) {
   const { deps } = snapshotDeps()
   return callTool(
     (server) =>
-      registerScreenshotPreviewTool(server, {
-        ...deps,
-        editorUrl,
-        captureOwner: owner,
-      }),
+      registerScreenshotPreviewTool(server, { ...deps, ...access, editorUrl }),
     args,
   )
 }
@@ -258,12 +258,12 @@ it('screenshot_preview: opens a capture that read_preview_screenshot returns as 
     height: 4096,
     cropped: true,
   }
-  await callTool((server) => registerSubmitScreenshotTool(server, owner), {
+  await callTool((server) => registerSubmitScreenshotTool(server, access), {
     captureId,
     image,
   })
   const read = await callTool(
-    (server) => registerReadScreenshotTool(server, owner),
+    (server) => registerReadScreenshotTool(server, access),
     { captureId },
   )
   expect(read.content).toEqual([

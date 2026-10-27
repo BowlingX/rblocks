@@ -1,3 +1,4 @@
+import type { DpopReplayStore } from '@better-auth/core/oauth2'
 import type { SchemaRegistry } from '@rblocks/core/cms'
 import type { ContentIndexSpec } from '@rblocks/core/cms/index-spec'
 import type { LookupRegistry } from '@rblocks/core/cms/lookups'
@@ -6,10 +7,6 @@ import type {
   DocumentTypeRegistry,
 } from '@rblocks/core/schema'
 
-import {
-  createInMemoryDpopReplayStore,
-  type DpopReplayStore,
-} from '@better-auth/core/oauth2'
 import { hostHeaderValidation } from '@modelcontextprotocol/hono'
 import {
   createMcpHandler,
@@ -38,6 +35,11 @@ import { projectDocumentTypeRegistry } from './registry/document-types.js'
 import { projectSchemaRegistry } from './registry/project-schema.js'
 import { initialScopes } from './scopes.js'
 import { buildMcpServerFactory } from './server.js'
+import {
+  createMemoryStores,
+  dpopReplayStoreOf,
+  type McpStores,
+} from './stores/index.js'
 import { announceTools, toolSurfaceOf } from './tool-surface.js'
 import {
   type McpAppOptions,
@@ -78,8 +80,10 @@ export interface McpServerOptions<
   exchangeClient: ExchangeClient
   /** Public URL of the Blocks backend, such as `https://cms.example.com`. Proofs for backend requests name this origin, so `graphqlEndpoint`, `collabUrl` and `authUrl` may use internal hostnames; defaults to each endpoint's own origin. */
   backendUrl?: string
-  /** Remembers used DPoP proofs. Defaults to an in-memory store, which only covers a single instance. */
+  /** Remembers used DPoP proofs. Defaults to the `once` store of `stores`. */
   dpopReplayStore?: DpopReplayStore
+  /** What the endpoint keeps between requests: used DPoP proofs and MCP App nonces, and screenshots on their way from the app view to the model. Defaults to memory, which covers a single instance; pass `createRedisStores` when several serve the endpoint. */
+  stores?: McpStores
   /** The proof key and exchanged tokens; pass one from `createExchangeState` that outlives the handler to keep exchanged tokens when the handler is rebuilt. */
   exchangeState?: ExchangeState
 }
@@ -100,12 +104,15 @@ export interface McpRouteHandlerOptions<
   fetchFn?: typeof fetch
 }
 
+type WithStores = McpRouteHandlerOptions & { stores: McpStores }
+
 function serverFactoryOptions(
-  options: McpRouteHandlerOptions,
+  options: WithStores,
   backendCredentials: BackendCredentials,
 ) {
   return {
     backendCredentials,
+    captures: options.stores.captures,
     components: projectSchemaRegistry(options.schemaRegistry),
     documentTypes: projectDocumentTypeRegistry(
       options.documentTypeRegistry ?? {},
@@ -149,10 +156,7 @@ const corsPolicy = cors({
   exposeHeaders: ['mcp-session-id', ...TRACE_RESPONSE_HEADERS],
 })
 
-function accessGate(
-  options: McpRouteHandlerOptions,
-  resourceMetadataUrl: string,
-) {
+function accessGate(options: WithStores, resourceMetadataUrl: string) {
   const verifier =
     options.verifier ??
     createJwksVerifier({
@@ -165,7 +169,8 @@ function accessGate(
       verifier,
       requiredScopes: options.requiredScopes,
       resource: options.resource,
-      replayStore: options.dpopReplayStore ?? createInMemoryDpopReplayStore(),
+      replayStore:
+        options.dpopReplayStore ?? dpopReplayStoreOf(options.stores.once),
     },
     {
       requiredScopes: initialScopes(options.requiredScopes),
@@ -175,7 +180,7 @@ function accessGate(
 }
 
 function mcpHandlerOf(
-  options: McpRouteHandlerOptions,
+  options: WithStores,
   backendCredentials: BackendCredentials,
 ) {
   const { factory, fingerprint } = buildMcpServerFactory(
@@ -202,7 +207,11 @@ export function createMcpRouteHandler<
     fetchFn: options.fetchFn,
     state: options.exchangeState,
   })
-  const gate = accessGate(options, resourceMetadataUrl)
+  const resolved = {
+    ...options,
+    stores: options.stores ?? createMemoryStores(),
+  }
+  const gate = accessGate(resolved, resourceMetadataUrl)
   const stepUp = stepUpGate({
     resourceMetadataUrl,
     loadGrantableScopes: grantableScopesLoader({
@@ -211,7 +220,7 @@ export function createMcpRouteHandler<
       fetchFn: options.fetchFn,
     }),
   })
-  const mcp = mcpHandlerOf(options, backendCredentials)
+  const mcp = mcpHandlerOf(resolved, backendCredentials)
 
   const app = new Hono<StepUpEnv>()
   app.use('*', corsPolicy)
