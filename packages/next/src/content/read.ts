@@ -1,6 +1,5 @@
 import type { PropsResolverConfig } from '@rblocks/core/cms/static'
 
-import { isTransientRequestError } from '@rblocks/core/cms'
 import { declaredIn } from '@rblocks/core/cms/resolvers'
 import { failureMessage } from '@rblocks/core/cms/static'
 import { withSpan } from '@rblocks/core/observability'
@@ -11,7 +10,11 @@ import type { App } from '#define.js'
 import { appById } from '#apps.js'
 import { cacheTag } from '#cache-tags.js'
 import { reportDegraded } from '#pages/degraded.jsx'
-import { CMS_UNREACHABLE, readPublished } from '#published-read.js'
+import {
+  CMS_UNREACHABLE,
+  isTemporaryFailure,
+  readPublished,
+} from '#published-read.js'
 
 export type ReadMethod = 'find' | 'count'
 
@@ -48,7 +51,7 @@ export function readCached<T>(
   )
 }
 
-/** The settled reads of a cached batch with failures as messages, cached briefly when the CMS was unreachable. */
+/** The settled reads of a cached batch with failures as messages, cached briefly when the CMS was unreachable or had not synced a collection yet. */
 export function cacheBatch<P>(
   scope: string,
   tags: readonly string[],
@@ -63,8 +66,7 @@ export function cacheBatch<P>(
       if (
         settled.some(
           (result) =>
-            result.status === 'rejected' &&
-            isTransientRequestError(result.reason),
+            result.status === 'rejected' && isTemporaryFailure(result.reason),
         )
       ) {
         cacheLife('cms-unreachable')
