@@ -1,8 +1,19 @@
+import { logger } from '@rblocks/core/logger'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vitest'
 import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
+
+import { MAX_AWARENESS_CLIENTS_PER_CONNECTION } from '#hocuspocus/awareness-limits.js'
 
 import {
   blockableUnload,
@@ -169,5 +180,45 @@ describe('collaboration rooms', () => {
     } finally {
       gate.release()
     }
+  })
+
+  test('a client updating its presence many times introduces only its own client id', async () => {
+    const { docId, variantId } = await seedVariantWithContent({ id: userId })
+    docIds.push(docId)
+    using warning = vi.spyOn(logger, 'warn')
+    await using sender = await openCollabClient({
+      port: server.port,
+      cookie,
+      room: variantId,
+    })
+    await using watcher = await openCollabClient({
+      port: server.port,
+      cookie,
+      room: variantId,
+    })
+    await Promise.all([
+      providerEvent(sender.provider, 'synced'),
+      providerEvent(watcher.provider, 'synced'),
+    ])
+
+    const moves = MAX_AWARENESS_CLIENTS_PER_CONNECTION * 2
+    for (let cursor = 1; cursor <= moves; cursor++) {
+      sender.provider.setAwarenessField('cursor', cursor)
+    }
+    const seen = watcher.provider.awareness!.getStates()
+    await vi.waitFor(
+      () => {
+        expect(seen.get(sender.doc.clientID)).toMatchObject({ cursor: moves })
+      },
+      { interval: 5 },
+    )
+
+    expect([...seen.keys()].toSorted()).toEqual(
+      [sender.doc.clientID, watcher.doc.clientID].toSorted(),
+    )
+    expect(warning).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringContaining('Dropped awareness states'),
+    )
   })
 })

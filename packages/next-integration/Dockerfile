@@ -64,7 +64,7 @@ LABEL org.opencontainers.image.licenses=MPL-2.0
 USER 1000:1000
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD ["wget", "-qO", "/dev/null", "http://127.0.0.1:3000/healthz"]
+  CMD wget -qO /dev/null "http://127.0.0.1:${PORT:-3000}/healthz" || exit 1
 
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "--no-experimental-webstorage", "/app/packages/next-integration/server.js"]

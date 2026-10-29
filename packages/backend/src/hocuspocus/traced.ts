@@ -50,9 +50,9 @@ async function traced<T>(
  * traced although collaboration messages arrive outside any request span. A
  * hook skipped with `SkipFurtherHooksError`, such as a store another instance
  * holds the lock for, is marked `rblocks.collaboration.skipped` instead of
- * failing. Hocuspocus awaits none of the hooks that publish changes, so their
- * failures are logged here instead of becoming unhandled rejections that end
- * the process.
+ * failing. Hocuspocus awaits none of `onChange`, `onAwarenessUpdate` and
+ * `beforeBroadcastStateless`, so their failures are logged here instead of
+ * becoming unhandled rejections that end the process.
  */
 export class TracedHocuspocus<Context = unknown> extends Hocuspocus<Context> {
   readonly #unawaitedFailures = new Map(
@@ -61,7 +61,7 @@ export class TracedHocuspocus<Context = unknown> extends Hocuspocus<Context> {
       createOutageLog(
         'error',
         { component: 'collaboration', hook: name },
-        'A collaboration hook failed; other instances may miss changes, later failures are not logged until it succeeds',
+        'A collaboration hook failed; later failures are not logged until it succeeds',
       ),
     ]),
   )

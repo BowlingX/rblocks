@@ -107,7 +107,7 @@
   "dependencies": {
     "@better-auth/core": "^1.7.12",
     "@graphql-typed-document-node/core": "^3.2.0",
-    "@hocuspocus/provider": "^4.4.0",
+    "@hocuspocus/provider": "^4.8.0",
     "@mcp-b/react-webmcp": "^5.0.1",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/core": "^2.4.0",
@@ -128,7 +128,7 @@
     "react-intl": "^12.1.4",
     "react-router": "^8.3.0",
     "ws": "^8.18.3",
-    "yjs": "^13.6.32",
+    "yjs": "^13.6.33",
     "zod": "^4.5.4"
   },
   "devDependencies": {

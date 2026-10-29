@@ -28,7 +28,7 @@
     "postgraphile": "^5.1.4",
     "sharp": "^0.35.5",
     "uuid": "^14.0.0",
-    "yjs": "^13.6.32"
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^1.51.2",

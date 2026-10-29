@@ -19,16 +19,9 @@ function branchKeyWhere(
 }
 
 /**
- * Key under `root` of the branch a deep-observer event happened in — what
- * `event.path[0]` is meant to be.
- *
- * `YEvent.path` cannot be trusted from a deep observer: yjs assigns
- * `currentTarget` and clears the cached `_path` on the shared event objects
- * while walking `changedParentTypes`, but defers every listener call until
- * after that walk. A transaction touching several branches therefore hands the
- * listener paths relative to whichever descendant type was processed last —
- * `[]` for every branch whose own deep observers are registered after the
- * root's. Reading it off `target`'s parent chain at listener time is stable.
+ * Key under `root` of the branch a deep-observer event happened in, read off
+ * `target`'s parent chain; cheaper than `event.path[0]`, which computes the
+ * whole path.
  */
 export function eventBranchKey(root: YBranch, target: YBranch) {
   return branchKeyWhere((candidate) => candidate === root, target)
