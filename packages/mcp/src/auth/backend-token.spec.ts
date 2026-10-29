@@ -6,6 +6,8 @@ import {
 } from '@better-auth/core/oauth2'
 import { expect, it, vi } from 'vitest'
 
+import { ToolErrorCode } from '#tools/result.js'
+
 import {
   createBackendCredentials,
   createExchangeState,
@@ -186,6 +188,32 @@ it('refuses the caller token once the authorization server no longer exchanges i
     verifyAccessToken: (token) => Promise.resolve(caller(token)),
   })
   await expect(verifier.verifyAccessToken('revoked')).rejects.toThrow('revoked')
+})
+
+it('names a missing second factor and keeps the caller token, so the call after enrolling succeeds', async () => {
+  let enrolled = false
+  const backend = credentials(
+    authorizationServer(() =>
+      enrolled
+        ? Response.json({ access_token: 'backend-token', expires_in: 300 })
+        : Response.json(
+            { error: 'insufficient_user_authentication' },
+            { status: 400 },
+          ),
+    ),
+  )
+  await expect(backend(caller('pending'))).rejects.toMatchObject({
+    code: ToolErrorCode.SecondFactorRequired,
+  })
+  const verifier = refusingRejected({
+    verifyAccessToken: (token) => Promise.resolve(caller(token)),
+  })
+  await expect(verifier.verifyAccessToken('pending')).resolves.toBeDefined()
+
+  enrolled = true
+  await expect(backend(caller('pending'))).resolves.toMatchObject({
+    token: 'backend-token',
+  })
 })
 
 it('retries an exchange that failed for another reason', async () => {

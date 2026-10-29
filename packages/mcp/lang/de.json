@@ -47,6 +47,9 @@
   "Tm8bvn": {
     "defaultMessage": "Für dieses Dokument ist noch nichts veröffentlicht."
   },
+  "VYoId8": {
+    "defaultMessage": "Für dieses Konto muss zuerst ein zweiter Faktor eingerichtet werden. Öffne den Editor, richte ihn dort ein und versuche es erneut."
+  },
   "aeQpbR": {
     "defaultMessage": "Diese Seite rendert Vorschauen für MCP-Clients. Öffne den Editor, um Dokumente direkt anzusehen."
   },

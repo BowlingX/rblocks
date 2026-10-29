@@ -12,7 +12,10 @@ import {
   isDpopBindingError,
   parseAccessTokenAuthorization,
 } from '@better-auth/core/oauth2'
-import { scopesForPermissions } from '@rblocks/core/auth-actions'
+import {
+  INSUFFICIENT_USER_AUTHENTICATION,
+  scopesForPermissions,
+} from '@rblocks/core/auth-actions'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
 import { decodeJwt } from 'jose'
@@ -30,12 +33,10 @@ import { banInForce, DEFAULT_ROLE } from '../lib/permissions.js'
 import {
   activeBearerIdentity,
   resolveBearerIdentity,
+  SECOND_FACTOR_REQUIRED_MESSAGE,
 } from './bearer-identity.js'
 
 export const INVALID_BEARER_MESSAGE = 'Invalid or expired access token'
-
-export const SECOND_FACTOR_REQUIRED_MESSAGE =
-  'This account must enrol a second factor before its access tokens can be used'
 
 export type BasePgSettings = AppPgSettings | null | undefined
 
@@ -235,7 +236,7 @@ export async function bearerPgSettings(
   if (identity.secondFactorPending) {
     throw new AccessTokenError(
       SECOND_FACTOR_REQUIRED_MESSAGE,
-      'insufficient_user_authentication',
+      INSUFFICIENT_USER_AUTHENTICATION,
     )
   }
 

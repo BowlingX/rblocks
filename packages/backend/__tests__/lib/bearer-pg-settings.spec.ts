@@ -10,11 +10,8 @@ import { updateAuthSettings } from '#lib/auth-settings.js'
 import { setOauthClientDisabled } from '#lib/oauth-clients/set-disabled.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 import { SERVICE_ROLE } from '#lib/permissions.js'
-import {
-  bearerPgSettings,
-  INVALID_BEARER_MESSAGE,
-  SECOND_FACTOR_REQUIRED_MESSAGE,
-} from '#pg/pg-settings.js'
+import { SECOND_FACTOR_REQUIRED_MESSAGE } from '#pg/bearer-identity.js'
+import { bearerPgSettings, INVALID_BEARER_MESSAGE } from '#pg/pg-settings.js'
 
 import {
   bearerHeaders,

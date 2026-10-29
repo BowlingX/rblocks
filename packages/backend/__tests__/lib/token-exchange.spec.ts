@@ -5,11 +5,13 @@ import {
   TOKEN_EXCHANGE_GRANT,
 } from '@rblocks/core/auth-actions'
 import { decodeJwt } from 'jose'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
+import { updateAuthSettings } from '#lib/auth-settings.js'
 import { createResourceServerClient } from '#lib/oauth-clients/create-client.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
+import { SECOND_FACTOR_REQUIRED_MESSAGE } from '#pg/bearer-identity.js'
 
 import { IsAuthenticatedDocument } from '../gql/graphql.js'
 import {
@@ -275,6 +277,32 @@ describe('token exchange refuses', () => {
     expect(
       await refusal(exchanger, subject.accessToken, { actor_token: 'x' }),
     ).toBe('invalid_request')
+  })
+})
+
+describe('token exchange with a required second factor', () => {
+  afterEach(async () => {
+    await updateAuthSettings(getAuthPool(), { secondFactorRequired: false })
+  })
+
+  test('names the missing factor until the user enrols one', async () => {
+    const exchanger = await resourceServer()
+    const subject = await delegatedSubject()
+    await updateAuthSettings(getAuthPool(), { secondFactorRequired: true })
+
+    expect(await exchange(exchanger, subject.accessToken)).toMatchObject({
+      status: 400,
+      body: {
+        error: 'insufficient_user_authentication',
+        error_description: SECOND_FACTOR_REQUIRED_MESSAGE,
+      },
+    })
+
+    await getAuthPool().query(
+      `update "user" set "twoFactorEnabled" = true where id = $1`,
+      [subject.userId],
+    )
+    expect((await exchange(exchanger, subject.accessToken)).status).toBe(200)
   })
 })
 

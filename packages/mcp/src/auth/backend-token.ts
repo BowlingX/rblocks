@@ -13,6 +13,7 @@ import {
 } from '@better-auth/core/oauth2'
 import {
   ACCESS_TOKEN_TYPE,
+  INSUFFICIENT_USER_AUTHENTICATION,
   TOKEN_EXCHANGE_GRANT,
 } from '@rblocks/core/auth-actions'
 import { TokenRequestError } from '@rblocks/core/cms'
@@ -35,6 +36,9 @@ import { ToolError, ToolErrorCode } from '#tools/result.js'
 import { markTokenRejected } from './rejected-token.js'
 
 const MAX_EXCHANGED = 1024
+
+const SECOND_FACTOR_TOOL_MESSAGE =
+  'This rblocks account must set up a second factor before the MCP server can act for it. The user can set one up in the rblocks editor, then try again; reconnecting does not help.'
 
 /** The resource-server client the MCP endpoint exchanges its callers' tokens with. */
 export interface ExchangeClient {
@@ -155,10 +159,14 @@ function tokenExchange({
     const response = await requestToken('Token exchange', tokenEndpoint, () =>
       send(authInfo),
     ).catch((error: unknown) => {
-      if (
-        error instanceof TokenRequestError &&
-        error.oauthError === 'invalid_grant'
-      ) {
+      if (!(error instanceof TokenRequestError)) throw error
+      if (error.oauthError === INSUFFICIENT_USER_AUTHENTICATION) {
+        throw new ToolError(
+          SECOND_FACTOR_TOOL_MESSAGE,
+          ToolErrorCode.SecondFactorRequired,
+        )
+      }
+      if (error.oauthError === 'invalid_grant') {
         markTokenRejected(authInfo)
         throw new ExchangeRefusedError()
       }
