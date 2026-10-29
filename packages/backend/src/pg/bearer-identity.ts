@@ -14,6 +14,9 @@ import type { SessionRole } from './types.js'
 import { currentMachineIdentity } from './machine-identity.js'
 import { currentUserIdentity } from './user-role.js'
 
+export const SECOND_FACTOR_REQUIRED_MESSAGE =
+  'This account must enrol a second factor before its access tokens can be used'
+
 export function readClaim(claims: JWTPayload, name: string) {
   const value = claims[name]
   return typeof value === 'string' && value ? value : null

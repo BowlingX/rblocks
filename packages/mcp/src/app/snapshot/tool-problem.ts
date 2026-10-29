@@ -17,6 +17,7 @@ const PROBLEMS: Record<ToolErrorCode, MessageDescriptor> = {
   [ToolErrorCode.RowMissing]: messages.rowMissing,
   [ToolErrorCode.RowIsFolder]: messages.rowIsFolder,
   [ToolErrorCode.Unauthenticated]: messages.unauthenticated,
+  [ToolErrorCode.SecondFactorRequired]: messages.secondFactorRequired,
   [ToolErrorCode.Forbidden]: messages.forbidden,
   [ToolErrorCode.RateLimited]: messages.rateLimited,
   [ToolErrorCode.Unavailable]: messages.unavailable,

@@ -95,6 +95,12 @@
       "value": "Für dieses Dokument ist noch nichts veröffentlicht."
     }
   ],
+  "VYoId8": [
+    {
+      "type": 0,
+      "value": "Für dieses Konto muss zuerst ein zweiter Faktor eingerichtet werden. Öffne den Editor, richte ihn dort ein und versuche es erneut."
+    }
+  ],
   "aeQpbR": [
     {
       "type": 0,

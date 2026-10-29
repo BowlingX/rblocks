@@ -1,10 +1,11 @@
 import type { DpopBindingErrorCode } from '@better-auth/core/oauth2'
+import type { INSUFFICIENT_USER_AUTHENTICATION } from '@rblocks/core/auth-actions'
 
 import { UnauthenticatedError } from '#lib/graphql-errors.js'
 
 type AccessTokenErrorCode =
   | DpopBindingErrorCode
-  | 'insufficient_user_authentication'
+  | typeof INSUFFICIENT_USER_AUTHENTICATION
 
 /**
  * A refused access token; `oauthError` is the error its challenge names (RFC 6750,

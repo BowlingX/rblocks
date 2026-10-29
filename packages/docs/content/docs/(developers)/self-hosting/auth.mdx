@@ -143,7 +143,7 @@ docker compose run --rm -T backend create-oauth-client \
   --kind resource-server --client-id my-app-mcp --json
 ```
 
-Put the result into the app's `BLOCKS_MCP_CLIENT_ID` and `BLOCKS_MCP_CLIENT_SECRET`. A resource server takes no scopes and only takes a new name afterwards. Only provisioned resource servers can exchange tokens; a dynamically registered client that lists the grant is refused at the token endpoint.
+Put the result into the app's `BLOCKS_MCP_CLIENT_ID` and `BLOCKS_MCP_CLIENT_SECRET`. A resource server takes no scopes and only takes a new name afterwards. Only provisioned resource servers can exchange tokens; a dynamically registered client that lists the grant is refused at the token endpoint. The exchange answers `invalid_grant` once the user or agent can no longer act, and `insufficient_user_authentication` while the account must set up a second factor. MCP tools then tell the user to set one up instead of asking them to reconnect, and work again right after.
 
 DPoP proofs name the backend's public URL. A request through a host outside `ALLOWED_HOSTS`, such as an internal hostname, is checked against `AUTH_AUDIENCE`, so the MCP endpoint signs its proofs for `BLOCKS_BASE_URL` while it calls `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL` and `BLOCKS_AUTH_URL`.
 

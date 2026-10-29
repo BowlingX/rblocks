@@ -9,6 +9,7 @@ export const ToolErrorCode = {
   RowMissing: 'ROW_MISSING',
   RowIsFolder: 'ROW_IS_FOLDER',
   Unauthenticated: 'UNAUTHENTICATED',
+  SecondFactorRequired: 'SECOND_FACTOR_REQUIRED',
   Forbidden: 'FORBIDDEN',
   RateLimited: 'RATE_LIMITED',
   Unavailable: 'UNAVAILABLE',

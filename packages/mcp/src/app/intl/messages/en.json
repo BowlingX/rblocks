@@ -95,6 +95,12 @@
       "value": "Nothing is published for this document yet."
     }
   ],
+  "VYoId8": [
+    {
+      "type": 0,
+      "value": "This account must set up a second factor first. Open the editor to set one up, then try again."
+    }
+  ],
   "aeQpbR": [
     {
       "type": 0,

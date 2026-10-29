@@ -8,6 +8,7 @@ import type { Pool } from 'pg'
 
 import {
   ACCESS_TOKEN_TYPE,
+  INSUFFICIENT_USER_AUTHENTICATION,
   TOKEN_EXCHANGE_GRANT,
 } from '@rblocks/core/auth-actions'
 import { APIError } from 'better-auth/api'
@@ -15,7 +16,11 @@ import { verifyJWT } from 'better-auth/plugins'
 import * as z from 'zod'
 
 import { config } from '#config.js'
-import { activeBearerIdentity, readClaim } from '#pg/bearer-identity.js'
+import {
+  readClaim,
+  resolveBearerIdentity,
+  SECOND_FACTOR_REQUIRED_MESSAGE,
+} from '#pg/bearer-identity.js'
 
 /** Scopes an exchanged token never carries: it gets no refresh or ID token. */
 const UNEXCHANGED_SCOPES = new Set(['openid', 'offline_access'])
@@ -146,10 +151,16 @@ async function actingSubject(
   claims: JWTPayload,
 ) {
   const [identity, client] = await Promise.all([
-    activeBearerIdentity(claims, pool),
+    resolveBearerIdentity(claims, pool),
     activeAgent(input, readClaim(claims, 'azp')),
   ])
   if (!identity) throw subjectCannotAct()
+  if (identity.secondFactorPending) {
+    throw exchangeError(
+      INSUFFICIENT_USER_AUTHENTICATION,
+      SECOND_FACTOR_REQUIRED_MESSAGE,
+    )
+  }
   if (identity.kind === 'machine') return { client }
   const user = await input.ctx.context.internalAdapter.findUserById(
     identity.userId,

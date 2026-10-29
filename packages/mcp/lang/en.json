@@ -47,6 +47,9 @@
   "Tm8bvn": {
     "defaultMessage": "Nothing is published for this document yet."
   },
+  "VYoId8": {
+    "defaultMessage": "This account must set up a second factor first. Open the editor to set one up, then try again."
+  },
   "aeQpbR": {
     "defaultMessage": "This page renders previews for MCP clients. Open the editor to preview documents directly."
   },
