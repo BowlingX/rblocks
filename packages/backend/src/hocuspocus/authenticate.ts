@@ -1,17 +1,16 @@
 import type { Pool } from 'pg'
 
-import type { AccessTokenAuth, CredentialRequest } from '#pg/pg-settings.js'
+import type { CredentialAuth, CredentialRequest } from '#pg/pg-settings.js'
 
 import { activeBearerIdentity } from '#pg/bearer-identity.js'
 import { activeSession, verifiedAccessClaims } from '#pg/pg-settings.js'
 
-import type { AuthApi } from '../lib/auth.js'
 import type { CollabContext } from './context.js'
 
 import { DEFAULT_ROLE } from '../lib/permissions.js'
 
 export interface CollabAuthDeps {
-  auth: AccessTokenAuth & { api: Pick<AuthApi, 'getSession'> }
+  auth: CredentialAuth
   pool: Pool
 }
 

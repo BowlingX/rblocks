@@ -12,6 +12,7 @@ import {
   OAuthError,
   OAuthErrorCode,
 } from '@modelcontextprotocol/server'
+import { authChallenge } from '@rblocks/core/auth-actions'
 import { createMiddleware } from 'hono/factory'
 
 import { refusingRejected } from './rejected-token.js'
@@ -33,21 +34,14 @@ class InvalidDpopProof extends OAuthError {
   }
 }
 
-function quoted(value: string) {
-  return value
-    .replaceAll(/[\\"]/gu, String.raw`\$&`)
-    .replaceAll(/[^ -~]/gu, ' ')
-}
-
 function dpopChallenge(error: OAuthError, scopes: readonly string[]) {
-  const code =
-    error instanceof InvalidDpopProof ? 'invalid_dpop_proof' : error.code
-  return [
-    `DPoP error="${code}"`,
-    `error_description="${quoted(error.message)}"`,
-    ...(scopes.length > 0 ? [`scope="${scopes.join(' ')}"`] : []),
-    `algs="${DPOP_SIGNING_ALGORITHMS.join(' ')}"`,
-  ].join(', ')
+  return authChallenge('DPoP', {
+    error:
+      error instanceof InvalidDpopProof ? 'invalid_dpop_proof' : error.code,
+    error_description: error.message,
+    scope: scopes.length > 0 ? scopes.join(' ') : undefined,
+    algs: DPOP_SIGNING_ALGORITHMS.join(' '),
+  })
 }
 
 /** The SDK's Bearer challenge, plus a DPoP one so a client learns either scheme is accepted (RFC 9449 §7.1). */

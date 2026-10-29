@@ -27,12 +27,10 @@ import {
 } from '#observability/graphql.js'
 import {
   anonPgSettings,
-  bearerPgSettings,
   type CredentialRequest,
   livePermissions,
-  hasSessionCookie,
   INVALID_BEARER_MESSAGE,
-  sessionPgSettings,
+  requestPgSettings,
 } from '#pg/pg-settings.js'
 import { AdminPlugin } from '#pg/plugins/admin/index.js'
 import { AssetDeliveryPlugin } from '#pg/plugins/assets/delivery.js'
@@ -218,24 +216,24 @@ export function createPreset(
         const { headers } = request
         const requestOrigin = resolveAllowedOrigin(headers, request.url)
         const basePg = args.contextValue?.pgSettings
-        const settings =
-          (await bearerPgSettings(request, authInstance, basePg, pgPool)) ??
-          (await sessionPgSettings(headers, authInstance, basePg))
-        if (settings) {
-          const socket = requestContext.ws?.socket
-          if (socket) {
-            revalidateSocket(
-              socket,
-              settings['jwt.claims.permissions'].split(' ').filter(Boolean),
-              (fresh) => livePermissions(headers, authInstance, pgPool, fresh),
-              socketOwner(settings),
-            )
-          }
-          return { pgSettings: settings, requestOrigin, ...admin }
+        const credential = await requestPgSettings(
+          request,
+          authInstance,
+          pgPool,
+        )
+        const socket = requestContext.ws?.socket
+        if (credential && socket) {
+          revalidateSocket(
+            socket,
+            credential['jwt.claims.permissions'].split(' ').filter(Boolean),
+            (fresh) => livePermissions(headers, authInstance, pgPool, fresh),
+            socketOwner(credential),
+          )
         }
-
-        if (hasSessionCookie(headers)) throw new UnauthenticatedError()
-        return { pgSettings: anonPgSettings(basePg), requestOrigin, ...admin }
+        const pgSettings = credential
+          ? { ...basePg, ...credential }
+          : anonPgSettings(basePg)
+        return { pgSettings, requestOrigin, ...admin }
       },
     },
   }

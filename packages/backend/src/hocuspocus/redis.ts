@@ -1,4 +1,7 @@
-import type { onStoreDocumentPayload } from '@hocuspocus/server'
+import type {
+  beforeBroadcastStatelessPayload,
+  onStoreDocumentPayload,
+} from '@hocuspocus/server'
 
 import { SkipFurtherHooksError } from '@hocuspocus/common'
 import { Redis } from '@hocuspocus/extension-redis'
@@ -22,14 +25,25 @@ class CollaborationRedis extends Redis {
   constructor(configuration: ConstructorParameters<typeof Redis>[0]) {
     super(configuration)
     const flush = this['flushPublish'].bind(this)
-    this['flushPublish'] = async (...args: unknown[]) => {
-      try {
-        await flush(...args)
-        this.#unpublished.recovered()
-      } catch (error) {
-        this.#unpublished.failed(error)
-      }
+    this['flushPublish'] = (...args: unknown[]) =>
+      this.#published(flush(...args))
+  }
+
+  async #published<T>(publish: Promise<T>) {
+    try {
+      const result = await publish
+      if (this.pub.status === 'ready') this.#unpublished.recovered()
+      return result
+    } catch (error) {
+      this.#unpublished.failed(error)
+      return null
     }
+  }
+
+  override async beforeBroadcastStateless(
+    payload: beforeBroadcastStatelessPayload,
+  ) {
+    return (await this.#published(super.beforeBroadcastStateless(payload))) ?? 0
   }
 
   override async onStoreDocument(payload: onStoreDocumentPayload) {

@@ -147,6 +147,8 @@ Put the result into the app's `BLOCKS_MCP_CLIENT_ID` and `BLOCKS_MCP_CLIENT_SECR
 
 DPoP proofs name the backend's public URL. A request through a host outside `ALLOWED_HOSTS`, such as an internal hostname, is checked against `AUTH_AUDIENCE`, so the MCP endpoint signs its proofs for `BLOCKS_BASE_URL` while it calls `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL` and `BLOCKS_AUTH_URL`.
 
+The GraphQL endpoint answers a refused access token with `401`, the `UNAUTHENTICATED` error and a `Bearer` and a `DPoP` challenge in `WWW-Authenticate`. The challenges name `invalid_token` for an invalid, expired or revoked token, `invalid_dpop_proof` (in the DPoP challenge) for a proof that does not check out, and `insufficient_user_authentication` ([RFC 9470](https://www.rfc-editor.org/rfc/rfc9470)) while a second factor is required and the account has none yet. The cookie of an ended session gets the `401` with plain `Bearer` and `DPoP` challenges that name no error.
+
 ### Sign in with rblocks
 
 With an application client in place, rblocks is an OpenID Connect provider for your other apps. Point the app's OIDC library at the discovery document:

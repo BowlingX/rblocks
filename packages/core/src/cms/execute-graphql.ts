@@ -156,12 +156,27 @@ function errorEntry({
   }
 }
 
+type ErrorEntry = NonNullable<ExecutionResult['errors']>[number]
+
+const isErrorEntry = (entry: unknown): entry is ErrorEntry =>
+  typeof entry === 'object' && entry !== null
+
+async function refusalEntries(response: Response) {
+  if (response.status === 429 || response.status >= 500) return []
+  const body = (await response.json().catch(() => null)) as {
+    errors?: unknown
+  } | null
+  return Array.isArray(body?.errors)
+    ? body.errors.filter(isErrorEntry).map((entry) => errorEntry(entry))
+    : []
+}
+
 async function dataOf<TData>(response: Response) {
   if (!response.ok) {
     throw new GraphQLRequestError(
       `GraphQL request failed: ${response.status}`,
       response.status,
-      [],
+      await refusalEntries(response),
       { retryAfterMs: retryAfterMsOf(response) },
     )
   }

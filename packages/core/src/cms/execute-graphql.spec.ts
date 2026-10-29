@@ -8,6 +8,15 @@ const query = parse('query { ok }')
 const answer = (status: number, body: object) =>
   new Response(JSON.stringify(body), { status })
 
+const failureOf = async (response: Response) =>
+  (await executeGraphQL(
+    query,
+    {},
+    {
+      fetchFn: vi.fn<typeof fetch>().mockResolvedValue(response),
+    },
+  ).catch((thrown: unknown) => thrown)) as GraphQLRequestError
+
 describe('executeGraphQL', () => {
   it('replaces a refused token once and retries', async () => {
     const tokens = {
@@ -41,16 +50,10 @@ describe('executeGraphQL', () => {
         reason: 'Field title is not unique',
       },
     }
-    const fetchFn = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(answer(200, { errors: [error] }))
-
-    const failure = await executeGraphQL(query, {}, { fetchFn }).catch(
-      (thrown: unknown) => thrown,
-    )
+    const failure = await failureOf(answer(200, { errors: [error] }))
 
     expect(failure).toBeInstanceOf(GraphQLRequestError)
-    expect((failure as GraphQLRequestError).errors).toEqual([
+    expect(failure.errors).toEqual([
       {
         message: 'taken',
         code: 'INVALID_INPUT',
@@ -61,17 +64,49 @@ describe('executeGraphQL', () => {
     ])
   })
 
+  it('keeps the error entries of a refused request', async () => {
+    const failure = await failureOf(
+      answer(401, {
+        errors: [
+          null,
+          { message: 'Enrol first', extensions: { code: 'UNAUTHENTICATED' } },
+        ],
+      }),
+    )
+
+    expect(failure.status).toBe(401)
+    expect(failure.errors).toMatchObject([
+      { message: 'Enrol first', code: 'UNAUTHENTICATED' },
+    ])
+  })
+
+  it('leaves the entries of a transient answer out, so it stays classified by its status', async () => {
+    const failure = await failureOf(
+      answer(503, {
+        errors: [{ message: 'down', extensions: { code: 'UNAUTHENTICATED' } }],
+      }),
+    )
+
+    expect(failure.status).toBe(503)
+    expect(failure.errors).toEqual([])
+  })
+
+  it('answers a failed request that is no GraphQL response without entries', async () => {
+    const failure = await failureOf(
+      new Response('<h1>Bad Gateway</h1>', { status: 502 }),
+    )
+
+    expect(failure.status).toBe(502)
+    expect(failure.errors).toEqual([])
+  })
+
   it('keeps the data answered next to errors out of serialized errors', async () => {
-    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+    const failure = await failureOf(
       answer(200, {
         data: { ok: 'partial' },
         errors: [{ message: 'denied', extensions: { code: 'FORBIDDEN' } }],
       }),
     )
-
-    const failure = (await executeGraphQL(query, {}, { fetchFn }).catch(
-      (thrown: unknown) => thrown,
-    )) as GraphQLRequestError
 
     expect(failure.data).toEqual({ ok: 'partial' })
     expect(Object.keys(failure)).not.toContain('data')

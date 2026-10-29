@@ -17,7 +17,12 @@ import {
   createTestOAuthClient,
   fetchClientCredentialsToken,
 } from '../helpers/oauth.js'
-import { getTestApp, runGraphQLQuery, setup } from '../helpers/utils.js'
+import {
+  getTestApp,
+  postGraphQL,
+  runGraphQLQuery,
+  setup,
+} from '../helpers/utils.js'
 import {
   openWsSubscriber,
   startWsServer,
@@ -85,6 +90,21 @@ describe('DPoP-bound access tokens at GraphQL', () => {
     const headers = await dpopHeaders(key, token, GRAPHQL)
     expect(await isAuthenticated(headers)).toBe(true)
     expect(await isAuthenticated(headers)).toMatch('already been used')
+  })
+
+  test('name a refused proof in the DPoP challenge', async () => {
+    const key = await dpopKey()
+    const { token } = await boundToken(key)
+    const headers = await dpopHeaders(key, token, GRAPHQL)
+    const post = () => postGraphQL({ query: IsAuthenticatedDocument, headers })
+    expect((await post()).status).toBe(200)
+
+    const replayed = await post()
+
+    expect(replayed.status).toBe(401)
+    expect(replayed.headers.get('www-authenticate')).toContain(
+      'DPoP error="invalid_dpop_proof", error_description="DPoP proof jti has already been used"',
+    )
   })
 
   test.each([

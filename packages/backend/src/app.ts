@@ -1,8 +1,5 @@
 import type { HttpBindings } from '@hono/node-server'
 import type { Hono } from 'hono'
-import type { UpgradeWebSocket } from 'hono/ws'
-import type { Pool } from 'pg'
-import type { PostGraphileInstance } from 'postgraphile'
 
 import {
   oauthProviderAuthServerMetadata,
@@ -13,18 +10,17 @@ import { TRACE_RESPONSE_HEADERS } from '@rblocks/core/observability'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { makePgAdaptorWithPgClient } from 'postgraphile/adaptors/pg'
-import { grafserv } from 'postgraphile/grafserv/hono/v4'
 
 import type { Auth, AuthApi } from '#lib/auth.js'
+import type { GraphqlRouteDeps } from '#pg/graphql-route.js'
 
 import { registerAvatarRoute } from '#assets/avatar-route.js'
 import { registerAssetDownloadRoute } from '#assets/download-route.js'
 import { registerAssetProxyRoute } from '#assets/proxy-route.js'
 import { config } from '#config.js'
 import { withClientIp } from '#lib/client-ip.js'
-import { listenForRevocations } from '#lib/revocation-listener.js'
-import { refuseUntrustedUpgrade } from '#lib/trusted-origin.js'
 import { isRequestLogged } from '#observability/request.js'
+import { registerGraphqlRoute } from '#pg/graphql-route.js'
 
 // Token-authenticated endpoints of the OAuth flow: no cookie is ever read, so
 // the Origin carries no authority and browser MCP clients from origins we
@@ -42,33 +38,13 @@ const PUBLIC_OAUTH_PATHS = new Set([
 const peerAddress = (env: unknown) =>
   (env as Partial<HttpBindings> | undefined)?.incoming?.socket.remoteAddress
 
-interface AuthInstance {
+type AuthInstance = GraphqlRouteDeps['auth'] & {
   handler: Auth['handler']
-  api: Pick<AuthApi, 'getSession'> &
-    Partial<Pick<AuthApi, 'getOAuthServerConfig' | 'getOpenIdConfig'>>
+  api: Partial<Pick<AuthApi, 'getOAuthServerConfig' | 'getOpenIdConfig'>>
 }
 
-export interface AppDeps {
-  pgl: PostGraphileInstance
+export interface AppDeps extends GraphqlRouteDeps {
   auth: AuthInstance
-  pool: Pool
-  upgradeWebSocket?: UpgradeWebSocket
-}
-
-function registerGraphqlRoute(app: Hono, { pgl, upgradeWebSocket }: AppDeps) {
-  listenForRevocations(pgl)
-  const serv = pgl.createServ((servConfig) => {
-    if (!upgradeWebSocket) {
-      servConfig.preset!.grafserv!.websockets = false
-    }
-    return grafserv(servConfig, upgradeWebSocket)
-  })
-  app.use('/api/graphql', refuseUntrustedUpgrade)
-  const ready = serv.addTo(app).catch((e) => {
-    logger.fatal({ err: e }, 'GraphQL server initialization failed')
-    throw e
-  })
-  return { serv, ready }
 }
 
 export function createApp(app: Hono, deps: AppDeps) {
@@ -83,7 +59,11 @@ export function createApp(app: Hono, deps: AppDeps) {
     c.json({ status: 'ok', version: config.RBLOCKS_VERSION }),
   )
 
-  const exposeHeaders = ['x-request-id', ...TRACE_RESPONSE_HEADERS]
+  const exposeHeaders = [
+    'x-request-id',
+    'www-authenticate',
+    ...TRACE_RESPONSE_HEADERS,
+  ]
   const publicCors = cors({ origin: '*', exposeHeaders })
   const trustedCors = cors({
     origin: [...config.TRUSTED_ORIGINS],
