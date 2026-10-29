@@ -97,24 +97,30 @@ describe.skipIf(!url)('collaboration over Redis', () => {
     await Promise.all([first.disconnect(), second.disconnect()])
   })
 
-  test('a failed publish is logged instead of rejecting a hook nobody awaits', async () => {
+  test('failed publishes are logged once per outage instead of printed for every change', async () => {
     const hocuspocus = instance()
     const connection = await hocuspocus.openDirectConnection(documentName())
     const failure = vi.spyOn(logger, 'error').mockImplementation(() => {})
-    vi.spyOn(redisOf(hocuspocus).pub, 'publish').mockRejectedValue(
-      new Error('Redis is down') as never,
-    )
+    const printed = vi.spyOn(console, 'error')
+    const publish = vi
+      .spyOn(redisOf(hocuspocus).pub, 'publish')
+      .mockRejectedValue(new Error('Redis is down') as never)
 
     await connection.transact((doc) => doc.getMap('state').set('n', 1))
+    await vi.waitFor(() => expect(failure).toHaveBeenCalled(), { interval: 5 })
+    const published = publish.mock.calls.length
     await connection.transact((doc) => doc.getMap('state').set('n', 2))
+    await vi.waitFor(
+      () => expect(publish.mock.calls.length).toBeGreaterThan(published),
+      { interval: 5 },
+    )
 
-    await vi.waitFor(() => {
-      expect(failure).toHaveBeenCalledTimes(1)
-    })
+    expect(failure).toHaveBeenCalledTimes(1)
     expect(failure).toHaveBeenCalledWith(
       expect.objectContaining({ component: 'collaboration' }),
-      expect.stringContaining('A collaboration hook failed'),
+      expect.stringContaining('Publishing changes to Redis failed'),
     )
+    expect(printed).not.toHaveBeenCalled()
     await connection.disconnect()
   })
 

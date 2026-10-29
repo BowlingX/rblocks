@@ -3,8 +3,7 @@ export const MAX_AWARENESS_STATE_BYTES = 16 * 1024
 
 /**
  * How many client ids unknown to the document one connection may introduce per document: its own, plus
- * echoes of peers that already left (the provider re-sends every change it sees) and the throwaway local
- * state of the scratch awareness Hocuspocus decodes each update into.
+ * echoes of peers that already left (the provider re-sends every change it sees).
  */
 export const MAX_AWARENESS_CLIENTS_PER_CONNECTION = 8
 
