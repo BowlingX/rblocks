@@ -78,6 +78,8 @@ export { ROLE_NAMES, type RoleName } from './roles.js'
 
 export { widenedAuthorizeQuery } from './authorize-query.js'
 
+export { authChallenge } from './challenge.js'
+
 export {
   type ApplicationType,
   RedirectUriError,

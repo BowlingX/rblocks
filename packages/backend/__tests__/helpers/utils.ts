@@ -1,4 +1,5 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
+import type { DocumentNode } from 'postgraphile/graphql'
 
 import { randomUUID } from 'node:crypto'
 import { print } from 'postgraphile/graphql'
@@ -153,6 +154,28 @@ export async function revokeConsent(userId: string, clientId: string) {
   )
 }
 
+interface GraphQLRequestArgs {
+  query: DocumentNode | string
+  variables?: Record<string, unknown>
+  headers?: Headers | Record<string, string>
+}
+
+/** Posts a GraphQL request to the test app and returns the raw response. */
+export function postGraphQL(args: GraphQLRequestArgs) {
+  const headers = new Headers(args.headers)
+  if (!headers.has('content-type')) {
+    headers.set('content-type', 'application/json')
+  }
+  return getCtx().app.request('/api/graphql', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      query: typeof args.query === 'string' ? args.query : print(args.query),
+      variables: args.variables,
+    }),
+  })
+}
+
 export async function runGraphQLQuery<TData, TVariables>(args: {
   query: TypedDocumentNode<TData, TVariables>
   variables?: TVariables
@@ -163,39 +186,11 @@ export async function runGraphQLQuery(args: {
   variables?: Record<string, unknown>
   headers?: Headers | Record<string, string>
 }): Promise<{ data?: Record<string, unknown>; errors?: unknown[] }>
-export async function runGraphQLQuery(args: {
-  query: TypedDocumentNode | string
-  variables?: Record<string, unknown>
-  headers?: Headers | Record<string, string>
-}): Promise<{ data?: unknown; errors?: unknown[] }> {
-  const { app } = getCtx()
-
-  const reqHeaders: Record<string, string> = {
-    'Content-Type': 'application/json',
-  }
-  if (args.headers) {
-    if (args.headers instanceof Headers) {
-      args.headers.forEach((value, key) => {
-        reqHeaders[key] = value
-      })
-    } else {
-      Object.assign(reqHeaders, args.headers)
-    }
-  }
-
-  const queryString =
-    typeof args.query === 'string' ? args.query : print(args.query)
-
-  const res = await app.request('/api/graphql', {
-    method: 'POST',
-    headers: reqHeaders,
-    body: JSON.stringify({
-      query: queryString,
-      variables: args.variables,
-    }),
-  })
-
-  return res.json() as Promise<{ data?: unknown; errors?: unknown[] }>
+export async function runGraphQLQuery(
+  args: GraphQLRequestArgs,
+): Promise<{ data?: unknown; errors?: unknown[] }> {
+  const response = await postGraphQL(args)
+  return response.json() as Promise<{ data?: unknown; errors?: unknown[] }>
 }
 
 export function runAuthenticatedGraphQLQuery<TData, TVariables>(

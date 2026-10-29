@@ -1,4 +1,7 @@
-import type { onStoreDocumentPayload } from '@hocuspocus/server'
+import type {
+  beforeBroadcastStatelessPayload,
+  onStoreDocumentPayload,
+} from '@hocuspocus/server'
 
 import { SkipFurtherHooksError } from '@hocuspocus/common'
 import { Redis } from '@hocuspocus/extension-redis'
@@ -122,6 +125,29 @@ describe.skipIf(!url)('collaboration over Redis', () => {
     )
     expect(printed).not.toHaveBeenCalled()
     await connection.disconnect()
+  })
+
+  test('failed stateless broadcasts are logged once per outage instead of printed for each one', async () => {
+    const hocuspocus = instance()
+    const failure = vi.spyOn(logger, 'error').mockImplementation(() => {})
+    const printed = vi.spyOn(console, 'error')
+    vi.spyOn(redisOf(hocuspocus).pub, 'publish').mockRejectedValue(
+      new Error('Redis is down') as never,
+    )
+    const payload = {
+      documentName: documentName(),
+      payload: 'ping',
+    } as beforeBroadcastStatelessPayload
+
+    await hocuspocus.hooks('beforeBroadcastStateless', payload)
+    await hocuspocus.hooks('beforeBroadcastStateless', payload)
+
+    expect(failure).toHaveBeenCalledTimes(1)
+    expect(failure).toHaveBeenCalledWith(
+      expect.objectContaining({ component: 'collaboration' }),
+      expect.stringContaining('Publishing changes to Redis failed'),
+    )
+    expect(printed).not.toHaveBeenCalled()
   })
 
   test('documents are stored without the lock while Redis is unreachable', async () => {

@@ -17,6 +17,7 @@ import {
 } from '#pg/pg-settings.js'
 
 import {
+  bearerHeaders,
   createTestOAuthClient,
   fetchClientCredentialsToken,
   fetchDelegatedToken,
@@ -27,6 +28,7 @@ import {
   getTestApp,
   getTestAuth,
   loginTestUser,
+  postGraphQL,
   revokeConsent,
   setup,
   setUserRole,
@@ -47,12 +49,7 @@ function bearer(token: string) {
 }
 
 function settingsFor(token: string) {
-  return bearerPgSettings(
-    bearer(token),
-    getTestAuth(),
-    undefined,
-    getAuthPool(),
-  )
+  return bearerPgSettings(bearer(token), getTestAuth(), getAuthPool())
 }
 
 async function delegatedToken(
@@ -412,6 +409,14 @@ describe('second factor enforcement', () => {
     await expect(settingsFor(accessToken)).rejects.toThrow(
       SECOND_FACTOR_REQUIRED_MESSAGE,
     )
+    const refused = await postGraphQL({
+      query: '{ isAuthenticated }',
+      headers: bearerHeaders(accessToken),
+    })
+    expect(refused.status).toBe(401)
+    expect(refused.headers.get('www-authenticate')).toContain(
+      'Bearer error="insufficient_user_authentication"',
+    )
 
     await getAuthPool().query(
       `update "user" set "twoFactorEnabled" = true where id = $1`,
@@ -449,7 +454,6 @@ describe('invalid bearers', () => {
       bearerPgSettings(
         new Request(GRAPHQL_URL, { method: 'POST' }),
         getTestAuth(),
-        undefined,
         getAuthPool(),
       ),
     ).resolves.toBeNull()

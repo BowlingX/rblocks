@@ -13,6 +13,7 @@ import {
   parseAccessTokenAuthorization,
 } from '@better-auth/core/oauth2'
 import { scopesForPermissions } from '@rblocks/core/auth-actions'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
 import { decodeJwt } from 'jose'
 
@@ -22,6 +23,7 @@ import type { AuthApi } from '../lib/auth.js'
 import type { AppPgSettings } from './types.js'
 
 import { config } from '../config.js'
+import { AccessTokenError } from '../lib/access-token-error.js'
 import { SESSION_TOKEN_COOKIE } from '../lib/auth.js'
 import { UnauthenticatedError } from '../lib/graphql-errors.js'
 import { banInForce, DEFAULT_ROLE } from '../lib/permissions.js'
@@ -103,7 +105,9 @@ async function enforceSenderConstraint(
   try {
     await checkedBinding(...args)
   } catch (error) {
-    if (isDpopBindingError(error)) throw new UnauthenticatedError(error.message)
+    if (isDpopBindingError(error)) {
+      throw new AccessTokenError(error.message, error.code)
+    }
     throw error
   }
 }
@@ -146,12 +150,10 @@ export async function activeSession(
 export async function sessionPgSettings(
   headers: Headers,
   authInstance: { api: Pick<AuthApi, 'getSession'> },
-  base?: BasePgSettings,
 ) {
   const session = await activeSession(headers, authInstance)
   if (!session) return null
   return {
-    ...base,
     role: config.DB_ROLE_USER,
     'jwt.claims.user_id': session.user.id,
     'jwt.claims.email': session.user.email,
@@ -172,7 +174,7 @@ export async function verifiedAccessClaims(
   const authorization = presentedAccessToken(request.headers)
   if (!authorization) return null
   const claims = await tryVerifyServiceToken(authorization.token, authInstance)
-  if (!claims) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)
+  if (!claims) throw new AccessTokenError(INVALID_BEARER_MESSAGE)
   await enforceSenderConstraint(claims, request, authorization, authInstance)
   return claims
 }
@@ -223,20 +225,21 @@ export function livePermissions(
 export async function bearerPgSettings(
   request: CredentialRequest,
   authInstance: AccessTokenAuth,
-  base: BasePgSettings,
   pool: Pool,
 ) {
   const claims = await verifiedAccessClaims(request, authInstance)
   if (!claims) return null
   const identity = await resolveBearerIdentity(claims, pool)
-  if (!identity) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)
+  if (!identity) throw new AccessTokenError(INVALID_BEARER_MESSAGE)
   // Named rather than silently unprivileged, so a connector can say why it stopped.
   if (identity.secondFactorPending) {
-    throw new UnauthenticatedError(SECOND_FACTOR_REQUIRED_MESSAGE)
+    throw new AccessTokenError(
+      SECOND_FACTOR_REQUIRED_MESSAGE,
+      'insufficient_user_authentication',
+    )
   }
 
   return {
-    ...base,
     role: config.DB_ROLE_USER,
     'jwt.claims.user_id': identity.userId,
     ...(identity.clientId ? { 'jwt.claims.client_id': identity.clientId } : {}),
@@ -264,7 +267,45 @@ const SESSION_COOKIE_RE = new RegExp(
   'u',
 )
 
-export function hasSessionCookie(headers: Headers) {
+function hasSessionCookie(headers: Headers) {
   const cookie = headers.get('cookie')
   return cookie !== null && SESSION_COOKIE_RE.test(cookie)
+}
+
+export type CredentialAuth = AccessTokenAuth & {
+  api: Pick<AuthApi, 'getSession'>
+}
+
+async function credentialPgSettings(
+  request: CredentialRequest,
+  authInstance: CredentialAuth,
+  pool: Pool,
+) {
+  const settings =
+    (await bearerPgSettings(request, authInstance, pool)) ??
+    (await sessionPgSettings(request.headers, authInstance))
+  if (!settings && hasSessionCookie(request.headers)) {
+    throw new UnauthenticatedError()
+  }
+  return settings
+}
+
+const resolvedRequests = new WeakMap<
+  CredentialRequest,
+  ReturnType<typeof credentialPgSettings>
+>()
+
+/**
+ * The settings for the credential `request` presents, null for none; throws
+ * `UnauthenticatedError` for one that no longer holds, such as the cookie of an ended
+ * session. Resolved once per request, since its DPoP proof is single-use.
+ */
+export function requestPgSettings(
+  request: CredentialRequest,
+  authInstance: CredentialAuth,
+  pool: Pool,
+) {
+  return getOrCreate(resolvedRequests, request, () =>
+    credentialPgSettings(request, authInstance, pool),
+  )
 }
