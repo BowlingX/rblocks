@@ -1,4 +1,4 @@
-import { parseEnv } from '@henriquecarv/znv'
+import { parseEnv } from 'znv'
 import * as z from 'zod'
 
 import { config } from '#config.js'

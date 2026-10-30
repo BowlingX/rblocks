@@ -1,4 +1,4 @@
-import { parseEnv } from '@henriquecarv/znv'
+import { parseEnv } from 'znv'
 import * as z from 'zod'
 
 const endpoint = z.url({ protocol: /^(?:https?|unix)$/u }).optional()

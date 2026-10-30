@@ -52,12 +52,12 @@ minimumReleaseAgeExclude:
   - '@takumi-rs/wasm@2.13.7'
   - takumi-js@2.13.7
   - cva@1.0.0-beta.9
-  - super-release-darwin-arm64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0
-  - super-release-darwin-x64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0
-  - super-release-linux-arm64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0
-  - super-release-linux-x64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0
-  - super-release-windows-x64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0
-  - super-release@1.15.0 || 1.15.1 || 1.16.0 || 1.17.0
+  - super-release-darwin-arm64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0 || 1.17.0
+  - super-release-darwin-x64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0 || 1.17.0
+  - super-release-linux-arm64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0 || 1.17.0
+  - super-release-linux-x64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0 || 1.17.0
+  - super-release-windows-x64@1.13.0 || 1.13.1 || 1.14.0 || 1.15.0 || 1.17.0
+  - super-release@1.15.0 || 1.15.1 || 1.16.0 || 1.17.0 || 1.19.0
   - '@fumadocs/tailwind@0.1.3'
   - fumadocs-twoslash@4.0.2
   - '@base-ui/react@1.9.0'
@@ -72,6 +72,7 @@ minimumReleaseAgeExclude:
   - '@fallow-cli/win32-x64-msvc@3.36.0'
   - fallow-type-aware@3.36.0
   - fallow@3.36.0
+  - znv@1.0.0
 
 patchedDependencies:
   msw@3.0.3: patches/msw@3.0.3.patch

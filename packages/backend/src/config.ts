@@ -1,10 +1,10 @@
 import { findInvalidTrustedProxies } from '@better-auth/core/utils/ip'
-import { parseEnv } from '@henriquecarv/znv'
 import {
   anchorSchema,
   assetMimeTypesMatching,
   KNOWN_ASSET_MIME_TYPES,
 } from '@rblocks/core/cms/assets'
+import { parseEnv } from 'znv'
 import * as z from 'zod'
 
 import { telemetryConfig } from '#observability/env.js'

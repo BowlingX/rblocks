@@ -1,5 +1,5 @@
-import { parseEnv } from '@henriquecarv/znv'
 import { observabilityEnvSchema } from '@rblocks/core/observability/env'
+import { parseEnv } from 'znv'
 import * as z from 'zod'
 
 export const telemetryConfig = parseEnv(process.env, {

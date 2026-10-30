@@ -1,7 +1,7 @@
 import 'server-only'
-import { parseEnv as parseEnvWith, type Schemas } from '@henriquecarv/znv'
 import { observabilityEnvSchema } from '@rblocks/core/observability/env'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
+import { parseEnv as parseEnvWith, type Schemas } from 'znv'
 import * as z from 'zod'
 
 export function isProductionBuild() {
