@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.20.2] - 2026-10-30
+
+### 🐛 Bug Fixes
+
+- Bumped `znv` and `super-release` to latest
 ## [0.20.1] - 2026-10-30
 
 ### 🐛 Bug Fixes
