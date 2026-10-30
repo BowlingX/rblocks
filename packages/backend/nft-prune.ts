@@ -12,7 +12,12 @@ import {
 } from 'node:fs/promises'
 import { dirname, join, relative, resolve as pathResolve } from 'node:path'
 
-import { type PackageJson, resolveHashSpecifier } from './nft-imports.ts'
+import {
+  type PackageJson,
+  resolveExportSubpath,
+  resolveHashSpecifier,
+  workspaceSubpath,
+} from './nft-imports.ts'
 
 interface ManualPackageEntry {
   package: string
@@ -45,7 +50,7 @@ async function loadManualPackages(path: string): Promise<ManualPackageEntry[]> {
   }
 }
 
-const HASH_IMPORT_RE = /from\s+["'](#[^"']+)["']/gu
+const UNTRACED_IMPORT_RE = /from\s+["']((?:#|@rblocks\/)[^"']+)["']/gu
 
 const pkgJsonCache = new Map<string, PackageJson>()
 async function loadPkgJson(pkgRoot: string): Promise<PackageJson> {
@@ -64,7 +69,29 @@ function ownerPackageRoot(relPath: string): string | null {
   return name ? `${base}/packages/${name}` : null
 }
 
-async function findHashImportTargets(relPath: string): Promise<string[]> {
+async function workspaceImportTarget(pkgRoot: string, specifier: string) {
+  const dependency = workspaceSubpath(specifier)
+  if (!dependency) return null
+  const depRoot = await realpath(
+    join(pkgRoot, 'node_modules', dependency.name),
+  ).catch(() => null)
+  if (!depRoot) return null
+  const target = resolveExportSubpath(
+    await loadPkgJson(depRoot),
+    dependency.subpath,
+  )
+  return target && join(depRoot, target)
+}
+
+function importTarget(pkgRoot: string, pkg: PackageJson, specifier: string) {
+  if (!specifier.startsWith('#')) {
+    return workspaceImportTarget(pkgRoot, specifier)
+  }
+  const target = resolveHashSpecifier(pkg, specifier)
+  return Promise.resolve(target && join(pkgRoot, target))
+}
+
+async function findUntracedImportTargets(relPath: string): Promise<string[]> {
   const pkgRoot = ownerPackageRoot(relPath)
   if (!pkgRoot) return []
   const absPath = join(base, relPath)
@@ -75,12 +102,12 @@ async function findHashImportTargets(relPath: string): Promise<string[]> {
     readFile(absPath, 'utf8'),
     loadPkgJson(pkgRoot),
   ])
-  return content
-    .matchAll(HASH_IMPORT_RE)
-    .map((m) => resolveHashSpecifier(pkg, m[1] ?? ''))
-    .filter((target) => target != null)
-    .map((target) => join(pkgRoot, target))
-    .toArray()
+  const targets = await Promise.all(
+    content
+      .matchAll(UNTRACED_IMPORT_RE)
+      .map((m) => importTarget(pkgRoot, pkg, m[1] ?? '')),
+  )
+  return targets.filter((target) => target != null)
 }
 
 async function traceRound(
@@ -91,15 +118,14 @@ async function traceRound(
   if (toTrace.size === 0) return allFiles
 
   const { fileList } = await nodeFileTrace([...toTrace], { base })
+  const traced = allFiles.union(fileList)
   const candidates = await Promise.all(
-    fileList.values().map((relPath) => findHashImportTargets(relPath)),
+    fileList.values().map((relPath) => findUntracedImportTargets(relPath)),
   )
-  const newEntries = new Set(candidates.flat()).difference(knownEntries)
-  return traceRound(
-    newEntries,
-    knownEntries.union(newEntries),
-    allFiles.union(fileList),
-  )
+  const newEntries = new Set(
+    candidates.flat().filter((target) => !traced.has(relative(base, target))),
+  ).difference(knownEntries)
+  return traceRound(newEntries, knownEntries.union(newEntries), traced)
 }
 
 function traceUntilStable(seedEntries: Set<string>): Promise<Set<string>> {
