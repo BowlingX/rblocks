@@ -1,9 +1,8 @@
-export interface PackageJsonImports {
-  [specifier: string]: Record<string, string> | undefined
-}
+type SubpathMap = Record<string, Record<string, string> | undefined>
 
 export interface PackageJson {
-  imports?: PackageJsonImports
+  imports?: SubpathMap
+  exports?: SubpathMap
 }
 
 const IMPORT_CONDITIONS = ['default', 'import', 'require', 'node']
@@ -38,14 +37,10 @@ function better(fill: PatternFill, best: PatternFill | null) {
   return !best || fill.specificity > best.specificity
 }
 
-/** Resolves a `#` specifier against a package's `imports` the way Node does, which the nft tracer does not. */
-export function resolveHashSpecifier(
-  pkg: PackageJson,
-  specifier: string,
-): string | null {
+function resolveSubpath(map: SubpathMap | undefined, specifier: string) {
   let best: PatternFill | null = null
   let resolved: string | null = null
-  for (const [pattern, conditions] of Object.entries(pkg.imports ?? {})) {
+  for (const [pattern, conditions] of Object.entries(map ?? {})) {
     const target = conditionTarget(conditions)
     if (!target) continue
     if (pattern === specifier) return target
@@ -56,4 +51,22 @@ export function resolveHashSpecifier(
     }
   }
   return resolved
+}
+
+/** Resolves a `#` specifier against a package's `imports` the way Node does, which the nft tracer does not. */
+export function resolveHashSpecifier(pkg: PackageJson, specifier: string) {
+  return resolveSubpath(pkg.imports, specifier)
+}
+
+/** Resolves a subpath such as `./internal/utils/lru-map.js` against a package's `exports` the way Node does; the nft tracer misreads patterns with a suffix. */
+export function resolveExportSubpath(pkg: PackageJson, subpath: string) {
+  return resolveSubpath(pkg.exports, subpath)
+}
+
+const WORKSPACE_SUBPATH_RE = /^(@rblocks\/[^/]+)\/(.+)$/u
+
+/** The package and export subpath of a workspace import such as `@rblocks/core/internal/utils/lru-map.js`; null for any other specifier. */
+export function workspaceSubpath(specifier: string) {
+  const match = WORKSPACE_SUBPATH_RE.exec(specifier)
+  return match ? { name: match[1]!, subpath: `./${match[2]!}` } : null
 }
