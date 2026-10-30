@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.22.1] - 2026-10-30
+
+### 🐛 Bug Fixes
+
+- Upgrade Hocuspocus to 4.8.0 and yjs to 13.6.33, and check health on PORT
 ## [0.22.0] - 2026-10-27
 
 ### 🚀 Features

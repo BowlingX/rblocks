@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.20.1] - 2026-10-30
+
+### 🐛 Bug Fixes
+
+- Answer refused GraphQL credentials with 401 and WWW-Authenticate challenges
+- Upgrade Hocuspocus to 4.8.0 and yjs to 13.6.33, and check health on PORT
 ## [0.20.0] - 2026-10-27
 
 ### 🚀 Features

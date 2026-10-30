@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1] - 2026-10-30
+
+### 🐛 Bug Fixes
+
+- Name a missing second factor at the token exchange and in MCP tools
+- Answer refused GraphQL credentials with 401 and WWW-Authenticate challenges
+- Upgrade Hocuspocus to 4.8.0 and yjs to 13.6.33, and check health on PORT
 ## [0.24.0] - 2026-10-27
 
 ### 🚀 Features
