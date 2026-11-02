@@ -4,6 +4,7 @@ import { type ComponentProps, type ReactNode, use, useMemo } from 'react'
 
 import { useApolloClient } from '@apollo/client/react'
 
+import type { LoadMessages } from '#app/intl'
 import type { RegistryInput } from '#app/registry'
 import type { ComponentRegistry, ResolveAction } from '#cms'
 import type { CollectionRegistry, DocumentTypeRegistry } from '#schema'
@@ -11,8 +12,10 @@ import type { CustomControls } from '#ui/form/json-form'
 
 import { ApolloClientProvider } from '#app/apollo'
 import { AuthClientProvider } from '#app/auth/client.jsx'
+import { SessionGate } from '#app/auth/session-gate.jsx'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { useEditorResolve } from '#app/editor-resolve.js'
+import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
 import { useRegistryInput } from '#app/intl/use-registry-input.js'
 import { useLookupTransport } from '#app/lookup-transport.js'
 import {
@@ -89,6 +92,10 @@ export interface WorkspaceProvidersProps {
   /** Turns a document link into a URL, so the editor renders and follows the same address the app does. Defaults to `/<slugPath>`. */
   resolveDocumentHref?: WorkspaceConfigValue['resolveDocumentHref']
   previewUrl?: WorkspaceConfigValue['previewUrl']
+  /** Loads consumer message catalogs for a locale, merged into the app messages. */
+  loadMessages?: LoadMessages
+  /** Shown until the session and the messages of its locale have loaded. */
+  fallback?: ReactNode
   children: ReactNode
 }
 
@@ -113,7 +120,10 @@ function useAssetPreviews(
   )
 }
 
-type WorkspaceOptions = Omit<WorkspaceProvidersProps, 'children'>
+type WorkspaceOptions = Omit<
+  WorkspaceProvidersProps,
+  'children' | 'loadMessages' | 'fallback'
+>
 
 function useResolvedRegistries(options: WorkspaceOptions) {
   return {
@@ -172,23 +182,44 @@ function useWorkspaceConfigValue(options: WorkspaceOptions) {
       previewUrl,
     ],
   )
-  return { config, assetRecords, lookup }
+  return { config, assetRecords }
 }
 
-/**
- * Registries, resolvers, lookups and asset records of the workspace, resolved
- * against the locale. Renders inside `BackendProviders` and the language provider.
- */
-export function WorkspaceProviders({
+function WorkspaceConfigProviders({
+  options,
   children,
-  ...options
-}: WorkspaceProvidersProps) {
-  const { config, assetRecords, lookup } = useWorkspaceConfigValue(options)
+}: {
+  options: WorkspaceOptions
+  children: ReactNode
+}) {
+  const { config, assetRecords } = useWorkspaceConfigValue(options)
   return (
     <WorkspaceConfigProvider value={config}>
       <AssetRecordsContext value={assetRecords}>
-        <LookupProvider transport={lookup}>{children}</LookupProvider>
+        <LookupProvider transport={config.lookup}>{children}</LookupProvider>
       </AssetRecordsContext>
     </WorkspaceConfigProvider>
+  )
+}
+
+/**
+ * The signed-in workspace: waits for the session, loads the messages of its
+ * locale, then resolves registries, resolvers, lookups and asset records
+ * against that locale. Renders inside `BackendProviders`.
+ */
+export function WorkspaceProviders({
+  loadMessages,
+  fallback = null,
+  children,
+  ...options
+}: WorkspaceProvidersProps) {
+  return (
+    <SessionGate fallback={fallback}>
+      <LanguageProvider loadMessages={loadMessages} fallback={fallback}>
+        <WorkspaceConfigProviders options={options}>
+          {children}
+        </WorkspaceConfigProviders>
+      </LanguageProvider>
+    </SessionGate>
   )
 }
