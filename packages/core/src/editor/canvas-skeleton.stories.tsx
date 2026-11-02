@@ -1,7 +1,7 @@
 import { expect, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { VIEWPORT_WIDTHS } from '#ui/viewport-presets'
+import { VIEWPORT_WIDTHS } from '#viewport'
 
 import { CanvasSkeleton } from './canvas-skeleton.js'
 

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import type { ViewportPresetId } from '#ui/viewport-presets'
+import type { ViewportPresetId } from '#viewport'
 
 import {
   type ComponentRegistry,

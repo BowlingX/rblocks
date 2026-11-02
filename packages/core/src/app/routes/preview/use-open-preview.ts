@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 
 import { useLocation, useNavigate } from 'react-router'
 
-import type { ViewportPresetId } from '#ui/viewport-presets'
+import type { ViewportPresetId } from '#viewport'
 
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
 

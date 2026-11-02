@@ -23,7 +23,7 @@ import {
 import { type Size, useContainerSize } from '#ui/shared/use-container-size.js'
 import { useContentHeight } from '#ui/shared/use-content-height.js'
 import { useOptionalTheme } from '#ui/theme'
-import { VIEWPORT_HEIGHTS } from '#ui/viewport-presets'
+import { VIEWPORT_HEIGHTS } from '#viewport'
 
 import styles from './component-preview.module.css'
 

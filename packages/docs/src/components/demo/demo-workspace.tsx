@@ -3,7 +3,7 @@
 import { Suspense, useCallback } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
+import type { ViewportPresetId } from '@rblocks/core/viewport'
 
 import { Editor, PresenceAvatars } from '@rblocks/core/editor'
 import {

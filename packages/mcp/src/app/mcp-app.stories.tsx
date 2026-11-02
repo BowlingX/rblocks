@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 
 import { getRenderedScale } from '@rblocks/core/ui/canvas'
-import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
+import { VIEWPORT_WIDTHS } from '@rblocks/core/viewport'
 import { getCanvasParts } from '@rblocks/fixtures/canvas'
 import { frameDocument } from '@rblocks/fixtures/frame'
 import { HttpResponse, http } from 'msw/http'
@@ -270,6 +270,15 @@ export const Fullscreen = meta.story({
   },
 })
 
+async function alertAfterTarget(
+  canvasElement: HTMLElement,
+  loaded: Record<string, unknown>,
+) {
+  const host = await readyHost(loaded)
+  await host.sendToolResult(targetResult())
+  return { host, alert: await within(canvasElement).findByRole('alert') }
+}
+
 /** A failed tool call shows its message instead of a preview. */
 export const ToolError = meta.story({
   play: async ({ canvasElement, loaded }) => {
@@ -284,12 +293,9 @@ export const ToolError = meta.story({
 export const SnapshotErrorThenRetry = meta.story({
   args: { failSnapshots: 1 },
   play: async ({ canvasElement, loaded }) => {
-    const host = await readyHost(loaded)
-    await host.sendToolResult(targetResult())
-    const canvas = within(canvasElement)
-    const alert = await canvas.findByRole('alert')
+    const { host, alert } = await alertAfterTarget(canvasElement, loaded)
     expect(alert).toHaveTextContent('The snapshot could not be read.')
-    canvas.getByRole('button', { name: 'Retry' }).click()
+    within(canvasElement).getByRole('button', { name: 'Retry' }).click()
     await frameDocument(canvasElement, 'Preview banner')
     expect(
       host.toolCalls.filter((name) => name === 'read_render_snapshot'),
@@ -361,9 +367,7 @@ export const LocalizedToolError = meta.story({
     failureCode: ToolErrorCode.NothingPublished,
   },
   play: async ({ canvasElement, loaded }) => {
-    const host = await readyHost(loaded)
-    await host.sendToolResult(targetResult())
-    const alert = await within(canvasElement).findByRole('alert')
+    const { alert } = await alertAfterTarget(canvasElement, loaded)
     expect(alert).toHaveTextContent(
       'Für dieses Dokument ist noch nichts veröffentlicht.',
     )
@@ -426,9 +430,7 @@ export const RecoversFromRenderCrash = meta.story({
     )
   },
   play: async ({ canvasElement, loaded }) => {
-    const host = await readyHost(loaded)
-    await host.sendToolResult(targetResult())
-    const alert = await within(canvasElement).findByRole('alert')
+    const { host, alert } = await alertAfterTarget(canvasElement, loaded)
     expect(alert).toHaveTextContent('The preview failed to render.')
 
     bannerCrashes = false

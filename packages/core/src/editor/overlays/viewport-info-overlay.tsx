@@ -14,7 +14,7 @@ import {
 import { cx } from 'cva'
 import { useShallow } from 'zustand/react/shallow'
 
-import type { ViewportPresetId } from '#ui/viewport-presets'
+import type { EditorFrame, ViewportPresetId } from '#viewport'
 
 import { Preview } from '#ui/preview'
 
@@ -22,10 +22,7 @@ import type { OverlayRect, RegisteredIframe } from '../store.js'
 
 import { useDocumentNavigation } from '../document-navigation.js'
 import { useDocumentSyncStore } from '../document-sync-store.js'
-import {
-  type EditorFrame,
-  useEditorFrameList,
-} from '../editor-frames-context.js'
+import { useEditorFrameList } from '../editor-frames-context.js'
 import { useEditorStore } from '../editor-store-context.js'
 import { rectsEqual } from '../store.js'
 import { useIframeLayoutMeasure } from '../use-iframe-layout-measure.js'

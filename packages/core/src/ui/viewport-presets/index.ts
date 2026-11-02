@@ -4,10 +4,3 @@ export {
   presetForWidth,
   type ViewportPreset,
 } from './viewport-presets.js'
-export {
-  VIEWPORT_HEIGHTS,
-  VIEWPORT_WIDTHS,
-  type ViewportFrame,
-  type ViewportPresetId,
-  viewportFrame,
-} from './viewport-sizes.js'

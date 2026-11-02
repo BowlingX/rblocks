@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 
-import type { ViewportPresetId } from '#ui/viewport-presets'
+import type { ViewportPresetId } from '#viewport'
 
 import { PageRenderer } from '#cms'
 import { EditorCanvas, useEditorCanvasContext } from '#editor/canvas'

@@ -12,7 +12,7 @@ import {
 import { cx } from 'cva'
 
 import { IFrame, useIframeReveal } from '#frame'
-import { VIEWPORT_HEIGHTS } from '#ui/viewport-presets'
+import { VIEWPORT_HEIGHTS } from '#viewport'
 
 import { useEditorStore } from '../editor-store-context.js'
 import * as iframeLayoutObserver from '../iframe-observer.js'

@@ -1,10 +1,13 @@
+/** The viewport presets, widest first. */
+export const VIEWPORT_PRESET_IDS = ['desktop', 'tablet', 'mobile'] as const
+
+export type ViewportPresetId = (typeof VIEWPORT_PRESET_IDS)[number]
+
 export const VIEWPORT_WIDTHS = {
   mobile: 375,
   tablet: 768,
   desktop: 1024,
-} as const
-
-export type ViewportPresetId = keyof typeof VIEWPORT_WIDTHS
+} as const satisfies Record<ViewportPresetId, number>
 
 /** The height of the viewport each preset stands for, which canvas frames give `--rblocks-viewport-height`. */
 export const VIEWPORT_HEIGHTS = {
