@@ -1,0 +1,99 @@
+{
+  "name": "@rblocks/native-bridge",
+  "version": "0.1.0",
+  "description": "Bridge between rblocks pages and the native rblocks editor app: the versioned message protocol with its JSON Schema and golden fixtures, and the web view transport.",
+  "homepage": "https://bowlingx.github.io/rblocks",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BowlingX/rblocks.git",
+    "directory": "packages/native-bridge"
+  },
+  "files": [
+    "dist",
+    "protocol.schema.json",
+    "protocol",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#*": {
+      "development": "./src/*/index.ts",
+      "types": "./dist/*/index.d.ts",
+      "import": "./dist/*/index.js"
+    },
+    "#*.js": {
+      "development": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./protocol": {
+      "development": "./src/protocol/index.ts",
+      "types": "./dist/protocol/index.d.ts",
+      "import": "./dist/protocol/index.js"
+    },
+    "./protocol.schema.json": "./protocol.schema.json",
+    "./protocol/fixtures/*": "./protocol/fixtures/*",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "imports": {
+      "#*": {
+        "types": "./dist/*/index.d.ts",
+        "import": "./dist/*/index.js"
+      },
+      "#*.js": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      }
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./protocol": {
+        "types": "./dist/protocol/index.d.ts",
+        "import": "./dist/protocol/index.js"
+      },
+      "./protocol.schema.json": "./protocol.schema.json",
+      "./protocol/fixtures/*": "./protocol/fixtures/*",
+      "./package.json": "./package.json"
+    },
+    "access": "restricted"
+  },
+  "scripts": {
+    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
+    "lint-ts": "tsc --noEmit",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
+    "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
+    "test": "vitest",
+    "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
+    "protocol:generate": "node --conditions=development --import ../../dev-resolve-hooks.mjs scripts/generate-protocol.mts && oxfmt --config ../../.oxfmtrc.json protocol.schema.json protocol",
+    "prepublishOnly": "pnpm exec turbo run build-lib"
+  },
+  "dependencies": {
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@rblocks/core": "workspace:*",
+    "@vitest/coverage-v8": "^5.0.5",
+    "concurrently": "^10.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.2",
+    "vitest": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
