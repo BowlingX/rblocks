@@ -3,10 +3,10 @@
 import { type ReactNode, createContext, use, useId, useMemo } from 'react'
 
 import {
-  VIEWPORT_HEIGHTS,
-  VIEWPORT_WIDTHS,
+  type ViewportFrame,
   type ViewportPresetId,
-} from '#ui/viewport-presets'
+  viewportFrame,
+} from '#ui/viewport-presets/viewport-sizes.js'
 
 interface EditorFrames {
   primary: string
@@ -20,24 +20,20 @@ const FRAME_VIEWPORTS: Record<FrameRole, ViewportPresetId> = {
   secondary: 'mobile',
 }
 
-export interface EditorFrame {
+export interface EditorFrame extends ViewportFrame {
   role: FrameRole
   id: string
-  viewport: ViewportPresetId
-  width: number
-  height: number
 }
 
 const DEFAULT_FRAMES: EditorFrames = { primary: 'page-1', secondary: 'page-2' }
 
 function toFrameList(frames: EditorFrames): EditorFrame[] {
-  return (['primary', 'secondary'] as const).map((role) => ({
-    role,
-    id: frames[role],
-    viewport: FRAME_VIEWPORTS[role],
-    width: VIEWPORT_WIDTHS[FRAME_VIEWPORTS[role]],
-    height: VIEWPORT_HEIGHTS[FRAME_VIEWPORTS[role]],
-  }))
+  return (['primary', 'secondary'] as const).map((role) =>
+    Object.assign(viewportFrame(FRAME_VIEWPORTS[role]), {
+      role,
+      id: frames[role],
+    }),
+  )
 }
 
 const EditorFramesContext = createContext<EditorFrames | null>(null)

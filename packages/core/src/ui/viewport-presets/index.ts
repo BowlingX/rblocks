@@ -1,9 +1,13 @@
 export {
   VIEWPORT_PRESET_BY_ID,
-  VIEWPORT_HEIGHTS,
   VIEWPORT_PRESETS,
-  VIEWPORT_WIDTHS,
   presetForWidth,
   type ViewportPreset,
-  type ViewportPresetId,
 } from './viewport-presets.js'
+export {
+  VIEWPORT_HEIGHTS,
+  VIEWPORT_WIDTHS,
+  type ViewportFrame,
+  type ViewportPresetId,
+  viewportFrame,
+} from './viewport-sizes.js'
