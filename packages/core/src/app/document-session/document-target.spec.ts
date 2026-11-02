@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
-import { resolveVariantId } from './use-resolved-variant.js'
+import { documentTarget, resolveVariantId } from './document-target.js'
 
 type VariantSeed = Partial<DocumentVariantData> &
   Pick<DocumentVariantData, 'rowId' | 'orderIndex'>
@@ -149,4 +149,40 @@ describe('resolveVariantId', () => {
       }),
     ).toBe('a')
   })
+})
+
+describe('documentTarget', () => {
+  const parts = {
+    treeRowId: 'row-1',
+    kind: 'document',
+    documentId: DOC,
+    variantId: 'b',
+  } as const
+
+  it('opens the resolved variant as the room of the node document', () => {
+    expect(documentTarget(parts)).toEqual(parts)
+  })
+
+  it('opens a template in its baseline variant, keyed by the document id', () => {
+    const variantId = resolveVariantId({
+      documentId: DOC,
+      variantId: null,
+      defaultVariantIdFromDb: DOC,
+      variants: [],
+      activeVariant: null,
+      loading: true,
+    })
+    expect(documentTarget({ ...parts, kind: 'template', variantId })).toEqual({
+      ...parts,
+      kind: 'template',
+      variantId: DOC,
+    })
+  })
+
+  it.each(['treeRowId', 'kind', 'documentId', 'variantId'] as const)(
+    'stays closed while %s is unknown',
+    (missing) => {
+      expect(documentTarget({ ...parts, [missing]: null })).toBeNull()
+    },
+  )
 })

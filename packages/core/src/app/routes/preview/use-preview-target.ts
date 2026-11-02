@@ -7,7 +7,7 @@ import { useParams, useSearchParams } from 'react-router'
 import {
   type TreeNodeMeta,
   useTreeNodeMeta,
-} from '#app/routes/editor/use-tree-node-meta.js'
+} from '#app/document-session/use-tree-node-meta.js'
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
 import { parseWorkspaceSplat } from '#app/routes/editor/workspace-splat.js'
 

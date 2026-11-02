@@ -5,6 +5,8 @@ import type {
 
 import { useQuery } from '@apollo/client/react'
 
+import type { WorkspaceKind } from '#app/routes/editor/workspace-path.js'
+
 import {
   DocumentTreeRowFragment,
   FetchDocumentTreeNodeQuery,
@@ -18,8 +20,6 @@ import {
   TemplateTreeRowFragment,
 } from '#cms/template-tree'
 import { useFragment as unmask } from '#gql/fragment-masking.js'
-
-import { type WorkspaceKind } from './workspace-path.js'
 
 export interface TreeNodeMeta {
   documentId: string | null

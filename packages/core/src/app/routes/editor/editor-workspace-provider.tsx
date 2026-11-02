@@ -1,20 +1,19 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode } from 'react'
 
-import { useWorkspaceConfig } from '#app/workspace-config.jsx'
+import { OpenDocument, useDocumentTarget } from '#app/document-session'
 import { DocumentVariants } from '#cms/document-variants'
 
-import { DocumentRoomBoundary } from './document-room-boundary.js'
 import {
   useDocumentContentRestoredGuard,
-  useResolvedVariantId,
   useTreeNodeExistsGuard,
+  useVariantSearchParam,
   useWorkspaceNotFoundGuard,
 } from './guards/index.js'
 import { OpenTargetContext } from './open-target.js'
+import { SyncedDocumentProviders } from './synced-document-providers.js'
 import { useHeldTarget } from './use-held-target.js'
-import { useTreeNodeMeta } from './use-tree-node-meta.js'
 import { type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
@@ -30,39 +29,32 @@ export function EditorWorkspaceProvider({
   variantId,
   children,
 }: Props) {
-  const config = useWorkspaceConfig()
-  const { meta, loading, error } = useTreeNodeMeta(treeRowId, kind)
-  const documentId = meta?.documentId ?? null
-  const unsettled = loading || error !== undefined
+  const {
+    target: current,
+    documentId,
+    loading,
+    error,
+  } = useDocumentTarget({ treeRowId, kind, variantId })
+  const openedVariantId = current?.variantId ?? null
 
   useTreeNodeExistsGuard(treeRowId, kind)
-  useWorkspaceNotFoundGuard(treeRowId, kind, documentId, unsettled)
-  const effectiveVariantId = useResolvedVariantId({
+  useWorkspaceNotFoundGuard(
+    treeRowId,
+    kind,
     documentId,
-    variantId,
-    defaultVariantIdFromDb: meta?.defaultVariantIdFromDb ?? null,
-  })
-
-  useDocumentContentRestoredGuard({
-    documentId,
-    variantId: effectiveVariantId,
-  })
-
-  const current = useMemo(
-    () =>
-      treeRowId && kind && documentId && effectiveVariantId
-        ? { treeRowId, kind, documentId, variantId: effectiveVariantId }
-        : null,
-    [treeRowId, kind, documentId, effectiveVariantId],
+    loading || error !== undefined,
   )
+  useVariantSearchParam(openedVariantId, variantId)
+  useDocumentContentRestoredGuard({ documentId, variantId: openedVariantId })
+
   const target = useHeldTarget(current, { treeRowId, kind, loading, error })
 
   return (
     <DocumentVariants documentId={documentId}>
       <OpenTargetContext value={target}>
-        <DocumentRoomBoundary target={target} config={config}>
-          {children}
-        </DocumentRoomBoundary>
+        <OpenDocument target={target}>
+          <SyncedDocumentProviders>{children}</SyncedDocumentProviders>
+        </OpenDocument>
       </OpenTargetContext>
     </DocumentVariants>
   )

@@ -1,24 +1,25 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { use, useEffect, useState } from 'react'
 
 import type * as Y from 'yjs'
 
-import {
-  useHocuspocusEvent,
-  useHocuspocusProvider,
-} from '@hocuspocus/provider-react'
+import { HocuspocusRoomContext } from '@hocuspocus/provider-react'
 
-export function useCurrentRoomSynced(ydoc: Y.Doc) {
-  const provider = useHocuspocusProvider()
+/** True once the open room has synced `ydoc`; false outside a room and for any other doc. */
+export function useCurrentRoomSynced(ydoc: Y.Doc | null) {
+  const provider = use(HocuspocusRoomContext)?.provider ?? null
   const [synced, setSynced] = useState(false)
 
-  useHocuspocusEvent('synced', () => {
-    if (provider.document === ydoc) setSynced(true)
-  })
-
   useEffect(() => {
-    setSynced(provider.document === ydoc && provider.synced)
+    const matches = provider !== null && provider.document === ydoc
+    setSynced(matches && provider.synced)
+    if (!matches) return
+    const onSynced = () => setSynced(true)
+    provider.on('synced', onSynced)
+    return () => {
+      provider.off('synced', onSynced)
+    }
   }, [ydoc, provider])
 
   return synced
