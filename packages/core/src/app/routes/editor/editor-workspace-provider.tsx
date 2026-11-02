@@ -8,11 +8,7 @@ import {
   useDocumentTarget,
 } from '#app/document-session'
 
-import {
-  useDocumentContentRestoredGuard,
-  useTreeNodeExistsGuard,
-  useVariantSearchParam,
-} from './guards/index.js'
+import { useWorkspaceGuards } from './guards/index.js'
 import { SyncedDocumentProviders } from './synced-document-providers.js'
 
 interface Props {
@@ -28,20 +24,11 @@ export function EditorWorkspaceProvider({
   variantId,
   children,
 }: Props) {
-  const { status, target, error, removed } = useDocumentTarget({
-    treeRowId,
-    kind,
-    variantId,
-  })
-  const openTarget = status === 'open' ? target : null
-
-  useTreeNodeExistsGuard(kind, removed || status === 'missing')
-  useVariantSearchParam(openTarget?.variantId ?? null, variantId)
-  useDocumentContentRestoredGuard(openTarget)
-  if (status === 'error') throw error
+  const session = useDocumentTarget({ treeRowId, kind, variantId })
+  useWorkspaceGuards(session, kind, variantId)
 
   return (
-    <OpenDocument target={target}>
+    <OpenDocument target={session.target}>
       <SyncedDocumentProviders>{children}</SyncedDocumentProviders>
     </OpenDocument>
   )
