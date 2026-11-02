@@ -38,6 +38,7 @@ import { ViewportInfoOverlay } from './overlays/viewport-info-overlay.js'
 import { EditorVisualOverlay } from './overlays/visual-overlay.js'
 import { RemoteCursorLayer } from './presence/remote-cursor-layer.js'
 import { RemoteEditingOverlay } from './presence/remote-editing/index.js'
+import { editorRichTextActivation } from './richtext/editor-richtext-activation.js'
 import { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 
 export interface EditorCanvasAreaProps extends Pick<
@@ -91,6 +92,7 @@ function CanvasFrames({
             editorMode
             registerEditorApi={registerEditorApi}
             registerRenderError={registerRenderError}
+            richTextActivation={editorRichTextActivation}
           />
         </EditorIframe>
       ))}

@@ -4,16 +4,12 @@ import { useEffect } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
-import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
-import * as iframeLayoutObserver from '#editor/iframe-observer.js'
-import { useRichTextEditingStoreApi } from '#editor/richtext/richtext-store-context.jsx'
-import {
-  getElementRect,
-  getScale,
-  scheduleAfterDomUpdate,
-} from '#editor/utils.js'
+import type { PageDocument, SchemaRegistry } from '#cms/document.js'
 
-import type { PageDocument, SchemaRegistry } from '../document.js'
+import { useEditorStoreApi } from '../editor-store-context.js'
+import * as iframeLayoutObserver from '../iframe-observer.js'
+import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils.js'
+import { useRichTextEditingStoreApi } from './richtext-store-context.js'
 
 function rectChanged(
   prevPos: { x: number; y: number } | null,

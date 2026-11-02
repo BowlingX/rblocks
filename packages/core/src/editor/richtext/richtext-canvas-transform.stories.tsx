@@ -7,11 +7,13 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { PageRenderer, createPageDocument } from '#cms'
-import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
-import { CanvasRichtextStoryShell } from '#editor/richtext/__fixtures__/canvas-story-shell.jsx'
-import { getActiveRichTextEditingStore } from '#editor/richtext/richtext-store-context.jsx'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+
+import { getActiveEditorStore } from '../editor-store-context.js'
+import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
+import { editorRichTextActivation } from './editor-richtext-activation.js'
+import { getActiveRichTextEditingStore } from './richtext-store-context.js'
 
 const richTextBlockSchema = defineComponent({
   type: 'richTextBlock',
@@ -93,7 +95,11 @@ function Harness() {
       undoManager={undoManager}
       iframeId={iframeId}
     >
-      <PageRenderer doc={setup.doc} registry={storyRegistry} />
+      <PageRenderer
+        doc={setup.doc}
+        registry={storyRegistry}
+        richTextActivation={editorRichTextActivation}
+      />
     </CanvasRichtextStoryShell>
   )
 }

@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
-import { useRichTextEditingStoreApi } from '#editor/richtext/richtext-store-context.jsx'
+import { useRichTextEditingStoreApi } from './richtext-store-context.js'
 
 export function useActiveEditBlockers(
   editor: Editor | null,

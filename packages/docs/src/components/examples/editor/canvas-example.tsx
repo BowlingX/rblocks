@@ -29,6 +29,7 @@ import {
   EditorEventLayer,
   EditorIframe,
   EditorVisualOverlay,
+  editorRichTextActivation,
   RichTextEditorOverlay,
   UndoManagerProvider,
   useEditorInstanceId,
@@ -85,6 +86,7 @@ function ExampleRenderer<T extends SchemaRegistry>({
       editorMode
       registerEditorApi={registerEditorApi}
       registerRenderError={registerRenderError}
+      richTextActivation={editorRichTextActivation}
     />
   )
 }

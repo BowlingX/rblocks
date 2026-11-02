@@ -11,7 +11,7 @@ import {
 
 import { cx } from 'cva'
 
-import { IFrame, useIframeReveal } from '#frame'
+import { IFrame, IframeIdProvider, useIframeReveal } from '#frame'
 import { VIEWPORT_HEIGHTS } from '#viewport'
 
 import { useEditorStore } from '../editor-store-context.js'
@@ -19,7 +19,6 @@ import * as iframeLayoutObserver from '../iframe-observer.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { useActiveDocument } from '../use-active-document.js'
 import cssStyles from './editor-iframe.module.css'
-import { IframeIdProvider } from './iframe-id-context.js'
 import { useAutoResize } from './use-auto-resize.js'
 import { useGestureForwarding } from './use-gesture-forwarding.js'
 

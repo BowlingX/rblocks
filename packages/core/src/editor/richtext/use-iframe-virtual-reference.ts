@@ -4,12 +4,13 @@ import { useCallback, useMemo } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
-import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
-import { getScale } from '#editor/utils.js'
 import {
   buildIframeVirtualElement,
   type VirtualElement,
 } from '#tiptap/bubble-menu'
+
+import { useEditorStoreApi } from '../editor-store-context.js'
+import { getScale } from '../utils.js'
 
 export function useIframeVirtualReference(editor: Editor | null): {
   getReferencedVirtualElement: (() => VirtualElement | null) | undefined

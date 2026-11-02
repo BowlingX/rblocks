@@ -4,9 +4,10 @@ import { useEffect, useRef } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
-import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
-import { scheduleAfterDomUpdate } from '#editor/utils.js'
 import { type RichtextMenuKeys, dispatchMenuMeta } from '#tiptap/bubble-menu'
+
+import { useEditorStoreApi } from '../editor-store-context.js'
+import { scheduleAfterDomUpdate } from '../utils.js'
 
 interface UseMenuPositionSyncParams {
   editor: Editor | null

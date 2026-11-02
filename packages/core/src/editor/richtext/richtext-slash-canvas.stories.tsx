@@ -30,6 +30,7 @@ import {
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
+import { editorRichTextActivation } from './editor-richtext-activation.js'
 import { getActiveRichTextEditingStore } from './richtext-store-context.js'
 
 const contentField = (figure?: boolean) =>
@@ -110,7 +111,11 @@ function StoryWrapper({
       undoManager={storyUndoManager}
       iframeId={iframeId}
     >
-      <PageRenderer doc={setup.doc} registry={componentRegistry} />
+      <PageRenderer
+        doc={setup.doc}
+        registry={componentRegistry}
+        richTextActivation={editorRichTextActivation}
+      />
     </CanvasRichtextStoryShell>
   )
 }

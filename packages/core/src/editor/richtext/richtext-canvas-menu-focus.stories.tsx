@@ -21,6 +21,7 @@ import {
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
+import { editorRichTextActivation } from './editor-richtext-activation.js'
 
 const LINKED_DOC = {
   type: 'doc',
@@ -77,7 +78,11 @@ function createStory(iframeId: string) {
         undoManager={undoManager}
         iframeId={iframeId}
       >
-        <PageRenderer doc={doc} registry={componentRegistry} />
+        <PageRenderer
+          doc={doc}
+          registry={componentRegistry}
+          richTextActivation={editorRichTextActivation}
+        />
       </CanvasRichtextStoryShell>
     )
   }

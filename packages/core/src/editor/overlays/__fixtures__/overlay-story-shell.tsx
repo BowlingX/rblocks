@@ -13,6 +13,7 @@ import { useRegisterRenderError } from '#editor/canvas-controls/use-register-ren
 import { EditorDragWrapper } from '#editor/drag/editor-drag-wrapper.jsx'
 import { EditorEventLayer } from '#editor/event-layer/editor-event-layer.jsx'
 import { EditorIframe } from '#editor/iframe/editor-iframe.jsx'
+import { editorRichTextActivation } from '#editor/richtext/editor-richtext-activation.js'
 import { UndoManagerProvider } from '#editor/undo-context.jsx'
 
 import { EditorVisualOverlay } from '../visual-overlay.js'
@@ -39,6 +40,7 @@ function CanvasPageRenderer({
       registry={registry}
       editorMode
       registerRenderError={registerRenderError}
+      richTextActivation={editorRichTextActivation}
     />
   )
 }

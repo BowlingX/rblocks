@@ -21,6 +21,7 @@ import { EditorEventLayer } from '../event-layer/editor-event-layer.js'
 import { EditorIframe } from '../iframe/editor-iframe.js'
 import { EditorVisualOverlay } from '../overlays/visual-overlay.js'
 import { UndoManagerProvider } from '../undo-context.js'
+import { editorRichTextActivation } from './editor-richtext-activation.js'
 import { RichTextEditorOverlay } from './richtext-overlay.js'
 import styles from './richtext-overlay.stories.module.css'
 
@@ -264,7 +265,11 @@ function StoryShell({
                   <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
                     {intro}
                   </p>
-                  <PageRenderer doc={doc} registry={registry} />
+                  <PageRenderer
+                    doc={doc}
+                    registry={registry}
+                    richTextActivation={editorRichTextActivation}
+                  />
                 </div>
               </EditorIframe>
             </div>
