@@ -13,6 +13,17 @@ export {
   decodeNodeSnapshot,
   isSnapshotCompatible,
 } from './document/node-snapshot.js'
+export {
+  type OutlineDropTarget,
+  type OutlineLabelKey,
+  type OutlineNode,
+  type OutlineRow,
+  type OutlineRowKind,
+  dropTargetsFor,
+  outlineLabelKey,
+  outlineRows,
+} from './document/outline.js'
+export type { RelativePosition } from './document/page-document-placement.js'
 export { reachableComponentTypes } from './document/reachable-types.js'
 export type { PreparedSymbol } from './document/symbol-from-node.js'
 export type { SymbolStore } from './document/symbol-runtime.js'

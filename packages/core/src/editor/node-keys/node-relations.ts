@@ -1,5 +1,4 @@
 import { NODE_TYPE_SLOT, type PageDocument, type SchemaRegistry } from '#cms'
-import { slotsOf } from '#cms/document/slot-rules.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -7,19 +6,6 @@ type Doc = PageDocument<SchemaRegistry>
 export function isSelectableNode(doc: Doc, nodeId: string) {
   const type = doc.getNodeType(nodeId)
   return type != null && type !== NODE_TYPE_SLOT
-}
-
-/** Whether `draggedType` (any type when unknown) can go inside `node`; slot-less types are ruled out up front. */
-export function canDropInside(
-  doc: Pick<Doc, 'registry' | 'canDropType'>,
-  node: { id: string; type: string | null },
-  draggedType: string | null | undefined,
-  slotName?: string,
-) {
-  if (Object.keys(slotsOf(doc.registry, node.type)).length === 0) return false
-  return (
-    !draggedType || doc.canDropType(draggedType, node.id, 'inside', slotName)
-  )
 }
 
 /** The component whose slot holds `nodeId`; null at the document root. */

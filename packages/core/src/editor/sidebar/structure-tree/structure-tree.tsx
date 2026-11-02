@@ -6,12 +6,9 @@ import { Atom, Component, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
-import {
-  NODE_TYPE_SLOT,
-  type NodeData,
-  type PageDocument,
-  type SchemaRegistry,
-} from '#cms'
+import type { PageDocument, SchemaRegistry } from '#cms'
+
+import { canDropOnNode, outlineNode } from '#cms/document/outline.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
 import { rememberView } from '#editor/canvas/editor-canvas-store.js'
@@ -34,7 +31,6 @@ import { ownValue } from '#utils/own-value.js'
 
 import { NodeActionsMenu } from '../tree-browser/node-actions-menu.js'
 import { TreeSkeleton } from '../tree-browser/tree-browser-panel.js'
-import { canDropOnNode } from './can-drop.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
 import styles from './structure-tree.module.css'
 
@@ -56,16 +52,18 @@ interface StructureTreeProps {
  * Get the icon for a node from the schema registry.
  * Falls back to slot icon for $slot types, or default icon for unknown types.
  */
-function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
-  if (node.type === NODE_TYPE_SLOT) {
+function getNodeIcon(node: PageDocumentTreeNode, registry: SchemaRegistry) {
+  if (node.kind === 'slot') {
     return slotIcon
   }
-  const schema = ownValue(registry, node.type)
+  const schema = ownValue(registry, node.data.type)
   return schema?.treeIcon ?? defaultIcon
 }
 
+const isRenamable = (node: PageDocumentTreeNode) => node.renamable
+
 const isComponentNode = (node: PageDocumentTreeNode) =>
-  node.data.type !== NODE_TYPE_SLOT
+  node.kind === 'component'
 
 function useNodePresentation(doc: Doc) {
   const intl = useIntl()
@@ -78,21 +76,18 @@ function useNodePresentation(doc: Doc) {
     (node: PageDocumentTreeNode) =>
       isTrashedSymbolRef(doc, node.id)
         ? trashedSymbolIcon
-        : getNodeIcon(node.data, doc.registry),
+        : getNodeIcon(node, doc.registry),
     [doc, isTrashedSymbolRef],
   )
   const rename = useCallback(
     (nodeId: string, newLabel: string) => {
-      const type = doc.getNodeType(nodeId)
-      if (!type || type === NODE_TYPE_SLOT) return
-      doc.setNodeName(nodeId, newLabel)
+      if (outlineNode(doc, nodeId)?.renamable) doc.setNodeName(nodeId, newLabel)
     },
     [doc],
   )
   const renderActions = useCallback(
     (nodeId: string) => {
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === NODE_TYPE_SLOT) return null
+      if (outlineNode(doc, nodeId)?.kind !== 'component') return null
       return (
         <NodeActionsMenu>
           <NodeActionsMenuItems doc={doc} nodeId={nodeId} />
@@ -258,7 +253,7 @@ export const StructureTree = memo(function StructureTree({
         hoveredId={hoveredNodeId}
         onHoverChange={highlight.hover}
         onRename={nodes.rename}
-        canRename={isComponentNode}
+        canRename={isRenamable}
         showSearch
         enableDragDrop
         canDrag={isComponentNode}

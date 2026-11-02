@@ -5,13 +5,13 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { canDropInside } from '#cms/document/outline.js'
 import { type DragSource, isCreateSource } from '#ui/dnd-constants'
 import { attributeSelector } from '#utils/attribute-selector'
 
 import type { DropTarget, RegisteredIframe } from '../store.js'
 
 import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
-import { canDropInside } from '../node-keys/node-relations.js'
 import { calculateElementRect } from '../selection.js'
 import {
   getDropInfo,
