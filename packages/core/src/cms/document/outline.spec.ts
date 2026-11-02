@@ -6,6 +6,7 @@ import { createPageDocument } from './create-page-document.js'
 import {
   canDropOnNode,
   dropTargetsFor,
+  isSelectableNode,
   outlineNode,
   outlineRows,
 } from './outline.js'
@@ -70,6 +71,15 @@ describe('outlineRows', () => {
     expect(labels.get(container)).toEqual({ kind: 'text', text: 'container' })
     expect(labels.get(slot)).toEqual({ kind: 'slot', slotName: 'content' })
     expect(labels.get(symbol)).toEqual({ kind: 'symbol' })
+  })
+})
+
+describe('isSelectableNode', () => {
+  it('treats slots and the root as structural', () => {
+    const { doc, container, slot } = containerAndText()
+    expect(isSelectableNode(doc, container)).toBe(true)
+    expect(isSelectableNode(doc, slot)).toBe(false)
+    expect(isSelectableNode(doc, 'root')).toBe(false)
   })
 })
 

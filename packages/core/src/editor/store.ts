@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 
 import { createStore, type StoreApi } from 'zustand'
 
+import type { NodeTarget } from '#cms/document.js'
 import type { EditorApiMethods } from '#schema'
 
 import {
@@ -45,8 +46,6 @@ export interface DropTarget {
   rect: OverlayRect // Screen coordinates
   slotName?: string | null // Only present when position is 'inside' and element has data-slot
 }
-
-export type InsertTarget = Pick<DropTarget, 'nodeId' | 'position' | 'slotName'>
 
 /**
  * How the hover was resolved: `pointer` from a canvas hit-test, `node` from a
@@ -112,7 +111,7 @@ interface EditorState {
 
   dropTarget: DropTarget | null
   /** The add-component popover; `target` pins where a click inserts (else the selection decides) and outlives `open` for the exit animation. */
-  addComponent: { open: boolean; target: InsertTarget | null }
+  addComponent: { open: boolean; target: NodeTarget | null }
   editorApiVersion: number
   renderErrorVersion: number
 }
@@ -158,7 +157,7 @@ interface EditorActions
   setLastPointerPosition: (position: PointerPosition) => void
   getLastPointerPosition: () => PointerPosition | null
 
-  openAddComponent: (target?: InsertTarget | null) => void
+  openAddComponent: (target?: NodeTarget | null) => void
   closeAddComponent: () => void
 
   clearInteraction: () => void

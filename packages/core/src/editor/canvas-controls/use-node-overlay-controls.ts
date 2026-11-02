@@ -16,6 +16,7 @@ import {
   type SchemaRegistry,
   useNode,
 } from '#cms'
+import { undoableEdit } from '#cms/document.js'
 import { ownValue } from '#utils/own-value.js'
 
 import type {
@@ -131,13 +132,14 @@ function useRunAction(
       if (!doc || !nodeId) return
       const writable = doc.getNodeProps(nodeId)
       if (!writable) return
-      doc.undoManager.stopCapturing()
-      doc.ydoc.transact(() => {
-        action.run({
-          props: writable,
-          api: store.getState().getEditorApiFanout(nodeId),
-        })
-      })
+      undoableEdit(doc, () =>
+        doc.ydoc.transact(() => {
+          action.run({
+            props: writable,
+            api: store.getState().getEditorApiFanout(nodeId),
+          })
+        }),
+      )
       if (iframeId) nudgeLayout(iframeId)
     },
     [doc, nodeId, iframeId, store],

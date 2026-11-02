@@ -9,10 +9,25 @@ export {
   validateNodeProps,
 } from './document/node-factory.js'
 export {
+  duplicateNodeCommand,
+  insertNodeCommand,
+  moveNodeByCommand,
+  moveNodeCommand,
+  pasteNodeCommand,
+  removeNodeCommand,
+  undoableEdit,
+} from './document/node-commands.js'
+export {
+  firstChildOf,
+  parentNodeOf,
+  siblingOf,
+} from './document/node-relations.js'
+export {
   type NodeSnapshot,
   decodeNodeSnapshot,
   isSnapshotCompatible,
 } from './document/node-snapshot.js'
+export { type NodeTarget, placementFor } from './document/node-target.js'
 export {
   type OutlineDropTarget,
   type OutlineLabelKey,
@@ -20,6 +35,7 @@ export {
   type OutlineRow,
   type OutlineRowKind,
   dropTargetsFor,
+  isSelectableNode,
   outlineLabelKey,
   outlineRows,
 } from './document/outline.js'

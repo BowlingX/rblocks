@@ -53,6 +53,18 @@ const DROP_POSITIONS: readonly RelativePosition[] = [
 const SYMBOL_LABEL: OutlineLabelKey = { kind: 'symbol' }
 const NOTHING_SKIPPED: ReadonlySet<string> = new Set()
 
+function isComponentType(type: string | null): type is string {
+  return type !== null && type !== NODE_TYPE_SLOT
+}
+
+/** Whether `nodeId` is a component or symbol reference; slots and the root are structural. */
+export function isSelectableNode(
+  doc: Pick<Doc, 'getNodeType'>,
+  nodeId: string,
+) {
+  return isComponentType(doc.getNodeType(nodeId))
+}
+
 function hasSlots(registry: SchemaRegistry, type: string | null) {
   return Object.keys(slotsOf(registry, type)).length > 0
 }

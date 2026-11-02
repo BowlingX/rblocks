@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
-import { testRegistry } from '#cms/__tests__/fixtures.js'
-import { createPageDocument } from '#cms/document.js'
-
+import { testRegistry } from '../__tests__/fixtures.js'
+import { createPageDocument } from './create-page-document.js'
 import {
   firstChildOf,
-  isSelectableNode,
   parentNodeOf,
   selectionAfterRemoval,
   siblingOf,
@@ -41,12 +39,5 @@ describe('node relations', () => {
     expect(selectionAfterRemoval(doc, second)).toBe(right)
     doc.deleteNode(second)
     expect(selectionAfterRemoval(doc, right)).toBe(columns)
-  })
-
-  it('treats slots and the root as structural', () => {
-    const { doc, columns } = columnsWithTexts()
-    expect(isSelectableNode(doc, columns)).toBe(true)
-    expect(isSelectableNode(doc, `${columns}:left`)).toBe(false)
-    expect(isSelectableNode(doc, 'root')).toBe(false)
   })
 })

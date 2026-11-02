@@ -2,10 +2,10 @@
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { siblingOf } from '#cms/document.js'
 import { Menu } from '#ui/menu'
 import { shortcuts } from '#ui/shortcuts'
 
-import { siblingOf } from '../node-keys/node-relations.js'
 import { useMoveNode } from '../node-keys/use-move-node.js'
 
 interface NodeMoveItemsProps {

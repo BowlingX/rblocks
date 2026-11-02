@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { isSelectableNode, removeNodeCommand } from '#cms/document.js'
 import { isCanvasFocus } from '#ui/canvas/hooks'
 
 import { useEditorCanvasContext } from '../canvas/editor-canvas-context.js'
@@ -12,8 +13,6 @@ import { useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { selectionFor } from '../selection.js'
 import { isCanvasOverlayElement, scheduleAfterDomUpdate } from '../utils.js'
-import { removeNodeCommand, undoableEdit } from './node-commands.js'
-import { isSelectableNode } from './node-relations.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -51,17 +50,6 @@ export function useSelectNodeAfterUpdate() {
   return useCallback(
     (nodeId: string | null) => {
       scheduleAfterDomUpdate(() => select(nodeId))
-    },
-    [select],
-  )
-}
-
-/** Runs `edit` on `doc` as its own undo step and selects the node it returns once the canvas shows the change. */
-export function useUndoableEdit() {
-  const select = useSelectNodeAfterUpdate()
-  return useCallback(
-    (doc: Doc, edit: () => string | null) => {
-      select(undoableEdit(doc, edit))
     },
     [select],
   )

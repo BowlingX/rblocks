@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { insertNodeCommand, moveNodeCommand } from '#cms/document.js'
 import { canDropOnNode, outlineNode } from '#cms/document/outline.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
@@ -17,7 +18,6 @@ import {
   useEditorStore,
   useEditorStoreApi,
 } from '#editor/editor-store-context.jsx'
-import { insertComponent } from '#editor/insert/insert-placement.js'
 import { NodeActionsMenuItems } from '#editor/node-actions'
 import { getNodeLabel } from '#editor/node-label.js'
 import { getSelectionInfo, selectionFor } from '#editor/selection.js'
@@ -169,15 +169,12 @@ function useOutlineDrop(doc: Doc, iframeId: string) {
 
   const drop = useCallback(
     (event: TreeDropEvent) => {
-      const { targetId, position } = event
+      const target = { nodeId: event.targetId, position: event.position }
       try {
         if (event.kind === 'move') {
-          doc.moveNodeRelativeTo(event.draggedId, targetId, position)
+          moveNodeCommand(doc, event.draggedId, target)
         } else {
-          insertComponent(doc, event.componentType, {
-            nodeId: targetId,
-            position,
-          })
+          insertNodeCommand(doc, event.componentType, target)
         }
       } catch (error) {
         console.error(

@@ -2,12 +2,12 @@
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { firstChildOf, parentNodeOf, siblingOf } from '#cms/document.js'
 import { shortcuts, useShortcuts } from '#ui/shortcuts'
 
 import { useKeyBindingGate } from '../canvas/use-key-binding-gate.js'
 import { useNodeClipboard } from '../clipboard/use-node-clipboard.js'
 import { useEditorStore } from '../editor-store-context.js'
-import { firstChildOf, parentNodeOf, siblingOf } from './node-relations.js'
 import { useMoveNode } from './use-move-node.js'
 import {
   type NodeKeyScope,

@@ -6,13 +6,14 @@ import type { StoreApi } from 'zustand'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { isSelectableNode } from '#cms/document.js'
+
 import type { EditorCanvasStoreBundle } from './canvas/editor-canvas-store.js'
 import type { EditorStore } from './store.js'
 
 import { cameraOf, rememberView } from './canvas/editor-canvas-store.js'
 import { useEditorCanvasContext } from './canvas/index.js'
 import { useEditorStoreApi } from './editor-store-context.js'
-import { isSelectableNode } from './node-keys/node-relations.js'
 import { useRichTextEditingStoreApi } from './richtext/richtext-store-context.js'
 import { selectionFor } from './selection.js'
 import { scheduleAfterDomUpdate } from './utils.js'

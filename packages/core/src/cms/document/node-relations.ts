@@ -1,12 +1,8 @@
-import { NODE_TYPE_SLOT, type PageDocument, type SchemaRegistry } from '#cms'
+import type { PageDocument } from './create-page-document.js'
+
+import { NODE_TYPE_SLOT, type SchemaRegistry } from './types.js'
 
 type Doc = PageDocument<SchemaRegistry>
-
-/** Whether `nodeId` is a component or symbol reference; slots and the root are structural. */
-export function isSelectableNode(doc: Doc, nodeId: string) {
-  const type = doc.getNodeType(nodeId)
-  return type != null && type !== NODE_TYPE_SLOT
-}
 
 /** The component whose slot holds `nodeId`; null at the document root. */
 export function parentNodeOf(doc: Doc, nodeId: string) {

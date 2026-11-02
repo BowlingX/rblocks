@@ -11,13 +11,16 @@ import {
   encodeUpdateBase64,
   isSnapshotCompatible,
 } from '#cms'
+import {
+  isSelectableNode,
+  pasteNodeCommand,
+  placementFor,
+} from '#cms/document.js'
 import { useOptionalToast } from '#ui/toast'
 
-import { placementFor } from '../insert/insert-placement.js'
-import { isSelectableNode } from '../node-keys/node-relations.js'
 import {
   useRemoveNode,
-  useUndoableEdit,
+  useSelectNodeAfterUpdate,
 } from '../node-keys/use-node-selection.js'
 import { getNodeLabel } from '../node-label.js'
 import {
@@ -94,7 +97,7 @@ export function useNodeClipboard(doc: Doc) {
     [doc, entry],
   )
 
-  const undoable = useUndoableEdit()
+  const select = useSelectNodeAfterUpdate()
   /** Pastes relative to `nodeId` (or at the root) and selects the new node. */
   const paste = useCallback(
     (nodeId: string | null) => {
@@ -110,11 +113,9 @@ export function useNodeClipboard(doc: Doc) {
         }
         return
       }
-      undoable(doc, () =>
-        doc.pasteNode(target.snapshot, target.nodeId, target.position),
-      )
+      select(pasteNodeCommand(doc, target.snapshot, target))
     },
-    [doc, entry, intl, toast, resolvePaste, undoable],
+    [doc, entry, intl, toast, resolvePaste, select],
   )
 
   const canPaste = useCallback(

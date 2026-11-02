@@ -10,13 +10,13 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { duplicateNodeCommand } from '#cms/document.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { Menu } from '#ui/menu'
 import { shortcuts } from '#ui/shortcuts'
 
 import { ClipboardMenuItems } from '../clipboard/clipboard-menu-items.js'
 import { useDocumentNavigation } from '../document-navigation.js'
-import { duplicateNodeCommand } from '../node-keys/node-commands.js'
 import { useRemoveNode } from '../node-keys/use-node-selection.js'
 import { useCreateSymbolDialog } from './create-symbol-store.js'
 import { NodeInsertSubmenu } from './node-insert-submenu.js'

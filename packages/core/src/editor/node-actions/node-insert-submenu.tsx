@@ -3,12 +3,11 @@
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
+import type { NodeTarget } from '#cms/document.js'
 
 import { slotsOf } from '#cms/document/slot-rules.js'
 import { useCanInsertAt } from '#editor/insert/use-can-insert-at.js'
 import { Menu } from '#ui/menu'
-
-import type { InsertTarget } from '../store.js'
 
 import { useEditorStore } from '../editor-store-context.js'
 import { messages } from './node-insert-submenu.lang.js'
@@ -18,7 +17,7 @@ type Doc = PageDocument<SchemaRegistry>
 interface InsertChoice {
   key: string
   label: string
-  target: InsertTarget
+  target: NodeTarget
   disabled: boolean
 }
 
@@ -26,7 +25,7 @@ function insertChoices(
   doc: Doc,
   nodeId: string,
   intl: IntlShape,
-  canInsertAt: (target: InsertTarget) => boolean,
+  canInsertAt: (target: NodeTarget) => boolean,
 ) {
   const siblingDisabled = !canInsertAt({ nodeId, position: 'after' })
   const choices: InsertChoice[] = [
@@ -45,7 +44,7 @@ function insertChoices(
   ]
   const slots = Object.entries(slotsOf(doc.registry, doc.getNodeType(nodeId)))
   for (const [slotName, slot] of slots) {
-    const target: InsertTarget = { nodeId, position: 'inside', slotName }
+    const target: NodeTarget = { nodeId, position: 'inside', slotName }
     choices.push({
       key: `inside:${slotName}`,
       label:
@@ -77,7 +76,7 @@ export function NodeInsertSubmenu({
   const canInsertAt = useCanInsertAt(doc)
   const openAddComponent = useEditorStore((s) => s.openAddComponent)
   const choices = insertChoices(doc, nodeId, intl, canInsertAt)
-  const openAt = (target: InsertTarget) => () => {
+  const openAt = (target: NodeTarget) => () => {
     openAddComponent(target)
     onAction?.()
   }
