@@ -1,0 +1,11 @@
+{
+  "kind": "event",
+  "type": "frames.move",
+  "payload": {
+    "frameId": "page-2",
+    "origin": {
+      "x": 1180,
+      "y": 40
+    }
+  }
+}

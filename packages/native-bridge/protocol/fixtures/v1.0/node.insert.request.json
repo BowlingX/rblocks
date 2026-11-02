@@ -1,0 +1,12 @@
+{
+  "kind": "request",
+  "type": "node.insert",
+  "id": "req-13",
+  "payload": {
+    "type": "Teaser",
+    "target": {
+      "nodeId": "hero",
+      "position": "after"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "event",
+  "type": "selection.changed",
+  "payload": {
+    "nodeIds": ["hero"]
+  }
+}

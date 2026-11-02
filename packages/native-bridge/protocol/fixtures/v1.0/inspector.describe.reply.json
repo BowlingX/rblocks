@@ -1,0 +1,33 @@
+{
+  "kind": "reply",
+  "type": "inspector.describe",
+  "id": "req-20",
+  "result": {
+    "form": {
+      "type": "Hero",
+      "title": "Hero",
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "uiSchema": {
+        "variant": {
+          "ui:enumNames": [
+            {
+              "text": "Wide",
+              "svg": "<svg/>"
+            }
+          ]
+        }
+      },
+      "value": {
+        "title": "Welcome"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "request",
+  "type": "inspector.lookup",
+  "id": "req-23",
+  "payload": {
+    "lookup": "categories",
+    "query": "he",
+    "limit": 20
+  }
+}

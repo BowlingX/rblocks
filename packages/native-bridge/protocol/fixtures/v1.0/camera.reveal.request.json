@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "camera.reveal",
+  "id": "req-7",
+  "payload": {
+    "nodeId": "hero"
+  }
+}

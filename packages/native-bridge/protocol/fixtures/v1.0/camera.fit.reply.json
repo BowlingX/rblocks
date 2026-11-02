@@ -1,0 +1,12 @@
+{
+  "kind": "reply",
+  "type": "camera.fit",
+  "id": "req-5",
+  "result": {
+    "camera": {
+      "x": -120,
+      "y": -40,
+      "scale": 0.5
+    }
+  }
+}

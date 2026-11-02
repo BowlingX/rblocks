@@ -1,0 +1,12 @@
+{
+  "kind": "request",
+  "type": "outline.move",
+  "id": "req-18",
+  "payload": {
+    "nodeIds": ["footer"],
+    "target": {
+      "targetId": "hero",
+      "position": "before"
+    }
+  }
+}

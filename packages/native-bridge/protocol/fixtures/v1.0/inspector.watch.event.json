@@ -1,0 +1,7 @@
+{
+  "kind": "event",
+  "type": "inspector.watch",
+  "payload": {
+    "nodeId": "hero"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "reply",
+  "type": "history.redo",
+  "id": "req-4",
+  "result": {
+    "ran": false
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "reply",
+  "type": "inspector.resolveLookup",
+  "id": "req-24",
+  "result": {
+    "options": [
+      {
+        "value": "help",
+        "label": "Help",
+        "description": "Support articles",
+        "selectable": true,
+        "parent": "support"
+      }
+    ]
+  }
+}
