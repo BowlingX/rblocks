@@ -1,0 +1,138 @@
+import * as z from 'zod'
+
+import { defineMessages, event, request } from './catalog.js'
+import {
+  idSchema,
+  jsonObjectSchema,
+  jsonValueSchema,
+  nodeRefSchema,
+  nonNegativeIntSchema,
+  pathSchema,
+} from './primitives.js'
+import { described, named } from './registry.js'
+
+export const formIssueSchema = named(
+  'FormIssue',
+  z.strictObject({
+    code: z.string().optional(),
+    message: z.string(),
+    path: pathSchema,
+    branch: described(
+      z
+        .strictObject({
+          unionPath: pathSchema,
+          branchIndex: nonNegativeIntSchema,
+          branchLabel: z.string().optional(),
+        })
+        .optional(),
+      'The union option the issue belongs to, when the value failed every option.',
+    ),
+  }),
+)
+
+export const lookupOptionSchema = named(
+  'LookupOption',
+  z.strictObject({
+    value: jsonValueSchema,
+    label: z.string(),
+    description: z.string().optional(),
+    image: described(z.string().optional(), 'Thumbnail URL.'),
+    parent: described(
+      jsonValueSchema.optional(),
+      "Tree lookups: the parent option's value; absent for roots.",
+    ),
+    selectable: described(
+      z.boolean().optional(),
+      'False for options that only group others.',
+    ),
+  }),
+)
+
+const formSchema = named(
+  'InspectorForm',
+  z.strictObject({
+    type: z.string().min(1),
+    title: z.string(),
+    jsonSchema: jsonObjectSchema,
+    uiSchema: described(
+      jsonObjectSchema,
+      'The UI schema, with option labels rendered to text and SVG.',
+    ),
+    value: jsonObjectSchema,
+  }),
+)
+
+const nodeValueSchema = named(
+  'NodeValue',
+  z.strictObject({ nodeId: idSchema, value: jsonObjectSchema }),
+)
+
+const issuesSchema = z.array(formIssueSchema)
+
+const lookupOptionsSchema = named(
+  'LookupOptions',
+  z.strictObject({ options: z.array(lookupOptionSchema) }),
+)
+
+const lookupNameSchema = described(
+  z.string().min(1),
+  'The name the lookup resolver is registered under.',
+)
+
+export const inspectorPageMessages = defineMessages({
+  'inspector.value': event(
+    'The props of the watched node, whenever they change.',
+    nodeValueSchema,
+  ),
+})
+
+export const inspectorNativeMessages = defineMessages({
+  'inspector.describe': request(
+    'The form of a node: its JSON and UI schema and its props.',
+    nodeRefSchema,
+    z.strictObject({
+      form: described(formSchema.nullable(), 'Null for a node without a form.'),
+    }),
+  ),
+  'inspector.watch': event(
+    'Streams inspector.value for a node; null stops.',
+    z.strictObject({ nodeId: idSchema.nullable() }),
+  ),
+  'inspector.validate': request(
+    "Validates props against the node's schema, refinements included.",
+    nodeValueSchema,
+    z.strictObject({ issues: issuesSchema }),
+  ),
+  'inspector.update': request(
+    'Writes props edited at path, or every changed top-level prop for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere.',
+    nodeValueSchema.extend({ path: pathSchema.nullable() }),
+    z.strictObject({
+      issues: issuesSchema,
+      pending: described(z.boolean(), 'The value is held back as invalid.'),
+    }),
+  ),
+  'inspector.lookup': request(
+    'Searches the options of a lookup.',
+    z.strictObject({
+      lookup: lookupNameSchema,
+      query: z.string(),
+      limit: described(
+        z.number().int().positive(),
+        'The most options native shows; list and tree lookups answer with all matches.',
+      ),
+    }),
+    lookupOptionsSchema,
+  ),
+  'inspector.resolveLookup': request(
+    'The options of stored lookup values, to label them.',
+    z.strictObject({
+      lookup: lookupNameSchema,
+      values: z.array(jsonValueSchema),
+    }),
+    lookupOptionsSchema,
+  ),
+})
+
+export type FormIssue = z.infer<typeof formIssueSchema>
+export type LookupOption = z.infer<typeof lookupOptionSchema>
+export type InspectorForm = z.infer<typeof formSchema>
