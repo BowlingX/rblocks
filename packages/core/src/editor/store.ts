@@ -148,8 +148,8 @@ interface EditorActions
   setCanvasElement: (element: HTMLElement | null) => void
 
   /** Adds a canvas frame and returns its removal. */
+  /** Adds a canvas frame for hit-testing and returns its removal, which also drops its selection and hover. */
   registerIframe: (iframe: RegisteredIframe) => () => void
-  unregisterIframe: (id: string) => void
 
   setLastPointerPosition: (position: PointerPosition) => void
   getLastPointerPosition: () => PointerPosition | null
@@ -431,14 +431,12 @@ export function createEditorStore() {
     // it doesn't need to trigger re-renders.
     registerIframe: (iframe) => {
       get().iframes.set(iframe.id, iframe)
-      return () => get().unregisterIframe(iframe.id)
-    },
-
-    unregisterIframe: (id) => {
-      const state = get()
-      state.iframes.delete(id)
-      if (state.selectedIframeId === id) state.setSelected(null)
-      if (state.hoveredIframeId === id) state.setHovered(null)
+      return () => {
+        const state = get()
+        state.iframes.delete(iframe.id)
+        if (state.selectedIframeId === iframe.id) state.setSelected(null)
+        if (state.hoveredIframeId === iframe.id) state.setHovered(null)
+      }
     },
 
     setLastPointerPosition: (position) => {

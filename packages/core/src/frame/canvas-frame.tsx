@@ -4,7 +4,6 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
-  type Ref,
   type RefObject,
   memo,
   useEffect,
@@ -13,7 +12,6 @@ import {
 
 import { cx } from 'cva'
 
-import { mergeRefs } from '#utils/merge-refs.js'
 import { VIEWPORT_HEIGHTS } from '#viewport'
 
 import styles from './canvas-frame.module.css'
@@ -53,7 +51,8 @@ export interface CanvasFrameProps extends Omit<
   viewportHeight?: number
   /** Adds the frame to a hit-test surface and returns its removal; keep it stable. */
   register?: (frame: RegisteredIframe) => () => void
-  ref?: Ref<HTMLIFrameElement>
+  /** The host's ref to the iframe element, used in place of the frame's own. */
+  ref?: RefObject<HTMLIFrameElement | null>
 }
 
 function useRevealEffects(
@@ -72,14 +71,6 @@ function useRevealEffects(
     iframeLayoutObserver.notifySubscribers(id)
     onRevealedRef.current?.()
   }, [revealed, id])
-}
-
-function useFrameRegistration(
-  id: string,
-  iframeRef: RefObject<HTMLIFrameElement | null>,
-  register: CanvasFrameProps['register'],
-) {
-  useEffect(() => register?.({ id, iframeRef }), [id, iframeRef, register])
 }
 
 /**
@@ -101,12 +92,13 @@ export const CanvasFrame = memo(function CanvasFrame({
   ref,
   ...rest
 }: CanvasFrameProps) {
-  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const ownRef = useRef<HTMLIFrameElement>(null)
+  const iframeRef = ref ?? ownRef
   const containerRef = useRef<HTMLDivElement>(null)
 
   const revealed = useIframeReveal(iframeRef, docKey, loading)
   useRevealEffects(id, revealed, onRevealed)
-  useFrameRegistration(id, iframeRef, register)
+  useEffect(() => register?.({ id, iframeRef }), [id, iframeRef, register])
   useAutoResize(id, iframeRef, containerRef, viewportHeight)
 
   return (
@@ -117,7 +109,7 @@ export const CanvasFrame = memo(function CanvasFrame({
       data-ready={revealed || undefined}
     >
       <IFrame
-        ref={mergeRefs(iframeRef, ref)}
+        ref={iframeRef}
         className={styles['iframe']}
         rootClassName={styles['frameRoot']}
         interactive={interactive}

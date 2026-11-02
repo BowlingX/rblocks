@@ -179,3 +179,37 @@ describe('editor api handles', () => {
     expect(store.getState().editorApiVersion).toBe(before + 2)
   })
 })
+
+describe('registerIframe', () => {
+  it('returns a removal that drops the frame with its selection and hover', () => {
+    const iframeRef = { current: null }
+    const unregister = store
+      .getState()
+      .registerIframe({ id: 'iframe-1', iframeRef })
+    store.getState().setHovered(makeHovered())
+    store.getState().setSelected({
+      iframeId: 'iframe-1',
+      nodeId: 'node-1',
+      isSymbol: false,
+      rect: makeRect(),
+    })
+
+    unregister()
+
+    const state = store.getState()
+    expect(state.iframes.has('iframe-1')).toBe(false)
+    expect(state.selectedIframeId).toBeNull()
+    expect(state.hoveredIframeId).toBeNull()
+  })
+
+  it('keeps the selection and hover of other frames', () => {
+    const unregister = store
+      .getState()
+      .registerIframe({ id: 'iframe-2', iframeRef: { current: null } })
+    store.getState().setHovered(makeHovered())
+
+    unregister()
+
+    expect(store.getState().hoveredIframeId).toBe('iframe-1')
+  })
+})
