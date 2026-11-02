@@ -1,4 +1,4 @@
-import type { RegisteredIframe } from '@rblocks/core/internal/editor/store.js'
+import type { RegisteredIframe } from '@rblocks/core/frame'
 import type { EditorFrame, ViewportPresetId } from '@rblocks/core/viewport'
 
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'

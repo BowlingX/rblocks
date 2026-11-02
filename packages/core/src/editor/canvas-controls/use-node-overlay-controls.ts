@@ -17,6 +17,7 @@ import {
   useNode,
 } from '#cms'
 import { undoableEdit } from '#cms/document.js'
+import { nudgeLayout } from '#frame/iframe-observer.js'
 import { ownValue } from '#utils/own-value.js'
 
 import type {
@@ -26,7 +27,6 @@ import type {
 } from './types.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
-import { nudgeLayout } from '../iframe-observer.js'
 import { createKnobBinding } from './knob-binding.js'
 import { useCopyRenderErrorAction } from './use-copy-render-error-action.js'
 

@@ -14,11 +14,12 @@ import {
 import { cx } from 'cva'
 import { useShallow } from 'zustand/react/shallow'
 
+import type { RegisteredIframe } from '#frame'
 import type { EditorFrame, ViewportPresetId } from '#viewport'
 
 import { Preview } from '#ui/preview'
 
-import type { OverlayRect, RegisteredIframe } from '../store.js'
+import type { OverlayRect } from '../store.js'
 
 import { useDocumentNavigation } from '../document-navigation.js'
 import { useDocumentSyncStore } from '../document-sync-store.js'

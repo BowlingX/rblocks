@@ -4,11 +4,12 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import * as iframeLayoutObserver from '#frame/iframe-observer.js'
+
 import type { RichTextEditingStore } from '../richtext/richtext-store.js'
 import type { EditorStore } from '../store.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
-import * as iframeLayoutObserver from '../iframe-observer.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
 import { useStructureChangeMeasure } from '../use-structure-change-measure.js'

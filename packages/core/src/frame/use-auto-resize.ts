@@ -2,9 +2,9 @@
 
 import { type RefObject, useEffect } from 'react'
 
-import { createGrowthGuard, whenSrcdocCommitted } from '#frame'
-
-import * as iframeLayoutObserver from '../iframe-observer.js'
+import { createGrowthGuard } from './content-height.js'
+import * as iframeLayoutObserver from './iframe-observer.js'
+import { whenSrcdocCommitted } from './srcdoc.js'
 
 function setHeight(container: HTMLElement | null, height: number) {
   const value = `${height}px`

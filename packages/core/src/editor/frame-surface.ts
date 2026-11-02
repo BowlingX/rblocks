@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 
-import type { RegisteredIframe } from './store.js'
+import type { RegisteredIframe } from '#frame'
 
 export interface FrameSurface {
   /** The scaled canvas element; null until the canvas mounts. */

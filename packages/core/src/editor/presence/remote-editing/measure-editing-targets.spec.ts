@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
-import type { RegisteredIframe } from '#editor/store.js'
+import type { RegisteredIframe } from '#frame'
 
 import { createPageDocument } from '#cms'
 

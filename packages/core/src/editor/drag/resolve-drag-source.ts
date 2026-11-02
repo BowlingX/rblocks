@@ -1,9 +1,10 @@
 import type { PageDocument, SchemaRegistry } from '#cms'
+import type { RegisteredIframe } from '#frame'
 
 import { attributeSelector } from '#utils/attribute-selector'
 
 import type { FrameSurface } from '../frame-surface.js'
-import type { OverlayRect, RegisteredIframe } from '../store.js'
+import type { OverlayRect } from '../store.js'
 
 import { getElementAtPoint } from '../utils.js'
 

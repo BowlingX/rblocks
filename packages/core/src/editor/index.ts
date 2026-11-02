@@ -44,7 +44,6 @@ export type {
   HoveredElement,
   LayoutDirection,
   OverlayRect,
-  RegisteredIframe,
 } from './store.js'
 export { useEditorInstanceId } from './editor-instance-context.js'
 export {

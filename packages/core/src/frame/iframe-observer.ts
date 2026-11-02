@@ -1,5 +1,3 @@
-import { scheduleAfterDomUpdate } from './utils.js'
-
 type LayoutChangeCallback = (domChanged: boolean) => void
 type LayoutPhase = 'size' | 'measure'
 
@@ -161,7 +159,7 @@ export function notifySubscribers(iframeId: string) {
  * wrote to the document and needs overlays to re-measure the resulting DOM.
  */
 export function nudgeLayout(iframeId: string) {
-  scheduleAfterDomUpdate(() => notifySubscribers(iframeId))
+  requestAnimationFrame(() => notifySubscribers(iframeId))
 }
 
 /**

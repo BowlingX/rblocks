@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
-
-import type { RegisteredIframe } from '../store.js'
+import type { RegisteredIframe } from '#frame'
 
 import { getElementAtPoint } from '../utils.js'
 import {

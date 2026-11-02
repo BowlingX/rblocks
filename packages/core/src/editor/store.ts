@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import { createStore, type StoreApi } from 'zustand'
 
 import type { NodeTarget } from '#cms/document.js'
+import type { RegisteredIframe } from '#frame'
 import type { EditorApiMethods } from '#schema'
 
 import {
@@ -64,11 +65,6 @@ export interface SelectedElement
     Pick<SelectionInfo, 'iframeId' | 'nodeId' | 'isSymbol'>,
     Partial<Pick<SelectionInfo, 'parent'>> {
   rect: OverlayRect | null
-}
-
-export interface RegisteredIframe {
-  id: string
-  iframeRef: RefObject<HTMLIFrameElement | null>
 }
 
 export interface ElementAtPointResult {
@@ -151,7 +147,8 @@ interface EditorActions
   setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
   setCanvasElement: (element: HTMLElement | null) => void
 
-  registerIframe: (iframe: RegisteredIframe) => void
+  /** Adds a canvas frame and returns its removal. */
+  registerIframe: (iframe: RegisteredIframe) => () => void
   unregisterIframe: (id: string) => void
 
   setLastPointerPosition: (position: PointerPosition) => void
@@ -434,6 +431,7 @@ export function createEditorStore() {
     // it doesn't need to trigger re-renders.
     registerIframe: (iframe) => {
       get().iframes.set(iframe.id, iframe)
+      return () => get().unregisterIframe(iframe.id)
     },
 
     unregisterIframe: (id) => {
