@@ -26,10 +26,12 @@ import {
   maskInternalError,
 } from '#observability/graphql.js'
 import {
-  anonPgSettings,
   type CredentialRequest,
-  livePermissions,
   INVALID_BEARER_MESSAGE,
+} from '#pg/access-token.js'
+import {
+  anonPgSettings,
+  livePermissions,
   requestPgSettings,
 } from '#pg/pg-settings.js'
 import { AdminPlugin } from '#pg/plugins/admin/index.js'

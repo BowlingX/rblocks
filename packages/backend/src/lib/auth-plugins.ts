@@ -13,9 +13,14 @@ import {
 } from 'better-auth/plugins'
 
 import { config } from '../config.js'
-import { type AppUser, userAdditionalFields } from './auth-fields.js'
+import {
+  type AppUser,
+  sessionAdditionalFields,
+  userAdditionalFields,
+} from './auth-fields.js'
 import { secondFactorState } from './auth-settings.js'
 import { clientScopes } from './client-scopes.js'
+import { nativeHandoff } from './native-handoff.js'
 import {
   OAUTH_RESOURCE_IDENTIFIERS,
   OAUTH_RESOURCES,
@@ -30,6 +35,7 @@ import {
   appPermissionsForRole,
   DEFAULT_ROLE,
   roles,
+  sessionPermissions,
 } from './permissions.js'
 import { previewTokens } from './preview-token.js'
 import { reauthenticate } from './reauthenticate.js'
@@ -90,6 +96,7 @@ export function createAuthPlugins(
     twoFactor({ allowPasswordless: true }),
     reauthenticate(),
     previewTokens(pool),
+    nativeHandoff(pool),
     setPassword(),
     passkey({
       rpID: config.PASSKEY_RP_ID,
@@ -128,12 +135,18 @@ export function createAuthPlugins(
           session,
           permissions: pending
             ? []
-            : appPermissionsForRole(appUser.role ?? DEFAULT_ROLE),
+            : sessionPermissions(
+                appUser.role ?? DEFAULT_ROLE,
+                session.grantScope,
+              ),
           secondFactorRequired: pending,
           secondFactorEnforced: enforced,
         }
       },
-      { user: { additionalFields: userAdditionalFields } },
+      {
+        user: { additionalFields: userAdditionalFields },
+        session: { additionalFields: sessionAdditionalFields },
+      },
     ),
   ] as const
 }

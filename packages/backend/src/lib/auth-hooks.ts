@@ -6,6 +6,8 @@ import { BASE_ERROR_CODES } from '@better-auth/core/error'
 import {
   AUTH_ACTION_PARAM,
   MAX_DISPLAY_NAME_LENGTH,
+  NATIVE_HANDOFF_MINT_PATH,
+  NATIVE_HANDOFF_REDEEM_PATH,
   ProfileUpdateError,
   SSO_ERROR,
   SsoSignInError,
@@ -34,6 +36,7 @@ import { findInvitee, findLiveResetToken } from './users/invite-passkey.js'
 const PASSWORD_SIGN_IN_DISABLED = 'PASSWORD_SIGN_IN_DISABLED'
 const PASSKEY_SIGN_IN_DISABLED = 'PASSKEY_SIGN_IN_DISABLED'
 const LAST_SIGN_IN_METHOD = 'LAST_SIGN_IN_METHOD'
+const HANDED_OFF_SESSION = 'HANDED_OFF_SESSION'
 
 const PASSWORD_PATHS = new Set([
   '/sign-in/email',
@@ -256,8 +259,31 @@ async function assertKeepsSignInMethod(
   if (!rows[0]?.keeps) throw removal.refusal()
 }
 
+/**
+ * What a session handed off from an application's grant may reach. It stands in for
+ * the app's token, which reaches no account route, so this is an allow list.
+ */
+const HANDED_OFF_SESSION_PATHS = new Set([
+  '/get-session',
+  '/sign-out',
+  '/token',
+  NATIVE_HANDOFF_MINT_PATH,
+  NATIVE_HANDOFF_REDEEM_PATH,
+])
+
+async function assertNotHandedOff(ctx: GenericEndpointContext) {
+  if (!ctx.request || HANDED_OFF_SESSION_PATHS.has(ctx.path)) return
+  const session = await getSessionFromCtx(ctx)
+  if (!session?.session['grantClientId']) return
+  throw new APIError('FORBIDDEN', {
+    code: HANDED_OFF_SESSION,
+    message: 'A session handed off from an app cannot do this.',
+  })
+}
+
 async function assertRouteAllowed(pool: Pool, ctx: GenericEndpointContext) {
   const path = ctx.path
+  await assertNotHandedOff(ctx)
   await assertKeepsSignInMethod(pool, ctx)
   if (PASSWORD_PATHS.has(path)) {
     await assertPasswordSignInEnabled(pool, ctx)
@@ -356,7 +382,10 @@ export function createBeforeHook(pool: Pool) {
   })
 }
 
-/** A sign-in that replaces the browser's session ends the old one, which nothing can present again. */
+/**
+ * A sign-in that replaces the browser's session ends the old one, which nothing can
+ * present again; unless the new one was handed off from it, and would end with it.
+ */
 export function createAfterHook() {
   return createAuthMiddleware(async (ctx) => {
     const replacement = ctx.context.newSession
@@ -369,6 +398,7 @@ export function createAfterHook() {
     const previous =
       await ctx.context.internalAdapter.findSession(previousToken)
     if (previous?.session.userId !== replacement.user.id) return
+    if (replacement.session['grantSessionId'] === previous.session.id) return
     await ctx.context.internalAdapter.deleteSession(previousToken)
   })
 }

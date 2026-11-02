@@ -44,6 +44,17 @@ export const userAdditionalFields = {
   NonNullable<BetterAuthOptions['user']>['additionalFields']
 >
 
+const grantField = { type: 'string', required: false, input: false } as const
+
+/** Set on a session handed off from an application's grant; see migration `38-handoff-sessions.sql`. */
+export const sessionAdditionalFields = {
+  grantClientId: grantField,
+  grantSessionId: grantField,
+  grantScope: grantField,
+} satisfies NonNullable<
+  NonNullable<BetterAuthOptions['session']>['additionalFields']
+>
+
 /** The admin plugin's user columns are added at runtime, so `customSession` sees the base `User`. */
 export type AppUser = Omit<UserWithRole, 'role' | 'banned'> & {
   role?: RoleName | null
