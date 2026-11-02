@@ -1,3 +1,9 @@
+export {
+  BackendProviders,
+  type BackendProvidersProps,
+  WorkspaceProviders,
+  type WorkspaceProvidersProps,
+} from './app-providers.js'
 export * from './main.js'
 export type { ServiceWorkerOptions } from './pwa/service-worker-manager.js'
 export {
