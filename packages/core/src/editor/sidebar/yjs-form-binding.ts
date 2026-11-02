@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import type { IChangeEvent } from '@rjsf/core'
 import type { FieldPathList } from '@rjsf/utils'
 
-import { type PendingForm, applyFormChange } from './form-write.js'
+import { type PendingForm, applyFormChange } from '#cms/forms'
 
 /** A union's option picker reports the union's own id with this suffix. */
 const UNION_SELECT_SUFFIX = /__(?:any|one)of_select$/u
@@ -35,7 +35,7 @@ export function useYjsFormBinding(
         path: fieldPaths.get(id.replace(UNION_SELECT_SUFFIX, '')),
         pending,
       })
-      if (next !== pending) setPending(next)
+      setPending(next)
     },
     [getProxy, pending, fieldPaths],
   )

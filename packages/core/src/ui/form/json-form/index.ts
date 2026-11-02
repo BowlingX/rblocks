@@ -25,5 +25,5 @@ export { withFormDefaults } from './form-defaults.js'
 export {
   describeFormSchema,
   type FormSchemaDescription,
-} from './json-schema/create-form-schema.js'
-export { type FormIssue, zodIssuesOf } from './validator/zod-rjsf-validator.js'
+} from './json-schema/describe-form-schema.js'
+export { type FormIssue, zodIssuesOf } from '#schema'

@@ -101,6 +101,7 @@ export {
   resolveErrorOf,
 } from './resolvers.js'
 export { getFieldMeta } from './field-meta.js'
+export { type FormIssue, type UnionBranchInfo, zodIssuesOf } from './issues.js'
 export {
   getFieldMetaAtPath,
   getFieldSchemaAtPath,

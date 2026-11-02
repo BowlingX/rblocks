@@ -6,7 +6,7 @@ import * as z from 'zod'
 
 import { defineComponent, defineResolverInput, field } from '#schema'
 
-import { describeFormSchema } from './create-form-schema.js'
+import { describeFormSchema } from './describe-form-schema.js'
 import { componentSchemaToFormSchemaProps } from './index.js'
 
 describe('componentSchemaToFormSchemaProps', () => {

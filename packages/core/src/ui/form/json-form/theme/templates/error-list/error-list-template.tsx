@@ -12,7 +12,7 @@ import { cx } from 'cva'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import type { UnionBranchInfo } from '#ui/form/json-form/validator/zod-rjsf-validator.js'
+import type { UnionBranchInfo } from '#schema'
 
 import { Alert } from '#ui/alert'
 import { Breadcrumb, type BreadcrumbItem } from '#ui/breadcrumb'
