@@ -1,13 +1,7 @@
-import type { RefObject } from 'react'
-
 import { attributeSelector } from '#utils/attribute-selector'
 
-import type {
-  EditorStore,
-  OverlayRect,
-  RegisteredIframe,
-  SelectedElement,
-} from './store.js'
+import type { FrameSurface } from './frame-surface.js'
+import type { OverlayRect, SelectedElement } from './store.js'
 
 import { getElementRect, getScale, toScreenRect } from './utils.js'
 
@@ -41,15 +35,14 @@ export function calculateElementRect(
  * Get selection info for a node
  */
 export function getSelectionInfo(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<string, RegisteredIframe>,
+  { transformedElementRef, iframes }: FrameSurface,
   iframeId: string,
   nodeId: string,
 ) {
   const iframe = iframes.get(iframeId)
   if (
     !iframe?.iframeRef.current?.contentWindow ||
-    !transformedElementRef.current
+    !transformedElementRef?.current
   )
     return null
 
@@ -91,17 +84,16 @@ export function getSelectionInfo(
 
 /** Selection of `nodeId` in `iframeId`, measured when the node renders there and rect-less otherwise. */
 export function selectionFor(
-  state: Pick<EditorStore, 'transformedElementRef' | 'iframes'>,
+  surface: FrameSurface,
   iframeId: string,
   nodeId: string,
 ): SelectedElement {
-  const info =
-    state.transformedElementRef &&
-    getSelectionInfo(
-      state.transformedElementRef,
-      state.iframes,
+  return (
+    getSelectionInfo(surface, iframeId, nodeId) ?? {
       iframeId,
       nodeId,
-    )
-  return info || { iframeId, nodeId, rect: null, isSymbol: false }
+      rect: null,
+      isSymbol: false,
+    }
+  )
 }

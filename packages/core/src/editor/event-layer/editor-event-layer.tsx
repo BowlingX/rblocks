@@ -52,14 +52,7 @@ function selectAtPoint(state: EditorStore, e: MouseEvent, docId?: string) {
   ) {
     return state.setSelected(null)
   }
-  const info =
-    result &&
-    getSelectionInfo(
-      state.transformedElementRef,
-      state.iframes,
-      result.iframeId,
-      result.nodeId,
-    )
+  const info = result && getSelectionInfo(state, result.iframeId, result.nodeId)
   state.setSelected(info ?? null)
 }
 

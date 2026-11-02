@@ -1,11 +1,9 @@
-import type { EditorStore } from '../store.js'
+import type { FrameSurface } from '../frame-surface.js'
 
 import { getElementAtPoint } from '../utils.js'
 
-type HitTestState = Pick<EditorStore, 'transformedElementRef' | 'iframes'>
-
 export function hitTestAt(
-  { transformedElementRef, iframes }: HitTestState,
+  { transformedElementRef, iframes }: FrameSurface,
   x: number,
   y: number,
   docId?: string,

@@ -312,14 +312,12 @@ function createPointerTargetActions(
       if (
         !state.selectedParentNodeId ||
         !state.selectedParentRect ||
-        !state.transformedElementRef ||
         !state.selectedIframeId
       )
         return
 
       const parentInfo = getSelectionInfo(
-        state.transformedElementRef,
-        state.iframes,
+        state,
         state.selectedIframeId,
         state.selectedParentNodeId,
       )

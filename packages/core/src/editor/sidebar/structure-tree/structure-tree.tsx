@@ -116,6 +116,10 @@ function useCanvasHighlight(iframeId: string) {
       })),
     )
   const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
+  const surface = useMemo(
+    () => ({ transformedElementRef, iframes }),
+    [transformedElementRef, iframes],
+  )
 
   const select = useCallback(
     (id: string | null) => {
@@ -123,23 +127,16 @@ function useCanvasHighlight(iframeId: string) {
         setSelected(null)
         return
       }
-      const selection = selectionFor(
-        { transformedElementRef, iframes },
-        iframeId,
-        id,
-      )
+      const selection = selectionFor(surface, iframeId, id)
       setSelected(selection)
       if (selection.rect) scrollToRect(selection.rect)
     },
-    [setSelected, iframes, iframeId, transformedElementRef, scrollToRect],
+    [setSelected, surface, iframeId, scrollToRect],
   )
 
   const hover = useCallback(
     (id: string | null) => {
-      const info =
-        id && transformedElementRef
-          ? getSelectionInfo(transformedElementRef, iframes, iframeId, id)
-          : null
+      const info = id ? getSelectionInfo(surface, iframeId, id) : null
       setHovered(
         info && {
           iframeId: info.iframeId,
@@ -151,7 +148,7 @@ function useCanvasHighlight(iframeId: string) {
         },
       )
     },
-    [setHovered, iframes, iframeId, transformedElementRef],
+    [setHovered, surface, iframeId],
   )
 
   return { select, hover }

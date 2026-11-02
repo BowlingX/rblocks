@@ -51,12 +51,7 @@ function readMenuTarget(store: EditorStoreApi) {
 
 function selectAtPoint(target: ContextMenuTarget, result: PointResult) {
   if (!result?.nodeId) return
-  const info = getSelectionInfo(
-    target.transformedElementRef,
-    target.state.iframes,
-    result.iframeId,
-    result.nodeId,
-  )
+  const info = getSelectionInfo(target.state, result.iframeId, result.nodeId)
   if (info) target.state.setSelected(info)
 }
 

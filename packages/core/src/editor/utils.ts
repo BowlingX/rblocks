@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import { getRenderedScale } from '#ui/canvas'
 import { attributeSelector } from '#utils/attribute-selector'
 
+import type { FrameSurface } from './frame-surface.js'
 import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
 export function unionRects(a: DOMRect | null, b: DOMRect): DOMRect {
@@ -63,10 +64,7 @@ function projectIframeRect(rect: DOMRect, iframeRect: DOMRect, scale: number) {
   }
 }
 
-type IframeMap = Map<
-  string,
-  { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
->
+type IframeMap = FrameSurface['iframes']
 
 export interface IframeHit {
   iframeId: string

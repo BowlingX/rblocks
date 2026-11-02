@@ -91,15 +91,9 @@ async function editHeldNode(
 }
 
 function selectionRectForNode(nodeId: string) {
-  const { transformedElementRef, iframes } = getActiveEditorStore().getState()
-  if (!transformedElementRef) return null
-  for (const iframeId of iframes.keys()) {
-    const info = getSelectionInfo(
-      transformedElementRef,
-      iframes,
-      iframeId,
-      nodeId,
-    )
+  const surface = getActiveEditorStore().getState()
+  for (const iframeId of surface.iframes.keys()) {
+    const info = getSelectionInfo(surface, iframeId, nodeId)
     if (info) return info.rect
   }
   return null

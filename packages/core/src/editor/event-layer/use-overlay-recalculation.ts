@@ -32,13 +32,8 @@ function nodeInfo(
   iframeId: string | null,
   nodeId: string | null,
 ) {
-  if (!state.transformedElementRef || !iframeId || !nodeId) return null
-  return getSelectionInfo(
-    state.transformedElementRef,
-    state.iframes,
-    iframeId,
-    nodeId,
-  )
+  if (!iframeId || !nodeId) return null
+  return getSelectionInfo(state, iframeId, nodeId)
 }
 
 /**
