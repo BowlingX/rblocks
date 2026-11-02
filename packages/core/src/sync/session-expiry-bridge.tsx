@@ -2,7 +2,7 @@
 
 import { useHocuspocusEvent } from '@hocuspocus/provider-react'
 
-import { reportPossibleSessionExpiry } from '#app/session-expired'
+import { reportPossibleSessionExpiry } from '#app/session-expired/session-expiry-reporter.js'
 
 export function SessionExpiryBridge() {
   useHocuspocusEvent('authenticationFailed', () => {

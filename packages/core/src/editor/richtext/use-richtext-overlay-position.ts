@@ -7,9 +7,10 @@ import type { Editor } from '@tiptap/react'
 import type { PageDocument, SchemaRegistry } from '#cms/document.js'
 
 import * as iframeLayoutObserver from '#frame/iframe-observer.js'
+import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 import { useEditorStoreApi } from '../editor-store-context.js'
-import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils.js'
+import { getElementRect, getScale } from '../utils.js'
 import { useRichTextEditingStoreApi } from './richtext-store-context.js'
 
 function rectChanged(

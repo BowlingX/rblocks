@@ -5,9 +5,9 @@ import { useEffect, useRef } from 'react'
 import type { Editor } from '@tiptap/react'
 
 import { type RichtextMenuKeys, dispatchMenuMeta } from '#tiptap/bubble-menu'
+import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 import { useEditorStoreApi } from '../editor-store-context.js'
-import { scheduleAfterDomUpdate } from '../utils.js'
 
 interface UseMenuPositionSyncParams {
   editor: Editor | null

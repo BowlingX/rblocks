@@ -5,13 +5,13 @@ import { useLayoutEffect, useState } from 'react'
 import type * as Y from 'yjs'
 
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
+import type { SchemaRegistry } from '#cms/document/types.js'
 
 import {
   type PageDocument,
-  type SchemaRegistry,
   createPageDocument,
-} from '#cms'
-import { scheduleAfterDomUpdate } from '#editor/utils.js'
+} from '#cms/document/create-page-document.js'
+import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 type OwnedDocumentConfig = Pick<
   WorkspaceConfigValue,

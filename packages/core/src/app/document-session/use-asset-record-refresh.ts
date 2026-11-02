@@ -2,7 +2,9 @@
 
 import { use, useEffect } from 'react'
 
-import type { ExternalDataStore, PageDocument, SchemaRegistry } from '#cms'
+import type { PageDocument } from '#cms/document/create-page-document.js'
+import type { SchemaRegistry } from '#cms/document/types.js'
+import type { ExternalDataStore } from '#cms/external-data/store/create-store.js'
 
 import { AssetRecordsContext } from '#cms/assets/asset-records-context.js'
 import { allDocsOf } from '#cms/document/create-page-document.js'

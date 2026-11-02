@@ -7,6 +7,7 @@ import type { StoreApi } from 'zustand'
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { isSelectableNode } from '#cms/document.js'
+import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 import type { EditorCanvasStoreBundle } from './canvas/editor-canvas-store.js'
 import type { EditorStore } from './store.js'
@@ -16,7 +17,6 @@ import { useEditorCanvasContext } from './canvas/index.js'
 import { useEditorStoreApi } from './editor-store-context.js'
 import { useRichTextEditingStoreApi } from './richtext/richtext-store-context.js'
 import { selectionFor } from './selection.js'
-import { scheduleAfterDomUpdate } from './utils.js'
 
 type Doc = PageDocument<SchemaRegistry>
 

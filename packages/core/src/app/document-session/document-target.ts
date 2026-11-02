@@ -1,10 +1,19 @@
-import type {
-  DocumentTarget,
-  WorkspaceKind,
-} from '#app/routes/editor/workspace-path.js'
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
-import { byOrderIndexDesc } from '#cms/document-variants'
+import { byOrderIndexDesc } from '#cms/document-variants/variant-order.js'
+
+export type WorkspaceKind = 'document' | 'symbol' | 'template'
+
+export interface WorkspaceTarget {
+  treeRowId: string
+  kind: WorkspaceKind
+}
+
+/** A tree node opened in one of its document's variants; the variant id names the collaboration room. */
+export interface DocumentTarget extends WorkspaceTarget {
+  documentId: string
+  variantId: string
+}
 
 interface ResolveVariantArgs {
   documentId: string | null
@@ -33,22 +42,4 @@ export function resolveVariantId({
   const preferred = variants.find((v) => v.rowId === defaultVariantIdFromDb)
   const fallback = preferred ?? variants.toSorted(byOrderIndexDesc)[0]
   return fallback?.rowId ?? null
-}
-
-interface TargetParts {
-  treeRowId: string | null
-  kind: WorkspaceKind | null
-  documentId: string | null
-  variantId: string | null
-}
-
-/** A target once every part is known; null while any is still missing. */
-export function documentTarget({
-  treeRowId,
-  kind,
-  documentId,
-  variantId,
-}: TargetParts): DocumentTarget | null {
-  if (!treeRowId || !kind || !documentId || !variantId) return null
-  return { treeRowId, kind, documentId, variantId }
 }

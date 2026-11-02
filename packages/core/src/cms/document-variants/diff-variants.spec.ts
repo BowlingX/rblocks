@@ -4,21 +4,8 @@ import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphq
 
 import type { VariantFormItem } from './variant-schema.js'
 
+import { makeVariant } from './__tests__/variant-fixtures.js'
 import { diffVariants } from './diff-variants.js'
-
-type VariantSeed = Partial<DocumentVariantData> &
-  Pick<DocumentVariantData, 'rowId' | 'displayName' | 'orderIndex'>
-
-function makeVariant(seed: VariantSeed) {
-  return {
-    __typename: 'DocumentVariant',
-    documentId: '00000000-0000-0000-0000-00000000aaaa',
-    startAt: null,
-    endAt: null,
-    status: 'draft',
-    ...seed,
-  } as DocumentVariantData
-}
 
 function asFormItem(v: DocumentVariantData) {
   return {

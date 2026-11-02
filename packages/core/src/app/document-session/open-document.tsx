@@ -1,53 +1,34 @@
 'use client'
 
-import { type ReactNode, createContext, use, useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import type * as Y from 'yjs'
 
-import type { DocumentTarget } from '#app/routes/editor/workspace-path.js'
+import type { PageDocument } from '#cms/document/create-page-document.js'
+import type { SchemaRegistry } from '#cms/document/types.js'
 
 import { type DocumentListRead, useListResolve } from '#app/editor-resolve.js'
 import {
   useWorkspaceConfig,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { useReferencesReady } from '#cms/assets/use-references-ready.js'
 import {
   type ExternalDataStore,
-  type PageDocument,
-  type SchemaRegistry,
   createExternalDataStore,
-} from '#cms'
-import { useReferencesReady } from '#cms/assets/use-references-ready.js'
+} from '#cms/external-data/store/create-store.js'
 import { DocumentRoom } from '#sync/document-room.jsx'
 import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 
+import type { DocumentTarget } from './document-target.js'
+
+import { OpenDocumentContext } from './open-document-context.js'
 import { useAssetRecordRefresh } from './use-asset-record-refresh.js'
 import { useAwarenessUser } from './use-awareness-user.js'
 import { useCollectionFieldRefresh } from './use-collection-field-refresh.js'
 import { useDocumentFieldRefresh } from './use-document-field-refresh.js'
 import { useOwnedPageDocument } from './use-owned-page-document.js'
 import { useVariantYdoc } from './use-variant-ydoc.js'
-
-export interface OpenDocumentValue {
-  /** The target being opened; null when none is. */
-  target: DocumentTarget | null
-  /** Page document of the target's variant; null until it is created. */
-  doc: PageDocument<SchemaRegistry> | null
-  externalDataStore: ExternalDataStore<SchemaRegistry> | undefined
-  /** The room has synced the document and the assets it references are loaded. */
-  ready: boolean
-}
-
-const OpenDocumentContext = createContext<OpenDocumentValue | null>(null)
-
-/** The document opened by the nearest `OpenDocument`. */
-export function useOpenDocument() {
-  const value = use(OpenDocumentContext)
-  if (!value) {
-    throw new Error('useOpenDocument must be used within OpenDocument')
-  }
-  return value
-}
 
 /** Lists on a page read the drafts pinned to the variant being edited; symbols and templates pin none. */
 function listReadOf(target: DocumentTarget | null): DocumentListRead {

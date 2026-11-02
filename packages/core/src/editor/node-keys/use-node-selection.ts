@@ -6,13 +6,14 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { isSelectableNode, removeNodeCommand } from '#cms/document.js'
 import { isCanvasFocus } from '#ui/canvas/hooks'
+import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 import { useEditorCanvasContext } from '../canvas/editor-canvas-context.js'
 import { useEditorFrames } from '../editor-frames-context.js'
 import { useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { selectionFor } from '../selection.js'
-import { isCanvasOverlayElement, scheduleAfterDomUpdate } from '../utils.js'
+import { isCanvasOverlayElement } from '../utils.js'
 
 type Doc = PageDocument<SchemaRegistry>
 

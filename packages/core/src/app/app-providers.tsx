@@ -27,9 +27,9 @@ import {
   useAssetProxyBase,
 } from '#cms/assets/proxy-context.jsx'
 import { deriveSchemaRegistry } from '#cms/renderer/derive-schema-registry.js'
-import { PresenceAvatarBase } from '#editor/presence/presence-avatar-base.js'
 import { ASSET_RESOLVER_NAME, createEditorAssetPreview } from '#fields'
 import { CollaborationUrlProvider } from '#sync/collaboration-url.jsx'
+import { PresenceAvatarBase } from '#sync/presence-avatar-base.js'
 import { LookupProvider } from '#ui/form/json-form/theme/lookup-context.jsx'
 
 export type BackendProvidersProps = ComponentProps<

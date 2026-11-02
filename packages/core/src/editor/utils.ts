@@ -422,12 +422,3 @@ export function getNodeScreenPosition(
     y: iframeRect.top + (elementRect.top + elementRect.height / 2) * scale,
   }
 }
-
-/**
- * Schedules a callback after the next animation frame.
- * Returns a cancel function.
- */
-export function scheduleAfterDomUpdate(callback: () => void) {
-  const id = requestAnimationFrame(callback)
-  return () => cancelAnimationFrame(id)
-}

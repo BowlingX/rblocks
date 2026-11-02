@@ -4,7 +4,7 @@ import { useCallback, useRef } from 'react'
 
 import { useSubscription } from '@apollo/client/react'
 
-import type { ExternalDataStore } from '#cms'
+import type { ExternalDataStore } from '#cms/external-data/store/create-store.js'
 import type { DocumentListConfig } from '#fields/document-query/config.js'
 
 import { useOnSocketReconnect } from '#cms/apollo/socket-reconnected.js'

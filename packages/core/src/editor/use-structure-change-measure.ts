@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import { scheduleAfterDomUpdate } from './utils.js'
+import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 /** Runs `measure` once the DOM caught up with a change to `doc`'s node tree; a burst of changes runs it once. */
 export function useStructureChangeMeasure(

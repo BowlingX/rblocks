@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { scheduleAfterDomUpdate } from '#editor/utils.js'
+import { scheduleAfterDomUpdate } from './schedule-after-dom-update.js'
 
 export function useDeferredDestroy(resource: { destroy(): void } | null) {
   const pendingRef = useRef<{ resource: object; cancel: () => void } | null>(

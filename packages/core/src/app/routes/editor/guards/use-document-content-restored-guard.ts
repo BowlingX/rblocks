@@ -3,30 +3,25 @@
 import { useSubscription } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
+import type { DocumentTarget } from '#app/document-session'
+
 import { DocumentContentRestoredSubscription } from '#cms/restore'
 import { useToast } from '#ui/toast'
 
 import { messages } from './use-document-content-restored-guard.lang.js'
 
-interface Options {
-  documentId: string | null
-  variantId: string | null
-}
-
-export function useDocumentContentRestoredGuard({
-  documentId,
-  variantId,
-}: Options) {
+/** Toasts when the content of the open variant is restored from its history. */
+export function useDocumentContentRestoredGuard(target: DocumentTarget | null) {
   const intl = useIntl()
   const toast = useToast()
 
   useSubscription(DocumentContentRestoredSubscription, {
-    skip: !documentId,
+    skip: !target,
     ignoreResults: true,
-    variables: { documentId: documentId ?? '' },
+    variables: { documentId: target?.documentId ?? '' },
     onData({ data }) {
       const change = data.data?.documentContentRestored
-      if (!change || !variantId || change.id !== variantId) return
+      if (!change || change.id !== target?.variantId) return
       if (change.event === 'restored') {
         toast.add({
           title: intl.formatMessage(messages.restored),

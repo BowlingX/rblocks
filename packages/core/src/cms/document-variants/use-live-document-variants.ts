@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useEffect } from 'react'
+import { useEffect } from 'react'
 
 import { useQuery } from '@apollo/client/react'
 import { noop } from 'es-toolkit'
@@ -21,11 +21,6 @@ import {
   DocumentVariantFragment,
   FetchDocumentVariantsQuery,
 } from './operations.js'
-
-interface Props {
-  documentId: string | null
-  children: ReactNode
-}
 
 type VariantNodes = NonNullable<
   FetchDocumentVariantsQueryResult['documentVariants']
@@ -82,11 +77,12 @@ function applyVariantChange(
   )
 }
 
-// Hosts the per-document variants subscription at a stable spot (above the
-// editor panels), so variant changes keep flowing into the cache even when no
-// variants panel/form is open. Consumers read the live cache through
-// useDocumentVariants.
-export function DocumentVariants({ documentId, children }: Props) {
+/**
+ * Keeps the cached variants of a document live: variant changes flow into the
+ * cache through a subscription, and the list refetches after a reconnect.
+ * Readers use `useDocumentVariants`.
+ */
+export function useLiveDocumentVariants(documentId: string | null) {
   const { subscribeToMore, refetch } = useQuery(FetchDocumentVariantsQuery, {
     variables: { documentId: documentId ?? '' },
     skip: !documentId,
@@ -107,6 +103,4 @@ export function DocumentVariants({ documentId, children }: Props) {
         ),
     })
   }, [documentId, subscribeToMore])
-
-  return children
 }

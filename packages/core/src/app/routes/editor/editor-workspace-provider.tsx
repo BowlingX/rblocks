@@ -2,19 +2,18 @@
 
 import { type ReactNode } from 'react'
 
-import { OpenDocument, useDocumentTarget } from '#app/document-session'
-import { DocumentVariants } from '#cms/document-variants'
+import {
+  type WorkspaceKind,
+  OpenDocument,
+  useDocumentTarget,
+} from '#app/document-session'
 
 import {
   useDocumentContentRestoredGuard,
   useTreeNodeExistsGuard,
   useVariantSearchParam,
-  useWorkspaceNotFoundGuard,
 } from './guards/index.js'
-import { OpenTargetContext } from './open-target.js'
 import { SyncedDocumentProviders } from './synced-document-providers.js'
-import { useHeldTarget } from './use-held-target.js'
-import { type WorkspaceKind } from './workspace-path.js'
 
 interface Props {
   treeRowId: string | null
@@ -29,33 +28,21 @@ export function EditorWorkspaceProvider({
   variantId,
   children,
 }: Props) {
-  const {
-    target: current,
-    documentId,
-    loading,
-    error,
-  } = useDocumentTarget({ treeRowId, kind, variantId })
-  const openedVariantId = current?.variantId ?? null
-
-  useTreeNodeExistsGuard(treeRowId, kind)
-  useWorkspaceNotFoundGuard(
+  const { status, target, error, removed } = useDocumentTarget({
     treeRowId,
     kind,
-    documentId,
-    loading || error !== undefined,
-  )
-  useVariantSearchParam(openedVariantId, variantId)
-  useDocumentContentRestoredGuard({ documentId, variantId: openedVariantId })
+    variantId,
+  })
+  const openTarget = status === 'open' ? target : null
 
-  const target = useHeldTarget(current, { treeRowId, kind, loading, error })
+  useTreeNodeExistsGuard(kind, removed || status === 'missing')
+  useVariantSearchParam(openTarget?.variantId ?? null, variantId)
+  useDocumentContentRestoredGuard(openTarget)
+  if (status === 'error') throw error
 
   return (
-    <DocumentVariants documentId={documentId}>
-      <OpenTargetContext value={target}>
-        <OpenDocument target={target}>
-          <SyncedDocumentProviders>{children}</SyncedDocumentProviders>
-        </OpenDocument>
-      </OpenTargetContext>
-    </DocumentVariants>
+    <OpenDocument target={target}>
+      <SyncedDocumentProviders>{children}</SyncedDocumentProviders>
+    </OpenDocument>
   )
 }

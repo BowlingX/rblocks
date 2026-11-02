@@ -5,21 +5,21 @@ import type {
 
 import { useQuery } from '@apollo/client/react'
 
-import type { WorkspaceKind } from '#app/routes/editor/workspace-path.js'
-
 import {
   DocumentTreeRowFragment,
   FetchDocumentTreeNodeQuery,
-} from '#cms/document-tree'
+} from '#cms/document-tree/operations.js'
 import {
   FetchSymbolTreeNodeQuery,
   SymbolTreeRowFragment,
-} from '#cms/symbol-tree'
+} from '#cms/symbol-tree/operations.js'
 import {
   FetchTemplateTreeNodeQuery,
   TemplateTreeRowFragment,
-} from '#cms/template-tree'
+} from '#cms/template-tree/operations.js'
 import { useFragment as unmask } from '#gql/fragment-masking.js'
+
+import type { WorkspaceKind } from './document-target.js'
 
 export interface TreeNodeMeta {
   documentId: string | null

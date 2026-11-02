@@ -1,25 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
+import {
+  VARIANT_DOCUMENT_ID as DOC,
+  makeVariant,
+} from '#cms/document-variants/__tests__/variant-fixtures.js'
 
-import { documentTarget, resolveVariantId } from './document-target.js'
+import { resolveVariantId } from './document-target.js'
 
-type VariantSeed = Partial<DocumentVariantData> &
-  Pick<DocumentVariantData, 'rowId' | 'orderIndex'>
-
-function makeVariant(seed: VariantSeed) {
-  return {
-    __typename: 'DocumentVariant',
-    documentId: '00000000-0000-0000-0000-00000000aaaa',
-    displayName: seed.rowId,
-    startAt: null,
-    endAt: null,
-    status: 'draft',
-    ...seed,
-  } as DocumentVariantData
-}
-
-const DOC = '00000000-0000-0000-0000-00000000aaaa'
 const a = makeVariant({ rowId: 'a', orderIndex: 'a0' })
 const b = makeVariant({ rowId: 'b', orderIndex: 'm0' })
 const c = makeVariant({ rowId: 'c', orderIndex: 'z0' })
@@ -149,40 +136,17 @@ describe('resolveVariantId', () => {
       }),
     ).toBe('a')
   })
-})
-
-describe('documentTarget', () => {
-  const parts = {
-    treeRowId: 'row-1',
-    kind: 'document',
-    documentId: DOC,
-    variantId: 'b',
-  } as const
-
-  it('opens the resolved variant as the room of the node document', () => {
-    expect(documentTarget(parts)).toEqual(parts)
-  })
 
   it('opens a template in its baseline variant, keyed by the document id', () => {
-    const variantId = resolveVariantId({
-      documentId: DOC,
-      variantId: null,
-      defaultVariantIdFromDb: DOC,
-      variants: [],
-      activeVariant: null,
-      loading: true,
-    })
-    expect(documentTarget({ ...parts, kind: 'template', variantId })).toEqual({
-      ...parts,
-      kind: 'template',
-      variantId: DOC,
-    })
+    expect(
+      resolveVariantId({
+        documentId: DOC,
+        variantId: null,
+        defaultVariantIdFromDb: DOC,
+        variants: [],
+        activeVariant: null,
+        loading: true,
+      }),
+    ).toBe(DOC)
   })
-
-  it.each(['treeRowId', 'kind', 'documentId', 'variantId'] as const)(
-    'stays closed while %s is unknown',
-    (missing) => {
-      expect(documentTarget({ ...parts, [missing]: null })).toBeNull()
-    },
-  )
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import type { ExternalDataStore } from '#cms'
+import type { ExternalDataStore } from '#cms/external-data/store/create-store.js'
 import type { CollectionQueryConfig } from '#fields/collection-query/config.js'
 import type {
   CollectionRegistry,

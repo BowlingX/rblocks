@@ -1,15 +1,16 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
-import type {
-  DocumentTarget,
-  WorkspaceKind,
-} from '#app/routes/editor/workspace-path.js'
+import { useDocumentVariants } from '#cms/document-variants/use-document-variants.js'
+import { useLiveDocumentVariants } from '#cms/document-variants/use-live-document-variants.js'
 
-import { useDocumentVariants } from '#cms/document-variants'
-
-import { documentTarget, resolveVariantId } from './document-target.js'
+import {
+  type DocumentTarget,
+  type WorkspaceKind,
+  resolveVariantId,
+} from './document-target.js'
+import { useNodeRemoved } from './use-node-removed.js'
 import { useTreeNodeMeta } from './use-tree-node-meta.js'
 
 export interface DocumentTargetRequest {
@@ -19,24 +20,47 @@ export interface DocumentTargetRequest {
   variantId: string | null
 }
 
+export type DocumentTargetStatus =
+  | 'idle'
+  | 'loading'
+  | 'open'
+  | 'missing'
+  | 'error'
+
 export interface DocumentTargetState {
-  /** The resolved target; its variant id names the collaboration room. Null until node and variants resolve. */
+  /**
+   * `idle` without a request, `loading` until the node and its variant
+   * resolve, `open` once `target` is the requested node, `missing` when the
+   * node does not exist, `error` when its query failed with no target to hold.
+   */
+  status: DocumentTargetStatus
+  /**
+   * The target to open; its variant id names the collaboration room. Holds the
+   * previous target while a newly requested node loads, and the open one
+   * through a failed query of its own node.
+   */
   target: DocumentTarget | null
-  /** Document of the tree node; null while loading and for a missing node. */
+  /** Why the node query failed. */
+  error: Error | undefined
+  /** The requested node was deleted live, itself or with an ancestor. */
+  removed: boolean
+}
+
+interface ResolvedTarget {
+  current: DocumentTarget | null
   documentId: string | null
   loading: boolean
-  /** The node query failed; the node is then unknown, never missing. */
   error: Error | undefined
 }
 
-/** Resolves a tree node and variant request to the document and variant to open, without the router. */
-export function useDocumentTarget({
+function useResolvedTarget({
   treeRowId,
   kind,
   variantId,
-}: DocumentTargetRequest): DocumentTargetState {
+}: DocumentTargetRequest): ResolvedTarget {
   const { meta, loading, error } = useTreeNodeMeta(treeRowId, kind)
   const documentId = meta?.documentId ?? null
+  useLiveDocumentVariants(documentId)
   const variants = useDocumentVariants(documentId, variantId)
   const resolvedVariantId = resolveVariantId({
     documentId,
@@ -46,15 +70,55 @@ export function useDocumentTarget({
     activeVariant: variants.activeVariant,
     loading: variants.loading,
   })
-  const target = useMemo(
+  const current = useMemo(
     () =>
-      documentTarget({
-        treeRowId,
-        kind,
-        documentId,
-        variantId: resolvedVariantId,
-      }),
+      treeRowId && kind && documentId && resolvedVariantId
+        ? { treeRowId, kind, documentId, variantId: resolvedVariantId }
+        : null,
     [treeRowId, kind, documentId, resolvedVariantId],
   )
-  return { target, documentId, loading, error }
+  return { current, documentId, loading, error }
+}
+
+function useHeldTarget(
+  { current, loading, error }: ResolvedTarget,
+  { treeRowId, kind }: DocumentTargetRequest,
+) {
+  const [held, setHeld] = useState<DocumentTarget | null>(null)
+  const holds = error
+    ? held?.treeRowId === treeRowId && held?.kind === kind
+    : loading
+  const target = current ?? (holds ? held : null)
+  if (target !== held) setHeld(target)
+  return target
+}
+
+function statusOf(
+  { treeRowId, kind }: DocumentTargetRequest,
+  { current, documentId, loading, error }: ResolvedTarget,
+  target: DocumentTarget | null,
+): DocumentTargetStatus {
+  if (!treeRowId || !kind) return 'idle'
+  if (current) return 'open'
+  if (error) return target ? 'open' : 'error'
+  return loading || documentId ? 'loading' : 'missing'
+}
+
+/**
+ * Resolves a tree node and variant request to the target to open, without the
+ * router: keeps the node's variants live, holds the open target through
+ * reloads and failed queries of its own node, and reports a live delete.
+ */
+export function useDocumentTarget(
+  request: DocumentTargetRequest,
+): DocumentTargetState {
+  const resolved = useResolvedTarget(request)
+  const target = useHeldTarget(resolved, request)
+  const removed = useNodeRemoved(request.treeRowId, request.kind)
+  return {
+    status: statusOf(request, resolved, target),
+    target,
+    error: resolved.error,
+    removed,
+  }
 }
