@@ -6,7 +6,7 @@ import * as z from 'zod'
 
 import { field } from '#schema'
 
-import { createZodRjsfValidator } from './zod-rjsf-validator.js'
+import { createZodRjsfValidator, zodIssuesOf } from './zod-rjsf-validator.js'
 
 describe('createZodRjsfValidator', () => {
   describe('unions', () => {
@@ -121,5 +121,22 @@ describe('createZodRjsfValidator', () => {
       expect(errors).toHaveLength(1)
       expect(errors[0]?.property).toBe('.name')
     })
+  })
+})
+
+describe('zodIssuesOf', () => {
+  const schema = field.object({
+    title: field.string({ label: 'Title' }),
+    count: field.number({ label: 'Count' }),
+  })
+
+  it('is empty for a valid value', () => {
+    expect(zodIssuesOf(schema, { title: 'Hi', count: 1 })).toEqual([])
+  })
+
+  it('lists every issue with its path', () => {
+    const issues = zodIssuesOf(schema, { title: 1 })
+    expect(issues.map((issue) => issue.path)).toEqual([['title'], ['count']])
+    expect(issues.every((issue) => issue.code === 'invalid_type')).toBe(true)
   })
 })

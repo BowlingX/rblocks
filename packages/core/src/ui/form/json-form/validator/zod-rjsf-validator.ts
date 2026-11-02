@@ -21,15 +21,13 @@ import type { UnionFieldMeta } from '#schema/types.js'
 import { getFieldMeta } from '#schema/field-meta.js'
 import { getSchemaAtPath } from '#schema/schema-at-path.js'
 
-type ZodSafeParseResult = ReturnType<z.ZodType['safeParse']>
-
 export interface UnionBranchInfo {
   unionPath: (string | number)[]
   branchIndex: number
   branchLabel?: string
 }
 
-interface FlatIssue {
+export interface FormIssue {
   code: string | undefined
   message: string
   path: (string | number)[]
@@ -57,8 +55,8 @@ function flattenZodIssues(
   zodSchema: z.ZodType,
   inheritedBranch: UnionBranchInfo | undefined,
   pathPrefix: (string | number)[],
-): FlatIssue[] {
-  const flat: FlatIssue[] = []
+): FormIssue[] {
+  const flat: FormIssue[] = []
 
   for (const issue of issues) {
     const branches = (issue as { errors?: z.core.$ZodIssue[][] }).errors
@@ -98,16 +96,15 @@ function flattenZodIssues(
   return flat
 }
 
-function getIssues(
-  result: ZodSafeParseResult,
-  zodSchema: z.ZodType,
-): FlatIssue[] {
+/** Every issue of `value` against `schema`, with the issues of each union branch flattened in; empty when valid. */
+export function zodIssuesOf(schema: z.ZodType, value: unknown): FormIssue[] {
+  const result = schema.safeParse(value)
   if (result.success) return []
-  return flattenZodIssues(result.error.issues, zodSchema, undefined, [])
+  return flattenZodIssues(result.error.issues, schema, undefined, [])
 }
 
 function applyZodIssues<T>(
-  issues: FlatIssue[],
+  issues: FormIssue[],
   errorHandler: FormValidation<T>,
 ) {
   for (const issue of issues) {
@@ -123,7 +120,7 @@ function applyZodIssues<T>(
   }
 }
 
-function buildErrorSchema<T>(issues: FlatIssue[]): ErrorSchema<T> {
+function buildErrorSchema<T>(issues: FormIssue[]): ErrorSchema<T> {
   const builder = new ErrorSchemaBuilder<T>()
   for (const issue of issues) {
     builder.addErrors(issue.message, issue.path.map(String))
@@ -131,7 +128,7 @@ function buildErrorSchema<T>(issues: FlatIssue[]): ErrorSchema<T> {
   return builder.ErrorSchema
 }
 
-function issuesToRjsfErrors(issues: FlatIssue[]): RJSFValidationError[] {
+function issuesToRjsfErrors(issues: FormIssue[]): RJSFValidationError[] {
   return issues.map((issue) => {
     const propertyPath = issue.path.map(String).join('.')
     const property = propertyPath ? `.${propertyPath}` : ''
@@ -157,8 +154,7 @@ export function createZodRjsfValidator<
       transformErrors,
       uiSchema,
     ) {
-      const result = zodSchema.safeParse(formData)
-      const issues = getIssues(result, zodSchema)
+      const issues = zodIssuesOf(zodSchema, formData)
       let errors = issuesToRjsfErrors(issues)
 
       if (!customValidate) {

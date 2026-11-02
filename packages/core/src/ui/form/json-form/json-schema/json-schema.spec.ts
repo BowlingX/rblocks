@@ -6,6 +6,7 @@ import * as z from 'zod'
 
 import { defineComponent, defineResolverInput, field } from '#schema'
 
+import { describeFormSchema } from './create-form-schema.js'
 import { componentSchemaToFormSchemaProps } from './index.js'
 
 describe('componentSchemaToFormSchemaProps', () => {
@@ -704,5 +705,21 @@ describe('componentSchemaToFormSchemaProps', () => {
         }),
       )
     })
+  })
+})
+
+describe('describeFormSchema', () => {
+  it('shares its schemas with the converted form schema', () => {
+    const schema = defineComponent({
+      type: 'test',
+      props: field.object({ title: field.string({ label: 'Title' }) }),
+    })
+
+    const description = describeFormSchema(schema.props)
+    const converted = componentSchemaToFormSchemaProps(schema)
+
+    expect(describeFormSchema(schema.props)).toBe(description)
+    expect(converted.jsonSchema).toBe(description.jsonSchema)
+    expect(converted.uiSchema).toBe(description.uiSchema)
   })
 })

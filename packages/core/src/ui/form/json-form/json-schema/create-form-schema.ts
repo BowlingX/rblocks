@@ -8,9 +8,12 @@ import { createZodRjsfValidator } from '../validator/zod-rjsf-validator.js'
 import { buildUiSchema } from './build-ui-schema.js'
 import { transformJsonSchema } from './transform-json-schema.js'
 
-export interface ConvertedSchema {
+export interface FormSchemaDescription {
   jsonSchema: RJSFSchema
   uiSchema: UiSchema
+}
+
+export interface ConvertedSchema extends FormSchemaDescription {
   validator: ValidatorType
 }
 
@@ -18,9 +21,23 @@ export function componentSchemaToFormSchemaProps(schema: ComponentSchemaInput) {
   return createFormSchemaProps(schema.props)
 }
 
+const described = new WeakMap<z.ZodType, FormSchemaDescription>()
 const converted = new WeakMap<z.ZodType, ConvertedSchema>()
 
-function convertFormSchema(props: z.ZodType): ConvertedSchema {
+function cachedFor<T>(
+  cache: WeakMap<z.ZodType, T>,
+  props: z.ZodType,
+  build: (props: z.ZodType) => T,
+) {
+  let result = cache.get(props)
+  if (!result) {
+    result = build(props)
+    cache.set(props, result)
+  }
+  return result
+}
+
+function buildFormSchema(props: z.ZodType): FormSchemaDescription {
   const jsonSchema = z.toJSONSchema(props, {
     reused: 'ref',
     io: 'input',
@@ -31,17 +48,23 @@ function convertFormSchema(props: z.ZodType): ConvertedSchema {
   transformJsonSchema(props, jsonSchema, defs)
 
   const uiSchema = buildUiSchema(props, jsonSchema)
-  const validator = createZodRjsfValidator(props)
 
-  return { jsonSchema, uiSchema, validator }
+  return { jsonSchema, uiSchema }
+}
+
+function convertFormSchema(props: z.ZodType): ConvertedSchema {
+  return {
+    ...describeFormSchema(props),
+    validator: createZodRjsfValidator(props),
+  }
+}
+
+/** The JSON and UI schema of a zod schema, built once; later calls for the same schema share the result, so treat it as read-only. */
+export function describeFormSchema(props: z.ZodType): FormSchemaDescription {
+  return cachedFor(described, props, buildFormSchema)
 }
 
 /** Converts a zod schema for the JSON form once; later calls for the same schema share the result, so treat it as read-only. */
-export function createFormSchemaProps(props: z.ZodType) {
-  let result = converted.get(props)
-  if (!result) {
-    result = convertFormSchema(props)
-    converted.set(props, result)
-  }
-  return result
+export function createFormSchemaProps(props: z.ZodType): ConvertedSchema {
+  return cachedFor(converted, props, convertFormSchema)
 }
