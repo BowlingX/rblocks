@@ -9,8 +9,8 @@ import { Bold, Code, Highlighter, Italic, Strikethrough } from 'lucide-react'
 
 import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 
-import { liveEditor } from './live-editor.js'
 import { ShortcutToggle } from './shortcut-toggle.js'
+import { markState, runToolbarCommand } from './toolbar-model.js'
 
 interface MarkButtonProps {
   editor: Editor | null
@@ -29,25 +29,19 @@ const MarkButton = memo(function MarkButton({
 }: MarkButtonProps) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }) => {
-      const live = liveEditor(ed)
-      return {
-        isActive: live?.isActive(mark) ?? false,
-        canToggle: live?.can().toggleMark(mark) ?? false,
-      }
-    },
+    selector: ({ editor: ed }) => markState(ed, mark),
   })
 
   const onPressedChange = useCallback(() => {
-    editor?.chain().focus().toggleMark(mark).run()
+    runToolbarCommand(editor, { type: 'mark', mark })
   }, [editor, mark])
 
   return (
     <ShortcutToggle
       shortcut={shortcut}
       icon={icon}
-      pressed={state?.isActive ?? false}
-      disabled={!state?.canToggle}
+      pressed={state?.active ?? false}
+      disabled={!state?.enabled}
       onPressedChange={onPressedChange}
     />
   )

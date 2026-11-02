@@ -4,6 +4,7 @@ export {
 } from './capabilities/block-assets.js'
 export {
   getRichtextCapabilities,
+  isAlignAtom,
   type ResolvedAtom,
   type ResolvedEntry,
   type ResolvedGroup,

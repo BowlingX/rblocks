@@ -9,17 +9,18 @@ import { Code2, Quote } from 'lucide-react'
 
 import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 
-import { liveEditor } from './live-editor.js'
 import { ShortcutToggle } from './shortcut-toggle.js'
-
-type NodeButtonCommand = 'toggleBlockquote' | 'toggleCodeBlock'
+import {
+  type ToggleNode,
+  nodeState,
+  runToolbarCommand,
+} from './toolbar-model.js'
 
 interface NodeButtonProps {
   editor: Editor | null
-  node: string
+  node: ToggleNode
   shortcut: ShortcutDefinition
   icon: ReactNode
-  command: NodeButtonCommand
 }
 
 const NodeButton = memo(function NodeButton({
@@ -27,29 +28,22 @@ const NodeButton = memo(function NodeButton({
   node,
   shortcut,
   icon,
-  command,
 }: NodeButtonProps) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }) => {
-      const live = liveEditor(ed)
-      return {
-        isActive: live?.isActive(node) ?? false,
-        canToggle: live?.can()[command]() ?? false,
-      }
-    },
+    selector: ({ editor: ed }) => nodeState(ed, node),
   })
 
   const onPressedChange = useCallback(() => {
-    editor?.chain().focus()[command]().run()
-  }, [editor, command])
+    runToolbarCommand(editor, { type: 'node', node })
+  }, [editor, node])
 
   return (
     <ShortcutToggle
       shortcut={shortcut}
       icon={icon}
-      pressed={state?.isActive ?? false}
-      disabled={!state?.canToggle}
+      pressed={state?.active ?? false}
+      disabled={!state?.enabled}
       onPressedChange={onPressedChange}
     />
   )
@@ -65,7 +59,6 @@ export function BlockquoteButton({ editor }: { editor: Editor | null }) {
       node="blockquote"
       shortcut={shortcuts.blockquote}
       icon={QUOTE_ICON}
-      command="toggleBlockquote"
     />
   )
 }
@@ -77,7 +70,6 @@ export function CodeBlockButton({ editor }: { editor: Editor | null }) {
       node="codeBlock"
       shortcut={shortcuts.codeBlock}
       icon={CODE_BLOCK_ICON}
-      command="toggleCodeBlock"
     />
   )
 }

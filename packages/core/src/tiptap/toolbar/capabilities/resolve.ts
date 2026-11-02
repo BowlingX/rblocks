@@ -62,7 +62,9 @@ function autoItemsFor(
   ]
 }
 
-function isAlignAtom(item: RichTextToolbarItem): item is RichTextAlignItem {
+export function isAlignAtom(
+  item: RichTextToolbarItem,
+): item is RichTextAlignItem {
   return ALIGN_SET.has(item)
 }
 

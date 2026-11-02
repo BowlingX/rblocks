@@ -22,7 +22,6 @@ import {
   LINK_EDIT_META,
   LINK_MARK_NAME,
   readLinkMarkAttrs,
-  setLinkMark,
 } from '#tiptap/extensions'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
@@ -36,7 +35,7 @@ import {
   toLinkAttrs,
 } from './link-mark-values.js'
 import { LinkPopover } from './link-popover.js'
-import { liveEditor } from './live-editor.js'
+import { linkState, runToolbarCommand } from './toolbar-model.js'
 
 const LINK_ICON = <Link />
 
@@ -89,14 +88,14 @@ function useLinkPopover({ editor, assets }: LinkButtonProps) {
   const onSubmit = useCallback(
     (values: LinkFormValues) => {
       const value = toLinkAttrs(values)
-      if (editor && value) setLinkMark(editor, value)
+      if (value) runToolbarCommand(editor, { type: 'link', value })
       setOpen(false)
     },
     [editor],
   )
 
   const onRemove = useCallback(() => {
-    editor?.chain().focus().unsetLink().run()
+    runToolbarCommand(editor, { type: 'unlink' })
     setOpen(false)
   }, [editor])
 
@@ -109,19 +108,9 @@ export const LinkButton = memo(function LinkButton(props: LinkButtonProps) {
 
   const state = useEditorState({
     editor: props.editor,
-    selector: ({ editor: ed }) => {
-      const live = liveEditor(ed)
-      const isActive = live?.isActive(LINK_MARK_NAME) ?? false
-      const hasSelection = live ? !live.state.selection.empty : false
-      return {
-        isActive,
-        canLink:
-          (hasSelection || isActive) &&
-          (live?.can().setMark(LINK_MARK_NAME) ?? false),
-      }
-    },
+    selector: ({ editor: ed }) => linkState(ed),
   })
-  const editing = state?.isActive ?? false
+  const editing = state?.active ?? false
   const title = intl.formatMessage(editing ? messages.editLink : messages.link)
 
   return (
@@ -137,7 +126,7 @@ export const LinkButton = memo(function LinkButton(props: LinkButtonProps) {
               icon={LINK_ICON}
               aria-label={title}
               pressed={editing}
-              disabled={!state?.canLink}
+              disabled={!state?.enabled}
             />
           }
         />

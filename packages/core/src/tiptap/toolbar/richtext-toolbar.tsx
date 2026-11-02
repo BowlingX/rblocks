@@ -29,6 +29,7 @@ import {
   type ResolvedEntry,
   type ResolvedGroup,
   getRichtextCapabilities,
+  isAlignAtom,
 } from './capabilities.js'
 import { EditImageButton } from './edit-image-button.js'
 import { LinkButton } from './link-button.js'
@@ -87,13 +88,8 @@ const ATOM_RENDERERS: Readonly<Record<AtomKey, AtomRenderer>> = {
 }
 
 function renderGroup(items: ResolvedGroup, ctx: RenderContext, key: string) {
-  const first = items[0]
-  if (
-    first === 'alignLeft' ||
-    first === 'alignCenter' ||
-    first === 'alignRight' ||
-    first === 'alignJustify'
-  ) {
+  const [first] = items
+  if (first !== undefined && isAlignAtom(first)) {
     return (
       <TextAlignToggleGroup
         key={key}
