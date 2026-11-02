@@ -1,5 +1,3 @@
-import type { RefObject } from 'react'
-
 import {
   NODE_TYPE_SYMBOL_REF,
   type PageDocument,
@@ -8,6 +6,7 @@ import {
 import { attributeSelector } from '#utils/attribute-selector'
 import { ownValue } from '#utils/own-value.js'
 
+import type { FrameSurface } from '../frame-surface.js'
 import type { OverlayRect, RegisteredIframe } from '../store.js'
 
 import { getElementAtPoint } from '../utils.js'
@@ -43,18 +42,11 @@ export function resolveToolbarDragSource(
 
 export function resolvePointDragSource(
   doc: Doc,
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<string, RegisteredIframe>,
+  surface: FrameSurface,
   clientX: number,
   clientY: number,
 ): DragSourceNode | null {
-  const result = getElementAtPoint(
-    transformedElementRef,
-    iframes,
-    clientX,
-    clientY,
-    doc.ydoc.guid,
-  )
+  const result = getElementAtPoint(surface, clientX, clientY, doc.ydoc.guid)
   if (!result) return null
 
   const nodeType = doc.getNodeType(result.nodeId)

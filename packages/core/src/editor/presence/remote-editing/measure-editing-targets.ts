@@ -1,9 +1,8 @@
-import type { RefObject } from 'react'
-
 import { isEqual } from 'es-toolkit'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
-import type { OverlayRect, RegisteredIframe } from '#editor/store.js'
+import type { FrameSurface } from '#editor/frame-surface.js'
+import type { OverlayRect } from '#editor/store.js'
 
 import { calculateElementRect, toScreenRect } from '#editor/selection.js'
 import { getElementRect, getScale, unionRects } from '#editor/utils.js'
@@ -246,18 +245,17 @@ function heldNodeSelector(held: HeldEditingTarget[]) {
 }
 
 export function measureEditingTargets(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<string, RegisteredIframe>,
+  surface: FrameSurface,
   doc: PageDocument<SchemaRegistry> | null,
   held: HeldEditingTarget[],
 ) {
-  if (held.length === 0 || !transformedElementRef.current) return []
-  const scale = getScale(transformedElementRef)
+  if (held.length === 0 || !surface.transformedElementRef?.current) return []
+  const scale = getScale(surface)
   const domPaths = fieldDomPaths(doc, held)
   const selector = heldNodeSelector(held)
 
   const measured: MeasuredEditingTarget[] = []
-  for (const { id, iframeRef } of iframes.values()) {
+  for (const { id, iframeRef } of surface.iframes.values()) {
     const iframe = iframeRef.current
     if (!iframe) continue
     measured.push(

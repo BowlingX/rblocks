@@ -43,18 +43,15 @@ export function contentPointForNode(
   store: EditorStoreApi,
   nodeId: string,
 ): VirtualPoint | null {
-  const { transformedElementRef, iframes } = store.getState()
-  const content = transformedElementRef?.current
+  const state = store.getState()
+  const content = state.transformedElementRef?.current
   if (!content) return null
-  for (const { iframeRef } of iframes.values()) {
+  for (const { iframeRef } of state.iframes.values()) {
     const iframe = iframeRef.current
     if (!iframe) continue
     const screen = getNodeScreenPosition(content, iframe, nodeId)
     if (!screen) continue
-    return getCanvasPointTransform(transformedElementRef).toLocal(
-      screen.x,
-      screen.y,
-    )
+    return getCanvasPointTransform(state).toLocal(screen.x, screen.y)
   }
   return null
 }

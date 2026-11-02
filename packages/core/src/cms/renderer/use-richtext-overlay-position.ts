@@ -57,13 +57,13 @@ export function useRichTextOverlayPosition({
     if (!iframeWin || !iframeEl) return
 
     const measure = () => {
-      const transformedElementRef = store.getState().transformedElementRef
-      const canvasEl = transformedElementRef?.current
+      const state = store.getState()
+      const canvasEl = state.transformedElementRef?.current
       if (!canvasEl) return
       const localRect = getElementRect(el)
       const canvasRect = canvasEl.getBoundingClientRect()
       const iframeRect = iframeEl.getBoundingClientRect()
-      const scale = getScale(transformedElementRef)
+      const scale = getScale(state)
       const canvasX =
         (iframeRect.left - canvasRect.left) / scale + localRect.left
       const canvasY = (iframeRect.top - canvasRect.top) / scale + localRect.top

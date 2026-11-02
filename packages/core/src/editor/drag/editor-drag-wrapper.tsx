@@ -61,25 +61,17 @@ function resolveDragStartSource(
   e: React.DragEvent,
 ) {
   const state = store.getState()
-  const { transformedElementRef, iframes } = state
-  if (!transformedElementRef) return null
   const isToolbarDrag = (e.target as HTMLElement).closest(
     '[data-toolbar-drag-handle]',
   )
   // rect stays undefined for toolbar drags, which keeps the current selection
   if (isToolbarDrag) {
-    return resolveToolbarDragSource(doc, iframes, {
+    return resolveToolbarDragSource(doc, state.iframes, {
       nodeId: state.selectedNodeId,
       iframeId: state.selectedIframeId,
     })
   }
-  return resolvePointDragSource(
-    doc,
-    transformedElementRef,
-    iframes,
-    e.clientX,
-    e.clientY,
-  )
+  return resolvePointDragSource(doc, state, e.clientX, e.clientY)
 }
 
 function applyDropFromEvent(

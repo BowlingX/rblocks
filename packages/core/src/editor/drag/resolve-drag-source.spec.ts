@@ -97,7 +97,10 @@ describe('resolveToolbarDragSource', () => {
 })
 
 describe('resolvePointDragSource', () => {
-  const ref = { current: document.createElement('div') }
+  const surface = {
+    transformedElementRef: { current: document.createElement('div') },
+    iframes: new Map(),
+  }
   const hit = {
     iframeId: 'if-1',
     nodeId: 'node-1',
@@ -108,7 +111,7 @@ describe('resolvePointDragSource', () => {
   it('resolves the node under the pointer with its rect', () => {
     elementAtPoint.mockReturnValue(hit)
 
-    expect(resolvePointDragSource(doc, ref, new Map(), 5, 6)).toMatchObject({
+    expect(resolvePointDragSource(doc, surface, 5, 6)).toMatchObject({
       iframeId: 'if-1',
       nodeId: 'node-1',
       nodeType: 'hero',
@@ -119,15 +122,13 @@ describe('resolvePointDragSource', () => {
   it('returns null when the pointer hits nothing', () => {
     elementAtPoint.mockReturnValue(null)
 
-    expect(resolvePointDragSource(doc, ref, new Map(), 5, 6)).toBeNull()
+    expect(resolvePointDragSource(doc, surface, 5, 6)).toBeNull()
   })
 
   it('returns null when the hit node is not in the document', () => {
     elementAtPoint.mockReturnValue(hit)
 
-    expect(
-      resolvePointDragSource(docWithTypes({}), ref, new Map(), 5, 6),
-    ).toBeNull()
+    expect(resolvePointDragSource(docWithTypes({}), surface, 5, 6)).toBeNull()
   })
 })
 

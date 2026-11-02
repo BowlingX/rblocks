@@ -113,21 +113,19 @@ describe('measureEditingTargets', () => {
   })
 
   it('survives a peer node id that breaks selector syntax and still measures the others', () => {
-    const { iframeDoc, transformedElementRef, iframes } = createCanvas()
+    const { iframeDoc, ...surface } = createCanvas()
     addNode(iframeDoc, 'node-1')
 
-    const measured = measureEditingTargets(
-      transformedElementRef,
-      iframes,
-      null,
-      [held('bad"]'), held('node-1')],
-    )
+    const measured = measureEditingTargets(surface, null, [
+      held('bad"]'),
+      held('node-1'),
+    ])
 
     expect(measured.map((target) => target.held.node)).toEqual(['node-1'])
   })
 
   it('matches a field path literally instead of parsing it as selector syntax', () => {
-    const { iframeDoc, transformedElementRef, iframes } = createCanvas()
+    const { iframeDoc, ...surface } = createCanvas()
     const node = addNode(iframeDoc, 'node-1')
     const field = iframeDoc.createElement('div')
     field.dataset['richtextField'] = 'bo"]dy'
@@ -135,12 +133,9 @@ describe('measureEditingTargets', () => {
     node.append(field)
     using doc = createPageDocument({ ydoc: new Y.Doc(), registry: {} })
 
-    const measured = measureEditingTargets(
-      transformedElementRef,
-      iframes,
-      doc,
-      [held('node-1', 'bo"]dy')],
-    )
+    const measured = measureEditingTargets(surface, doc, [
+      held('node-1', 'bo"]dy'),
+    ])
 
     expect(measured).toHaveLength(1)
     expect(measured[0]!.rect.width).toBe(50)

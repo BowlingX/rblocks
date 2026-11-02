@@ -35,14 +35,14 @@ export function calculateElementRect(
  * Get selection info for a node
  */
 export function getSelectionInfo(
-  { transformedElementRef, iframes }: FrameSurface,
+  surface: FrameSurface,
   iframeId: string,
   nodeId: string,
 ) {
-  const iframe = iframes.get(iframeId)
+  const iframe = surface.iframes.get(iframeId)
   if (
     !iframe?.iframeRef.current?.contentWindow ||
-    !transformedElementRef?.current
+    !surface.transformedElementRef?.current
   )
     return null
 
@@ -52,7 +52,7 @@ export function getSelectionInfo(
     )
   if (!element) return null
 
-  const scale = getScale(transformedElementRef)
+  const scale = getScale(surface)
   const rect = calculateElementRect(element, iframe.iframeRef.current, scale)
 
   // Find parent node using closest (skip current element by starting from parent)

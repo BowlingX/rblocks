@@ -101,20 +101,14 @@ function useNodePresentation(doc: Doc) {
 
 /** Mirrors outline selection and hover onto the canvas frame `iframeId`. */
 function useCanvasHighlight(iframeId: string) {
-  const { transformedElementRef, iframes, setSelected, setHovered } =
-    useEditorStore(
-      useShallow((s) => ({
-        transformedElementRef: s.transformedElementRef,
-        iframes: s.iframes,
-        setSelected: s.setSelected,
-        setHovered: s.setHovered,
-      })),
-    )
-  const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
-  const surface = useMemo(
-    () => ({ transformedElementRef, iframes }),
-    [transformedElementRef, iframes],
+  const store = useEditorStoreApi()
+  const { setSelected, setHovered } = useEditorStore(
+    useShallow((s) => ({
+      setSelected: s.setSelected,
+      setHovered: s.setHovered,
+    })),
   )
+  const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
 
   const select = useCallback(
     (id: string | null) => {
@@ -122,16 +116,16 @@ function useCanvasHighlight(iframeId: string) {
         setSelected(null)
         return
       }
-      const selection = selectionFor(surface, iframeId, id)
+      const selection = selectionFor(store.getState(), iframeId, id)
       setSelected(selection)
       if (selection.rect) scrollToRect(selection.rect)
     },
-    [setSelected, surface, iframeId, scrollToRect],
+    [setSelected, store, iframeId, scrollToRect],
   )
 
   const hover = useCallback(
     (id: string | null) => {
-      const info = id ? getSelectionInfo(surface, iframeId, id) : null
+      const info = id ? getSelectionInfo(store.getState(), iframeId, id) : null
       setHovered(
         info && {
           iframeId: info.iframeId,
@@ -143,7 +137,7 @@ function useCanvasHighlight(iframeId: string) {
         },
       )
     },
-    [setHovered, surface, iframeId],
+    [setHovered, store, iframeId],
   )
 
   return { select, hover }

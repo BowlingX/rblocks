@@ -17,7 +17,6 @@ import { shortcuts } from '#ui/shortcuts'
 
 import { ClipboardMenuItems } from './clipboard/clipboard-menu-items.js'
 import { useEditorStoreApi } from './editor-store-context.js'
-import { hitTestAt } from './event-layer/hit-test.js'
 import { useRichTextEditingStore } from './richtext/richtext-store-context.js'
 import { getSelectionInfo } from './selection.js'
 import {
@@ -37,16 +36,13 @@ interface CanvasContextMenuProps {
 
 interface ContextMenuTarget {
   state: EditorStore
-  transformedElementRef: NonNullable<EditorStore['transformedElementRef']>
   lastPointerPosition: PointerPosition
 }
 
-function readMenuTarget(store: EditorStoreApi) {
+function readMenuTarget(store: EditorStoreApi): ContextMenuTarget | null {
   const state = store.getState()
-  const { transformedElementRef } = state
   const lastPointerPosition = state.getLastPointerPosition()
-  if (!transformedElementRef || !lastPointerPosition) return null
-  return { state, transformedElementRef, lastPointerPosition }
+  return lastPointerPosition ? { state, lastPointerPosition } : null
 }
 
 function selectAtPoint(target: ContextMenuTarget, result: PointResult) {
@@ -60,7 +56,9 @@ function hitsNode(
   doc: PageDocument<SchemaRegistry>,
   { clientX, clientY }: { clientX: number; clientY: number },
 ) {
-  return Boolean(hitTestAt(store.getState(), clientX, clientY, doc.ydoc.guid))
+  return Boolean(
+    getElementAtPoint(store.getState(), clientX, clientY, doc.ydoc.guid),
+  )
 }
 
 /** Leaves a touch long-press on a node to dragging instead of opening the menu. */
@@ -118,8 +116,7 @@ export const CanvasContextMenu = memo(function CanvasContextMenu({
       const target = readMenuTarget(store)
       if (!target) return reset()
       const result = getElementAtPoint(
-        target.transformedElementRef,
-        target.state.iframes,
+        target.state,
         target.lastPointerPosition.x,
         target.lastPointerPosition.y,
         doc.ydoc.guid,

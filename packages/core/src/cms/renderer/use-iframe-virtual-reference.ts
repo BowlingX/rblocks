@@ -24,19 +24,18 @@ export function useIframeVirtualReference(editor: Editor | null): {
       const iframeWin = editor.view.dom.ownerDocument.defaultView
       const iframeEl = iframeWin?.frameElement as HTMLIFrameElement | null
       if (!iframeEl) return null
-      const ref = store.getState().transformedElementRef
       return buildIframeVirtualElement({
         editor,
         iframeEl,
-        getScale: () => (ref ? getScale(ref) : 1),
+        getScale: () => getScale(store.getState()),
       })
     }
   }, [editor, store])
 
-  const getReferenceScale = useCallback(() => {
-    const ref = store.getState().transformedElementRef
-    return ref ? getScale(ref) : 1
-  }, [store])
+  const getReferenceScale = useCallback(
+    () => getScale(store.getState()),
+    [store],
+  )
 
   return { getReferencedVirtualElement, getReferenceScale }
 }

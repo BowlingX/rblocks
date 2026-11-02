@@ -24,8 +24,9 @@ import {
   useRichTextEditingStoreApi,
 } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
+import { getElementAtPoint } from '../utils.js'
 import cssStyles from './editor-event-layer.module.css'
-import { hitTestAt, isOutsideCanvas } from './hit-test.js'
+import { isOutsideCanvas } from './hit-test.js'
 import { resolveRichTextEditTarget } from './richtext-detection.js'
 import { useOverlayRecalculation } from './use-overlay-recalculation.js'
 
@@ -43,7 +44,7 @@ function ignoresCanvasClick(state: EditorStore, e: MouseEvent) {
 
 function selectAtPoint(state: EditorStore, e: MouseEvent, docId?: string) {
   if (ignoresCanvasClick(state, e) || !state.transformedElementRef) return
-  const result = hitTestAt(state, e.clientX, e.clientY, docId)
+  const result = getElementAtPoint(state, e.clientX, e.clientY, docId)
 
   // Toggle off on re-click, but allow selecting the same node in a different iframe.
   if (
@@ -76,7 +77,7 @@ function editAtPoint(
   e: MouseEvent,
 ) {
   if (!doc || richText.isEditing || ignoresCanvasClick(state, e)) return
-  const result = hitTestAt(state, e.clientX, e.clientY, doc.ydoc.guid)
+  const result = getElementAtPoint(state, e.clientX, e.clientY, doc.ydoc.guid)
   if (!result) return
 
   if (result.isSymbol && result.symbolRefId && navigation) {
@@ -150,7 +151,12 @@ function useLayerPointerHandlers(
     (e: React.PointerEvent) => {
       const state = store.getState()
       if (state.isCanvasTransforming || !hovers(e)) return
-      const result = hitTestAt(state, e.clientX, e.clientY, doc?.ydoc.guid)
+      const result = getElementAtPoint(
+        state,
+        e.clientX,
+        e.clientY,
+        doc?.ydoc.guid,
+      )
       if (result) state.setHovered(result)
     },
     [doc, store],

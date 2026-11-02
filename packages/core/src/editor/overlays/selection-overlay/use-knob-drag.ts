@@ -39,8 +39,7 @@ interface KnobDragState {
 }
 
 function readCanvasScale(store: EditorStoreApi) {
-  const ref = store.getState().transformedElementRef
-  return ref?.current ? getScale(ref) : 1
+  return getScale(store.getState())
 }
 
 function clientPoint(event: PointerEvent) {

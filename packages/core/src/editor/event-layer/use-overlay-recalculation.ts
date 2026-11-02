@@ -12,7 +12,7 @@ import * as iframeLayoutObserver from '../iframe-observer.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
 import { useStructureChangeMeasure } from '../use-structure-change-measure.js'
-import { hitTestAt } from './hit-test.js'
+import { getElementAtPoint } from '../utils.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
 
 function hoverAtPoint(
@@ -22,7 +22,7 @@ function hoverAtPoint(
   docId?: string,
 ) {
   if (!state.transformedElementRef) return
-  const result = hitTestAt(state, point.x, point.y, docId)
+  const result = getElementAtPoint(state, point.x, point.y, docId)
   state.setHovered(result)
   richText.setRichTextHovered(result && getRichTextAtPoint(result.hit))
 }
