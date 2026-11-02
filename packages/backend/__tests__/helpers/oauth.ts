@@ -174,18 +174,23 @@ async function registerAgentClient(
   return clientId
 }
 
-async function authorizeAndConsent(
+export interface UserTokenResponse extends TokenResponse {
+  scope: string
+  refresh_token?: string
+}
+
+export interface PkceAuthorization {
+  clientId: string
+  redirectUri: string
+  scope: string
+  resource?: string
+}
+
+async function consentTo(
   app: Hono,
   loginHeaders: Headers,
-  query: URLSearchParams,
-): Promise<string> {
-  const authorized = await app.request(
-    `/api/auth/oauth2/authorize?${query.toString()}`,
-    { headers: loginHeaders },
-  )
-  const location = authorized.headers.get('location')
-  if (!location) throw new Error('authorize did not redirect to consent')
-
+  consentPage: URL,
+): Promise<URL> {
   const consented = await app.request('/api/auth/oauth2/consent', {
     method: 'POST',
     headers: {
@@ -194,29 +199,73 @@ async function authorizeAndConsent(
     },
     body: JSON.stringify({
       accept: true,
-      oauth_query: new URL(location).searchParams.toString(),
+      oauth_query: consentPage.searchParams.toString(),
     }),
   })
   const { url } = await readJson<{ url?: string }>(consented, 'consent')
   if (!url) throw new Error('consent returned no authorization url')
-  const code = new URL(url).searchParams.get('code')
-  if (!code) throw new Error('consent did not return an authorization code')
+  return new URL(url)
+}
+
+async function authorizationCode(
+  app: Hono,
+  loginHeaders: Headers,
+  authorization: PkceAuthorization,
+  challenge: string,
+): Promise<string> {
+  const query = new URLSearchParams({
+    client_id: authorization.clientId,
+    redirect_uri: authorization.redirectUri,
+    response_type: 'code',
+    scope: authorization.scope,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+  })
+  const authorized = await app.request(
+    `/api/auth/oauth2/authorize?${query.toString()}`,
+    { headers: loginHeaders },
+  )
+  const location = authorized.headers.get('location')
+  if (!location) throw new Error('authorize did not redirect')
+  const landing = new URL(location)
+  const callback = location.startsWith(authorization.redirectUri)
+    ? landing
+    : await consentTo(app, loginHeaders, landing)
+  const code = callback.searchParams.get('code')
+  if (!code) throw new Error('authorize returned no authorization code')
   return code
 }
 
-async function exchangeAuthorizationCode(
+/**
+ * Signs the logged-in user in to `clientId` through authorization code with
+ * PKCE, consenting where the client asks for it, and returns the token response.
+ */
+export async function authorizeWithPkce(
   app: Hono,
-  body: URLSearchParams,
-): Promise<string> {
+  loginHeaders: Headers,
+  authorization: PkceAuthorization,
+): Promise<UserTokenResponse> {
+  const verifier = randomBytes(32).toString('base64url')
+  const challenge = createHash('sha256').update(verifier).digest('base64url')
+  const code = await authorizationCode(
+    app,
+    loginHeaders,
+    authorization,
+    challenge,
+  )
   const response = await app.request('/api/auth/oauth2/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body,
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: authorization.clientId,
+      code,
+      code_verifier: verifier,
+      redirect_uri: authorization.redirectUri,
+      resource: authorization.resource ?? config.AUTH_AUDIENCE,
+    }),
   })
-  const { access_token: accessToken } = await readJson<{
-    access_token: string
-  }>(response, 'Token request')
-  return accessToken
+  return readJson<UserTokenResponse>(response, 'Token request')
 }
 
 /**
@@ -233,36 +282,20 @@ export async function fetchDelegatedToken(
     grantableScopes: readonly string[]
   },
 ): Promise<DelegatedToken> {
-  const verifier = randomBytes(32).toString('base64url')
   const clientId = await registerAgentClient(
     app,
     options.grantableScopes,
     options.clientName,
   )
-
-  const code = await authorizeAndConsent(
+  const { access_token: accessToken } = await authorizeWithPkce(
     app,
     loginHeaders,
-    new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: OAUTH_REDIRECT_URI,
-      response_type: 'code',
+    {
+      clientId,
+      redirectUri: OAUTH_REDIRECT_URI,
       scope: options.scope,
-      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-      code_challenge_method: 'S256',
-    }),
-  )
-
-  const accessToken = await exchangeAuthorizationCode(
-    app,
-    new URLSearchParams({
-      grant_type: 'authorization_code',
-      client_id: clientId,
-      code,
-      code_verifier: verifier,
-      redirect_uri: OAUTH_REDIRECT_URI,
-      resource: options.resource ?? config.AUTH_AUDIENCE,
-    }),
+      resource: options.resource,
+    },
   )
   return { accessToken, clientId }
 }

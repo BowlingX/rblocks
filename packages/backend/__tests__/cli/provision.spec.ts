@@ -1,3 +1,4 @@
+import { NATIVE_APP_CLIENT_ID } from '@rblocks/core/auth-actions'
 import { randomBytes } from 'node:crypto'
 import { Client } from 'pg'
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
@@ -167,10 +168,12 @@ describe('rblocks provision', () => {
     expect(lines).toEqual([
       'Migrations are up to date',
       `Created admin ${env.PROVISION_ADMIN_EMAIL}`,
+      `Provisioned OAuth client ${NATIVE_APP_CLIENT_ID}`,
       `Provisioned OAuth client ${env.BLOCKS_OAUTH_CLIENT_ID}`,
       `Provisioned OAuth client ${env.BLOCKS_MCP_CLIENT_ID}`,
       'Migrations are up to date',
       `User ${env.PROVISION_ADMIN_EMAIL} already exists; left unchanged`,
+      `OAuth client ${NATIVE_APP_CLIENT_ID} is up to date`,
       `OAuth client ${env.BLOCKS_OAUTH_CLIENT_ID} is up to date`,
       `OAuth client ${env.BLOCKS_MCP_CLIENT_ID} is up to date`,
     ])

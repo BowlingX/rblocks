@@ -1,9 +1,15 @@
 import type { Pool } from 'pg'
 
-import { TOKEN_EXCHANGE_GRANT } from '@rblocks/core/auth-actions'
+import {
+  NATIVE_APP_CLIENT_ID,
+  NATIVE_APP_REDIRECT_URI,
+  NATIVE_APP_SCOPES,
+  TOKEN_EXCHANGE_GRANT,
+} from '@rblocks/core/auth-actions'
 
 import { hashClientSecret } from '../oauth-secret.js'
 import {
+  createAuthorizationCodeClient,
   createClientCredentialsClient,
   createResourceServerClient,
   linkConfiguredResources,
@@ -16,10 +22,51 @@ interface EnsureClientInput {
 }
 
 interface ClientGrant {
+  /** Null for a public client. */
+  secret: string | null
+  tokenEndpointAuthMethod: string
   grantTypes: readonly string[]
   scopes: readonly string[]
   clientCredentialsScopes: readonly string[]
+  redirectUris: readonly string[]
+  applicationType: string | null
+  requirePkce: boolean | null
+  skipConsent: boolean | null
 }
+
+interface StoredClient {
+  secret: string | null
+  tokenEndpointAuthMethod: string | null
+  grantTypes: string[] | null
+  scopes: string[] | null
+  clientCredentialsScopes: string[] | null
+  redirectUris: string[] | null
+  applicationType: string | null
+  requirePkce: boolean | null
+  skipConsent: boolean | null
+}
+
+const LIST_FIELDS = [
+  'grantTypes',
+  'scopes',
+  'clientCredentialsScopes',
+  'redirectUris',
+] as const
+
+const SCALAR_FIELDS = [
+  'tokenEndpointAuthMethod',
+  'applicationType',
+  'requirePkce',
+  'skipConsent',
+] as const
+
+/** What a client without a redirect stores in the columns only interactive clients use. */
+const NO_REDIRECTS = {
+  redirectUris: [],
+  applicationType: null,
+  requirePkce: null,
+  skipConsent: null,
+} as const
 
 function sameMembers(left: readonly string[], right: readonly string[]) {
   const wanted = new Set(right)
@@ -29,46 +76,33 @@ function sameMembers(left: readonly string[], right: readonly string[]) {
   )
 }
 
-async function holdsGrant(
-  pool: Pool,
-  { clientId, clientSecret }: EnsureClientInput,
-  grant: ClientGrant,
-) {
-  const { rows } = await pool.query<{
-    clientSecret: string | null
-    tokenEndpointAuthMethod: string | null
-    grantTypes: string[] | null
-    scopes: string[] | null
-    clientCredentialsScopes: string[] | null
-  }>(
-    `select "clientSecret", "tokenEndpointAuthMethod", "grantTypes", scopes,
-       "clientCredentialsScopes"
+async function holdsGrant(pool: Pool, clientId: string, grant: ClientGrant) {
+  const { rows } = await pool.query<StoredClient>(
+    `select "clientSecret" as secret, "tokenEndpointAuthMethod", "grantTypes",
+       scopes, "clientCredentialsScopes", "redirectUris", "applicationType",
+       "requirePKCE" as "requirePkce", "skipConsent"
      from app_auth."oauthClient"
      where "clientId" = $1`,
     [clientId],
   )
   const stored = rows[0]
+  if (!stored) return false
+  const secret = grant.secret && (await hashClientSecret(grant.secret))
   return (
-    stored !== undefined &&
-    stored.clientSecret === (await hashClientSecret(clientSecret)) &&
-    stored.tokenEndpointAuthMethod === 'client_secret_basic' &&
-    sameMembers(stored.grantTypes ?? [], grant.grantTypes) &&
-    sameMembers(stored.scopes ?? [], grant.scopes) &&
-    sameMembers(
-      stored.clientCredentialsScopes ?? [],
-      grant.clientCredentialsScopes,
-    )
+    stored.secret === secret &&
+    SCALAR_FIELDS.every((field) => stored[field] === grant[field]) &&
+    LIST_FIELDS.every((field) => sameMembers(stored[field] ?? [], grant[field]))
   )
 }
 
 async function ensureClient(
   pool: Pool,
-  input: EnsureClientInput,
+  clientId: string,
   grant: ClientGrant,
   write: () => Promise<unknown>,
 ) {
-  if (await holdsGrant(pool, input, grant)) {
-    await linkConfiguredResources(pool, input.clientId)
+  if (await holdsGrant(pool, clientId, grant)) {
+    await linkConfiguredResources(pool, clientId)
     return false
   }
   await write()
@@ -81,8 +115,11 @@ export function ensureMachineClient(
 ) {
   return ensureClient(
     pool,
-    input,
+    input.clientId,
     {
+      ...NO_REDIRECTS,
+      secret: input.clientSecret,
+      tokenEndpointAuthMethod: 'client_secret_basic',
       grantTypes: ['client_credentials'],
       scopes: input.scopes,
       clientCredentialsScopes: input.scopes,
@@ -102,12 +139,48 @@ export function ensureResourceServerClient(
 ) {
   return ensureClient(
     pool,
-    input,
+    input.clientId,
     {
+      ...NO_REDIRECTS,
+      secret: input.clientSecret,
+      tokenEndpointAuthMethod: 'client_secret_basic',
       grantTypes: [TOKEN_EXCHANGE_GRANT],
       scopes: [],
       clientCredentialsScopes: [],
     },
     () => createResourceServerClient(pool, { ...input, replace: true }),
+  )
+}
+
+const NATIVE_APP_NAME = 'rblocks Editor'
+
+/** The native editor's public PKCE client; `skipConsent` signs people in without the consent screen. */
+export function ensureNativeAppClient(pool: Pool, { skipConsent = true } = {}) {
+  const redirectUris = [NATIVE_APP_REDIRECT_URI]
+  return ensureClient(
+    pool,
+    NATIVE_APP_CLIENT_ID,
+    {
+      secret: null,
+      tokenEndpointAuthMethod: 'none',
+      grantTypes: ['authorization_code', 'refresh_token'],
+      scopes: NATIVE_APP_SCOPES,
+      clientCredentialsScopes: [],
+      redirectUris,
+      applicationType: 'native',
+      requirePkce: true,
+      skipConsent,
+    },
+    () =>
+      createAuthorizationCodeClient(pool, {
+        clientId: NATIVE_APP_CLIENT_ID,
+        name: NATIVE_APP_NAME,
+        applicationType: 'native',
+        confidential: false,
+        skipConsent,
+        scopes: [...NATIVE_APP_SCOPES],
+        redirectUris,
+        replace: true,
+      }),
   )
 }

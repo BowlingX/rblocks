@@ -45,6 +45,7 @@ describe('parseProvisionArgs', () => {
     expect(parseProvisionArgs([], {})).toEqual({
       superuserUrl: undefined,
       allowSchemaReset: false,
+      nativeAppConsent: false,
       skipCors: false,
       admin: undefined,
       siteClient: undefined,
@@ -57,6 +58,7 @@ describe('parseProvisionArgs', () => {
       parseProvisionArgs(['--skip-cors'], {
         PROVISION_SUPERUSER_DATABASE_URL: 'postgres://postgres@db/postgres',
         PROVISION_ALLOW_SCHEMA_RESET: 'true',
+        PROVISION_NATIVE_APP_CONSENT: 'true',
         PROVISION_ADMIN_EMAIL: 'admin@example.com',
         PROVISION_ADMIN_PASSWORD: 'admin-secret',
         BLOCKS_OAUTH_CLIENT_ID: 'site',
@@ -67,6 +69,7 @@ describe('parseProvisionArgs', () => {
     ).toEqual({
       superuserUrl: 'postgres://postgres@db/postgres',
       allowSchemaReset: true,
+      nativeAppConsent: true,
       skipCors: true,
       admin: { email: 'admin@example.com', password: 'admin-secret' },
       siteClient: { clientId: 'site', clientSecret: 'site-secret' },
@@ -74,6 +77,9 @@ describe('parseProvisionArgs', () => {
     })
     expect(
       parseProvisionArgs(['--allow-schema-reset'], {}).allowSchemaReset,
+    ).toBe(true)
+    expect(
+      parseProvisionArgs(['--native-app-consent'], {}).nativeAppConsent,
     ).toBe(true)
   })
 
