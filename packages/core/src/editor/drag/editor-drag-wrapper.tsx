@@ -20,13 +20,12 @@ import {
 import { attributeSelector } from '#utils/attribute-selector'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
+import { getNodeLabel } from '../node-label.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { type EditorStore, type EditorStoreApi } from '../store.js'
 import { applyDrop } from './apply-drop.js'
-import { messages } from './editor-drag-wrapper.lang.js'
 import cssStyles from './editor-drag-wrapper.module.css'
 import {
-  resolveDragLabel,
   resolvePointDragSource,
   resolveToolbarDragSource,
 } from './resolve-drag-source.js'
@@ -115,7 +114,7 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
 
       setLabelDragImage(
         e.dataTransfer,
-        resolveDragLabel(doc, source, intl.formatMessage(messages.symbol)),
+        getNodeLabel(source.nodeId, { type: source.nodeType }, doc, intl),
       )
       e.dataTransfer.effectAllowed = 'move'
       e.dataTransfer.setData('text/plain', source.nodeId)

@@ -1,3 +1,4 @@
+import { getOrCreate } from '#utils/get-or-create.js'
 import { ownValue } from '#utils/own-value.js'
 
 import type { PageDocument } from './create-page-document.js'
@@ -7,13 +8,12 @@ import { slotsOf } from './slot-rules.js'
 import {
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
-  type NodeData,
   type SchemaRegistry,
 } from './types.js'
 
 type Doc = PageDocument<SchemaRegistry>
 type DropPolicyDoc = Pick<Doc, 'registry' | 'canDropType'>
-type OutlineDoc = Pick<Doc, 'registry' | 'tree' | 'getNodeType' | 'getChildren'>
+type WalkDoc = Pick<Doc, 'getChildren'>
 
 export type OutlineRowKind = 'component' | 'slot'
 
@@ -23,20 +23,25 @@ export type OutlineLabelKey =
   | { readonly kind: 'slot'; readonly slotName: string }
   | { readonly kind: 'symbol' }
 
+/** What a label reads besides the node id; `slotName` only matters for slot nodes. */
+export interface OutlineLabelSource {
+  type: string
+  slotName?: string | undefined
+}
+
 export interface OutlineNode {
   id: string
   /** The parent row; the document root for top-level nodes. */
   parentId: string | null
   kind: OutlineRowKind
-  renamable: boolean
-  /** Slots hold components; a component holds slots when its schema declares any. */
-  canHaveChildren: boolean
 }
 
 export interface OutlineRow extends OutlineNode {
   labelKey: OutlineLabelKey
   /** The position among the parent's children. */
   order: number
+  /** Slots hold components; a component holds slots when its schema declares any. */
+  canHaveChildren: boolean
 }
 
 export interface OutlineDropTarget {
@@ -45,13 +50,15 @@ export interface OutlineDropTarget {
   position: RelativePosition
 }
 
+type FirstSlot = (type: string) => string | null
+type Visitor = (id: string, parentId: string, order: number) => void
+
 const DROP_POSITIONS: readonly RelativePosition[] = [
   'before',
   'inside',
   'after',
 ]
 const SYMBOL_LABEL: OutlineLabelKey = { kind: 'symbol' }
-const NOTHING_SKIPPED: ReadonlySet<string> = new Set()
 
 function isComponentType(type: string | null): type is string {
   return type !== null && type !== NODE_TYPE_SLOT
@@ -65,29 +72,36 @@ export function isSelectableNode(
   return isComponentType(doc.getNodeType(nodeId))
 }
 
-function hasSlots(registry: SchemaRegistry, type: string | null) {
-  return Object.keys(slotsOf(registry, type)).length > 0
+function firstSlotName(registry: SchemaRegistry, type: string | null) {
+  return Object.keys(slotsOf(registry, type))[0] ?? null
 }
 
+function firstSlotLookup(registry: SchemaRegistry): FirstSlot {
+  const firstSlots = new Map<string, string | null>()
+  return (type) =>
+    getOrCreate(firstSlots, type, () => firstSlotName(registry, type))
+}
+
+function kindOf(type: string): OutlineRowKind {
+  return type === NODE_TYPE_SLOT ? 'slot' : 'component'
+}
+
+/** The outline view of `nodeId`, whose node type the caller has already read. */
 export function outlineNode(
-  doc: OutlineDoc,
+  doc: Pick<Doc, 'tree'>,
   nodeId: string,
-): OutlineNode | null {
-  const type = doc.getNodeType(nodeId)
-  if (!type) return null
-  const isSlot = type === NODE_TYPE_SLOT
+  type: string,
+): OutlineNode {
   return {
     id: nodeId,
     parentId: doc.tree.getNodeParentFromKey(nodeId),
-    kind: isSlot ? 'slot' : 'component',
-    renamable: !isSlot,
-    canHaveChildren: isSlot || hasSlots(doc.registry, type),
+    kind: kindOf(type),
   }
 }
 
-function typedLabel(doc: Doc, nodeId: string, node: NodeData) {
-  if (node.type !== NODE_TYPE_SYMBOL_REF) {
-    return ownValue(doc.registry, node.type)?.displayLabel ?? node.type
+function typedLabel(doc: Doc, nodeId: string, type: string) {
+  if (type !== NODE_TYPE_SYMBOL_REF) {
+    return ownValue(doc.registry, type)?.displayLabel ?? type
   }
   const symbolId = doc.getSymbolRefId(nodeId)
   return (symbolId && doc.getSymbolName(symbolId)) ?? null
@@ -96,41 +110,61 @@ function typedLabel(doc: Doc, nodeId: string, node: NodeData) {
 export function outlineLabelKey(
   doc: Doc,
   nodeId: string,
-  node: NodeData,
+  { type, slotName }: OutlineLabelSource,
 ): OutlineLabelKey {
-  if (node.type === NODE_TYPE_SLOT) {
-    return { kind: 'slot', slotName: node.slotName || 'slot' }
+  if (type === NODE_TYPE_SLOT) {
+    return { kind: 'slot', slotName: slotName || 'slot' }
   }
-  const text = doc.getNodeName(nodeId) ?? typedLabel(doc, nodeId, node)
+  const text = doc.getNodeName(nodeId) ?? typedLabel(doc, nodeId, type)
   return text === null ? SYMBOL_LABEL : { kind: 'text', text }
 }
 
-function* walk(
-  doc: OutlineDoc,
+function walkOutline(
+  doc: WalkDoc,
   parentId: string,
-  skipped: ReadonlySet<string>,
-): Generator<{ id: string; order: number }> {
+  visit: Visitor,
+  skipped?: ReadonlySet<string>,
+) {
   for (const [order, id] of doc.getChildren(parentId).entries()) {
-    if (skipped.has(id)) continue
-    yield { id, order }
-    yield* walk(doc, id, skipped)
+    if (skipped?.has(id)) continue
+    visit(id, parentId, order)
+    walkOutline(doc, id, visit, skipped)
+  }
+}
+
+function slotNameOf(slotId: string) {
+  return slotId.slice(slotId.lastIndexOf(':') + 1)
+}
+
+function outlineRow(
+  doc: Doc,
+  firstSlot: FirstSlot,
+  id: string,
+  parentId: string,
+  order: number,
+): OutlineRow | null {
+  const type = doc.getNodeType(id)
+  if (!type) return null
+  const isSlot = type === NODE_TYPE_SLOT
+  const slotName = isSlot ? slotNameOf(id) : undefined
+  return {
+    id,
+    parentId,
+    kind: kindOf(type),
+    labelKey: outlineLabelKey(doc, id, { type, slotName }),
+    order,
+    canHaveChildren: isSlot || firstSlot(type) !== null,
   }
 }
 
 /** Every node below the document root, depth first in document order. */
 export function outlineRows(doc: Doc): OutlineRow[] {
   const rows: OutlineRow[] = []
-  for (const { id, order } of walk(
-    doc,
-    doc.tree.getRootId(),
-    NOTHING_SKIPPED,
-  )) {
-    const node = outlineNode(doc, id)
-    const data = doc.getNode(id)
-    if (node && data) {
-      rows.push({ ...node, labelKey: outlineLabelKey(doc, id, data), order })
-    }
-  }
+  const firstSlot = firstSlotLookup(doc.registry)
+  walkOutline(doc, doc.tree.getRootId(), (id, parentId, order) => {
+    const row = outlineRow(doc, firstSlot, id, parentId, order)
+    if (row) rows.push(row)
+  })
   return rows
 }
 
@@ -141,7 +175,7 @@ export function canDropInside(
   draggedType: string | null | undefined,
   slotName?: string,
 ) {
-  if (!hasSlots(doc.registry, node.type)) return false
+  if (firstSlotName(doc.registry, node.type) === null) return false
   return (
     !draggedType || doc.canDropType(draggedType, node.id, 'inside', slotName)
   )
@@ -161,35 +195,72 @@ export function canDropOnNode(
   return !draggedType || doc.canDropType(draggedType, target.id, position)
 }
 
-function movableTypes(doc: OutlineDoc, nodeIds: readonly string[]) {
+function dropPositions(doc: Doc, types: readonly string[]) {
+  const accepted = new Map<string, boolean>()
+  const accepts = (containerId: string) =>
+    getOrCreate(accepted, containerId, () =>
+      types.every((type) => doc.canDropType(type, containerId, 'inside')),
+    )
+  const firstSlot = firstSlotLookup(doc.registry)
+  const insideContainer = (id: string, type: string) => {
+    if (type === NODE_TYPE_SLOT) return id
+    const slotName = firstSlot(type)
+    return slotName === null ? null : `${id}:${slotName}`
+  }
+
+  return (id: string, parentId: string) => {
+    const type = doc.getNodeType(id)
+    if (!type) return []
+    const container = insideContainer(id, type)
+    const inside = container !== null && accepts(container)
+    const beside = type !== NODE_TYPE_SLOT && accepts(parentId)
+    return DROP_POSITIONS.filter((position) =>
+      position === 'inside' ? inside : beside,
+    )
+  }
+}
+
+/** Every row position that accepts all of `types` at once, outside the subtrees of `exclude`; none without types. */
+export function dropTargetsFor(
+  doc: Doc,
+  {
+    types,
+    exclude = [],
+  }: { types: readonly string[]; exclude?: readonly string[] },
+): OutlineDropTarget[] {
+  if (types.length === 0) return []
+  const positionsAt = dropPositions(doc, [...new Set(types)])
+  const targets: OutlineDropTarget[] = []
+  walkOutline(
+    doc,
+    doc.tree.getRootId(),
+    (id, parentId) => {
+      for (const position of positionsAt(id, parentId)) {
+        targets.push({ targetId: id, position })
+      }
+    },
+    new Set(exclude),
+  )
+  return targets
+}
+
+function movableTypes(
+  doc: Pick<Doc, 'getNodeType'>,
+  nodeIds: readonly string[],
+) {
   const types: string[] = []
   for (const id of nodeIds) {
     const type = doc.getNodeType(id)
-    if (!type || type === NODE_TYPE_SLOT) return []
+    if (!isComponentType(type)) return []
     types.push(type)
   }
   return types
 }
 
-/** Every row position that accepts all of `nodeIds` at once, outside their own subtrees; none when one of them cannot move. */
-export function dropTargetsFor(
-  doc: Doc,
-  nodeIds: readonly string[],
-): OutlineDropTarget[] {
-  const types = movableTypes(doc, nodeIds)
-  if (types.length === 0) return []
-  const targets: OutlineDropTarget[] = []
-  for (const { id } of walk(doc, doc.tree.getRootId(), new Set(nodeIds))) {
-    const type = doc.getNodeType(id)
-    if (!type) continue
-    for (const position of DROP_POSITIONS) {
-      const target = { id, type }
-      if (
-        types.every((dragged) => canDropOnNode(doc, target, position, dragged))
-      ) {
-        targets.push({ targetId: id, position })
-      }
-    }
-  }
-  return targets
+/** {@link dropTargetsFor} the nodes `nodeIds`, outside their own subtrees; none when one of them cannot move. */
+export function dropTargetsForNodes(doc: Doc, nodeIds: readonly string[]) {
+  return dropTargetsFor(doc, {
+    types: movableTypes(doc, nodeIds),
+    exclude: nodeIds,
+  })
 }

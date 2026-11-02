@@ -31,12 +31,16 @@ export { type NodeTarget, placementFor } from './document/node-target.js'
 export {
   type OutlineDropTarget,
   type OutlineLabelKey,
+  type OutlineLabelSource,
   type OutlineNode,
   type OutlineRow,
-  type OutlineRowKind,
+  canDropInside,
+  canDropOnNode,
   dropTargetsFor,
+  dropTargetsForNodes,
   isSelectableNode,
   outlineLabelKey,
+  outlineNode,
   outlineRows,
 } from './document/outline.js'
 export type { RelativePosition } from './document/page-document-placement.js'

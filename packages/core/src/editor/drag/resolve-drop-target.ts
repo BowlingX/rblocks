@@ -3,7 +3,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
-import { canDropInside } from '#cms/document/outline.js'
+import { canDropInside } from '#cms/document.js'
 import { type DragSource, isCreateSource } from '#ui/dnd-constants'
 import { attributeSelector } from '#utils/attribute-selector'
 

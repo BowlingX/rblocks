@@ -1,10 +1,6 @@
-import {
-  NODE_TYPE_SYMBOL_REF,
-  type PageDocument,
-  type SchemaRegistry,
-} from '#cms'
+import type { PageDocument, SchemaRegistry } from '#cms'
+
 import { attributeSelector } from '#utils/attribute-selector'
-import { ownValue } from '#utils/own-value.js'
 
 import type { FrameSurface } from '../frame-surface.js'
 import type { OverlayRect, RegisteredIframe } from '../store.js'
@@ -59,22 +55,4 @@ export function resolvePointDragSource(
     element: result.element,
     rect: result.rect,
   }
-}
-
-export function resolveDragLabel(
-  doc: Doc,
-  source: DragSourceNode,
-  symbolFallback: string,
-): string {
-  const nodeName = doc.getNodeName(source.nodeId)
-  if (nodeName) return nodeName
-
-  if (source.nodeType === NODE_TYPE_SYMBOL_REF) {
-    const symbolId = doc.getSymbolRefId(source.nodeId)
-    if (symbolId) return doc.getSymbolName(symbolId) ?? symbolFallback
-  }
-
-  return (
-    ownValue(doc.registry, source.nodeType)?.displayLabel ?? source.nodeType
-  )
 }

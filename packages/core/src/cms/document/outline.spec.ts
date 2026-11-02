@@ -2,15 +2,25 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { testRegistry } from '../__tests__/fixtures.js'
-import { createPageDocument } from './create-page-document.js'
+import {
+  type PageDocument,
+  createPageDocument,
+} from './create-page-document.js'
 import {
   canDropOnNode,
   dropTargetsFor,
+  dropTargetsForNodes,
   isSelectableNode,
   outlineNode,
   outlineRows,
 } from './outline.js'
-import { NODE_TYPE_SLOT } from './types.js'
+import {
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
+  type SchemaRegistry,
+} from './types.js'
+
+type Doc = PageDocument<SchemaRegistry>
 
 function containerAndText() {
   const doc = createPageDocument({ ydoc: new Y.Doc(), registry: testRegistry })
@@ -41,22 +51,13 @@ describe('outlineRows', () => {
     ])
   })
 
-  it('lets only components be renamed and only slots or slotted components hold children', () => {
+  it('lets only slots or slotted components hold children', () => {
     const { doc, container, slot, text } = containerAndText()
     const byId = new Map(outlineRows(doc).map((row) => [row.id, row]))
 
-    expect(byId.get(container)).toMatchObject({
-      renamable: true,
-      canHaveChildren: true,
-    })
-    expect(byId.get(slot)).toMatchObject({
-      renamable: false,
-      canHaveChildren: true,
-    })
-    expect(byId.get(text)).toMatchObject({
-      renamable: true,
-      canHaveChildren: false,
-    })
+    expect(byId.get(container)?.canHaveChildren).toBe(true)
+    expect(byId.get(slot)?.canHaveChildren).toBe(true)
+    expect(byId.get(text)?.canHaveChildren).toBe(false)
   })
 
   it('labels a node by its name, else its slot, symbol or component type', () => {
@@ -84,9 +85,15 @@ describe('isSelectableNode', () => {
 })
 
 describe('outlineNode', () => {
-  it('is null for a node the document does not hold', () => {
-    const { doc } = containerAndText()
-    expect(outlineNode(doc, 'missing')).toBeNull()
+  it('reads the parent row and the kind of the given type', () => {
+    const { doc, container, slot } = containerAndText()
+
+    expect(outlineNode(doc, slot, NODE_TYPE_SLOT)).toEqual({
+      id: slot,
+      parentId: container,
+      kind: 'slot',
+    })
+    expect(outlineNode(doc, container, 'container').kind).toBe('component')
   })
 })
 
@@ -113,11 +120,11 @@ describe('canDropOnNode', () => {
   })
 })
 
-describe('dropTargetsFor', () => {
+describe('dropTargetsForNodes', () => {
   it('offers every allowed position outside the dragged node', () => {
     const { doc, container, slot, inner, text } = containerAndText()
 
-    expect(dropTargetsFor(doc, [text])).toEqual([
+    expect(dropTargetsForNodes(doc, [text])).toEqual([
       { targetId: container, position: 'before' },
       { targetId: container, position: 'inside' },
       { targetId: container, position: 'after' },
@@ -130,7 +137,7 @@ describe('dropTargetsFor', () => {
   it('leaves out the subtree of a dragged node', () => {
     const { doc, container, text } = containerAndText()
 
-    expect(dropTargetsFor(doc, [container])).toEqual([
+    expect(dropTargetsForNodes(doc, [container])).toEqual([
       { targetId: text, position: 'before' },
       { targetId: text, position: 'after' },
     ])
@@ -140,7 +147,7 @@ describe('dropTargetsFor', () => {
     const { doc, container, text } = containerAndText()
     const columns = doc.addNode('root', 'twoColumns', { gap: 'medium' })
 
-    expect(dropTargetsFor(doc, [columns])).toEqual([
+    expect(dropTargetsForNodes(doc, [columns])).toEqual([
       { targetId: container, position: 'before' },
       { targetId: container, position: 'after' },
       { targetId: text, position: 'before' },
@@ -152,7 +159,7 @@ describe('dropTargetsFor', () => {
     const { doc, container, text } = containerAndText()
     const columns = doc.addNode('root', 'twoColumns', { gap: 'medium' })
 
-    expect(dropTargetsFor(doc, [text, columns])).toEqual([
+    expect(dropTargetsForNodes(doc, [text, columns])).toEqual([
       { targetId: container, position: 'before' },
       { targetId: container, position: 'after' },
     ])
@@ -161,8 +168,80 @@ describe('dropTargetsFor', () => {
   it('offers nothing for a slot or a missing node', () => {
     const { doc, slot } = containerAndText()
 
-    expect(dropTargetsFor(doc, [slot])).toEqual([])
-    expect(dropTargetsFor(doc, ['missing'])).toEqual([])
-    expect(dropTargetsFor(doc, [])).toEqual([])
+    expect(dropTargetsForNodes(doc, [slot])).toEqual([])
+    expect(dropTargetsForNodes(doc, ['missing'])).toEqual([])
+    expect(dropTargetsForNodes(doc, [])).toEqual([])
+  })
+})
+
+function bruteForceTargets(doc: Doc, types: readonly string[]) {
+  return outlineRows(doc).flatMap(({ id }) => {
+    const target = { id, type: doc.getNodeType(id)! }
+    return (['before', 'inside', 'after'] as const)
+      .filter((position) =>
+        types.every((type) => canDropOnNode(doc, target, position, type)),
+      )
+      .map((position) => ({ targetId: id, position }))
+  })
+}
+
+function mixedDocument() {
+  const { doc, container, slot } = containerAndText()
+  const columns = doc.addNode('root', 'twoColumns', { gap: 'medium' })
+  doc.addNode(`${columns}:left`, 'stack', { gap: 0 })
+  doc.addNode(slot, 'stack', { gap: 0 })
+  const symbolHost = doc.addNode('root', 'symbolSlot', {})
+  doc.addSymbolRef(`${symbolHost}:content`, crypto.randomUUID())
+  return { doc, container, columns }
+}
+
+describe('dropTargetsFor', () => {
+  it('places new component types anywhere their slots allow', () => {
+    const { doc, container, slot, inner, text } = containerAndText()
+
+    expect(dropTargetsFor(doc, { types: ['stack'] })).toEqual([
+      { targetId: container, position: 'before' },
+      { targetId: container, position: 'inside' },
+      { targetId: container, position: 'after' },
+      { targetId: slot, position: 'inside' },
+      { targetId: inner, position: 'before' },
+      { targetId: inner, position: 'after' },
+      { targetId: text, position: 'before' },
+      { targetId: text, position: 'after' },
+    ])
+  })
+
+  it('leaves out the subtrees of excluded nodes', () => {
+    const { doc, container, text } = containerAndText()
+
+    expect(
+      dropTargetsFor(doc, { types: ['stack'], exclude: [container] }),
+    ).toEqual([
+      { targetId: text, position: 'before' },
+      { targetId: text, position: 'after' },
+    ])
+  })
+
+  it('treats repeated types as one and offers nothing without types', () => {
+    const { doc } = containerAndText()
+
+    expect(dropTargetsFor(doc, { types: ['text', 'text'] })).toEqual(
+      dropTargetsFor(doc, { types: ['text'] }),
+    )
+    expect(dropTargetsFor(doc, { types: [] })).toEqual([])
+  })
+
+  it.each([
+    [['text']],
+    [['stack']],
+    [['twoColumns']],
+    [['text', 'twoColumns']],
+    [[NODE_TYPE_SYMBOL_REF]],
+  ])('matches asking every row for %j one by one', (types) => {
+    const { doc } = mixedDocument()
+
+    expect(dropTargetsFor(doc, { types })).toEqual(
+      bruteForceTargets(doc, types),
+    )
   })
 })

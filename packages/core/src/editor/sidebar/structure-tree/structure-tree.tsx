@@ -8,8 +8,12 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import { insertNodeCommand, moveNodeCommand } from '#cms/document.js'
-import { canDropOnNode, outlineNode } from '#cms/document/outline.js'
+import {
+  canDropOnNode,
+  insertNodeCommand,
+  isSelectableNode,
+  moveNodeCommand,
+} from '#cms/document.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
 import { rememberView } from '#editor/canvas/editor-canvas-store.js'
@@ -60,8 +64,6 @@ function getNodeIcon(node: PageDocumentTreeNode, registry: SchemaRegistry) {
   return schema?.treeIcon ?? defaultIcon
 }
 
-const isRenamable = (node: PageDocumentTreeNode) => node.renamable
-
 const isComponentNode = (node: PageDocumentTreeNode) =>
   node.kind === 'component'
 
@@ -81,13 +83,13 @@ function useNodePresentation(doc: Doc) {
   )
   const rename = useCallback(
     (nodeId: string, newLabel: string) => {
-      if (outlineNode(doc, nodeId)?.renamable) doc.setNodeName(nodeId, newLabel)
+      if (isSelectableNode(doc, nodeId)) doc.setNodeName(nodeId, newLabel)
     },
     [doc],
   )
   const renderActions = useCallback(
     (nodeId: string) => {
-      if (outlineNode(doc, nodeId)?.kind !== 'component') return null
+      if (!isSelectableNode(doc, nodeId)) return null
       return (
         <NodeActionsMenu>
           <NodeActionsMenuItems doc={doc} nodeId={nodeId} />
@@ -244,7 +246,7 @@ export const StructureTree = memo(function StructureTree({
         hoveredId={hoveredNodeId}
         onHoverChange={highlight.hover}
         onRename={nodes.rename}
-        canRename={isRenamable}
+        canRename={isComponentNode}
         showSearch
         enableDragDrop
         canDrag={isComponentNode}

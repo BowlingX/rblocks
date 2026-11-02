@@ -1,15 +1,15 @@
 import type { IntlShape } from 'react-intl'
 
-import type { NodeData, PageDocument, SchemaRegistry } from '#cms'
+import type { PageDocument, SchemaRegistry } from '#cms'
 
-import { outlineLabelKey } from '#cms/document/outline.js'
+import { type OutlineLabelSource, outlineLabelKey } from '#cms/document.js'
 
 import { messages } from './node-label.lang.js'
 
 /** The outline's name for a node: its given name, else the slot, symbol or component label. */
 export function getNodeLabel(
   nodeId: string,
-  node: NodeData,
+  node: OutlineLabelSource,
   doc: PageDocument<SchemaRegistry>,
   intl: IntlShape,
 ) {
