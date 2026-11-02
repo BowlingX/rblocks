@@ -16,6 +16,7 @@ import { shortcuts } from '#ui/shortcuts'
 
 import { ClipboardMenuItems } from '../clipboard/clipboard-menu-items.js'
 import { useDocumentNavigation } from '../document-navigation.js'
+import { duplicateNodeCommand } from '../node-keys/node-commands.js'
 import { useRemoveNode } from '../node-keys/use-node-selection.js'
 import { useCreateSymbolDialog } from './create-symbol-store.js'
 import { NodeInsertSubmenu } from './node-insert-submenu.js'
@@ -47,7 +48,7 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
   }, [removeNode, nodeId, onAction])
 
   const handleDuplicate = useCallback(() => {
-    doc.duplicateNode(nodeId)
+    duplicateNodeCommand(doc, nodeId)
     onAction?.()
   }, [doc, nodeId, onAction])
 
