@@ -120,6 +120,7 @@ export function nearestDelta(
   return Math.min(0, max - (start + size))
 }
 
+/** The part of the canvas inside the insets. */
 export function getSafeArea(
   canvasRect: DOMRect,
   insets: ReturnType<typeof resolveInsets>,
@@ -133,6 +134,7 @@ export function getSafeArea(
 /** A rect in client coordinates, such as a `DOMRect`. */
 export type ScreenRect = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>
 
+/** `rect` in canvas coordinates under `camera`. */
 export function toCanvasBox(
   rect: ScreenRect,
   canvasRect: DOMRect,
@@ -149,14 +151,16 @@ export function toCanvasBox(
 /** How the camera is placed first, and where `resetView` returns to. */
 export type InitialView = 'fit' | 'fit-width'
 
-interface CanvasBox {
+/** A box in canvas coordinates, before the camera transform. */
+export interface CanvasBox {
   x: number
   y: number
   width: number
   height: number
 }
 
-interface TopAlignOptions {
+/** Input of the fit transforms: the canvas, its insets, the box to fit and the camera to start from. */
+export interface FitOptions {
   canvasRect: DOMRect
   insets: ReturnType<typeof resolveInsets>
   target: CanvasBox
@@ -166,7 +170,7 @@ interface TopAlignOptions {
 
 /** Places `target` at the top of the safe area at `fit` clamped between `minZoom` and 1, with `content` centered horizontally. */
 function topAlignedTransform(
-  { canvasRect, insets, target, base, minZoom }: TopAlignOptions,
+  { canvasRect, insets, target, base, minZoom }: FitOptions,
   fit: number,
   content: CanvasBox,
 ) {
@@ -186,7 +190,7 @@ function topAlignedTransform(
  * Scales `target` to the safe area's width, between `minZoom` and 1,
  * centered horizontally with its top at the top of the safe area.
  */
-export function fitWidthTransform(options: TopAlignOptions) {
+export function fitWidthTransform(options: FitOptions) {
   const { canvasRect, insets, target } = options
   const fit = getSafeArea(canvasRect, insets).width / target.width
   return topAlignedTransform(options, fit, target)
@@ -200,7 +204,7 @@ export type RevealAlign = 'nearest' | 'start'
  * at the top of the safe area and `content` centered horizontally.
  */
 export function revealStartTransform(
-  options: TopAlignOptions & { content: CanvasBox },
+  options: FitOptions & { content: CanvasBox },
 ) {
   const { canvasRect, insets, target, content } = options
   const safeArea = getSafeArea(canvasRect, insets)
@@ -211,6 +215,7 @@ export function revealStartTransform(
   return topAlignedTransform(options, fit, content)
 }
 
+/** Centers `content` in the safe area on the axes asked for, at the scale of `base` and offset by it on the others. */
 export function centeredTransform({
   canvasRect,
   insets,
