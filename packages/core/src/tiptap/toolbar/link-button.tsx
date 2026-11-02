@@ -19,10 +19,10 @@ import { useIntl } from 'react-intl'
 import type { RichTextAssetsMeta } from '#schema'
 
 import {
-  LINK_EDIT_META,
-  LINK_MARK_NAME,
-  readLinkMarkAttrs,
-} from '#tiptap/extensions'
+  atomState,
+  isLinkEditRequest,
+  runToolbarCommand,
+} from '#tiptap/toolbar-model'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 
@@ -31,11 +31,10 @@ import type { LinkFormValues } from './link-mark-values.js'
 import { messages } from './link-button.lang.js'
 import {
   EMPTY_LINK_FORM_VALUES,
-  fromLinkAttrs,
+  fromLinkValue,
   toLinkAttrs,
 } from './link-mark-values.js'
 import { LinkPopover } from './link-popover.js'
-import { linkState, runToolbarCommand } from './toolbar-model.js'
 
 const LINK_ICON = <Link />
 
@@ -58,10 +57,9 @@ function useLinkPopover({ editor, assets }: LinkButtonProps) {
       if (next && editor) {
         finalFocus.current = editor.view.dom as HTMLElement
         setInitialValues(
-          fromLinkAttrs(
-            readLinkMarkAttrs(editor.getAttributes(LINK_MARK_NAME)),
-            { assetsEnabled: Boolean(assets) },
-          ),
+          fromLinkValue(atomState(editor, 'link').value, {
+            assetsEnabled: Boolean(assets),
+          }),
         )
       }
       setOpen(next)
@@ -73,7 +71,7 @@ function useLinkPopover({ editor, assets }: LinkButtonProps) {
   // part, so it only happens where the button exists.
   const onTransaction = useEffectEvent(
     ({ transaction }: { transaction: Transaction }) => {
-      if (transaction.getMeta(LINK_EDIT_META)) onOpenChange(true)
+      if (isLinkEditRequest(transaction)) onOpenChange(true)
     },
   )
 
@@ -108,7 +106,7 @@ export const LinkButton = memo(function LinkButton(props: LinkButtonProps) {
 
   const state = useEditorState({
     editor: props.editor,
-    selector: ({ editor: ed }) => linkState(ed),
+    selector: ({ editor: ed }) => atomState(ed, 'link'),
   })
   const editing = state?.active ?? false
   const title = intl.formatMessage(editing ? messages.editLink : messages.link)

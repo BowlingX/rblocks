@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { readLinkMarkAttrs } from '#tiptap/extensions'
+import {
+  linkMarkValueOf,
+  readLinkMarkAttrs,
+} from '#tiptap/extensions/link-mark.js'
 
 import type { LinkFormValues } from './link-mark-values.js'
 
-import { fromLinkAttrs, previewHref, toLinkAttrs } from './link-mark-values.js'
+import {
+  EMPTY_LINK_FORM_VALUES,
+  fromLinkValue,
+  previewHref,
+  toLinkAttrs,
+} from './link-mark-values.js'
 
 const ASSET_ID = crypto.randomUUID()
 
@@ -17,8 +25,11 @@ const assetRef = { $asset: true as const, id: ASSET_ID, kind: 'image' as const }
 
 const options = { target: '_self' as const }
 
+const fromRawAttrs = (raw: Record<string, unknown>, assetsEnabled = true) =>
+  fromLinkValue(linkMarkValueOf(readLinkMarkAttrs(raw)), { assetsEnabled })
+
 const roundTrip = (values: LinkFormValues, assetsEnabled = true) =>
-  fromLinkAttrs(readLinkMarkAttrs(toLinkAttrs(values) ?? {}), { assetsEnabled })
+  fromRawAttrs(toLinkAttrs(values) ?? {}, assetsEnabled)
 
 describe('toLinkAttrs', () => {
   it('maps each destination onto its own attrs', () => {
@@ -73,7 +84,7 @@ describe('toLinkAttrs', () => {
   })
 })
 
-describe('fromLinkAttrs', () => {
+describe('fromLinkValue', () => {
   it('round-trips every destination', () => {
     for (const destination of [
       { kind: 'document' as const, documentRef },
@@ -95,14 +106,17 @@ describe('fromLinkAttrs', () => {
   })
 
   it('reads a bare autolinked mark as an external destination', () => {
-    const values = fromLinkAttrs(
-      readLinkMarkAttrs({ href: 'https://example.com' }),
-      { assetsEnabled: true },
-    )
-    expect(values).toEqual({
+    expect(fromRawAttrs({ href: 'https://example.com' })).toEqual({
       destination: { kind: 'external', url: 'https://example.com' },
       options: { target: '_self' },
     })
+  })
+
+  it('opens empty where there is no link or its reference is gone', () => {
+    expect(fromRawAttrs({})).toEqual(EMPTY_LINK_FORM_VALUES)
+    expect(fromRawAttrs({ kind: 'document', target: '_blank' })).toEqual(
+      EMPTY_LINK_FORM_VALUES,
+    )
   })
 })
 

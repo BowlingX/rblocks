@@ -1,10 +1,6 @@
 import type { AssetFieldValue } from '#fields/asset/types.js'
 import type { LinkFieldValue } from '#fields/link/types.js'
-import type {
-  LinkMarkAttrs,
-  LinkMarkValue,
-  LinkTarget,
-} from '#tiptap/extensions'
+import type { LinkMarkValue, LinkTarget } from '#tiptap/extensions'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
 import { assetDownloadUrl } from '#cms/assets/proxy-url.js'
@@ -60,34 +56,38 @@ export function toLinkAttrs(values: LinkFormValues): LinkMarkValue | null {
  * the external branch, so the picker shows something the author can act on
  * rather than a destination it cannot render.
  */
-export function fromLinkAttrs(
-  attrs: LinkMarkAttrs,
+export function fromLinkValue(
+  value: LinkMarkValue | null,
   { assetsEnabled }: { assetsEnabled: boolean },
 ): LinkFormValues {
+  if (!value) return EMPTY_LINK_FORM_VALUES
   const options = {
-    target: attrs.target,
-    ...(attrs.query ? { query: attrs.query } : {}),
-    ...(attrs.anchor ? { anchor: attrs.anchor } : {}),
+    target: value.target,
+    ...(value.query ? { query: value.query } : {}),
+    ...(value.anchor ? { anchor: value.anchor } : {}),
   }
 
-  if (attrs.kind === 'document' && attrs.document) {
+  if (value.kind === 'document') {
     return {
-      destination: { kind: 'document', documentRef: attrs.document },
+      destination: { kind: 'document', documentRef: value.document },
       options,
     }
   }
-  if (attrs.kind === 'asset' && attrs.asset && assetsEnabled) {
+  if (value.kind === 'asset' && assetsEnabled) {
     return {
       destination: {
         kind: 'asset',
-        assetRef: attrs.asset,
-        download: attrs.download === true,
+        assetRef: value.asset,
+        download: value.download === true,
       },
       options,
     }
   }
   return {
-    destination: { kind: 'external', url: attrs.href ?? '' },
+    destination: {
+      kind: 'external',
+      url: value.kind === 'external' ? value.href : '',
+    },
     options,
   }
 }

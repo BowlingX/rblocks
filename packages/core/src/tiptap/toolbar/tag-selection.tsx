@@ -7,38 +7,33 @@ import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import { useIntl } from 'react-intl'
 
-import type { SingleBlockConfig } from '#schema'
-
 import {
   useBubbleMenuPortalProps,
   useBubbleMenuPositionerProps,
 } from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
+import { type TagValue, runToolbarCommand } from '#tiptap/toolbar-model'
+import { tagState } from '#tiptap/toolbar-model/toolbar-state.js'
+import { headingLevelOf } from '#tiptap/toolbar-model/tools.js'
 import { Select, type SelectOption } from '#ui/form/select'
 import { Toolbar } from '#ui/toolbar'
 
 import styles from './styles.module.css'
 import { messages } from './tag-selection.lang.js'
-import {
-  type TagValue,
-  headingLevelOf,
-  runToolbarCommand,
-  tagState,
-  tagValues,
-} from './toolbar-model.js'
 
 interface TagSelectProps {
   editor: Editor | null
-  singleBlock?: SingleBlockConfig | null
+  /** The block types to offer, in order. */
+  values: readonly TagValue[]
 }
 
-export function TagSelection({ editor, singleBlock }: TagSelectProps) {
+export function TagSelection({ editor, values }: TagSelectProps) {
   const intl = useIntl()
   const portalProps = useBubbleMenuPortalProps()
   const positionerProps = useBubbleMenuPositionerProps()
 
   const options = useMemo(
     () =>
-      tagValues(singleBlock).map((value): SelectOption<TagValue> => {
+      values.map((value): SelectOption<TagValue> => {
         const level = headingLevelOf(value)
         return {
           value,
@@ -47,7 +42,7 @@ export function TagSelection({ editor, singleBlock }: TagSelectProps) {
             : intl.formatMessage(messages.paragraph),
         }
       }),
-    [intl, singleBlock],
+    [intl, values],
   )
 
   const triggerProps = useMemo(

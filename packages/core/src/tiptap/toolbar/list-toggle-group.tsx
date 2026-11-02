@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
@@ -9,16 +9,18 @@ import { List, ListOrdered } from 'lucide-react'
 
 import type { RichTextListItem } from '#schema'
 
+import { runToolbarCommand } from '#tiptap/toolbar-model'
+import { activeItems, listState } from '#tiptap/toolbar-model/toolbar-state.js'
 import { shortcuts } from '#ui/shortcuts'
 import { ToggleGroup } from '#ui/toggle-group'
 
+import { LIST_ITEMS } from './capabilities/resolve.js'
 import { ShortcutToggle } from './shortcut-toggle.js'
-import { activeItems, listState, runToolbarCommand } from './toolbar-model.js'
 
-const DEFAULT_LIST_ITEMS: readonly RichTextListItem[] = [
-  'bulletList',
-  'orderedList',
-]
+const LIST_ICONS: Record<RichTextListItem, ReactNode> = {
+  bulletList: <List />,
+  orderedList: <ListOrdered />,
+}
 
 interface ListToggleGroupProps {
   editor: Editor | null
@@ -28,11 +30,11 @@ interface ListToggleGroupProps {
 
 export function ListToggleGroup({
   editor,
-  items = DEFAULT_LIST_ITEMS,
+  items = LIST_ITEMS,
 }: ListToggleGroupProps) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }) => listState(ed, items),
+    selector: ({ editor: ed }) => listState(ed),
   })
   const value = useMemo(() => activeItems(items, state), [items, state])
 
@@ -46,25 +48,15 @@ export function ListToggleGroup({
 
   return (
     <ToggleGroup.Root value={value} onValueChange={handleValueChange}>
-      {items.map((item) =>
-        item === 'bulletList' ? (
-          <ShortcutToggle
-            key={item}
-            value={item}
-            icon={<List />}
-            shortcut={shortcuts.bulletList}
-            disabled={!state?.bulletList.enabled}
-          />
-        ) : (
-          <ShortcutToggle
-            key={item}
-            value={item}
-            icon={<ListOrdered />}
-            shortcut={shortcuts.orderedList}
-            disabled={!state?.orderedList.enabled}
-          />
-        ),
-      )}
+      {items.map((item) => (
+        <ShortcutToggle
+          key={item}
+          value={item}
+          icon={LIST_ICONS[item]}
+          shortcut={shortcuts[item]}
+          disabled={!state?.[item].enabled}
+        />
+      ))}
     </ToggleGroup.Root>
   )
 }

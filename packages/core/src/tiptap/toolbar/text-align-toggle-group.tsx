@@ -9,11 +9,13 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight } from 'lucide-react'
 
 import type { RichTextAlignItem } from '#schema'
 
+import { runToolbarCommand } from '#tiptap/toolbar-model'
+import { activeItems, alignState } from '#tiptap/toolbar-model/toolbar-state.js'
 import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 import { ToggleGroup } from '#ui/toggle-group'
 
+import { ALIGN_ITEMS } from './capabilities/resolve.js'
 import { ShortcutToggle } from './shortcut-toggle.js'
-import { activeItems, alignState, runToolbarCommand } from './toolbar-model.js'
 
 const ALIGN_BUTTONS: Record<
   RichTextAlignItem,
@@ -25,13 +27,6 @@ const ALIGN_BUTTONS: Record<
   alignJustify: { icon: <AlignJustify />, shortcut: shortcuts.justify },
 }
 
-const DEFAULT_ALIGN_ITEMS: readonly RichTextAlignItem[] = [
-  'alignLeft',
-  'alignCenter',
-  'alignRight',
-  'alignJustify',
-]
-
 interface TextAlignToggleGroupProps {
   editor: Editor | null
   /** Buttons to render in order. Defaults to all four alignment options. */
@@ -40,7 +35,7 @@ interface TextAlignToggleGroupProps {
 
 export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
   editor,
-  items = DEFAULT_ALIGN_ITEMS,
+  items = ALIGN_ITEMS,
 }: TextAlignToggleGroupProps) {
   const state = useEditorState({
     editor,

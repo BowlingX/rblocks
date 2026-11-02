@@ -73,6 +73,33 @@ export function linkMarkAttrsFrom(value: LinkMarkValue): LinkMarkAttrs {
   }
 }
 
+/** The inverse of {@link linkMarkAttrsFrom}; null when the attrs lack the destination their kind needs. */
+export function linkMarkValueOf(attrs: LinkMarkAttrs): LinkMarkValue | null {
+  const shared = {
+    target: attrs.target,
+    query: attrs.query,
+    anchor: attrs.anchor,
+  }
+  if (attrs.kind === 'document') {
+    return (
+      attrs.document && {
+        kind: 'document',
+        document: attrs.document,
+        ...shared,
+      }
+    )
+  }
+  if (attrs.kind === 'asset') {
+    const { asset } = attrs
+    if (!asset) return null
+    const ref = { $asset: true as const, id: asset.id, kind: asset.kind }
+    return { kind: 'asset', asset: ref, download: attrs.download, ...shared }
+  }
+  return attrs.href === null
+    ? null
+    : { kind: 'external', href: attrs.href, ...shared }
+}
+
 function toLinkValue(value: unknown): LinkFieldValue | null {
   return isLinkValue(value) ? linkMarker(value.id, value.slugPath) : null
 }

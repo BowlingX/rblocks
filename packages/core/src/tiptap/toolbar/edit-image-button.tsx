@@ -14,6 +14,7 @@ import type { RichTextAssetsMeta } from '#schema'
 import { useAssetGone } from '#cms/assets/asset-records-context.js'
 import { EMPTY_IMAGE_EDIT, ImageEditDialog } from '#cms/assets/image-edit'
 import { richTextEditFeatures } from '#fields/controls/asset-edit-value.js'
+import { liveEditor } from '#tiptap/toolbar-model/live-editor.js'
 import { IconButton } from '#ui/icon-button'
 import { Toolbar } from '#ui/toolbar'
 
@@ -24,7 +25,6 @@ import {
   selectedImageId,
   writeEdit,
 } from './edit-image-target.js'
-import { liveEditor } from './live-editor.js'
 import { ToolbarTooltip } from './toolbar-tooltip.js'
 
 const CROP_ICON = <Crop />
