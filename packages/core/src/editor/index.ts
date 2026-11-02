@@ -25,7 +25,10 @@ export { EditorEventLayer } from './event-layer/editor-event-layer.js'
 export { EditorIframe } from './iframe/editor-iframe.js'
 export { EditorVisualOverlay } from './overlays/visual-overlay.js'
 export { PresenceAvatars } from './presence/presence-avatars.js'
-export { editorRichTextActivation } from './richtext/editor-richtext-activation.js'
+export {
+  EditorPageRenderer,
+  type EditorPageRendererProps,
+} from './editor-page-renderer.js'
 export { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 export type {
   RichTextEditingState,

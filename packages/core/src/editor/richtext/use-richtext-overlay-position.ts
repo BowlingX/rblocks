@@ -30,16 +30,15 @@ function rectChanged(
 }
 
 interface UseRichTextOverlayPositionParams {
-  editor: Editor | null
-  isActive: boolean
+  editor: Editor
   iframeId: string | null
   doc: PageDocument<SchemaRegistry>
   nodeId: string
 }
 
+/** Keeps the rich-text editing store's canvas rect of the active editor current. */
 export function useRichTextOverlayPosition({
   editor,
-  isActive,
   iframeId,
   doc,
   nodeId,
@@ -47,7 +46,7 @@ export function useRichTextOverlayPosition({
   const store = useEditorStoreApi()
   const richTextStore = useRichTextEditingStoreApi()
   useEffect(() => {
-    if (!isActive || !editor || editor.isDestroyed) return
+    if (editor.isDestroyed) return
 
     const el = editor.view.dom
     const iframeWin = el.ownerDocument.defaultView
@@ -108,5 +107,5 @@ export function useRichTextOverlayPosition({
       doc.tree.unobserveNode(nodeId, handleNodeChange)
       cancelScheduled?.()
     }
-  }, [isActive, editor, iframeId, doc, nodeId, store, richTextStore])
+  }, [editor, iframeId, doc, nodeId, store, richTextStore])
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
@@ -12,25 +12,23 @@ import {
 import { useEditorStoreApi } from '../editor-store-context.js'
 import { getScale } from '../utils.js'
 
-export function useIframeVirtualReference(editor: Editor | null): {
-  getReferencedVirtualElement: (() => VirtualElement | null) | undefined
+/** Positions menus of an editor inside a canvas frame against its selection on the scaled canvas. */
+export function useIframeVirtualReference(editor: Editor): {
+  getReferencedVirtualElement: () => VirtualElement | null
   getReferenceScale: () => number
 } {
   const store = useEditorStoreApi()
 
-  const getReferencedVirtualElement = useMemo(() => {
-    if (!editor) return
-    return () => {
-      if (editor.isDestroyed) return null
-      const iframeWin = editor.view.dom.ownerDocument.defaultView
-      const iframeEl = iframeWin?.frameElement as HTMLIFrameElement | null
-      if (!iframeEl) return null
-      return buildIframeVirtualElement({
-        editor,
-        iframeEl,
-        getScale: () => getScale(store.getState()),
-      })
-    }
+  const getReferencedVirtualElement = useCallback(() => {
+    if (editor.isDestroyed) return null
+    const iframeWin = editor.view.dom.ownerDocument.defaultView
+    const iframeEl = iframeWin?.frameElement as HTMLIFrameElement | null
+    if (!iframeEl) return null
+    return buildIframeVirtualElement({
+      editor,
+      iframeEl,
+      getScale: () => getScale(store.getState()),
+    })
   }, [editor, store])
 
   const getReferenceScale = useCallback(

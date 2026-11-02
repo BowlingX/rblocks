@@ -6,13 +6,21 @@ import { expect, waitFor } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
-import { PageRenderer, createPageDocument } from '#cms'
-import { defineComponent, field } from '#schema'
+import {
+  type ComponentRegistry,
+  type SchemaRegistry,
+  createPageDocument,
+} from '#cms'
+import { type PropsOf, defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
+import { findVisibleBubbleToolbar } from '../__fixtures__/popover-test-helpers.js'
 import { getActiveEditorStore } from '../editor-store-context.js'
+import {
+  selectRangeInIframe,
+  waitForCanvasIframe,
+} from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
-import { editorRichTextActivation } from './editor-richtext-activation.js'
 import { getActiveRichTextEditingStore } from './richtext-store-context.js'
 
 const richTextBlockSchema = defineComponent({
@@ -22,85 +30,46 @@ const richTextBlockSchema = defineComponent({
   }),
 })
 
-function RichTextBlock({ content }: { content: ReactNode }) {
-  return (
-    <div
-      style={{
-        padding: '16px',
-        border: '1px solid #e5e7eb',
-        borderRadius: '8px',
-        background: '#fff',
-        minHeight: '60px',
-      }}
-    >
-      {content}
-    </div>
-  )
-}
-
-const storyRegistry = {
-  richTextBlock: { schema: richTextBlockSchema, component: RichTextBlock },
+const blockStyle = {
+  padding: '16px',
+  border: '1px solid #e5e7eb',
+  borderRadius: '8px',
+  background: '#fff',
+  minHeight: '60px',
 } as const
 
-interface HarnessHandle {
-  doc: ReturnType<typeof createTestDocument>['doc']
-  iframeId: string
-  nodeId: string
+function RichTextBlock({ content }: PropsOf<typeof richTextBlockSchema>) {
+  return <div style={blockStyle}>{content as ReactNode}</div>
+}
+
+const schemaRegistry = {
+  richTextBlock: richTextBlockSchema,
+} satisfies SchemaRegistry
+const storyRegistry: ComponentRegistry<typeof schemaRegistry> = {
+  richTextBlock: { schema: richTextBlockSchema, component: RichTextBlock },
 }
 
 function createTestDocument() {
   const ydoc = new Y.Doc()
-  const doc = createPageDocument({
-    ydoc,
-    registry: { richTextBlock: richTextBlockSchema },
-  })
+  const doc = createPageDocument({ ydoc, registry: schemaRegistry })
   const nodeId = doc.addNode('root', 'richTextBlock', {
     content: pm.doc(pm.p('Lorem ipsum dolor sit amet')),
   })
-  return { ydoc, doc, nodeId }
+  return { doc, nodeId }
 }
 
-declare global {
-  interface Window {
-    __richtextHarness?: HarnessHandle
-  }
-}
-
-const memoOnceCache = new WeakMap<() => unknown, unknown>()
-function useMemoOnce<T>(factory: () => T) {
-  if (!memoOnceCache.has(factory)) {
-    memoOnceCache.set(factory, factory())
-  }
-  return memoOnceCache.get(factory) as T
-}
+const IFRAME_ID = 'rt-canvas-test'
+const setup = createTestDocument()
+const storyUndoManager = new Y.UndoManager(new Y.Doc().getMap('undo'))
 
 function Harness() {
-  const setup = useMemoOnce(createTestDocument)
-  const undoManager = useMemoOnce(
-    () => new Y.UndoManager(new Y.Doc().getMap('undo')),
-  )
-  const iframeId = 'rt-canvas-test'
-
-  if (typeof window !== 'undefined') {
-    window.__richtextHarness = {
-      doc: setup.doc,
-      iframeId,
-      nodeId: setup.nodeId,
-    }
-  }
-
   return (
     <CanvasRichtextStoryShell
       doc={setup.doc}
-      undoManager={undoManager}
-      iframeId={iframeId}
-    >
-      <PageRenderer
-        doc={setup.doc}
-        registry={storyRegistry}
-        richTextActivation={editorRichTextActivation}
-      />
-    </CanvasRichtextStoryShell>
+      registry={storyRegistry}
+      undoManager={storyUndoManager}
+      iframeId={IFRAME_ID}
+    />
   )
 }
 
@@ -109,34 +78,19 @@ const meta = preview.meta({
   component: Harness,
   parameters: { layout: 'fullscreen' },
 })
-const TOOLBAR_SELECTOR = '[role="toolbar"][aria-label="Text formatting"]'
 
-function getToolbarMenuEl() {
-  const toolbar = document.body.querySelector<HTMLElement>(TOOLBAR_SELECTOR)
-  return toolbar?.parentElement ?? null
-}
-
-function isToolbarVisible() {
-  const el = getToolbarMenuEl()
-  if (!el) return false
-  return window.getComputedStyle(el).visibility !== 'hidden'
+function visibleToolbar() {
+  const toolbar = findVisibleBubbleToolbar(document)
+  if (!toolbar) throw new Error('bubble menu not visible')
+  return toolbar
 }
 
 /**
- * Boots the canvas + iframe, activates richtext editing, sets a non-empty
- * selection on the editor (DOM Range — userEvent's pointer events don't
- * cross the iframe boundary reliably), and waits until the bubble menu
- * is visible.
+ * Boots the canvas and iframe, activates richtext editing, selects the
+ * field's text inside the iframe and waits until the bubble menu shows.
  */
 async function setupActiveBubbleMenu(canvasElement: HTMLElement) {
-  const harness = window.__richtextHarness
-  if (!harness) throw new Error('test harness not registered')
-
-  const iframeEl = canvasElement.querySelector(
-    'iframe',
-  ) as HTMLIFrameElement | null
-  if (!iframeEl) throw new Error('iframe element missing')
-
+  const iframeEl = await waitForCanvasIframe(canvasElement)
   await waitFor(
     () => {
       const text = iframeEl.contentDocument?.body?.textContent ?? ''
@@ -145,43 +99,31 @@ async function setupActiveBubbleMenu(canvasElement: HTMLElement) {
     { timeout: 5000 },
   )
 
-  const fragment = harness.doc.getRichTextFragment(harness.nodeId, 'content')
+  const fragment = setup.doc.getRichTextFragment(setup.nodeId, 'content')
   if (!fragment) throw new Error('fragment missing')
-
   getActiveRichTextEditingStore().getState().startEditing({
-    iframeId: harness.iframeId,
-    nodeId: harness.nodeId,
+    iframeId: IFRAME_ID,
+    nodeId: setup.nodeId,
     fieldPath: 'content',
     fragment,
   })
 
-  const ce = await waitFor(
+  const paragraph = await waitFor(
     () => {
-      const el = iframeEl.contentDocument?.querySelector(
-        '[contenteditable="true"]',
-      ) as HTMLElement | null
-      if (!el) throw new Error('editor not editable yet')
+      const el = iframeEl.contentDocument?.querySelector<HTMLElement>(
+        '[contenteditable="true"] p',
+      )
+      if (!el?.firstChild) throw new Error('editor not editable yet')
       return el
     },
     { timeout: 5000 },
   )
+  paragraph.closest<HTMLElement>('[contenteditable="true"]')?.focus()
+  const text = paragraph.firstChild!
+  selectRangeInIframe(text, 0, text.textContent?.length ?? 0)
 
-  const range = ce.ownerDocument.createRange()
-  range.selectNodeContents(ce)
-  const sel = ce.ownerDocument.getSelection()
-  sel?.removeAllRanges()
-  sel?.addRange(range)
-  ce.focus()
-  ce.ownerDocument.dispatchEvent(new Event('selectionchange'))
-
-  await waitFor(
-    () => {
-      if (!isToolbarVisible()) throw new Error('bubble menu not visible')
-    },
-    { timeout: 5000 },
-  )
-
-  return { iframeEl }
+  const toolbar = await waitFor(visibleToolbar, { timeout: 5000 })
+  return { iframeEl, menu: toolbar.parentElement! }
 }
 
 /**
@@ -193,11 +135,9 @@ async function setupActiveBubbleMenu(canvasElement: HTMLElement) {
 export const ReappearsAfterCanvasWheelZoom = meta.story({
   render: () => <Harness />,
   play: async ({ canvasElement }) => {
-    const { iframeEl } = await setupActiveBubbleMenu(canvasElement)
-
-    const initial = getToolbarMenuEl()!
-    const initialLeft = initial.style.left
-    const initialTop = initial.style.top
+    const { iframeEl, menu } = await setupActiveBubbleMenu(canvasElement)
+    const initialLeft = menu.style.left
+    const initialTop = menu.style.top
 
     // Real wheel-zoom: dispatch a WheelEvent on the iframe doc, which is
     // exactly the listener the canvas's gesture-forwarder attached when
@@ -225,7 +165,7 @@ export const ReappearsAfterCanvasWheelZoom = meta.story({
       { timeout: 1000 },
     )
 
-    await expect(isToolbarVisible()).toBe(false)
+    await expect(findVisibleBubbleToolbar(document)).toBeNull()
 
     // Wait for the canvas's debounced transform-end (~150ms) to fire.
     await waitFor(
@@ -237,14 +177,8 @@ export const ReappearsAfterCanvasWheelZoom = meta.story({
       { timeout: 2000 },
     )
 
-    await waitFor(
-      () => {
-        if (!isToolbarVisible()) throw new Error('bubble menu should reappear')
-      },
-      { timeout: 2000 },
-    )
-
-    const after = getToolbarMenuEl()!
+    const after = (await waitFor(visibleToolbar, { timeout: 2000 }))
+      .parentElement!
     const positionChanged =
       after.style.left !== initialLeft || after.style.top !== initialTop
     await expect(positionChanged).toBe(true)

@@ -75,6 +75,7 @@ export {
   type RichTextActivationFieldProps,
   type RichTextActivationState,
   type RichTextFieldRef,
+  type RichTextInitialSelection,
   slotFixture,
   useIsEditing,
   useNode,

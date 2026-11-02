@@ -9,7 +9,6 @@ import {
   type ComponentRegistry,
   type InputPropsForType,
   type PageDocument,
-  PageRenderer,
   type SchemaRegistry,
   createPageDocument,
 } from '#cms'
@@ -17,11 +16,11 @@ import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
+import { EditorPageRenderer } from '../editor-page-renderer.js'
 import { EditorEventLayer } from '../event-layer/editor-event-layer.js'
 import { EditorIframe } from '../iframe/editor-iframe.js'
 import { EditorVisualOverlay } from '../overlays/visual-overlay.js'
 import { UndoManagerProvider } from '../undo-context.js'
-import { editorRichTextActivation } from './editor-richtext-activation.js'
 import { RichTextEditorOverlay } from './richtext-overlay.js'
 import styles from './richtext-overlay.stories.module.css'
 
@@ -265,11 +264,7 @@ function StoryShell({
                   <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
                     {intro}
                   </p>
-                  <PageRenderer
-                    doc={doc}
-                    registry={registry}
-                    richTextActivation={editorRichTextActivation}
-                  />
+                  <EditorPageRenderer doc={doc} registry={registry} />
                 </div>
               </EditorIframe>
             </div>

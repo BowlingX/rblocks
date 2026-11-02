@@ -9,7 +9,6 @@ import preview from '#.storybook/preview'
 import {
   type ComponentRegistry,
   type SchemaRegistry,
-  PageRenderer,
   createPageDocument,
 } from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
@@ -30,7 +29,6 @@ import {
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
-import { editorRichTextActivation } from './editor-richtext-activation.js'
 import { getActiveRichTextEditingStore } from './richtext-store-context.js'
 
 const contentField = (figure?: boolean) =>
@@ -108,15 +106,10 @@ function StoryWrapper({
   return (
     <CanvasRichtextStoryShell
       doc={setup.doc}
+      registry={componentRegistry}
       undoManager={storyUndoManager}
       iframeId={iframeId}
-    >
-      <PageRenderer
-        doc={setup.doc}
-        registry={componentRegistry}
-        richTextActivation={editorRichTextActivation}
-      />
-    </CanvasRichtextStoryShell>
+    />
   )
 }
 

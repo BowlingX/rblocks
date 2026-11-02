@@ -9,7 +9,6 @@ import preview from '#.storybook/preview'
 import {
   type ComponentRegistry,
   type SchemaRegistry,
-  PageRenderer,
   createPageDocument,
 } from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
@@ -21,7 +20,6 @@ import {
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
-import { editorRichTextActivation } from './editor-richtext-activation.js'
 
 const LINKED_DOC = {
   type: 'doc',
@@ -75,15 +73,10 @@ function createStory(iframeId: string) {
     return (
       <CanvasRichtextStoryShell
         doc={doc}
+        registry={componentRegistry}
         undoManager={undoManager}
         iframeId={iframeId}
-      >
-        <PageRenderer
-          doc={doc}
-          registry={componentRegistry}
-          richTextActivation={editorRichTextActivation}
-        />
-      </CanvasRichtextStoryShell>
+      />
     )
   }
 }

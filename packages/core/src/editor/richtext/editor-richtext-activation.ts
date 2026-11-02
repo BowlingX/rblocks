@@ -1,9 +1,7 @@
 import type { RichTextActivation } from '#cms'
 
-import {
-  ActiveRichtextChrome,
-  CanvasRichTextField,
-} from './canvas-richtext-field.js'
+import { ActiveRichtextChrome } from './active-richtext-chrome.js'
+import { CanvasRichTextField } from './canvas-richtext-field.js'
 
 /**
  * In-place rich-text editing on the editor canvas: a field activates when the

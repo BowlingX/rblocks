@@ -30,7 +30,12 @@ export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   registerEditorApi?: RegisterEditorApi
   /** Supplied by the editor canvas so a node that failed to render can offer its error details. */
   registerRenderError?: RegisterRenderError
-  /** Makes rich-text fields editable in place, e.g. `editorRichTextActivation` on the editor canvas. Without it they render read-only. */
+  /**
+   * Makes rich-text fields editable in place, as `EditorPageRenderer` does on
+   * the editor canvas; without it they render read-only. Keep it referentially
+   * stable: its `Field` is the component type wrapping every field, so a new
+   * object remounts their editors.
+   */
   richTextActivation?: RichTextActivation
 }
 

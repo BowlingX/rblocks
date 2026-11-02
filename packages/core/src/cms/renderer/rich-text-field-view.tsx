@@ -6,12 +6,7 @@ import type * as Y from 'yjs'
 
 import { EditorContent } from '@tiptap/react'
 
-import type {
-  RichTextAssetsMeta,
-  RichTextFieldMeta,
-  RichTextNodeClasses,
-  SingleBlockConfig,
-} from '#schema'
+import type { RichTextFieldMeta, RichTextNodeClasses } from '#schema'
 
 import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { RemoteCaretFlags, useTiptapExtensions } from '#tiptap/extensions'
@@ -20,19 +15,17 @@ import type {
   RichTextActivationChromeProps,
   RichTextActivationFieldProps,
   RichTextActivationState,
+  RichTextFieldRef,
 } from './rich-text-activation.js'
 
 import { isInsideSymbol, useRendererContext } from './context.js'
 import { useActivatedEditor } from './use-activated-editor.js'
+import { useActiveFieldIsolation } from './use-active-field-isolation.js'
 
-interface RichTextFieldViewProps {
+interface RichTextFieldViewProps extends RichTextFieldRef {
   fragment: Y.XmlFragment
-  fieldPath: string
-  nodeId: string
   nodeClasses?: RichTextNodeClasses | null
-  singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
-  assets?: RichTextAssetsMeta | null
 }
 
 const wrapperStyleInactive = { display: 'contents' } as const
@@ -68,6 +61,7 @@ function RichTextFieldEditor({
 }: RichTextFieldEditorProps) {
   const { fragment, fieldPath, nodeClasses, singleBlock, features, assets } =
     field
+  const { doc } = useRendererContext()
   const extensions = useTiptapExtensions({
     nodeClasses,
     singleBlock,
@@ -76,7 +70,13 @@ function RichTextFieldEditor({
     assets,
     slashHint: state.slashHint,
   })
-  const editor = useActivatedEditor(extensions, editorProps, state.active)
+  const editor = useActivatedEditor(
+    extensions,
+    editorProps,
+    state.active,
+    state.initialSelection,
+  )
+  useActiveFieldIsolation(editor, state.active, state.onExit)
 
   return (
     <>
@@ -89,6 +89,7 @@ function RichTextFieldEditor({
       {state.active && editor && Chrome && (
         <Chrome
           editor={editor}
+          doc={doc}
           nodeId={field.nodeId}
           fieldPath={fieldPath}
           singleBlock={singleBlock}

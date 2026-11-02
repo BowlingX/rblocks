@@ -10,6 +10,7 @@ export type {
   RichTextActivationFieldProps,
   RichTextActivationState,
   RichTextFieldRef,
+  RichTextInitialSelection,
 } from './rich-text-activation.js'
 export { useNode } from './hooks.js'
 export { slotFixture } from './slot-fixture.js'

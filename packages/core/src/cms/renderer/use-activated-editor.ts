@@ -1,15 +1,24 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 
 import { type Editor, type UseEditorOptions, useEditor } from '@tiptap/react'
+
+import type { RichTextInitialSelection } from './rich-text-activation.js'
 
 function syncEditable(editor: Editor, isActive: boolean) {
   if (editor.isEditable !== isActive) editor.setEditable(isActive)
 }
 
-function focusEnd(editor: Editor) {
-  if (!editor.isDestroyed) editor.commands.focus('end')
+function caretPosition(editor: Editor, selection: RichTextInitialSelection) {
+  if (typeof selection !== 'object') return selection
+  const hit = editor.view.posAtCoords({ left: selection.x, top: selection.y })
+  return hit?.pos ?? 'end'
+}
+
+function focusAt(editor: Editor, selection: RichTextInitialSelection) {
+  if (!editor.isDestroyed)
+    editor.commands.focus(caretPosition(editor, selection))
 }
 
 function releaseSelection(editor: Editor) {
@@ -22,11 +31,12 @@ function releaseSelection(editor: Editor) {
   }
 }
 
-/** Editor for an in-canvas rich-text field that becomes editable (and focused) only while its field is being edited. */
+/** Editor for an in-canvas rich-text field that becomes editable, and focused at `initialSelection`, only while its field is being edited. */
 export function useActivatedEditor(
   extensions: UseEditorOptions['extensions'],
   editorProps: UseEditorOptions['editorProps'],
   isActive: boolean,
+  initialSelection: RichTextInitialSelection = 'end',
 ) {
   const editor = useEditor(
     {
@@ -39,6 +49,7 @@ export function useActivatedEditor(
     [extensions],
   )
   const prevRef = useRef<{ editor: Editor; isActive: boolean } | null>(null)
+  const currentSelection = useEffectEvent(() => initialSelection)
 
   useEffect(() => {
     if (!editor) return
@@ -54,7 +65,8 @@ export function useActivatedEditor(
 
     // Microtask: tiptap commands flushSync, which React forbids inside an effect.
     if (isActive && (isNewEditor || !prev.isActive)) {
-      queueMicrotask(() => focusEnd(editor))
+      const selection = currentSelection()
+      queueMicrotask(() => focusAt(editor, selection))
       return
     }
     if (!isActive && !isNewEditor && prev.isActive) {

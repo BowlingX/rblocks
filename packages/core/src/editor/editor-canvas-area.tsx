@@ -11,14 +11,11 @@ import {
 
 import type { ViewportPresetId } from '#viewport'
 
-import { PageRenderer } from '#cms'
 import { EditorCanvas, useEditorCanvasContext } from '#editor/canvas'
 import { resolveInsets } from '#ui/canvas'
 import { preloadRichTextField } from '#ui/form/json-form/theme/fields/richtext-field/load-richtext-field.js'
 
 import { CanvasContextMenu } from './canvas-context-menu.js'
-import { useRegisterEditorApi } from './canvas-controls/use-register-editor-api.js'
-import { useRegisterRenderError } from './canvas-controls/use-register-render-error.js'
 import { CanvasSkeleton } from './canvas-skeleton.js'
 import { getChromeInsetsFor } from './canvas/chrome-insets.js'
 import { NodeClipboardToast } from './clipboard/node-clipboard-toast.js'
@@ -28,6 +25,7 @@ import {
 } from './document-navigation.js'
 import { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
 import { useEditorFrameList } from './editor-frames-context.js'
+import { EditorPageRenderer } from './editor-page-renderer.js'
 import styles from './editor.module.css'
 import { EmptyCanvasPlaceholder } from './empty-canvas-placeholder.js'
 import { EditorEventLayer } from './event-layer/editor-event-layer.js'
@@ -38,7 +36,6 @@ import { ViewportInfoOverlay } from './overlays/viewport-info-overlay.js'
 import { EditorVisualOverlay } from './overlays/visual-overlay.js'
 import { RemoteCursorLayer } from './presence/remote-cursor-layer.js'
 import { RemoteEditingOverlay } from './presence/remote-editing/index.js'
-import { editorRichTextActivation } from './richtext/editor-richtext-activation.js'
 import { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 
 export interface EditorCanvasAreaProps extends Pick<
@@ -63,8 +60,6 @@ function CanvasFrames({
   onRevealed,
 }: CanvasFramesProps) {
   const frameList = useEditorFrameList()
-  const registerEditorApi = useRegisterEditorApi()
-  const registerRenderError = useRegisterRenderError()
   const frameStyles = useMemo(
     () =>
       new Map<string, CSSProperties>(
@@ -84,15 +79,11 @@ function CanvasFrames({
           viewportHeight={frame.height}
           onRevealed={frame.role === 'primary' ? onRevealed : undefined}
         >
-          <PageRenderer
+          <EditorPageRenderer
             doc={currentDoc}
             registry={registry}
             externalDataStore={externalDataStore}
             emptyPlaceholder={<EmptyCanvasPlaceholder />}
-            editorMode
-            registerEditorApi={registerEditorApi}
-            registerRenderError={registerRenderError}
-            richTextActivation={editorRichTextActivation}
           />
         </EditorIframe>
       ))}

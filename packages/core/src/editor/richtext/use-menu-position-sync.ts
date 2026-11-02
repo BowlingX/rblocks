@@ -10,15 +10,14 @@ import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 import { useEditorStoreApi } from '../editor-store-context.js'
 
 interface UseMenuPositionSyncParams {
-  editor: Editor | null
-  isActive: boolean
+  editor: Editor
   isCanvasTransforming: boolean
   keys: RichtextMenuKeys
 }
 
+/** Repositions the menus of the active editor after the canvas moved. */
 export function useMenuPositionSync({
   editor,
-  isActive,
   isCanvasTransforming,
   keys,
 }: UseMenuPositionSyncParams) {
@@ -28,14 +27,12 @@ export function useMenuPositionSync({
   useEffect(() => {
     const wasTransforming = wasTransformingRef.current
     wasTransformingRef.current = isCanvasTransforming
-    if (!isActive || !editor || isCanvasTransforming || !wasTransforming) {
-      return
-    }
+    if (isCanvasTransforming || !wasTransforming) return
     dispatchMenuMeta(editor, keys, 'updatePosition')
-  }, [isActive, editor, isCanvasTransforming, keys])
+  }, [editor, isCanvasTransforming, keys])
 
   useEffect(() => {
-    if (!isActive || !editor || isCanvasTransforming) return
+    if (isCanvasTransforming) return
     const canvasEl = store.getState().transformedElementRef?.current
     if (!canvasEl) return
     let cancelScheduled: (() => void) | null = null
@@ -57,5 +54,5 @@ export function useMenuPositionSync({
       observer.disconnect()
       cancelScheduled?.()
     }
-  }, [isActive, editor, isCanvasTransforming, keys, store])
+  }, [editor, isCanvasTransforming, keys, store])
 }
