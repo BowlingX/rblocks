@@ -1,5 +1,4 @@
 import { expect, waitFor, within } from 'storybook/test'
-import * as Y from 'yjs'
 
 import type { Point, Rect } from '#protocol'
 
@@ -11,6 +10,9 @@ import {
 } from '#__fixtures__/canvas-story.jsx'
 import { createQuoteDocument } from '#__fixtures__/demo-document.js'
 import {
+  ADA,
+  caretIn,
+  caretPublished,
   doubleClick,
   doubleTap,
   fieldElement,
@@ -252,8 +254,6 @@ export const NativeActivation = meta.story({
   },
 })
 
-const ADA = { name: 'Ada', color: '#aa3355' }
-
 /** Publishes the native user's caret like the web editor does, shows other users' carets in the page and outlines the field another user edits instead of the whole node. */
 export const Presence = meta.story({
   beforeEach: fresh({ input: 'touch' }),
@@ -266,21 +266,10 @@ export const Presence = meta.story({
       fieldPath: 'body',
       initialSelection: 'end',
     })
-    await waitFor(() =>
-      expect(awareness.getLocalState()?.['cursor']).toMatchObject({
-        anchor: expect.anything(),
-        head: expect.anything(),
-      }),
-    )
-
-    const body = doc.getRichTextFragment(ids.quote, 'body')!
-    const text = (body.get(0) as Y.XmlElement).get(0) as Y.XmlText
-    const at = Y.relativePositionToJSON(
-      Y.createRelativePositionFromTypeIndex(text, 2),
-    )
+    await caretPublished(awareness)
     awareness.setRemoteState(7, {
       user: ADA,
-      cursor: { anchor: at, head: at },
+      cursor: caretIn(doc, ids.quote, 'body'),
       editing: { doc: 'root', targets: [{ node: ids.quote, path: 'body' }] },
     })
     await waitFor(() =>

@@ -7,6 +7,7 @@ it('reads the node, kind and variant to open', () => {
     treeRowId: 'n1',
     kind: 'symbol',
     variantId: 'v1',
+    richtext: null,
   })
 })
 
@@ -15,6 +16,7 @@ it('opens a document node in its default variant when only the node is given', (
     treeRowId: 'n1',
     kind: 'document',
     variantId: null,
+    richtext: null,
   })
 })
 
@@ -23,5 +25,25 @@ it('falls back to documents for unknown kinds and opens nothing without a node',
     treeRowId: null,
     kind: 'document',
     variantId: null,
+    richtext: null,
   })
+})
+
+it('opens the full screen editor on a field named by target and field', () => {
+  expect(
+    readRouteParams('?node=n1&surface=richtext&target=hero&field=items.0.body'),
+  ).toMatchObject({
+    treeRowId: 'n1',
+    richtext: { nodeId: 'hero', fieldPath: 'items.0.body' },
+  })
+})
+
+it('shows the canvas for another surface or without a target or field', () => {
+  for (const search of [
+    '?node=n1&surface=canvas&target=hero&field=body',
+    '?node=n1&surface=richtext&field=body',
+    '?node=n1&surface=richtext&target=hero&field=',
+  ]) {
+    expect(readRouteParams(search).richtext).toBeNull()
+  }
 })

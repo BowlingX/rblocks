@@ -1,2 +1,5 @@
 export { moveNodes, renameNode } from './node-edits.js'
-export { useCommandHandlers } from './use-command-handlers.js'
+export {
+  useCommandHandlers,
+  useHistoryHandlers,
+} from './use-command-handlers.js'

@@ -18,8 +18,22 @@ import {
   stepHistory,
 } from './node-edits.js'
 
+type Doc = PageDocument<SchemaRegistry>
+
+/** Answers native's undo and redo. */
+export function useHistoryHandlers(doc: Doc) {
+  const handlers = useMemo<MessageHandlers<NativeMessages>>(
+    () => ({
+      'history.undo': () => stepHistory(doc, 'undo'),
+      'history.redo': () => stepHistory(doc, 'redo'),
+    }),
+    [doc],
+  )
+  useEditHandlers(handlers)
+}
+
 /** Answers native's node commands and undo and redo, each edit as one undo step. */
-export function useCommandHandlers(doc: PageDocument<SchemaRegistry>) {
+export function useCommandHandlers(doc: Doc) {
   const selection = useSelection()
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
@@ -30,10 +44,9 @@ export function useCommandHandlers(doc: PageDocument<SchemaRegistry>) {
         return {}
       },
       'node.moveBy': ({ nodeId, offset }) => moveNodeBy(doc, nodeId, offset),
-      'history.undo': () => stepHistory(doc, 'undo'),
-      'history.redo': () => stepHistory(doc, 'redo'),
     }),
     [doc, selection],
   )
   useEditHandlers(handlers)
+  useHistoryHandlers(doc)
 }

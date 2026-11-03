@@ -11,6 +11,8 @@ import type {
 import { useIframeId } from '@rblocks/core/frame'
 import { useStore } from 'zustand'
 
+import { useBridge } from '#bridge'
+
 import { useRichtext } from './richtext-context.js'
 import { useRichtextSession } from './richtext-session.js'
 import { deactivate, type RichtextState, sameField } from './richtext-store.js'
@@ -48,9 +50,10 @@ export function CanvasField(props: RichTextActivationFieldProps) {
   return <>{props.children(state)}</>
 }
 
-/** The one field of the full screen editor, always active. */
+/** The one field of the full screen editor, active while editing is on. */
 export function FullScreenField({ children }: RichTextActivationFieldProps) {
-  return <>{children(FULL_SCREEN)}</>
+  const { readOnly } = useBridge().configure
+  return <>{children(readOnly ? INACTIVE : FULL_SCREEN)}</>
 }
 
 /** Runs the session of the active field. */

@@ -11,6 +11,7 @@ import { expect, waitFor } from 'storybook/test'
 import type { Configure, Point, Rect } from '#protocol'
 
 import { BridgeSession } from '#bridge'
+import { type Hello } from '#bridge/bridge-runtime.js'
 import { RemotePresence } from '#presence'
 import { useNativeLanguage } from '#session/native-language.js'
 import { CanvasSurface } from '#surfaces'
@@ -25,7 +26,7 @@ interface StoryDocument {
   ids: Record<string, string>
 }
 
-function createCanvasStory<T extends StoryDocument>(
+function createSurfaceStory<T extends StoryDocument>(
   create: () => T,
   configuration: Partial<Configure> = {},
 ) {
@@ -39,8 +40,8 @@ function createCanvasStory<T extends StoryDocument>(
   }
 }
 
-type CanvasStoryState<T extends StoryDocument = StoryDocument> = ReturnType<
-  typeof createCanvasStory<T>
+type SurfaceStoryState<T extends StoryDocument = StoryDocument> = ReturnType<
+  typeof createSurfaceStory<T>
 >
 
 function NativeLanguage({ children }: { children: ReactNode }) {
@@ -52,45 +53,63 @@ function NativeLanguage({ children }: { children: ReactNode }) {
   )
 }
 
-function CanvasStory({
+function SurfaceStory({
   story,
+  surface,
   localized,
+  children,
 }: {
-  story: CanvasStoryState
+  story: SurfaceStoryState
+  surface: Hello['surface']
   localized: boolean
+  children: ReactNode
 }) {
   const { Room } = story
-  const surface = (
+  const content = (
     <PresenceAvatarBase value={AVATAR_BASE}>
       <Room>
-        <RemotePresence>
-          <CanvasSurface doc={story.doc} registry={demoRegistry} />
-        </RemotePresence>
+        <RemotePresence>{children}</RemotePresence>
       </Room>
     </PresenceAvatarBase>
   )
   return (
-    <BridgeSession transport={story.peer.transport} surface="canvas">
-      {localized ? <NativeLanguage>{surface}</NativeLanguage> : surface}
+    <BridgeSession transport={story.peer.transport} surface={surface}>
+      {localized ? <NativeLanguage>{content}</NativeLanguage> : content}
     </BridgeSession>
   )
 }
 
-/** The story of each story in a file: a native peer and the document `create` builds in a room whose awareness the story drives, built by `fresh` before each and rendered by `render`, or by `renderLocalized` in the language native configures. */
-export function canvasStories<T extends StoryDocument>(create: () => T) {
-  let story: CanvasStoryState<T> | null = null
+/** The story of each story in a file: a native peer and the document `create` builds in a room whose awareness the story drives, built by `fresh` before each and rendered by `render` as `content` renders it on `surface`, or by `renderLocalized` in the language native configures. */
+export function surfaceStories<T extends StoryDocument>(
+  create: () => T,
+  surface: Hello['surface'],
+  content: (story: SurfaceStoryState<T>) => ReactNode,
+) {
+  let story: SurfaceStoryState<T> | null = null
   const current = () => {
-    if (!story) throw new Error('canvasStories needs `fresh` in beforeEach')
+    if (!story) throw new Error('surfaceStories needs `fresh` in beforeEach')
     return story
   }
+  const renderStory = (localized: boolean) => (
+    <SurfaceStory story={current()} surface={surface} localized={localized}>
+      {content(current())}
+    </SurfaceStory>
+  )
   return {
     current,
     fresh: (configuration?: Partial<Configure>) => () => {
-      story = createCanvasStory(create, configuration)
+      story = createSurfaceStory(create, configuration)
     },
-    render: () => <CanvasStory story={current()} localized={false} />,
-    renderLocalized: () => <CanvasStory story={current()} localized />,
+    render: () => renderStory(false),
+    renderLocalized: () => renderStory(true),
   }
+}
+
+/** `surfaceStories` of the canvas surface. */
+export function canvasStories<T extends StoryDocument>(create: () => T) {
+  return surfaceStories(create, 'canvas', ({ doc }) => (
+    <CanvasSurface doc={doc} registry={demoRegistry} />
+  ))
 }
 
 /** Shows the whole primary frame in a small web view. */

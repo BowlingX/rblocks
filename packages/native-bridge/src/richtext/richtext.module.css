@@ -9,13 +9,4 @@
     position: absolute;
     pointer-events: auto;
   }
-
-  .fullScreen {
-    box-sizing: border-box;
-    min-height: 100dvh;
-    padding: 16px;
-    color-scheme: light dark;
-    background: light-dark(#fff, #1c1c1e);
-    color: light-dark(#1c1c1e, #f2f2f4);
-  }
 }

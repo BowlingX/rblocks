@@ -20,13 +20,17 @@ import { browser } from 'react-dom'
 
 import { BridgeSession } from '#bridge'
 import { RemotePresence } from '#presence'
-import { CanvasSurface } from '#surfaces'
+import { CanvasSurface, RichtextSurface } from '#surfaces'
 import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { type BridgeTransport, webkitTransport } from '#transport'
 
 import { useNativeLanguage } from './native-language.js'
-import { type NativeRouteParams, readRouteParams } from './route-params.js'
+import {
+  type NativeRouteParams,
+  readRouteParams,
+  type RouteField,
+} from './route-params.js'
 import { useSessionRenewal } from './session-renewal.js'
 import { useSessionStatus } from './session-status.js'
 
@@ -35,11 +39,29 @@ export type NativeBridgeProps = ProviderProps & {
   transport?: BridgeTransport
 }
 
-function OpenedDocument({ session }: { session: SessionStatus }) {
+function OpenedDocument({
+  session,
+  richtext,
+}: {
+  session: SessionStatus
+  richtext: RouteField | null
+}) {
   const { doc, externalDataStore, ready } = useOpenDocument()
   const { componentRegistry } = useWorkspaceConfig()
   if (!doc || !ready) {
     return <DocumentStatusReporter session={session} history={NO_HISTORY} />
+  }
+  if (richtext) {
+    return (
+      <RichtextSurface
+        key={doc.ydoc.guid}
+        doc={doc}
+        registry={componentRegistry}
+        nodeId={richtext.nodeId}
+        fieldPath={richtext.fieldPath}
+        session={session}
+      />
+    )
   }
   return (
     <CanvasSurface
@@ -58,7 +80,7 @@ function NativeDocument({ params }: { params: NativeRouteParams }) {
   return (
     <OpenDocument target={state.target}>
       <RemotePresence>
-        <OpenedDocument session={session} />
+        <OpenedDocument session={session} richtext={params.richtext} />
       </RemotePresence>
     </OpenDocument>
   )
@@ -92,7 +114,10 @@ function NativeBridgePage({ transport, ...providers }: NativeBridgeProps) {
   const [params] = useState(() => readRouteParams(window.location.search))
   if (!channel) return null
   return (
-    <BridgeSession transport={channel} surface="canvas">
+    <BridgeSession
+      transport={channel}
+      surface={params.richtext ? 'richtext' : 'canvas'}
+    >
       <NativeWorkspace providers={providers} params={params} />
     </BridgeSession>
   )

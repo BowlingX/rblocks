@@ -1,3 +1,8 @@
+import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+
+import { expect, waitFor } from 'storybook/test'
+import * as Y from 'yjs'
+
 import type { Point } from '#protocol'
 
 function frameElement(canvasElement: HTMLElement, frameId: string) {
@@ -80,4 +85,34 @@ export function doubleClick(target: HTMLElement, { x, y }: Point) {
   target.dispatchEvent(
     new MouseEvent('dblclick', { bubbles: true, clientX: x, clientY: y }),
   )
+}
+
+/** A remote user's awareness user. */
+export const ADA = { name: 'Ada', color: '#aa3355' }
+
+/** Waits until the local awareness state holds the native user's caret. */
+export async function caretPublished(awareness: {
+  getLocalState: () => Record<string, unknown> | null
+}) {
+  await waitFor(() =>
+    expect(awareness.getLocalState()?.['cursor']).toMatchObject({
+      anchor: expect.anything(),
+      head: expect.anything(),
+    }),
+  )
+}
+
+/** An awareness caret `offset` characters into the first block of a richtext field. */
+export function caretIn(
+  doc: PageDocument<SchemaRegistry>,
+  nodeId: string,
+  fieldPath: string,
+  offset = 2,
+) {
+  const fragment = doc.getRichTextFragment(nodeId, fieldPath)!
+  const text = (fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText
+  const at = Y.relativePositionToJSON(
+    Y.createRelativePositionFromTypeIndex(text, offset),
+  )
+  return { anchor: at, head: at }
 }
