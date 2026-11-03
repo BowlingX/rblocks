@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'vitest'
 
-import { SESSION_TOKEN_COOKIE } from '#lib/auth.js'
-
 import {
   authedPost,
   createTestUser,
   getAuthPool,
   getTestApp,
   loginTestUser,
+  sessionSetCookie,
   sessionTokens,
   setup,
   uniqueId,
@@ -32,10 +31,7 @@ async function staleSession() {
 }
 
 function sessionCookie(response: Response) {
-  const cookie = response.headers
-    .getSetCookie()
-    .find((entry) => entry.startsWith(`${SESSION_TOKEN_COOKIE}=`))
-  return cookie?.split(';')[0]
+  return sessionSetCookie(response)?.split(';')[0]
 }
 
 function requestRegisterOptions(cookie: string) {

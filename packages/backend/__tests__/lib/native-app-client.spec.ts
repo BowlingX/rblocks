@@ -9,7 +9,11 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
 
-import { authorizeWithPkce } from '../helpers/oauth.js'
+import {
+  authorizationLocation,
+  NATIVE_AUTHORIZATION,
+  nativeAppSignIn,
+} from '../helpers/oauth.js'
 import {
   getAuthPool,
   getTestApp,
@@ -23,29 +27,13 @@ const EDITING_SCOPE = NATIVE_APP_SCOPES.join(' ')
 
 async function signIn(scope = EDITING_SCOPE) {
   const { headers } = await signedInUser('native-client')
-  return authorizeWithPkce(getTestApp(), headers, {
-    clientId: NATIVE_APP_CLIENT_ID,
-    redirectUri: NATIVE_APP_REDIRECT_URI,
-    scope,
-  })
+  return nativeAppSignIn(getTestApp(), headers, scope)
 }
 
 /** Where the authorization endpoint sends a person who never signed in to the editor. */
 async function firstAuthorization() {
   const { headers } = await signedInUser('native-client')
-  const query = new URLSearchParams({
-    client_id: NATIVE_APP_CLIENT_ID,
-    redirect_uri: NATIVE_APP_REDIRECT_URI,
-    response_type: 'code',
-    scope: EDITING_SCOPE,
-    code_challenge: 'x'.repeat(43),
-    code_challenge_method: 'S256',
-  })
-  const authorized = await getTestApp().request(
-    `/api/auth/oauth2/authorize?${query.toString()}`,
-    { headers },
-  )
-  return authorized.headers.get('location') ?? ''
+  return authorizationLocation(getTestApp(), headers, NATIVE_AUTHORIZATION)
 }
 
 describe('ensureNativeAppClient', () => {

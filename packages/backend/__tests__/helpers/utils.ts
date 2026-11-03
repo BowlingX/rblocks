@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { print } from 'postgraphile/graphql'
 import { beforeAll, expect } from 'vitest'
 
+import { SESSION_TOKEN_COOKIE } from '#lib/auth.js'
 import { PUBLISH_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 import { RESET_PASSWORD_PREFIX } from '#lib/users/invite-passkey.js'
 
@@ -230,4 +231,11 @@ export async function serviceBearerHeaders(
   const client = await createTestOAuthClient({ scopes: [...scopes] })
   const token = await fetchClientCredentialsToken(getTestApp(), client)
   return bearerHeaders(token.access_token)
+}
+
+/** The session cookie a response sets, with its attributes. */
+export function sessionSetCookie(response: Response) {
+  return response.headers
+    .getSetCookie()
+    .find((entry) => entry.startsWith(`${SESSION_TOKEN_COOKIE}=`))
 }

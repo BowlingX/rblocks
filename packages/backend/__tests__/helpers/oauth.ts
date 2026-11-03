@@ -4,6 +4,11 @@ import {
   encodeBasicCredentials,
   signPrivateKeyJwtClientAssertion,
 } from '@better-auth/core/oauth2'
+import {
+  NATIVE_APP_CLIENT_ID,
+  NATIVE_APP_REDIRECT_URI,
+  NATIVE_APP_SCOPES,
+} from '@rblocks/core/auth-actions'
 import { exportJWK, generateKeyPair } from 'jose'
 import { createHash, randomBytes } from 'node:crypto'
 
@@ -179,7 +184,34 @@ export interface UserTokenResponse extends TokenResponse {
   refresh_token?: string
 }
 
-export interface PkceAuthorization {
+/** POSTs a form to the token or revocation endpoint. */
+export function postOAuthForm(
+  app: Hono,
+  endpoint: 'token' | 'revoke',
+  body: Record<string, string>,
+) {
+  return app.request(`/api/auth/oauth2/${endpoint}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(body),
+  })
+}
+
+export function refreshTokens(
+  app: Hono,
+  clientId: string,
+  refreshToken: string,
+  resource = config.AUTH_AUDIENCE,
+) {
+  return postOAuthForm(app, 'token', {
+    grant_type: 'refresh_token',
+    client_id: clientId,
+    refresh_token: refreshToken,
+    resource,
+  })
+}
+
+interface PkceAuthorization {
   clientId: string
   redirectUri: string
   scope: string
@@ -207,11 +239,12 @@ async function consentTo(
   return new URL(url)
 }
 
-async function authorizationCode(
+/** Where authorizing sends the logged-in user: the client's redirect, or the consent screen. */
+export async function authorizationLocation(
   app: Hono,
   loginHeaders: Headers,
   authorization: PkceAuthorization,
-  challenge: string,
+  challenge = 'x'.repeat(43),
 ): Promise<string> {
   const query = new URLSearchParams({
     client_id: authorization.clientId,
@@ -227,10 +260,24 @@ async function authorizationCode(
   )
   const location = authorized.headers.get('location')
   if (!location) throw new Error('authorize did not redirect')
-  const landing = new URL(location)
+  return location
+}
+
+async function authorizationCode(
+  app: Hono,
+  loginHeaders: Headers,
+  authorization: PkceAuthorization,
+  challenge: string,
+): Promise<string> {
+  const location = await authorizationLocation(
+    app,
+    loginHeaders,
+    authorization,
+    challenge,
+  )
   const callback = location.startsWith(authorization.redirectUri)
-    ? landing
-    : await consentTo(app, loginHeaders, landing)
+    ? new URL(location)
+    : await consentTo(app, loginHeaders, new URL(location))
   const code = callback.searchParams.get('code')
   if (!code) throw new Error('authorize returned no authorization code')
   return code
@@ -253,19 +300,33 @@ export async function authorizeWithPkce(
     authorization,
     challenge,
   )
-  const response = await app.request('/api/auth/oauth2/token', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      client_id: authorization.clientId,
-      code,
-      code_verifier: verifier,
-      redirect_uri: authorization.redirectUri,
-      resource: authorization.resource ?? config.AUTH_AUDIENCE,
-    }),
+  const response = await postOAuthForm(app, 'token', {
+    grant_type: 'authorization_code',
+    client_id: authorization.clientId,
+    code,
+    code_verifier: verifier,
+    redirect_uri: authorization.redirectUri,
+    resource: authorization.resource ?? config.AUTH_AUDIENCE,
   })
   return readJson<UserTokenResponse>(response, 'Token request')
+}
+
+/** The native editor's authorization, as the app requests it. */
+export const NATIVE_AUTHORIZATION = {
+  clientId: NATIVE_APP_CLIENT_ID,
+  redirectUri: NATIVE_APP_REDIRECT_URI,
+  scope: NATIVE_APP_SCOPES.join(' '),
+}
+
+export function nativeAppSignIn(
+  app: Hono,
+  loginHeaders: Headers,
+  scope = NATIVE_AUTHORIZATION.scope,
+) {
+  return authorizeWithPkce(app, loginHeaders, {
+    ...NATIVE_AUTHORIZATION,
+    scope,
+  })
 }
 
 /**

@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { config } from '#config.js'
 import { SELF_REGISTERED_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 
-import { requestClientToken } from '../helpers/oauth.js'
+import { refreshTokens, requestClientToken } from '../helpers/oauth.js'
 import {
   createTestUser,
   getTestApp,
@@ -151,16 +151,7 @@ async function exchange(
 }
 
 function refresh(clientId: string, refreshToken: string) {
-  return getTestApp().request('/api/auth/oauth2/token', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'refresh_token',
-      client_id: clientId,
-      refresh_token: refreshToken,
-      resource: MCP_RESOURCE,
-    }),
-  })
+  return refreshTokens(getTestApp(), clientId, refreshToken, MCP_RESOURCE)
 }
 
 function scopeClaim(accessToken: string) {
