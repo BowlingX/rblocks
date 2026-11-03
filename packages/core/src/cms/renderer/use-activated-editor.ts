@@ -18,7 +18,11 @@ function caretPosition(editor: Editor, selection: CaretSelection) {
   return hit?.pos ?? 'end'
 }
 
-function focusAt(editor: Editor, selection: RichTextInitialSelection) {
+/** Focuses `editor` with its caret or selection at `selection`. */
+export function focusEditorAt(
+  editor: Editor,
+  selection: RichTextInitialSelection,
+) {
   if (editor.isDestroyed) return
   if (typeof selection === 'object' && 'from' in selection) {
     editor.chain().setTextSelection(selection).focus().run()
@@ -72,7 +76,7 @@ export function useActivatedEditor(
     // Microtask: tiptap commands flushSync, which React forbids inside an effect.
     if (isActive && (isNewEditor || !prev.isActive)) {
       const selection = currentSelection()
-      queueMicrotask(() => focusAt(editor, selection))
+      queueMicrotask(() => focusEditorAt(editor, selection))
       return
     }
     if (!isActive && !isNewEditor && prev.isActive) {
