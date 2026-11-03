@@ -13,7 +13,7 @@ import type { JsonValue, LookupOption } from '#protocol'
 
 import { BridgeError } from '#transport'
 
-import { asJson } from './node-form.js'
+import { asJson } from './ui-schema-json.js'
 
 const clients = new WeakMap<LookupTransport, LookupClient>()
 

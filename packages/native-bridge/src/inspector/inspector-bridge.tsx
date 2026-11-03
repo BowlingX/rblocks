@@ -27,13 +27,10 @@ import {
 } from '#bridge'
 import { labelOf } from '#render'
 
+import type { FormLanguage } from './component-form.js'
+
 import { createLookups } from './lookups.js'
-import {
-  describeNode,
-  type FormLanguage,
-  nodeValueReader,
-  validateNode,
-} from './node-form.js'
+import { describeNode, nodeValueReader, validateNode } from './node-form.js'
 import { createNodeWriter, type NodeWriter } from './node-writer.js'
 
 type Doc = PageDocument<SchemaRegistry>

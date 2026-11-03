@@ -9,6 +9,12 @@ export type LabelOf = (node: ReactNode) => Promise<string | Graphic>
 
 type JsonObject = Record<string, JsonValue>
 
+/** `value` as JSON reads it back: without undefined, functions and anything else JSON cannot hold. */
+export function asJson<T>(value: object): T {
+  const text = JSON.stringify(value)
+  return JSON.parse(text) as T
+}
+
 function isPrimitive(
   value: unknown,
 ): value is string | number | boolean | null {

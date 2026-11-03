@@ -14,6 +14,7 @@ description: The protocol between the native editor and the page it shows, and w
 | `@rblocks/native-bridge/version`                                   | The version and the page descriptor that `hello` and the discovery document announce; safe on the server                   |
 | `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                       |
 | `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document                                                 |
+| `@rblocks/native-bridge/inspector`                                 | `describeComponentForm()`, the form `inspector.describe` answers for a component type, without a document or session       |
 | `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                           |
 | `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json` | One golden envelope per message, for the native side's contract tests                                                      |
 

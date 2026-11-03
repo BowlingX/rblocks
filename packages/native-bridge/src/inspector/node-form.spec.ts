@@ -6,12 +6,9 @@ import {
 } from '#__fixtures__/demo-document.js'
 import { labelOf } from '#render'
 
-import {
-  describeNode,
-  type FormLanguage,
-  nodeValue,
-  validateNode,
-} from './node-form.js'
+import type { FormLanguage } from './component-form.js'
+
+import { describeNode, nodeValue, validateNode } from './node-form.js'
 
 function language(locale: string): FormLanguage {
   return { locale, resolve: () => null, label: vi.fn(labelOf) }

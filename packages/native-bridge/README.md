@@ -16,6 +16,7 @@ The bridge between rblocks pages and the native rblocks editor app: a versioned 
   - `RichtextSurface` is the full screen editor: it edits one richtext field with the caret at its end, empty fields included, on a transparent background, and answers the richtext and history messages.
   - `readRouteParams()` reads what the page opens from its query string, as `NativeBridge` does; its `richtext` names the field for `RichtextSurface`.
   - `useNativeLanguage()` is the locale and time zone of native's `configure`, for `LanguageProviderBase`, inside `BridgeSession`.
+- `@rblocks/native-bridge/inspector`: `describeComponentForm(registry, type, language?)`, the JSON schema and UI schema `inspector.describe` answers for a node, here for a component type of a schema registry, in English unless a language is given. It needs no document or native session, e.g. to write the forms of a demo's components as fixtures.
 - `@rblocks/native-bridge/protocol.schema.json` and `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json`: the JSON Schema and one golden envelope per message, for the native side's contract tests.
 
 ## Versioning

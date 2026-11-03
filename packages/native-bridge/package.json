@@ -53,6 +53,11 @@
       "types": "./dist/protocol/index.d.ts",
       "import": "./dist/protocol/index.js"
     },
+    "./inspector": {
+      "development": "./src/inspector/component-form.ts",
+      "types": "./dist/inspector/component-form.d.ts",
+      "import": "./dist/inspector/component-form.js"
+    },
     "./session": {
       "development": "./src/session/index.ts",
       "types": "./dist/session/index.d.ts",
@@ -96,6 +101,10 @@
       "./protocol": {
         "types": "./dist/protocol/index.d.ts",
         "import": "./dist/protocol/index.js"
+      },
+      "./inspector": {
+        "types": "./dist/inspector/component-form.d.ts",
+        "import": "./dist/inspector/component-form.js"
       },
       "./session": {
         "types": "./dist/session/index.d.ts",
