@@ -166,5 +166,11 @@ export const ReadOnly = meta.story({
     })
     expect(targets.length).toBeGreaterThan(0)
     expect(current().doc.getChildren(ids.slot)).toHaveLength(2)
+
+    await peer.client.emit('selection.set', { nodeIds: [ids.first] })
+    await waitFor(() =>
+      expect(peer.last('selection.changed')).toEqual({ nodeIds: [ids.first] }),
+    )
+    expect(current().awareness.getLocalState()?.['editing']).toBeUndefined()
   },
 })

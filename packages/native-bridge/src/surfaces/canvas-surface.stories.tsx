@@ -2,6 +2,7 @@ import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
+  AVATAR_BASE,
   canvasStories,
   centerOf,
   selectedRect,
@@ -212,5 +213,71 @@ export const PointerInput = meta.story({
     )
     pointer('pointerleave')
     await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
+  },
+})
+
+const AVATAR = '0b4f5c4e-7f3a-4d55-9a57-3c4b0c2d1e6f'
+
+/** Lists the other users in the room, outlines what they edit and claims the selection as edited in their view. */
+export const Presence = meta.story({
+  beforeEach: fresh(),
+  render,
+  play: async () => {
+    const { peer, ids, awareness } = current()
+    await zoomOut(peer)
+    await waitFor(() =>
+      expect(peer.last('presence.users')).toEqual({ users: [] }),
+    )
+    awareness.setRemoteState(7, {
+      user: { name: 'Ada', color: '#aa3355', avatar: AVATAR },
+      editing: {
+        doc: 'root',
+        targets: [{ node: ids.banner }, { node: ids.second, path: 'title' }],
+      },
+    })
+    const ada = {
+      clientId: 7,
+      name: 'Ada',
+      color: '#aa3355',
+      avatarUrl: `${window.location.origin}${AVATAR_BASE}${AVATAR}`,
+    }
+    await waitFor(() =>
+      expect(peer.last('presence.users')).toEqual({
+        users: [
+          {
+            ...ada,
+            editing: [
+              { nodeId: ids.banner, fieldPath: null },
+              { nodeId: ids.second, fieldPath: 'title' },
+            ],
+          },
+        ],
+      }),
+    )
+    await waitFor(() =>
+      expect(peer.last('overlay')?.remote).toMatchObject([
+        {
+          user: ada,
+          nodes: [
+            { nodeId: ids.banner, label: 'Banner' },
+            { nodeId: ids.second, label: 'Second card' },
+          ],
+        },
+      ]),
+    )
+
+    await peer.client.emit('selection.set', { nodeIds: [ids.first] })
+    await waitFor(() =>
+      expect(awareness.getLocalState()?.['editing']).toEqual({
+        doc: 'root',
+        targets: [{ node: ids.first }],
+      }),
+    )
+
+    awareness.setRemoteState(7, null)
+    await waitFor(() =>
+      expect(peer.last('presence.users')).toEqual({ users: [] }),
+    )
+    await waitFor(() => expect(peer.last('overlay')?.remote).toEqual([]))
   },
 })

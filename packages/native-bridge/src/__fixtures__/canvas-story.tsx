@@ -1,3 +1,6 @@
+import { createVirtualAwareness } from '@rblocks/core/internal/editor/virtual-room/virtual-awareness.js'
+import { PresenceAvatarBase } from '@rblocks/core/internal/sync/presence-avatar-base.js'
+import { roomWrapper } from '@rblocks/core/internal/tiptap/__fixtures__/collab-fragment.js'
 import { expect, waitFor } from 'storybook/test'
 
 import type { Configure, Point, Rect } from '#protocol'
@@ -8,18 +11,32 @@ import { CanvasSurface } from '#surfaces'
 import { createDemoDocument, demoRegistry } from './demo-document.js'
 import { createNativePeer, type NativePeer } from './native-peer.js'
 
-/** A native peer and the demo document a canvas surface story renders. */
+export const AVATAR_BASE = '/avatars/'
+
+/** A native peer and the demo document a canvas surface story renders, in a room whose awareness the story drives. */
 export function createCanvasStory(configuration: Partial<Configure> = {}) {
-  return { peer: createNativePeer(configuration), ...createDemoDocument() }
+  const document = createDemoDocument()
+  const awareness = createVirtualAwareness(document.doc.ydoc.clientID)
+  return {
+    peer: createNativePeer(configuration),
+    awareness,
+    Room: roomWrapper(awareness),
+    ...document,
+  }
 }
 
 export type CanvasStoryState = ReturnType<typeof createCanvasStory>
 
 /** The canvas surface over the demo document, in a session with the peer. */
 export function CanvasStory({ story }: { story: CanvasStoryState }) {
+  const { Room } = story
   return (
     <BridgeSession transport={story.peer.transport} surface="canvas">
-      <CanvasSurface doc={story.doc} registry={demoRegistry} />
+      <PresenceAvatarBase value={AVATAR_BASE}>
+        <Room>
+          <CanvasSurface doc={story.doc} registry={demoRegistry} />
+        </Room>
+      </PresenceAvatarBase>
     </BridgeSession>
   )
 }
