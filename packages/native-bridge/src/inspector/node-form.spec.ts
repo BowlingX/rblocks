@@ -6,7 +6,12 @@ import {
 } from '#__fixtures__/demo-document.js'
 import { labelOf } from '#render'
 
-import { describeNode, type FormLanguage, nodeValue } from './node-form.js'
+import {
+  describeNode,
+  type FormLanguage,
+  nodeValue,
+  validateNode,
+} from './node-form.js'
 
 function language(locale: string): FormLanguage {
   return { locale, resolve: () => null, label: vi.fn(labelOf) }
@@ -65,5 +70,23 @@ describe('nodeValue', () => {
     const { doc, ids } = createDemoDocument()
     expect(nodeValue(doc, ids.first)).toEqual({ label: 'First card' })
     expect(nodeValue(doc, 'missing')).toEqual({})
+  })
+})
+
+describe('validateNode', () => {
+  it('lists what the schema refuses', () => {
+    const { doc, ids } = createQuoteDocument()
+    const value = nodeValue(doc, ids.quote)
+    expect(validateNode(doc, ids.quote, value)).toEqual([])
+    expect(validateNode(doc, ids.quote, { ...value, author: 'A' })).toEqual([
+      expect.objectContaining({ code: 'too_small', path: ['author'] }),
+    ])
+  })
+
+  it('refuses nodes without a form', () => {
+    const { doc, ids } = createDemoDocument()
+    expect(() => validateNode(doc, ids.slot, {})).toThrow(
+      expect.objectContaining({ code: 'not_found' }),
+    )
   })
 })

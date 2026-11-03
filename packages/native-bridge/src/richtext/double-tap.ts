@@ -25,7 +25,6 @@ export function createTapDetector() {
     cancel(pointerId: number) {
       pressed.delete(pointerId)
     },
-    /** True when this release completes a double tap. */
     up(pointerId: number, point: Point, time: number) {
       const start = pressed.get(pointerId)
       pressed.delete(pointerId)

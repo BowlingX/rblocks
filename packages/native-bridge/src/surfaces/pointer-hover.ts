@@ -12,7 +12,7 @@ import type { Point } from '#protocol'
 
 import { useBridge } from '#bridge'
 import { useCanvas } from '#canvas'
-import { editableFieldOf, type RichtextStore, setHovered } from '#richtext'
+import { editableFieldOf, setHovered, useRichtext } from '#richtext'
 import { setHover, useSelection } from '#selection'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -39,7 +39,8 @@ function hoverAt(surface: FrameSurface, doc: Doc, point: Point | null) {
  * after it or the camera moved: the node the selection hovers and, while no
  * field is edited, the field the overlay hints.
  */
-export function usePointerHover(doc: Doc, richtext: RichtextStore) {
+export function usePointerHover(doc: Doc) {
+  const richtext = useRichtext()
   const { input } = useBridge().configure
   const { rootRef, surface, store } = useCanvas()
   const selection = useSelection()

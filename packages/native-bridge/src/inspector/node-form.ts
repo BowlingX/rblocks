@@ -9,8 +9,9 @@ import {
 } from '@rblocks/core/internal/ui/form/json-form/json-schema/ui-messages.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
+import { zodIssuesOf } from '@rblocks/core/schema'
 
-import type { InspectorForm, JsonValue } from '#protocol'
+import type { FormIssue, InspectorForm, JsonValue } from '#protocol'
 
 import { BridgeError } from '#transport'
 
@@ -44,8 +45,7 @@ export function asJson<T>(value: object): T {
   return JSON.parse(text) as T
 }
 
-/** The props schema of a node with a form; null for slots, symbol references and components without a schema. */
-export function nodeForm(doc: Doc, nodeId: string) {
+function nodeForm(doc: Doc, nodeId: string) {
   const type = doc.getNodeType(nodeId)
   if (!type) {
     throw new BridgeError({ code: 'not_found', message: `No node ${nodeId}` })
@@ -54,8 +54,12 @@ export function nodeForm(doc: Doc, nodeId: string) {
   return schema ? { type, schema } : null
 }
 
-/** {@link nodeForm}, answering `not_found` for a node without a form. */
-export function requireNodeForm(doc: Doc, nodeId: string) {
+/** The issues of a node's props against its schema, refinements included. */
+export function validateNode(
+  doc: Doc,
+  nodeId: string,
+  value: Record<string, JsonValue>,
+): FormIssue[] {
   const form = nodeForm(doc, nodeId)
   if (!form) {
     throw new BridgeError({
@@ -63,7 +67,7 @@ export function requireNodeForm(doc: Doc, nodeId: string) {
       message: `${nodeId} has no form`,
     })
   }
-  return form
+  return zodIssuesOf(form.schema.props, value)
 }
 
 /** The props of a node as JSON, richtext fields as placeholders. */

@@ -15,8 +15,7 @@ function frameElement(canvasElement: HTMLElement, frameId: string) {
   return iframe
 }
 
-/** The document a canvas frame renders. */
-export function frameDocument(canvasElement: HTMLElement, frameId: string) {
+function frameDocument(canvasElement: HTMLElement, frameId: string) {
   const content = frameElement(canvasElement, frameId).contentDocument
   if (!content) throw new Error(`Frame ${frameId} has no document`)
   return content

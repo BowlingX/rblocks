@@ -90,6 +90,7 @@ function FieldView(field: EditedField) {
     [doc, nodeId, fieldPath],
   )
   useHistoryHandlers(doc)
+  useFullScreenRichtext(doc)
   if (!fragment) return null
   return (
     <div className={styles['root']} style={style}>
@@ -112,7 +113,6 @@ function FullScreenEditor(field: EditedField) {
       initialSelection: 'end',
     }),
   )
-  useFullScreenRichtext(field.doc, store)
   return (
     <RichtextContext value={store}>
       <FieldView {...field} />

@@ -25,13 +25,9 @@ export type ToolField = Pick<
 /** The tools a field offers in render order, as core's toolbar resolves them from the field and the editor's schema. */
 export function toolLayout(
   editor: FieldEditor,
-  { singleBlock, features, assets }: ToolField,
+  field: ToolField,
 ): ToolbarLayoutEntry[] {
-  return toolbarLayout(editor, {
-    singleBlock,
-    features,
-    assets,
-  }) as ToolbarLayoutEntry[]
+  return toolbarLayout(editor, field) as ToolbarLayoutEntry[]
 }
 
 /** The state of every tool in `layout`, read from one snapshot of the editor. */

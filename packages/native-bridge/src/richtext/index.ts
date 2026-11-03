@@ -19,4 +19,3 @@ export {
   type RichtextStore,
   setHovered,
 } from './richtext-store.js'
-export { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'

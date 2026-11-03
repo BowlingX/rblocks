@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { useRichtext } from './richtext-context.js'
 import { activeField, refocus, type RichtextStore } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 
@@ -23,7 +24,8 @@ function fullScreenHost(store: RichtextStore): RichtextHost {
  * edit its one field, `richtext.activate` moves its caret and
  * `richtext.deactivate` blurs it.
  */
-export function useFullScreenRichtext(doc: Doc, store: RichtextStore) {
+export function useFullScreenRichtext(doc: Doc) {
+  const store = useRichtext()
   const host = useMemo(() => fullScreenHost(store), [store])
-  useRichtextBridge(doc, store, host)
+  useRichtextBridge(doc, host)
 }

@@ -9,6 +9,8 @@ import { getNodeLabel } from '@rblocks/core/internal/editor/node-label.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { useIntl } from 'react-intl'
 
+import type { NodeRectCache } from '#canvas/node-rects.js'
+
 import { useBridge, useFrameChannel } from '#bridge'
 import { createNodeRectCache, useCanvas, useFrameLayoutChanges } from '#canvas'
 import { useRemoteEditingTargets } from '#presence'
@@ -40,11 +42,9 @@ function labelCache(doc: Doc, intl: IntlShape) {
   }
 }
 
-type RectCache = ReturnType<typeof createNodeRectCache>
-
 type LabelCache = ReturnType<typeof labelCache>
 
-function nodeMeasure(rects: RectCache, labels: LabelCache): MeasureNode {
+function nodeMeasure(rects: NodeRectCache, labels: LabelCache): MeasureNode {
   return (nodeId) => ({
     nodeId,
     label: labels.of(nodeId),
@@ -52,10 +52,9 @@ function nodeMeasure(rects: RectCache, labels: LabelCache): MeasureNode {
   })
 }
 
-/** Drops what the caches read in a frame once its layout changed, everything once the document changed, and invalidates. */
 function useForgetOnChanges(
   doc: Doc,
-  rects: RectCache,
+  rects: NodeRectCache,
   labels: LabelCache,
   invalidate: () => void,
 ) {

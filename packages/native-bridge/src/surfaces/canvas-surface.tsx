@@ -28,8 +28,8 @@ import {
   createRichtextStore,
   EditMask,
   RichtextContext,
-  type RichtextStore,
   useCanvasRichtext,
+  useRichtext,
 } from '#richtext'
 import {
   createSelectionStore,
@@ -54,20 +54,15 @@ export interface CanvasSurfaceProps {
   session?: SessionStatus
 }
 
-function SurfaceBridges({
-  doc,
-  richtext,
-}: {
-  doc: Doc
-  richtext: RichtextStore
-}) {
+function SurfaceBridges({ doc }: { doc: Doc }) {
+  const richtext = useRichtext()
   const claim = useCallback(
     (point: Point) => claimPoint(richtext, point),
     [richtext],
   )
   useSelectionBridge(doc, claim)
-  useCanvasRichtext(doc, richtext)
-  usePointerHover(doc, richtext)
+  useCanvasRichtext(doc)
+  usePointerHover(doc)
   useOverlayReporter(doc)
   useOutlineBridge(doc)
   useCommandHandlers(doc)
@@ -77,15 +72,13 @@ function SurfaceBridges({
 function EditingCanvas({
   doc,
   content,
-  richtext,
   lookups,
 }: {
   doc: Doc
   content: ReactNode
-  richtext: RichtextStore
   lookups: LookupTransport | undefined
 }) {
-  const editingFrame = useStore(richtext, (state) => state.target?.frameId)
+  const editingFrame = useStore(useRichtext(), (state) => state.target?.frameId)
   return (
     <NativeCanvas
       content={content}
@@ -93,7 +86,7 @@ function EditingCanvas({
       overlay={<EditMask />}
       interactiveFrameId={editingFrame}
     >
-      <SurfaceBridges doc={doc} richtext={richtext} />
+      <SurfaceBridges doc={doc} />
       <InspectorBridge doc={doc} lookups={lookups} />
     </NativeCanvas>
   )
@@ -134,12 +127,7 @@ export function CanvasSurface({
       <SelectionContext value={selection}>
         <RichtextContext value={richtext}>
           <Configured>
-            <EditingCanvas
-              doc={doc}
-              content={content}
-              richtext={richtext}
-              lookups={lookups}
-            />
+            <EditingCanvas doc={doc} content={content} lookups={lookups} />
           </Configured>
         </RichtextContext>
       </SelectionContext>

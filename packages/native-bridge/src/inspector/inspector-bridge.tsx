@@ -32,18 +32,15 @@ import {
   describeNode,
   type FormLanguage,
   nodeValueReader,
-} from './node-form.js'
-import {
-  createNodeWriter,
-  type NodeWriter,
   validateNode,
-} from './node-writer.js'
+} from './node-form.js'
+import { createNodeWriter, type NodeWriter } from './node-writer.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
 type Handlers = MessageHandlers<NativeMessages>
 
-export interface InspectorBridgeProps {
+interface InspectorBridgeProps {
   doc: Doc
   /** Runs the lookups of lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
@@ -79,7 +76,6 @@ function useFormLanguage(): FormLanguage {
   )
 }
 
-/** Says `inspector.invalidated` once the language changed after a form was described; returns what records a description. */
 function useStaleForms(locale: string) {
   const { runtime } = useBridge()
   const describedIn = useRef<string | null>(null)

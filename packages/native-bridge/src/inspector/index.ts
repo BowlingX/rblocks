@@ -1,4 +1,1 @@
-export {
-  InspectorBridge,
-  type InspectorBridgeProps,
-} from './inspector-bridge.js'
+export { InspectorBridge } from './inspector-bridge.js'

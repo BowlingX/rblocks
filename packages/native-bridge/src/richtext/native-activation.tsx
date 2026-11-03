@@ -62,18 +62,7 @@ export function FullScreenField({ children }: RichTextActivationFieldProps) {
 }
 
 /** Runs the session of the active field. */
-export function RichtextChrome({
-  editor,
-  nodeId,
-  fieldPath,
-  singleBlock,
-  features,
-  assets,
-}: RichTextActivationChromeProps) {
-  useRichtextSession(
-    editor,
-    { nodeId, fieldPath },
-    { singleBlock, features, assets },
-  )
+export function RichtextChrome(props: RichTextActivationChromeProps) {
+  useRichtextSession(props)
   return null
 }

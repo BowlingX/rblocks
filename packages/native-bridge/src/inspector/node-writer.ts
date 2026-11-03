@@ -2,26 +2,16 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
 import { createFormSession, type FormSession } from '@rblocks/core/cms/forms'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
-import { zodIssuesOf } from '@rblocks/core/schema'
 
-import type { FormIssue, JsonValue } from '#protocol'
+import type { JsonValue } from '#protocol'
 
-import { requireNodeForm } from './node-form.js'
+import { validateNode } from './node-form.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
 type FormPath = readonly (string | number)[]
 
 type ProxyTarget = Record<string, unknown>
-
-/** The issues of a node's props against its schema, refinements included. */
-export function validateNode(
-  doc: Doc,
-  nodeId: string,
-  value: Record<string, JsonValue>,
-): FormIssue[] {
-  return zodIssuesOf(requireNodeForm(doc, nodeId).schema.props, value)
-}
 
 /**
  * Writes props edited in native's inspector through one form session per

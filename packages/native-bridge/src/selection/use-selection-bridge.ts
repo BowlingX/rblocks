@@ -26,8 +26,6 @@ type Doc = PageDocument<SchemaRegistry>
 /** Takes a point before the canvas selects there; true keeps the selection as it is. */
 export type PointClaim = (point: Point) => boolean
 
-const UNCLAIMED: PointClaim = () => false
-
 function usePick(doc: Doc, claim: PointClaim) {
   const { runtime } = useBridge()
   const { surface } = useCanvas()
@@ -87,7 +85,7 @@ function usePointerPick(pick: (point: Point, extend: boolean) => unknown) {
  * `claim` sees every point first, e.g. the field edited in place; keep it
  * stable.
  */
-export function useSelectionBridge(doc: Doc, claim: PointClaim = UNCLAIMED) {
+export function useSelectionBridge(doc: Doc, claim: PointClaim) {
   const selection = useSelection()
   const pick = usePick(doc, claim)
   useSelectionReport(doc)

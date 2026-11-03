@@ -15,6 +15,7 @@ import { frameProjection } from '#canvas/node-rects.js'
 import { placeSelection, startEditing } from './canvas-placement.js'
 import { listenForDoubleTaps } from './double-tap.js'
 import { editableFieldAt, fieldEditorIn } from './frame-fields.js'
+import { useRichtext } from './richtext-context.js'
 import {
   deactivate,
   type FieldEditor,
@@ -30,7 +31,6 @@ function wordAtPoint(editor: FieldEditor, local: Point) {
   return pos === undefined ? local : wordAt(editor.state.doc, pos)
 }
 
-/** Edits the field under a point, with the word there selected. */
 function editWordAt(
   canvas: CanvasValue,
   doc: Doc,
@@ -101,7 +101,8 @@ function endWhenFieldGone(doc: Doc, store: RichtextStore) {
  * messages edit and format fields, and editing ends when editing turns off
  * or the field goes away or is replaced.
  */
-export function useCanvasRichtext(doc: Doc, store: RichtextStore) {
+export function useCanvasRichtext(doc: Doc) {
+  const store = useRichtext()
   const canvas = useCanvas()
   const { readOnly } = useBridge().configure
   useEffect(() => {
@@ -119,5 +120,5 @@ export function useCanvasRichtext(doc: Doc, store: RichtextStore) {
     () => canvasHost(canvas, doc, store),
     [canvas, doc, store],
   )
-  useRichtextBridge(doc, store, host)
+  useRichtextBridge(doc, host)
 }

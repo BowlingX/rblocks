@@ -1,35 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  createDemoDocument,
-  createQuoteDocument,
-} from '#__fixtures__/demo-document.js'
+import { createQuoteDocument } from '#__fixtures__/demo-document.js'
 
 import { nodeValue } from './node-form.js'
-import { createNodeWriter, validateNode } from './node-writer.js'
+import { createNodeWriter } from './node-writer.js'
 
 function quote() {
   const { doc, ids } = createQuoteDocument()
   const value = () => nodeValue(doc, ids.quote)
   return { doc, nodeId: ids.quote, value, writer: createNodeWriter(doc) }
 }
-
-describe('validateNode', () => {
-  it('lists what the schema refuses', () => {
-    const { doc, nodeId, value } = quote()
-    expect(validateNode(doc, nodeId, value())).toEqual([])
-    expect(validateNode(doc, nodeId, { ...value(), author: 'A' })).toEqual([
-      expect.objectContaining({ code: 'too_small', path: ['author'] }),
-    ])
-  })
-
-  it('refuses nodes without a form', () => {
-    const { doc, ids } = createDemoDocument()
-    expect(() => validateNode(doc, ids.slot, {})).toThrow(
-      expect.objectContaining({ code: 'not_found' }),
-    )
-  })
-})
 
 describe('createNodeWriter', () => {
   it('writes the edited field', () => {

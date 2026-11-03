@@ -34,7 +34,6 @@ const withLookups = surfaceStories(createQuoteDocument, 'canvas', ({ doc }) => (
 
 const plain = canvasStories(createQuoteDocument)
 
-/** Describes the quote once the canvas answers native. */
 async function describeQuote(peer: NativePeer, nodeId: string) {
   await waitFor(() => expect(peer.last('overlay')).toBeDefined())
   const { form, locale } = await peer.client.request('inspector.describe', {

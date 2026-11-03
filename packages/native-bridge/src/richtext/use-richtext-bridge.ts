@@ -11,6 +11,7 @@ import type { MessageHandlers } from '#transport'
 import { useBridgeHandlers, useEditHandlers } from '#bridge'
 import { type NativeMessages, type PayloadOutput, type Rect } from '#protocol'
 
+import { useRichtext } from './richtext-context.js'
 import {
   activeField,
   type FieldKey,
@@ -65,11 +66,8 @@ function activateField(
 }
 
 /** Answers native's richtext messages for the field the surface edits, turning native's index paths into the `data-richtext-field` paths the page edits by; activating and commands are refused while editing is off. */
-export function useRichtextBridge(
-  doc: Doc,
-  store: RichtextStore,
-  host: RichtextHost,
-) {
+export function useRichtextBridge(doc: Doc, host: RichtextHost) {
+  const store = useRichtext()
   const edits = useMemo<Handlers>(
     () => ({
       'richtext.activate': (request) => activateField(doc, host, request),
