@@ -4,8 +4,12 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 import type { FrameSurface } from '#editor/frame-surface.js'
 import type { OverlayRect } from '#editor/store.js'
 
-import { calculateElementRect, toScreenRect } from '#editor/selection.js'
-import { getElementRect, getScale, unionRects } from '#editor/utils.js'
+import {
+  getElementRect,
+  getScale,
+  toScreenRect,
+  unionRects,
+} from '#editor/utils.js'
 import { attributeSelector } from '#utils/attribute-selector'
 
 import type { HeldEditingTarget } from './use-held-editing-targets.js'
@@ -46,7 +50,8 @@ function insideOwnSymbol(field: Element, nodeElement: Element) {
   return boundary !== null && nodeElement.contains(boundary)
 }
 
-function fieldElementOf(
+/** The richtext field `domPath` names inside a node, unless it belongs to a symbol the node holds; null without one. */
+export function editingFieldElement(
   nodeElement: Element,
   domPath: string | null | undefined,
 ) {
@@ -117,15 +122,9 @@ function fieldContentRect(field: Element) {
   return leaves ? unionRects(text, leaves) : text
 }
 
-function measureTargetRect(
-  field: Element | null,
-  node: Element,
-  iframe: HTMLIFrameElement,
-  scale: number,
-) {
-  const content = field && fieldContentRect(field)
-  if (content) return toScreenRect(content, iframe, scale)
-  return calculateElementRect(field ?? node, iframe, scale)
+/** What an editing marker covers in its frame's coordinates: the rendered content of the claimed field, else its box, else the node. */
+export function editingTargetRect(field: Element | null, node: Element) {
+  return (field && fieldContentRect(field)) ?? getElementRect(field ?? node)
 }
 
 function mayShadow(a: MeasuredEntry, b: MeasuredEntry) {
@@ -180,13 +179,12 @@ function measureHeldTarget(
 ) {
   const nodeElement = context.nodeElements.get(target.node)
   if (!nodeElement) return null
-  const fieldElement = fieldElementOf(
+  const fieldElement = editingFieldElement(
     nodeElement,
     context.domPaths.get(target.key),
   )
-  const rect = measureTargetRect(
-    fieldElement,
-    nodeElement,
+  const rect = toScreenRect(
+    editingTargetRect(fieldElement, nodeElement),
     context.iframe,
     context.scale,
   )
