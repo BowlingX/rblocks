@@ -8,7 +8,13 @@ it('reads the node, kind and variant to open', () => {
     kind: 'symbol',
     variantId: 'v1',
     richtext: null,
+    group: null,
   })
+})
+
+it("reads the group of the native editor's pages", () => {
+  expect(readRouteParams('?node=n1&group=editor-1').group).toBe('editor-1')
+  expect(readRouteParams('?node=n1&group=').group).toBeNull()
 })
 
 it('opens a document node in its default variant when only the node is given', () => {
@@ -17,6 +23,7 @@ it('opens a document node in its default variant when only the node is given', (
     kind: 'document',
     variantId: null,
     richtext: null,
+    group: null,
   })
 })
 
@@ -26,6 +33,7 @@ it('falls back to documents for unknown kinds and opens nothing without a node',
     kind: 'document',
     variantId: null,
     richtext: null,
+    group: null,
   })
 })
 

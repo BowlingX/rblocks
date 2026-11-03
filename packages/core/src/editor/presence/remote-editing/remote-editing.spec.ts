@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { CLIENT_GROUP_FIELD } from '#sync/client-group.js'
 import { MAX_EDITING_TARGETS } from '#sync/editing-awareness.js'
 
 import { awarenessOf } from '../__tests__/awareness.js'
@@ -96,6 +97,22 @@ describe('computeRemoteEditingTargets', () => {
     ])
     expect(computeRemoteEditingTargets(awareness, 'root')).toBe(
       NO_EDITING_TARGETS,
+    )
+  })
+
+  it('skips the clients of the own group', () => {
+    const editing = { doc: 'root', targets: [{ node: 'a' }] }
+    const awareness = awarenessOf([
+      [2, { user: USER, editing, [CLIENT_GROUP_FIELD]: 'editor' }],
+      [3, { user: USER, editing, [CLIENT_GROUP_FIELD]: 'other' }],
+    ])
+    awareness.setLocalStateField(CLIENT_GROUP_FIELD, 'editor')
+    expect(
+      computeRemoteEditingTargets(awareness, 'root').map((t) => t.node),
+    ).toEqual(['a'])
+    awareness.setLocalStateField(CLIENT_GROUP_FIELD, 'mine')
+    expect(computeRemoteEditingTargets(awareness, 'root')[0]?.parallel).toBe(
+      true,
     )
   })
 

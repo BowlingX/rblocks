@@ -1,6 +1,13 @@
 'use client'
 
-import { createContext, type ReactNode, use, useCallback, useMemo } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+} from 'react'
 
 import type { PresenceAwareness } from '@rblocks/core/internal/editor/presence/pointer-presence.js'
 import type { RemoteEditingTarget } from '@rblocks/core/internal/editor/presence/remote-editing/remote-editing.js'
@@ -20,6 +27,7 @@ import type { PresenceUser } from '#protocol'
 
 import { useNativeCapability, useReportedValue } from '#bridge'
 
+import { nameClientGroup } from './client-group.js'
 import { presenceUsers } from './presence-users.js'
 
 const NO_USERS: PresenceUser[] = []
@@ -32,6 +40,16 @@ const RemoteEditingContext =
 function useRoomAwareness() {
   const provider = useOptionalHocuspocusProvider()
   return (provider?.awareness ?? null) as PresenceAwareness | null
+}
+
+function useClientGroup(
+  awareness: PresenceAwareness | null,
+  group: string | null,
+) {
+  useEffect(
+    () => (awareness && group ? nameClientGroup(awareness, group) : undefined),
+    [awareness, group],
+  )
 }
 
 function useRoomUsers(awareness: PresenceAwareness | null) {
@@ -65,11 +83,19 @@ function UsersReport({ awareness }: { awareness: PresenceAwareness | null }) {
 /**
  * Reports the other users in the open room and what they edit as
  * `presence.users`, and gives what they edit to the surfaces inside, both
- * only to a native that announced `presence`. Renders inside `BridgeSession`;
- * without a room nobody else is there.
+ * only to a native that announced `presence`. Names the page's client after
+ * `group`, so the other pages of its native editor are not among them.
+ * Renders inside `BridgeSession`; without a room nobody else is there.
  */
-export function RemotePresence({ children }: { children: ReactNode }) {
+export function RemotePresence({
+  group = null,
+  children,
+}: {
+  group?: string | null
+  children: ReactNode
+}) {
   const awareness = useRoomAwareness()
+  useClientGroup(awareness, group)
   const reported = useNativeCapability('presence')
   const targets = useRemoteEditing(
     reported ? awareness : null,

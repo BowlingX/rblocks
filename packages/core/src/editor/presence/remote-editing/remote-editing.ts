@@ -1,6 +1,7 @@
 import type { AwarenessUser } from '#sync/awareness-user.js'
 
 import { parseAwarenessUser } from '#sync/awareness-user.js'
+import { isOwnClient } from '#sync/client-group.js'
 import {
   editingTargetKey,
   type EditingTarget,
@@ -96,7 +97,7 @@ export function computeRemoteEditingTargets(
 ) {
   const grouped = new Map<string, GroupedTarget>()
   for (const [clientId, state] of awareness.getStates()) {
-    const own = clientId === awareness.clientID
+    const own = isOwnClient(awareness, clientId, state)
     for (const claim of readEditingClaims(state, docKey, own)) {
       mergeClaim(grouped, clientId, claim)
     }

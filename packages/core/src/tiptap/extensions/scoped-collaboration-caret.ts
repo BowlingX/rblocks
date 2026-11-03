@@ -5,6 +5,7 @@ import { defaultAwarenessStateFilter, yCursorPlugin } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
 import { parseAwarenessUser } from '#sync/awareness-user.js'
+import { isOwnClient } from '#sync/client-group.js'
 
 interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
   provider: { awareness: unknown }
@@ -15,6 +16,8 @@ interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
 }
 
 export interface AwarenessLike {
+  clientID?: number
+  getLocalState?: () => Record<string, unknown> | null
   setLocalStateField: (field: string, value: unknown) => void
   getStates?: () => Map<number, Record<string, unknown>>
   [key: string]: unknown
@@ -30,15 +33,11 @@ type AwarenessChangeHandler = (change: AwarenessChange, origin: unknown) => void
 
 const CURSOR_FIELD = 'cursor'
 
-function hasValidUser(
-  currentClientId: number,
-  userClientId: number,
-  state: unknown,
-) {
-  return (
+function showsCaretOf(awareness: AwarenessLike) {
+  return (currentClientId: number, userClientId: number, state: unknown) =>
     defaultAwarenessStateFilter(currentClientId, userClientId, state) &&
+    !isOwnClient(awareness, userClientId, state) &&
     parseAwarenessUser((state as { user?: unknown } | null)?.user) !== null
-  )
 }
 
 type CursorAnchor = Y.AbstractType<unknown> | 'none' | 'unresolved'
@@ -241,7 +240,7 @@ const baseScopedCollaborationCaret =
         yCursorPlugin(
           scopedAwareness as unknown as Parameters<typeof yCursorPlugin>[0],
           {
-            awarenessStateFilter: hasValidUser,
+            awarenessStateFilter: showsCaretOf(awareness),
             cursorBuilder: render,
             selectionBuilder: selectionRender,
           },

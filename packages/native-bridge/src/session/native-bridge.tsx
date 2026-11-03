@@ -84,7 +84,7 @@ function NativeDocument({ params }: { params: NativeRouteParams }) {
   const session = useSessionStatus(state)
   return (
     <OpenDocument target={state.target}>
-      <RemotePresence>
+      <RemotePresence group={params.group}>
         <OpenedDocument session={session} richtext={params.richtext} />
       </RemotePresence>
     </OpenDocument>

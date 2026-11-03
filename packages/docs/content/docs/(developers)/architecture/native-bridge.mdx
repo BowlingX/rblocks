@@ -48,12 +48,13 @@ The protocol version is `{ major, minor }`. The page opens the session with `hel
 
 The query of `/rblocks/native` selects what the page shows:
 
-| Parameter                                            | Meaning                                                                                                        |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `node=<treeRowId>`                                   | The tree row to open, on the canvas: the document in its frames, side by side in a world native pans and zooms |
-| `kind=document\|symbol\|template`                    | The tree the row is in; `document` by default                                                                  |
-| `variant=<variantId>`                                | The variant to open; the default variant without it                                                            |
-| `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end                               |
+| Parameter                                            | Meaning                                                                                                                                 |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `node=<treeRowId>`                                   | The tree row to open, on the canvas: the document in its frames, side by side in a world native pans and zooms                          |
+| `kind=document\|symbol\|template`                    | The tree the row is in; `document` by default                                                                                           |
+| `variant=<variantId>`                                | The variant to open; the default variant without it                                                                                     |
+| `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end                                                        |
+| `group=<id>`                                         | Names the pages of one native editor, which then count each other as their own client: none shows the others' carets, edits or presence |
 
 Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
 

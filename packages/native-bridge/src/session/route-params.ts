@@ -2,7 +2,7 @@ import type { WorkspaceKind } from '@rblocks/core/app/document-session'
 
 import type { FieldKey } from '#richtext/richtext-store.js'
 
-/** What the native page opens, read from its URL: `?node=<treeRowId>&kind=<kind>&variant=<variantId>`, for the full screen editor with `&surface=richtext&target=<nodeId>&field=<fieldPath>`. */
+/** What the native page opens, read from its URL: `?node=<treeRowId>&kind=<kind>&variant=<variantId>`, for the full screen editor with `&surface=richtext&target=<nodeId>&field=<fieldPath>`, and `&group=<id>` for the pages of one native editor. */
 export interface NativeRouteParams {
   /** The tree row to open; null opens none. */
   treeRowId: string | null
@@ -12,6 +12,8 @@ export interface NativeRouteParams {
   variantId: string | null
   /** The field the full screen editor edits, by its index path; null shows the canvas. */
   richtext: FieldKey | null
+  /** Names the pages of one native editor, which count each other as their own client in the room; null for none. */
+  group: string | null
 }
 
 const KINDS: readonly WorkspaceKind[] = ['document', 'symbol', 'template']
@@ -37,5 +39,6 @@ export function readRouteParams(search: string): NativeRouteParams {
     kind: kindOf(params.get('kind')),
     variantId: params.get('variant') || null,
     richtext: richtextOf(params),
+    group: params.get('group') || null,
   }
 }
