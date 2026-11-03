@@ -5,15 +5,11 @@ import { type ReactNode, Suspense, lazy, useEffect } from 'react'
 import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
 
 import '#style.css'
-import {
-  BackendProviders,
-  type ProviderProps,
-  splitProviderProps,
-  WorkspaceProviders,
-} from '#app/app-providers.jsx'
+import { BackendProviders, WorkspaceProviders } from '#app/app-providers.jsx'
 import { useSession } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
 import { EditorExtensionsProvider } from '#app/editor-extensions.jsx'
+import { type ProviderProps, splitProviderProps } from '#app/provider-props.js'
 import { preloadWorkspace } from '#app/routes/editor/lazy.js'
 import { SessionExpired } from '#app/session-expired'
 import { SessionThemeProvider } from '#app/theme/session-theme-provider.jsx'
