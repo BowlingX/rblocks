@@ -102,15 +102,6 @@ it('skips a first measure that another message sent already', () => {
   })
 })
 
-it('resends unchanged payloads on request', () => {
-  const { clock, send, frameScheduler } = scheduler()
-  frameScheduler.channel('selection.changed', () => ({ nodeIds: [] }))
-  clock.run()
-  frameScheduler.resend()
-  clock.run()
-  expect(send).toHaveBeenCalledTimes(2)
-})
-
 it('flushes now and drops the pending frame', () => {
   const { clock, send, frameScheduler } = scheduler()
   frameScheduler.channel('selection.changed', () => ({ nodeIds: [] }))

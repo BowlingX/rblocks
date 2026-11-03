@@ -32,8 +32,6 @@ export interface FrameScheduler<C extends Catalog> {
   ): FrameChannel
   /** Reports the invalidated channels now instead of on the next frame. */
   flush(): void
-  /** Reports every channel on the next frame, even unchanged, e.g. after the other side reloaded. */
-  resend(): void
   dispose(): void
 }
 
@@ -130,13 +128,6 @@ function openChannel(
   }
 }
 
-function forgetSent(channels: Iterable<Channel>, dirty: boolean) {
-  for (const entry of channels) {
-    entry.dirty = dirty
-    entry.sent = undefined
-  }
-}
-
 /**
  * Coalesces reports into one per animation frame: each channel measures at
  * most once per frame after an invalidation and sends only when its payload
@@ -169,13 +160,8 @@ export function createFrameScheduler<C extends Catalog = PageMessages>({
       frame.cancel()
       run()
     },
-    resend() {
-      forgetSent(channels.values(), true)
-      frame.schedule()
-    },
     dispose() {
       frame.cancel()
-      forgetSent(channels.values(), false)
       channels.clear()
     },
   }
