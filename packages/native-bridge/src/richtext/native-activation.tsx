@@ -15,7 +15,11 @@ import { useBridge } from '#bridge'
 
 import { useRichtext } from './richtext-context.js'
 import { useRichtextSession } from './richtext-session.js'
-import { deactivate, type RichtextState, sameField } from './richtext-store.js'
+import {
+  deactivate,
+  type RichtextState,
+  samePlacement,
+} from './richtext-store.js'
 
 const INACTIVE: RichTextActivationState = { active: false }
 
@@ -27,9 +31,7 @@ function useTargetOf(
 ) {
   const select = useCallback(
     ({ target }: RichtextState) =>
-      target?.frameId === frameId && sameField(target, { nodeId, fieldPath })
-        ? target
-        : null,
+      samePlacement(target, { frameId, nodeId, fieldPath }) ? target : null,
     [frameId, nodeId, fieldPath],
   )
   return useStore(useRichtext(), select)

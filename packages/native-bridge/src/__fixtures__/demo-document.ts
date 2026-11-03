@@ -34,6 +34,22 @@ const quoteSchema = defineComponent({
   }),
 })
 
+const linesSchema = defineComponent({
+  type: 'lines',
+  displayLabel: 'Lines',
+  props: field.object({
+    items: field.array(
+      field.object({
+        body: field.richtext({
+          label: 'Line',
+          singleBlock: { tag: 'paragraph' },
+        }),
+      }),
+      { label: 'Lines' },
+    ),
+  }),
+})
+
 interface QuoteProps {
   heading: ReactNode
   body: ReactNode
@@ -52,17 +68,29 @@ function Quote({ heading, body, note, author }: QuoteProps) {
   )
 }
 
-/** The editor's story schemas, the banner with its own tree icon, and a quote with richtext fields. */
+function Lines({ items }: { items: { __id?: string; body: ReactNode }[] }) {
+  return createElement(
+    'ul',
+    null,
+    items.map((item, index) =>
+      createElement('li', { key: item.__id ?? index }, item.body),
+    ),
+  )
+}
+
+/** The editor's story schemas, the banner with its own tree icon, a quote with richtext fields and a list of richtext lines. */
 export const demoSchemas = {
   ...storyRegistry,
   banner: iconBannerSchema,
   quote: quoteSchema,
+  lines: linesSchema,
 }
 
 export const demoRegistry: ComponentRegistry<typeof demoSchemas> = {
   ...storyComponentRegistry,
   banner: { ...storyComponentRegistry.banner, schema: iconBannerSchema },
   quote: { schema: quoteSchema, component: Quote },
+  lines: { schema: linesSchema, component: Lines },
 }
 
 /** A banner, then a section holding two named cards; nothing to undo yet. */
@@ -91,4 +119,14 @@ export function createQuoteDocument() {
   })
   doc.undoManager.clear()
   return { doc, ids: { quote } }
+}
+
+/** A list of two richtext lines; nothing to undo yet. */
+export function createLinesDocument() {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry: demoSchemas })
+  const lines = doc.addNode('root', 'lines', {
+    items: [{ body: pm.doc(pm.p('Alpha')) }, { body: pm.doc(pm.p('Bravo')) }],
+  })
+  doc.undoManager.clear()
+  return { doc, ids: { lines } }
 }

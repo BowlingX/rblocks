@@ -5,10 +5,16 @@ import type { FieldEditor } from '#richtext/richtext-store.js'
 import preview from '#.storybook/preview'
 import { surfaceStories } from '#__fixtures__/canvas-story.jsx'
 import {
+  createLinesDocument,
   createQuoteDocument,
   demoRegistry,
 } from '#__fixtures__/demo-document.js'
-import { ADA, caretIn, caretPublished } from '#__fixtures__/richtext-story.js'
+import {
+  activatedSingleBlock,
+  ADA,
+  caretIn,
+  caretPublished,
+} from '#__fixtures__/richtext-story.js'
 
 import { RichtextSurface } from './richtext-surface.js'
 
@@ -27,6 +33,15 @@ function fullScreenStories(fieldPath: string) {
     />
   ))
 }
+
+const line = surfaceStories(createLinesDocument, 'richtext', ({ doc, ids }) => (
+  <RichtextSurface
+    doc={doc}
+    registry={demoRegistry}
+    nodeId={ids.lines}
+    fieldPath="items.1.body"
+  />
+))
 
 const body = fullScreenStories('body')
 const note = fullScreenStories('note')
@@ -210,5 +225,23 @@ export const NotRichtext = meta.story({
       }),
     ).toEqual({ ran: false })
     expect(peer.all('richtext.activated')).toEqual([])
+  },
+})
+
+/** Edits the field of a list item named by index, with the tools of its schema, and names it the same way to native. */
+export const ListItem = meta.story({
+  beforeEach: line.fresh(),
+  render: line.render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = line.current()
+    const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
+    await activatedSingleBlock(peer, item)
+    expect(editorIn(canvasElement).getText()).toBe('Bravo')
+    expect(
+      await peer.client.request('richtext.activate', {
+        ...item,
+        initialSelection: 1,
+      }),
+    ).toEqual({ ran: true })
   },
 })

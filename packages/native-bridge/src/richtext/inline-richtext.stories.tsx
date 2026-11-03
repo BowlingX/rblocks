@@ -8,8 +8,12 @@ import {
   selectedRect,
   zoomOut,
 } from '#__fixtures__/canvas-story.jsx'
-import { createQuoteDocument } from '#__fixtures__/demo-document.js'
 import {
+  createLinesDocument,
+  createQuoteDocument,
+} from '#__fixtures__/demo-document.js'
+import {
+  activatedSingleBlock,
   ADA,
   caretIn,
   caretPublished,
@@ -27,6 +31,8 @@ const meta = preview.meta({
 })
 
 const { current, fresh, render } = canvasStories(createQuoteDocument)
+
+const lines = canvasStories(createLinesDocument)
 
 const BOLD = { type: 'mark', mark: 'bold' } as const
 
@@ -129,14 +135,10 @@ export const PointerEditing = meta.story({
     await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
 
     doubleClick(root, heading)
-    await waitFor(() =>
-      expect(peer.last('richtext.activated')).toMatchObject({
-        nodeId: ids.quote,
-        fieldPath: 'heading',
-      }),
-    )
-    const { layout } = peer.last('richtext.activated')!
-    expect(layout).not.toContainEqual(expect.objectContaining({ kind: 'list' }))
+    await activatedSingleBlock(peer, {
+      nodeId: ids.quote,
+      fieldPath: 'heading',
+    })
     await waitFor(() =>
       expect(selectedText(canvasElement, 'page-1')).toBe('Quoted'),
     )
@@ -251,6 +253,46 @@ export const NativeActivation = meta.story({
         initialSelection: 'end',
       }),
     ).rejects.toMatchObject({ code: 'read_only' })
+  },
+})
+
+/** Names the fields of list items by index both ways: in the overlay's hints, when native activates one, and in the session's events; an item the list does not hold cannot be edited. */
+export const ListItems = meta.story({
+  beforeEach: lines.fresh({ input: 'touch' }),
+  render: lines.render,
+  play: async () => {
+    const { peer, ids } = lines.current()
+    await zoomOut(peer)
+    await waitFor(() =>
+      expect(
+        peer.last('overlay')?.textFields.map(({ fieldPath }) => fieldPath),
+      ).toEqual([
+        'items.0.body',
+        'items.1.body',
+        'items.0.body',
+        'items.1.body',
+      ]),
+    )
+    const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
+    expect(
+      await peer.client.request('richtext.activate', {
+        ...item,
+        initialSelection: 'end',
+      }),
+    ).toEqual({ ran: true })
+    await activatedSingleBlock(peer, item)
+    await waitFor(() =>
+      expect(peer.last('overlay')?.richtext).toMatchObject(item),
+    )
+    expect(
+      await peer.client.request('richtext.activate', {
+        nodeId: ids.lines,
+        fieldPath: 'items.5.body',
+        initialSelection: 'end',
+      }),
+    ).toEqual({ ran: false })
+    await peer.client.emit('richtext.deactivate', {})
+    await waitFor(() => expect(peer.last('richtext.deactivated')).toEqual(item))
   },
 })
 

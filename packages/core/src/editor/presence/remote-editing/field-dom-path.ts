@@ -28,3 +28,36 @@ export function fieldDomPath(
   }
   return domSegments.join('.')
 }
+
+function itemIndex(list: readonly unknown[], id: string) {
+  return list.findIndex(
+    (item) =>
+      item !== null &&
+      typeof item === 'object' &&
+      (item as Record<string, unknown>)[ITEM_ID_KEY] === id,
+  )
+}
+
+function indexSegment(current: object, segment: string) {
+  if (!Array.isArray(current) || isIndexSegment(segment)) return segment
+  const index = itemIndex(current, segment)
+  return index < 0 ? null : String(index)
+}
+
+/** Rewrites a `data-richtext-field` path (`items.<id>.body`) into the index form (`items.0.body`); index paths pass through, null when unresolvable. */
+export function fieldIndexPath(
+  doc: PageDocument<SchemaRegistry>,
+  nodeId: string,
+  domPath: string,
+) {
+  let current: unknown = doc.getNodeProps(nodeId)
+  const segments: string[] = []
+  for (const segment of domPath.split('.')) {
+    if (current === null || typeof current !== 'object') return null
+    const next = indexSegment(current, segment)
+    if (next === null) return null
+    segments.push(next)
+    current = (current as Record<string, unknown>)[next]
+  }
+  return segments.join('.')
+}

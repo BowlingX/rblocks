@@ -5,6 +5,8 @@ import * as Y from 'yjs'
 
 import type { Point } from '#protocol'
 
+import type { NativePeer } from './native-peer.js'
+
 function frameElement(canvasElement: HTMLElement, frameId: string) {
   const iframe = canvasElement.querySelector<HTMLIFrameElement>(
     `[data-frame-id="${frameId}"] iframe`,
@@ -115,4 +117,17 @@ export function caretIn(
     Y.createRelativePositionFromTypeIndex(text, offset),
   )
   return { anchor: at, head: at }
+}
+
+/** Waits until `field` activated, with the tools of a single block field. */
+export async function activatedSingleBlock(
+  peer: NativePeer,
+  field: { nodeId: string; fieldPath: string },
+) {
+  await waitFor(() =>
+    expect(peer.last('richtext.activated')).toMatchObject(field),
+  )
+  expect(peer.last('richtext.activated')!.layout).not.toContainEqual(
+    expect.objectContaining({ kind: 'list' }),
+  )
 }

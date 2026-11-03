@@ -4,7 +4,7 @@ import * as Y from 'yjs'
 import { createPageDocument, type SchemaRegistry } from '#cms'
 import { defineComponent, field } from '#schema'
 
-import { fieldDomPath } from './field-dom-path.js'
+import { fieldDomPath, fieldIndexPath } from './field-dom-path.js'
 
 function pm(text: string) {
   return {
@@ -61,5 +61,21 @@ describe('fieldDomPath', () => {
   it('yields null for an unknown node', () => {
     const { doc } = makeDoc()
     expect(fieldDomPath(doc, 'missing', 'items.0.quote')).toBeNull()
+  })
+})
+
+describe('fieldIndexPath', () => {
+  it('rewrites item ids back to their index and keeps index paths', () => {
+    const { doc, nodeId } = makeDoc()
+    const domPath = fieldDomPath(doc, nodeId, 'items.1.quote')!
+    expect(fieldIndexPath(doc, nodeId, domPath)).toBe('items.1.quote')
+    expect(fieldIndexPath(doc, nodeId, 'items.1.quote')).toBe('items.1.quote')
+    expect(fieldIndexPath(doc, nodeId, 'content')).toBe('content')
+  })
+
+  it('yields null for an item or node that is gone', () => {
+    const { doc, nodeId } = makeDoc()
+    expect(fieldIndexPath(doc, nodeId, 'items.gone.quote')).toBeNull()
+    expect(fieldIndexPath(doc, 'missing', 'content')).toBeNull()
   })
 })

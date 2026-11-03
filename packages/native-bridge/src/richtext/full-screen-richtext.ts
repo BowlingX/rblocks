@@ -5,30 +5,21 @@ import { useEffect, useMemo } from 'react'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
 import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
-import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 
 import {
   activeField,
+  refocus,
   type RichtextState,
   type RichtextStore,
-  sameField,
 } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-function fullScreenHost(doc: Doc, store: RichtextStore): RichtextHost {
+function fullScreenHost(store: RichtextStore): RichtextHost {
   return {
-    activate({ nodeId, fieldPath }, selection) {
-      const active = activeField(store)
-      const field = {
-        nodeId,
-        fieldPath: fieldDomPath(doc, nodeId, fieldPath) ?? fieldPath,
-      }
-      if (!active || !sameField(active.target, field)) return false
-      focusEditorAt(active.editor, selection)
-      return true
-    },
+    activate: (field, selection) =>
+      refocus(store, { ...field, frameId: null }, selection),
     deactivate: () => activeField(store)?.editor.commands.blur(),
     project: (rect) => rect,
   }
@@ -53,6 +44,6 @@ function focusOnceAttached(store: RichtextStore) {
  */
 export function useFullScreenRichtext(doc: Doc, store: RichtextStore) {
   useEffect(() => focusOnceAttached(store), [store])
-  const host = useMemo(() => fullScreenHost(doc, store), [doc, store])
-  useRichtextBridge(store, host)
+  const host = useMemo(() => fullScreenHost(store), [store])
+  useRichtextBridge(doc, store, host)
 }

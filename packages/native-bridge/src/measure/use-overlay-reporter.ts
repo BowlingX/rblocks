@@ -119,7 +119,7 @@ export function useOverlayReporter(doc: Doc) {
       selection.getState(),
       users,
       targets,
-      measureRichtextOverlay(canvas, richtext, rects, configure.input),
+      measureRichtextOverlay(canvas, doc, richtext, rects, configure.input),
     ),
   )
   useForgetOnChanges(doc, rects, labels, invalidate)

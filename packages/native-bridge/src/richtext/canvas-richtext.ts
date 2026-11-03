@@ -4,8 +4,6 @@ import { useEffect, useMemo } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
-import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
-
 import type { Point } from '#protocol'
 
 import { useBridge } from '#bridge'
@@ -15,12 +13,7 @@ import { frameProjection } from '#canvas/node-rects.js'
 import { placeSelection, startEditing } from './canvas-placement.js'
 import { listenForDoubleTaps } from './double-tap.js'
 import { editableFieldAt } from './frame-fields.js'
-import {
-  deactivate,
-  type FieldKey,
-  type RichtextStore,
-  setHovered,
-} from './richtext-store.js'
+import { deactivate, type RichtextStore, setHovered } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAt } from './word-at.js'
 
@@ -35,12 +28,10 @@ function editWordAt(
 ) {
   const hit = editableFieldAt(canvas.surface, doc, point)
   if (!hit) return
-  const { editor, local, frameId, nodeId, fieldPath } = hit
+  const { editor, local, field } = hit
   const pos = editor.view.posAtCoords({ left: local.x, top: local.y })?.pos
   startEditing(store, {
-    frameId,
-    nodeId,
-    fieldPath,
+    ...field,
     initialSelection: pos === undefined ? local : wordAt(editor.state.doc, pos),
   })
 }
@@ -51,10 +42,8 @@ function canvasHost(
   store: RichtextStore,
 ): RichtextHost {
   return {
-    activate({ nodeId, fieldPath }, selection) {
-      const domPath = fieldDomPath(doc, nodeId, fieldPath)
-      if (!domPath || !doc.getRichTextFragment(nodeId, domPath)) return false
-      const field: FieldKey = { nodeId, fieldPath: domPath }
+    activate(field, selection) {
+      if (!doc.getRichTextFragment(field.nodeId, field.fieldPath)) return false
       const placed = placeSelection(canvas, field, selection)
       if (placed) startEditing(store, { ...field, ...placed })
       return placed !== null
@@ -93,14 +82,7 @@ function trackHover(
       x: event.clientX,
       y: event.clientY,
     })
-    setHovered(
-      store,
-      hit && {
-        frameId: hit.frameId,
-        nodeId: hit.nodeId,
-        fieldPath: hit.fieldPath,
-      },
-    )
+    setHovered(store, hit?.field ?? null)
   }
   root.addEventListener('pointermove', move, { signal })
   root.addEventListener('pointerleave', () => setHovered(store, null), {
@@ -143,5 +125,5 @@ export function useCanvasRichtext(doc: Doc, store: RichtextStore) {
     () => canvasHost(canvas, doc, store),
     [canvas, doc, store],
   )
-  useRichtextBridge(store, host)
+  useRichtextBridge(doc, store, host)
 }

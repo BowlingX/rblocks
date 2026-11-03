@@ -12,7 +12,7 @@ import type { Point, Rect } from '#protocol'
 
 import { nodeElementIn } from '#canvas/node-rects.js'
 
-import type { FieldEditor, FieldKey } from './richtext-store.js'
+import type { FieldEditor, FieldKey, PlacedField } from './richtext-store.js'
 
 const FIELD_SELECTOR = '[data-richtext-field]'
 
@@ -58,13 +58,12 @@ export function editableFieldAt(
     found && fieldEditorIn(found.hit.iframe.contentDocument, found.field)
   if (!found || !editor) return null
   const { field, hit } = found
-  return {
+  const placed: PlacedField = {
     frameId: field.iframeId,
     nodeId: field.nodeId,
     fieldPath: field.fieldPath,
-    editor,
-    local: { x: hit.iframeX, y: hit.iframeY },
   }
+  return { field: placed, editor, local: { x: hit.iframeX, y: hit.iframeY } }
 }
 
 interface Edges {

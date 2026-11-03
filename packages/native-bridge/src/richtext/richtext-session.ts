@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo } from 'react'
 
+import { useRendererContext } from '@rblocks/core/internal/cms/renderer/context.js'
+import { fieldIndexPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
+
 import { useBridge, useFrameChannel } from '#bridge'
 
 import { useRichtext } from './richtext-context.js'
@@ -20,8 +23,8 @@ import {
 /**
  * The session of the field being edited, while its editor is active: hands
  * the editor to the surface, says `richtext.activated` with the field's tools
- * and `richtext.deactivated` when it ends, and reports `richtext.state`
- * whenever the tools change.
+ * and `richtext.deactivated` when it ends, both by the field's index path,
+ * and reports `richtext.state` whenever the tools change.
  */
 export function useRichtextSession(
   editor: FieldEditor,
@@ -29,6 +32,7 @@ export function useRichtextSession(
   { singleBlock, features, assets }: ToolField,
 ) {
   const store = useRichtext()
+  const { doc } = useRendererContext()
   const { runtime } = useBridge()
   const layout = useMemo(
     () => toolLayout(editor, { singleBlock, features, assets }),
@@ -39,14 +43,17 @@ export function useRichtextSession(
     [store, nodeId, fieldPath, editor],
   )
   useEffect(() => {
-    runtime.emit('richtext.activated', {
+    const field = {
       nodeId,
-      fieldPath,
+      fieldPath: fieldIndexPath(doc, nodeId, fieldPath) ?? fieldPath,
+    }
+    runtime.emit('richtext.activated', {
+      ...field,
       layout,
       state: toolState(editor, layout),
     })
-    return () => runtime.emit('richtext.deactivated', { nodeId, fieldPath })
-  }, [runtime, editor, layout, nodeId, fieldPath])
+    return () => runtime.emit('richtext.deactivated', field)
+  }, [runtime, doc, editor, layout, nodeId, fieldPath])
   const invalidate = useFrameChannel('richtext.state', () => ({
     state: toolState(editor, layout),
   }))

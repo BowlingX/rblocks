@@ -84,7 +84,7 @@ export const fieldRefSchema = named(
   nodeRefSchema.extend({
     fieldPath: described(
       z.string().min(1),
-      'The richtext prop of the node, as a dotted path.',
+      'The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence.',
     ),
   }),
 )

@@ -3,6 +3,7 @@ import type {
   RichTextInitialSelection,
 } from '@rblocks/core/cms'
 
+import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 import { createStore } from 'zustand/vanilla'
 
 import type { Point, Rect } from '#protocol'
@@ -12,7 +13,7 @@ import { containsPoint } from './geometry.js'
 /** The editor of a rendered richtext field. */
 export type FieldEditor = RichTextActivationChromeProps['editor']
 
-/** A richtext field of a node, by its `data-richtext-field` path. */
+/** A richtext field of a node; the page edits by its `data-richtext-field` path and names it to native by its index path. */
 export interface FieldKey {
   nodeId: string
   fieldPath: string
@@ -54,6 +55,11 @@ export function sameField(a: FieldKey | null, b: FieldKey | null) {
   return a?.nodeId === b?.nodeId && a?.fieldPath === b?.fieldPath
 }
 
+/** Whether two fields are the same field in the same frame. */
+export function samePlacement(a: PlacedField | null, b: PlacedField | null) {
+  return a?.frameId === b?.frameId && sameField(a, b)
+}
+
 /** The field being edited and its editor; null until its editor mounted. */
 export function activeField(store: RichtextStore) {
   const { target, editor } = store.getState()
@@ -83,13 +89,23 @@ export function attachEditor(
   }
 }
 
+/** Moves the caret of `placed` to `selection` when it is the field being edited; false when it is not. */
+export function refocus(
+  store: RichtextStore,
+  placed: PlacedField,
+  selection: RichTextInitialSelection,
+) {
+  const active = activeField(store)
+  if (!active || !samePlacement(active.target, placed)) return false
+  focusEditorAt(active.editor, selection)
+  return true
+}
+
 /** Records the hovered field, keeping the store alone when it did not change. */
 export function setHovered(store: RichtextStore, hovered: PlacedField | null) {
-  const current = store.getState().hovered
-  if (current?.frameId === hovered?.frameId && sameField(current, hovered)) {
-    return
+  if (!samePlacement(store.getState().hovered, hovered)) {
+    store.setState({ hovered })
   }
-  store.setState({ hovered })
 }
 
 /**

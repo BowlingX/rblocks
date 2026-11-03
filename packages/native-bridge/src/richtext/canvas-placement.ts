@@ -1,7 +1,5 @@
 import type { RichTextInitialSelection } from '@rblocks/core/cms'
 
-import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
-
 import type { Point } from '#protocol'
 
 import { type CanvasValue } from '#canvas'
@@ -11,11 +9,10 @@ import { fieldEditorIn } from './frame-fields.js'
 import { containsPoint } from './geometry.js'
 import {
   activate,
-  activeField,
   type FieldKey,
+  refocus,
   type RichtextStore,
   type RichtextTarget,
-  sameField,
 } from './richtext-store.js'
 
 type Selection = Exclude<RichTextInitialSelection, { from: number }>
@@ -70,14 +67,5 @@ export function placeSelection(
 
 /** Edits `target`, or moves the caret when its field is edited already. */
 export function startEditing(store: RichtextStore, target: RichtextTarget) {
-  const active = activeField(store)
-  if (
-    active &&
-    active.target.frameId === target.frameId &&
-    sameField(active.target, target)
-  ) {
-    focusEditorAt(active.editor, target.initialSelection)
-    return
-  }
-  activate(store, target)
+  if (!refocus(store, target, target.initialSelection)) activate(store, target)
 }

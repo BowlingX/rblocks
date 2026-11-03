@@ -14,6 +14,7 @@ export {
 export {
   claimPoint,
   createRichtextStore,
+  type FieldKey,
   type RichtextStore,
 } from './richtext-store.js'
 export { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'

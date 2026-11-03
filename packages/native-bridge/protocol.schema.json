@@ -391,7 +391,7 @@
         "fieldPath": {
           "type": "string",
           "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path."
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
         },
         "frameId": {
           "type": "string",
@@ -454,7 +454,7 @@
         "fieldPath": {
           "type": "string",
           "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path."
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
         }
       },
       "required": ["nodeId", "fieldPath"],
@@ -3486,7 +3486,7 @@
         "fieldPath": {
           "type": "string",
           "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path."
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
         },
         "layout": {
           "type": "array",
@@ -3511,7 +3511,7 @@
         "fieldPath": {
           "type": "string",
           "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path."
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
         },
         "initialSelection": {
           "anyOf": [
@@ -3634,7 +3634,7 @@
         "fieldPath": {
           "type": "string",
           "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path."
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
         },
         "frameId": {
           "type": "string",

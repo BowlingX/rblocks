@@ -18,6 +18,8 @@ import { Hocuspocus } from '@rblocks/core/sync'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { browser } from 'react-dom'
 
+import type { FieldKey } from '#richtext'
+
 import { BridgeSession } from '#bridge'
 import { RemotePresence } from '#presence'
 import { CanvasSurface, RichtextSurface } from '#surfaces'
@@ -26,11 +28,7 @@ import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { type BridgeTransport, webkitTransport } from '#transport'
 
 import { useNativeLanguage } from './native-language.js'
-import {
-  type NativeRouteParams,
-  readRouteParams,
-  type RouteField,
-} from './route-params.js'
+import { type NativeRouteParams, readRouteParams } from './route-params.js'
 import { useSessionRenewal } from './session-renewal.js'
 import { useSessionStatus } from './session-status.js'
 
@@ -44,7 +42,7 @@ function OpenedDocument({
   richtext,
 }: {
   session: SessionStatus
-  richtext: RouteField | null
+  richtext: FieldKey | null
 }) {
   const { doc, externalDataStore, ready } = useOpenDocument()
   const { componentRegistry, lookup } = useWorkspaceConfig()

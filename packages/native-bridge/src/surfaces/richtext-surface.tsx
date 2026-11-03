@@ -43,7 +43,7 @@ export interface RichtextSurfaceProps {
   registry: ComponentRegistry<SchemaRegistry>
   /** The node the edited field belongs to. */
   nodeId: string
-  /** The richtext prop to edit, as an index path (`items.0.body`) or as `data-richtext-field` names it. */
+  /** The richtext prop to edit, as an index path (`items.0.body`). */
   fieldPath: string
   /** The document part of `document.status`; a document opened without a session by default. */
   session?: SessionStatus
@@ -54,7 +54,7 @@ interface EditedField {
   nodeId: string
   /** The field in the `data-richtext-field` form. */
   domPath: string
-  /** The field as the surface was given it, which its schema is looked up by. */
+  /** The field's index path, which its schema is looked up by. */
   fieldPath: string
 }
 
