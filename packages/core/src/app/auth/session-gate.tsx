@@ -4,7 +4,7 @@ import { type ReactNode, Suspense, use } from 'react'
 
 import { browser } from 'react-dom'
 
-import { useSession } from './client.jsx'
+import { useSession } from './client.js'
 
 interface SessionGateProps {
   /** Shown until the browser has taken over and the first session read settled. */
