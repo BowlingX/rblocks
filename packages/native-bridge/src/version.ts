@@ -12,6 +12,8 @@ export const NATIVE_BRIDGE_VERSION = packageJson.version
 const PAGE_CAPABILITIES = [
   'canvas',
   'outline',
+  'richtext',
+  'inspector',
 ] as const satisfies readonly Capability[]
 
 /** What the native page speaks and implements; it announces it in `hello` and the site in its discovery document. */
