@@ -93,7 +93,7 @@ jobs:
             gh run download "$run_id" --name coverage-reports --dir coverage-base --repo "$GITHUB_REPOSITORY" || true
           fi
           found=true
-          for p in core mcp next next-integration create; do
+          for p in core mcp next next-integration create native-bridge; do
             [ -f "coverage-base/$p/coverage/coverage-summary.json" ] || found=false
           done
           echo "found=$found" >> "$GITHUB_OUTPUT"
@@ -132,6 +132,13 @@ jobs:
           name: create
           working-directory: packages/create
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/create/coverage/coverage-summary.json' || '' }}
+      - name: Coverage report (native-bridge)
+        if: github.event_name == 'pull_request'
+        uses: davelosert/vitest-coverage-report-action@8f86cfb56ed6d5613ea8cdc5259f207fbfd51ece # v2.13.1
+        with:
+          name: native-bridge
+          working-directory: packages/native-bridge
+          json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/native-bridge/coverage/coverage-summary.json' || '' }}
       - name: Test report
         if: ${{ !cancelled() }}
         uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
