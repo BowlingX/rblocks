@@ -16,6 +16,7 @@ const hello: Hello = {
   capabilities: ['canvas'],
   surface: 'canvas',
   presets: [{ viewport: 'desktop', width: 1024, height: 768 }],
+  locales: ['en'],
 }
 
 const configuration: Configure = {

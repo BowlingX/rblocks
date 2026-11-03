@@ -70,3 +70,17 @@ it('builds events and requests', () => {
     payload: { nodeId: 'hero' },
   })
 })
+
+it('takes an IANA time zone in configure and refuses an unknown one', () => {
+  const configure = goldenFixtures()['configure.request'] as Envelope
+  const withZone = (timeZone: string) =>
+    readMessage(nativeMessages, {
+      ...configure,
+      payload: { ...configure.payload, timeZone },
+    })
+  expect(withZone('America/New_York')).toMatchObject({ ok: true })
+  expect(withZone('Mars/Olympus')).toMatchObject({
+    ok: false,
+    failure: { error: { code: 'invalid_payload' } },
+  })
+})

@@ -37,7 +37,7 @@ it('serves the discovery document through the well-known rewrite, cacheable for 
   expect(discoveryDocumentSchema.parse(await response.json())).toBeTruthy()
 })
 
-it('names the versions, the protocol range, the page and its presets', async () => {
+it('names the versions, the protocol range, the page, its presets and locales', async () => {
   const document = await (await discover()).json()
   expect(document).toMatchObject({
     versions: { core: CORE_VERSION, nativeBridge: NATIVE_BRIDGE_VERSION },
@@ -46,7 +46,10 @@ it('names the versions, the protocol range, the page and its presets', async () 
       max: PROTOCOL_VERSION,
     },
     capabilities: ['canvas', 'outline'],
-    native: { url: 'http://localhost:3000/rblocks/native' },
+    native: {
+      url: 'http://localhost:3000/rblocks/native',
+      locales: ['en', 'de'],
+    },
   })
   expect(
     document.native.presets.map(

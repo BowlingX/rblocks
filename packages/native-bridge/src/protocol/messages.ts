@@ -17,6 +17,7 @@ import { overlayPageMessages } from './overlay.js'
 import { presencePageMessages } from './presence.js'
 import { richtextNativeMessages, richtextPageMessages } from './richtext.js'
 import { selectionNativeMessages, selectionPageMessages } from './selection.js'
+import { sessionPageMessages } from './session.js'
 
 /** What the page sends to native. */
 export const pageMessages = combineCatalogs(
@@ -29,6 +30,7 @@ export const pageMessages = combineCatalogs(
   inspectorPageMessages,
   richtextPageMessages,
   presencePageMessages,
+  sessionPageMessages,
 )
 
 /** What native sends to the page. */

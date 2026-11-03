@@ -24,8 +24,8 @@ function reportBridgeError(error: unknown) {
 }
 
 function helloFor(surface: Hello['surface']): Hello {
-  const { protocol, capabilities, presets } = pageDescriptor()
-  return { protocol: protocol.max, capabilities, surface, presets }
+  const { protocol, capabilities, presets, locales } = pageDescriptor()
+  return { protocol: protocol.max, capabilities, surface, presets, locales }
 }
 
 /**

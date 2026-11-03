@@ -30,6 +30,8 @@ const configure: Configure = {
   input: 'touch',
   insets,
   readOnly: false,
+  locale: 'de',
+  timeZone: 'Europe/Berlin',
 }
 const heroRects = {
   nodeId: 'hero',
@@ -183,6 +185,7 @@ const EVENTS: Events = {
     nodeId: 'hero',
     value: { title: 'Welcome', layout: { columns: 2, inverted: false } },
   },
+  'inspector.invalidated': {},
   'richtext.activated': {
     ...heading,
     layout: [
@@ -230,6 +233,7 @@ const EXCHANGES: Exchanges = {
         { viewport: 'tablet', width: 768, height: 1024 },
         { viewport: 'mobile', width: 375, height: 812 },
       ],
+      locales: ['en', 'de'],
     },
     configure,
   ],
@@ -352,6 +356,7 @@ const EXCHANGES: Exchanges = {
     {},
     { rect: { x: 212, y: 104, width: 64, height: 32 } },
   ],
+  'session.renew': [{ reason: 'graphql' }, { renewed: true }],
 }
 
 function failureOf(raw: object) {

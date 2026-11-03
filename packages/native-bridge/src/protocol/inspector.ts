@@ -2,6 +2,7 @@ import * as z from 'zod'
 
 import { defineMessages, event, request } from './catalog.js'
 import {
+  emptySchema,
   idSchema,
   jsonObjectSchema,
   jsonValueSchema,
@@ -83,6 +84,10 @@ export const inspectorPageMessages = defineMessages({
   'inspector.value': event(
     'The props of the watched node, whenever they change.',
     nodeValueSchema,
+  ),
+  'inspector.invalidated': event(
+    'Every form described so far is stale, e.g. after the locale changed; describe again what is shown.',
+    emptySchema,
   ),
 })
 

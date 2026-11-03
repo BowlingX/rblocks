@@ -145,9 +145,25 @@
         "readOnly": {
           "type": "boolean",
           "description": "Turns editing off, e.g. after a major version mismatch."
+        },
+        "locale": {
+          "description": "The language the page renders in, one of hello's locales; it takes precedence over the account's language and is never saved.",
+          "$ref": "#/$defs/LanguageTag"
+        },
+        "timeZone": {
+          "description": "The time zone the page formats dates in; it takes precedence over the account's and is never saved.",
+          "$ref": "#/$defs/TimeZone"
         }
       },
-      "required": ["protocol", "capabilities", "input", "insets", "readOnly"],
+      "required": [
+        "protocol",
+        "capabilities",
+        "input",
+        "insets",
+        "readOnly",
+        "locale",
+        "timeZone"
+      ],
       "additionalProperties": false,
       "description": "The configuration of the native app."
     },
@@ -200,9 +216,17 @@
               "items": {
                 "$ref": "#/$defs/ViewportPreset"
               }
+            },
+            "locales": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LanguageTag"
+              },
+              "description": "The languages the native page renders."
             }
           },
-          "required": ["url", "presets"],
+          "required": ["url", "presets", "locales"],
           "additionalProperties": false
         },
         "backend": {
@@ -567,9 +591,17 @@
           "items": {
             "$ref": "#/$defs/ViewportPreset"
           }
+        },
+        "locales": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LanguageTag"
+          },
+          "description": "The languages the page renders."
         }
       },
-      "required": ["protocol", "capabilities", "surface", "presets"],
+      "required": ["protocol", "capabilities", "surface", "presets", "locales"],
       "additionalProperties": false
     },
     "HistoryState": {
@@ -829,6 +861,11 @@
           }
         }
       ]
+    },
+    "LanguageTag": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A BCP 47 language tag such as de or en-GB."
     },
     "LinkState": {
       "type": "object",
@@ -1780,6 +1817,28 @@
               },
               "required": ["kind", "type", "id", "result"],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "session.renew"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/SessionRenewReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
             }
           ]
         }
@@ -2453,6 +2512,25 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "inspector.invalidated"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Every form described so far is stale, e.g. after the locale changed; describe again what is shown."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "richtext.activated"
                 },
                 "payload": {
@@ -2546,6 +2624,29 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Opens the session once the page is ready; native answers with its configuration."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "session.renew"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SessionRenewPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The server refused the web session; native renews it in the web view, e.g. with a new handoff, and the page retries what failed once."
             }
           ]
         },
@@ -3463,6 +3564,29 @@
       "required": ["nodeId"],
       "additionalProperties": false
     },
+    "SessionRenewPayload": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": ["graphql", "collaboration"],
+          "description": "What the server refused: graphql for the API, collaboration for a document room."
+        }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
+    },
+    "SessionRenewReply": {
+      "type": "object",
+      "properties": {
+        "renewed": {
+          "type": "boolean",
+          "description": "False when native could not renew it; the page then fails what it tried and native decides the rest, e.g. with a read-only configure."
+        }
+      },
+      "required": ["renewed"],
+      "additionalProperties": false
+    },
     "TextFieldHint": {
       "type": "object",
       "properties": {
@@ -3486,6 +3610,11 @@
       "required": ["nodeId", "fieldPath", "frameId", "rect"],
       "additionalProperties": false,
       "description": "The visible part of a richtext field that can be edited in place."
+    },
+    "TimeZone": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An IANA time zone such as Europe/Berlin."
     },
     "ToolbarCommand": {
       "oneOf": [

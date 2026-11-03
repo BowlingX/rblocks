@@ -89,6 +89,29 @@ export const fieldRefSchema = named(
   }),
 )
 
+export const languageTagSchema = named(
+  'LanguageTag',
+  z.string().min(1),
+  'A BCP 47 language tag such as de or en-GB.',
+)
+
+function isTimeZone(value: string) {
+  try {
+    return Boolean(
+      new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions()
+        .timeZone,
+    )
+  } catch {
+    return false
+  }
+}
+
+export const timeZoneSchema = named(
+  'TimeZone',
+  z.string().min(1).refine(isTimeZone, 'Unknown time zone'),
+  'An IANA time zone such as Europe/Berlin.',
+)
+
 export const emptySchema = named('Empty', z.strictObject({}))
 
 export const ranSchema = named(

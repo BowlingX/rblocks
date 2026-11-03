@@ -19,12 +19,16 @@ import type { App } from '#define.js'
 const CACHE_CONTROL = 'public, max-age=300'
 
 function discoveryDocument({ env, paths }: App): DiscoveryDocument {
-  const { protocol, capabilities, presets } = pageDescriptor()
+  const { protocol, capabilities, presets, locales } = pageDescriptor()
   return discoveryDocumentSchema.parse({
     versions: { core: CORE_VERSION, nativeBridge: NATIVE_BRIDGE_VERSION },
     protocol,
     capabilities,
-    native: { url: new URL(paths.native, env.BLOCKS_SELF_URL).href, presets },
+    native: {
+      url: new URL(paths.native, env.BLOCKS_SELF_URL).href,
+      presets,
+      locales,
+    },
     backend: resolveBackendUrls({ baseURL: env.BLOCKS_BASE_URL }),
     auth: {
       issuer: env.BLOCKS_AUTH_ISSUER,

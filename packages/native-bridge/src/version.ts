@@ -1,3 +1,4 @@
+import { SUPPORTED_LOCALES } from '@rblocks/core/internal/app/intl/locales/index.js'
 import { VIEWPORT_PRESET_IDS, viewportFrame } from '@rblocks/core/viewport'
 
 import type { Capability } from '#protocol'
@@ -22,5 +23,6 @@ export function pageDescriptor() {
     },
     capabilities: [...PAGE_CAPABILITIES],
     presets: VIEWPORT_PRESET_IDS.map((id) => viewportFrame(id)),
+    locales: [...SUPPORTED_LOCALES],
   }
 }

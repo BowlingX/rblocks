@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
 import { viewportPresetSchema } from './canvas.js'
+import { languageTagSchema } from './primitives.js'
 import { described, named } from './registry.js'
 import { capabilitiesSchema, protocolVersionSchema } from './version.js'
 
@@ -24,6 +25,10 @@ export const discoveryDocumentSchema = named(
     native: z.strictObject({
       url: described(z.url(), 'The native page, /rblocks/native on the site.'),
       presets: z.array(viewportPresetSchema),
+      locales: described(
+        z.array(languageTagSchema).min(1),
+        'The languages the native page renders.',
+      ),
     }),
     backend: z.strictObject({
       graphqlUrl: z.url(),

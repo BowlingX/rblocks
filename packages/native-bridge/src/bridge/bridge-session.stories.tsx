@@ -24,7 +24,7 @@ const meta = preview.meta({ title: 'Bridge/BridgeSession' })
 
 let peer = createNativePeer()
 
-/** Says hello with the protocol, capabilities and presets, reports once native answered, renders what needs the configuration then and follows later configurations. */
+/** Says hello with the protocol, capabilities, presets and locales, reports once native answered, renders what needs the configuration then and follows later configurations. */
 export const Handshake = meta.story({
   beforeEach: () => {
     peer = createNativePeer({ input: 'touch' })
@@ -55,6 +55,7 @@ export const Handshake = meta.story({
         { viewport: 'tablet', width: 768, height: 1024 },
         { viewport: 'mobile', width: 375, height: 812 },
       ],
+      locales: ['en', 'de'],
     })
     await waitFor(() =>
       expect(peer.last('document.status')).toEqual({
