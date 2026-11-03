@@ -7,6 +7,11 @@ import { HocuspocusContext } from '@hocuspocus/provider-react'
 import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import {
+  recoverSession,
+  registerSessionRecovery,
+} from '#app/session-expired/session-recovery.js'
+
 import { setSessionToken } from '../app/auth/__tests__/use-session-mock.js'
 import { SocketSessionRotationBridge } from './socket-session-rotation-bridge.js'
 
@@ -92,5 +97,15 @@ describe('SocketSessionRotationBridge', () => {
 
     expect(provider.disconnect).not.toHaveBeenCalled()
     expect(provider.connect).toHaveBeenCalledTimes(1)
+  })
+
+  it('reconnects once the refused session was renewed', async () => {
+    const provider = createFakeWebsocketProvider(WebSocketStatus.Disconnected)
+    setSessionToken('token-a')
+    renderBridge(provider)
+    const unregister = registerSessionRecovery(() => Promise.resolve(true))
+    await recoverSession('collaboration')
+    expect(provider.connect).toHaveBeenCalledTimes(1)
+    unregister()
   })
 })
