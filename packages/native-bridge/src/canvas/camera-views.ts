@@ -1,6 +1,5 @@
 import {
   type CameraFrame,
-  type CanvasBox,
   centeredTransform,
   fitWidthTransform,
   nearestPan,
@@ -13,38 +12,39 @@ import type { Rect } from '#protocol'
 /** The smallest zoom a fit goes down to. */
 export const MIN_ZOOM = 0.1
 
-const VIEW_MARGIN = 48
+/** The space a fit or reset leaves around the frames on screen, at every zoom. */
+export const VIEW_MARGIN = 48
 
 const UNSCALED: Transform = { x: 0, y: 0, scale: 1 }
 
-function withMargin({ x, y, width, height }: Rect): CanvasBox {
+function withMargin({ canvasRect, insets }: CameraFrame) {
   return {
-    x: x - VIEW_MARGIN,
-    y: y - VIEW_MARGIN,
-    width: width + VIEW_MARGIN * 2,
-    height: height + VIEW_MARGIN * 2,
+    canvasRect,
+    insets: {
+      top: insets.top + VIEW_MARGIN,
+      right: insets.right + VIEW_MARGIN,
+      bottom: insets.bottom + VIEW_MARGIN,
+      left: insets.left + VIEW_MARGIN,
+    },
   }
 }
 
-/** `bounds` across the width of the safe area, at most 100%, with its top in view. */
+/** `bounds` across the width of the safe area less the margin, at most 100%, with its top in view. */
 export function fitView(view: CameraFrame, bounds: Rect): Transform {
   return fitWidthTransform({
-    canvasRect: view.canvasRect,
-    insets: view.insets,
-    target: withMargin(bounds),
+    ...withMargin(view),
+    target: bounds,
     base: UNSCALED,
     minZoom: MIN_ZOOM,
   })
 }
 
-/** `frame` at 100%, centered across the safe area with its top in view. */
+/** `frame` at 100%, centered across the safe area with its top in view, the margin above it. */
 export function resetView(view: CameraFrame, frame: Rect): Transform {
-  const content = withMargin(frame)
   return centeredTransform({
-    canvasRect: view.canvasRect,
-    insets: view.insets,
-    content,
-    base: { ...UNSCALED, y: -content.y },
+    ...withMargin(view),
+    content: frame,
+    base: { ...UNSCALED, y: -frame.y },
     centerX: true,
     centerY: false,
   })

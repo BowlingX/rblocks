@@ -2,7 +2,13 @@ import type { CameraFrame } from '@rblocks/core/ui/canvas'
 
 import { expect, it } from 'vitest'
 
-import { fitView, MIN_ZOOM, resetView, revealView } from './camera-views.js'
+import {
+  fitView,
+  MIN_ZOOM,
+  resetView,
+  revealView,
+  VIEW_MARGIN,
+} from './camera-views.js'
 
 const canvasRect = {
   left: 0,
@@ -23,12 +29,20 @@ function view(camera = UNSCALED): CameraFrame {
   }
 }
 
-it('fits the frames across the safe area with a margin, tops in view', () => {
+it('fits the frames across the safe area with a margin on screen, tops in view', () => {
   const bounds = { x: 0, y: 0, width: 1304, height: 3000 }
   const fit = fitView(view(), bounds)
-  expect(fit.scale).toBeCloseTo(700 / 1400)
-  expect(fit.y).toBeCloseTo(40 + 48 * fit.scale)
-  expect(fit.x).toBeCloseTo(100 + 48 * fit.scale)
+  expect(fit.scale).toBeCloseTo((700 - 2 * VIEW_MARGIN) / 1304)
+  expect(fit.y).toBeCloseTo(40 + VIEW_MARGIN)
+  expect(fit.x).toBeCloseTo(100 + VIEW_MARGIN)
+})
+
+it('keeps the margin on screen at a small zoom', () => {
+  const bounds = { x: 200, y: 100, width: 6000, height: 3000 }
+  const fit = fitView(view(), bounds)
+  expect(fit.scale).toBeLessThan(0.25)
+  expect(fit.y + bounds.y * fit.scale).toBeCloseTo(40 + VIEW_MARGIN)
+  expect(fit.x + bounds.x * fit.scale).toBeCloseTo(100 + VIEW_MARGIN)
 })
 
 it('never fits below the smallest zoom or above 100%', () => {
@@ -45,7 +59,11 @@ it('resets to 100% with the frame centered and its top below the insets', () => 
     width: 375,
     height: 812,
   })
-  expect(reset).toEqual({ x: 100 + (700 - 471) / 2 + 48, y: 40 + 48, scale: 1 })
+  expect(reset).toEqual({
+    x: 100 + (700 - 375) / 2,
+    y: 40 + VIEW_MARGIN,
+    scale: 1,
+  })
 })
 
 it('pans the least to reveal one of the rects, keeps the camera when one shows and has nothing without rects', () => {
