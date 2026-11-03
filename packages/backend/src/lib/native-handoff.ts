@@ -4,6 +4,7 @@ import type { Pool } from 'pg'
 
 import {
   NATIVE_APP_CLIENT_ID,
+  NATIVE_HANDOFF_CODE_HEADER,
   NATIVE_HANDOFF_MINT_PATH,
   NATIVE_HANDOFF_REDEEM_PATH,
 } from '@rblocks/core/auth-actions'
@@ -33,7 +34,7 @@ const handoffSchema = z.object({
 
 type Handoff = z.infer<typeof handoffSchema>
 
-function handoffIdentifier(code: string) {
+export function handoffIdentifier(code: string) {
   const digest = createHash('sha256').update(code).digest('base64url')
   return `${HANDOFF_IDENTIFIER_PREFIX}${digest}`
 }
@@ -101,30 +102,19 @@ function trustedSite(site: string) {
   return origin
 }
 
-/**
- * The web view opens the redeem link itself, which browsers mark `Sec-Fetch-Site: none`;
- * a link followed from another site must not sign the browser in to someone else's account.
- */
-function assertOpenedDirectly(ctx: GenericEndpointContext) {
-  const site = ctx.headers?.get('sec-fetch-site')
-  if (site && site !== 'none') {
-    throw new APIError('FORBIDDEN', {
-      message: 'A handoff link only works when the app opens it.',
-    })
-  }
-}
-
-async function consumeHandoff(ctx: GenericEndpointContext, code: string) {
-  const verification =
-    await ctx.context.internalAdapter.consumeVerificationValue(
-      handoffIdentifier(code),
-    )
+async function consumeHandoff(ctx: GenericEndpointContext) {
+  const code = ctx.headers?.get(NATIVE_HANDOFF_CODE_HEADER)
+  const verification = code
+    ? await ctx.context.internalAdapter.consumeVerificationValue(
+        handoffIdentifier(code),
+      )
+    : null
   const handoff = verification
     ? handoffSchema.safeParse(JSON.parse(verification.value))
     : null
   if (!handoff?.success) {
     throw new APIError('BAD_REQUEST', {
-      message: 'This handoff code is invalid, used or expired.',
+      message: 'This handoff code is missing, invalid, used or expired.',
     })
   }
   return handoff.data
@@ -200,16 +190,12 @@ export function nativeHandoff(pool: Pool) {
         NATIVE_HANDOFF_REDEEM_PATH,
         {
           method: 'GET',
-          query: z.object({
-            code: z.string().min(1),
-            redirect: z.url({ protocol: /^https?$/u }),
-          }),
+          requireHeaders: true,
+          query: z.object({ redirect: z.url({ protocol: /^https?$/u }) }),
         },
         async (ctx) => {
           ctx.setHeader('cache-control', 'no-store')
-          ctx.setHeader('referrer-policy', 'no-referrer')
-          assertOpenedDirectly(ctx)
-          const handoff = await consumeHandoff(ctx, ctx.query.code)
+          const handoff = await consumeHandoff(ctx)
           if (new URL(ctx.query.redirect).origin !== handoff.site) {
             throw new APIError('BAD_REQUEST', {
               message: 'The redirect leaves the site this code was minted for.',

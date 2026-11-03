@@ -82,6 +82,7 @@ export { ROLE_NAMES, type RoleName } from './roles.js'
 export {
   NATIVE_APP_CLIENT_ID,
   NATIVE_APP_REDIRECT_URI,
+  NATIVE_HANDOFF_CODE_HEADER,
   NATIVE_HANDOFF_MINT_PATH,
   NATIVE_HANDOFF_REDEEM_PATH,
 } from './native-app.js'

@@ -1,25 +1,25 @@
 import {
   ALL_OAUTH_SCOPES,
   NATIVE_APP_CLIENT_ID,
-  NATIVE_APP_REDIRECT_URI,
-  NATIVE_APP_SCOPES,
+  NATIVE_HANDOFF_CODE_HEADER,
   NATIVE_HANDOFF_MINT_PATH,
   NATIVE_HANDOFF_REDEEM_PATH,
   SCOPE_BY_PERMISSION,
 } from '@rblocks/core/auth-actions'
 import { decodeJwt } from 'jose'
-import { createHash } from 'node:crypto'
 import { afterEach, beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { updateAuthSettings } from '#lib/auth-settings.js'
-import { SESSION_TOKEN_COOKIE } from '#lib/auth.js'
+import { handoffIdentifier } from '#lib/native-handoff.js'
 import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
 
 import {
-  authorizeWithPkce,
   bearerHeaders,
   fetchDelegatedToken,
+  nativeAppSignIn,
+  postOAuthForm,
+  refreshTokens,
   type UserTokenResponse,
 } from '../helpers/oauth.js'
 import {
@@ -27,6 +27,7 @@ import {
   getAuthPool,
   getTestApp,
   postGraphQL,
+  sessionSetCookie,
   setup,
   setUserRole,
   signedInUser,
@@ -50,63 +51,45 @@ beforeAll(() => ensureNativeAppClient(getAuthPool()))
 async function nativeSignIn(role?: string): Promise<NativeSignIn> {
   const { userId, headers } = await signedInUser('handoff')
   if (role) await setUserRole(userId, role)
-  const tokens = await authorizeWithPkce(getTestApp(), headers, {
-    clientId: NATIVE_APP_CLIENT_ID,
-    redirectUri: NATIVE_APP_REDIRECT_URI,
-    scope: NATIVE_APP_SCOPES.join(' '),
-  })
+  const tokens = await nativeAppSignIn(getTestApp(), headers)
   return { userId, loginHeaders: headers, tokens }
 }
 
-function mint(accessToken: string | null, site = SITE) {
+function mint(headers: Record<string, string>, site = SITE) {
   return getTestApp().request(`${AUTH_PATH}${NATIVE_HANDOFF_MINT_PATH}`, {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(accessToken ? bearerHeaders(accessToken) : {}),
-    },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify({ site }),
   })
 }
 
-async function mintedCode(accessToken: string, site = SITE) {
-  const response = await mint(accessToken, site)
+async function mintedCode(accessToken: string) {
+  const response = await mint(bearerHeaders(accessToken))
   expect(response.status).toBe(200)
   const { code } = (await response.json()) as { code: string }
   return code
 }
 
 function redeem(code: string, redirect = LANDING, headers?: Headers) {
-  const query = new URLSearchParams({ code, redirect })
+  const query = new URLSearchParams({ redirect })
+  const request = new Headers(headers)
+  request.set(NATIVE_HANDOFF_CODE_HEADER, code)
   return getTestApp().request(
     `${AUTH_PATH}${NATIVE_HANDOFF_REDEEM_PATH}?${query.toString()}`,
-    { headers },
+    { headers: request },
   )
-}
-
-function handoffIdentifier(code: string) {
-  return `native-handoff:${createHash('sha256').update(code).digest('base64url')}`
-}
-
-function sessionCookie(response: Response) {
-  return response.headers
-    .getSetCookie()
-    .find((entry) => entry.startsWith(`${SESSION_TOKEN_COOKIE}=`))
 }
 
 async function handedOffCookie(accessToken: string) {
   const response = await redeem(await mintedCode(accessToken))
   expect(response.status).toBe(303)
-  const cookie = sessionCookie(response)
+  const cookie = sessionSetCookie(response)
   expect(cookie).toBeDefined()
   return cookie!.split(';')[0]!
 }
 
-async function currentUserId(cookie: string) {
-  const response = await postGraphQL({
-    query: '{ currentUserId }',
-    headers: { cookie },
-  })
+async function currentUserId(headers: Record<string, string>) {
+  const response = await postGraphQL({ query: '{ currentUserId }', headers })
   if (response.status !== 200) return response.status
   const { data } = (await response.json()) as {
     data?: { currentUserId: string | null }
@@ -127,38 +110,28 @@ async function handedOffSessions(userId: string) {
   return rows
 }
 
-function tokenRequest(body: Record<string, string>) {
-  return getTestApp().request(`${AUTH_PATH}/oauth2/token`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: NATIVE_APP_CLIENT_ID, ...body }),
-  })
+function ban(userId: string) {
+  return getAuthPool().query(`update "user" set banned = true where id = $1`, [
+    userId,
+  ])
 }
 
 function refresh(refreshToken: string) {
-  return tokenRequest({
-    grant_type: 'refresh_token',
-    refresh_token: refreshToken,
-    resource: config.AUTH_AUDIENCE,
-  })
+  return refreshTokens(getTestApp(), NATIVE_APP_CLIENT_ID, refreshToken)
 }
 
 function revoke(refreshToken: string) {
-  return getTestApp().request(`${AUTH_PATH}/oauth2/revoke`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: NATIVE_APP_CLIENT_ID,
-      token: refreshToken,
-      token_type_hint: 'refresh_token',
-    }),
+  return postOAuthForm(getTestApp(), 'revoke', {
+    client_id: NATIVE_APP_CLIENT_ID,
+    token: refreshToken,
+    token_type_hint: 'refresh_token',
   })
 }
 
 describe('minting a handoff code', () => {
   test('stores only a hash of the single-use code, for a minute', async () => {
     const { tokens } = await nativeSignIn()
-    const response = await mint(tokens.access_token)
+    const response = await mint(bearerHeaders(tokens.access_token))
 
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
@@ -180,19 +153,9 @@ describe('minting a handoff code', () => {
 
   test('needs an access token', async () => {
     const { loginHeaders } = await nativeSignIn()
-    const response = await getTestApp().request(
-      `${AUTH_PATH}${NATIVE_HANDOFF_MINT_PATH}`,
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          cookie: loginHeaders.get('cookie')!,
-        },
-        body: JSON.stringify({ site: SITE }),
-      },
-    )
+    const response = await mint({ cookie: loginHeaders.get('cookie')! })
     expect(response.status).toBe(401)
-    expect((await mint('not-a-token')).status).toBe(401)
+    expect((await mint(bearerHeaders('not-a-token'))).status).toBe(401)
   })
 
   test('is refused to any other application', async () => {
@@ -205,21 +168,22 @@ describe('minting a handoff code', () => {
         grantableScopes: ALL_OAUTH_SCOPES,
       },
     )
-    expect((await mint(accessToken)).status).toBe(403)
+    expect((await mint(bearerHeaders(accessToken))).status).toBe(403)
   })
 
   test('is refused for a site that is not a trusted origin', async () => {
     const { tokens } = await nativeSignIn()
-    const response = await mint(tokens.access_token, 'https://elsewhere.test')
+    const response = await mint(
+      bearerHeaders(tokens.access_token),
+      'https://elsewhere.test',
+    )
     expect(response.status).toBe(403)
   })
 
   test('is refused once the user is banned', async () => {
     const { userId, tokens } = await nativeSignIn()
-    await getAuthPool().query(`update "user" set banned = true where id = $1`, [
-      userId,
-    ])
-    expect((await mint(tokens.access_token)).status).toBe(401)
+    await ban(userId)
+    expect((await mint(bearerHeaders(tokens.access_token))).status).toBe(401)
   })
 
   describe('while a second factor is required', () => {
@@ -230,7 +194,7 @@ describe('minting a handoff code', () => {
     test('is refused until the user enrols one', async () => {
       const { tokens } = await nativeSignIn()
       await updateAuthSettings(getAuthPool(), { secondFactorRequired: true })
-      expect((await mint(tokens.access_token)).status).toBe(401)
+      expect((await mint(bearerHeaders(tokens.access_token))).status).toBe(401)
     })
   })
 })
@@ -243,8 +207,7 @@ describe('redeeming a handoff code', () => {
     expect(response.status).toBe(303)
     expect(response.headers.get('location')).toBe(LANDING)
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(response.headers.get('referrer-policy')).toBe('no-referrer')
-    const attributes = sessionCookie(response)!
+    const attributes = sessionSetCookie(response)!
       .split(';')
       .slice(1)
       .map((attribute) => attribute.trim().toLowerCase())
@@ -264,7 +227,7 @@ describe('redeeming a handoff code', () => {
   test('authenticates GraphQL as the user', async () => {
     const { userId, tokens } = await nativeSignIn()
     const cookie = await handedOffCookie(tokens.access_token)
-    expect(await currentUserId(cookie)).toBe(userId)
+    expect(await currentUserId({ cookie })).toBe(userId)
   })
 
   test('works once', async () => {
@@ -290,15 +253,13 @@ describe('redeeming a handoff code', () => {
     const code = await mintedCode(tokens.access_token)
     const response = await redeem(code, `${OTHER_SITE}/editor`)
     expect(response.status).toBe(400)
-    expect(sessionCookie(response)).toBeUndefined()
+    expect(sessionSetCookie(response)).toBeUndefined()
   })
 
   test('is refused once the user is banned', async () => {
     const { userId, tokens } = await nativeSignIn()
     const code = await mintedCode(tokens.access_token)
-    await getAuthPool().query(`update "user" set banned = true where id = $1`, [
-      userId,
-    ])
+    await ban(userId)
     const response = await redeem(code)
     expect(response.status).toBe(403)
     expect(await response.json()).toMatchObject({ code: 'BANNED_USER' })
@@ -315,23 +276,17 @@ describe('redeeming a handoff code', () => {
     expect(await handedOffSessions(userId)).toEqual([])
   })
 
-  test('is refused when another site sends the browser to it', async () => {
+  test('only takes the code from its header, which a link cannot set', async () => {
     const { tokens } = await nativeSignIn()
     const code = await mintedCode(tokens.access_token)
-    const followed = await redeem(
-      code,
-      LANDING,
-      new Headers({ 'sec-fetch-site': 'cross-site' }),
+    const query = new URLSearchParams({ code, redirect: LANDING })
+    const followed = await getTestApp().request(
+      `${AUTH_PATH}${NATIVE_HANDOFF_REDEEM_PATH}?${query.toString()}`,
     )
-    expect(followed.status).toBe(403)
-    expect(sessionCookie(followed)).toBeUndefined()
+    expect(followed.status).toBe(400)
+    expect(sessionSetCookie(followed)).toBeUndefined()
 
-    const opened = await redeem(
-      code,
-      LANDING,
-      new Headers({ 'sec-fetch-site': 'none' }),
-    )
-    expect(opened.status).toBe(303)
+    expect((await redeem(code)).status).toBe(303)
   })
 
   test('keeps the sign-in the grant came from, in a browser holding it', async () => {
@@ -381,7 +336,7 @@ describe('a handed-off session', () => {
 
     const refreshed = await refresh(tokens.refresh_token!)
     expect(refreshed.status).toBe(200)
-    expect(await currentUserId(cookie)).toBe(userId)
+    expect(await currentUserId({ cookie })).toBe(userId)
   })
 
   test('never outlasts the refresh token of its grant', async () => {
@@ -419,7 +374,7 @@ describe('a handed-off session', () => {
 
     expect((await revoke(tokens.refresh_token!)).status).toBe(200)
     expect(await handedOffSessions(userId)).toEqual([])
-    expect(await currentUserId(cookie)).toBe(401)
+    expect(await currentUserId({ cookie })).toBe(401)
   })
 
   test('ends when a rotated refresh token is replayed', async () => {
@@ -429,7 +384,7 @@ describe('a handed-off session', () => {
 
     expect((await refresh(tokens.refresh_token!)).status).toBe(400)
     expect(await handedOffSessions(userId)).toEqual([])
-    expect(await currentUserId(cookie)).toBe(401)
+    expect(await currentUserId({ cookie })).toBe(401)
   })
 
   test("ends when the user's grant to the app is revoked", async () => {
@@ -440,7 +395,7 @@ describe('a handed-off session', () => {
       userId,
       NATIVE_APP_CLIENT_ID,
     ])
-    expect(await currentUserId(cookie)).toBe(401)
+    expect(await currentUserId({ cookie })).toBe(401)
   })
 
   test('ends with the sign-in its grant came from', async () => {
