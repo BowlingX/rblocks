@@ -5,11 +5,8 @@ import {
   createNativePeer,
   POINTER_CONFIGURATION,
 } from '#__fixtures__/native-peer.js'
-import {
-  DocumentStatusReporter,
-  IN_MEMORY_SESSION,
-  NO_HISTORY,
-} from '#surfaces'
+import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
+import { IN_MEMORY_SESSION, NO_HISTORY } from '#surfaces/session-status.js'
 
 import { Configured, useBridge } from './bridge-context.js'
 import { BridgeSession } from './bridge-session.js'

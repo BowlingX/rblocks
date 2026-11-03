@@ -8,13 +8,12 @@ export const FRAME_GAP = 120
 /** Where each frame starts: side by side in render order with their tops aligned. */
 export function initialOrigins(
   frames: readonly Pick<EditorFrame, 'id' | 'width'>[],
-  gap = FRAME_GAP,
 ) {
   const origins: Record<string, Point> = {}
   let x = 0
   for (const frame of frames) {
     origins[frame.id] = { x, y: 0 }
-    x += frame.width + gap
+    x += frame.width + FRAME_GAP
   }
   return origins
 }

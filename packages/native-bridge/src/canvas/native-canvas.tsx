@@ -27,6 +27,8 @@ import { type CanvasStore, createCanvasStore } from './canvas-store.js'
 import styles from './canvas.module.css'
 import { useCameraHandlers, useFramesLayout } from './use-canvas-bridge.js'
 
+const FRAMES = editorFrameList(DEFAULT_FRAMES)
+
 export interface NativeCanvasProps {
   /** Rendered in every frame, e.g. the page. */
   content: ReactNode
@@ -143,8 +145,7 @@ function CanvasBridge() {
  * dark. Answers the camera and frame messages and reports `frames.layout`.
  */
 export function NativeCanvas({ content, docKey, children }: NativeCanvasProps) {
-  const [frames] = useState(() => editorFrameList(DEFAULT_FRAMES))
-  const [store] = useState(() => createCanvasStore(frames))
+  const [store] = useState(() => createCanvasStore(FRAMES))
   const [placements, place] = useRegistry<HTMLElement>()
   const { iframes, register } = useFrameRegistry()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -155,7 +156,7 @@ export function NativeCanvas({ content, docKey, children }: NativeCanvasProps) {
   useCameraOutput(store, onGestureChange, backdropRef)
   const value = useMemo<CanvasValue>(
     () => ({
-      frames,
+      frames: FRAMES,
       store,
       surface: { transformedElementRef: contentRef, iframes },
       register,
@@ -163,7 +164,7 @@ export function NativeCanvas({ content, docKey, children }: NativeCanvasProps) {
       place,
       rootRef,
     }),
-    [frames, store, contentRef, iframes, register, placements, place],
+    [store, contentRef, iframes, register, placements, place],
   )
   return (
     <CanvasContext value={value}>
@@ -171,7 +172,7 @@ export function NativeCanvas({ content, docKey, children }: NativeCanvasProps) {
         <div ref={backdropRef} className={styles['backdrop']} />
         <div ref={cameraRef} className={styles['camera']}>
           <div ref={contentRef} className={styles['world']}>
-            {frames.map((frame) => (
+            {FRAMES.map((frame) => (
               <PlacedFrame
                 key={frame.id}
                 frame={frame}

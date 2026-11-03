@@ -19,18 +19,7 @@ function snapshotOf(demo: ReturnType<typeof createDemoDocument>) {
 it('lists every node depth first with its label and icon key', () => {
   const demo = createDemoDocument()
   const { ids } = demo
-  const rows = snapshotOf(demo)
-  expect(
-    rows.map(({ id, parentId, kind, label, icon, order, canHaveChildren }) => ({
-      id,
-      parentId,
-      kind,
-      label,
-      icon,
-      order,
-      canHaveChildren,
-    })),
-  ).toEqual([
+  expect(snapshotOf(demo)).toMatchObject([
     {
       id: ids.banner,
       parentId: 'root',

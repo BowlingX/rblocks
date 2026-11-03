@@ -30,17 +30,13 @@ export function frameLayouts({
   })
 }
 
-function viewportRect() {
-  return new DOMRect(0, 0, window.innerWidth, window.innerHeight)
-}
-
 /** The canvas as the camera helpers see it, inside native's insets. */
 export function cameraFrame(
   { rootRef, store }: CanvasValue,
   insets: Insets,
 ): CameraFrame {
   return {
-    canvasRect: rootRef.current?.getBoundingClientRect() ?? viewportRect(),
+    canvasRect: rootRef.current!.getBoundingClientRect(),
     insets,
     camera: store.getState().transform,
   }

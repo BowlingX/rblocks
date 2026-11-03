@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 
+import { POINTER_CONFIGURATION } from '#__fixtures__/native-peer.js'
 import {
   type Configure,
   message,
@@ -18,11 +19,8 @@ const hello: Hello = {
 }
 
 const configuration: Configure = {
-  protocol: PROTOCOL_VERSION,
+  ...POINTER_CONFIGURATION,
   capabilities: ['canvas'],
-  input: 'pointer',
-  insets: { top: 0, right: 0, bottom: 0, left: 0 },
-  readOnly: false,
 }
 
 function connected() {

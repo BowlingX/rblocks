@@ -175,7 +175,6 @@ const PAGES: readonly AppPageEntry[] = [
   },
 ]
 
-/** The first page whose segments start the requested ones, so nested paths stay with their page. */
 function pageAt(segments: readonly string[]) {
   return PAGES.find((page) =>
     page.segments.every((segment, index) => segments[index] === segment),

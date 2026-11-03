@@ -20,12 +20,9 @@ import { browser } from 'react-dom'
 
 import { BridgeSession } from '#bridge'
 import { RemotePresence } from '#presence'
-import {
-  CanvasSurface,
-  DocumentStatusReporter,
-  NO_HISTORY,
-  type SessionStatus,
-} from '#surfaces'
+import { CanvasSurface } from '#surfaces'
+import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
+import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { type BridgeTransport, webkitTransport } from '#transport'
 
 import { type NativeRouteParams, readRouteParams } from './route-params.js'

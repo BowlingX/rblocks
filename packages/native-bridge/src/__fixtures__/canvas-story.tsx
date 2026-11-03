@@ -14,8 +14,7 @@ import { createNativePeer, type NativePeer } from './native-peer.js'
 
 export const AVATAR_BASE = '/avatars/'
 
-/** A native peer and the demo document a canvas surface story renders, in a room whose awareness the story drives. */
-export function createCanvasStory(configuration: Partial<Configure> = {}) {
+function createCanvasStory(configuration: Partial<Configure> = {}) {
   const document = createDemoDocument()
   const awareness = createVirtualAwareness(document.doc.ydoc.clientID)
   return {
@@ -26,10 +25,9 @@ export function createCanvasStory(configuration: Partial<Configure> = {}) {
   }
 }
 
-export type CanvasStoryState = ReturnType<typeof createCanvasStory>
+type CanvasStoryState = ReturnType<typeof createCanvasStory>
 
-/** The canvas surface over the demo document, in a session with the peer. */
-export function CanvasStory({ story }: { story: CanvasStoryState }) {
+function CanvasStory({ story }: { story: CanvasStoryState }) {
   const { Room } = story
   return (
     <BridgeSession transport={story.peer.transport} surface="canvas">
@@ -44,15 +42,19 @@ export function CanvasStory({ story }: { story: CanvasStoryState }) {
   )
 }
 
-/** The story of each story in a file: fresh before each, rendered by `render`. */
+/** The story of each story in a file: a native peer and the demo document in a room whose awareness the story drives, built by `fresh` before each and rendered by `render`. */
 export function canvasStories() {
-  let story = createCanvasStory()
+  let story: CanvasStoryState | null = null
+  const current = () => {
+    if (!story) throw new Error('canvasStories needs `fresh` in beforeEach')
+    return story
+  }
   return {
-    current: () => story,
+    current,
     fresh: (configuration?: Partial<Configure>) => () => {
       story = createCanvasStory(configuration)
     },
-    render: () => <CanvasStory story={story} />,
+    render: () => <CanvasStory story={current()} />,
   }
 }
 

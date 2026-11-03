@@ -8,7 +8,6 @@ import {
   type PayloadInput,
 } from '#protocol'
 import {
-  type BridgeClient,
   type BridgeTransport,
   createBridgeClient,
   createDispatcher,
@@ -24,7 +23,6 @@ type Handlers = MessageHandlers<NativeMessages>
 
 /** The page's end of one session with the native app. */
 export interface BridgeRuntime {
-  readonly client: BridgeClient<PageMessages>
   readonly scheduler: FrameScheduler<PageMessages>
   /** Sends an event once native answered `hello`, reporting a failure to `onError`. */
   emit<T extends EventType<PageMessages>>(
@@ -78,7 +76,6 @@ export function createBridgeRuntime(
   })
   let stop: (() => void) | null = null
   return {
-    client,
     scheduler,
     emit(type, payload) {
       send(type, payload).catch(onError)

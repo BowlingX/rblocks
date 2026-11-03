@@ -25,7 +25,6 @@ const NativeBridge = lazy(() =>
   })),
 )
 
-/** A page loaded on first render, with the client options bound in. */
 function bindLazy<P extends object, O extends object>(
   Page: ComponentType<P & O>,
   options: O,
