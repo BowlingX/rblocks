@@ -1,0 +1,56 @@
+import {
+  type CatalogType,
+  type Configure,
+  nativeMessages,
+  type PageMessages,
+  pageMessages,
+  type PayloadOutput,
+  PROTOCOL_VERSION,
+} from '#protocol'
+import {
+  createBridgeClient,
+  createDispatcher,
+  createMemoryChannel,
+  type MessageHandlers,
+} from '#transport'
+
+type PageType = CatalogType<PageMessages>
+
+export const POINTER_CONFIGURATION: Configure = {
+  protocol: PROTOCOL_VERSION,
+  capabilities: [],
+  input: 'pointer',
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+  readOnly: false,
+}
+
+/** The native app's end of a memory channel: answers `hello`, records what the page sends and sends native's messages. */
+export function createNativePeer(configuration: Partial<Configure> = {}) {
+  const channel = createMemoryChannel()
+  const received: { type: string; payload: unknown }[] = []
+  const answer = { ...POINTER_CONFIGURATION, ...configuration }
+  const record = (type: string) => (payload: unknown) => {
+    received.push({ type, payload })
+    return type === 'hello' ? answer : undefined
+  }
+  const handlers = Object.fromEntries(
+    Object.keys(pageMessages).map((type) => [type, record(type)]),
+  ) as MessageHandlers<PageMessages>
+  channel.native.listen(createDispatcher(pageMessages, handlers))
+  return {
+    transport: channel.page,
+    client: createBridgeClient(nativeMessages, channel.native),
+    /** Every payload of `type` the page sent, oldest first. */
+    all<T extends PageType>(type: T) {
+      return received
+        .filter((entry) => entry.type === type)
+        .map((entry) => entry.payload as PayloadOutput<PageMessages, T>)
+    },
+    /** The last payload of `type` the page sent. */
+    last<T extends PageType>(type: T) {
+      return this.all(type).at(-1)
+    },
+  }
+}
+
+export type NativePeer = ReturnType<typeof createNativePeer>

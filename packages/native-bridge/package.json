@@ -1,7 +1,7 @@
 {
   "name": "@rblocks/native-bridge",
   "version": "0.1.0",
-  "description": "Bridge between rblocks pages and the native rblocks editor app: the versioned message protocol with its JSON Schema and golden fixtures, and the web view transport.",
+  "description": "Bridge between rblocks pages and the native rblocks editor app: the versioned message protocol with its JSON Schema and golden fixtures, the web view transport, and the native page that renders and edits documents for the app.",
   "homepage": "https://bowlingx.github.io/rblocks",
   "license": "MPL-2.0",
   "repository": {
@@ -18,8 +18,14 @@
     "LICENSE.md"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "imports": {
+    "#package.json": "./package.json",
+    "#.storybook/preview": {
+      "default": "./.storybook/preview.tsx"
+    },
     "#*": {
       "development": "./src/*/index.ts",
       "types": "./dist/*/index.d.ts",
@@ -27,6 +33,11 @@
     },
     "#*.js": {
       "development": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    },
+    "#*.jsx": {
+      "development": "./src/*.tsx",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
     }
@@ -42,17 +53,32 @@
       "types": "./dist/protocol/index.d.ts",
       "import": "./dist/protocol/index.js"
     },
+    "./session": {
+      "development": "./src/session/index.ts",
+      "types": "./dist/session/index.d.ts",
+      "import": "./dist/session/index.js"
+    },
+    "./surfaces": {
+      "development": "./src/surfaces/index.ts",
+      "types": "./dist/surfaces/index.d.ts",
+      "import": "./dist/surfaces/index.js"
+    },
     "./protocol.schema.json": "./protocol.schema.json",
     "./protocol/fixtures/*": "./protocol/fixtures/*",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "imports": {
+      "#package.json": "./package.json",
       "#*": {
         "types": "./dist/*/index.d.ts",
         "import": "./dist/*/index.js"
       },
       "#*.js": {
+        "types": "./dist/*.d.ts",
+        "import": "./dist/*.js"
+      },
+      "#*.jsx": {
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
       }
@@ -65,6 +91,14 @@
       "./protocol": {
         "types": "./dist/protocol/index.d.ts",
         "import": "./dist/protocol/index.js"
+      },
+      "./session": {
+        "types": "./dist/session/index.d.ts",
+        "import": "./dist/session/index.js"
+      },
+      "./surfaces": {
+        "types": "./dist/surfaces/index.d.ts",
+        "import": "./dist/surfaces/index.js"
       },
       "./protocol.schema.json": "./protocol.schema.json",
       "./protocol/fixtures/*": "./protocol/fixtures/*",
@@ -79,19 +113,40 @@
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
     "test": "vitest",
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
+    "storybook": "storybook dev -p 6009",
+    "storybook:build": "storybook build",
     "protocol:generate": "node --conditions=development --import ../../dev-resolve-hooks.mjs scripts/generate-protocol.mts && oxfmt --config ../../.oxfmtrc.json protocol.schema.json protocol",
     "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {
+    "@rblocks/core": "workspace:*",
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@rblocks/core": "workspace:*",
+    "@rblocks/fixtures": "workspace:*",
+    "@storybook/addon-a11y": "^10.6.3",
+    "@storybook/addon-docs": "^10.6.3",
+    "@storybook/addon-vitest": "^10.6.3",
+    "@storybook/react-vite": "^10.6.3",
+    "@swc/plugin-formatjs": "^13",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
+    "@vitest/browser": "^5.0.5",
+    "@vitest/browser-playwright": "^5.0.5",
     "@vitest/coverage-v8": "^5.0.5",
     "concurrently": "^10.0.4",
+    "playwright": "^1.61.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "storybook": "10.6.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
     "vitest": "^5.0.5"
+  },
+  "peerDependencies": {
+    "react": "^19.3",
+    "react-dom": "^19.3"
   },
   "engines": {
     "node": ">=22"
