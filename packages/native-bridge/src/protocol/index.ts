@@ -45,6 +45,7 @@ export {
   type FormIssue,
   formIssueSchema,
   type InspectorForm,
+  LOOKUP_LIMIT_MAX,
   type LookupOption,
   lookupOptionSchema,
 } from './inspector.js'

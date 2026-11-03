@@ -27,7 +27,7 @@ import {
 } from '#bridge'
 import { labelOf } from '#render'
 
-import { resolveLookup, searchLookup } from './lookups.js'
+import { createLookups } from './lookups.js'
 import {
   describeNode,
   type FormLanguage,
@@ -154,6 +154,10 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
   const writer = useMemo(() => createNodeWriter(doc), [doc])
   const { watch, watchNode, described } = useWatch(writer)
   const describing = useStaleForms(language.locale)
+  const lookup = useMemo(
+    () => createLookups(lookups, doc.registry),
+    [lookups, doc.registry],
+  )
   const handlers = useMemo<Handlers>(
     () => ({
       'inspector.describe': async ({ nodeId }) => {
@@ -166,10 +170,10 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
       'inspector.validate': ({ nodeId, value }) => ({
         issues: validateNode(doc, nodeId, value),
       }),
-      'inspector.lookup': (request) => searchLookup(lookups, request),
-      'inspector.resolveLookup': (request) => resolveLookup(lookups, request),
+      'inspector.lookup': (request) => lookup.search(request),
+      'inspector.resolveLookup': (request) => lookup.resolve(request),
     }),
-    [doc, language, lookups, describing, described, watchNode],
+    [doc, language, lookup, describing, described, watchNode],
   )
   useBridgeHandlers(handlers)
   const edits = useMemo<Handlers>(

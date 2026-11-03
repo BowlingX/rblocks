@@ -17,6 +17,7 @@ import type {
   ToolbarState as CoreToolbarState,
 } from '@rblocks/core/tiptap/toolbar-model'
 
+import { LOOKUP_LIMIT_MAX as CORE_LOOKUP_LIMIT_MAX } from '@rblocks/core/cms/lookups'
 import { zodIssuesOf } from '@rblocks/core/schema'
 import { toolbarCommandSchema as coreToolbarCommandSchema } from '@rblocks/core/tiptap/toolbar-model'
 import {
@@ -34,6 +35,7 @@ import {
   formIssueSchema,
   frameRoleSchema,
   type JsonValue,
+  LOOKUP_LIMIT_MAX,
   type LookupOption,
   type NodeTarget,
   type OutlineDropTarget,
@@ -130,6 +132,10 @@ it('carries remote users and lookup options', () => {
   expectTypeOf<
     Mirrors<LookupOption, CoreLookupOption<JsonValue>>
   >().toEqualTypeOf<true>()
+})
+
+it('caps lookup searches as core does', () => {
+  expect(LOOKUP_LIMIT_MAX).toBe(CORE_LOOKUP_LIMIT_MAX)
 })
 
 it('carries the form issues core reports', () => {

@@ -41,6 +41,19 @@ describe('createLookupClient', () => {
     )
   })
 
+  it('searches with the limit given, the transport default without one', async () => {
+    const transport = fakeTransport()
+    const handle = createLookupClient(transport).handle('rooms', 'search')
+
+    await handle.search('sea', signal, 5)
+    expect(transport).toHaveBeenLastCalledWith(
+      { op: 'search', lookup: 'rooms', query: 'sea', limit: 5 },
+      signal,
+    )
+    await handle.search('sea', signal)
+    expect(transport.mock.lastCall?.[0]).toMatchObject({ limit: undefined })
+  })
+
   it('shares one request between concurrent resolves of the same values', async () => {
     const transport = fakeTransport()
     const handle = createLookupClient(transport).handle('rooms', 'search')

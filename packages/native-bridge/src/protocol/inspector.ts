@@ -13,6 +13,9 @@ import {
 } from './primitives.js'
 import { described, named } from './registry.js'
 
+/** The most options a search lookup answers with. */
+export const LOOKUP_LIMIT_MAX = 50
+
 export const formIssueSchema = named(
   'FormIssue',
   z.strictObject({
@@ -149,7 +152,7 @@ export const inspectorNativeMessages = defineMessages({
       lookup: lookupNameSchema,
       query: z.string(),
       limit: described(
-        z.number().int().positive(),
+        z.number().int().positive().max(LOOKUP_LIMIT_MAX),
         'The most options native shows; list and tree lookups answer with all matches.',
       ),
     }),

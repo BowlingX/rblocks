@@ -49,9 +49,9 @@ function searchHandle(name: string, transport: LookupTransport): LookupHandle {
   }
   return {
     mode: 'search',
-    search: async (query, signal) =>
+    search: async (query, signal, limit) =>
       remember(
-        (await transport({ op: 'search', lookup: name, query }, signal))
+        (await transport({ op: 'search', lookup: name, query, limit }, signal))
           .options,
       ),
     resolve: async (values) => {
