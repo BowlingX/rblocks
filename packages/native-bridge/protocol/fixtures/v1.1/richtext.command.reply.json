@@ -1,0 +1,8 @@
+{
+  "kind": "reply",
+  "type": "richtext.command",
+  "id": "req-26",
+  "result": {
+    "ran": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "reply",
+  "type": "inspector.validate",
+  "id": "req-21",
+  "result": {
+    "issues": [
+      {
+        "code": "too_small",
+        "message": "Too small: expected string to have >=1 characters",
+        "path": ["title"]
+      }
+    ]
+  }
+}

@@ -21,6 +21,8 @@ The bridge between rblocks pages and the native rblocks editor app: a versioned 
 
 ## Versioning
 
-`PROTOCOL_VERSION` is `{ major, minor }`, exchanged in `hello` and `configure`. A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it; a type the peer does not know is answered `unknown_type`. On a different major the app opens documents read-only until the older side updates.
+`PROTOCOL_VERSION` is `{ major, minor }`, exchanged in `hello` and `configure`. A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it (`knowsMinor()`); a type the peer does not know is answered `unknown_type`. On a different major the app opens documents read-only until the older side updates.
+
+- 1.1 adds `empty` and `focused` to `ToolbarState` and to the overlay's edited field: whether the selection is a caret and whether the field has the focus.
 
 After changing a schema, run `pnpm protocol:generate` and commit the result; a spec fails while the committed artifacts drift. Fixtures of every earlier minor of the current major stay and must keep parsing.

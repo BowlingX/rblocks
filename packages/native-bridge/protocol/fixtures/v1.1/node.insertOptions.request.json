@@ -1,0 +1,12 @@
+{
+  "kind": "request",
+  "type": "node.insertOptions",
+  "id": "req-14",
+  "payload": {
+    "target": {
+      "nodeId": "root",
+      "position": "inside",
+      "slotName": null
+    }
+  }
+}

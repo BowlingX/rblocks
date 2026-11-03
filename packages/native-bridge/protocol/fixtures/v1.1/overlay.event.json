@@ -1,0 +1,96 @@
+{
+  "kind": "event",
+  "type": "overlay",
+  "payload": {
+    "camera": {
+      "x": -120,
+      "y": -40,
+      "scale": 0.5
+    },
+    "cameraSeq": 42,
+    "hover": null,
+    "selection": [
+      {
+        "nodeId": "hero",
+        "label": "Hero",
+        "rects": [
+          {
+            "frameId": "page-1",
+            "rect": {
+              "x": 140,
+              "y": 80,
+              "width": 512,
+              "height": 180
+            }
+          },
+          {
+            "frameId": "page-2",
+            "rect": {
+              "x": 760,
+              "y": 80,
+              "width": 187.5,
+              "height": 240
+            }
+          }
+        ]
+      }
+    ],
+    "remote": [
+      {
+        "nodeId": "hero",
+        "label": "Hero",
+        "rects": [
+          {
+            "frameId": "page-1",
+            "rect": {
+              "x": 160,
+              "y": 100,
+              "width": 320,
+              "height": 40
+            }
+          }
+        ],
+        "fieldPath": "title",
+        "user": {
+          "name": "Ada Lovelace",
+          "color": "#1e88e5",
+          "kind": "agent",
+          "via": "Claude"
+        },
+        "parallel": false
+      }
+    ],
+    "textFields": [
+      {
+        "nodeId": "heading",
+        "fieldPath": "title",
+        "frameId": "page-1",
+        "rect": {
+          "x": 160,
+          "y": 100,
+          "width": 320,
+          "height": 40
+        }
+      }
+    ],
+    "richtext": {
+      "nodeId": "heading",
+      "fieldPath": "title",
+      "frameId": "page-1",
+      "field": {
+        "x": 160,
+        "y": 100,
+        "width": 320,
+        "height": 40
+      },
+      "selection": {
+        "x": 212,
+        "y": 104,
+        "width": 64,
+        "height": 32
+      },
+      "empty": false,
+      "focused": true
+    }
+  }
+}

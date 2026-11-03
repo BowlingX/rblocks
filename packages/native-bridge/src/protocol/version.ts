@@ -4,7 +4,7 @@ import { nonNegativeIntSchema } from './primitives.js'
 import { named } from './registry.js'
 
 /** The protocol this build speaks. Minors only add; a different major turns the native app read-only. */
-export const PROTOCOL_VERSION = { major: 1, minor: 0 } as const
+export const PROTOCOL_VERSION = { major: 1, minor: 1 } as const
 
 export const protocolVersionSchema = named(
   'ProtocolVersion',
@@ -29,6 +29,11 @@ export const capabilitiesSchema = named(
   z.array(z.string().min(1)),
   `The features a peer implements, out of ${CAPABILITIES.join(', ')}; values a peer does not know are ignored.`,
 )
+
+/** Whether a peer on `version` knows what `minor` of the current major added; a side sends an addition only to a peer that knows it. */
+export function knowsMinor(version: ProtocolVersion, minor: number) {
+  return version.major === PROTOCOL_VERSION.major && version.minor >= minor
+}
 
 /** The side that has to update before the two can edit together: none within one major, else the one on the older major. */
 export function outdatedSide(

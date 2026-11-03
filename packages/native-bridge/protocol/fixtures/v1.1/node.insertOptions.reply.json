@@ -1,0 +1,15 @@
+{
+  "kind": "reply",
+  "type": "node.insertOptions",
+  "id": "req-14",
+  "result": {
+    "options": [
+      {
+        "type": "Teaser",
+        "label": "Teaser",
+        "category": "Content",
+        "icon": null
+      }
+    ]
+  }
+}

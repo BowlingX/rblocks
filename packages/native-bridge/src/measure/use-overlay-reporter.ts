@@ -15,6 +15,7 @@ import { useBridge, useFrameChannel } from '#bridge'
 import { createNodeRectCache, useCanvas, useFrameLayoutChanges } from '#canvas'
 import { useRemoteEditingTargets } from '#presence'
 import {
+  caretReport,
   measureRichtextOverlay,
   useRichtext,
   useRichtextChanges,
@@ -95,13 +96,15 @@ export function useOverlayReporter(doc: Doc) {
   const rects = useMemo(() => createNodeRectCache(canvas), [canvas])
   const labels = useMemo(() => labelCache(doc, intl), [doc, intl])
   const node = useMemo(() => nodeMeasure(rects, labels), [rects, labels])
+  const { input } = configure
+  const caret = caretReport(configure.protocol)
   const invalidate = useFrameChannel('overlay', () =>
     measureOverlay(
       canvas.store.getState(),
       selection.getState(),
       node,
       measureRemoteTargets(doc, rects, labels.of, editing),
-      measureRichtextOverlay(doc, richtext, rects, configure.input),
+      measureRichtextOverlay(doc, richtext, rects, { input, caret }),
     ),
   )
   useForgetOnChanges(doc, rects, labels, invalidate)
@@ -111,5 +114,5 @@ export function useOverlayReporter(doc: Doc) {
   )
   useEffect(() => selection.subscribe(invalidate), [selection, invalidate])
   useRichtextChanges(richtext, invalidate)
-  useEffect(invalidate, [invalidate, rects, labels, editing, configure.input])
+  useEffect(invalidate, [invalidate, rects, labels, editing, input, caret])
 }

@@ -51,7 +51,7 @@ function focused(canvasElement: HTMLElement) {
   return mountedEditor(canvasElement).view.dom.contains(document.activeElement)
 }
 
-/** Says hello as the richtext surface and edits the field with the caret at its end; native moves the caret, formats, undoes, grows a caret to its link and blurs it, but cannot activate another field. */
+/** Says hello as the richtext surface and edits the field with the caret at its end; native moves the caret, formats, undoes, grows a caret to its link and blurs it, but cannot activate another field. The tool state tells a caret from a range and says whether the field has the focus. */
 export const FullScreen = meta.story({
   beforeEach: body.fresh({ input: 'touch' }),
   render: body.render,
@@ -71,6 +71,12 @@ export const FullScreen = meta.story({
     await waitFor(() => expect(focused(canvasElement)).toBe(true))
     const editor = mountedEditor(canvasElement)
     expect(editor.state.selection.from).toBe(editor.state.doc.content.size - 1)
+    await waitFor(() =>
+      expect(peer.last('richtext.state')?.state).toMatchObject({
+        empty: true,
+        focused: true,
+      }),
+    )
 
     expect(await activateField(peer, ids.quote, 'body', 1)).toEqual({
       ran: true,
@@ -97,6 +103,13 @@ export const FullScreen = meta.story({
     await waitFor(() =>
       expect(peer.last('richtext.state')?.state.tag).toBe('paragraph'),
     )
+    editor.commands.setTextSelection({ from: 1, to: 6 })
+    await waitFor(() =>
+      expect(peer.last('richtext.state')?.state).toMatchObject({
+        empty: false,
+        focused: true,
+      }),
+    )
 
     const { rect } = await peer.client.request('richtext.selectLink', {})
     const box = editor.view.dom.getBoundingClientRect()
@@ -105,6 +118,9 @@ export const FullScreen = meta.story({
 
     await peer.client.emit('richtext.deactivate', {})
     await waitFor(() => expect(focused(canvasElement)).toBe(false))
+    await waitFor(() =>
+      expect(peer.last('richtext.state')?.state.focused).toBe(false),
+    )
   },
 })
 

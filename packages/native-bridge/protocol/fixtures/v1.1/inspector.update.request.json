@@ -1,0 +1,12 @@
+{
+  "kind": "request",
+  "type": "inspector.update",
+  "id": "req-22",
+  "payload": {
+    "nodeId": "hero",
+    "value": {
+      "title": ""
+    },
+    "path": ["title"]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "reply",
+  "type": "inspector.lookup",
+  "id": "req-23",
+  "result": {
+    "options": [
+      {
+        "value": "help",
+        "label": "Help",
+        "description": "Support articles",
+        "selectable": true
+      }
+    ]
+  }
+}

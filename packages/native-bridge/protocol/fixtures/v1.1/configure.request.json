@@ -1,0 +1,22 @@
+{
+  "kind": "request",
+  "type": "configure",
+  "id": "req-2",
+  "payload": {
+    "protocol": {
+      "major": 1,
+      "minor": 1
+    },
+    "capabilities": ["canvas", "outline", "inspector", "richtext", "presence"],
+    "input": "pointer",
+    "insets": {
+      "top": 52,
+      "right": 320,
+      "bottom": 0,
+      "left": 280
+    },
+    "readOnly": true,
+    "locale": "de",
+    "timeZone": "Europe/Berlin"
+  }
+}

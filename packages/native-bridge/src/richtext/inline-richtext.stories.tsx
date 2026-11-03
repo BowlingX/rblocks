@@ -82,7 +82,13 @@ export const TouchEditing = meta.story({
     await waitFor(() =>
       expect(peer.last('overlay')).toMatchObject({
         textFields: [],
-        richtext: { nodeId: ids.quote, fieldPath: 'body', frameId: 'page-1' },
+        richtext: {
+          nodeId: ids.quote,
+          fieldPath: 'body',
+          frameId: 'page-1',
+          empty: false,
+          focused: true,
+        },
       }),
     )
     const edited = peer.last('overlay')!.richtext!

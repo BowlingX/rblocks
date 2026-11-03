@@ -96,6 +96,7 @@ export {
   relativePositionSchema,
 } from './primitives.js'
 export {
+  CARET_STATE_MINOR,
   type LinkValue,
   linkValueSchema,
   type ToolbarCommand,
@@ -108,6 +109,7 @@ export {
 export {
   CAPABILITIES,
   type Capability,
+  knowsMinor,
   outdatedSide,
   PROTOCOL_VERSION,
   type ProtocolVersion,

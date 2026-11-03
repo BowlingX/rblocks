@@ -63,6 +63,8 @@ const toolbarState = {
   },
   tag: 'h2',
   history,
+  empty: false,
+  focused: true,
 } as const
 const remoteUser = {
   clientId: 2_840_123_771,
@@ -149,6 +151,8 @@ const EVENTS: Events = {
       frameId: 'page-1',
       field: { x: 160, y: 100, width: 320, height: 40 },
       selection: { x: 212, y: 104, width: 64, height: 32 },
+      empty: false,
+      focused: true,
     },
   },
   'selection.changed': { nodeIds: ['hero'] },

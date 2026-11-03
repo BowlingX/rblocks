@@ -14,7 +14,7 @@
   "title": "rblocks native bridge protocol",
   "x-rblocks-protocol": {
     "major": 1,
-    "minor": 0
+    "minor": 1
   },
   "$defs": {
     "BridgeError": {
@@ -404,6 +404,14 @@
         "selection": {
           "description": "The selection, or the caret where it is empty.",
           "$ref": "#/$defs/Rect"
+        },
+        "empty": {
+          "description": "True while the selection is a caret, false while it covers content. Since 1.1.",
+          "type": "boolean"
+        },
+        "focused": {
+          "description": "True while the field has the focus. Since 1.1.",
+          "type": "boolean"
         }
       },
       "required": ["nodeId", "fieldPath", "frameId", "field", "selection"],
@@ -4021,6 +4029,14 @@
         },
         "history": {
           "$ref": "#/$defs/HistoryState"
+        },
+        "empty": {
+          "description": "True while the selection is a caret, false while it covers content. Since 1.1.",
+          "type": "boolean"
+        },
+        "focused": {
+          "description": "True while the field has the focus. Since 1.1.",
+          "type": "boolean"
         }
       },
       "required": ["tools", "tag", "history"],

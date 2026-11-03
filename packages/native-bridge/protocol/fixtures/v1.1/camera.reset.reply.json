@@ -1,0 +1,12 @@
+{
+  "kind": "reply",
+  "type": "camera.reset",
+  "id": "req-6",
+  "result": {
+    "camera": {
+      "x": -280,
+      "y": -52,
+      "scale": 1
+    }
+  }
+}

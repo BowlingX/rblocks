@@ -12,6 +12,7 @@ export {
   useRichtextChanges,
 } from './richtext-overlay.js'
 export { editableFieldOf } from './frame-fields.js'
+export { caretReport } from './tool-model.js'
 export {
   claimPoint,
   createRichtextStore,

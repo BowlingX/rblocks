@@ -1,0 +1,46 @@
+{
+  "kind": "event",
+  "type": "outline.snapshot",
+  "payload": {
+    "rows": [
+      {
+        "id": "hero",
+        "parentId": "root",
+        "kind": "component",
+        "labelKey": {
+          "kind": "text",
+          "text": "Hero"
+        },
+        "order": 0,
+        "canHaveChildren": true,
+        "label": "Hero",
+        "icon": "Hero"
+      },
+      {
+        "id": "hero:actions",
+        "parentId": "hero",
+        "kind": "slot",
+        "labelKey": {
+          "kind": "slot",
+          "slotName": "actions"
+        },
+        "order": 0,
+        "canHaveChildren": true,
+        "label": "actions slot",
+        "icon": "slot"
+      },
+      {
+        "id": "footer",
+        "parentId": "root",
+        "kind": "component",
+        "labelKey": {
+          "kind": "symbol"
+        },
+        "order": 1,
+        "canHaveChildren": false,
+        "label": "Symbol",
+        "icon": "component:symbol"
+      }
+    ]
+  }
+}
