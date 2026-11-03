@@ -7,6 +7,7 @@ import {
   computeRemoteEditingTargets,
   MAX_REMOTE_EDITING_TARGETS,
   NO_EDITING_TARGETS,
+  readEditingClaims,
 } from './remote-editing.js'
 
 const USER = { name: 'Agent', color: '#123456' }
@@ -328,5 +329,37 @@ describe('computeRemoteEditingTargets', () => {
         (target) => target.node,
       ),
     ).toEqual(['a', 'b', 'z'])
+  })
+})
+
+describe('readEditingClaims', () => {
+  const state = {
+    user: { name: 'Ada', color: '#123456' },
+    editing: {
+      doc: 'root',
+      targets: [{ node: 'a' }, { node: 'b', path: 'title', via: 'Claude' }],
+    },
+  }
+
+  it("reads one peer's claims, an agent's claim shown as the agent", () => {
+    expect(readEditingClaims(state, 'root')).toEqual([
+      { name: 'Ada', color: '#123456', node: 'a' },
+      {
+        name: 'Ada',
+        color: '#123456',
+        kind: 'agent',
+        via: 'Claude',
+        node: 'b',
+        path: 'title',
+      },
+    ])
+  })
+
+  it('keeps only agent claims of the own client and none of another doc', () => {
+    expect(readEditingClaims(state, 'root', true)).toMatchObject([
+      { node: 'b', via: 'Claude' },
+    ])
+    expect(readEditingClaims(state, 'symbol-1')).toEqual([])
+    expect(readEditingClaims({ editing: state.editing }, 'root')).toEqual([])
   })
 })
