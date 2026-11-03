@@ -13,6 +13,7 @@ import { config } from '#config.js'
 import { updateAuthSettings } from '#lib/auth-settings.js'
 import { handoffIdentifier } from '#lib/native-handoff.js'
 import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
+import { purgeExpiredSessions } from '#worker/tasks/purge-expired-sessions.js'
 
 import {
   bearerHeaders,
@@ -32,6 +33,7 @@ import {
   setUserRole,
   signedInUser,
 } from '../helpers/utils.js'
+import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 setup()
 
@@ -184,6 +186,21 @@ describe('minting a handoff code', () => {
     const { userId, tokens } = await nativeSignIn()
     await ban(userId)
     expect((await mint(bearerHeaders(tokens.access_token))).status).toBe(401)
+  })
+
+  test('keeps working after the sign-in behind the grant expired', async () => {
+    const { userId, tokens } = await nativeSignIn()
+    await getAuthPool().query(
+      `update "session" set "expiresAt" = now() - interval '30 days' where id = $1`,
+      [decodeJwt(tokens.access_token)['sid']],
+    )
+    await purgeExpiredSessions({}, buildPoolHelpers(getDbPool()))
+
+    const refreshed = await refresh(tokens.refresh_token!)
+    expect(refreshed.status).toBe(200)
+    const { access_token } = (await refreshed.json()) as UserTokenResponse
+    const cookie = await handedOffCookie(access_token)
+    expect(await currentUserId({ cookie })).toBe(userId)
   })
 
   describe('while a second factor is required', () => {
