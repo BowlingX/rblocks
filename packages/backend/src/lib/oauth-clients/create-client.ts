@@ -60,7 +60,7 @@ const ON_CONFLICT_REPLACE = `do update set
         metadata = excluded.metadata,
         "updatedAt" = now()`
 
-interface ClientRow {
+export interface ClientRow {
   clientId: string
   hashedSecret: string | null
   jwks: string | null
@@ -77,6 +77,12 @@ interface ClientRow {
   metadata?: Record<string, unknown>
 }
 
+/** A client as it will be stored, with the plain secret only its creator sees. */
+interface ClientDraft<Secret extends string | null> {
+  row: ClientRow
+  clientSecret: Secret
+}
+
 const UNIQUE_VIOLATION = '23505'
 
 /** A unique violation past `on conflict` is the service identity colliding with a user account. */
@@ -86,7 +92,7 @@ function takenIdOr(error: unknown, clientId: string) {
     : error
 }
 
-function insertClient(
+export function insertClient(
   pool: Pool,
   row: ClientRow,
   options: { replace?: boolean; actor?: Actor | null } = {},
@@ -133,64 +139,73 @@ function insertClient(
   })
 }
 
+async function storeClient<Secret extends string | null>(
+  pool: Pool,
+  { row, clientSecret }: ClientDraft<Secret>,
+  options: ProvisionOptions,
+) {
+  const created = await insertClient(pool, row, options)
+  return { clientId: row.clientId, clientSecret, created }
+}
+
 type MachineAuth = Pick<
   ClientRow,
   'hashedSecret' | 'jwks' | 'jwksUri' | 'tokenEndpointAuthMethod'
 >
 
-function insertMachineClient(
-  pool: Pool,
+function machineClientRow(
   clientId: string,
   input: CreateOAuthClientInput,
   auth: MachineAuth,
-) {
+): ClientRow {
   const scopes = [...(input.scopes ?? MACHINE_CLIENT_SCOPES)]
   assertValidScopes(scopes)
-  return insertClient(
-    pool,
-    {
-      clientId,
-      ...auth,
-      name: input.name ?? clientId,
-      redirectUris: input.redirectUris ?? [],
-      grantTypes: ['client_credentials'],
-      scopes,
-      // A machine token needs this second list; the delegated one stays in step.
-      clientCredentialsScopes: scopes,
-      applicationType: null,
-      requirePkce: null,
-      skipConsent: null,
-    },
-    { replace: input.replace, actor: input.actor },
-  )
+  return {
+    clientId,
+    ...auth,
+    name: input.name ?? clientId,
+    redirectUris: input.redirectUris ?? [],
+    grantTypes: ['client_credentials'],
+    scopes,
+    // A machine token needs this second list; the delegated one stays in step.
+    clientCredentialsScopes: scopes,
+    applicationType: null,
+    requirePkce: null,
+    skipConsent: null,
+  }
+}
+
+export async function clientCredentialsClient(
+  input: CreateOAuthClientInput = {},
+): Promise<ClientDraft<string>> {
+  const clientId = input.clientId ?? generateClientId()
+  const clientSecret = input.clientSecret ?? generateClientSecret()
+  const row = machineClientRow(clientId, input, {
+    hashedSecret: await hashClientSecret(clientSecret),
+    jwks: null,
+    jwksUri: null,
+    tokenEndpointAuthMethod: 'client_secret_basic',
+  })
+  return { row, clientSecret }
 }
 
 export async function createClientCredentialsClient(
   pool: Pool,
   input: CreateOAuthClientInput = {},
 ) {
-  const clientId = input.clientId ?? generateClientId()
-  const clientSecret = input.clientSecret ?? generateClientSecret()
-  const created = await insertMachineClient(pool, clientId, input, {
-    hashedSecret: await hashClientSecret(clientSecret),
-    jwks: null,
-    jwksUri: null,
-    tokenEndpointAuthMethod: 'client_secret_basic',
-  })
-  return { clientId, clientSecret, created }
+  return storeClient(pool, await clientCredentialsClient(input), input)
 }
 
 export async function createPrivateKeyJwtClient(
   pool: Pool,
   input: CreateOAuthClientInput,
 ) {
-  const clientId = input.clientId ?? generateClientId()
-  const created = await insertMachineClient(pool, clientId, input, {
+  const row = machineClientRow(input.clientId ?? generateClientId(), input, {
     hashedSecret: null,
     ...clientKeysOf(input),
     tokenEndpointAuthMethod: 'private_key_jwt',
   })
-  return { clientId, clientSecret: null, created }
+  return await storeClient(pool, { row, clientSecret: null }, input)
 }
 
 /** Signs with its keys when given any, and holds a secret otherwise. */
@@ -208,10 +223,9 @@ export function createMachineClient(
  * flow. PKCE is always required, and the empty `clientCredentialsScopes`
  * keeps it from minting machine tokens.
  */
-export async function createAuthorizationCodeClient(
-  pool: Pool,
+export async function authorizationCodeClient(
   input: CreateAppClientInput,
-): Promise<CreateAppClientResult> {
+): Promise<ClientDraft<string | null>> {
   const applicationType = input.applicationType ?? 'web'
   const scopes = [...(input.scopes ?? IDENTITY_SCOPES)]
   assertValidScopes(scopes, APP_CLIENT_SCOPES)
@@ -222,28 +236,29 @@ export async function createAuthorizationCodeClient(
   const clientSecret = confidential
     ? (input.clientSecret ?? generateClientSecret())
     : null
+  const row: ClientRow = {
+    clientId,
+    hashedSecret: clientSecret ? await hashClientSecret(clientSecret) : null,
+    jwks: null,
+    jwksUri: null,
+    name: input.name ?? clientId,
+    redirectUris: [...input.redirectUris],
+    grantTypes: ['authorization_code', 'refresh_token'],
+    tokenEndpointAuthMethod: confidential ? 'client_secret_basic' : 'none',
+    scopes,
+    clientCredentialsScopes: [],
+    applicationType,
+    requirePkce: true,
+    skipConsent: input.skipConsent ?? false,
+  }
+  return { row, clientSecret }
+}
 
-  const created = await insertClient(
-    pool,
-    {
-      clientId,
-      hashedSecret: clientSecret ? await hashClientSecret(clientSecret) : null,
-      jwks: null,
-      jwksUri: null,
-      name: input.name ?? clientId,
-      redirectUris: [...input.redirectUris],
-      grantTypes: ['authorization_code', 'refresh_token'],
-      tokenEndpointAuthMethod: confidential ? 'client_secret_basic' : 'none',
-      scopes,
-      clientCredentialsScopes: [],
-      applicationType,
-      requirePkce: true,
-      skipConsent: input.skipConsent ?? false,
-    },
-    { replace: input.replace, actor: input.actor },
-  )
-
-  return { clientId, clientSecret, created }
+export async function createAuthorizationCodeClient(
+  pool: Pool,
+  input: CreateAppClientInput,
+): Promise<CreateAppClientResult> {
+  return storeClient(pool, await authorizationCodeClient(input), input)
 }
 
 // The CLI never runs the plugin init that seeds oauthResource, and seedMode is
@@ -305,32 +320,34 @@ function subjectResourcesMetadata(resources: readonly string[] | undefined) {
  * tokens clients send it for backend tokens (RFC 8693). It requests no scopes of
  * its own: an exchanged token carries at most the scopes of the token it replaces.
  */
+export async function resourceServerClient(
+  input: CreateResourceServerClientInput,
+): Promise<ClientDraft<string>> {
+  const subjectResources = subjectResourcesMetadata(input.subjectResources)
+  const clientId = input.clientId ?? generateClientId()
+  const clientSecret = input.clientSecret ?? generateClientSecret()
+  const row: ClientRow = {
+    clientId,
+    hashedSecret: await hashClientSecret(clientSecret),
+    jwks: null,
+    jwksUri: null,
+    name: input.name ?? clientId,
+    redirectUris: [],
+    grantTypes: [TOKEN_EXCHANGE_GRANT],
+    tokenEndpointAuthMethod: 'client_secret_basic',
+    scopes: [],
+    clientCredentialsScopes: [],
+    applicationType: null,
+    requirePkce: null,
+    skipConsent: null,
+    metadata: { ...PROVISIONED_METADATA, ...subjectResources },
+  }
+  return { row, clientSecret }
+}
+
 export async function createResourceServerClient(
   pool: Pool,
   input: CreateResourceServerClientInput,
 ) {
-  const subjectResources = subjectResourcesMetadata(input.subjectResources)
-  const clientId = input.clientId ?? generateClientId()
-  const clientSecret = input.clientSecret ?? generateClientSecret()
-  const created = await insertClient(
-    pool,
-    {
-      clientId,
-      hashedSecret: await hashClientSecret(clientSecret),
-      jwks: null,
-      jwksUri: null,
-      name: input.name ?? clientId,
-      redirectUris: [],
-      grantTypes: [TOKEN_EXCHANGE_GRANT],
-      tokenEndpointAuthMethod: 'client_secret_basic',
-      scopes: [],
-      clientCredentialsScopes: [],
-      applicationType: null,
-      requirePkce: null,
-      skipConsent: null,
-      metadata: { ...PROVISIONED_METADATA, ...subjectResources },
-    },
-    { replace: input.replace, actor: input.actor },
-  )
-  return { clientId, clientSecret, created }
+  return storeClient(pool, await resourceServerClient(input), input)
 }
