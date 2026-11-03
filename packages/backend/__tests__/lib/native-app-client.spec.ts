@@ -7,6 +7,7 @@ import {
 import { decodeJwt } from 'jose'
 import { beforeAll, describe, expect, test } from 'vitest'
 
+import { config } from '#config.js'
 import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
 
 import {
@@ -89,6 +90,18 @@ describe('signing in to the native client', () => {
     expect(tokens.scope.split(' ')).not.toContain(
       SCOPE_BY_PERMISSION.user_manage,
     )
+  })
+
+  test("passes the app's ui_locales on to the sign-in page", async () => {
+    const signInPage = new URL(
+      await authorizationLocation(getTestApp(), new Headers(), {
+        ...NATIVE_AUTHORIZATION,
+        uiLocales: 'de',
+      }),
+    )
+    expect(signInPage.href.startsWith(config.APP_URL)).toBe(true)
+    expect(signInPage.searchParams.get('ui_locales')).toBe('de')
+    expect(signInPage.searchParams.get('sig')).toBeTruthy()
   })
 
   test('skips the consent screen once the owner opts in', async () => {

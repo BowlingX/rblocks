@@ -216,6 +216,7 @@ interface PkceAuthorization {
   redirectUri: string
   scope: string
   resource?: string
+  uiLocales?: string
 }
 
 async function consentTo(
@@ -253,6 +254,7 @@ export async function authorizationLocation(
     scope: authorization.scope,
     code_challenge: challenge,
     code_challenge_method: 'S256',
+    ...(authorization.uiLocales && { ui_locales: authorization.uiLocales }),
   })
   const authorized = await app.request(
     `/api/auth/oauth2/authorize?${query.toString()}`,
