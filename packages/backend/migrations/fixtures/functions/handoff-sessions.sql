@@ -24,21 +24,20 @@ comment on function app_private.tg__bound_grant_session() is 'Keeps a handed-off
 
 create or replace function app_private.tg__end_grant_sessions() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
+declare
+  v_token app_auth."oauthRefreshToken" := case when TG_OP = 'DELETE' then old else new end;
 begin
   delete from app_auth."session" s
-   using ended e
-   where s."grantSessionId" = e."sessionId"
-     and s."grantClientId" = e."clientId"
-     and s."userId" = e."userId"
-     -- Rotation revokes the old token before it inserts its successor; only a revocation without one ends the grant.
-     and (TG_OP = 'DELETE' or (e.revoked is not null and e."rotatedAt" is null))
+   where s."grantSessionId" = v_token."sessionId"
+     and s."grantClientId" = v_token."clientId"
+     and s."userId" = v_token."userId"
      and not exists (
        select 1 from app_auth."oauthRefreshToken" r
-        where r."sessionId" = e."sessionId" and r."clientId" = e."clientId"
-          and r."userId" = e."userId" and r.revoked is null and r."expiresAt" > now()
+        where r."sessionId" = v_token."sessionId" and r."clientId" = v_token."clientId"
+          and r."userId" = v_token."userId" and r.revoked is null and r."expiresAt" > now()
      );
   return null;
 end;
 $$;
 
-comment on function app_private.tg__end_grant_sessions() is 'Ends the sessions handed off from a grant once it holds no live refresh token: after a revocation, after reuse tore down the token family, or when its tokens are deleted with the user or the application.';
+comment on function app_private.tg__end_grant_sessions() is 'Ends the sessions handed off from the grant of a revoked or deleted refresh token once the grant holds no live one: after a revocation, after reuse tore down the token family, or when its tokens are deleted with the user or the application.';

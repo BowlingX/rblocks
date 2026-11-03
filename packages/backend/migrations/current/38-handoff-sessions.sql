@@ -21,12 +21,14 @@ create trigger _200_bound_grant_session
   for each row when (new."grantClientId" is not null)
   execute function app_private.tg__bound_grant_session();
 
+-- Rotation revokes the old token together with `rotatedAt`; only a revocation without a successor ends the grant.
 create trigger _300_end_grant_sessions_on_revoke
-  after update on app_auth."oauthRefreshToken"
-  referencing new table as ended
-  for each statement execute function app_private.tg__end_grant_sessions();
+  after update of revoked on app_auth."oauthRefreshToken"
+  for each row when (old.revoked is null and new.revoked is not null and new."rotatedAt" is null)
+  execute function app_private.tg__end_grant_sessions();
 
+-- A sweep deletes rotated, revoked or expired tokens, whose sessions already ended or expired with them.
 create trigger _300_end_grant_sessions_on_delete
   after delete on app_auth."oauthRefreshToken"
-  referencing old table as ended
-  for each statement execute function app_private.tg__end_grant_sessions();
+  for each row when (old.revoked is null and old."rotatedAt" is null and old."expiresAt" > now())
+  execute function app_private.tg__end_grant_sessions();
