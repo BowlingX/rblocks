@@ -39,7 +39,10 @@ const frameLayoutSchema = named(
     frameId: idSchema,
     role: frameRoleSchema,
     viewport: presetIdSchema,
-    rect: rectSchema,
+    rect: described(
+      rectSchema,
+      "At the frame's origin, which frames.move sets, and as large as the viewport its document renders in, the frame's border left out.",
+    ),
   }),
   'A canvas frame and its rect in world coordinates.',
 )

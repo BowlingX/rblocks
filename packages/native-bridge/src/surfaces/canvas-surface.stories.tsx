@@ -23,7 +23,7 @@ const meta = preview.meta({
 const { current, fresh, render } = canvasStories(createDemoDocument)
 const symbols = canvasStories(createSymbolDocument)
 
-/** Lays out the desktop and mobile frames side by side and reports where they are, also after native moves one. */
+/** Lays out the desktop and mobile frames side by side and reports where they are and the size of their viewports, also after native moves one. */
 export const FrameLayout = meta.story({
   beforeEach: fresh(),
   render,
@@ -36,9 +36,17 @@ export const FrameLayout = meta.story({
       ]),
     )
     const [desktop, mobile] = peer.last('frames.layout')!.frames
-    expect(desktop?.rect).toMatchObject({ x: 0, y: 0 })
-    expect(desktop?.rect.width).toBeGreaterThanOrEqual(1024)
-    expect(mobile?.rect.x).toBe(1024 + 120)
+    expect(desktop?.rect).toMatchObject({ x: 0, y: 0, width: 1024 })
+    expect(mobile?.rect).toMatchObject({ x: 1024 + 120, y: 0, width: 375 })
+    const placement = within(canvasElement)
+      .getByTestId('native-canvas')
+      .querySelector<HTMLElement>('[data-frame-id="page-1"]')!
+    await waitFor(() =>
+      expect(peer.last('frames.layout')?.frames[0]?.rect.height).toBe(
+        placement.querySelector('iframe')!.clientHeight,
+      ),
+    )
+    expect(placement.offsetWidth).toBeGreaterThan(1024)
     await peer.client.emit('frames.move', {
       frameId: 'page-2',
       origin: { x: 0, y: 2000 },

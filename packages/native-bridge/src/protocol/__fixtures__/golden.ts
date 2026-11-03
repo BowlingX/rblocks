@@ -111,7 +111,7 @@ const EVENTS: Events = {
         frameId: 'page-2',
         role: 'secondary',
         viewport: 'mobile',
-        rect: { x: 1124, y: 0, width: 375, height: 3310 },
+        rect: { x: 1144, y: 0, width: 375, height: 3310 },
       },
     ],
   },

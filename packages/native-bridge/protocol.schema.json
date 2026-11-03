@@ -516,6 +516,7 @@
           "enum": ["desktop", "tablet", "mobile"]
         },
         "rect": {
+          "description": "At the frame's origin, which frames.move sets, and as large as the viewport its document renders in, the frame's border left out.",
           "$ref": "#/$defs/Rect"
         }
       },

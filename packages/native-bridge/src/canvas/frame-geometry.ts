@@ -4,17 +4,15 @@ import type { FrameLayout, Insets } from '#protocol'
 
 import type { CanvasValue } from './canvas-context.js'
 
-/** Every placed frame and its rect in world coordinates. */
-export function frameLayouts({
-  frames,
-  store,
-  placements,
-}: CanvasValue): FrameLayout[] {
-  const { origins } = store.getState()
-  return frames.flatMap((frame) => {
-    const element = placements.get(frame.id)
+import { iframeOf } from './node-rects.js'
+
+/** Every placed frame and its rect in world coordinates: at its origin and as large as the viewport its document renders in, without the frame's border. */
+export function frameLayouts(canvas: CanvasValue): FrameLayout[] {
+  const { origins } = canvas.store.getState()
+  return canvas.frames.flatMap((frame) => {
+    const iframe = iframeOf(canvas, frame.id)
     const origin = origins[frame.id]
-    if (!element || !origin) return []
+    if (!iframe || !origin) return []
     return [
       {
         frameId: frame.id,
@@ -22,8 +20,8 @@ export function frameLayouts({
         viewport: frame.viewport,
         rect: {
           ...origin,
-          width: element.offsetWidth,
-          height: element.offsetHeight,
+          width: iframe.clientWidth,
+          height: iframe.clientHeight,
         },
       },
     ]
