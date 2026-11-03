@@ -3,7 +3,10 @@ import type {
   WorkspaceProvidersProps,
 } from '#app/app-providers.jsx'
 
-type WorkspaceProps = Omit<WorkspaceProvidersProps, 'children' | 'fallback'>
+type WorkspaceProps = Omit<
+  WorkspaceProvidersProps,
+  'children' | 'fallback' | 'language'
+>
 
 /** The props of a page that renders inside `BackendProviders` and `WorkspaceProviders`. */
 export type ProviderProps = Omit<BackendProvidersProps, 'children'> &

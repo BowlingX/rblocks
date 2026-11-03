@@ -15,7 +15,10 @@ import { AuthClientProvider } from '#app/auth/client.jsx'
 import { SessionGate } from '#app/auth/session-gate.jsx'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { useEditorResolve } from '#app/editor-resolve.js'
-import { LanguageProvider } from '#app/intl/session-language-provider.jsx'
+import {
+  type ExternalLanguage,
+  LanguageProvider,
+} from '#app/intl/session-language-provider.jsx'
 import { useRegistryInput } from '#app/intl/use-registry-input.js'
 import { useLookupTransport } from '#app/lookup-transport.js'
 import {
@@ -96,6 +99,8 @@ export interface WorkspaceProvidersProps {
   loadMessages?: LoadMessages
   /** Shown until the session and the messages of its locale have loaded. */
   fallback?: ReactNode
+  /** Followed instead of the signed-in user's language and time zone, and never saved; e.g. the native app's. */
+  language?: ExternalLanguage
   children: ReactNode
 }
 
@@ -122,7 +127,7 @@ function useAssetPreviews(
 
 type WorkspaceOptions = Omit<
   WorkspaceProvidersProps,
-  'children' | 'loadMessages' | 'fallback'
+  'children' | 'loadMessages' | 'fallback' | 'language'
 >
 
 function useResolvedRegistries(options: WorkspaceOptions) {
@@ -210,12 +215,17 @@ function WorkspaceConfigProviders({
 export function WorkspaceProviders({
   loadMessages,
   fallback = null,
+  language,
   children,
   ...options
 }: WorkspaceProvidersProps) {
   return (
     <SessionGate fallback={fallback}>
-      <LanguageProvider loadMessages={loadMessages} fallback={fallback}>
+      <LanguageProvider
+        loadMessages={loadMessages}
+        fallback={fallback}
+        language={language}
+      >
         <WorkspaceConfigProviders options={options}>
           {children}
         </WorkspaceConfigProviders>
