@@ -11,13 +11,20 @@ import {
 import {
   OpenDocument,
   useDocumentTarget,
+  useOpenDocument,
 } from '@rblocks/core/app/document-session'
+import { useWorkspaceConfig } from '@rblocks/core/internal/app/workspace-config.jsx'
 import { Hocuspocus } from '@rblocks/core/sync'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { browser } from 'react-dom'
 
 import { BridgeSession } from '#bridge'
-import { DocumentStatusReporter, NO_HISTORY } from '#surfaces'
+import {
+  CanvasSurface,
+  DocumentStatusReporter,
+  NO_HISTORY,
+  type SessionStatus,
+} from '#surfaces'
 import { type BridgeTransport, webkitTransport } from '#transport'
 
 import { type NativeRouteParams, readRouteParams } from './route-params.js'
@@ -29,12 +36,29 @@ export type NativeBridgeProps = Omit<BackendProvidersProps, 'children'> &
     transport?: BridgeTransport
   }
 
+function OpenedDocument({ session }: { session: SessionStatus }) {
+  const { doc, externalDataStore, ready } = useOpenDocument()
+  const { componentRegistry } = useWorkspaceConfig()
+  if (!doc || !ready) {
+    return <DocumentStatusReporter session={session} history={NO_HISTORY} />
+  }
+  return (
+    <CanvasSurface
+      key={doc.ydoc.guid}
+      doc={doc}
+      registry={componentRegistry}
+      externalDataStore={externalDataStore}
+      session={session}
+    />
+  )
+}
+
 function NativeDocument({ params }: { params: NativeRouteParams }) {
   const state = useDocumentTarget(params)
   const session = useSessionStatus(state)
   return (
     <OpenDocument target={state.target}>
-      <DocumentStatusReporter session={session} history={NO_HISTORY} />
+      <OpenedDocument session={session} />
     </OpenDocument>
   )
 }

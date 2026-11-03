@@ -1,0 +1,216 @@
+import { expect, waitFor, within } from 'storybook/test'
+
+import preview from '#.storybook/preview'
+import {
+  canvasStories,
+  centerOf,
+  selectedRect,
+  zoomOut,
+} from '#__fixtures__/canvas-story.jsx'
+
+const meta = preview.meta({
+  title: 'Surfaces/CanvasSurface',
+  parameters: { layout: 'fullscreen' },
+})
+
+const { current, fresh, render } = canvasStories()
+
+/** Lays out the desktop and mobile frames side by side and reports where they are, also after native moves one. */
+export const FrameLayout = meta.story({
+  beforeEach: fresh(),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer } = current()
+    await waitFor(() =>
+      expect(peer.last('frames.layout')?.frames).toMatchObject([
+        { frameId: 'page-1', role: 'primary', viewport: 'desktop' },
+        { frameId: 'page-2', role: 'secondary', viewport: 'mobile' },
+      ]),
+    )
+    const [desktop, mobile] = peer.last('frames.layout')!.frames
+    expect(desktop?.rect).toMatchObject({ x: 0, y: 0 })
+    expect(desktop?.rect.width).toBeGreaterThanOrEqual(1024)
+    expect(mobile?.rect.x).toBe(1024 + 120)
+    await peer.client.emit('frames.move', {
+      frameId: 'page-2',
+      origin: { x: 0, y: 2000 },
+    })
+    await waitFor(() =>
+      expect(peer.last('frames.layout')?.frames[1]?.rect).toMatchObject({
+        x: 0,
+        y: 2000,
+      }),
+    )
+    expect(
+      within(canvasElement)
+        .getByTestId('native-canvas')
+        .querySelector<HTMLElement>('[data-frame-id="page-2"]')?.style.top,
+    ).toBe('2000px')
+    await expect(
+      peer.client.emit('frames.move', {
+        frameId: 'page-9',
+        origin: { x: 0, y: 0 },
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' })
+  },
+})
+
+/** Applies native's camera to the world and the dot grid, reports the seq it measured with and answers fit, reset and reveal. */
+export const Camera = meta.story({
+  beforeEach: fresh(),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = current()
+    await waitFor(() => expect(peer.last('overlay')?.cameraSeq).toBeNull())
+    await peer.client.emit('camera.set', {
+      camera: { x: 100, y: 50, scale: 0.5 },
+      seq: 3,
+    })
+    await waitFor(() =>
+      expect(peer.last('overlay')).toMatchObject({
+        camera: { x: 100, y: 50, scale: 0.5 },
+        cameraSeq: 3,
+      }),
+    )
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const backdrop = root.firstElementChild as HTMLElement
+    expect(backdrop.style.getPropertyValue('--grid-x')).toBe('-50px')
+    expect(backdrop.style.getPropertyValue('--grid-y')).toBe('-25px')
+    await peer.client.emit('camera.set', {
+      camera: { x: 0, y: 0, scale: 1 },
+      seq: 2,
+    })
+    expect(peer.last('overlay')?.cameraSeq).toBe(3)
+
+    await waitFor(() =>
+      expect(
+        peer.last('frames.layout')?.frames[0]?.rect.height,
+      ).toBeGreaterThan(0),
+    )
+    const { camera: fit } = await peer.client.request('camera.fit', {})
+    expect(fit.scale).toBeLessThan(1)
+    const { camera: reset } = await peer.client.request('camera.reset', {})
+    expect(reset.scale).toBe(1)
+
+    await zoomOut(peer, 4)
+    await selectedRect(peer, ids.second)
+    await peer.client.emit('camera.set', {
+      camera: { x: 5000, y: 5000, scale: 0.3 },
+      seq: 5,
+    })
+    await waitFor(() => expect(peer.last('overlay')?.cameraSeq).toBe(5))
+    const { camera: revealed } = await peer.client.request('camera.reveal', {
+      nodeId: ids.second,
+    })
+    expect(revealed?.scale).toBe(0.3)
+    expect(revealed?.x).toBeLessThan(5000)
+    expect(
+      await peer.client.request('camera.reveal', { nodeId: 'nope' }),
+    ).toEqual({ camera: null })
+  },
+})
+
+/** Selects through native's messages, highlights outline rows and asks native to reveal what a tap selected. */
+export const Selection = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async () => {
+    const { peer, ids } = current()
+    await zoomOut(peer)
+    const banner = await selectedRect(peer, ids.banner)
+    await waitFor(() =>
+      expect(peer.last('selection.changed')).toEqual({
+        nodeIds: [ids.banner],
+      }),
+    )
+    expect(
+      peer.last('overlay')?.selection[0]?.rects.map(({ frameId }) => frameId),
+    ).toEqual(['page-1', 'page-2'])
+    expect(peer.last('overlay')?.selection[0]?.label).toBe('Banner')
+
+    const second = await selectedRect(peer, ids.second)
+    expect(
+      await peer.client.request('selection.at', {
+        point: centerOf(banner),
+        extend: false,
+      }),
+    ).toEqual({ nodeIds: [ids.banner] })
+    await waitFor(() =>
+      expect(peer.last('outline.reveal')).toEqual({ nodeId: ids.banner }),
+    )
+    expect(
+      await peer.client.request('selection.at', {
+        point: centerOf(second),
+        extend: true,
+      }),
+    ).toEqual({ nodeIds: [ids.banner, ids.second] })
+    expect(
+      await peer.client.request('selection.at', {
+        point: { x: banner.x - 20, y: banner.y - 20 },
+        extend: false,
+      }),
+    ).toEqual({ nodeIds: [] })
+
+    await peer.client.emit('selection.hover', { nodeId: ids.first })
+    await waitFor(() =>
+      expect(peer.last('overlay')?.hover).toMatchObject({
+        nodeId: ids.first,
+        label: 'First card',
+      }),
+    )
+    await peer.client.emit('selection.hover', { nodeId: null })
+    await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
+
+    await peer.client.emit('selection.set', { nodeIds: [ids.first, ids.slot] })
+    await waitFor(() =>
+      expect(peer.last('selection.changed')).toEqual({ nodeIds: [ids.first] }),
+    )
+    current().doc.deleteNode(ids.first)
+    await waitFor(() =>
+      expect(peer.last('selection.changed')).toEqual({ nodeIds: [] }),
+    )
+  },
+})
+
+/** With pointer input the page hovers and selects the node under the pointer, until native pauses hover. */
+export const PointerInput = meta.story({
+  beforeEach: fresh({ input: 'pointer' }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = current()
+    await zoomOut(peer)
+    const point = centerOf(await selectedRect(peer, ids.first))
+    await peer.client.emit('selection.set', { nodeIds: [] })
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const pointer = (type: string, init: PointerEventInit = {}) =>
+      root.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          clientX: point.x,
+          clientY: point.y,
+          ...init,
+        }),
+      )
+    pointer('pointermove')
+    await waitFor(() =>
+      expect(peer.last('overlay')?.hover?.nodeId).toBe(ids.first),
+    )
+    await peer.client.emit('pointer.hover', { enabled: false })
+    await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
+    await peer.client.emit('pointer.hover', { enabled: true })
+    await waitFor(() =>
+      expect(peer.last('overlay')?.hover?.nodeId).toBe(ids.first),
+    )
+    pointer('pointerdown', { button: 2 })
+    pointer('pointerdown', { button: 0 })
+    await waitFor(() =>
+      expect(peer.last('selection.changed')).toEqual({ nodeIds: [ids.first] }),
+    )
+    pointer('pointerdown', { button: 0, shiftKey: true })
+    await waitFor(() =>
+      expect(peer.last('selection.changed')).toEqual({ nodeIds: [] }),
+    )
+    pointer('pointerleave')
+    await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
+  },
+})

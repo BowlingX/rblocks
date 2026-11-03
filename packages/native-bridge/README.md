@@ -1,11 +1,13 @@
 # @rblocks/native-bridge
 
-The bridge between rblocks pages and the native rblocks editor app: a versioned message protocol with its JSON Schema and golden fixtures, and the web view transport both sides speak it over.
+The bridge between rblocks pages and the native rblocks editor app: a versioned message protocol with its JSON Schema and golden fixtures, the web view transport both sides speak it over, and the native page that renders and edits documents for the app.
 
 ## Entry points
 
 - `@rblocks/native-bridge/protocol`: the zod schemas of every message, the envelopes (`event`, `request`, `reply`, `error`), `message()` to build them, `readMessage()` to validate what arrives and `readReply()` / `readAck()` to validate answers. Depends on zod alone.
 - `@rblocks/native-bridge`: the transport. `webkitTransport()` talks to the app through `webkit.messageHandlers.rblocks` and `window.__rblocks`, `createMemoryChannel()` connects two ends in process for tests, `createDispatcher()` answers incoming messages, `createBridgeClient()` sends them, and `createFrameScheduler()` coalesces measured state into one report per animation frame.
+- `@rblocks/native-bridge/session`: `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`. It signs in with the session the app handed off, opens the document named by `?node=<treeRowId>` (optionally `&kind=document|symbol|template&variant=<variantId>`) and shows it on the canvas surface.
+- `@rblocks/native-bridge/surfaces`: `BridgeSession`, which says `hello` and waits for native's `configure`, and `CanvasSurface`, which renders an already open `PageDocument` in the canvas frames, streams `frames.layout`, `overlay`, `selection.changed`, `outline.snapshot` and `document.status`, and answers the camera, selection, node, outline and history messages. Storybook and the app's hermetic demo use it over in-memory documents.
 - `@rblocks/native-bridge/protocol.schema.json` and `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json`: the JSON Schema and one golden envelope per message, for the native side's contract tests.
 
 ## Versioning
