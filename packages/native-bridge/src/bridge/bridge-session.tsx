@@ -2,13 +2,10 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 
-import { VIEWPORT_PRESET_IDS, viewportFrame } from '@rblocks/core/viewport'
-
 import type { Configure } from '#protocol'
 import type { BridgeTransport } from '#transport'
 
-import { PROTOCOL_VERSION } from '#protocol'
-import { PAGE_CAPABILITIES } from '#version.js'
+import { pageDescriptor } from '#version.js'
 
 import { BridgeContext } from './bridge-context.js'
 import { createBridgeRuntime, type Hello } from './bridge-runtime.js'
@@ -27,12 +24,8 @@ function reportBridgeError(error: unknown) {
 }
 
 function helloFor(surface: Hello['surface']): Hello {
-  return {
-    protocol: PROTOCOL_VERSION,
-    capabilities: [...PAGE_CAPABILITIES],
-    surface,
-    presets: VIEWPORT_PRESET_IDS.map((id) => viewportFrame(id)),
-  }
+  const { protocol, capabilities, presets } = pageDescriptor()
+  return { protocol: protocol.max, capabilities, surface, presets }
 }
 
 /**

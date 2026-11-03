@@ -4,13 +4,10 @@ import {
 } from '@rblocks/core/auth-actions'
 import { CORE_VERSION } from '@rblocks/core/version'
 import {
-  NATIVE_BRIDGE_VERSION,
-  PAGE_CAPABILITIES,
-} from '@rblocks/native-bridge'
-import {
   discoveryDocumentSchema,
   PROTOCOL_VERSION,
 } from '@rblocks/native-bridge/protocol'
+import { NATIVE_BRIDGE_VERSION } from '@rblocks/native-bridge/version'
 import { expect, it, vi } from 'vitest'
 
 import { defineTestApp } from '../__fixtures__/app.js'
@@ -48,7 +45,7 @@ it('names the versions, the protocol range, the page and its presets', async () 
       min: { major: PROTOCOL_VERSION.major, minor: 0 },
       max: PROTOCOL_VERSION,
     },
-    capabilities: [...PAGE_CAPABILITIES],
+    capabilities: ['canvas', 'outline'],
     native: { url: 'http://localhost:3000/rblocks/native' },
   })
   expect(

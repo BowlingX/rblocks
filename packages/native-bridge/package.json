@@ -63,6 +63,11 @@
       "types": "./dist/surfaces/index.d.ts",
       "import": "./dist/surfaces/index.js"
     },
+    "./version": {
+      "development": "./src/version.ts",
+      "types": "./dist/version.d.ts",
+      "import": "./dist/version.js"
+    },
     "./protocol.schema.json": "./protocol.schema.json",
     "./protocol/fixtures/*": "./protocol/fixtures/*",
     "./package.json": "./package.json"
@@ -99,6 +104,10 @@
       "./surfaces": {
         "types": "./dist/surfaces/index.d.ts",
         "import": "./dist/surfaces/index.js"
+      },
+      "./version": {
+        "types": "./dist/version.d.ts",
+        "import": "./dist/version.js"
       },
       "./protocol.schema.json": "./protocol.schema.json",
       "./protocol/fixtures/*": "./protocol/fixtures/*",
