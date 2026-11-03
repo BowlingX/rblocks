@@ -140,19 +140,13 @@ function optionalStates<const K extends string>(keys: readonly K[]) {
   ) as OptionalStates<K>
 }
 
-/** The minor that added `empty` and `focused` to the tool state and the edited field. */
-export const CARET_STATE_MINOR = 1
-
-/** Whether the selection of a field is a caret and whether the field has the focus; since 1.1, sent only to a peer on 1.1 or later. */
+/** Whether the selection of a field is a caret and whether the field has the focus. */
 export const caretStateShape = {
   empty: described(
-    z.boolean().optional(),
-    'True while the selection is a caret, false while it covers content. Since 1.1.',
+    z.boolean(),
+    'True while the selection is a caret, false while it covers content.',
   ),
-  focused: described(
-    z.boolean().optional(),
-    'True while the field has the focus. Since 1.1.',
-  ),
+  focused: described(z.boolean(), 'True while the field has the focus.'),
 }
 
 export const toolbarStateSchema = named(

@@ -3,7 +3,9 @@ import { expect, it, vi } from 'vitest'
 import { type WebkitHost, webkitTransport } from './webkit.js'
 
 function nativeHost() {
-  const postMessage = vi.fn(async (envelope: object) => ({ echo: envelope }))
+  const postMessage = vi.fn(async (envelope: string) =>
+    JSON.stringify({ echo: envelope }),
+  )
   const host: WebkitHost = {
     webkit: { messageHandlers: { rblocks: { postMessage } } },
   }
@@ -21,14 +23,29 @@ it('is null in a plain environment', () => {
   expect(webkitTransport()).toBeNull()
 })
 
-it('posts through the rblocks message handler', async () => {
+it('posts JSON text through the rblocks message handler and reads the answer from JSON text', async () => {
   const { host, postMessage } = nativeHost()
   const transport = webkitTransport(host)
-  await expect(transport?.post({ kind: 'event' })).resolves.toEqual({
-    echo: { kind: 'event' },
+  await expect(
+    transport?.post({ kind: 'event', type: 'overlay' }),
+  ).resolves.toEqual({
+    echo: '{"kind":"event","type":"overlay"}',
   })
-  expect(postMessage).toHaveBeenCalledOnce()
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith(
+    '{"kind":"event","type":"overlay"}',
+  )
 })
+
+it.each([null, undefined])(
+  'takes no answer (%s) as null, as native acknowledges an event',
+  async (answer) => {
+    const postMessage = vi.fn(async () => answer)
+    const transport = webkitTransport({
+      webkit: { messageHandlers: { rblocks: { postMessage } } },
+    })
+    await expect(transport?.post({ kind: 'event' })).resolves.toBeNull()
+  },
+)
 
 it('takes native envelopes through window.__rblocks', async () => {
   const { host } = nativeHost()

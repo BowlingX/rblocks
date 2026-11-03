@@ -1,8 +1,0 @@
-{
-  "kind": "reply",
-  "type": "node.insert",
-  "id": "req-13",
-  "result": {
-    "nodeId": "teaser"
-  }
-}

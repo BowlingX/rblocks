@@ -91,7 +91,9 @@ it('carries the toolbar layout and state', () => {
   expectTypeOf<
     Mirrors<ToolbarLayoutEntry, CoreToolbarLayoutEntry>
   >().toEqualTypeOf<true>()
-  expectTypeOf<Mirrors<ToolbarState, CoreToolbarState>>().toEqualTypeOf<true>()
+  expectTypeOf<
+    Mirrors<Omit<ToolbarState, 'empty' | 'focused'>, CoreToolbarState>
+  >().toEqualTypeOf<true>()
   expectTypeOf<
     Mirrors<DocumentStatus['history'], CoreHistoryState>
   >().toEqualTypeOf<true>()

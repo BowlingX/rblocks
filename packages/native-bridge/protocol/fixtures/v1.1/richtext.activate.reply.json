@@ -1,8 +1,0 @@
-{
-  "kind": "reply",
-  "type": "richtext.activate",
-  "id": "req-25",
-  "result": {
-    "ran": true
-  }
-}

@@ -4,7 +4,7 @@
   "id": "req-1",
   "result": {
     "protocol": {
-      "major": 1,
+      "major": 2,
       "minor": 0
     },
     "capabilities": ["canvas", "outline", "inspector", "richtext", "presence"],

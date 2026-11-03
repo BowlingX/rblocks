@@ -1,9 +1,0 @@
-{
-  "kind": "request",
-  "type": "outline.rename",
-  "id": "req-19",
-  "payload": {
-    "nodeId": "hero",
-    "name": "Landing hero"
-  }
-}

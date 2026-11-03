@@ -1,8 +1,0 @@
-{
-  "kind": "reply",
-  "type": "node.remove",
-  "id": "req-9",
-  "result": {
-    "nextNodeId": "footer"
-  }
-}

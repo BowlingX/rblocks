@@ -1,6 +1,0 @@
-{
-  "kind": "request",
-  "type": "history.redo",
-  "id": "req-4",
-  "payload": {}
-}

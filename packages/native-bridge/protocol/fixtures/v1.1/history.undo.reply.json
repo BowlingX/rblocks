@@ -1,8 +1,0 @@
-{
-  "kind": "reply",
-  "type": "history.undo",
-  "id": "req-3",
-  "result": {
-    "ran": true
-  }
-}

@@ -26,7 +26,7 @@ Every message is an envelope: an `event`, a `request` with an `id`, the `reply` 
 
 Both directions share one channel:
 
-- **Page to native:** `webkit.messageHandlers.rblocks.postMessage(envelope)`; native's reply resolves the post.
+- **Page to native:** `webkit.messageHandlers.rblocks.postMessage(JSON.stringify(envelope))`; native's reply, JSON text as well, resolves the post. Text keeps the key order that WebKit's bridging to Foundation objects would drop.
 - **Native to page:** `window.__rblocks.dispatch(envelope)`, whose result native awaits with `callAsyncJavaScript`.
 
 Native accepts messages only from the main frame at the instance's origin.
@@ -41,7 +41,7 @@ The protocol version is `{ major, minor }`. The page opens the session with `hel
 
 ### Schema and fixtures
 
-`protocol.schema.json` is generated from the zod schemas, together with one golden envelope per message under `protocol/fixtures/v<major>.<minor>/`. Fixtures of every earlier minor of the current major stay and keep parsing, so the native side can test against each minor it supports.
+`protocol.schema.json` is generated from the zod schemas, together with one golden envelope per message under `protocol/fixtures/v<major>.<minor>/`. Fixtures of every earlier minor of the current major stay and keep parsing, so the native side can test against each minor it supports; a new major drops the fixtures of the earlier ones.
 
 ## Surfaces
 

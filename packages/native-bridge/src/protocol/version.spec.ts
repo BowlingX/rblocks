@@ -23,11 +23,13 @@ it.each([
   expect(outdatedSide(page, native)).toBe(side)
 })
 
+const { major } = PROTOCOL_VERSION
+
 it.each([
-  [{ major: 1, minor: 1 }, 1, true],
-  [{ major: 1, minor: 4 }, 1, true],
-  [{ major: 1, minor: 0 }, 1, false],
-  [{ major: 2, minor: 1 }, 1, false],
+  [{ major, minor: 1 }, 1, true],
+  [{ major, minor: 4 }, 1, true],
+  [{ major, minor: 0 }, 1, false],
+  [{ major: major + 1, minor: 1 }, 1, false],
 ] as const)('knowsMinor(%o, %d) is %s', (version, minor, knows) => {
   expect(knowsMinor(version, minor)).toBe(knows)
 })

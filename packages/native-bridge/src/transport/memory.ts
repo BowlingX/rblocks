@@ -26,7 +26,7 @@ function memoryEnd(own: Mailbox, peer: Mailbox): BridgeTransport {
   }
 }
 
-/** Both ends of an in-process channel, for tests and Storybook; envelopes and answers cross it as JSON, as through WebKit. */
+/** Both ends of an in-process channel, for tests and Storybook; envelopes and answers cross it as JSON text, as through WebKit, and no answer as null. */
 export function createMemoryChannel(): {
   page: BridgeTransport
   native: BridgeTransport

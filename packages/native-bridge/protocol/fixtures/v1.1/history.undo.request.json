@@ -1,6 +1,0 @@
-{
-  "kind": "request",
-  "type": "history.undo",
-  "id": "req-3",
-  "payload": {}
-}

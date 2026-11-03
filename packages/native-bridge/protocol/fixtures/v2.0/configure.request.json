@@ -4,8 +4,8 @@
   "id": "req-2",
   "payload": {
     "protocol": {
-      "major": 1,
-      "minor": 1
+      "major": 2,
+      "minor": 0
     },
     "capabilities": ["canvas", "outline", "inspector", "richtext", "presence"],
     "input": "pointer",

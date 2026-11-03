@@ -1,7 +1,0 @@
-{
-  "kind": "event",
-  "type": "selection.hover",
-  "payload": {
-    "nodeId": null
-  }
-}

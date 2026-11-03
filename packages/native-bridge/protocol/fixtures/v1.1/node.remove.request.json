@@ -1,8 +1,0 @@
-{
-  "kind": "request",
-  "type": "node.remove",
-  "id": "req-9",
-  "payload": {
-    "nodeId": "hero"
-  }
-}

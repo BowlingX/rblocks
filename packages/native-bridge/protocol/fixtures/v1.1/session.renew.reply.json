@@ -1,8 +1,0 @@
-{
-  "kind": "reply",
-  "type": "session.renew",
-  "id": "req-28",
-  "result": {
-    "renewed": true
-  }
-}

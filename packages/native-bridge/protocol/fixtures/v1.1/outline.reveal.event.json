@@ -1,7 +1,0 @@
-{
-  "kind": "event",
-  "type": "outline.reveal",
-  "payload": {
-    "nodeId": "hero"
-  }
-}

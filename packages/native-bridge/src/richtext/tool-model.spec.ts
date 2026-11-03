@@ -7,12 +7,10 @@ import {
 } from '@rblocks/core/tiptap/schema'
 import { describe, expect, it, vi } from 'vitest'
 
-import { PROTOCOL_VERSION } from '#protocol'
-
 import type { FieldEditor } from './richtext-store.js'
 
 import {
-  caretReport,
+  caretOf,
   onToolStateChange,
   runTool,
   selectLink,
@@ -82,26 +80,21 @@ describe('toolLayout', () => {
   })
 })
 
-const caret = caretReport(PROTOCOL_VERSION)
-
-describe('caretReport', () => {
+describe('caretOf', () => {
   it('tells a caret from a range and whether the field has the focus', () => {
     using editor = createEditor()
+    const layout = toolLayout(fieldEditor(editor), {})
     select(editor, 3)
-    expect(caret(fieldEditor(editor))).toEqual({ empty: true, focused: false })
+    expect(caretOf(fieldEditor(editor))).toEqual({
+      empty: true,
+      focused: false,
+    })
     vi.spyOn(editor, 'isFocused', 'get').mockReturnValue(true)
     select(editor, 1, 6)
-    expect(caret(fieldEditor(editor))).toEqual({ empty: false, focused: true })
-  })
-
-  it('reports nothing to a peer before protocol 1.1', () => {
-    using editor = createEditor()
-    const layout = toolLayout(fieldEditor(editor), {})
-    const older = caretReport({ major: 1, minor: 0 })
-    expect(older(fieldEditor(editor))).toEqual({})
-    expect(toolState(fieldEditor(editor), layout, older)).not.toHaveProperty(
-      'empty',
-    )
+    expect(toolState(fieldEditor(editor), layout)).toMatchObject({
+      empty: false,
+      focused: true,
+    })
   })
 })
 
@@ -110,16 +103,14 @@ describe('runTool', () => {
     using editor = createEditor()
     const layout = toolLayout(fieldEditor(editor), {})
     select(editor, 1, 6)
-    expect(toolState(fieldEditor(editor), layout, caret).tools.bold).toEqual({
+    expect(toolState(fieldEditor(editor), layout).tools.bold).toEqual({
       active: false,
       enabled: true,
     })
     expect(runTool(fieldEditor(editor), { type: 'mark', mark: 'bold' })).toBe(
       true,
     )
-    expect(
-      toolState(fieldEditor(editor), layout, caret).tools.bold?.active,
-    ).toBe(true)
+    expect(toolState(fieldEditor(editor), layout).tools.bold?.active).toBe(true)
   })
 
   it('runs nothing on a destroyed editor', () => {

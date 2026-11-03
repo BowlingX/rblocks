@@ -1,7 +1,0 @@
-{
-  "kind": "event",
-  "type": "selection.set",
-  "payload": {
-    "nodeIds": ["hero", "footer"]
-  }
-}

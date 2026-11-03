@@ -1,8 +1,0 @@
-{
-  "kind": "request",
-  "type": "outline.dropTargets",
-  "id": "req-17",
-  "payload": {
-    "nodeIds": ["footer"]
-  }
-}

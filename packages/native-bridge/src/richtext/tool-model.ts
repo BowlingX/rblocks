@@ -8,13 +8,10 @@ import {
   toolbarState,
 } from '@rblocks/core/tiptap/toolbar-model'
 
-import {
-  CARET_STATE_MINOR,
-  knowsMinor,
-  type ProtocolVersion,
-  type ToolbarCommand,
-  type ToolbarLayoutEntry,
-  type ToolbarState,
+import type {
+  ToolbarCommand,
+  ToolbarLayoutEntry,
+  ToolbarState,
 } from '#protocol'
 
 import type { FieldEditor } from './richtext-store.js'
@@ -33,31 +30,23 @@ export function toolLayout(
   return toolbarLayout(editor, field) as ToolbarLayoutEntry[]
 }
 
-type CaretState = Pick<ToolbarState, 'empty' | 'focused'>
-
-/** What native learns of a field's caret. */
-export type CaretReport = (editor: FieldEditor) => CaretState
-
-function caretOf(editor: FieldEditor): CaretState {
+/** Whether the selection of a field is a caret and whether the field has the focus. */
+export function caretOf(
+  editor: FieldEditor,
+): Pick<ToolbarState, 'empty' | 'focused'> {
   return { empty: editor.state.selection.empty, focused: editor.isFocused }
 }
 
-function noCaret(): CaretState {
-  return {}
-}
-
-/** Reports whether the selection is a caret and the field has the focus to a peer that knows it, and nothing to an older one. */
-export function caretReport(peer: ProtocolVersion): CaretReport {
-  return knowsMinor(peer, CARET_STATE_MINOR) ? caretOf : noCaret
-}
-
-/** The state of every tool in `layout`, read from one snapshot of the editor, with what `caret` reports. */
+/** The state of every tool in `layout` and of the caret, read from one snapshot of the editor. */
 export function toolState(
   editor: FieldEditor,
   layout: readonly ToolbarLayoutEntry[],
-  caret: CaretReport,
 ): ToolbarState {
-  return { ...(toolbarState(editor, layout) as ToolbarState), ...caret(editor) }
+  const tools = toolbarState(editor, layout) as Omit<
+    ToolbarState,
+    'empty' | 'focused'
+  >
+  return { ...tools, ...caretOf(editor) }
 }
 
 /** Runs a toolbar command on the editor's selection; false when nothing ran. */

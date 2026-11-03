@@ -13,8 +13,8 @@
   ],
   "title": "rblocks native bridge protocol",
   "x-rblocks-protocol": {
-    "major": 1,
-    "minor": 1
+    "major": 2,
+    "minor": 0
   },
   "$defs": {
     "BridgeError": {
@@ -406,15 +406,23 @@
           "$ref": "#/$defs/Rect"
         },
         "empty": {
-          "description": "True while the selection is a caret, false while it covers content. Since 1.1.",
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True while the selection is a caret, false while it covers content."
         },
         "focused": {
-          "description": "True while the field has the focus. Since 1.1.",
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True while the field has the focus."
         }
       },
-      "required": ["nodeId", "fieldPath", "frameId", "field", "selection"],
+      "required": [
+        "nodeId",
+        "fieldPath",
+        "frameId",
+        "field",
+        "selection",
+        "empty",
+        "focused"
+      ],
       "additionalProperties": false
     },
     "Empty": {
@@ -4032,15 +4040,15 @@
           "$ref": "#/$defs/HistoryState"
         },
         "empty": {
-          "description": "True while the selection is a caret, false while it covers content. Since 1.1.",
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True while the selection is a caret, false while it covers content."
         },
         "focused": {
-          "description": "True while the field has the focus. Since 1.1.",
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True while the field has the focus."
         }
       },
-      "required": ["tools", "tag", "history"],
+      "required": ["tools", "tag", "history", "empty", "focused"],
       "additionalProperties": false,
       "description": "The state of every tool in the layout, read from one snapshot of the editor."
     },

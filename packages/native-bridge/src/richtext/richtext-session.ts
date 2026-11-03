@@ -10,12 +10,7 @@ import { useBridge, useFrameChannel } from '#bridge'
 
 import { useRichtext } from './richtext-context.js'
 import { attachEditor } from './richtext-store.js'
-import {
-  caretReport,
-  onToolStateChange,
-  toolLayout,
-  toolState,
-} from './tool-model.js'
+import { onToolStateChange, toolLayout, toolState } from './tool-model.js'
 
 /**
  * The session of the field being edited, while its editor is active: hands
@@ -33,8 +28,7 @@ export function useRichtextSession({
   assets,
 }: RichTextActivationChromeProps) {
   const store = useRichtext()
-  const { runtime, configure } = useBridge()
-  const caret = caretReport(configure.protocol)
+  const { runtime } = useBridge()
   const layout = useMemo(
     () => toolLayout(editor, { singleBlock, features, assets }),
     [editor, singleBlock, features, assets],
@@ -44,8 +38,8 @@ export function useRichtextSession({
     [store, nodeId, fieldPath, editor],
   )
   const activated = useMemo(
-    () => ({ state: toolState(editor, layout, caret) }),
-    [editor, layout, caret],
+    () => ({ state: toolState(editor, layout) }),
+    [editor, layout],
   )
   useEffect(() => {
     const field = {
@@ -57,7 +51,7 @@ export function useRichtextSession({
   }, [runtime, doc, layout, activated, nodeId, fieldPath])
   const invalidate = useFrameChannel(
     'richtext.state',
-    () => ({ state: toolState(editor, layout, caret) }),
+    () => ({ state: toolState(editor, layout) }),
     activated,
   )
   useEffect(() => onToolStateChange(editor, invalidate), [editor, invalidate])

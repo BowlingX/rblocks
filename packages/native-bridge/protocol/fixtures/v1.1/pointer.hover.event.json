@@ -1,7 +1,0 @@
-{
-  "kind": "event",
-  "type": "pointer.hover",
-  "payload": {
-    "enabled": false
-  }
-}

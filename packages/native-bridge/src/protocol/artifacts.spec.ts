@@ -5,6 +5,7 @@ import { expect, it } from 'vitest'
 import {
   FIXTURE_DIR,
   FIXTURES_ROOT,
+  MAJOR_PREFIX,
   protocolArtifacts,
   SCHEMA_FILE,
 } from './__fixtures__/artifacts.js'
@@ -12,7 +13,6 @@ import {
   nativeEnvelopeSchema,
   pageEnvelopeSchema,
 } from './__fixtures__/envelope-schemas.js'
-import { PROTOCOL_VERSION } from './version.js'
 
 type JsonNode = { [key: string]: unknown }
 
@@ -36,9 +36,8 @@ function nodesOf(value: unknown): JsonNode[] {
 const nodes = nodesOf(schema)
 const objects = nodes.filter((node) => node['type'] === 'object')
 
-const sameMajor = readdirSync(fixturesRoot).filter((dir) =>
-  dir.startsWith(`v${PROTOCOL_VERSION.major}.`),
-)
+const fixtureDirs = readdirSync(fixturesRoot)
+const sameMajor = fixtureDirs.filter((dir) => dir.startsWith(MAJOR_PREFIX))
 
 const fixturesOf = (dir: string) =>
   readdirSync(path.join(fixturesRoot, dir)).map((file) => [dir, file])
@@ -57,6 +56,10 @@ it('hold no fixture the generator does not write', () => {
       .filter((file) => file !== SCHEMA_FILE)
       .toSorted(),
   )
+})
+
+it('keep only the fixtures of the current major', () => {
+  expect(fixtureDirs).toEqual(sameMajor)
 })
 
 it.each(sameMajor.flatMap(fixturesOf))('still parse %s/%s', (dir, file) => {

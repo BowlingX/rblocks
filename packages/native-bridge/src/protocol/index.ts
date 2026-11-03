@@ -96,7 +96,6 @@ export {
   relativePositionSchema,
 } from './primitives.js'
 export {
-  CARET_STATE_MINOR,
   type LinkValue,
   linkValueSchema,
   type ToolbarCommand,

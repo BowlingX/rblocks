@@ -4,7 +4,7 @@ import { nonNegativeIntSchema } from './primitives.js'
 import { named } from './registry.js'
 
 /** The protocol this build speaks. Minors only add; a different major turns the native app read-only. */
-export const PROTOCOL_VERSION = { major: 1, minor: 1 } as const
+export const PROTOCOL_VERSION = { major: 2, minor: 0 } as const
 
 export const protocolVersionSchema = named(
   'ProtocolVersion',

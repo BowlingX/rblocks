@@ -31,7 +31,7 @@ import {
   type RichtextStore,
 } from './richtext-store.js'
 import { selectionRect } from './selection-rect.js'
-import { type CaretReport, onToolStateChange } from './tool-model.js'
+import { caretOf, onToolStateChange } from './tool-model.js'
 
 /** What the overlay shows of inline richtext editing. */
 export type RichtextOverlay = Pick<Overlay, 'textFields' | 'richtext'>
@@ -58,7 +58,6 @@ function stateIdOf(state: object) {
 function editedField(
   rects: NodeRectCache,
   { target, editor }: { target: PlacedField; editor: FieldEditor },
-  caret: CaretReport,
 ): EditedField | null {
   const { frameId, nodeId, fieldPath } = target
   if (!frameId) return null
@@ -78,7 +77,7 @@ function editedField(
     frameId,
     field: project(value.field),
     selection: project(value.selection),
-    ...caret(editor),
+    ...caretOf(editor),
   }
 }
 
@@ -130,10 +129,9 @@ function measureEdited(
   doc: Doc,
   rects: NodeRectCache,
   store: RichtextStore,
-  caret: CaretReport,
 ): RichtextOverlay {
   const active = activeField(store)
-  const edited = active && editedField(rects, active, caret)
+  const edited = active && editedField(rects, active)
   const richtext = edited && indexed(doc, edited)
   publishFieldRect(store, richtext)
   return { textFields: [], richtext }
@@ -154,17 +152,18 @@ function textFieldHints(
  * The overlay's part of inline richtext editing, measured now and named by
  * index paths: the edited
  * field and its selection, which the mask and the canvas's hit tests then
- * follow, with what `caret` reports; while none is edited, the field under
- * the pointer or with touch every field in view.
+ * follow, and whether its selection is a caret and it has the focus; while
+ * none is edited, the field under the pointer or with touch every field in
+ * view.
  */
 export function measureRichtextOverlay(
   doc: Doc,
   store: RichtextStore,
   rects: NodeRectCache,
-  { input, caret }: { input: Configure['input']; caret: CaretReport },
+  input: Configure['input'],
 ): RichtextOverlay {
   const { target, hovered } = store.getState()
-  if (target) return measureEdited(doc, rects, store, caret)
+  if (target) return measureEdited(doc, rects, store)
   return {
     textFields: textFieldHints(doc, rects, hovered, input),
     richtext: null,
