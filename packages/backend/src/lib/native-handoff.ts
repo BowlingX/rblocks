@@ -34,7 +34,7 @@ const handoffSchema = z.object({
 
 type Handoff = z.infer<typeof handoffSchema>
 
-export function handoffIdentifier(code: string) {
+function handoffIdentifier(code: string) {
   const digest = createHash('sha256').update(code).digest('base64url')
   return `${HANDOFF_IDENTIFIER_PREFIX}${digest}`
 }
@@ -120,6 +120,25 @@ async function consumeHandoff(ctx: GenericEndpointContext) {
   return handoff.data
 }
 
+async function storeHandoff(ctx: GenericEndpointContext, handoff: Handoff) {
+  const code = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + HANDOFF_TTL_SECONDS * 1000)
+  await ctx.context.internalAdapter.createVerificationValue({
+    identifier: handoffIdentifier(code),
+    value: JSON.stringify(handoff),
+    expiresAt,
+  })
+  return { code, expiresAt: Math.floor(expiresAt.getTime() / 1000) }
+}
+
+function assertOnSite(redirect: string, { site }: Handoff) {
+  if (new URL(redirect).origin !== site) {
+    throw new APIError('BAD_REQUEST', {
+      message: 'The redirect leaves the site this code was minted for.',
+    })
+  }
+}
+
 async function createHandedOffSession(
   ctx: GenericEndpointContext,
   { userId, grantSessionId, grantScope }: Handoff,
@@ -172,18 +191,9 @@ export function nativeHandoff(pool: Pool) {
         async (ctx) => {
           const grant = await handoffGrant(ctx, verificationKeys(), pool)
           const site = trustedSite(ctx.body.site)
-          const code = randomBytes(32).toString('base64url')
-          const expiresAt = new Date(Date.now() + HANDOFF_TTL_SECONDS * 1000)
-          await ctx.context.internalAdapter.createVerificationValue({
-            identifier: handoffIdentifier(code),
-            value: JSON.stringify({ ...grant, site } satisfies Handoff),
-            expiresAt,
-          })
+          const minted = await storeHandoff(ctx, { ...grant, site })
           ctx.setHeader('cache-control', 'no-store')
-          return ctx.json({
-            code,
-            expiresAt: Math.floor(expiresAt.getTime() / 1000),
-          })
+          return ctx.json(minted)
         },
       ),
       redeemNativeHandoff: createAuthEndpoint(
@@ -196,11 +206,7 @@ export function nativeHandoff(pool: Pool) {
         async (ctx) => {
           ctx.setHeader('cache-control', 'no-store')
           const handoff = await consumeHandoff(ctx)
-          if (new URL(ctx.query.redirect).origin !== handoff.site) {
-            throw new APIError('BAD_REQUEST', {
-              message: 'The redirect leaves the site this code was minted for.',
-            })
-          }
+          assertOnSite(ctx.query.redirect, handoff)
           await setSessionCookie(
             ctx,
             await createHandedOffSession(ctx, handoff),

@@ -7,11 +7,11 @@ import {
   SCOPE_BY_PERMISSION,
 } from '@rblocks/core/auth-actions'
 import { decodeJwt } from 'jose'
+import { createHash } from 'node:crypto'
 import { afterEach, beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { updateAuthSettings } from '#lib/auth-settings.js'
-import { handoffIdentifier } from '#lib/native-handoff.js'
 import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
 import { purgeExpiredSessions } from '#worker/tasks/purge-expired-sessions.js'
 
@@ -41,6 +41,10 @@ const AUTH_PATH = '/api/auth'
 const SITE = config.TRUSTED_ORIGINS[0]!
 const OTHER_SITE = config.TRUSTED_ORIGINS[1]!
 const LANDING = `${SITE}/editor`
+
+function storedIdentifier(code: string) {
+  return `native-handoff:${createHash('sha256').update(code).digest('base64url')}`
+}
 
 interface NativeSignIn {
   userId: string
@@ -146,7 +150,7 @@ describe('minting a handoff code', () => {
     const { rows } = await getAuthPool().query<{ value: string; ttl: string }>(
       `select value, extract(epoch from "expiresAt" - now()) as ttl
          from "verification" where identifier = $1`,
-      [handoffIdentifier(code)],
+      [storedIdentifier(code)],
     )
     expect(rows).toHaveLength(1)
     expect(rows[0]!.value).not.toContain(code)
@@ -260,7 +264,7 @@ describe('redeeming a handoff code', () => {
     await getAuthPool().query(
       `update "verification" set "expiresAt" = now() - interval '1 second'
         where identifier = $1`,
-      [handoffIdentifier(code)],
+      [storedIdentifier(code)],
     )
     expect((await redeem(code)).status).toBe(400)
   })

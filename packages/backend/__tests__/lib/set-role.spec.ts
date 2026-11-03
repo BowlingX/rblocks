@@ -27,9 +27,9 @@ describe('setUserRoleByEmail', () => {
   })
 
   test('leaves a machine client identity alone', async () => {
-    const { createClientCredentialsClient } =
+    const { createMachineClient } =
       await import('#lib/oauth-clients/create-client.js')
-    const { clientId } = await createClientCredentialsClient(getAuthPool(), {
+    const { clientId } = await createMachineClient(getAuthPool(), {
       clientId: uniqueId('role-machine'),
     })
     expect(

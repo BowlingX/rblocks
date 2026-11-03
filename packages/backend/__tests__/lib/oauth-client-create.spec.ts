@@ -4,15 +4,15 @@ import {
 } from '@rblocks/core/auth-actions'
 import { describe, expect, test } from 'vitest'
 
-import {
-  createAuthorizationCodeClient,
-  createClientCredentialsClient,
-} from '#lib/oauth-clients/create-client.js'
+import { createAuthorizationCodeClient } from '#lib/oauth-clients/create-client.js'
 import { ClientFieldError } from '#lib/oauth-clients/errors.js'
 import { assertValidScopes } from '#lib/oauth-clients/scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 
-import { fetchClientCredentialsToken } from '../helpers/oauth.js'
+import {
+  createSecretClient,
+  fetchClientCredentialsToken,
+} from '../helpers/oauth.js'
 import {
   createTestUser,
   getAuthPool,
@@ -23,12 +23,12 @@ import {
 
 setup()
 
-describe('createClientCredentialsClient', () => {
+describe('createMachineClient without keys', () => {
   test('stores a supplied secret instead of generating one', async () => {
     const clientId = uniqueId('cli-oauth')
     const clientSecret = 'provisioned-by-the-chart'
 
-    const result = await createClientCredentialsClient(getAuthPool(), {
+    const result = await createSecretClient({
       clientId,
       clientSecret,
     })
@@ -44,7 +44,7 @@ describe('createClientCredentialsClient', () => {
   test('creates a client with hashed secret and machine-to-machine defaults', async () => {
     const clientId = uniqueId('cli-oauth')
 
-    const result = await createClientCredentialsClient(getAuthPool(), {
+    const result = await createSecretClient({
       clientId,
     })
 
@@ -72,7 +72,7 @@ describe('createClientCredentialsClient', () => {
   })
 
   test('generates a client id when not provided', async () => {
-    const result = await createClientCredentialsClient(getAuthPool())
+    const result = await createSecretClient()
 
     expect(result.created).toBe(true)
     expect(result.clientId.length).toBeGreaterThanOrEqual(22)
@@ -80,10 +80,10 @@ describe('createClientCredentialsClient', () => {
 
   test('replaces the secret, name and scopes of an existing client on request', async () => {
     const clientId = uniqueId('cli-oauth-replace')
-    const first = await createClientCredentialsClient(getAuthPool(), {
+    const first = await createSecretClient({
       clientId,
     })
-    const second = await createClientCredentialsClient(getAuthPool(), {
+    const second = await createSecretClient({
       clientId,
       name: 'renamed',
       scopes: [SCOPE_BY_PERMISSION.publish_read],
@@ -135,10 +135,10 @@ describe('createClientCredentialsClient', () => {
   test('does not overwrite an existing client', async () => {
     const clientId = uniqueId('cli-oauth-dup')
 
-    const first = await createClientCredentialsClient(getAuthPool(), {
+    const first = await createSecretClient({
       clientId,
     })
-    const second = await createClientCredentialsClient(getAuthPool(), {
+    const second = await createSecretClient({
       clientId,
     })
 
@@ -157,13 +157,13 @@ describe('createClientCredentialsClient', () => {
   test('refuses the id of a user account as a client id taken', async () => {
     const { id } = await createTestUser(`${uniqueId('taken')}@example.com`)
 
-    await expect(
-      createClientCredentialsClient(getAuthPool(), { clientId: id }),
-    ).rejects.toThrow(ClientFieldError)
+    await expect(createSecretClient({ clientId: id })).rejects.toThrow(
+      ClientFieldError,
+    )
   })
 
   test('generated secret authenticates at the token endpoint', async () => {
-    const result = await createClientCredentialsClient(getAuthPool(), {
+    const result = await createSecretClient({
       clientId: uniqueId('cli-oauth-token'),
       scopes: [SCOPE_BY_PERMISSION.publish_read],
     })

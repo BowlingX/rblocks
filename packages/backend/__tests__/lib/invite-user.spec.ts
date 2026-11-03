@@ -130,9 +130,9 @@ describe('inviteUser', () => {
   })
 
   test('never mails a set-up link to a machine client identity', async () => {
-    const { createClientCredentialsClient } =
+    const { createMachineClient } =
       await import('#lib/oauth-clients/create-client.js')
-    const { clientId } = await createClientCredentialsClient(getAuthPool(), {
+    const { clientId } = await createMachineClient(getAuthPool(), {
       clientId: uniqueId('invite-machine'),
     })
     await expect(

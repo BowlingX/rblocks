@@ -86,6 +86,31 @@ function oauthProviderPlugin(pool: Pool) {
   })
 }
 
+function appSessionPlugin(pool: Pool) {
+  return customSession(
+    async ({ user, session }) => {
+      const appUser = user as AppUser
+      const { enforced, pending } = await secondFactorState(pool, appUser.id)
+      return {
+        user: { ...appUser, image: avatarUrl(appUser.image) },
+        session,
+        permissions: pending
+          ? []
+          : sessionPermissions(
+              appUser.role ?? DEFAULT_ROLE,
+              session.grantScope,
+            ),
+        secondFactorRequired: pending,
+        secondFactorEnforced: enforced,
+      }
+    },
+    {
+      user: { additionalFields: userAdditionalFields },
+      session: { additionalFields: sessionAdditionalFields },
+    },
+  )
+}
+
 export function createAuthPlugins(
   pool: Pool,
   clientMetadataFetch: ClientMetadataResourceFetch,
@@ -126,27 +151,6 @@ export function createAuthPlugins(
           }),
         ]
       : []),
-    customSession(
-      async ({ user, session }) => {
-        const appUser = user as AppUser
-        const { enforced, pending } = await secondFactorState(pool, appUser.id)
-        return {
-          user: { ...appUser, image: avatarUrl(appUser.image) },
-          session,
-          permissions: pending
-            ? []
-            : sessionPermissions(
-                appUser.role ?? DEFAULT_ROLE,
-                session.grantScope,
-              ),
-          secondFactorRequired: pending,
-          secondFactorEnforced: enforced,
-        }
-      },
-      {
-        user: { additionalFields: userAdditionalFields },
-        session: { additionalFields: sessionAdditionalFields },
-      },
-    ),
+    appSessionPlugin(pool),
   ] as const
 }

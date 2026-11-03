@@ -1,13 +1,12 @@
 import { SCOPE_BY_PERMISSION } from '@rblocks/core/auth-actions'
 import { describe, expect, test } from 'vitest'
 
-import { createClientCredentialsClient } from '#lib/oauth-clients/create-client.js'
 import { listOauthClients } from '#lib/oauth-clients/list-clients.js'
 import { setOauthClientDisabled } from '#lib/oauth-clients/set-disabled.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
 
-import { requestClientToken } from '../helpers/oauth.js'
+import { createSecretClient, requestClientToken } from '../helpers/oauth.js'
 import {
   createTestUser,
   getAuthPool,
@@ -40,7 +39,7 @@ describe('updateOauthClient', () => {
     const { id: userId } = await createTestUser(
       `${uniqueId('client-admin')}@example.com`,
     )
-    const created = await createClientCredentialsClient(getAuthPool(), {
+    const created = await createSecretClient({
       clientId: uniqueId('manage-update'),
     })
 
@@ -82,7 +81,7 @@ describe('updateOauthClient', () => {
 
 describe('setOauthClientDisabled', () => {
   test('refuses tokens while disabled and audits both switches without a session', async () => {
-    const client = await createClientCredentialsClient(getAuthPool(), {
+    const client = await createSecretClient({
       clientId: uniqueId('manage-toggle'),
       scopes: [SCOPE_BY_PERMISSION.publish_read],
     })
@@ -122,7 +121,7 @@ describe('setOauthClientDisabled', () => {
 
 describe('listOauthClients', () => {
   test('lists a client with its kind and state, never its secret', async () => {
-    const client = await createClientCredentialsClient(getAuthPool(), {
+    const client = await createSecretClient({
       clientId: uniqueId('manage-list'),
       name: 'Listed',
       scopes: [SCOPE_BY_PERMISSION.publish_read],

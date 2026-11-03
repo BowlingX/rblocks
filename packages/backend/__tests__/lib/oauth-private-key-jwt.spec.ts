@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { ClientKeySource } from '#lib/oauth-clients/client-keys.js'
 
 import {
-  createClientCredentialsClient,
+  createMachineClient,
   createPrivateKeyJwtClient,
 } from '#lib/oauth-clients/create-client.js'
 import { ClientFieldError } from '#lib/oauth-clients/errors.js'
@@ -123,7 +123,7 @@ describe('private_key_jwt machine clients', () => {
       ClientFieldError,
     )
 
-    const withSecret = await createClientCredentialsClient(getAuthPool(), {
+    const withSecret = await createMachineClient(getAuthPool(), {
       clientId: uniqueId('secret-client'),
     })
     await expect(

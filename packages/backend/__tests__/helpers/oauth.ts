@@ -13,7 +13,10 @@ import { exportJWK, generateKeyPair } from 'jose'
 import { createHash, randomBytes } from 'node:crypto'
 
 import { config } from '#config.js'
-import { createClientCredentialsClient } from '#lib/oauth-clients/create-client.js'
+import {
+  createMachineClient,
+  type CreateOAuthClientInput,
+} from '#lib/oauth-clients/create-client.js'
 
 import { getCtx } from './test-context.js'
 
@@ -32,18 +35,24 @@ async function readJson<T>(response: Response, what: string): Promise<T> {
   return JSON.parse(body) as T
 }
 
+export async function createSecretClient(input: CreateOAuthClientInput = {}) {
+  const { clientSecret, ...client } = await createMachineClient(
+    getCtx().authPool,
+    input,
+  )
+  if (clientSecret === null) throw new Error('The client holds no secret.')
+  return { ...client, clientSecret }
+}
+
 export async function createTestOAuthClient(
   options: { scopes?: string[] } = {},
 ): Promise<OAuthTestClient> {
   counter += 1
-  const { clientId, clientSecret } = await createClientCredentialsClient(
-    getCtx().authPool,
-    {
-      clientId: `test-client-${counter}-${Date.now().toString(36)}`,
-      scopes: options.scopes,
-      redirectUris: ['http://localhost/cb'],
-    },
-  )
+  const { clientId, clientSecret } = await createSecretClient({
+    clientId: `test-client-${counter}-${Date.now().toString(36)}`,
+    scopes: options.scopes,
+    redirectUris: ['http://localhost/cb'],
+  })
   return { clientId, clientSecret }
 }
 

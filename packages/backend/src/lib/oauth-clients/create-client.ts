@@ -189,13 +189,6 @@ export async function clientCredentialsClient(
   return { row, clientSecret }
 }
 
-export async function createClientCredentialsClient(
-  pool: Pool,
-  input: CreateOAuthClientInput = {},
-) {
-  return storeClient(pool, await clientCredentialsClient(input), input)
-}
-
 export async function createPrivateKeyJwtClient(
   pool: Pool,
   input: CreateOAuthClientInput,
@@ -209,13 +202,13 @@ export async function createPrivateKeyJwtClient(
 }
 
 /** Signs with its keys when given any, and holds a secret otherwise. */
-export function createMachineClient(
+export async function createMachineClient(
   pool: Pool,
   input: CreateOAuthClientInput = {},
 ) {
   return hasClientKeys(input)
     ? createPrivateKeyJwtClient(pool, input)
-    : createClientCredentialsClient(pool, input)
+    : storeClient(pool, await clientCredentialsClient(input), input)
 }
 
 /**
