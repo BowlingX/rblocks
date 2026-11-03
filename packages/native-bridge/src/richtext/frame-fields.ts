@@ -2,15 +2,13 @@ import type { FrameSurface } from '@rblocks/core/internal/editor/frame-surface.j
 
 import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { getRichTextAtPoint } from '@rblocks/core/internal/editor/event-layer/richtext-detection.js'
-import {
-  getElementAtPoint,
-  getElementRect,
-} from '@rblocks/core/internal/editor/utils.js'
+import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { liveEditorIn } from '@rblocks/core/internal/tiptap/toolbar-model/live-editor.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
 import type { Point, Rect } from '#protocol'
 
+import { nodeHitAt } from '#canvas/node-at-point.js'
 import { fieldElementIn } from '#canvas/node-rects.js'
 
 import type { FieldKey, PlacedField } from './richtext-store.js'
@@ -37,9 +35,9 @@ export function fieldEditorIn(
 function fieldHitAt(
   surface: FrameSurface,
   doc: PageDocument<SchemaRegistry>,
-  { x, y }: Point,
+  point: Point,
 ) {
-  const hit = getElementAtPoint(surface, x, y, doc.documentId)
+  const hit = nodeHitAt(surface, doc, point)
   if (!hit || hit.isSymbol) return null
   const field = getRichTextAtPoint(hit.hit)
   return field && { field, hit: hit.hit }

@@ -9,7 +9,10 @@ import {
   withNativeBackdrop,
   zoomOut,
 } from '#__fixtures__/canvas-story.jsx'
-import { createDemoDocument } from '#__fixtures__/demo-document.js'
+import {
+  createDemoDocument,
+  createSymbolDocument,
+} from '#__fixtures__/demo-document.js'
 
 const meta = preview.meta({
   title: 'Surfaces/CanvasSurface',
@@ -18,6 +21,7 @@ const meta = preview.meta({
 })
 
 const { current, fresh, render } = canvasStories(createDemoDocument)
+const symbols = canvasStories(createSymbolDocument)
 
 /** Lays out the desktop and mobile frames side by side and reports where they are, also after native moves one. */
 export const FrameLayout = meta.story({
@@ -182,6 +186,24 @@ export const Selection = meta.story({
     await waitFor(() =>
       expect(peer.last('selection.changed')).toEqual({ nodeIds: [] }),
     )
+  },
+})
+
+/** A tap on a symbol's content selects its ref, also in a document whose id is not its ydoc's guid. */
+export const SymbolSelection = meta.story({
+  beforeEach: symbols.fresh({ input: 'touch' }),
+  render: symbols.render,
+  play: async () => {
+    const { peer, ids } = symbols.current()
+    await zoomOut(peer)
+    const symbolRef = await selectedRect(peer, ids.symbolRef)
+    await peer.client.emit('selection.set', { nodeIds: [] })
+    expect(
+      await peer.client.request('selection.at', {
+        point: centerOf(symbolRef),
+        extend: false,
+      }),
+    ).toEqual({ nodeIds: [ids.symbolRef] })
   },
 })
 

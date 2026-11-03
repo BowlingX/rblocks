@@ -130,3 +130,16 @@ export function createLinesDocument() {
   doc.undoManager.clear()
   return { doc, ids: { lines } }
 }
+
+/** A banner turned into a symbol, in a document whose id differs from its ydoc's guid as a stored page's does; nothing to undo yet. */
+export function createSymbolDocument() {
+  const doc = createPageDocument({
+    ydoc: new Y.Doc(),
+    registry: demoSchemas,
+    documentId: 'stored-page',
+  })
+  const shared = doc.addNode('root', 'banner', { text: 'Shared banner' })
+  const { refNodeId } = doc.createSymbolFromNode(shared)
+  doc.undoManager.clear()
+  return { doc, ids: { symbolRef: refNodeId } }
+}

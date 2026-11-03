@@ -6,12 +6,12 @@ import type { FrameSurface } from '@rblocks/core/internal/editor/frame-surface.j
 
 import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { isSelectableNode } from '@rblocks/core/cms/document.js'
-import { getElementAtPoint } from '@rblocks/core/internal/editor/utils.js'
 
 import type { Point } from '#protocol'
 
 import { useBridge } from '#bridge'
 import { useCanvas } from '#canvas'
+import { nodeHitAt } from '#canvas/node-at-point.js'
 import { editableFieldOf, setHovered, useRichtext } from '#richtext'
 import { setHover, useSelection } from '#selection'
 
@@ -19,7 +19,7 @@ type Doc = PageDocument<SchemaRegistry>
 
 const NOTHING = { nodeId: null, field: null }
 
-type NodeHit = NonNullable<ReturnType<typeof getElementAtPoint>>
+type NodeHit = NonNullable<ReturnType<typeof nodeHitAt>>
 
 function hoverOf(doc: Doc, hit: NodeHit) {
   return {
@@ -29,8 +29,7 @@ function hoverOf(doc: Doc, hit: NodeHit) {
 }
 
 function hoverAt(surface: FrameSurface, doc: Doc, point: Point | null) {
-  const hit =
-    point && getElementAtPoint(surface, point.x, point.y, doc.documentId)
+  const hit = point && nodeHitAt(surface, doc, point)
   return hit ? hoverOf(doc, hit) : NOTHING
 }
 
