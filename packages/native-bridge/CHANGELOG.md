@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.0] - 2026-11-03
+
+### 🚀 Features
+
+- *(native-bridge)* Stream presence, outline and in-place editing only when announced
+- *(native-bridge)* Order inspector values after native's updates
+- *(native-bridge)* Post envelopes to native as JSON text, protocol 2.0
+- *(native-bridge)* Report whether the edited selection is a caret and focused
+- *(native-bridge)* Describe a component's form without a document
+- *(native-bridge)* Export the native language and route params from surfaces
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Keep the fit margin constant on screen
+- *(native-bridge)* Keep canvas frames in the accessibility tree
+- *(native-bridge)* Report frame rects at viewport size
+
+### 💼 Other
+
+- *(native-bridge)* Move lucide-react to dev dependencies
+
+### ⚡ Performance
+
+- *(native-bridge)* Listen to pointer events passively
 ## [0.2.0] - 2026-11-03
 
 ### 🚀 Features

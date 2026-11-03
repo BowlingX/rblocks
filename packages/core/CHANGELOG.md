@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.28.0] - 2026-11-03
+
+### 🚀 Features
+
+- *(core)* Control a frame's inert apart from interactive
+
+### 💼 Other
+
+- *(native-bridge)* Move lucide-react to dev dependencies
 ## [0.27.0] - 2026-11-03
 
 ### 🚀 Features
