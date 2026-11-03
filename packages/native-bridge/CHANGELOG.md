@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.1] - 2026-11-03
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Keep the protocol at 1.0
 ## [0.3.0] - 2026-11-03
 
 ### 🚀 Features
