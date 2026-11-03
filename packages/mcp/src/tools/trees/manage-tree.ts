@@ -195,7 +195,8 @@ function pivotOf(
   if (row.nodeId === movedId) {
     throw new ToolError('A node cannot be placed next to itself.')
   }
-  return { row, before: input.before !== undefined, reference }
+  const position = input.before === undefined ? 'after' : 'before'
+  return { row, position, reference } as const
 }
 
 function descendantsOf(rows: readonly TreeRow[], rootId: string): TreeRow[] {
@@ -250,7 +251,7 @@ async function runMove(
       ? {
           nodeId: target.nodeId,
           targetId: pivot.row.nodeId,
-          position: pivot.before ? 'before' : 'after',
+          position: pivot.position,
         }
       : { nodeId: target.nodeId, targetId: parentId, position: 'inside' },
   )
