@@ -39,11 +39,13 @@ Brings a deployment in line with its environment. Every step is idempotent, so i
 docker compose run --rm -T backend provision
 ```
 
-| Option                 | Meaning                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `--allow-schema-reset` | Run a changed current migration anyway, deleting all content, users and OAuth clients (or `PROVISION_ALLOW_SCHEMA_RESET=true`). |
-| `--native-app-consent` | Show the consent screen when someone signs in to the native editor (or `PROVISION_NATIVE_APP_CONSENT=true`).                    |
-| `--skip-cors`          | Leave the bucket's CORS rules alone, e.g. when your storage provider manages them.                                              |
+| Option                      | Meaning                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--allow-schema-reset`      | Run a changed current migration anyway, deleting all content, users and OAuth clients (or `PROVISION_ALLOW_SCHEMA_RESET=true`). |
+| `--native-app-skip-consent` | Sign people in to the native editor without the consent screen (or `PROVISION_NATIVE_APP_SKIP_CONSENT=true`); see below.        |
+| `--skip-cors`               | Leave the bucket's CORS rules alone, e.g. when your storage provider manages them.                                              |
+
+The native editor's client asks for consent by default. It is a public client whose redirect is a custom URI scheme, and another app on the same device can claim that scheme and start a sign-in under the editor's client id ([RFC 8252, section 8.6](https://www.rfc-editor.org/rfc/rfc8252#section-8.6)). Without the consent screen, someone already signed in would grant that app access without seeing anything; with it, they see a request they did not start and can refuse it. Skip it only once the editor signs in through a claimed HTTPS callback, which no other app can receive.
 
 It never resets the JWT signing keys. The image's entrypoint removes `PROVISION_SUPERUSER_DATABASE_URL` and `PROVISION_ADMIN_PASSWORD` before it starts the server, so only `provision` sees them.
 

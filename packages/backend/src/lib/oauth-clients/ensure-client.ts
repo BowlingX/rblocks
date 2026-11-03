@@ -155,7 +155,10 @@ export function ensureResourceServerClient(
 const NATIVE_APP_NAME = 'rblocks Editor'
 
 /** The native editor's public PKCE client; `skipConsent` signs people in without the consent screen. */
-export function ensureNativeAppClient(pool: Pool, { skipConsent = true } = {}) {
+export function ensureNativeAppClient(
+  pool: Pool,
+  { skipConsent = false } = {},
+) {
   const redirectUris = [NATIVE_APP_REDIRECT_URI]
   return ensureClient(
     pool,

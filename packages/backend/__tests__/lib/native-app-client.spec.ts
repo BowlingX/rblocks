@@ -21,18 +21,31 @@ setup()
 
 const EDITING_SCOPE = NATIVE_APP_SCOPES.join(' ')
 
-let loginHeaders: Headers
-
-beforeAll(async () => {
-  ;({ headers: loginHeaders } = await signedInUser('native-client'))
-})
-
-function signIn(scope = EDITING_SCOPE) {
-  return authorizeWithPkce(getTestApp(), loginHeaders, {
+async function signIn(scope = EDITING_SCOPE) {
+  const { headers } = await signedInUser('native-client')
+  return authorizeWithPkce(getTestApp(), headers, {
     clientId: NATIVE_APP_CLIENT_ID,
     redirectUri: NATIVE_APP_REDIRECT_URI,
     scope,
   })
+}
+
+/** Where the authorization endpoint sends a person who never signed in to the editor. */
+async function firstAuthorization() {
+  const { headers } = await signedInUser('native-client')
+  const query = new URLSearchParams({
+    client_id: NATIVE_APP_CLIENT_ID,
+    redirect_uri: NATIVE_APP_REDIRECT_URI,
+    response_type: 'code',
+    scope: EDITING_SCOPE,
+    code_challenge: 'x'.repeat(43),
+    code_challenge_method: 'S256',
+  })
+  const authorized = await getTestApp().request(
+    `/api/auth/oauth2/authorize?${query.toString()}`,
+    { headers },
+  )
+  return authorized.headers.get('location') ?? ''
 }
 
 describe('ensureNativeAppClient', () => {
@@ -59,7 +72,7 @@ describe('ensureNativeAppClient', () => {
       scopes: NATIVE_APP_SCOPES,
       grantTypes: ['authorization_code', 'refresh_token'],
       clientCredentialsScopes: [],
-      skipConsent: true,
+      skipConsent: false,
     })
   })
 })
@@ -67,9 +80,10 @@ describe('ensureNativeAppClient', () => {
 describe('signing in to the native client', () => {
   beforeAll(() => ensureNativeAppClient(getAuthPool()))
 
-  test('skips consent and issues a refresh token', async () => {
-    const tokens = await signIn()
+  test('asks for consent, then issues a refresh token', async () => {
+    expect(await firstAuthorization()).not.toMatch(NATIVE_APP_REDIRECT_URI)
 
+    const tokens = await signIn()
     expect(tokens.refresh_token).toBeTruthy()
     expect(tokens.scope.split(' ').toSorted()).toEqual(
       NATIVE_APP_SCOPES.toSorted(),
@@ -89,29 +103,12 @@ describe('signing in to the native client', () => {
     )
   })
 
-  test('shows the consent screen once the owner turns it on', async () => {
+  test('skips the consent screen once the owner opts in', async () => {
     await expect(
-      ensureNativeAppClient(getAuthPool(), { skipConsent: false }),
+      ensureNativeAppClient(getAuthPool(), { skipConsent: true }),
     ).resolves.toBe(true)
     try {
-      const query = new URLSearchParams({
-        client_id: NATIVE_APP_CLIENT_ID,
-        redirect_uri: NATIVE_APP_REDIRECT_URI,
-        response_type: 'code',
-        scope: EDITING_SCOPE,
-        code_challenge: 'x'.repeat(43),
-        code_challenge_method: 'S256',
-      })
-      const authorized = await getTestApp().request(
-        `/api/auth/oauth2/authorize?${query.toString()}`,
-        { headers: loginHeaders },
-      )
-      expect(authorized.headers.get('location')).not.toMatch(
-        NATIVE_APP_REDIRECT_URI,
-      )
-      await expect(signIn()).resolves.toMatchObject({
-        refresh_token: expect.any(String),
-      })
+      expect(await firstAuthorization()).toMatch(NATIVE_APP_REDIRECT_URI)
     } finally {
       await ensureNativeAppClient(getAuthPool())
     }
