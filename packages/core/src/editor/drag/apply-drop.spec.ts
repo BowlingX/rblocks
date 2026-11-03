@@ -13,6 +13,7 @@ const doc = {
   addSymbolRefRelativeTo: vi.fn(),
   moveNodeRelativeTo: vi.fn(),
   undoManager: { stopCapturing: vi.fn() },
+  ydoc: { transact: (edit: () => void) => edit() },
 }
 
 function target(overrides: Partial<DropTarget> = {}): DropTarget {
