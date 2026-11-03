@@ -15,13 +15,13 @@
   }
 
   .backdrop {
-    --grid-fine: 12px;
+    --grid-margin: 48px;
     --grid-fine-opacity: 0;
-    --grid-coarse: calc(var(--grid-fine) * 2);
 
     position: absolute;
-    inset: calc(var(--grid-coarse) * -1) 0 0 calc(var(--grid-coarse) * -1);
+    inset: calc(var(--grid-margin) * -1) 0 0 calc(var(--grid-margin) * -1);
     pointer-events: none;
+    transform-origin: 0 0;
     will-change: transform;
   }
 
@@ -40,12 +40,13 @@
   }
 
   .backdrop::before {
-    --spacing: var(--grid-fine);
+    --spacing: 12px;
     opacity: var(--grid-fine-opacity);
+    will-change: opacity;
   }
 
   .backdrop::after {
-    --spacing: var(--grid-coarse);
+    --spacing: 24px;
   }
 
   .camera,

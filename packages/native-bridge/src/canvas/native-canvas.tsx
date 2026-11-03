@@ -42,12 +42,10 @@ function paintBackdrop(
   previous?: Transform,
 ) {
   if (!element) return
-  const { spacing, offset } = backdropGrid(transform)
+  const { offset, fade } = backdropGrid(transform)
   element.style.transform = offset
   if (previous?.scale === transform.scale) return
-  for (const [name, value] of Object.entries(spacing)) {
-    element.style.setProperty(name, value)
-  }
+  element.style.setProperty('--grid-fine-opacity', fade)
 }
 
 function useCameraOutput(

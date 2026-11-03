@@ -75,8 +75,10 @@ export const Camera = meta.story({
     )
     const root = within(canvasElement).getByTestId('native-canvas')
     const backdrop = root.firstElementChild as HTMLElement
-    expect(backdrop.style.transform).toBe('translate3d(22px, 23px, 0px)')
-    expect(backdrop.style.getPropertyValue('--grid-fine')).toBe('12px')
+    expect(backdrop.style.transform).toBe(
+      'translate3d(22px, 23px, 0px) scale(1)',
+    )
+    expect(backdrop.style.getPropertyValue('--grid-fine-opacity')).toBe('0')
     await peer.client.emit('camera.set', {
       camera: { x: 0, y: 0, scale: 1 },
       seq: 2,

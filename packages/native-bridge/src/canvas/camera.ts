@@ -4,6 +4,7 @@ import type { Camera } from '#protocol'
 
 const GRID_SPACING = 24
 const GRID_MIN_SPACING = 12
+const GRID_MARGIN = GRID_MIN_SPACING * 4
 
 function negated(value: number) {
   return value === 0 ? 0 : -value
@@ -26,20 +27,17 @@ function wrapped(value: number, period: number) {
 /**
  * The backdrop dot grid under `transform`: each level doubles the spacing of
  * the finer one, which fades in as it grows, so the finer spacing stays
- * between the minimum and twice of it on screen. `spacing` only changes with
- * the scale; a pan only moves the grid layer by `offset`, within one coarse
- * spacing.
+ * between the minimum and twice of it on screen. The grid layer keeps its
+ * size and spacing; `offset` pans it within one coarse spacing and scales it
+ * by the zoom within the level, and `fade` is the opacity of the finer grid.
  */
 export function backdropGrid({ x, y, scale }: Transform) {
   const level = Math.ceil(Math.log2(GRID_MIN_SPACING / (GRID_SPACING * scale)))
   const fine = GRID_SPACING * 2 ** level * scale
   const coarse = fine * 2
-  const opacity = clamp((fine - GRID_MIN_SPACING) / GRID_MIN_SPACING, 0, 1)
+  const pan = (value: number) => wrapped(value + GRID_MARGIN, coarse)
   return {
-    spacing: {
-      '--grid-fine': `${fine}px`,
-      '--grid-fine-opacity': `${opacity}`,
-    },
-    offset: `translate3d(${wrapped(x, coarse)}px, ${wrapped(y, coarse)}px, 0)`,
+    offset: `translate3d(${pan(x)}px, ${pan(y)}px, 0) scale(${fine / GRID_MIN_SPACING})`,
+    fade: `${clamp((fine - GRID_MIN_SPACING) / GRID_MIN_SPACING, 0, 1)}`,
   }
 }
