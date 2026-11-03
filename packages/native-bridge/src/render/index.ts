@@ -1,1 +1,1 @@
-export { graphicOf } from './graphic.js'
+export { graphicOf, labelOf } from './graphic.js'

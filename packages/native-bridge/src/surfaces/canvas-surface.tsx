@@ -2,6 +2,8 @@
 
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
+import type { LookupTransport } from '@rblocks/core/cms/lookups'
+
 import {
   type ComponentRegistry,
   type ExternalDataStore,
@@ -17,6 +19,7 @@ import type { Point } from '#protocol'
 import { Configured } from '#bridge'
 import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
+import { InspectorBridge } from '#inspector'
 import { useOverlayReporter } from '#measure'
 import { useOutlineBridge } from '#outline'
 import {
@@ -44,6 +47,8 @@ export interface CanvasSurfaceProps {
   doc: Doc
   registry: ComponentRegistry<SchemaRegistry>
   externalDataStore?: ExternalDataStore<SchemaRegistry>
+  /** Runs the lookups of the inspector's lookup fields; without one, native's lookups are answered `unsupported`. */
+  lookups?: LookupTransport | undefined
   /** The document part of `document.status`; a document opened without a session by default. */
   session?: SessionStatus
 }
@@ -71,10 +76,12 @@ function EditingCanvas({
   doc,
   content,
   richtext,
+  lookups,
 }: {
   doc: Doc
   content: ReactNode
   richtext: RichtextStore
+  lookups: LookupTransport | undefined
 }) {
   const editingFrame = useStore(richtext, (state) => state.target?.frameId)
   return (
@@ -85,6 +92,7 @@ function EditingCanvas({
       interactiveFrameId={editingFrame}
     >
       <SurfaceBridges doc={doc} richtext={richtext} />
+      <InspectorBridge doc={doc} lookups={lookups} />
     </NativeCanvas>
   )
 }
@@ -92,8 +100,8 @@ function EditingCanvas({
 /**
  * The canvas surface of the native page: renders an open document in the
  * canvas frames and streams its overlay, selection, outline and status to
- * native, answering native's camera, selection, node, outline, richtext and
- * history messages. Double taps and double clicks edit richtext in place.
+ * native, answering native's camera, selection, node, outline, richtext,
+ * inspector and history messages. Double taps and double clicks edit richtext in place.
  * Renders inside `BridgeSession` and an intl provider; the overlay shows what
  * the users of an enclosing `RemotePresence` edit.
  */
@@ -101,6 +109,7 @@ export function CanvasSurface({
   doc,
   registry,
   externalDataStore,
+  lookups,
   session = IN_MEMORY_SESSION,
 }: CanvasSurfaceProps) {
   const [selection] = useState(createSelectionStore)
@@ -123,7 +132,12 @@ export function CanvasSurface({
       <SelectionContext value={selection}>
         <RichtextContext value={richtext}>
           <Configured>
-            <EditingCanvas doc={doc} content={content} richtext={richtext} />
+            <EditingCanvas
+              doc={doc}
+              content={content}
+              richtext={richtext}
+              lookups={lookups}
+            />
           </Configured>
         </RichtextContext>
       </SelectionContext>

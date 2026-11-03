@@ -1,0 +1,69 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import {
+  createDemoDocument,
+  createQuoteDocument,
+} from '#__fixtures__/demo-document.js'
+import { labelOf } from '#render'
+
+import { describeNode, type FormLanguage, nodeValue } from './node-form.js'
+
+function language(locale: string): FormLanguage {
+  return { locale, resolve: () => null, label: vi.fn(labelOf) }
+}
+
+describe('describeNode', () => {
+  it('describes the form of a component with its props as JSON', async () => {
+    const { doc, ids } = createQuoteDocument()
+    const form = await describeNode(doc, ids.quote, language('en'))
+    expect(form).toMatchObject({
+      type: 'quote',
+      title: 'Quote',
+      jsonSchema: {
+        type: 'object',
+        properties: { author: { type: 'string', minLength: 2 } },
+      },
+      uiSchema: {
+        heading: { 'ui:field': 'RichTextField' },
+        align: {
+          'ui:enumNames': [
+            { svg: expect.stringContaining('lucide-align-left') },
+            { svg: expect.stringContaining('lucide-align-center') },
+          ],
+        },
+      },
+      value: {
+        body: { type: 'doc', $rt: true },
+        align: 'start',
+        author: 'Ada',
+      },
+    })
+  })
+
+  it('labels the UI schema once per language', async () => {
+    const { doc, ids } = createQuoteDocument()
+    const first = language('x-first')
+    await describeNode(doc, ids.quote, first)
+    await describeNode(doc, ids.quote, first)
+    expect(first.label).toHaveBeenCalledTimes(2)
+    const second = language('x-second')
+    await describeNode(doc, ids.quote, second)
+    expect(second.label).toHaveBeenCalledTimes(2)
+  })
+
+  it('has no form for slots and refuses nodes that do not exist', async () => {
+    const { doc, ids } = createDemoDocument()
+    expect(await describeNode(doc, ids.slot, language('en'))).toBeNull()
+    await expect(
+      describeNode(doc, 'missing', language('en')),
+    ).rejects.toMatchObject({ code: 'not_found' })
+  })
+})
+
+describe('nodeValue', () => {
+  it('reads the props of a node as JSON', () => {
+    const { doc, ids } = createDemoDocument()
+    expect(nodeValue(doc, ids.first)).toEqual({ label: 'First card' })
+    expect(nodeValue(doc, 'missing')).toEqual({})
+  })
+})

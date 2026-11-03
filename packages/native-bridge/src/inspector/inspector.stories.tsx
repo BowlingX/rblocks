@@ -1,0 +1,163 @@
+import type { LookupTransport } from '@rblocks/core/cms/lookups'
+
+import { expect, waitFor } from 'storybook/test'
+
+import preview from '#.storybook/preview'
+import { canvasStories, surfaceStories } from '#__fixtures__/canvas-story.jsx'
+import {
+  createQuoteDocument,
+  demoRegistry,
+} from '#__fixtures__/demo-document.js'
+import { type NativePeer } from '#__fixtures__/native-peer.js'
+import { CanvasSurface } from '#surfaces'
+
+const meta = preview.meta({
+  title: 'Surfaces/CanvasSurface/Inspector',
+  parameters: { layout: 'fullscreen' },
+})
+
+const hotels: LookupTransport = (request) =>
+  Promise.resolve({
+    options:
+      request.op === 'search'
+        ? [{ value: 'h1', label: `Hotel ${request.query}` }]
+        : request.values.map((value) => ({
+            value,
+            label: `Hotel ${String(value)}`,
+          })),
+    complete: true,
+  })
+
+const withLookups = surfaceStories(createQuoteDocument, 'canvas', ({ doc }) => (
+  <CanvasSurface doc={doc} registry={demoRegistry} lookups={hotels} />
+))
+
+const plain = canvasStories(createQuoteDocument)
+
+/** Describes the quote once the canvas answers native. */
+async function describeQuote(peer: NativePeer, nodeId: string) {
+  await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+  const { form } = await peer.client.request('inspector.describe', { nodeId })
+  return form
+}
+
+/** Describes a node's form, streams its props while native watches it, validates and writes edits as undo steps, holds an invalid value back and runs lookups. */
+export const Inspect = meta.story({
+  beforeEach: withLookups.fresh({ input: 'touch' }),
+  render: withLookups.render,
+  play: async () => {
+    const { peer, ids } = withLookups.current()
+    const form = await describeQuote(peer, ids.quote)
+    expect(form).toMatchObject({
+      type: 'quote',
+      title: 'Quote',
+      uiSchema: {
+        align: {
+          'ui:enumNames': [
+            { svg: expect.stringMatching(/^<svg /u) },
+            { svg: expect.stringMatching(/^<svg /u) },
+          ],
+        },
+      },
+      value: { author: 'Ada', align: 'start' },
+    })
+    await expect(
+      peer.client.request('inspector.describe', { nodeId: 'missing' }),
+    ).rejects.toMatchObject({ code: 'not_found' })
+
+    await peer.client.emit('inspector.watch', { nodeId: ids.quote })
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        nodeId: ids.quote,
+        value: { author: 'Ada' },
+      }),
+    )
+    const value = form!.value
+    expect(
+      await peer.client.request('inspector.update', {
+        nodeId: ids.quote,
+        value: { ...value, author: 'Grace' },
+        path: ['author'],
+      }),
+    ).toEqual({ issues: [], pending: false })
+    await waitFor(() =>
+      expect(peer.last('inspector.value')?.value['author']).toBe('Grace'),
+    )
+    expect(await peer.client.request('history.undo', {})).toEqual({
+      ran: true,
+    })
+    await waitFor(() =>
+      expect(peer.last('inspector.value')?.value['author']).toBe('Ada'),
+    )
+
+    const invalid = { ...value, author: 'A' }
+    const { issues } = await peer.client.request('inspector.validate', {
+      nodeId: ids.quote,
+      value: invalid,
+    })
+    expect(issues).toEqual([
+      expect.objectContaining({ code: 'too_small', path: ['author'] }),
+    ])
+    expect(
+      await peer.client.request('inspector.update', {
+        nodeId: ids.quote,
+        value: invalid,
+        path: ['author'],
+      }),
+    ).toMatchObject({ pending: true })
+    expect(peer.last('inspector.value')?.value['author']).toBe('Ada')
+
+    await peer.client.emit('inspector.watch', { nodeId: null })
+    const streamed = peer.all('inspector.value').length
+    await peer.client.request('inspector.update', {
+      nodeId: ids.quote,
+      value: { ...value, author: 'Ida' },
+      path: ['author'],
+    })
+    expect(peer.all('inspector.value')).toHaveLength(streamed)
+
+    expect(
+      await peer.client.request('inspector.lookup', {
+        lookup: 'hotels',
+        query: 'Ritz',
+        limit: 10,
+      }),
+    ).toEqual({ options: [{ value: 'h1', label: 'Hotel Ritz' }] })
+    expect(
+      await peer.client.request('inspector.resolveLookup', {
+        lookup: 'hotels',
+        values: ['h2'],
+      }),
+    ).toEqual({ options: [{ value: 'h2', label: 'Hotel h2' }] })
+  },
+})
+
+/** Says the described forms are stale when native switches the language, and refuses edits while editing is off; without lookups it answers lookups `unsupported`. */
+export const LanguageAndEditing = meta.story({
+  beforeEach: plain.fresh(),
+  render: plain.renderLocalized,
+  play: async () => {
+    const { peer, ids } = plain.current()
+    const form = await describeQuote(peer, ids.quote)
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      locale: 'de-DE',
+      readOnly: true,
+    })
+    await waitFor(() => expect(peer.all('inspector.invalidated')).toEqual([{}]))
+    await expect(
+      peer.client.request('inspector.update', {
+        nodeId: ids.quote,
+        value: form!.value,
+        path: null,
+      }),
+    ).rejects.toMatchObject({ code: 'read_only' })
+    await expect(
+      peer.client.request('inspector.lookup', {
+        lookup: 'hotels',
+        query: '',
+        limit: 10,
+      }),
+    ).rejects.toMatchObject({ code: 'unsupported' })
+  },
+})

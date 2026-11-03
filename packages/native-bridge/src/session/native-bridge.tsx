@@ -47,7 +47,7 @@ function OpenedDocument({
   richtext: RouteField | null
 }) {
   const { doc, externalDataStore, ready } = useOpenDocument()
-  const { componentRegistry } = useWorkspaceConfig()
+  const { componentRegistry, lookup } = useWorkspaceConfig()
   if (!doc || !ready) {
     return <DocumentStatusReporter session={session} history={NO_HISTORY} />
   }
@@ -69,6 +69,7 @@ function OpenedDocument({
       doc={doc}
       registry={componentRegistry}
       externalDataStore={externalDataStore}
+      lookups={lookup}
       session={session}
     />
   )

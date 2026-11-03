@@ -15,6 +15,7 @@ const iconBannerSchema = { ...bannerSchema, treeIcon: createElement(Megaphone) }
 
 const quoteSchema = defineComponent({
   type: 'quote',
+  displayLabel: 'Quote',
   props: field.object({
     heading: field.richtext({
       label: 'Heading',
