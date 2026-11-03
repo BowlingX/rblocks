@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.23.0] - 2026-11-03
+
+### 🚀 Features
+
+- *(next)* Show the app skeleton while the editor loads
+- *(native-bridge)* Edit richtext in place on the canvas
+- *(native-bridge)* Locales, time zone and session renewal in the protocol
+- *(native-bridge)* Canvas, selection, overlay, node commands and outline
+- *(next)* Native page, discovery document and well-known rewrites
+- *(native-bridge)* Bridge session and native page shell
+- *(native-bridge)* Package skeleton
+
+### 💼 Other
+
+- Next apps take the formatjs plugin from the root
+- Resolve the swc plugins from the root
+
+### 🚜 Refactor
+
+- *(native-bridge)* Slim the surfaces entry and drop unused bits
+- *(native-bridge)* One page descriptor for hello and discovery
+- Split provider props in one place
+- *(native-bridge)* Report presence from the room, claim nothing
+
+### ⚡ Performance
+
+- *(next)* Load the editor lazily like the other pages
 ## [0.22.2] - 2026-10-30
 
 ### 🐛 Bug Fixes
