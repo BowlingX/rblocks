@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import type { PageDocument } from '@rblocks/core/cms'
+
 import { LanguageProviderBase } from '@rblocks/core/internal/app/intl/language-provider.jsx'
 import { createVirtualAwareness } from '@rblocks/core/internal/editor/virtual-room/virtual-awareness.js'
 import { PresenceAvatarBase } from '@rblocks/core/internal/sync/presence-avatar-base.js'
@@ -13,13 +15,21 @@ import { RemotePresence } from '#presence'
 import { useNativeLanguage } from '#session/native-language.js'
 import { CanvasSurface } from '#surfaces'
 
-import { createDemoDocument, demoRegistry } from './demo-document.js'
+import { demoRegistry, type demoSchemas } from './demo-document.js'
 import { createNativePeer, type NativePeer } from './native-peer.js'
 
 export const AVATAR_BASE = '/avatars/'
 
-function createCanvasStory(configuration: Partial<Configure> = {}) {
-  const document = createDemoDocument()
+interface StoryDocument {
+  doc: PageDocument<typeof demoSchemas>
+  ids: Record<string, string>
+}
+
+function createCanvasStory<T extends StoryDocument>(
+  create: () => T,
+  configuration: Partial<Configure> = {},
+) {
+  const document = create()
   const awareness = createVirtualAwareness(document.doc.ydoc.clientID)
   return {
     peer: createNativePeer(configuration),
@@ -29,7 +39,9 @@ function createCanvasStory(configuration: Partial<Configure> = {}) {
   }
 }
 
-type CanvasStoryState = ReturnType<typeof createCanvasStory>
+type CanvasStoryState<T extends StoryDocument = StoryDocument> = ReturnType<
+  typeof createCanvasStory<T>
+>
 
 function NativeLanguage({ children }: { children: ReactNode }) {
   const { locale, timeZone } = useNativeLanguage()
@@ -64,9 +76,9 @@ function CanvasStory({
   )
 }
 
-/** The story of each story in a file: a native peer and the demo document in a room whose awareness the story drives, built by `fresh` before each and rendered by `render`, or by `renderLocalized` in the language native configures. */
-export function canvasStories() {
-  let story: CanvasStoryState | null = null
+/** The story of each story in a file: a native peer and the document `create` builds in a room whose awareness the story drives, built by `fresh` before each and rendered by `render`, or by `renderLocalized` in the language native configures. */
+export function canvasStories<T extends StoryDocument>(create: () => T) {
+  let story: CanvasStoryState<T> | null = null
   const current = () => {
     if (!story) throw new Error('canvasStories needs `fresh` in beforeEach')
     return story
@@ -74,7 +86,7 @@ export function canvasStories() {
   return {
     current,
     fresh: (configuration?: Partial<Configure>) => () => {
-      story = createCanvasStory(configuration)
+      story = createCanvasStory(create, configuration)
     },
     render: () => <CanvasStory story={current()} localized={false} />,
     renderLocalized: () => <CanvasStory story={current()} localized />,

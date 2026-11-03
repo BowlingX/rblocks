@@ -8,13 +8,14 @@ import {
   selectedRect,
   zoomOut,
 } from '#__fixtures__/canvas-story.jsx'
+import { createDemoDocument } from '#__fixtures__/demo-document.js'
 
 const meta = preview.meta({
   title: 'Surfaces/CanvasSurface',
   parameters: { layout: 'fullscreen' },
 })
 
-const { current, fresh, render } = canvasStories()
+const { current, fresh, render } = canvasStories(createDemoDocument)
 
 /** Lays out the desktop and mobile frames side by side and reports where they are, also after native moves one. */
 export const FrameLayout = meta.story({
@@ -277,10 +278,15 @@ export const Presence = meta.story({
     )
     await waitFor(() =>
       expect(peer.last('overlay')?.remote).toMatchObject([
-        { user: ada, nodes: [{ nodeId: ids.banner, label: 'Banner' }] },
+        {
+          user: ada,
+          targets: [{ nodeId: ids.banner, label: 'Banner', fieldPath: null }],
+        },
         {
           user: { ...ada, kind: 'agent', via: 'Claude' },
-          nodes: [{ nodeId: ids.second, label: 'Second card' }],
+          targets: [
+            { nodeId: ids.second, label: 'Second card', fieldPath: 'title' },
+          ],
         },
       ]),
     )

@@ -2,13 +2,15 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { canvasStories, outlineLabels } from '#__fixtures__/canvas-story.jsx'
+import { createDemoDocument } from '#__fixtures__/demo-document.js'
 
 const meta = preview.meta({
   title: 'Surfaces/Outline',
   parameters: { layout: 'fullscreen' },
 })
 
-const { current, fresh, render, renderLocalized } = canvasStories()
+const { current, fresh, render, renderLocalized } =
+  canvasStories(createDemoDocument)
 
 const DEMO_LABELS = [
   'Banner',

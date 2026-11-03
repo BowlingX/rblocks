@@ -1,0 +1,83 @@
+import type { Point } from '#protocol'
+
+function frameElement(canvasElement: HTMLElement, frameId: string) {
+  const iframe = canvasElement.querySelector<HTMLIFrameElement>(
+    `[data-frame-id="${frameId}"] iframe`,
+  )
+  if (!iframe) throw new Error(`No frame ${frameId}`)
+  return iframe
+}
+
+/** The document a canvas frame renders. */
+export function frameDocument(canvasElement: HTMLElement, frameId: string) {
+  const content = frameElement(canvasElement, frameId).contentDocument
+  if (!content) throw new Error(`Frame ${frameId} has no document`)
+  return content
+}
+
+/** The richtext field element of a frame's document. */
+export function fieldElement(
+  canvasElement: HTMLElement,
+  frameId: string,
+  fieldPath: string,
+) {
+  const field = frameDocument(canvasElement, frameId).querySelector(
+    `[data-richtext-field="${fieldPath}"]`,
+  )
+  if (!field) throw new Error(`No field ${fieldPath} in ${frameId}`)
+  return field
+}
+
+/** A point `inset` frame pixels into the top left of a field, in web view coordinates. */
+export function fieldPoint(
+  canvasElement: HTMLElement,
+  frameId: string,
+  fieldPath: string,
+  inset = 4,
+): Point {
+  const iframe = frameElement(canvasElement, frameId)
+  const box = iframe.getBoundingClientRect()
+  const scale = box.width / iframe.offsetWidth
+  const field = fieldElement(canvasElement, frameId, fieldPath)
+  const content = field.querySelector('.ProseMirror') ?? field
+  const { left, top } = content.getBoundingClientRect()
+  return {
+    x: box.left + (left + inset) * scale,
+    y: box.top + (top + inset) * scale,
+  }
+}
+
+/** The text selected in a frame's document. */
+export function selectedText(canvasElement: HTMLElement, frameId: string) {
+  return frameDocument(canvasElement, frameId).getSelection()?.toString()
+}
+
+/** Dispatches pointer events of one input type on `target` at `point`. */
+export function pointerAt(target: HTMLElement, point: Point) {
+  return (type: string, init: PointerEventInit = {}) =>
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        clientX: point.x,
+        clientY: point.y,
+        pointerId: 1,
+        ...init,
+      }),
+    )
+}
+
+/** Double taps `target` at `point` with a finger. */
+export function doubleTap(target: HTMLElement, point: Point) {
+  const touch = pointerAt(target, point)
+  for (let tap = 0; tap < 2; tap++) {
+    touch('pointerdown', { pointerType: 'touch' })
+    touch('pointerup', { pointerType: 'touch' })
+  }
+}
+
+/** Double clicks `target` at `point`. */
+export function doubleClick(target: HTMLElement, { x, y }: Point) {
+  target.dispatchEvent(
+    new MouseEvent('dblclick', { bubbles: true, clientX: x, clientY: y }),
+  )
+}

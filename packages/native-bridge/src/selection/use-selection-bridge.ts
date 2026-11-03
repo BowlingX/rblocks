@@ -23,12 +23,18 @@ import {
 
 type Doc = PageDocument<SchemaRegistry>
 
-function usePick(doc: Doc) {
+/** Takes a point before the canvas selects there; true keeps the selection as it is. */
+export type PointClaim = (point: Point) => boolean
+
+const UNCLAIMED: PointClaim = () => false
+
+function usePick(doc: Doc, claim: PointClaim) {
   const { runtime } = useBridge()
   const { surface } = useCanvas()
   const selection = useSelection()
   return useCallback(
     (point: Point, extend: boolean) => {
+      if (claim(point)) return selection.getState().nodeIds
       const hit = nodeAt(surface, doc, point)
       const current = selection.getState().nodeIds
       selectNodes(selection, selectionAfterHit(current, hit, extend))
@@ -38,7 +44,7 @@ function usePick(doc: Doc) {
       }
       return nodeIds
     },
-    [runtime, surface, doc, selection],
+    [runtime, surface, doc, selection, claim],
   )
 }
 
@@ -117,10 +123,12 @@ function usePointerInput(
  * Keeps the selection in step with native: answers the selection and hover
  * messages, picks nodes under the pointer with pointer input, reports
  * `selection.changed` and asks native to reveal what the canvas selected.
+ * `claim` sees every point first, e.g. the field edited in place; keep it
+ * stable.
  */
-export function useSelectionBridge(doc: Doc) {
+export function useSelectionBridge(doc: Doc, claim: PointClaim = UNCLAIMED) {
   const selection = useSelection()
-  const pick = usePick(doc)
+  const pick = usePick(doc, claim)
   useSelectionReport(doc)
   usePointerInput(doc, pick)
   const handlers = useMemo<MessageHandlers<NativeMessages>>(

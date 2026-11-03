@@ -24,6 +24,16 @@ const nodeRectsSchema = named(
   }),
 )
 
+const remoteTargetSchema = named(
+  'RemoteTarget',
+  nodeRectsSchema.extend({
+    fieldPath: described(
+      z.string().min(1).nullable(),
+      'The richtext prop claimed, as presence.users names it; its rects cover the field instead of the node. Null claims the whole node.',
+    ),
+  }),
+)
+
 const textFieldSchema = named(
   'TextFieldHint',
   fieldRefSchema.extend(frameRectSchema.shape),
@@ -57,10 +67,10 @@ const overlaySchema = z.strictObject({
     z.array(
       z.strictObject({
         user: remoteUserSchema,
-        nodes: z.array(nodeRectsSchema),
+        targets: z.array(remoteTargetSchema),
       }),
     ),
-    'What other users have selected.',
+    'What other users and their agents edit, per user and actor.',
   ),
   textFields: described(
     z.array(textFieldSchema),

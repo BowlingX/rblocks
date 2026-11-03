@@ -36,6 +36,10 @@ export interface NativeCanvasProps {
   docKey: string
   /** Rendered beside the canvas with access to it, e.g. the reporters of the surface. */
   children?: ReactNode
+  /** Rendered over the frames inside the canvas, e.g. the mask around a field edited in place. */
+  overlay?: ReactNode
+  /** The frame that takes pointer events, e.g. for editing inside it. */
+  interactiveFrameId?: string | null
 }
 
 function paintBackdrop(
@@ -92,12 +96,14 @@ interface PlacedFrameProps {
   frame: EditorFrame
   docKey: string
   content: ReactNode
+  interactive: boolean
 }
 
 const PlacedFrame = memo(function PlacedFrame({
   frame,
   docKey,
   content,
+  interactive,
 }: PlacedFrameProps) {
   const { store, register, place } = useCanvas()
   const origin = useStore(store, (state) => state.origins[frame.id])
@@ -126,6 +132,7 @@ const PlacedFrame = memo(function PlacedFrame({
         style={frameStyle}
         viewportHeight={frame.height}
         register={register}
+        interactive={interactive}
       >
         {content}
       </CanvasFrame>
@@ -144,7 +151,13 @@ function CanvasBridge() {
  * native's camera, over a dot grid backdrop that follows it too, in light and
  * dark. Answers the camera and frame messages and reports `frames.layout`.
  */
-export function NativeCanvas({ content, docKey, children }: NativeCanvasProps) {
+export function NativeCanvas({
+  content,
+  docKey,
+  children,
+  overlay,
+  interactiveFrameId = null,
+}: NativeCanvasProps) {
   const [store] = useState(() => createCanvasStore(FRAMES))
   const [placements, place] = useRegistry<HTMLElement>()
   const { iframes, register } = useFrameRegistry()
@@ -178,10 +191,12 @@ export function NativeCanvas({ content, docKey, children }: NativeCanvasProps) {
                 frame={frame}
                 docKey={docKey}
                 content={content}
+                interactive={frame.id === interactiveFrameId}
               />
             ))}
           </div>
         </div>
+        {overlay}
       </div>
       <CanvasBridge />
       {children}

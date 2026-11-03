@@ -1,3 +1,7 @@
+import {
+  editingFieldElement,
+  editingTargetRect,
+} from '@rblocks/core/internal/editor/presence/remote-editing/measure-editing-targets.js'
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { attributeSelector } from '@rblocks/core/internal/utils/attribute-selector/index.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
@@ -20,7 +24,17 @@ type MeasuredCanvas = Pick<
 
 interface FrameMeasure {
   offset: Point | null
-  rects: Map<string, Rect | null>
+  reads: Map<string, unknown>
+}
+
+/** Projects a rect in a frame's coordinates into web view coordinates. */
+export type FrameProjection = (local: Rect) => Rect
+
+/** What one read found in a frame, with the projection out of it. */
+export interface FrameRead<T> {
+  frameId: string
+  value: T
+  project: FrameProjection
 }
 
 function rounded(value: number) {
@@ -44,66 +58,132 @@ function frameOffset(canvas: MeasuredCanvas, frameId: string): Point | null {
   }
 }
 
-function localRect(
-  canvas: MeasuredCanvas,
-  frameId: string,
-  nodeId: string,
-): Rect | null {
-  const element = iframeOf(canvas, frameId)?.contentDocument?.querySelector(
-    attributeSelector('data-node-id', nodeId),
-  )
-  if (!element) return null
-  const { left, top, width, height } = getElementRect(element)
+/** A DOM rect as a protocol rect. */
+export function rectOf({ left, top, width, height }: DOMRect): Rect {
   return { x: left, y: top, width, height }
 }
 
-function projected(
-  local: Rect,
+/** The element of a node in a frame's document. */
+export function nodeElementIn(frameDocument: Document, nodeId: string) {
+  return frameDocument.querySelector(attributeSelector('data-node-id', nodeId))
+}
+
+function locateNode(nodeId: string) {
+  return (frameDocument: Document) => {
+    const element = nodeElementIn(frameDocument, nodeId)
+    return element && rectOf(getElementRect(element))
+  }
+}
+
+function locateField(nodeId: string, domPath: string) {
+  return (frameDocument: Document) => {
+    const node = nodeElementIn(frameDocument, nodeId)
+    if (!node) return null
+    return rectOf(editingTargetRect(editingFieldElement(node, domPath), node))
+  }
+}
+
+function projectionWith(
   offset: Point,
   origin: Point,
   { x, y, scale }: Transform,
-): Rect {
-  return {
+): FrameProjection {
+  return (local) => ({
     x: rounded((origin.x + offset.x + local.x) * scale + x),
     y: rounded((origin.y + offset.y + local.y) * scale + y),
     width: rounded(local.width * scale),
     height: rounded(local.height * scale),
+  })
+}
+
+/** Projects out of a frame under the current camera; null while the frame is not placed. */
+export function frameProjection(
+  canvas: MeasuredCanvas,
+  frameId: string,
+): FrameProjection | null {
+  const offset = frameOffset(canvas, frameId)
+  const { transform, origins } = canvas.store.getState()
+  const origin = origins[frameId]
+  return offset && origin ? projectionWith(offset, origin, transform) : null
+}
+
+/** A point in web view coordinates in a frame's coordinates under the current camera; null while the frame is not placed. */
+export function frameLocalPoint(
+  canvas: MeasuredCanvas,
+  frameId: string,
+  { x, y }: Point,
+): Point | null {
+  const offset = frameOffset(canvas, frameId)
+  const { transform, origins } = canvas.store.getState()
+  const origin = origins[frameId]
+  if (!offset || !origin) return null
+  return {
+    x: (x - transform.x) / transform.scale - origin.x - offset.x,
+    y: (y - transform.y) / transform.scale - origin.y - offset.y,
   }
 }
 
 /**
- * The rects of nodes in every frame that renders them, in web view
- * coordinates: read inside a frame once, then projected through the camera
- * until `forget` drops what was read in a frame, or in all without one.
+ * Reads in the frames' documents, each read once per frame and then projected
+ * through the camera until `forget` drops what was read in a frame, or in all
+ * without one; gives the rects of nodes and richtext fields in web view
+ * coordinates.
  */
 export function createNodeRectCache(canvas: MeasuredCanvas) {
   const measures = new Map<string, FrameMeasure>()
   const measureOf = (frameId: string) => {
     const measure = getOrCreate(measures, frameId, () => ({
       offset: null,
-      rects: new Map(),
+      reads: new Map(),
     }))
     measure.offset ??= frameOffset(canvas, frameId)
     return measure
   }
-  const localOf = ({ rects }: FrameMeasure, frameId: string, nodeId: string) =>
-    getOrCreate(rects, nodeId, () => localRect(canvas, frameId, nodeId))
+  const readIn = <T>(
+    frameId: string,
+    key: string,
+    read: (frameDocument: Document) => T | null,
+  ) =>
+    getOrCreate(measureOf(frameId).reads, key, () => {
+      const frameDocument = iframeOf(canvas, frameId)?.contentDocument
+      return frameDocument ? read(frameDocument) : null
+    }) as T | null
+  const inFrames = <T>(
+    key: string,
+    read: (frameDocument: Document) => T | null,
+  ): FrameRead<T>[] => {
+    const { transform, origins } = canvas.store.getState()
+    return canvas.frames.flatMap(({ id }) => {
+      const value = readIn(id, key, read)
+      const { offset } = measureOf(id)
+      const origin = origins[id]
+      if (!offset || value === null || !origin) return []
+      return [
+        {
+          frameId: id,
+          value,
+          project: projectionWith(offset, origin, transform),
+        },
+      ]
+    })
+  }
+  const rectsOf = (
+    key: string,
+    locate: (frameDocument: Document) => Rect | null,
+  ): FrameRect[] =>
+    inFrames(key, locate).map(({ frameId, value, project }) => ({
+      frameId,
+      rect: project(value),
+    }))
   return {
-    of(nodeId: string): FrameRect[] {
-      const { transform, origins } = canvas.store.getState()
-      return canvas.frames.flatMap(({ id }) => {
-        const measure = measureOf(id)
-        const local = localOf(measure, id, nodeId)
-        const origin = origins[id]
-        if (!measure.offset || !local || !origin) return []
-        return [
-          {
-            frameId: id,
-            rect: projected(local, measure.offset, origin, transform),
-          },
-        ]
-      })
-    },
+    of: (nodeId: string) => rectsOf(nodeId, locateNode(nodeId)),
+    /** The rendered content of a richtext field, by its `data-richtext-field` path; the node where the field is missing. */
+    ofField: (nodeId: string, domPath: string) =>
+      rectsOf(
+        `field\u0000${nodeId}\u0000${domPath}`,
+        locateField(nodeId, domPath),
+      ),
+    inFrames,
     forget(frameId?: string) {
       if (frameId === undefined) measures.clear()
       else measures.delete(frameId)

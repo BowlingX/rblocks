@@ -2302,17 +2302,17 @@
               "user": {
                 "$ref": "#/$defs/RemoteUser"
               },
-              "nodes": {
+              "targets": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/NodeRects"
+                  "$ref": "#/$defs/RemoteTarget"
                 }
               }
             },
-            "required": ["user", "nodes"],
+            "required": ["user", "targets"],
             "additionalProperties": false
           },
-          "description": "What other users have selected."
+          "description": "What other users and their agents edit, per user and actor."
         },
         "textFields": {
           "type": "array",
@@ -3400,6 +3400,39 @@
     "RelativePosition": {
       "type": "string",
       "enum": ["before", "after", "inside"]
+    },
+    "RemoteTarget": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "rects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FrameRect"
+          },
+          "description": "One rect per frame that renders the node."
+        },
+        "fieldPath": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The richtext prop claimed, as presence.users names it; its rects cover the field instead of the node. Null claims the whole node."
+        }
+      },
+      "required": ["nodeId", "label", "rects", "fieldPath"],
+      "additionalProperties": false
     },
     "RemoteUser": {
       "type": "object",
