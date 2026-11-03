@@ -9,11 +9,8 @@ import {
   sessionHandler,
   updateUserHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
-import {
-  COLOR_SCHEME_KEY,
-  SessionThemeProvider,
-  THEME_KEY,
-} from '#app/theme/session-theme-provider.jsx'
+import { SessionThemeProvider } from '#app/theme/session-theme-provider.jsx'
+import { COLOR_SCHEME_KEY, THEME_KEY } from '#app/theme/stored-appearance.js'
 
 import { AppearanceSection } from './appearance-section.js'
 

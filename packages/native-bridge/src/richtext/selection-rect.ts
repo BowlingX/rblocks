@@ -1,0 +1,30 @@
+import type { Rect } from '#protocol'
+
+import type { FieldEditor } from './richtext-store.js'
+
+function rangeRect(editor: FieldEditor, from: number, to: number) {
+  const { view } = editor
+  const range = view.dom.ownerDocument.createRange()
+  const start = view.domAtPos(from)
+  const end = view.domAtPos(to)
+  range.setStart(start.node, start.offset)
+  range.setEnd(end.node, end.offset)
+  const { left, top, width, height } = range.getBoundingClientRect()
+  return width > 0 || height > 0 ? { x: left, y: top, width, height } : null
+}
+
+function caretRect(editor: FieldEditor, pos: number): Rect {
+  const { left, top, right, bottom } = editor.view.coordsAtPos(pos)
+  return {
+    x: left,
+    y: top,
+    width: Math.max(right - left, 1),
+    height: Math.max(bottom - top, 0),
+  }
+}
+
+/** The selection's box in its document's client coordinates, or the caret's while it is empty. */
+export function selectionRect(editor: FieldEditor): Rect {
+  const { from, to, empty } = editor.state.selection
+  return (!empty && rangeRect(editor, from, to)) || caretRect(editor, from)
+}

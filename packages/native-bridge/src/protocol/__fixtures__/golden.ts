@@ -1,0 +1,427 @@
+import type {
+  EventType,
+  PayloadInput,
+  ReplyInput,
+  RequestType,
+} from '../catalog.js'
+import type { Configure } from '../handshake.js'
+
+import { readMessage, replyTo } from '../envelope.js'
+import { type Messages, nativeMessages } from '../messages.js'
+import { CAPABILITIES, PROTOCOL_VERSION } from '../version.js'
+
+type Events = { [T in EventType<Messages>]: PayloadInput<Messages, T> }
+
+type Exchanges = {
+  [T in RequestType<Messages>]: readonly [
+    PayloadInput<Messages, T>,
+    ReplyInput<Messages, T>,
+  ]
+}
+
+const DOCUMENT_ID = '3f2c1a9e-8b4d-4e6f-9a1b-2c3d4e5f6a7b'
+const ASSET_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
+
+const insets = { top: 52, right: 320, bottom: 0, left: 280 }
+const camera = { x: -120, y: -40, scale: 0.5 }
+const peer = { protocol: PROTOCOL_VERSION, capabilities: [...CAPABILITIES] }
+const configure: Configure = {
+  ...peer,
+  input: 'touch',
+  insets,
+  readOnly: false,
+  locale: 'de',
+  timeZone: 'Europe/Berlin',
+}
+const heroRects = {
+  nodeId: 'hero',
+  label: 'Hero',
+  rects: [
+    { frameId: 'page-1', rect: { x: 140, y: 80, width: 512, height: 180 } },
+    { frameId: 'page-2', rect: { x: 760, y: 80, width: 187.5, height: 240 } },
+  ],
+}
+const heading = { nodeId: 'heading', fieldPath: 'title' }
+const history = { canUndo: true, canRedo: false }
+const toolbarState = {
+  tools: {
+    bold: { active: true, enabled: true },
+    italic: { active: false, enabled: true },
+    link: {
+      active: true,
+      enabled: true,
+      value: {
+        kind: 'document',
+        document: { $link: true, id: DOCUMENT_ID, slugPath: 'docs/intro' },
+        target: '_self',
+        anchor: 'setup',
+      },
+    },
+    alignLeft: { active: true, enabled: true },
+    alignCenter: { active: false, enabled: true },
+    bulletList: { active: false, enabled: true },
+  },
+  tag: 'h2',
+  history,
+} as const
+const remoteUser = {
+  clientId: 2_840_123_771,
+  name: 'Ada Lovelace',
+  color: '#1e88e5',
+  avatarUrl: 'https://cms.example.com/api/avatars/7a1d6a0e.webp',
+}
+const target = { nodeId: 'hero', position: 'after' } as const
+const issue = {
+  code: 'too_small',
+  message: 'Too small: expected string to have >=1 characters',
+  path: ['title'],
+}
+const helpOption = {
+  value: 'help',
+  label: 'Help',
+  description: 'Support articles',
+  selectable: true,
+}
+
+const EVENTS: Events = {
+  'document.status': {
+    status: 'open',
+    target: {
+      treeRowId: 'c9a1f0de-2b7e-4c55-9e1a-0f6b8d2c4e11',
+      kind: 'document',
+      documentId: DOCUMENT_ID,
+      variantId: 'e4b2c6d8-1a3f-4e5b-8c7d-9f0a1b2c3d4e',
+    },
+    removed: false,
+    connection: 'connected',
+    sync: 'synced',
+    history,
+  },
+  'frames.layout': {
+    frames: [
+      {
+        frameId: 'page-1',
+        role: 'primary',
+        viewport: 'desktop',
+        rect: { x: 0, y: 0, width: 1024, height: 2140 },
+      },
+      {
+        frameId: 'page-2',
+        role: 'secondary',
+        viewport: 'mobile',
+        rect: { x: 1124, y: 0, width: 375, height: 3310 },
+      },
+    ],
+  },
+  overlay: {
+    camera,
+    cameraSeq: 42,
+    hover: null,
+    selection: [heroRects],
+    remote: [
+      {
+        ...heroRects,
+        fieldPath: 'title',
+        rects: [
+          {
+            frameId: 'page-1',
+            rect: { x: 160, y: 100, width: 320, height: 40 },
+          },
+        ],
+        user: {
+          name: remoteUser.name,
+          color: remoteUser.color,
+          kind: 'agent',
+          via: 'Claude',
+        },
+        parallel: false,
+      },
+    ],
+    textFields: [
+      {
+        ...heading,
+        frameId: 'page-1',
+        rect: { x: 160, y: 100, width: 320, height: 40 },
+      },
+    ],
+    richtext: {
+      ...heading,
+      frameId: 'page-1',
+      field: { x: 160, y: 100, width: 320, height: 40 },
+      selection: { x: 212, y: 104, width: 64, height: 32 },
+    },
+  },
+  'selection.changed': { nodeIds: ['hero'] },
+  'outline.snapshot': {
+    rows: [
+      {
+        id: 'hero',
+        parentId: 'root',
+        kind: 'component',
+        labelKey: { kind: 'text', text: 'Hero' },
+        order: 0,
+        canHaveChildren: true,
+        label: 'Hero',
+        icon: 'Hero',
+      },
+      {
+        id: 'hero:actions',
+        parentId: 'hero',
+        kind: 'slot',
+        labelKey: { kind: 'slot', slotName: 'actions' },
+        order: 0,
+        canHaveChildren: true,
+        label: 'actions slot',
+        icon: 'slot',
+      },
+      {
+        id: 'footer',
+        parentId: 'root',
+        kind: 'component',
+        labelKey: { kind: 'symbol' },
+        order: 1,
+        canHaveChildren: false,
+        label: 'Symbol',
+        icon: 'component:symbol',
+      },
+    ],
+  },
+  'outline.icons': {
+    icons: {
+      Hero: {
+        svg: '<svg viewBox="0 0 16 16"><rect width="16" height="16"/></svg>',
+      },
+    },
+  },
+  'outline.reveal': { nodeId: 'hero' },
+  'inspector.value': {
+    nodeId: 'hero',
+    value: {
+      title: 'Welcome',
+      body: { type: 'doc', $rt: true },
+      layout: { columns: 2, inverted: false },
+    },
+    pending: false,
+  },
+  'inspector.invalidated': {},
+  'richtext.activated': {
+    ...heading,
+    layout: [
+      { kind: 'tags', values: ['paragraph', 'h1', 'h2', 'h3'] },
+      { kind: 'separator' },
+      { kind: 'tool', tool: 'bold' },
+      { kind: 'tool', tool: 'italic' },
+      { kind: 'tool', tool: 'link' },
+      { kind: 'separator' },
+      { kind: 'align', items: ['alignLeft', 'alignCenter'] },
+      { kind: 'separator' },
+      { kind: 'list', items: ['bulletList'] },
+    ],
+    state: toolbarState,
+  },
+  'richtext.state': { state: toolbarState },
+  'richtext.deactivated': heading,
+  'presence.users': {
+    users: [
+      {
+        ...remoteUser,
+        editing: [
+          { nodeId: 'heading', fieldPath: 'title' },
+          { nodeId: 'hero', fieldPath: null, kind: 'agent', via: 'Claude' },
+        ],
+      },
+    ],
+  },
+  'camera.set': { camera, seq: 42 },
+  'frames.move': { frameId: 'page-2', origin: { x: 1180, y: 40 } },
+  'pointer.hover': { enabled: false },
+  'selection.set': { nodeIds: ['hero', 'footer'] },
+  'selection.hover': { nodeId: null },
+  'inspector.watch': { nodeId: 'hero' },
+  'richtext.deactivate': {},
+}
+
+const EXCHANGES: Exchanges = {
+  hello: [
+    {
+      ...peer,
+      surface: 'canvas',
+      presets: [
+        { viewport: 'desktop', width: 1024, height: 768 },
+        { viewport: 'tablet', width: 768, height: 1024 },
+        { viewport: 'mobile', width: 375, height: 812 },
+      ],
+      locales: ['en', 'de'],
+    },
+    configure,
+  ],
+  configure: [{ ...configure, input: 'pointer', readOnly: true }, {}],
+  'history.undo': [{}, { ran: true }],
+  'history.redo': [{}, { ran: false }],
+  'camera.fit': [{}, { camera }],
+  'camera.reset': [{}, { camera: { x: -280, y: -52, scale: 1 } }],
+  'camera.reveal': [{ nodeId: 'hero' }, { camera: null }],
+  'selection.at': [
+    { point: { x: 240, y: 132 }, extend: false },
+    { nodeIds: ['hero'] },
+  ],
+  'node.remove': [{ nodeId: 'hero' }, { nextNodeId: 'footer' }],
+  'node.duplicate': [{ nodeId: 'hero' }, { nodeId: 'hero-copy' }],
+  'node.move': [
+    {
+      nodeId: 'footer',
+      target: { nodeId: 'hero', position: 'inside', slotName: 'actions' },
+    },
+    {},
+  ],
+  'node.moveBy': [{ nodeId: 'footer', offset: -1 }, { ran: true }],
+  'node.insert': [{ type: 'Teaser', target }, { nodeId: 'teaser' }],
+  'node.insertOptions': [
+    { target: { nodeId: 'root', position: 'inside', slotName: null } },
+    {
+      options: [
+        { type: 'Teaser', label: 'Teaser', category: 'Content', icon: null },
+      ],
+    },
+  ],
+  'node.copy': [
+    { nodeId: 'hero' },
+    { clip: { label: 'Hero', count: 3, snapshot: 'AQLmA4CkAQ==' } },
+  ],
+  'node.paste': [
+    { snapshot: 'AQLmA4CkAQ==', target },
+    { nodeId: 'hero-pasted' },
+  ],
+  'outline.dropTargets': [
+    { nodeIds: ['footer'] },
+    {
+      targets: [
+        { targetId: 'hero', position: 'before' },
+        { targetId: 'hero:actions', position: 'inside' },
+      ],
+    },
+  ],
+  'outline.move': [
+    { nodeIds: ['footer'], target: { targetId: 'hero', position: 'before' } },
+    {},
+  ],
+  'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],
+  'inspector.describe': [
+    { nodeId: 'hero' },
+    {
+      form: {
+        type: 'Hero',
+        title: 'Hero',
+        jsonSchema: {
+          type: 'object',
+          properties: { title: { type: 'string', minLength: 1 } },
+        },
+        uiSchema: {
+          variant: { 'ui:enumNames': [{ svg: '<svg/>' }, 'Narrow'] },
+        },
+        value: { title: 'Welcome' },
+      },
+      locale: 'en',
+    },
+  ],
+  'inspector.validate': [
+    { nodeId: 'hero', value: { title: '' } },
+    { issues: [issue] },
+  ],
+  'inspector.update': [
+    { nodeId: 'hero', value: { title: '' }, path: ['title'] },
+    {
+      issues: [
+        {
+          ...issue,
+          path: ['cta', 'href'],
+          branch: {
+            unionPath: ['cta'],
+            branchIndex: 1,
+            branchLabel: 'External',
+          },
+        },
+      ],
+      pending: true,
+    },
+  ],
+  'inspector.lookup': [
+    { lookup: 'categories', query: 'he', limit: 20 },
+    { options: [helpOption] },
+  ],
+  'inspector.resolveLookup': [
+    { lookup: 'categories', values: ['help'] },
+    { options: [{ ...helpOption, parent: 'support' }] },
+  ],
+  'richtext.activate': [
+    { ...heading, initialSelection: { x: 212, y: 120 } },
+    { ran: true },
+  ],
+  'richtext.command': [
+    {
+      command: {
+        type: 'link',
+        value: {
+          kind: 'asset',
+          asset: { $asset: true, id: ASSET_ID, kind: 'image' },
+          download: true,
+          target: '_blank',
+        },
+      },
+    },
+    { ran: true },
+  ],
+  'richtext.selectLink': [
+    {},
+    { rect: { x: 212, y: 104, width: 64, height: 32 } },
+  ],
+  'session.renew': [{ reason: 'graphql' }, { renewed: true }],
+}
+
+function failureOf(raw: object) {
+  const read = readMessage(nativeMessages, raw)
+  if (read.ok) throw new Error('A golden error fixture must fail')
+  return read.failure
+}
+
+const ERRORS = {
+  'error.invalid_payload': failureOf({
+    kind: 'request',
+    type: 'node.remove',
+    id: 'req-1',
+    payload: {},
+  }),
+  'error.unknown_type': failureOf({
+    kind: 'event',
+    type: 'canvas.spin',
+    payload: {},
+  }),
+}
+
+function eventFixtures() {
+  return Object.entries(EVENTS).map(([type, payload]) => [
+    `${type}.event`,
+    { kind: 'event', type, payload },
+  ])
+}
+
+function exchangeFixtures() {
+  return Object.entries(EXCHANGES).flatMap(
+    ([type, [payload, result]], index) => {
+      const request = { kind: 'request', type, id: `req-${index + 1}`, payload }
+      return [
+        [`${type}.request`, request],
+        [`${type}.reply`, replyTo(request, result)],
+      ]
+    },
+  )
+}
+
+/** One golden envelope per event, request and reply type, plus errors, keyed by fixture name. */
+export function goldenFixtures(): Record<string, object> {
+  return Object.fromEntries([
+    ...eventFixtures(),
+    ...exchangeFixtures(),
+    ...Object.entries(ERRORS),
+  ])
+}

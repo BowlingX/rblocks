@@ -101,6 +101,28 @@ describe('createEditingPresence', () => {
     expect((value as { targets: unknown[] }).targets).toHaveLength(16)
   })
 
+  it('dispose withdraws the claims on the wire once', () => {
+    const { awareness, calls } = makeAwareness()
+    const presence = createEditingPresence(awareness)
+    presence.hold([{ node: 'a' }])
+    presence.dispose()
+    presence.dispose()
+
+    expect(calls.at(-1)).toEqual(['editing', null])
+    expect(calls.filter(([, value]) => value === null)).toHaveLength(1)
+  })
+
+  it('dispose publishes nothing once the claims are off the wire', () => {
+    const { awareness, calls } = makeAwareness()
+    const presence = createEditingPresence(awareness)
+    presence.hold([{ node: 'a' }]).settle()
+    vi.advanceTimersByTime(HOLD_MS)
+    const before = calls.length
+    presence.dispose()
+
+    expect(calls).toHaveLength(before)
+  })
+
   it('dispose cancels pending clears and blocks further publishes', () => {
     const { awareness, calls } = makeAwareness()
     const presence = createEditingPresence(awareness)

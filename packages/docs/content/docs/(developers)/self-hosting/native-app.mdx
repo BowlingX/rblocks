@@ -1,0 +1,118 @@
+---
+title: Native app
+description: What the native rblocks editor needs from an instance, how it signs in, and how to run it against a local stack.
+---
+
+The native rblocks editor for iPhone, iPad and Mac edits an instance's documents in a web view of the site. It needs no extra service: the site serves the page the app shows, and the backend signs the app in.
+
+## What the app needs
+
+- **The native page** at `/rblocks/native`. The app loads it in its web view to render and edit a document; in a normal browser it renders nothing. The [native bridge](/docs/architecture/native-bridge) describes what it speaks.
+- **The discovery document** at `/.well-known/rblocks`. The app reads it before it signs in: the versions and protocol range, the page's capabilities, frame presets and languages, the backend's URLs, and the issuer, resource, client id and scopes to sign in with. It is cached for five minutes. Its issuer is `BLOCKS_AUTH_ISSUER`, which must match the backend's `AUTH_ISSUER` exactly.
+
+Sites built on `@rblocks/next` serve both: `createNextConfig` rewrites `/.well-known/rblocks` to the API route, and the `[[...rblocks]]` page mounts the native page next to the editor and the MCP app. Each of the three loads only when its route renders it.
+
+```tsx title="src/rblocks.client.tsx"
+'use client'
+
+import { createClient } from '@rblocks/next/client'
+
+import { componentRegistry } from '@/lib/cms/registry'
+
+export const { Editor, McpApp, NativeBridge } = createClient({
+  componentRegistry,
+})
+```
+
+```tsx title="src/app/rblocks/[[...rblocks]]/page.tsx"
+import { AppPage, appPageMetadata, appPageStaticParams } from '@rblocks/next'
+
+import { app } from '@/rblocks'
+import { Editor, McpApp, NativeBridge } from '@/rblocks.client'
+
+export const generateStaticParams = appPageStaticParams
+export const generateMetadata = appPageMetadata(app)
+
+export default function Page({ params }: PageProps<'/rblocks/[[...rblocks]]'>) {
+  return (
+    <AppPage
+      app={app}
+      editor={Editor}
+      mcpApp={McpApp}
+      nativeBridge={NativeBridge}
+      params={params}
+    />
+  )
+}
+```
+
+## Signing in
+
+The app signs in with the authorization code flow and PKCE, through a built-in public client:
+
+| Setting   | Value                                                                                |
+| --------- | ------------------------------------------------------------------------------------ |
+| Client id | `dev.rblocks.editor`                                                                 |
+| Redirect  | `dev.rblocks.editor:/oauth/callback`                                                 |
+| Scopes    | `content:read content:write document:publish publish:read asset:read offline_access` |
+
+[`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) creates the client on every deploy, and `fixtures:import` does it locally. The scopes cover editing and publishing only; the app never gets `user:manage`, `audit:read` or `schema:sync`, so administration stays in the web editor. Access tokens last five minutes, and each refresh token lasts 30 days from its last use.
+
+The client asks for consent by default. `rblocks provision --native-app-skip-consent` (or `PROVISION_NATIVE_APP_SKIP_CONSENT=true`) signs people in without it. That is only safe once the app uses a claimed HTTPS callback; the [CLI reference](/docs/self-hosting/cli#rblocks-provision) explains why.
+
+### Origins
+
+- `TRUSTED_ORIGINS` on the backend lists the site's origin. The backend hands a session only to a trusted site.
+- The site and the backend share a registrable domain, for example `www.example.com` and `cms.example.com`. The session cookie is `SameSite=Lax`, so the web view only sends it when both are the same site, as the web editor already requires.
+
+## The web view's session
+
+The web view signs in without a second login. The app trades its access token for a single-use code that is valid for 60 seconds, and the web view redeems it for a normal session cookie. That session:
+
+- holds no more than the token's scopes, even for an admin, and cannot reach the account routes;
+- ends with the app's grant: when the app signs out, when its refresh token is revoked, replayed or expires, and when the user revokes the app's access.
+
+When the page's session ends, it asks the app to renew it instead of showing the web editor's reload dialog, and retries what failed once.
+
+## Signing in again
+
+The app asks to sign in again once its grant has ended:
+
+- its refresh token went unused for 30 days;
+- the sign-in behind the grant was revoked or deleted, for example from the web editor's session settings;
+- the user was banned or deleted.
+
+It recovers in place: it refreshes or renews the web view's session where it can, and otherwise shows the sign-in sheet over the open editor. Requests the server refused run again once after signing in.
+
+## Languages
+
+The app and the page follow the device's language and time zone. The page renders in the language the app asks for without saving it, so the account's stored language stays as it is and only drives the web editor. The sign-in page honours the app's `ui_locales`.
+
+## Local development
+
+Run the backend and the site as for the web editor. The app needs plain http allowed in its developer options for a local instance.
+
+### Simulator
+
+The simulator reaches the Mac's `localhost`, so the local defaults work. Add the instance `http://localhost:3000` in the app and sign in with an account from `fixtures:import`.
+
+### A device on the network
+
+A phone or tablet cannot reach the Mac's `localhost`. Name the Mac by its address on the network instead, for example `192.168.1.20`, on the backend:
+
+| Variable          | Value                                                |
+| ----------------- | ---------------------------------------------------- |
+| `AUTH_ISSUER`     | `http://192.168.1.20:9005/api/auth`                  |
+| `AUTH_AUDIENCE`   | `http://192.168.1.20:9005`                           |
+| `ALLOWED_HOSTS`   | `["192.168.1.20","192.168.1.20:9005"]`               |
+| `TRUSTED_ORIGINS` | the existing origins plus `http://192.168.1.20:3000` |
+| `APP_URL`         | `http://192.168.1.20:3000/rblocks/editor`            |
+
+and on the site:
+
+| Variable                                                                                              | Value                                                     |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `BLOCKS_BASE_URL`, `BLOCKS_AUTH_ISSUER`, `BLOCKS_AUTH_URL`, `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL` | the same URLs with `192.168.1.20` in place of `localhost` |
+| `BLOCKS_SELF_URL`                                                                                     | `http://192.168.1.20:3000`                                |
+
+Then add `http://192.168.1.20:3000` in the app. The rules of [Important ENVs](/docs/self-hosting/deployment#important-envs) still apply; images and uploads also need `S3_ENDPOINT` and `IMGPROXY_URL` on an address the device reaches. With `next dev`, list the address in `allowedDevOrigins` too.

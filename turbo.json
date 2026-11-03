@@ -22,7 +22,8 @@
         "next.config.*",
         "vite.config.*",
         "tsconfig.json",
-        "package.json"
+        "package.json",
+        "$TURBO_ROOT$/formatjs-plugin.ts"
       ],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },

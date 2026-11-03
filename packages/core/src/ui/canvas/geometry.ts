@@ -120,8 +120,15 @@ export function nearestDelta(
   return Math.min(0, max - (start + size))
 }
 
+/** A client rect of the canvas element, such as its `DOMRect`. */
+export type CanvasRect = Pick<
+  DOMRect,
+  'left' | 'top' | 'right' | 'bottom' | 'width' | 'height'
+>
+
+/** The part of the canvas inside the insets. */
 export function getSafeArea(
-  canvasRect: DOMRect,
+  canvasRect: Pick<CanvasRect, 'width' | 'height'>,
   insets: ReturnType<typeof resolveInsets>,
 ) {
   return {
@@ -133,11 +140,12 @@ export function getSafeArea(
 /** A rect in client coordinates, such as a `DOMRect`. */
 export type ScreenRect = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>
 
+/** `rect` in canvas coordinates under `camera`. */
 export function toCanvasBox(
   rect: ScreenRect,
-  canvasRect: DOMRect,
+  canvasRect: Pick<CanvasRect, 'left' | 'top'>,
   camera: Transform,
-) {
+): CanvasBox {
   return {
     x: (rect.left - canvasRect.left - camera.x) / camera.scale,
     y: (rect.top - canvasRect.top - camera.y) / camera.scale,
@@ -149,15 +157,17 @@ export function toCanvasBox(
 /** How the camera is placed first, and where `resetView` returns to. */
 export type InitialView = 'fit' | 'fit-width'
 
-interface CanvasBox {
+/** A box in canvas coordinates, before the camera transform. */
+export interface CanvasBox {
   x: number
   y: number
   width: number
   height: number
 }
 
-interface TopAlignOptions {
-  canvasRect: DOMRect
+/** Input of the fit transforms: the canvas, its insets, the box to fit and the camera to start from. */
+export interface FitTransformInput {
+  canvasRect: CanvasRect
   insets: ReturnType<typeof resolveInsets>
   target: CanvasBox
   base: Transform
@@ -166,7 +176,7 @@ interface TopAlignOptions {
 
 /** Places `target` at the top of the safe area at `fit` clamped between `minZoom` and 1, with `content` centered horizontally. */
 function topAlignedTransform(
-  { canvasRect, insets, target, base, minZoom }: TopAlignOptions,
+  { canvasRect, insets, target, base, minZoom }: FitTransformInput,
   fit: number,
   content: CanvasBox,
 ) {
@@ -186,7 +196,7 @@ function topAlignedTransform(
  * Scales `target` to the safe area's width, between `minZoom` and 1,
  * centered horizontally with its top at the top of the safe area.
  */
-export function fitWidthTransform(options: TopAlignOptions) {
+export function fitWidthTransform(options: FitTransformInput) {
   const { canvasRect, insets, target } = options
   const fit = getSafeArea(canvasRect, insets).width / target.width
   return topAlignedTransform(options, fit, target)
@@ -200,7 +210,7 @@ export type RevealAlign = 'nearest' | 'start'
  * at the top of the safe area and `content` centered horizontally.
  */
 export function revealStartTransform(
-  options: TopAlignOptions & { content: CanvasBox },
+  options: FitTransformInput & { content: CanvasBox },
 ) {
   const { canvasRect, insets, target, content } = options
   const safeArea = getSafeArea(canvasRect, insets)
@@ -211,6 +221,7 @@ export function revealStartTransform(
   return topAlignedTransform(options, fit, content)
 }
 
+/** Centers `content` in the safe area on the axes asked for, at the scale of `base` and offset by it on the others. */
 export function centeredTransform({
   canvasRect,
   insets,
@@ -219,7 +230,7 @@ export function centeredTransform({
   centerX,
   centerY,
 }: {
-  canvasRect: DOMRect
+  canvasRect: CanvasRect
   insets: ReturnType<typeof resolveInsets>
   content: CanvasBox
   base: Transform
@@ -244,4 +255,133 @@ export function centeredTransform({
       : insets.top + base.y,
     scale,
   }
+}
+
+/** The canvas as the camera helpers see it: its client rect, its resolved insets and the current camera. */
+export interface CameraFrame {
+  canvasRect: CanvasRect
+  insets: ReturnType<typeof resolveInsets>
+  camera: Transform
+}
+
+/** Centers `box` in the safe area at `scale`. */
+export function centerOnBox(
+  { canvasRect, insets }: CameraFrame,
+  box: CanvasBox,
+  scale: number,
+): Transform {
+  const safeArea = getSafeArea(canvasRect, insets)
+  return {
+    x: insets.left + safeArea.width / 2 - (box.x + box.width / 2) * scale,
+    y: insets.top + safeArea.height / 2 - (box.y + box.height / 2) * scale,
+    scale,
+  }
+}
+
+/** Centers the client rect `rect` in the safe area at `scale`. */
+export function centerOnRect(
+  frame: CameraFrame,
+  rect: ScreenRect,
+  scale: number,
+) {
+  const box = toCanvasBox(rect, frame.canvasRect, frame.camera)
+  return centerOnBox(frame, box, scale)
+}
+
+/** Zoom bounds of a fit and the margin it keeps on each side, 50px by default. */
+export interface FitBounds {
+  padding?: number
+  minZoom: number
+  maxZoom: number
+}
+
+/** Centers `box` in the safe area, zoomed to fit inside it with `padding` on each side. */
+export function fitBoxTransform(
+  frame: CameraFrame,
+  box: CanvasBox,
+  { padding = 50, minZoom, maxZoom }: FitBounds,
+) {
+  const safeArea = getSafeArea(frame.canvasRect, frame.insets)
+  const fit = Math.min(
+    (safeArea.width - padding * 2) / box.width,
+    (safeArea.height - padding * 2) / box.height,
+  )
+  return centerOnBox(frame, box, clamp(fit, minZoom, maxZoom))
+}
+
+/**
+ * The shortest pan that brings the client rect `rect` into the safe area, like
+ * `scrollIntoView({ block: 'nearest' })`; null when it is already inside.
+ */
+export function nearestPan(
+  { canvasRect, insets, camera }: CameraFrame,
+  rect: ScreenRect,
+) {
+  const dx = nearestDelta(
+    rect.left,
+    rect.width,
+    canvasRect.left + insets.left,
+    canvasRect.right - insets.right,
+  )
+  const dy = nearestDelta(
+    rect.top,
+    rect.height,
+    canvasRect.top + insets.top,
+    canvasRect.bottom - insets.bottom,
+  )
+  return dx === 0 && dy === 0 ? null : { x: camera.x + dx, y: camera.y + dy }
+}
+
+/** Input of `resetViewTransform`. */
+export interface ResetViewInput {
+  frame: CameraFrame
+  initialView: InitialView | undefined
+  /** The camera of the initial position and scale. */
+  base: Transform
+  content: CanvasBox
+  /** The box `fit-width` fits; the content by default. */
+  fitTarget?: CanvasBox
+  minZoom: number
+  maxZoom: number
+  centerX: boolean
+  centerY: boolean
+}
+
+/**
+ * Where `resetView` lands: the content fitted for `fit`, the fit target's
+ * width fitted for `fit-width`, else the base camera with the content
+ * centered on the axes asked for.
+ */
+export function resetViewTransform({
+  frame,
+  initialView,
+  base,
+  content,
+  fitTarget = content,
+  minZoom,
+  maxZoom,
+  centerX,
+  centerY,
+}: ResetViewInput) {
+  const { canvasRect, insets } = frame
+  if (initialView === 'fit') {
+    return fitBoxTransform(frame, content, { minZoom, maxZoom })
+  }
+  if (initialView === 'fit-width') {
+    return fitWidthTransform({
+      canvasRect,
+      insets,
+      target: fitTarget,
+      base,
+      minZoom,
+    })
+  }
+  return centeredTransform({
+    canvasRect,
+    insets,
+    content,
+    base,
+    centerX,
+    centerY,
+  })
 }

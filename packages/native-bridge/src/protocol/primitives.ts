@@ -1,0 +1,133 @@
+import * as z from 'zod'
+
+import { described, named } from './registry.js'
+
+/** A non-empty identifier, such as a node, frame or request id. */
+export const idSchema = z.string().min(1)
+
+/** A count, index or sequence number. */
+export const nonNegativeIntSchema = z.number().int().nonnegative()
+
+const coordinate = z.number()
+const extent = z.number().nonnegative()
+
+export const pointSchema = named(
+  'Point',
+  z.strictObject({ x: coordinate, y: coordinate }),
+)
+
+export const rectSchema = named(
+  'Rect',
+  z.strictObject({
+    x: coordinate,
+    y: coordinate,
+    width: extent,
+    height: extent,
+  }),
+)
+
+export const insetsSchema = named(
+  'Insets',
+  z.strictObject({ top: extent, right: extent, bottom: extent, left: extent }),
+  'Edges of the web view that native chrome covers, in CSS pixels.',
+)
+
+export const cameraSchema = named(
+  'Camera',
+  pointSchema.extend({ scale: z.number().positive() }),
+  'The canvas camera: the world point at the top left of the web view and the zoom factor.',
+)
+
+export const colorSchema = named(
+  'Color',
+  z.string().regex(/^#[0-9a-f]{6}$/iu),
+  'A six digit hex color such as #1e88e5.',
+)
+
+export const jsonValueSchema = named('JsonValue', z.json())
+
+export const jsonObjectSchema = named(
+  'JsonObject',
+  z.record(z.string(), jsonValueSchema),
+)
+
+export const pathSchema = named(
+  'Path',
+  z.array(z.union([z.string(), nonNegativeIntSchema])),
+  'Object keys and array indexes from the root of a value.',
+)
+
+export const graphicSchema = named(
+  'Graphic',
+  z.strictObject({ svg: z.string().min(1) }),
+  'An icon as standalone SVG markup.',
+)
+
+export const relativePositionSchema = named(
+  'RelativePosition',
+  z.enum(['before', 'after', 'inside']),
+)
+
+export const frameRectSchema = named(
+  'FrameRect',
+  z.strictObject({ frameId: idSchema, rect: rectSchema }),
+  'A rect in one canvas frame, in web view coordinates.',
+)
+
+export const nodeRefSchema = named(
+  'NodeRef',
+  z.strictObject({ nodeId: idSchema }),
+)
+
+export const fieldRefSchema = named(
+  'FieldRef',
+  nodeRefSchema.extend({
+    fieldPath: described(
+      z.string().min(1),
+      'The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence.',
+    ),
+  }),
+)
+
+export const languageTagSchema = named(
+  'LanguageTag',
+  z.string().min(1),
+  'A BCP 47 language tag such as de or en-GB.',
+)
+
+function isTimeZone(value: string) {
+  try {
+    return Boolean(
+      new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions()
+        .timeZone,
+    )
+  } catch {
+    return false
+  }
+}
+
+export const timeZoneSchema = named(
+  'TimeZone',
+  z.string().min(1).refine(isTimeZone, 'Unknown time zone'),
+  'An IANA time zone such as Europe/Berlin.',
+)
+
+export const emptySchema = named('Empty', z.strictObject({}))
+
+export const ranSchema = named(
+  'Ran',
+  z.strictObject({
+    ran: described(
+      z.boolean(),
+      'False when nothing ran, e.g. for a feature that is off.',
+    ),
+  }),
+)
+
+export type Point = z.infer<typeof pointSchema>
+export type Rect = z.infer<typeof rectSchema>
+export type Insets = z.infer<typeof insetsSchema>
+export type Camera = z.infer<typeof cameraSchema>
+export type Graphic = z.infer<typeof graphicSchema>
+export type JsonValue = z.infer<typeof jsonValueSchema>
+export type RelativePosition = z.infer<typeof relativePositionSchema>

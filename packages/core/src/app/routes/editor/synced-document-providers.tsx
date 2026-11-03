@@ -1,38 +1,16 @@
 'use client'
 
-import { type ReactNode, useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
-import * as Y from 'yjs'
-
-import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
-
-import { useListResolve } from '#app/editor-resolve.js'
-import {
-  type ExternalDataStore,
-  type PageDocument,
-  type SchemaRegistry,
-  createExternalDataStore,
-} from '#cms'
-import { useReferencesReady } from '#cms/assets/use-references-ready.js'
+import { useOpenDocument } from '#app/document-session'
+import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { SymbolTrashContext, useIsSymbolTrashed } from '#cms/symbol-tree'
 import { DocumentNavigation, DocumentTransitionEffects } from '#editor'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { CreateSymbolDialog } from '#editor/node-actions'
-import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 
-import { useAssetRecordRefresh } from './use-asset-record-refresh.js'
-import { useCollectionFieldRefresh } from './use-collection-field-refresh.js'
-import { useDocumentFieldRefresh } from './use-document-field-refresh.js'
-import { useOwnedPageDocument } from './use-owned-page-document.js'
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
 import { type DocumentTarget } from './workspace-path.js'
-
-interface Props {
-  ydoc: Y.Doc | null
-  target: DocumentTarget | null
-  config: WorkspaceConfigValue
-  children: ReactNode
-}
 
 function useDocumentLifecycle(
   ready: boolean,
@@ -68,60 +46,21 @@ function useDocumentLifecycle(
   ])
 }
 
-function usePageDocument(
-  ydoc: Y.Doc | null,
-  target: DocumentTarget | null,
-  config: WorkspaceConfigValue,
-) {
-  const documentId = target?.documentId ?? null
-  const pinned = target?.kind === 'document' ? target.variantId : null
-  const resolve = useListResolve({
-    context: pinned ? { variants: [pinned] } : undefined,
-  })
-  const doc = useOwnedPageDocument(ydoc, documentId, config)
-
-  const externalDataStore = useMemo(
-    () =>
-      doc && resolve
-        ? createExternalDataStore({ doc, resolve, previews: config.previews })
-        : undefined,
-    [doc, resolve, config.previews],
-  )
-
-  return { doc, externalDataStore }
-}
-
-interface DocumentSessionProps {
-  doc: PageDocument<SchemaRegistry>
-  target: DocumentTarget
-  externalDataStore?: ExternalDataStore<SchemaRegistry>
-  collections: WorkspaceConfigValue['collections']
-  documentTypes: WorkspaceConfigValue['documentTypeRegistry']
-}
-
-function DocumentSession({
-  doc,
+function DocumentLifecycle({
+  ready,
   target,
-  externalDataStore,
-  collections,
-  documentTypes,
-}: DocumentSessionProps) {
-  const currentRoomSynced = useCurrentRoomSynced(doc.ydoc)
-  const ready = useReferencesReady(currentRoomSynced ? doc : null)
+}: {
+  ready: boolean
+  target: DocumentTarget
+}) {
   useDocumentLifecycle(ready, target.documentId, target.variantId)
-  useAssetRecordRefresh(doc, externalDataStore)
-  useCollectionFieldRefresh(externalDataStore, collections, documentTypes)
-  useDocumentFieldRefresh(externalDataStore)
   return <DocumentTransitionEffects />
 }
 
-export function SyncedDocumentProviders({
-  ydoc,
-  target,
-  config,
-  children,
-}: Props) {
-  const { doc, externalDataStore } = usePageDocument(ydoc, target, config)
+/** Editor state over the open document: symbol navigation in the URL, the sync lifecycle and the symbol dialog. */
+export function SyncedDocumentProviders({ children }: { children: ReactNode }) {
+  const { target, doc, externalDataStore, ready } = useOpenDocument()
+  const { componentRegistry } = useWorkspaceConfig()
   const isSymbolTrashed = useIsSymbolTrashed()
   const { symbolStack, setSymbolStack } = useSymbolStackSync(
     target,
@@ -131,20 +70,12 @@ export function SyncedDocumentProviders({
   return (
     <DocumentNavigation
       doc={doc}
-      registry={config.componentRegistry}
+      registry={componentRegistry}
       externalDataStore={externalDataStore}
       symbolStack={symbolStack}
       onSymbolStackChange={setSymbolStack}
     >
-      {doc && target && (
-        <DocumentSession
-          doc={doc}
-          target={target}
-          externalDataStore={externalDataStore}
-          collections={config.collections}
-          documentTypes={config.documentTypeRegistry}
-        />
-      )}
+      {doc && target && <DocumentLifecycle ready={ready} target={target} />}
       <SymbolTrashContext value={isSymbolTrashed}>
         {children}
       </SymbolTrashContext>

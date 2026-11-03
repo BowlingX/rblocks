@@ -1,13 +1,14 @@
 'use client'
 
-import type { ComponentProps, ReactNode } from 'react'
-
 import type * as Y from 'yjs'
+
+import type { ComponentRegistry, PageDocument, SchemaRegistry } from '#cms'
 
 import {
   EditorDragWrapper,
   EditorEventLayer,
   EditorIframe,
+  EditorPageRenderer,
   EditorVisualOverlay,
   RichTextEditorOverlay,
   UndoManagerProvider,
@@ -20,22 +21,22 @@ const iframeStyle = { width: 600 } as const
 const iframeBodyStyle = { padding: 24 } as const
 
 interface CanvasRichtextStoryShellProps {
-  doc: ComponentProps<typeof EditorDragWrapper>['doc']
+  doc: PageDocument<SchemaRegistry>
+  registry: ComponentRegistry<SchemaRegistry>
   undoManager: Y.UndoManager
   iframeId: string
-  children: ReactNode
 }
 
 /**
  * Canvas harness shared by the inline-richtext play stories: drag wrapper,
- * editor canvas, richtext overlay, event layer and a 600px iframe hosting the
- * rendered page.
+ * editor canvas, richtext overlay, event layer and a 600px iframe rendering
+ * the page on the editor canvas.
  */
 export function CanvasRichtextStoryShell({
   doc,
+  registry,
   undoManager,
   iframeId,
-  children,
 }: CanvasRichtextStoryShellProps) {
   return (
     <UndoManagerProvider undoManager={undoManager}>
@@ -48,7 +49,9 @@ export function CanvasRichtextStoryShell({
               <EditorEventLayer doc={doc} />
               <div style={canvasPaddingStyle}>
                 <EditorIframe id={iframeId} style={iframeStyle}>
-                  <div style={iframeBodyStyle}>{children}</div>
+                  <div style={iframeBodyStyle}>
+                    <EditorPageRenderer doc={doc} registry={registry} />
+                  </div>
                 </EditorIframe>
               </div>
             </EditorCanvas>

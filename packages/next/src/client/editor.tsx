@@ -31,36 +31,8 @@ export interface ClientOptions<
 }
 
 export function Editor<TSchemas extends SchemaRegistry>({
-  baseURL,
-  resolve,
-  lookupUrl,
-  serviceWorker,
-  previewUrl,
-  componentRegistry,
-  documentTypeRegistry,
-  collections,
-  assetMetadataSchema,
-  customControls,
-  resolveDocumentHref,
-  loadMessages,
   webMcp = true,
+  ...props
 }: EditorProps & ClientOptions<TSchemas>) {
-  return (
-    <Main
-      baseURL={baseURL}
-      componentRegistry={componentRegistry}
-      documentTypeRegistry={documentTypeRegistry}
-      collections={collections}
-      resolve={resolve}
-      lookupUrl={lookupUrl}
-      assetMetadataSchema={assetMetadataSchema}
-      customControls={customControls}
-      resolveDocumentHref={resolveDocumentHref}
-      loadMessages={loadMessages}
-      serviceWorker={serviceWorker}
-      previewUrl={previewUrl}
-    >
-      {webMcp ? <WebMcpServer /> : null}
-    </Main>
-  )
+  return <Main {...props}>{webMcp ? <WebMcpServer /> : null}</Main>
 }

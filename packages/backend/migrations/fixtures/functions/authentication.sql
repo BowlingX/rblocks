@@ -59,7 +59,7 @@ begin atomic
   select nullif(current_setting('jwt.claims.client_id', true), '');
 end;
 
-comment on function app_public.current_client_id() is 'Returns the OAuth client acting on the user''s behalf, or null when the request comes from a first-party session rather than a delegated access token.';
+comment on function app_public.current_client_id() is 'Returns the OAuth client acting on the user''s behalf: the one a delegated access token was issued to, or the app a session was handed off from. Null for a session someone signed in to directly.';
 
 grant execute on function app_public.current_client_id() to ":DB_ROLE_USER";
 grant execute on function app_public.current_client_id() to ":DB_ROLE_ANON";
@@ -77,7 +77,7 @@ begin
 end;
 $$;
 
-comment on function app_private.own_session_user_id() is 'The user of a first-party session. Raises for anonymous callers and for OAuth tokens, delegated or not, so an application cannot act on the account itself.';
+comment on function app_private.own_session_user_id() is 'The user of a session someone signed in to directly. Raises for anonymous callers, for OAuth tokens, delegated or not, and for sessions handed off from an application, so an application cannot act on the account itself.';
 
 grant execute on function app_private.own_session_user_id() to ":DB_ROLE_USER";
 

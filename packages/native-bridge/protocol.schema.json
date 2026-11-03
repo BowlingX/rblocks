@@ -1,0 +1,4066 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/PageEnvelope"
+    },
+    {
+      "$ref": "#/$defs/NativeEnvelope"
+    },
+    {
+      "$ref": "#/$defs/DiscoveryDocument"
+    }
+  ],
+  "title": "rblocks native bridge protocol",
+  "x-rblocks-protocol": {
+    "major": 1,
+    "minor": 0
+  },
+  "$defs": {
+    "BridgeError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_envelope",
+            "unknown_type",
+            "invalid_payload",
+            "unsupported",
+            "not_found",
+            "rejected",
+            "read_only",
+            "internal"
+          ],
+          "description": "invalid_envelope: not an envelope of this protocol; unknown_type: a type the receiver does not know; invalid_payload: the payload failed validation; unsupported: a known type the receiver does not handle; not_found: a node or field that does not exist; rejected: the receiver refused, e.g. a move the drop rules forbid; read_only: editing is off; internal: anything else."
+        },
+        "message": {
+          "type": "string"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormIssue"
+          }
+        }
+      },
+      "required": ["code", "message"],
+      "additionalProperties": false
+    },
+    "Camera": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": ["x", "y", "scale"],
+      "additionalProperties": false,
+      "description": "The canvas camera: the world point at the top left of the web view and the zoom factor."
+    },
+    "CameraReply": {
+      "type": "object",
+      "properties": {
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        }
+      },
+      "required": ["camera"],
+      "additionalProperties": false
+    },
+    "CameraRevealReply": {
+      "type": "object",
+      "properties": {
+        "camera": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Camera"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when no frame renders the node."
+        }
+      },
+      "required": ["camera"],
+      "additionalProperties": false
+    },
+    "CameraSeq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Orders camera.set messages; the page reports the last one it applied."
+    },
+    "CameraSetPayload": {
+      "type": "object",
+      "properties": {
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        },
+        "seq": {
+          "$ref": "#/$defs/CameraSeq"
+        }
+      },
+      "required": ["camera", "seq"],
+      "additionalProperties": false
+    },
+    "Capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence; values a peer does not know are ignored."
+    },
+    "Color": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$",
+      "description": "A six digit hex color such as #1e88e5."
+    },
+    "Configure": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/Capabilities"
+        },
+        "input": {
+          "type": "string",
+          "enum": ["pointer", "touch"],
+          "description": "How the user points: with touch the page leaves selection to selection.at and hints at every editable text field in view."
+        },
+        "insets": {
+          "$ref": "#/$defs/Insets"
+        },
+        "readOnly": {
+          "type": "boolean",
+          "description": "Turns editing off, e.g. after a major version mismatch."
+        },
+        "locale": {
+          "description": "The language the page renders in, one of hello's locales; it takes precedence over the account's language and is never saved.",
+          "$ref": "#/$defs/LanguageTag"
+        },
+        "timeZone": {
+          "description": "The time zone the page formats dates in; it takes precedence over the account's and is never saved.",
+          "$ref": "#/$defs/TimeZone"
+        }
+      },
+      "required": [
+        "protocol",
+        "capabilities",
+        "input",
+        "insets",
+        "readOnly",
+        "locale",
+        "timeZone"
+      ],
+      "additionalProperties": false,
+      "description": "The configuration of the native app."
+    },
+    "DiscoveryDocument": {
+      "type": "object",
+      "properties": {
+        "versions": {
+          "type": "object",
+          "properties": {
+            "core": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nativeBridge": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["core", "nativeBridge"],
+          "additionalProperties": false,
+          "description": "The package versions the site runs."
+        },
+        "protocol": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/ProtocolVersion"
+            },
+            "max": {
+              "$ref": "#/$defs/ProtocolVersion"
+            }
+          },
+          "required": ["min", "max"],
+          "additionalProperties": false,
+          "description": "The protocol versions the native page speaks."
+        },
+        "capabilities": {
+          "$ref": "#/$defs/Capabilities"
+        },
+        "native": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "The native page, /rblocks/native on the site."
+            },
+            "presets": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ViewportPreset"
+              }
+            },
+            "locales": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LanguageTag"
+              },
+              "description": "The languages the native page renders."
+            }
+          },
+          "required": ["url", "presets", "locales"],
+          "additionalProperties": false
+        },
+        "backend": {
+          "type": "object",
+          "properties": {
+            "graphqlUrl": {
+              "type": "string",
+              "format": "uri"
+            },
+            "collaborationUrl": {
+              "type": "string",
+              "format": "uri"
+            },
+            "assetProxyBase": {
+              "type": "string",
+              "minLength": 1
+            },
+            "avatarBase": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "graphqlUrl",
+            "collaborationUrl",
+            "assetProxyBase",
+            "avatarBase"
+          ],
+          "additionalProperties": false
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "issuer": {
+              "type": "string",
+              "format": "uri",
+              "description": "The OAuth issuer; its RFC 8414 metadata must name it exactly."
+            },
+            "resource": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The audience to request tokens for."
+            },
+            "clientId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": ["issuer", "resource", "clientId", "scopes"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "versions",
+        "protocol",
+        "capabilities",
+        "native",
+        "backend",
+        "auth"
+      ],
+      "additionalProperties": false,
+      "description": "What a site serves at /.well-known/rblocks, read by the native app before it signs in."
+    },
+    "DocumentStatusPayload": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["idle", "loading", "open", "missing", "error"],
+          "description": "idle without a target, loading until it resolves, open once it does, missing when the node does not exist, error when loading it failed."
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The open target; it stays the previous one while another loads."
+        },
+        "removed": {
+          "type": "boolean",
+          "description": "The open node was deleted live."
+        },
+        "connection": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["connecting", "connected", "disconnected"]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null before a room opens."
+        },
+        "sync": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["synced", "syncing"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history": {
+          "$ref": "#/$defs/HistoryState"
+        }
+      },
+      "required": [
+        "status",
+        "target",
+        "removed",
+        "connection",
+        "sync",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "DocumentTarget": {
+      "type": "object",
+      "properties": {
+        "treeRowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["document", "symbol", "template"]
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variantId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The variant, which names the collaboration room."
+        }
+      },
+      "required": ["treeRowId", "kind", "documentId", "variantId"],
+      "additionalProperties": false
+    },
+    "EditedField": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+        },
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "description": "The field, which takes touches and clicks itself while it is edited.",
+          "$ref": "#/$defs/Rect"
+        },
+        "selection": {
+          "description": "The selection, or the caret where it is empty.",
+          "$ref": "#/$defs/Rect"
+        }
+      },
+      "required": ["nodeId", "fieldPath", "frameId", "field", "selection"],
+      "additionalProperties": false
+    },
+    "Empty": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "error"
+        },
+        "type": {
+          "description": "The type of the failed message; null for a message without one.",
+          "type": ["string", "null"]
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The id of the failed request; null for an event or a message without id."
+        },
+        "error": {
+          "$ref": "#/$defs/BridgeError"
+        }
+      },
+      "required": ["kind", "type", "id", "error"],
+      "additionalProperties": false
+    },
+    "FieldRef": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+        }
+      },
+      "required": ["nodeId", "fieldPath"],
+      "additionalProperties": false
+    },
+    "FormIssue": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "$ref": "#/$defs/Path"
+        },
+        "branch": {
+          "description": "The union option the issue belongs to, when the value failed every option.",
+          "type": "object",
+          "properties": {
+            "unionPath": {
+              "$ref": "#/$defs/Path"
+            },
+            "branchIndex": {
+              "$ref": "#/$defs/CameraSeq"
+            },
+            "branchLabel": {
+              "type": "string"
+            }
+          },
+          "required": ["unionPath", "branchIndex"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["message", "path"],
+      "additionalProperties": false
+    },
+    "FrameLayout": {
+      "type": "object",
+      "properties": {
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "$ref": "#/$defs/FrameRole"
+        },
+        "viewport": {
+          "type": "string",
+          "enum": ["desktop", "tablet", "mobile"]
+        },
+        "rect": {
+          "$ref": "#/$defs/Rect"
+        }
+      },
+      "required": ["frameId", "role", "viewport", "rect"],
+      "additionalProperties": false,
+      "description": "A canvas frame and its rect in world coordinates."
+    },
+    "FrameRect": {
+      "type": "object",
+      "properties": {
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rect": {
+          "$ref": "#/$defs/Rect"
+        }
+      },
+      "required": ["frameId", "rect"],
+      "additionalProperties": false,
+      "description": "A rect in one canvas frame, in web view coordinates."
+    },
+    "FrameRole": {
+      "type": "string",
+      "enum": ["primary", "secondary"]
+    },
+    "FramesLayoutPayload": {
+      "type": "object",
+      "properties": {
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FrameLayout"
+          }
+        }
+      },
+      "required": ["frames"],
+      "additionalProperties": false
+    },
+    "FramesMovePayload": {
+      "type": "object",
+      "properties": {
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": ["frameId", "origin"],
+      "additionalProperties": false
+    },
+    "Graphic": {
+      "type": "object",
+      "properties": {
+        "svg": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["svg"],
+      "additionalProperties": false,
+      "description": "An icon as standalone SVG markup."
+    },
+    "HelloPayload": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/Capabilities"
+        },
+        "surface": {
+          "type": "string",
+          "enum": ["canvas", "richtext"]
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ViewportPreset"
+          }
+        },
+        "locales": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LanguageTag"
+          },
+          "description": "The languages the page renders."
+        }
+      },
+      "required": ["protocol", "capabilities", "surface", "presets", "locales"],
+      "additionalProperties": false
+    },
+    "HistoryState": {
+      "type": "object",
+      "properties": {
+        "canUndo": {
+          "type": "boolean"
+        },
+        "canRedo": {
+          "type": "boolean"
+        }
+      },
+      "required": ["canUndo", "canRedo"],
+      "additionalProperties": false
+    },
+    "InsertOption": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A component type."
+        },
+        "label": {
+          "type": "string"
+        },
+        "category": {
+          "type": ["string", "null"]
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Graphic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "label", "category", "icon"],
+      "additionalProperties": false
+    },
+    "Insets": {
+      "type": "object",
+      "properties": {
+        "top": {
+          "type": "number",
+          "minimum": 0
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "left": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["top", "right", "bottom", "left"],
+      "additionalProperties": false,
+      "description": "Edges of the web view that native chrome covers, in CSS pixels."
+    },
+    "InspectorDescribeReply": {
+      "type": "object",
+      "properties": {
+        "form": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InspectorForm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for a node without a form."
+        },
+        "locale": {
+          "description": "The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.",
+          "$ref": "#/$defs/LanguageTag"
+        }
+      },
+      "required": ["form", "locale"],
+      "additionalProperties": false
+    },
+    "InspectorForm": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "jsonSchema": {
+          "$ref": "#/$defs/JsonObject"
+        },
+        "uiSchema": {
+          "description": "The UI schema, with option labels rendered to text and SVG.",
+          "$ref": "#/$defs/JsonObject"
+        },
+        "value": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          }
+        }
+      },
+      "required": ["type", "title", "jsonSchema", "uiSchema", "value"],
+      "additionalProperties": false
+    },
+    "InspectorLookupPayload": {
+      "type": "object",
+      "properties": {
+        "lookup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name the lookup resolver is registered under."
+        },
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 50,
+          "description": "The most options native shows; list and tree lookups answer with all matches."
+        }
+      },
+      "required": ["lookup", "query", "limit"],
+      "additionalProperties": false
+    },
+    "InspectorResolveLookupPayload": {
+      "type": "object",
+      "properties": {
+        "lookup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name the lookup resolver is registered under."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      },
+      "required": ["lookup", "values"],
+      "additionalProperties": false
+    },
+    "InspectorUpdatePayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Path"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["nodeId", "value", "path"],
+      "additionalProperties": false
+    },
+    "InspectorUpdateReply": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormIssue"
+          }
+        },
+        "pending": {
+          "type": "boolean",
+          "description": "The value is held back as invalid."
+        }
+      },
+      "required": ["issues", "pending"],
+      "additionalProperties": false
+    },
+    "InspectorValidateReply": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormIssue"
+          }
+        }
+      },
+      "required": ["issues"],
+      "additionalProperties": false
+    },
+    "InspectorValuePayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+        },
+        "pending": {
+          "type": "boolean",
+          "description": "An invalid edit is held back; the document keeps the props from before it."
+        }
+      },
+      "required": ["nodeId", "value", "pending"],
+      "additionalProperties": false
+    },
+    "InspectorWatchPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["nodeId"],
+      "additionalProperties": false
+    },
+    "JsonObject": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      }
+    },
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      ]
+    },
+    "LanguageTag": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A BCP 47 language tag such as de or en-GB."
+    },
+    "LinkState": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LinkValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The link the selection touches, which the link editor opens with."
+        }
+      },
+      "required": ["active", "enabled", "value"],
+      "additionalProperties": false
+    },
+    "LinkValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "target": {
+              "default": "_self",
+              "type": "string",
+              "enum": ["_self", "_blank"]
+            },
+            "query": {
+              "type": ["string", "null"]
+            },
+            "anchor": {
+              "type": ["string", "null"]
+            },
+            "kind": {
+              "type": "string",
+              "const": "document"
+            },
+            "document": {
+              "type": "object",
+              "properties": {
+                "$link": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "slugPath": {
+                  "type": "string",
+                  "pattern": "^(?:[a-z0-9](?:[a-z0-9._~-]*[a-z0-9])?(?:\\/[a-z0-9](?:[a-z0-9._~-]*[a-z0-9])?)*)?$"
+                }
+              },
+              "required": ["$link", "id", "slugPath"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["kind", "document"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "target": {
+              "default": "_self",
+              "type": "string",
+              "enum": ["_self", "_blank"]
+            },
+            "query": {
+              "type": ["string", "null"]
+            },
+            "anchor": {
+              "type": ["string", "null"]
+            },
+            "kind": {
+              "type": "string",
+              "const": "external"
+            },
+            "href": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["kind", "href"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "target": {
+              "default": "_self",
+              "type": "string",
+              "enum": ["_self", "_blank"]
+            },
+            "query": {
+              "type": ["string", "null"]
+            },
+            "anchor": {
+              "type": ["string", "null"]
+            },
+            "kind": {
+              "type": "string",
+              "const": "asset"
+            },
+            "asset": {
+              "type": "object",
+              "properties": {
+                "$asset": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["image", "video", "other"]
+                }
+              },
+              "required": ["$asset", "id", "kind"],
+              "additionalProperties": false
+            },
+            "download": {
+              "type": ["boolean", "null"]
+            }
+          },
+          "required": ["kind", "asset"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "A link mark: to a document, an external URL or an asset."
+    },
+    "LookupOption": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "image": {
+          "description": "Thumbnail URL.",
+          "type": "string"
+        },
+        "parent": {
+          "description": "Tree lookups: the parent option's value; absent for roots.",
+          "$ref": "#/$defs/JsonValue"
+        },
+        "selectable": {
+          "description": "False for options that only group others.",
+          "type": "boolean"
+        }
+      },
+      "required": ["value", "label"],
+      "additionalProperties": false
+    },
+    "LookupOptions": {
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LookupOption"
+          }
+        }
+      },
+      "required": ["options"],
+      "additionalProperties": false
+    },
+    "NativeEnvelope": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ErrorEnvelope"
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "camera.set"
+                },
+                "payload": {
+                  "$ref": "#/$defs/CameraSetPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Applies the native camera; the page reports seq back as overlay.cameraSeq once it measured with it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "frames.move"
+                },
+                "payload": {
+                  "$ref": "#/$defs/FramesMovePayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Moves a frame to an origin in world coordinates, e.g. while native drags it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "pointer.hover"
+                },
+                "payload": {
+                  "$ref": "#/$defs/PointerHoverPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Pauses pointer hover, e.g. while native drags a frame, or resumes it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "selection.set"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeSelection"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Selects nodes; the page answers with selection.changed."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "selection.hover"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SelectionHoverPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Highlights a node, e.g. under an outline row; null clears the highlight."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.watch"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorWatchPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Streams inspector.value for a node; null stops."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.deactivate"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Ends inline editing."
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "configure"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Configure"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Replaces the configuration, e.g. when the insets change."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "history.undo"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Undoes the last edit."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "history.redo"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Redoes the last undone edit."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "camera.fit"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The camera that fits every frame into the web view inside the insets. Native applies camera answers with camera.set, animated or not."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "camera.reset"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The camera at 100% with the primary frame in view."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "camera.reveal"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The nearest camera that shows the node."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "selection.at"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SelectionAtPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Selects the node under a point in web view coordinates, or adds it to the selection with extend, and ends inline editing outside the edited field; answers with the selection."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.remove"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Deletes a node as one undo step."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.duplicate"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Places a copy right after the node as one undo step; answers with the copy."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.move"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeMovePayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Moves a node to a target as one undo step."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.moveBy"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeMoveByPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Swaps a node with its previous (-1) or next (1) sibling as one undo step; ran is false when there is no such sibling."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.insert"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeInsertPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Adds a component at a target as one undo step; answers with the new node."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.insertOptions"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeInsertOptionsPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The components that can be added at a target."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.copy"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Copies a node for node.paste."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.paste"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodePastePayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Inserts a copied node at a target as one undo step; answers with the new node."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.dropTargets"
+                },
+                "payload": {
+                  "$ref": "#/$defs/OutlineDropTargetsPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Every target that accepts all the nodes at once, outside their own subtrees, for native to check a drag against; empty when one of them cannot move."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.move"
+                },
+                "payload": {
+                  "$ref": "#/$defs/OutlineMovePayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Moves the nodes to a target from outline.dropTargets, with undo capture."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.rename"
+                },
+                "payload": {
+                  "$ref": "#/$defs/OutlineRenamePayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Names a component node."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.describe"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The form of a node: its JSON and UI schema and its props."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.validate"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeValue"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Validates props against the node's schema, refinements included."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.update"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorUpdatePayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Writes props edited at path, or every changed top-level prop for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.lookup"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorLookupPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Searches the options of a lookup."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.resolveLookup"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorResolveLookupPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The options of stored lookup values, to label them."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.activate"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextActivatePayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Starts inline editing of a field; ran is false when the field cannot be edited in place."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.command"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextCommandPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Runs a toolbar command on the active field."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.selectLink"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Grows a caret to the link around it, for the link editor."
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "hello"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Configure"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "session.renew"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/SessionRenewReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      ],
+      "description": "Everything native dispatches to the page."
+    },
+    "NodeClip": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The components in the copy, the node included."
+        },
+        "snapshot": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A copied node and its descendants, base64 encoded."
+        }
+      },
+      "required": ["label", "count", "snapshot"],
+      "additionalProperties": false
+    },
+    "NodeCopyReply": {
+      "type": "object",
+      "properties": {
+        "clip": {
+          "$ref": "#/$defs/NodeClip"
+        }
+      },
+      "required": ["clip"],
+      "additionalProperties": false
+    },
+    "NodeInsertOptionsPayload": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/NodeTarget"
+        }
+      },
+      "required": ["target"],
+      "additionalProperties": false
+    },
+    "NodeInsertOptionsReply": {
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InsertOption"
+          }
+        }
+      },
+      "required": ["options"],
+      "additionalProperties": false
+    },
+    "NodeInsertPayload": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A component type."
+        },
+        "target": {
+          "$ref": "#/$defs/NodeTarget"
+        }
+      },
+      "required": ["type", "target"],
+      "additionalProperties": false
+    },
+    "NodeMoveByPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "number",
+          "enum": [-1, 1]
+        }
+      },
+      "required": ["nodeId", "offset"],
+      "additionalProperties": false
+    },
+    "NodeMovePayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "#/$defs/NodeTarget"
+        }
+      },
+      "required": ["nodeId", "target"],
+      "additionalProperties": false
+    },
+    "NodePastePayload": {
+      "type": "object",
+      "properties": {
+        "snapshot": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A copied node and its descendants, base64 encoded."
+        },
+        "target": {
+          "$ref": "#/$defs/NodeTarget"
+        }
+      },
+      "required": ["snapshot", "target"],
+      "additionalProperties": false
+    },
+    "NodeRects": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "rects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FrameRect"
+          },
+          "description": "One rect per frame that renders the node."
+        }
+      },
+      "required": ["nodeId", "label", "rects"],
+      "additionalProperties": false
+    },
+    "NodeRef": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["nodeId"],
+      "additionalProperties": false
+    },
+    "NodeRemoveReply": {
+      "type": "object",
+      "properties": {
+        "nextNodeId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The node to select next: the next sibling, else the previous one, else the parent."
+        }
+      },
+      "required": ["nextNodeId"],
+      "additionalProperties": false
+    },
+    "NodeSelection": {
+      "type": "object",
+      "properties": {
+        "nodeIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": ["nodeIds"],
+      "additionalProperties": false
+    },
+    "NodeTarget": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "$ref": "#/$defs/RelativePosition"
+        },
+        "slotName": {
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["nodeId", "position"],
+      "additionalProperties": false,
+      "description": "Where a node goes: beside nodeId, or inside it, into slotName or else its first slot."
+    },
+    "NodeValue": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+        }
+      },
+      "required": ["nodeId", "value"],
+      "additionalProperties": false
+    },
+    "OutlineDropTarget": {
+      "type": "object",
+      "properties": {
+        "targetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "$ref": "#/$defs/RelativePosition"
+        }
+      },
+      "required": ["targetId", "position"],
+      "additionalProperties": false,
+      "description": "A row position; inside a component drops into its first slot."
+    },
+    "OutlineDropTargetsPayload": {
+      "type": "object",
+      "properties": {
+        "nodeIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": ["nodeIds"],
+      "additionalProperties": false
+    },
+    "OutlineDropTargetsReply": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutlineDropTarget"
+          }
+        }
+      },
+      "required": ["targets"],
+      "additionalProperties": false
+    },
+    "OutlineIconsPayload": {
+      "type": "object",
+      "properties": {
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Graphic"
+          }
+        }
+      },
+      "required": ["icons"],
+      "additionalProperties": false
+    },
+    "OutlineLabelKey": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": ["kind", "text"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "slot"
+            },
+            "slotName": {
+              "type": "string"
+            }
+          },
+          "required": ["kind", "slotName"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "symbol"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "A label before localization: final text, or a slot or symbol placeholder."
+    },
+    "OutlineMovePayload": {
+      "type": "object",
+      "properties": {
+        "nodeIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "target": {
+          "$ref": "#/$defs/OutlineDropTarget"
+        }
+      },
+      "required": ["nodeIds", "target"],
+      "additionalProperties": false
+    },
+    "OutlineRenamePayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": ["nodeId", "name"],
+      "additionalProperties": false
+    },
+    "OutlineRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The parent row; the document root for top-level nodes."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["component", "slot"],
+          "description": "Components can be selected, renamed and dragged; slots only hold them."
+        },
+        "labelKey": {
+          "$ref": "#/$defs/OutlineLabelKey"
+        },
+        "order": {
+          "description": "The position among the parent's children.",
+          "$ref": "#/$defs/CameraSeq"
+        },
+        "canHaveChildren": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string",
+          "description": "The label, localized by the page."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The key of the icon, whose graphic arrives once in outline.icons; none shows while native has no graphic for it."
+        }
+      },
+      "required": [
+        "id",
+        "parentId",
+        "kind",
+        "labelKey",
+        "order",
+        "canHaveChildren",
+        "label",
+        "icon"
+      ],
+      "additionalProperties": false,
+      "description": "A node below the document root."
+    },
+    "OutlineSnapshotPayload": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutlineRow"
+          }
+        }
+      },
+      "required": ["rows"],
+      "additionalProperties": false
+    },
+    "OverlayPayload": {
+      "type": "object",
+      "properties": {
+        "camera": {
+          "description": "The camera the page measured with.",
+          "$ref": "#/$defs/Camera"
+        },
+        "cameraSeq": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CameraSeq"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The seq of the last camera.set the page applied; null before the first."
+        },
+        "hover": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeRects"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeRects"
+          }
+        },
+        "remote": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemoteTarget"
+          },
+          "description": "What other users and their agents edit, one marker per claimed node or field as the web editor shows them: in each frame, a claim inside a narrower one of the same actor drops out."
+        },
+        "textFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextFieldHint"
+          },
+          "description": "Fields to show as editable: the one under the pointer, or with touch every one in view; none while a field is edited."
+        },
+        "richtext": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EditedField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The field edited in place."
+        }
+      },
+      "required": [
+        "camera",
+        "cameraSeq",
+        "hover",
+        "selection",
+        "remote",
+        "textFields",
+        "richtext"
+      ],
+      "additionalProperties": false
+    },
+    "PageEnvelope": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ErrorEnvelope"
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "document.status"
+                },
+                "payload": {
+                  "$ref": "#/$defs/DocumentStatusPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The open document, its sync state and undo history, whenever one of them changes."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "frames.layout"
+                },
+                "payload": {
+                  "$ref": "#/$defs/FramesLayoutPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The canvas frames, whenever one moves or resizes."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "overlay"
+                },
+                "payload": {
+                  "$ref": "#/$defs/OverlayPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Everything native draws over the canvas, measured once per frame in web view coordinates and sent when it changed."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "selection.changed"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeSelection"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The selected nodes, whenever they change."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.snapshot"
+                },
+                "payload": {
+                  "$ref": "#/$defs/OutlineSnapshotPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Every node below the document root, depth first in document order, whenever the tree or a label changes."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.icons"
+                },
+                "payload": {
+                  "$ref": "#/$defs/OutlineIconsPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The graphics of row icons native has not received yet, by the key rows refer to them with; an icon that is no svg never arrives."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.reveal"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Asks native to scroll its outline to a node, expanding its ancestors."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.value"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorValuePayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The props of the watched node whenever they change, after its describe reply; while an invalid edit is held back, the value as edited."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.invalidated"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Every form described so far is stale, e.g. after the locale changed; describe again what is shown."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.activated"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextActivatedPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "A field started inline editing, by a double tap or richtext.activate."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.state"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextStatePayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The tool state of the active field, whenever it changes."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.deactivated"
+                },
+                "payload": {
+                  "$ref": "#/$defs/FieldRef"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The active field stopped editing."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "presence.users"
+                },
+                "payload": {
+                  "$ref": "#/$defs/PresenceUsersPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The other users in the document, whenever one joins, leaves or changes what they edit."
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "hello"
+                },
+                "payload": {
+                  "$ref": "#/$defs/HelloPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Opens the session once the page is ready; native answers with its configuration."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "session.renew"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SessionRenewPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The server refused the web session; native renews it in the web view, e.g. with a new handoff, and the page retries what failed once."
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "configure"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "history.undo"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "history.redo"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "camera.fit"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/CameraReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "camera.reset"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/CameraReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "camera.reveal"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/CameraRevealReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "selection.at"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeSelection"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.remove"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeRemoveReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.duplicate"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.move"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.moveBy"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.insert"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.insertOptions"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeInsertOptionsReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.copy"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeCopyReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.paste"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.dropTargets"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/OutlineDropTargetsReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.move"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.rename"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.describe"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/InspectorDescribeReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.validate"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/InspectorValidateReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.update"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/InspectorUpdateReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.lookup"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/LookupOptions"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.resolveLookup"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/LookupOptions"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.activate"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.command"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.selectLink"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/RichtextSelectLinkReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      ],
+      "description": "Everything the page posts to native."
+    },
+    "Path": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/CameraSeq"
+          }
+        ]
+      },
+      "description": "Object keys and array indexes from the root of a value."
+    },
+    "Point": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
+    "PointerHoverPayload": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["enabled"],
+      "additionalProperties": false
+    },
+    "PresenceUser": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "description": "The awareness client id, unique per open connection.",
+          "$ref": "#/$defs/CameraSeq"
+        },
+        "avatarUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "kind": {
+          "description": "agent acts for the person name; machine is the OAuth machine client name. Absent for a person.",
+          "type": "string",
+          "enum": ["agent", "machine"]
+        },
+        "via": {
+          "description": "The OAuth client an agent connected through.",
+          "type": "string"
+        },
+        "editing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "nodeId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fieldPath": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null claims the whole node."
+              },
+              "kind": {
+                "description": "agent acts for the person name; machine is the OAuth machine client name. Absent for a person.",
+                "type": "string",
+                "enum": ["agent", "machine"]
+              },
+              "via": {
+                "description": "The OAuth client an agent connected through.",
+                "type": "string"
+              }
+            },
+            "required": ["nodeId", "fieldPath"],
+            "additionalProperties": false
+          },
+          "description": "What the user is editing right now, each claim with its actor: an agent editing for the user is named here."
+        }
+      },
+      "required": ["clientId", "avatarUrl", "name", "color", "editing"],
+      "additionalProperties": false
+    },
+    "PresenceUsersPayload": {
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PresenceUser"
+          }
+        }
+      },
+      "required": ["users"],
+      "additionalProperties": false
+    },
+    "ProtocolVersion": {
+      "type": "object",
+      "properties": {
+        "major": {
+          "$ref": "#/$defs/CameraSeq"
+        },
+        "minor": {
+          "$ref": "#/$defs/CameraSeq"
+        }
+      },
+      "required": ["major", "minor"],
+      "additionalProperties": false
+    },
+    "Ran": {
+      "type": "object",
+      "properties": {
+        "ran": {
+          "type": "boolean",
+          "description": "False when nothing ran, e.g. for a feature that is off."
+        }
+      },
+      "required": ["ran"],
+      "additionalProperties": false
+    },
+    "Rect": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false
+    },
+    "RelativePosition": {
+      "type": "string",
+      "enum": ["before", "after", "inside"]
+    },
+    "RemoteActor": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "kind": {
+          "description": "agent acts for the person name; machine is the OAuth machine client name. Absent for a person.",
+          "type": "string",
+          "enum": ["agent", "machine"]
+        },
+        "via": {
+          "description": "The OAuth client an agent connected through.",
+          "type": "string"
+        }
+      },
+      "required": ["name", "color"],
+      "additionalProperties": false,
+      "description": "Who edits: another user, or an agent or machine client acting as one."
+    },
+    "RemoteTarget": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "rects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FrameRect"
+          },
+          "description": "One rect per frame that renders the node."
+        },
+        "fieldPath": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The richtext prop claimed, by its index path as presence.users names it; its rects cover the field instead of the node. Null claims the whole node."
+        },
+        "user": {
+          "$ref": "#/$defs/RemoteActor"
+        },
+        "parallel": {
+          "type": "boolean",
+          "description": "Several users claim the target; user is one of them."
+        }
+      },
+      "required": ["nodeId", "label", "rects", "fieldPath", "user", "parallel"],
+      "additionalProperties": false
+    },
+    "RichtextActivatedPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+        },
+        "layout": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ToolbarLayoutEntry"
+          }
+        },
+        "state": {
+          "$ref": "#/$defs/ToolbarState"
+        }
+      },
+      "required": ["nodeId", "fieldPath", "layout", "state"],
+      "additionalProperties": false
+    },
+    "RichtextActivatePayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+        },
+        "initialSelection": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "end"
+            },
+            {
+              "$ref": "#/$defs/CameraSeq"
+            },
+            {
+              "$ref": "#/$defs/Point"
+            }
+          ],
+          "description": "Where the caret goes: the end of the field, a document position, or the position nearest a point in web view coordinates."
+        }
+      },
+      "required": ["nodeId", "fieldPath", "initialSelection"],
+      "additionalProperties": false
+    },
+    "RichtextCommandPayload": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/ToolbarCommand"
+        }
+      },
+      "required": ["command"],
+      "additionalProperties": false
+    },
+    "RichTextPlaceholder": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "doc"
+        },
+        "$rt": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": ["type", "$rt"],
+      "additionalProperties": false,
+      "description": "Stands in a form value for a richtext field, which the inspector does not edit."
+    },
+    "RichtextSelectLinkReply": {
+      "type": "object",
+      "properties": {
+        "rect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The selection in web view coordinates; null without an active field."
+        }
+      },
+      "required": ["rect"],
+      "additionalProperties": false
+    },
+    "RichtextStatePayload": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/ToolbarState"
+        }
+      },
+      "required": ["state"],
+      "additionalProperties": false
+    },
+    "SelectionAtPayload": {
+      "type": "object",
+      "properties": {
+        "point": {
+          "$ref": "#/$defs/Point"
+        },
+        "extend": {
+          "type": "boolean"
+        }
+      },
+      "required": ["point", "extend"],
+      "additionalProperties": false
+    },
+    "SelectionHoverPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["nodeId"],
+      "additionalProperties": false
+    },
+    "SessionRenewPayload": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": ["graphql", "collaboration"],
+          "description": "What the server refused: graphql for the API, collaboration for a document room."
+        }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
+    },
+    "SessionRenewReply": {
+      "type": "object",
+      "properties": {
+        "renewed": {
+          "type": "boolean",
+          "description": "False when native could not renew it; the page then fails what it tried and native decides the rest, e.g. with a read-only configure."
+        }
+      },
+      "required": ["renewed"],
+      "additionalProperties": false
+    },
+    "TextFieldHint": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+        },
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rect": {
+          "$ref": "#/$defs/Rect"
+        }
+      },
+      "required": ["nodeId", "fieldPath", "frameId", "rect"],
+      "additionalProperties": false,
+      "description": "The visible part of a richtext field that can be edited in place."
+    },
+    "TimeZone": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An IANA time zone such as Europe/Berlin."
+    },
+    "ToolbarCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "mark"
+            },
+            "mark": {
+              "type": "string",
+              "enum": ["bold", "italic", "strike", "code", "highlight"]
+            }
+          },
+          "required": ["type", "mark"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "node"
+            },
+            "node": {
+              "type": "string",
+              "enum": ["blockquote", "codeBlock"]
+            }
+          },
+          "required": ["type", "node"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "list"
+            },
+            "list": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["bulletList", "orderedList"]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null lifts the selection out of the active list."
+            }
+          },
+          "required": ["type", "list"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "align"
+            },
+            "align": {
+              "type": "string",
+              "enum": ["alignLeft", "alignCenter", "alignRight", "alignJustify"]
+            }
+          },
+          "required": ["type", "align"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "tag"
+            },
+            "tag": {
+              "type": "string",
+              "enum": ["paragraph", "h1", "h2", "h3", "h4", "h5", "h6"]
+            }
+          },
+          "required": ["type", "tag"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "link"
+            },
+            "value": {
+              "$ref": "#/$defs/LinkValue"
+            }
+          },
+          "required": ["type", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "unlink"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "undo"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "redo"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ToolbarLayoutEntry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "tool"
+            },
+            "tool": {
+              "type": "string",
+              "enum": [
+                "bold",
+                "italic",
+                "strike",
+                "code",
+                "highlight",
+                "link",
+                "blockquote",
+                "codeBlock",
+                "editImage",
+                "assetCaption"
+              ]
+            }
+          },
+          "required": ["kind", "tool"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "align"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "alignLeft",
+                  "alignCenter",
+                  "alignRight",
+                  "alignJustify"
+                ]
+              }
+            }
+          },
+          "required": ["kind", "items"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "list"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["bulletList", "orderedList"]
+              }
+            }
+          },
+          "required": ["kind", "items"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "tags"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["paragraph", "h1", "h2", "h3", "h4", "h5", "h6"]
+              }
+            }
+          },
+          "required": ["kind", "values"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "separator"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "One toolbar control in render order; separators between groups are entries of their own."
+    },
+    "ToolbarState": {
+      "type": "object",
+      "properties": {
+        "tools": {
+          "type": "object",
+          "properties": {
+            "bold": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "italic": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "strike": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "code": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "highlight": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "blockquote": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "codeBlock": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "alignLeft": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "alignCenter": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "alignRight": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "alignJustify": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "bulletList": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "orderedList": {
+              "$ref": "#/$defs/ToolState"
+            },
+            "link": {
+              "$ref": "#/$defs/LinkState"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["paragraph", "h1", "h2", "h3", "h4", "h5", "h6"]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The block type at the selection; null when the toolbar has no tag control."
+        },
+        "history": {
+          "$ref": "#/$defs/HistoryState"
+        }
+      },
+      "required": ["tools", "tag", "history"],
+      "additionalProperties": false,
+      "description": "The state of every tool in the layout, read from one snapshot of the editor."
+    },
+    "ToolState": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["active", "enabled"],
+      "additionalProperties": false
+    },
+    "ViewportPreset": {
+      "type": "object",
+      "properties": {
+        "viewport": {
+          "type": "string",
+          "enum": ["desktop", "tablet", "mobile"]
+        },
+        "width": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["viewport", "width", "height"],
+      "additionalProperties": false,
+      "description": "A viewport preset and the size of the viewport it stands for, in CSS pixels."
+    }
+  }
+}

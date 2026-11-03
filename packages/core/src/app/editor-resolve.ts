@@ -8,14 +8,15 @@ import type { PropsResolverConfig } from '#cms/static/resolve-props.js'
 import type { ContentSource } from '#content/source.js'
 import type { DocumentHrefResolver } from '#tiptap/renderers'
 
-import { useEditorContentSource } from '#app/apollo'
+import { useEditorContentSource } from '#app/apollo/editor-content-source.jsx'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { composeResolveAction } from '#cms/external-data/compose-resolve-action.js'
 import {
   type VariantContext,
   variantContextInput,
 } from '#cms/static/variant-context.js'
-import { ASSET_RESOLVER_NAME, createEditorAssetResolver } from '#fields'
+import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
+import { createEditorAssetResolver } from '#fields/asset/resolver.js'
 import {
   COLLECTION_RESOLVER_NAME,
   type CollectionRegistry,

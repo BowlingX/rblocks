@@ -121,6 +121,15 @@ export function grantedPermissions(
   )
 }
 
+/** What a session holds: its user's role, capped by the scopes of the token a handed-off session continues. */
+export function sessionPermissions(
+  role: string,
+  grantScope: string | null | undefined,
+): Permission[] {
+  const ceiling = appPermissionsForRole(role)
+  return grantScope == null ? ceiling : grantedPermissions(grantScope, ceiling)
+}
+
 /** Scopes a user holding `role` is able to delegate to an application. */
 export function grantableScopesForRole(name: string): OAuthScope[] {
   return scopesForPermissions(appPermissionsForRole(name))

@@ -6,10 +6,12 @@ import { cx } from 'cva'
 import { ChevronDown, Monitor } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import type { ViewportPresetId } from '#viewport'
+
 import { NumberField } from '#ui/form/number-field'
 import { Menu } from '#ui/menu'
 import { shortcuts } from '#ui/shortcuts'
-import { VIEWPORT_PRESETS, type ViewportPresetId } from '#ui/viewport-presets'
+import { VIEWPORT_PRESETS } from '#ui/viewport-presets'
 
 import { CheckableMenuItem } from './preview-checkable-menu-item.js'
 import { useFrameGeometry, usePreviewStore } from './preview-context.js'

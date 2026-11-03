@@ -22,3 +22,8 @@ export { useFormNavigationOptional } from './theme/form-navigation-context.js'
 export { useFormSubmitState } from './use-form-submit-state.js'
 export { useJsonFormState } from './use-json-form-state.js'
 export { withFormDefaults } from './form-defaults.js'
+export {
+  describeFormSchema,
+  type FormSchemaDescription,
+} from './json-schema/describe-form-schema.js'
+export { type FormIssue, zodIssuesOf } from '#schema'

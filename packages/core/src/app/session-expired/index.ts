@@ -6,3 +6,10 @@ export {
   registerSessionExpiryChecker,
   reportPossibleSessionExpiry,
 } from './session-expiry-reporter.js'
+export {
+  onSessionRenewed,
+  recoverSession,
+  registerSessionRecovery,
+  type SessionRecovery,
+  type SessionRecoveryReason,
+} from './session-recovery.js'

@@ -1,8 +1,11 @@
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import type { InsertTarget } from '../store.js'
-
-import { insertComponent } from '../insert/insert-placement.js'
+import {
+  type NodeTarget,
+  insertNodeCommand,
+  moveNodeCommand,
+  undoableEdit,
+} from '#cms/document.js'
 
 export interface DropPayload {
   componentType: string
@@ -13,33 +16,23 @@ export interface DropPayload {
 
 export function applyDrop(
   doc: PageDocument<SchemaRegistry>,
-  target: InsertTarget,
+  target: NodeTarget,
   payload: DropPayload,
 ) {
-  const slotName = target.slotName ?? undefined
-
   if (payload.componentType) {
-    insertComponent(doc, payload.componentType, target)
-    return
-  }
-
-  if (payload.symbolRefId) {
-    doc.addSymbolRefRelativeTo(
-      target.nodeId,
-      target.position,
-      payload.symbolRefId,
-      payload.symbolName,
-      slotName,
+    insertNodeCommand(doc, payload.componentType, target)
+  } else if (payload.symbolRefId) {
+    const { symbolRefId, symbolName } = payload
+    undoableEdit(doc, () =>
+      doc.addSymbolRefRelativeTo(
+        target.nodeId,
+        target.position,
+        symbolRefId,
+        symbolName,
+        target.slotName ?? undefined,
+      ),
     )
-    return
-  }
-
-  if (payload.draggedNodeId) {
-    doc.moveNodeRelativeTo(
-      payload.draggedNodeId,
-      target.nodeId,
-      target.position,
-      slotName,
-    )
+  } else if (payload.draggedNodeId) {
+    moveNodeCommand(doc, payload.draggedNodeId, target)
   }
 }

@@ -8,12 +8,8 @@ import { useIntl } from 'react-intl'
 import { useResolvedColorScheme } from '#ui/theme'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
-import {
-  VIEWPORT_HEIGHTS,
-  VIEWPORT_PRESETS,
-  VIEWPORT_WIDTHS,
-  type ViewportPresetId,
-} from '#ui/viewport-presets'
+import { VIEWPORT_PRESETS } from '#ui/viewport-presets'
+import { type ViewportPresetId, viewportFrame } from '#viewport'
 
 import { messages } from './component-list.lang.js'
 import styles from './styles.module.css'
@@ -24,10 +20,11 @@ export function usePreviewAppearance() {
   const [viewport, setViewport] = useState<ViewportPresetId>('desktop')
   const ambientScheme = useResolvedColorScheme()
   const [schemeOverride, setSchemeOverride] = useState<ColorScheme | null>(null)
+  const { width, height } = viewportFrame(viewport)
   return {
     viewport,
-    viewportWidth: VIEWPORT_WIDTHS[viewport],
-    viewportHeight: VIEWPORT_HEIGHTS[viewport],
+    viewportWidth: width,
+    viewportHeight: height,
     colorScheme: schemeOverride ?? ambientScheme,
     setViewport,
     setColorScheme: setSchemeOverride,

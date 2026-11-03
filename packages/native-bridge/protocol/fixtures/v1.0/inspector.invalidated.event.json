@@ -1,0 +1,5 @@
+{
+  "kind": "event",
+  "type": "inspector.invalidated",
+  "payload": {}
+}

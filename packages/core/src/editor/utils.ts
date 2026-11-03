@@ -1,8 +1,7 @@
-import type { RefObject } from 'react'
-
-import { getRenderedScale } from '#ui/canvas'
+import { getRenderedScale } from '#ui/canvas/geometry.js'
 import { attributeSelector } from '#utils/attribute-selector'
 
+import type { FrameSurface } from './frame-surface.js'
 import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
 export function unionRects(a: DOMRect | null, b: DOMRect): DOMRect {
@@ -35,8 +34,8 @@ export function getElementRect(element: Element) {
   return union ?? rect
 }
 
-export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
-  return getRenderedScale(transformedElementRef.current)
+export function getScale({ transformedElementRef }: FrameSurface) {
+  return getRenderedScale(transformedElementRef?.current ?? null)
 }
 
 export function isCanvasOverlayElement(element: Element) {
@@ -63,10 +62,7 @@ function projectIframeRect(rect: DOMRect, iframeRect: DOMRect, scale: number) {
   }
 }
 
-type IframeMap = Map<
-  string,
-  { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
->
+type IframeMap = FrameSurface['iframes']
 
 export interface IframeHit {
   iframeId: string
@@ -95,10 +91,10 @@ interface IframeHitContext extends CanvasPointTransform {
 
 const identityToLocal = (x: number, y: number) => ({ x, y })
 
-export function getCanvasPointTransform(
-  transformedElementRef: RefObject<HTMLElement | null>,
-): CanvasPointTransform {
-  const transformed = transformedElementRef.current
+export function getCanvasPointTransform({
+  transformedElementRef,
+}: FrameSurface): CanvasPointTransform {
+  const transformed = transformedElementRef?.current
   if (!transformed) {
     return { scale: 1, toLocal: identityToLocal }
   }
@@ -146,12 +142,11 @@ function resolveIframeHit(
 }
 
 function* iterateIframeHitsAtPoint(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: IframeMap,
+  surface: FrameSurface,
   clientX: number,
   clientY: number,
 ): Generator<IframeHit> {
-  const transform = getCanvasPointTransform(transformedElementRef)
+  const transform = getCanvasPointTransform(surface)
   const localCoords = transform.toLocal(clientX, clientY)
   const context: IframeHitContext = {
     ...transform,
@@ -161,7 +156,7 @@ function* iterateIframeHitsAtPoint(
     localY: localCoords.y,
   }
 
-  for (const { id, iframeRef } of iframes.values()) {
+  for (const { id, iframeRef } of surface.iframes.values()) {
     const hit = resolveIframeHit(context, id, iframeRef.current)
     if (hit) yield hit
   }
@@ -200,7 +195,7 @@ export function getNearestIframeEntry(
 }
 
 export function getIframeElementScreenRect(
-  transformedElementRef: RefObject<HTMLElement | null>,
+  surface: FrameSurface,
   iframe: HTMLIFrameElement,
   selector: string,
 ) {
@@ -209,11 +204,7 @@ export function getIframeElementScreenRect(
 
   return {
     element,
-    rect: toScreenRect(
-      getElementRect(element),
-      iframe,
-      getScale(transformedElementRef),
-    ),
+    rect: toScreenRect(getElementRect(element), iframe, getScale(surface)),
   }
 }
 
@@ -277,20 +268,16 @@ function resolveNodeAtHit(hit: IframeHit, symbolSelector: string) {
   }
 }
 
+/** The node under a screen point, across every canvas frame; null until the canvas mounts. */
 export function getElementAtPoint(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: IframeMap,
+  surface: FrameSurface,
   clientX: number,
   clientY: number,
   currentDocId?: string,
 ) {
+  if (!surface.transformedElementRef) return null
   const symbolSelector = getSymbolSelector(currentDocId)
-  for (const hit of iterateIframeHitsAtPoint(
-    transformedElementRef,
-    iframes,
-    clientX,
-    clientY,
-  )) {
+  for (const hit of iterateIframeHitsAtPoint(surface, clientX, clientY)) {
     const result = resolveNodeAtHit(hit, symbolSelector)
     if (result) return result
   }
@@ -434,13 +421,4 @@ export function getNodeScreenPosition(
     x: iframeRect.left + (elementRect.left + elementRect.width / 2) * scale,
     y: iframeRect.top + (elementRect.top + elementRect.height / 2) * scale,
   }
-}
-
-/**
- * Schedules a callback after the next animation frame.
- * Returns a cancel function.
- */
-export function scheduleAfterDomUpdate(callback: () => void) {
-  const id = requestAnimationFrame(callback)
-  return () => cancelAnimationFrame(id)
 }

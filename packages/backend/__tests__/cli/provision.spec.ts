@@ -1,3 +1,4 @@
+import { NATIVE_APP_CLIENT_ID } from '@rblocks/core/auth-actions'
 import { randomBytes } from 'node:crypto'
 import { Client } from 'pg'
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
@@ -167,10 +168,12 @@ describe('rblocks provision', () => {
     expect(lines).toEqual([
       'Migrations are up to date',
       `Created admin ${env.PROVISION_ADMIN_EMAIL}`,
+      `Provisioned OAuth client ${NATIVE_APP_CLIENT_ID}`,
       `Provisioned OAuth client ${env.BLOCKS_OAUTH_CLIENT_ID}`,
       `Provisioned OAuth client ${env.BLOCKS_MCP_CLIENT_ID}`,
       'Migrations are up to date',
       `User ${env.PROVISION_ADMIN_EMAIL} already exists; left unchanged`,
+      `OAuth client ${NATIVE_APP_CLIENT_ID} is up to date`,
       `OAuth client ${env.BLOCKS_OAUTH_CLIENT_ID} is up to date`,
       `OAuth client ${env.BLOCKS_MCP_CLIENT_ID} is up to date`,
     ])
@@ -178,9 +181,39 @@ describe('rblocks provision', () => {
     const { rows } = await owner.client.query(
       `select
          (select role from app_auth."user" where email = $1) as role,
-         (select scopes from app_auth."oauthClient" where "clientId" = $2) as scopes`,
-      [env.PROVISION_ADMIN_EMAIL, env.BLOCKS_OAUTH_CLIENT_ID],
+         (select scopes from app_auth."oauthClient" where "clientId" = $2) as scopes,
+         (select "skipConsent" from app_auth."oauthClient" where "clientId" = $3) as "nativeSkipConsent"`,
+      [
+        env.PROVISION_ADMIN_EMAIL,
+        env.BLOCKS_OAUTH_CLIENT_ID,
+        NATIVE_APP_CLIENT_ID,
+      ],
     )
-    expect(rows).toEqual([{ role: 'admin', scopes: HOST_APP_CLIENT_SCOPES }])
+    expect(rows).toEqual([
+      {
+        role: 'admin',
+        scopes: HOST_APP_CLIENT_SCOPES,
+        nativeSkipConsent: false,
+      },
+    ])
+  })
+
+  test('lets the native editor skip consent only when asked to', async () => {
+    const lines: string[] = []
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      lines.push(String(chunk).trim())
+      return true
+    })
+
+    vi.resetModules()
+    await run(['--skip-cors', '--native-app-skip-consent'])
+
+    expect(lines).toContain(`Provisioned OAuth client ${NATIVE_APP_CLIENT_ID}`)
+    await using owner = await openOwnerClient()
+    const { rows } = await owner.client.query(
+      `select "skipConsent" from app_auth."oauthClient" where "clientId" = $1`,
+      [NATIVE_APP_CLIENT_ID],
+    )
+    expect(rows).toEqual([{ skipConsent: true }])
   })
 })

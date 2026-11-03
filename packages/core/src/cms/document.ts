@@ -9,10 +9,44 @@ export {
   validateNodeProps,
 } from './document/node-factory.js'
 export {
+  duplicateNodeCommand,
+  insertNodeCommand,
+  moveNodeByCommand,
+  moveNodeCommand,
+  moveNodesCommand,
+  pasteNodeCommand,
+  removeNodeCommand,
+  renameNodeCommand,
+  undoableEdit,
+} from './document/node-commands.js'
+export {
+  firstChildOf,
+  parentNodeOf,
+  siblingOf,
+} from './document/node-relations.js'
+export {
   type NodeSnapshot,
   decodeNodeSnapshot,
   isSnapshotCompatible,
 } from './document/node-snapshot.js'
+export { type NodeTarget, placementFor } from './document/node-target.js'
+export {
+  type OutlineDropTarget,
+  type OutlineLabelKey,
+  type OutlineLabelSource,
+  type OutlineNode,
+  type OutlineRow,
+  canDropInside,
+  canDropNodes,
+  canDropOnNode,
+  dropTargetsFor,
+  dropTargetsForNodes,
+  isSelectableNode,
+  outlineLabelKey,
+  outlineNode,
+  outlineRows,
+} from './document/outline.js'
+export type { RelativePosition } from './document/page-document-placement.js'
 export { reachableComponentTypes } from './document/reachable-types.js'
 export type { PreparedSymbol } from './document/symbol-from-node.js'
 export type { SymbolStore } from './document/symbol-runtime.js'

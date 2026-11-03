@@ -1,6 +1,5 @@
-import type { EditorFrame } from '@rblocks/core/internal/editor/editor-frames-context.jsx'
-import type { RegisteredIframe } from '@rblocks/core/internal/editor/store.js'
-import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
+import type { RegisteredIframe } from '@rblocks/core/frame'
+import type { EditorFrame, ViewportPresetId } from '@rblocks/core/viewport'
 
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { attributeSelector } from '@rblocks/core/utils/attribute-selector'

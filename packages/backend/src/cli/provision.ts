@@ -1,6 +1,7 @@
 import type { Pool } from 'pg'
 
 import { parseCliArgs, status, UsageError } from '@rblocks/cli-kit'
+import { NATIVE_APP_CLIENT_ID } from '@rblocks/core/auth-actions'
 
 import type { AppAuthInstance } from '#lib/auth.js'
 
@@ -25,10 +26,12 @@ it is meant to run before each deploy, e.g. as a pre-deploy command:
      again drops the app schemas with all content, users and OAuth clients.
   3. Admin: with PROVISION_ADMIN_EMAIL and PROVISION_ADMIN_PASSWORD, create that
      admin unless the email exists; an existing password is never changed.
-  4. OAuth clients: with BLOCKS_OAUTH_CLIENT_ID and BLOCKS_OAUTH_CLIENT_SECRET,
-     the site's machine client; with BLOCKS_MCP_CLIENT_ID and
-     BLOCKS_MCP_CLIENT_SECRET, the MCP resource server. The secrets come from
-     the environment, and a client whose secret or grant differs is replaced.
+  4. OAuth clients: the native editor's public client, which asks for consent
+     unless --native-app-skip-consent is given; with
+     BLOCKS_OAUTH_CLIENT_ID and BLOCKS_OAUTH_CLIENT_SECRET, the site's machine
+     client; with BLOCKS_MCP_CLIENT_ID and BLOCKS_MCP_CLIENT_SECRET, the MCP
+     resource server. The secrets come from the environment, and a client
+     whose secret or grant differs is replaced.
   5. Storage: when object storage is configured, replace the bucket's CORS
      rules with one that lets TRUSTED_ORIGINS upload.
 
@@ -38,6 +41,10 @@ Options:
   --allow-schema-reset  Run a changed current migration anyway, deleting all
                         content, users and OAuth clients
                         (or PROVISION_ALLOW_SCHEMA_RESET=true)
+  --native-app-skip-consent
+                        Sign people in to the native editor without the
+                        consent screen; only safe once it uses a claimed HTTPS
+                        callback (or PROVISION_NATIVE_APP_SKIP_CONSENT=true)
   --skip-cors           Leave the bucket's CORS rules alone
 
 Requires the full backend environment plus the migrate variables
@@ -53,6 +60,7 @@ interface ClientCredentials {
 interface ProvisionPlan {
   superuserUrl: string | undefined
   allowSchemaReset: boolean
+  nativeAppSkipConsent: boolean
   skipCors: boolean
   admin: { email: string; password: string } | undefined
   siteClient: ClientCredentials | undefined
@@ -84,6 +92,7 @@ export function parseProvisionArgs(
     args: argv,
     options: {
       'allow-schema-reset': { type: 'boolean' },
+      'native-app-skip-consent': { type: 'boolean' },
       'skip-cors': { type: 'boolean' },
     },
   })
@@ -93,6 +102,9 @@ export function parseProvisionArgs(
     allowSchemaReset:
       values['allow-schema-reset'] === true ||
       env['PROVISION_ALLOW_SCHEMA_RESET'] === 'true',
+    nativeAppSkipConsent:
+      values['native-app-skip-consent'] === true ||
+      env['PROVISION_NATIVE_APP_SKIP_CONSENT'] === 'true',
     skipCors: values['skip-cors'] === true,
     admin: admin && { email: admin[0], password: admin[1] },
     siteClient: credentials(
@@ -149,9 +161,18 @@ function reportClient(clientId: string, changed: boolean) {
 }
 
 async function ensureClients(authPool: Pool, plan: ProvisionPlan) {
-  const { ensureMachineClient, ensureResourceServerClient } =
-    await import('#lib/oauth-clients/ensure-client.js')
+  const {
+    ensureMachineClient,
+    ensureNativeAppClient,
+    ensureResourceServerClient,
+  } = await import('#lib/oauth-clients/ensure-client.js')
   const { siteClient, mcpClient } = plan
+  reportClient(
+    NATIVE_APP_CLIENT_ID,
+    await ensureNativeAppClient(authPool, {
+      skipConsent: plan.nativeAppSkipConsent,
+    }),
+  )
   if (siteClient) {
     reportClient(
       siteClient.clientId,

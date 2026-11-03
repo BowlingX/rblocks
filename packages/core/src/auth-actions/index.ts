@@ -65,6 +65,7 @@ export {
   IDENTITY_SCOPES,
   type IdentityScope,
   MACHINE_CLIENT_SCOPES,
+  NATIVE_APP_SCOPES,
   type OAuthScope,
   OFFLINE_ACCESS_SCOPE,
   PERMISSION_BY_SCOPE,
@@ -77,6 +78,14 @@ export {
 } from './scopes.js'
 
 export { ROLE_NAMES, type RoleName } from './roles.js'
+
+export {
+  NATIVE_APP_CLIENT_ID,
+  NATIVE_APP_REDIRECT_URI,
+  NATIVE_HANDOFF_CODE_HEADER,
+  NATIVE_HANDOFF_MINT_PATH,
+  NATIVE_HANDOFF_REDEEM_PATH,
+} from './native-app.js'
 
 export { widenedAuthorizeQuery } from './authorize-query.js'
 

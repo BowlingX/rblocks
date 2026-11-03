@@ -8,13 +8,13 @@ import { useEditorState } from '@tiptap/react'
 import { Captions } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { liveEditor } from '#tiptap/toolbar-model/live-editor.js'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 
 import { ASSET_NODE_NAME } from '../extensions/asset-attrs.js'
 import { selectedAssetNode } from '../extensions/selected-asset-node.js'
 import { messages } from './asset-caption-toggle.lang.js'
-import { liveEditor } from './live-editor.js'
 import { ToolbarTooltip } from './toolbar-tooltip.js'
 
 const CAPTION_ICON = <Captions />

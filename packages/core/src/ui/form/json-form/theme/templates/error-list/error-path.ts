@@ -1,6 +1,6 @@
 import type { RJSFSchema } from '@rjsf/utils'
 
-import type { UnionBranchInfo } from '#ui/form/json-form/validator/zod-rjsf-validator.js'
+import type { UnionBranchInfo } from '#schema'
 
 import { isIndexSegment } from '#utils/index-segment.js'
 

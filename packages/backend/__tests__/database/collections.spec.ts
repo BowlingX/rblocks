@@ -822,6 +822,44 @@ describe('collection items', () => {
     })
   })
 
+  test('places order keys before exactly like the client library', async () => {
+    await withRootDb(async (client) => {
+      const smallestInteger = `A${'0'.repeat(26)}`
+      const keys = [
+        'a0V',
+        'a1V',
+        'b00V',
+        'Zz1',
+        'Yzz8',
+        `${smallestInteger}V`,
+        `${smallestInteger}1`,
+        'a1',
+        'a0',
+        'b00',
+        'c000',
+        'Zz',
+        'Z0',
+        'Y00',
+        `B${'0'.repeat(25)}`,
+        `A${'0'.repeat(25)}1`,
+      ]
+      for (const start of ['a0', `${smallestInteger}1`]) {
+        let key = start
+        for (let step = 0; step < 150; step += 1) {
+          key = orderIndexBetween(null, key)
+          keys.push(key)
+        }
+      }
+      const { rows } = await client.query<{ previous: string }>(
+        'select app_private.order_key_between(null, key) as previous from unnest($1::text[]) with ordinality as k(key, n) order by n',
+        [keys],
+      )
+      expect(rows.map((row) => row.previous)).toEqual(
+        keys.map((after) => orderIndexBetween(null, after)),
+      )
+    })
+  })
+
   test('reindexes items when a field becomes unique, keeping values already taken twice', async () => {
     await withRootDb(async (client) => {
       await begin(client)

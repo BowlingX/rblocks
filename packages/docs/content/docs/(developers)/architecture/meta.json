@@ -4,6 +4,7 @@
     "publish-flow",
     "history-restore",
     "variants",
-    "styling"
+    "styling",
+    "native-bridge"
   ]
 }

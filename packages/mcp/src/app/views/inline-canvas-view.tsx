@@ -16,10 +16,7 @@ import { InfiniteCanvas, type InfiniteCanvasRef } from '@rblocks/core/ui/canvas'
 import { TooltipIconButton } from '@rblocks/core/ui/icon-button'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
 import { Text } from '@rblocks/core/ui/text'
-import {
-  VIEWPORT_HEIGHTS,
-  VIEWPORT_WIDTHS,
-} from '@rblocks/core/ui/viewport-presets'
+import { viewportFrame } from '@rblocks/core/viewport'
 import { RotateCcw, Scan } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
@@ -152,9 +149,9 @@ export interface InlineCanvasViewProps {
 /** The page at its viewport width (desktop unless a screenshot asked otherwise) on a pan/zoom canvas, fitted into the chat's box. */
 export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
   const canvasRef = useRef<InfiniteCanvasRef>(null)
-  const viewport = capture?.viewport ?? 'desktop'
-  const pageWidth = VIEWPORT_WIDTHS[viewport]
-  const viewportHeight = VIEWPORT_HEIGHTS[viewport]
+  const { width: pageWidth, height: viewportHeight } = viewportFrame(
+    capture?.viewport ?? 'desktop',
+  )
   const {
     rootRef,
     topbarRef,

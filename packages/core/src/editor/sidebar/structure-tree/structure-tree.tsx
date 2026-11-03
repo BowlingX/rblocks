@@ -2,16 +2,19 @@
 
 import { memo, useCallback, useMemo } from 'react'
 
-import { Atom, Component, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
+import type { PageDocument, SchemaRegistry } from '#cms'
+
 import {
-  NODE_TYPE_SLOT,
-  type NodeData,
-  type PageDocument,
-  type SchemaRegistry,
-} from '#cms'
+  canDropOnNode,
+  insertNodeCommand,
+  isSelectableNode,
+  moveNodeCommand,
+  renameNodeCommand,
+} from '#cms/document.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
 import { rememberView } from '#editor/canvas/editor-canvas-store.js'
@@ -20,8 +23,8 @@ import {
   useEditorStore,
   useEditorStoreApi,
 } from '#editor/editor-store-context.jsx'
-import { insertComponent } from '#editor/insert/insert-placement.js'
 import { NodeActionsMenuItems } from '#editor/node-actions'
+import { nodeIconOf } from '#editor/node-icon.jsx'
 import { getNodeLabel } from '#editor/node-label.js'
 import { getSelectionInfo, selectionFor } from '#editor/selection.js'
 import { useActiveDocument } from '#editor/use-active-document.js'
@@ -30,21 +33,13 @@ import {
   type PageDocumentTreeNode,
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
-import { ownValue } from '#utils/own-value.js'
 
 import { NodeActionsMenu } from '../tree-browser/node-actions-menu.js'
 import { TreeSkeleton } from '../tree-browser/tree-browser-panel.js'
-import { canDropOnNode } from './can-drop.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
 import styles from './structure-tree.module.css'
 
 type Doc = PageDocument<SchemaRegistry>
-
-/** Default icon for slot nodes */
-const slotIcon = <Atom />
-
-/** Default fallback icon for unknown component types */
-const defaultIcon = <Component />
 
 const trashedSymbolIcon = <Trash2 />
 
@@ -52,20 +47,8 @@ interface StructureTreeProps {
   doc: Doc
 }
 
-/**
- * Get the icon for a node from the schema registry.
- * Falls back to slot icon for $slot types, or default icon for unknown types.
- */
-function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
-  if (node.type === NODE_TYPE_SLOT) {
-    return slotIcon
-  }
-  const schema = ownValue(registry, node.type)
-  return schema?.treeIcon ?? defaultIcon
-}
-
 const isComponentNode = (node: PageDocumentTreeNode) =>
-  node.data.type !== NODE_TYPE_SLOT
+  node.kind === 'component'
 
 function useNodePresentation(doc: Doc) {
   const intl = useIntl()
@@ -78,21 +61,18 @@ function useNodePresentation(doc: Doc) {
     (node: PageDocumentTreeNode) =>
       isTrashedSymbolRef(doc, node.id)
         ? trashedSymbolIcon
-        : getNodeIcon(node.data, doc.registry),
+        : nodeIconOf(doc.registry, node.kind, node.data.type),
     [doc, isTrashedSymbolRef],
   )
   const rename = useCallback(
     (nodeId: string, newLabel: string) => {
-      const type = doc.getNodeType(nodeId)
-      if (!type || type === NODE_TYPE_SLOT) return
-      doc.setNodeName(nodeId, newLabel)
+      renameNodeCommand(doc, nodeId, newLabel)
     },
     [doc],
   )
   const renderActions = useCallback(
     (nodeId: string) => {
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === NODE_TYPE_SLOT) return null
+      if (!isSelectableNode(doc, nodeId)) return null
       return (
         <NodeActionsMenu>
           <NodeActionsMenuItems doc={doc} nodeId={nodeId} />
@@ -106,15 +86,13 @@ function useNodePresentation(doc: Doc) {
 
 /** Mirrors outline selection and hover onto the canvas frame `iframeId`. */
 function useCanvasHighlight(iframeId: string) {
-  const { transformedElementRef, iframes, setSelected, setHovered } =
-    useEditorStore(
-      useShallow((s) => ({
-        transformedElementRef: s.transformedElementRef,
-        iframes: s.iframes,
-        setSelected: s.setSelected,
-        setHovered: s.setHovered,
-      })),
-    )
+  const store = useEditorStoreApi()
+  const { setSelected, setHovered } = useEditorStore(
+    useShallow((s) => ({
+      setSelected: s.setSelected,
+      setHovered: s.setHovered,
+    })),
+  )
   const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
 
   const select = useCallback(
@@ -123,23 +101,16 @@ function useCanvasHighlight(iframeId: string) {
         setSelected(null)
         return
       }
-      const selection = selectionFor(
-        { transformedElementRef, iframes },
-        iframeId,
-        id,
-      )
+      const selection = selectionFor(store.getState(), iframeId, id)
       setSelected(selection)
       if (selection.rect) scrollToRect(selection.rect)
     },
-    [setSelected, iframes, iframeId, transformedElementRef, scrollToRect],
+    [setSelected, store, iframeId, scrollToRect],
   )
 
   const hover = useCallback(
     (id: string | null) => {
-      const info =
-        id && transformedElementRef
-          ? getSelectionInfo(transformedElementRef, iframes, iframeId, id)
-          : null
+      const info = id ? getSelectionInfo(store.getState(), iframeId, id) : null
       setHovered(
         info && {
           iframeId: info.iframeId,
@@ -151,7 +122,7 @@ function useCanvasHighlight(iframeId: string) {
         },
       )
     },
-    [setHovered, iframes, iframeId, transformedElementRef],
+    [setHovered, store, iframeId],
   )
 
   return { select, hover }
@@ -183,15 +154,12 @@ function useOutlineDrop(doc: Doc, iframeId: string) {
 
   const drop = useCallback(
     (event: TreeDropEvent) => {
-      const { targetId, position } = event
+      const target = { nodeId: event.targetId, position: event.position }
       try {
         if (event.kind === 'move') {
-          doc.moveNodeRelativeTo(event.draggedId, targetId, position)
+          moveNodeCommand(doc, event.draggedId, target)
         } else {
-          insertComponent(doc, event.componentType, {
-            nodeId: targetId,
-            position,
-          })
+          insertNodeCommand(doc, event.componentType, target)
         }
       } catch (error) {
         console.error(

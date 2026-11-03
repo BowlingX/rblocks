@@ -1,0 +1,79 @@
+---
+title: Native bridge
+description: The protocol between the native editor and the page it shows, and what that page renders.
+---
+
+`@rblocks/native-bridge` connects the [native editor app](/docs/self-hosting/native-app) to the page it shows in its web view. The app owns the chrome: the navigator, the inspector, the toolbars and the canvas backdrop. The page renders the site's components with live collaboration, measures them for the app and applies what the app asks.
+
+## Package
+
+| Entry point                                                        | Contents                                                                                                                   |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `@rblocks/native-bridge/protocol`                                  | The zod schemas of every message and envelope, with helpers to build and validate them; depends on zod alone               |
+| `@rblocks/native-bridge`                                           | The transport: the web view channel, an in-process channel for tests, the dispatcher, the client and a per-frame scheduler |
+| `@rblocks/native-bridge/version`                                   | The version and the page descriptor that `hello` and the discovery document announce; safe on the server                   |
+| `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                       |
+| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document                                                 |
+| `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                           |
+| `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json` | One golden envelope per message, for the native side's contract tests                                                      |
+
+## Protocol
+
+### Envelopes
+
+Every message is an envelope: an `event`, a `request` with an `id`, the `reply` to a request or an `error`. An error carries one of these codes: `invalid_envelope`, `unknown_type`, `invalid_payload`, `unsupported`, `not_found`, `rejected`, `read_only` or `internal`.
+
+Both directions share one channel:
+
+- **Page to native:** `webkit.messageHandlers.rblocks.postMessage(envelope)`; native's reply resolves the post.
+- **Native to page:** `window.__rblocks.dispatch(envelope)`, whose result native awaits with `callAsyncJavaScript`.
+
+Native accepts messages only from the main frame at the instance's origin.
+
+### Versions
+
+The protocol version is `{ major, minor }`. The page opens the session with `hello`, which carries its version, capabilities, surface, frame presets and languages; native answers with its configuration: input kind, safe area insets, whether editing is off, and the locale and time zone. A later `configure` replaces it.
+
+- A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it.
+- A type the receiver does not know is answered `unknown_type`.
+- On a different major the app opens documents read-only until the older side updates.
+
+### Schema and fixtures
+
+`protocol.schema.json` is generated from the zod schemas, together with one golden envelope per message under `protocol/fixtures/v<major>.<minor>/`. Fixtures of every earlier minor of the current major stay and keep parsing, so the native side can test against each minor it supports.
+
+## Surfaces
+
+The query of `/rblocks/native` selects what the page shows:
+
+| Parameter                                            | Meaning                                                                                                        |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `node=<treeRowId>`                                   | The tree row to open, on the canvas: the document in its frames, side by side in a world native pans and zooms |
+| `kind=document\|symbol\|template`                    | The tree the row is in; `document` by default                                                                  |
+| `variant=<variantId>`                                | The variant to open; the default variant without it                                                            |
+| `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end                               |
+
+Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
+
+The canvas streams `frames.layout`, `overlay`, `selection.changed`, `outline.snapshot` and `document.status`. Measured reports come at most once per animation frame, in web view coordinates, and `overlay` carries the camera it was measured with. A double tap or `richtext.activate` edits richtext in place.
+
+Native draws the canvas backdrop under a transparent web view and moves it with `overlay.camera`. The page paints nothing behind the frames, and its html and body stay transparent.
+
+## Outline
+
+`outline.snapshot` lists every node in document order with labels in the page's language; row icons arrive once through `outline.icons`. Before a drag, `outline.dropTargets` answers in one reply every target that accepts all dragged nodes at once, so native checks the drag without asking again. `outline.move` moves the nodes to one of those targets as one undo step.
+
+## Inspector
+
+- `inspector.describe` answers a node's form: its JSON Schema, UI schema and props, in the page's language and with the `locale` it was described in. When the language changes after a form was described, `inspector.invalidated` asks native to describe again what it shows.
+- `inspector.watch` streams the node's props as `inspector.value`. `inspector.update` writes edits as undo steps. As in the web editor's form, an invalid value is held back until a valid one merges over edits made elsewhere; meanwhile `inspector.value` streams the edited value with `pending: true`.
+- Richtext props appear as placeholders, `{ "type": "doc", "$rt": true }`, and are edited through the richtext messages. Native sends placeholders and `__id` back unchanged.
+- `inspector.lookup` searches a lookup's options, at most 50 at a time, and `inspector.resolveLookup` labels stored values. A newer search of the same lookup answers the older one `rejected`.
+
+## Presence
+
+The native user takes part like a web editor user. They appear in the document's room, and their richtext caret shows to others. The page reports the other users as `presence.users`, outlines what they and their agents edit in `overlay.remote`, and shows their carets in richtext. Selecting claims nothing, as in the web editor.
+
+## Session renewal
+
+When the server refuses the page's session, for the API or a collaboration room, the page sends `session.renew` instead of showing the web editor's reload dialog. Native renews the session in the web view, for example with a new handoff, and replies `renewed: true`; the page then retries what failed once. With `renewed: false` the page fails the operation and native decides the rest, for example with a read-only `configure`.

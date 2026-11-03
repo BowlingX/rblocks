@@ -2,16 +2,21 @@ import { MemoryRouter } from 'react-router'
 import { expect, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { OpenTargetContext } from '#app/routes/editor/open-target.js'
+import { OpenDocumentContext } from '#app/document-session/open-document-context.js'
 import { EditorStoreProvider } from '#editor/editor-store-context.jsx'
 
 import { AppShellRightPanel } from './app-shell-right-panel.js'
 
 const openDocument = {
-  treeRowId: 'open-row',
-  kind: 'document',
-  documentId: 'open-document',
-  variantId: 'open-variant',
+  target: {
+    treeRowId: 'open-row',
+    kind: 'document',
+    documentId: 'open-document',
+    variantId: 'open-variant',
+  },
+  doc: null,
+  externalDataStore: undefined,
+  ready: false,
 } as const
 
 /** The inspector of the document open in the editor. */
@@ -25,9 +30,9 @@ export const WhileSwitching = meta.story({
   render: () => (
     <MemoryRouter initialEntries={['/symbols/next-row']}>
       <EditorStoreProvider>
-        <OpenTargetContext value={openDocument}>
+        <OpenDocumentContext value={openDocument}>
           <AppShellRightPanel />
-        </OpenTargetContext>
+        </OpenDocumentContext>
       </EditorStoreProvider>
     </MemoryRouter>
   ),

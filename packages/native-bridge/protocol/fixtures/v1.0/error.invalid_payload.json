@@ -1,0 +1,16 @@
+{
+  "kind": "error",
+  "type": "node.remove",
+  "id": "req-1",
+  "error": {
+    "code": "invalid_payload",
+    "message": "Invalid node.remove message",
+    "issues": [
+      {
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined",
+        "path": ["payload", "nodeId"]
+      }
+    ]
+  }
+}

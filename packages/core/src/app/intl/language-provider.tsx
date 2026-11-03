@@ -139,8 +139,10 @@ const LocaleContent = ({
 
 type BaseProps = PropsWithChildren<{
   loadMessages?: LoadMessages
-  /** Follows an external choice without persisting it, e.g. the locale an MCP host reports. */
+  /** Follows an external choice without persisting it, e.g. the locale an MCP host reports; it takes precedence over `userLocale`. */
   locale?: AppLocale | null
+  /** Follows an external time zone over `userTimezone` without persisting it. */
+  timeZone?: string | null
   userLocale?: string | null
   userTimezone?: string | null
   /** Renders synchronously with the given locale module; used by stories and tests. */
@@ -162,6 +164,7 @@ const LocaleSelection = ({
   children,
   loadMessages,
   locale,
+  timeZone,
   userLocale,
   userTimezone,
   staticModule,
@@ -172,10 +175,10 @@ const LocaleSelection = ({
   )
 
   useEffect(() => {
-    if (!userLocale || !isAppLocale(userLocale)) return
+    if (locale || !userLocale || !isAppLocale(userLocale)) return
     persistLocale(userLocale)
     startTransition(() => setChosenLocale(userLocale))
-  }, [userLocale])
+  }, [locale, userLocale])
 
   useEffect(() => {
     if (locale) startTransition(() => setChosenLocale(locale))
@@ -192,7 +195,7 @@ const LocaleSelection = ({
       locale={requested}
       loadMessages={loadMessages}
       staticModule={staticModule}
-      userTimezone={userTimezone}
+      userTimezone={timeZone ?? userTimezone}
       setLocale={setLocale}
     >
       {children}

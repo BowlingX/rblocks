@@ -34,7 +34,6 @@
     "@dotenvx/dotenvx": "^1.51.2",
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
-    "@swc/plugin-formatjs": "^13",
     "@types/pg": "^8.16.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "typescript": "^7.0.2",

@@ -21,8 +21,7 @@ export function useGestureForwarding(
 
     const translateClient = (clientX: number, clientY: number) => {
       const iframeRect = iframe.getBoundingClientRect()
-      const transformedElementRef = store.getState().transformedElementRef
-      const scale = transformedElementRef ? getScale(transformedElementRef) : 1
+      const scale = getScale(store.getState())
       return {
         x: iframeRect.left + clientX * scale,
         y: iframeRect.top + clientY * scale,

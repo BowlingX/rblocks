@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { useOpenTarget } from '#app/routes/editor/open-target.js'
+import { useOpenTarget } from '#app/document-session'
 import { VariantsSettingsSection } from '#cms/document-variants'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 import {

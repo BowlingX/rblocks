@@ -1015,7 +1015,7 @@ export type AuditAssetEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1064,7 +1064,7 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1193,7 +1193,7 @@ export type AuditCollectionItemEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1231,7 +1231,7 @@ export type AuditEvent = {
   targetKind?: Maybe<AuditTargetKind>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1334,7 +1334,7 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1458,7 +1458,7 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1523,7 +1523,7 @@ export type AuditPageEvent = AuditEvent & Node & {
   variantId?: Maybe<Scalars['UUID']['output']>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1744,7 +1744,7 @@ export type AuditPublishEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1809,7 +1809,7 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   variantId?: Maybe<Scalars['UUID']['output']>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1973,7 +1973,7 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -2042,7 +2042,7 @@ export type AuditUserEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -2186,7 +2186,7 @@ export type AuditVariantEvent = AuditEvent & Node & {
   variantId?: Maybe<Scalars['UUID']['output']>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -2638,7 +2638,12 @@ export type CollectionItemWritePayload = {
   __typename?: 'CollectionItemWritePayload';
   /** Whether the write added the item. */
   created: Scalars['Boolean']['output'];
+  /** Id of the written item. */
+  id: Scalars['UUID']['output'];
+  /** The written item; null when the token may not read it, as with `content_write` alone. Its draft fields need `content_read`. */
   result?: Maybe<CollectionItem>;
+  /** Revision of the written item after the write. */
+  revision: Scalars['Int']['output'];
 };
 
 /** The page one query of `collectionItemsBatch` reads. */
@@ -4902,6 +4907,39 @@ export type MoveAssetNodePayloadAssetTreeEdgeArgs = {
   orderBy?: Array<AssetTreeOrderBy>;
 };
 
+/** All input for the `moveAssetNodeRelative` mutation. */
+export type MoveAssetNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveAssetNodeRelative` mutation. */
+export type MoveAssetNodeRelativePayload = {
+  __typename?: 'MoveAssetNodeRelativePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `moveAssetNodeRelative` mutation. */
+export type MoveAssetNodeRelativePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
+};
+
 /** All input for the `moveCollectionItem` mutation. */
 export type MoveCollectionItemInput = {
   /**
@@ -4967,6 +5005,39 @@ export type MoveSymbolNodePayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
 };
 
+/** All input for the `moveSymbolNodeRelative` mutation. */
+export type MoveSymbolNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveSymbolNodeRelative` mutation. */
+export type MoveSymbolNodeRelativePayload = {
+  __typename?: 'MoveSymbolNodeRelativePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
+  /** An edge for our `SymbolTree`. May be used by Relay 1. */
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
+
+/** The output of our `moveSymbolNodeRelative` mutation. */
+export type MoveSymbolNodeRelativePayloadSymbolTreeEdgeArgs = {
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
+
 /** All input for the `moveTemplateNode` mutation. */
 export type MoveTemplateNodeInput = {
   /**
@@ -5000,6 +5071,39 @@ export type MoveTemplateNodePayloadTemplateTreeEdgeArgs = {
   orderBy?: Array<TemplateTreeOrderBy>;
 };
 
+/** All input for the `moveTemplateNodeRelative` mutation. */
+export type MoveTemplateNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveTemplateNodeRelative` mutation. */
+export type MoveTemplateNodeRelativePayload = {
+  __typename?: 'MoveTemplateNodeRelativePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
+  /** An edge for our `TemplateTree`. May be used by Relay 1. */
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
+
+/** The output of our `moveTemplateNodeRelative` mutation. */
+export type MoveTemplateNodeRelativePayloadTemplateTreeEdgeArgs = {
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
+
 /** All input for the `moveTreeNode` mutation. */
 export type MoveTreeNodeInput = {
   /**
@@ -5030,6 +5134,39 @@ export type MoveTreeNodePayload = {
 
 /** The output of our `moveTreeNode` mutation. */
 export type MoveTreeNodePayloadDocumentTreeEdgeArgs = {
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
+
+/** All input for the `moveTreeNodeRelative` mutation. */
+export type MoveTreeNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveTreeNodeRelative` mutation. */
+export type MoveTreeNodeRelativePayload = {
+  __typename?: 'MoveTreeNodeRelativePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentTree`. May be used by Relay 1. */
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
+
+/** The output of our `moveTreeNodeRelative` mutation. */
+export type MoveTreeNodeRelativePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
@@ -5132,14 +5269,22 @@ export type Mutation = {
   inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveAssetNode?: Maybe<MoveAssetNodePayload>;
+  /** Moves an asset tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveAssetNodeRelative?: Maybe<MoveAssetNodeRelativePayload>;
   /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours; a key another item holds places it right after that item. Needs `content_write`. */
   moveCollectionItem?: Maybe<MoveCollectionItemPayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
+  /** Moves a symbol tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveSymbolNodeRelative?: Maybe<MoveSymbolNodeRelativePayload>;
   /** Moves a template tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveTemplateNode?: Maybe<MoveTemplateNodePayload>;
+  /** Moves a template tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveTemplateNodeRelative?: Maybe<MoveTemplateNodeRelativePayload>;
   /** Moves a page node to a new parent (or to root level if `null`). Updates `path`, `sortPath`, and `slugPath` for the node and all its descendants. Optionally sets a new order index. Raises an error if the move would create a cycle. */
   moveTreeNode?: Maybe<MoveTreeNodePayload>;
+  /** Moves a page node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates `path`, `sortPath` and `slugPath` for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveTreeNodeRelative?: Maybe<MoveTreeNodeRelativePayload>;
   /** Replaces top-level fields of an item's draft, keeping the others, and validates the merged item. In publishable collections the change is queued in the draft publish. Needs `content_write`. */
   patchCollectionItem?: Maybe<CollectionItemWritePayload>;
   /** Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant. */
@@ -5475,6 +5620,12 @@ export type MutationMoveAssetNodeArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveAssetNodeRelativeArgs = {
+  input: MoveAssetNodeRelativeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveCollectionItemArgs = {
   input: MoveCollectionItemInput;
 };
@@ -5487,14 +5638,32 @@ export type MutationMoveSymbolNodeArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveSymbolNodeRelativeArgs = {
+  input: MoveSymbolNodeRelativeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTemplateNodeArgs = {
   input: MoveTemplateNodeInput;
 };
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveTemplateNodeRelativeArgs = {
+  input: MoveTemplateNodeRelativeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTreeNodeArgs = {
   input: MoveTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveTreeNodeRelativeArgs = {
+  input: MoveTreeNodeRelativeInput;
 };
 
 
@@ -7059,9 +7228,9 @@ export type Query = Node & {
   currentActorKind?: Maybe<ActorKind>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
   currentAuthSettings?: Maybe<AuthSetting>;
-  /** The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
+  /** The OAuth client acting on the user's behalf: the one a delegated access token was issued to, or the app a session was handed off from. Null for a session someone signed in to directly. */
   currentClient?: Maybe<OauthClientProfile>;
-  /** Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
+  /** Returns the OAuth client acting on the user's behalf: the one a delegated access token was issued to, or the app a session was handed off from. Null for a session someone signed in to directly. */
   currentClientId?: Maybe<Scalars['String']['output']>;
   /** The OAuth scopes the caller could hold through its current client: a person's role within what the client may request, or a machine client's grant. Null outside bearer requests. */
   currentGrantableScopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
@@ -10148,6 +10317,15 @@ export type TreeKind =
   | 'symbol'
   | 'template';
 
+/**
+ * Where a moved node goes relative to its target: right `before` or `after` it
+ * among its siblings, or `inside` it as its last child.
+ */
+export type TreePosition =
+  | 'after'
+  | 'before'
+  | 'inside';
+
 /** All input for the `unbanUser` mutation. */
 export type UnbanUserInput = {
   /**
@@ -11220,50 +11398,50 @@ export type McpAssetSubtreeQuery = { __typename?: 'Query', subtree?: { __typenam
       | { __typename: 'AssetNode', rowId: string, name: string, slug: string, slugPath: string, parentId?: string | null, orderIndex: string, createdAt: string, updatedAt: string, createdBy?: string | null, updatedBy?: string | null }
      | null> } | null };
 
-export type McpMoveDocumentNodeMutationVariables = Exact<{
+export type McpMoveDocumentNodeRelativeMutationVariables = Exact<{
   nodeId: Scalars['UUID']['input'];
-  parentId?: InputMaybe<Scalars['UUID']['input']>;
-  orderIndex: Scalars['String']['input'];
+  targetId?: InputMaybe<Scalars['UUID']['input']>;
+  position: TreePosition;
 }>;
 
 
-export type McpMoveDocumentNodeMutation = { __typename?: 'Mutation', moveTreeNode?: { __typename?: 'MoveTreeNodePayload', result?:
+export type McpMoveDocumentNodeRelativeMutation = { __typename?: 'Mutation', moveTreeNodeRelative?: { __typename?: 'MoveTreeNodeRelativePayload', result?:
       | { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slugPath?: string | null }
       | { __typename?: 'PageNode', rowId: string, parentId?: string | null, slugPath?: string | null }
      | null } | null };
 
-export type McpMoveSymbolNodeMutationVariables = Exact<{
+export type McpMoveSymbolNodeRelativeMutationVariables = Exact<{
   nodeId: Scalars['UUID']['input'];
-  parentId?: InputMaybe<Scalars['UUID']['input']>;
-  orderIndex: Scalars['String']['input'];
+  targetId?: InputMaybe<Scalars['UUID']['input']>;
+  position: TreePosition;
 }>;
 
 
-export type McpMoveSymbolNodeMutation = { __typename?: 'Mutation', moveSymbolNode?: { __typename?: 'MoveSymbolNodePayload', result?:
+export type McpMoveSymbolNodeRelativeMutation = { __typename?: 'Mutation', moveSymbolNodeRelative?: { __typename?: 'MoveSymbolNodeRelativePayload', result?:
       | { __typename?: 'Symbol', rowId: string, parentId?: string | null, slugPath: string }
       | { __typename?: 'SymbolFolder', rowId: string, parentId?: string | null, slugPath: string }
      | null } | null };
 
-export type McpMoveTemplateNodeMutationVariables = Exact<{
+export type McpMoveTemplateNodeRelativeMutationVariables = Exact<{
   nodeId: Scalars['UUID']['input'];
-  parentId?: InputMaybe<Scalars['UUID']['input']>;
-  orderIndex: Scalars['String']['input'];
+  targetId?: InputMaybe<Scalars['UUID']['input']>;
+  position: TreePosition;
 }>;
 
 
-export type McpMoveTemplateNodeMutation = { __typename?: 'Mutation', moveTemplateNode?: { __typename?: 'MoveTemplateNodePayload', result?:
+export type McpMoveTemplateNodeRelativeMutation = { __typename?: 'Mutation', moveTemplateNodeRelative?: { __typename?: 'MoveTemplateNodeRelativePayload', result?:
       | { __typename?: 'Template', rowId: string, parentId?: string | null, slugPath: string }
       | { __typename?: 'TemplateFolder', rowId: string, parentId?: string | null, slugPath: string }
      | null } | null };
 
-export type McpMoveAssetNodeMutationVariables = Exact<{
+export type McpMoveAssetNodeRelativeMutationVariables = Exact<{
   nodeId: Scalars['UUID']['input'];
-  parentId?: InputMaybe<Scalars['UUID']['input']>;
-  orderIndex: Scalars['String']['input'];
+  targetId?: InputMaybe<Scalars['UUID']['input']>;
+  position: TreePosition;
 }>;
 
 
-export type McpMoveAssetNodeMutation = { __typename?: 'Mutation', moveAssetNode?: { __typename?: 'MoveAssetNodePayload', result?:
+export type McpMoveAssetNodeRelativeMutation = { __typename?: 'Mutation', moveAssetNodeRelative?: { __typename?: 'MoveAssetNodeRelativePayload', result?:
       | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slugPath: string }
       | { __typename?: 'AssetNode', rowId: string, parentId?: string | null, slugPath: string }
      | null } | null };
@@ -11558,10 +11736,10 @@ export const McpDocumentSubtreeDocument = {"kind":"Document","definitions":[{"ki
 export const McpSymbolSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpSymbolSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Cursor"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"subtree"},"name":{"kind":"Name","value":"fetchSymbolSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpSymbolSubtreeQuery, McpSymbolSubtreeQueryVariables>;
 export const McpTemplateSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpTemplateSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Cursor"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"subtree"},"name":{"kind":"Name","value":"fetchTemplateSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"icon"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpTemplateSubtreeQuery, McpTemplateSubtreeQueryVariables>;
 export const McpAssetSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"McpAssetSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Cursor"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"subtree"},"name":{"kind":"Name","value":"fetchAssetSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1000"}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}},{"kind":"Field","name":{"kind":"Name","value":"updatedBy"}}]}}]}}]}}]} as unknown as DocumentNode<McpAssetSubtreeQuery, McpAssetSubtreeQueryVariables>;
-export const McpMoveDocumentNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveDocumentNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveDocumentNodeMutation, McpMoveDocumentNodeMutationVariables>;
-export const McpMoveSymbolNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveSymbolNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveSymbolNodeMutation, McpMoveSymbolNodeMutationVariables>;
-export const McpMoveTemplateNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveTemplateNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveTemplateNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveTemplateNodeMutation, McpMoveTemplateNodeMutationVariables>;
-export const McpMoveAssetNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveAssetNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveAssetNodeMutation, McpMoveAssetNodeMutationVariables>;
+export const McpMoveDocumentNodeRelativeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveDocumentNodeRelative"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"position"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TreePosition"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveTreeNodeRelative"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pTargetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pPosition"},"value":{"kind":"Variable","name":{"kind":"Name","value":"position"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveDocumentNodeRelativeMutation, McpMoveDocumentNodeRelativeMutationVariables>;
+export const McpMoveSymbolNodeRelativeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveSymbolNodeRelative"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"position"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TreePosition"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveSymbolNodeRelative"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pTargetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pPosition"},"value":{"kind":"Variable","name":{"kind":"Name","value":"position"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveSymbolNodeRelativeMutation, McpMoveSymbolNodeRelativeMutationVariables>;
+export const McpMoveTemplateNodeRelativeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveTemplateNodeRelative"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"position"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TreePosition"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveTemplateNodeRelative"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pTargetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pPosition"},"value":{"kind":"Variable","name":{"kind":"Name","value":"position"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveTemplateNodeRelativeMutation, McpMoveTemplateNodeRelativeMutationVariables>;
+export const McpMoveAssetNodeRelativeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpMoveAssetNodeRelative"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"position"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TreePosition"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveAssetNodeRelative"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pTargetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pPosition"},"value":{"kind":"Variable","name":{"kind":"Name","value":"position"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]} as unknown as DocumentNode<McpMoveAssetNodeRelativeMutation, McpMoveAssetNodeRelativeMutationVariables>;
 export const McpRenameDocumentNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpRenameDocumentNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"renamed"},"name":{"kind":"Name","value":"renameTreeNodeName"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]} as unknown as DocumentNode<McpRenameDocumentNodeMutation, McpRenameDocumentNodeMutationVariables>;
 export const McpRenameSymbolNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpRenameSymbolNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"renamed"},"name":{"kind":"Name","value":"renameSymbolNodeName"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]} as unknown as DocumentNode<McpRenameSymbolNodeMutation, McpRenameSymbolNodeMutationVariables>;
 export const McpRenameTemplateNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"McpRenameTemplateNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","alias":{"kind":"Name","value":"renamed"},"name":{"kind":"Name","value":"renameTemplateNodeName"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]} as unknown as DocumentNode<McpRenameTemplateNodeMutation, McpRenameTemplateNodeMutationVariables>;

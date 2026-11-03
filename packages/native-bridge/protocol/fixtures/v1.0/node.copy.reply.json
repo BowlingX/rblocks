@@ -1,0 +1,12 @@
+{
+  "kind": "reply",
+  "type": "node.copy",
+  "id": "req-15",
+  "result": {
+    "clip": {
+      "label": "Hero",
+      "count": 3,
+      "snapshot": "AQLmA4CkAQ=="
+    }
+  }
+}

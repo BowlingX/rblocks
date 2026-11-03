@@ -6,6 +6,7 @@ import { ThemeProvider } from '#ui/theme'
 
 import type { PageDocument, SchemaRegistry } from '../document.js'
 import type { ExternalDataStore } from '../external-data/index.js'
+import type { RichTextActivation } from './rich-text-activation.js'
 import type { ComponentRegistry } from './types.js'
 
 import {
@@ -29,6 +30,13 @@ export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   registerEditorApi?: RegisterEditorApi
   /** Supplied by the editor canvas so a node that failed to render can offer its error details. */
   registerRenderError?: RegisterRenderError
+  /**
+   * Makes rich-text fields editable in place, as `EditorPageRenderer` does on
+   * the editor canvas; without it they render read-only. Keep it referentially
+   * stable: its `Field` is the component type wrapping every field, so a new
+   * object remounts their editors.
+   */
+  richTextActivation?: RichTextActivation
 }
 
 export function PageRenderer<TRegistry extends SchemaRegistry>({
@@ -39,6 +47,7 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
   editorMode,
   registerEditorApi,
   registerRenderError,
+  richTextActivation,
 }: PageRendererProps<TRegistry>) {
   const contextValue = useMemo(
     () =>
@@ -50,6 +59,7 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
         editorMode,
         registerEditorApi,
         registerRenderError,
+        richTextActivation,
       }) as unknown as RendererContextValue<SchemaRegistry>,
     [
       doc,
@@ -58,6 +68,7 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
       editorMode,
       registerEditorApi,
       registerRenderError,
+      richTextActivation,
     ],
   )
 

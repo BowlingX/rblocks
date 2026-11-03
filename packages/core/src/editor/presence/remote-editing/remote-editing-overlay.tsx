@@ -69,14 +69,11 @@ function useMeasuredEditingTargets(
   const docRef = useRef<PageDocument<SchemaRegistry> | null>(null)
 
   const measure = useCallback(() => {
-    const next = transformedElementRef
-      ? measureEditingTargets(
-          transformedElementRef,
-          iframes,
-          docRef.current,
-          heldRef.current,
-        )
-      : []
+    const next = measureEditingTargets(
+      { transformedElementRef, iframes },
+      docRef.current,
+      heldRef.current,
+    )
     setMeasured((prev) => reuseMeasuredTargets(prev, next))
   }, [transformedElementRef, iframes])
 

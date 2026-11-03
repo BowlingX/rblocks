@@ -1,9 +1,9 @@
 import type { NextConfig } from 'next'
 
-import type { PathsInput } from '../paths.js'
+import type { Paths, PathsInput } from '../paths.js'
 
 import { CACHE_LIFE } from '../cache-life.js'
-import { PROTECTED_RESOURCE_WELL_KNOWN, resolvePaths } from '../paths.js'
+import { WELL_KNOWN_REWRITES, resolvePaths } from '../paths.js'
 
 export interface NextConfigOptions {
   paths?: PathsInput
@@ -30,6 +30,14 @@ async function userRewrites(config: NextConfig): Promise<RewriteRules> {
   }
 }
 
+function wellKnownRewrites(paths: Paths): Rewrite[] {
+  return WELL_KNOWN_REWRITES.map(({ source, target, nested }) =>
+    nested
+      ? { source: `${source}/:path*`, destination: `${paths[target]}/:path*` }
+      : { source, destination: paths[target] },
+  )
+}
+
 export function createNextConfig(
   config: NextConfig = {},
   options: NextConfigOptions = {},
@@ -48,13 +56,7 @@ export function createNextConfig(
       const user = await userRewrites(config)
       return {
         ...user,
-        beforeFiles: [
-          {
-            source: `${PROTECTED_RESOURCE_WELL_KNOWN}/:path*`,
-            destination: `${paths.protectedResource}/:path*`,
-          },
-          ...user.beforeFiles,
-        ],
+        beforeFiles: [...wellKnownRewrites(paths), ...user.beforeFiles],
       }
     },
   }

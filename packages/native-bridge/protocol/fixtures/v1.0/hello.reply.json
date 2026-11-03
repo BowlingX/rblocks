@@ -1,0 +1,22 @@
+{
+  "kind": "reply",
+  "type": "hello",
+  "id": "req-1",
+  "result": {
+    "protocol": {
+      "major": 1,
+      "minor": 0
+    },
+    "capabilities": ["canvas", "outline", "inspector", "richtext", "presence"],
+    "input": "touch",
+    "insets": {
+      "top": 52,
+      "right": 320,
+      "bottom": 0,
+      "left": 280
+    },
+    "readOnly": false,
+    "locale": "de",
+    "timeZone": "Europe/Berlin"
+  }
+}

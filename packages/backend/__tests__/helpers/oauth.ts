@@ -4,6 +4,11 @@ import {
   encodeBasicCredentials,
   signPrivateKeyJwtClientAssertion,
 } from '@better-auth/core/oauth2'
+import {
+  NATIVE_APP_CLIENT_ID,
+  NATIVE_APP_REDIRECT_URI,
+  NATIVE_APP_SCOPES,
+} from '@rblocks/core/auth-actions'
 import { exportJWK, generateKeyPair } from 'jose'
 import { createHash, randomBytes } from 'node:crypto'
 
@@ -174,18 +179,51 @@ async function registerAgentClient(
   return clientId
 }
 
-async function authorizeAndConsent(
+export interface UserTokenResponse extends TokenResponse {
+  scope: string
+  refresh_token?: string
+}
+
+/** POSTs a form to the token or revocation endpoint. */
+export function postOAuthForm(
+  app: Hono,
+  endpoint: 'token' | 'revoke',
+  body: Record<string, string>,
+) {
+  return app.request(`/api/auth/oauth2/${endpoint}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(body),
+  })
+}
+
+export function refreshTokens(
+  app: Hono,
+  clientId: string,
+  refreshToken: string,
+  resource = config.AUTH_AUDIENCE,
+) {
+  return postOAuthForm(app, 'token', {
+    grant_type: 'refresh_token',
+    client_id: clientId,
+    refresh_token: refreshToken,
+    resource,
+  })
+}
+
+interface PkceAuthorization {
+  clientId: string
+  redirectUri: string
+  scope: string
+  resource?: string
+  uiLocales?: string
+}
+
+async function consentTo(
   app: Hono,
   loginHeaders: Headers,
-  query: URLSearchParams,
-): Promise<string> {
-  const authorized = await app.request(
-    `/api/auth/oauth2/authorize?${query.toString()}`,
-    { headers: loginHeaders },
-  )
-  const location = authorized.headers.get('location')
-  if (!location) throw new Error('authorize did not redirect to consent')
-
+  consentPage: URL,
+): Promise<URL> {
   const consented = await app.request('/api/auth/oauth2/consent', {
     method: 'POST',
     headers: {
@@ -194,29 +232,103 @@ async function authorizeAndConsent(
     },
     body: JSON.stringify({
       accept: true,
-      oauth_query: new URL(location).searchParams.toString(),
+      oauth_query: consentPage.searchParams.toString(),
     }),
   })
   const { url } = await readJson<{ url?: string }>(consented, 'consent')
   if (!url) throw new Error('consent returned no authorization url')
-  const code = new URL(url).searchParams.get('code')
-  if (!code) throw new Error('consent did not return an authorization code')
+  return new URL(url)
+}
+
+/** Where authorizing sends the logged-in user: the client's redirect, or the consent screen. */
+export async function authorizationLocation(
+  app: Hono,
+  loginHeaders: Headers,
+  authorization: PkceAuthorization,
+  challenge = 'x'.repeat(43),
+): Promise<string> {
+  const query = new URLSearchParams({
+    client_id: authorization.clientId,
+    redirect_uri: authorization.redirectUri,
+    response_type: 'code',
+    scope: authorization.scope,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    ...(authorization.uiLocales && { ui_locales: authorization.uiLocales }),
+  })
+  const authorized = await app.request(
+    `/api/auth/oauth2/authorize?${query.toString()}`,
+    { headers: loginHeaders },
+  )
+  const location = authorized.headers.get('location')
+  if (!location) throw new Error('authorize did not redirect')
+  return location
+}
+
+async function authorizationCode(
+  app: Hono,
+  loginHeaders: Headers,
+  authorization: PkceAuthorization,
+  challenge: string,
+): Promise<string> {
+  const location = await authorizationLocation(
+    app,
+    loginHeaders,
+    authorization,
+    challenge,
+  )
+  const callback = location.startsWith(authorization.redirectUri)
+    ? new URL(location)
+    : await consentTo(app, loginHeaders, new URL(location))
+  const code = callback.searchParams.get('code')
+  if (!code) throw new Error('authorize returned no authorization code')
   return code
 }
 
-async function exchangeAuthorizationCode(
+/**
+ * Signs the logged-in user in to `clientId` through authorization code with
+ * PKCE, consenting where the client asks for it, and returns the token response.
+ */
+export async function authorizeWithPkce(
   app: Hono,
-  body: URLSearchParams,
-): Promise<string> {
-  const response = await app.request('/api/auth/oauth2/token', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body,
+  loginHeaders: Headers,
+  authorization: PkceAuthorization,
+): Promise<UserTokenResponse> {
+  const verifier = randomBytes(32).toString('base64url')
+  const challenge = createHash('sha256').update(verifier).digest('base64url')
+  const code = await authorizationCode(
+    app,
+    loginHeaders,
+    authorization,
+    challenge,
+  )
+  const response = await postOAuthForm(app, 'token', {
+    grant_type: 'authorization_code',
+    client_id: authorization.clientId,
+    code,
+    code_verifier: verifier,
+    redirect_uri: authorization.redirectUri,
+    resource: authorization.resource ?? config.AUTH_AUDIENCE,
   })
-  const { access_token: accessToken } = await readJson<{
-    access_token: string
-  }>(response, 'Token request')
-  return accessToken
+  return readJson<UserTokenResponse>(response, 'Token request')
+}
+
+/** The native editor's authorization, as the app requests it. */
+export const NATIVE_AUTHORIZATION = {
+  clientId: NATIVE_APP_CLIENT_ID,
+  redirectUri: NATIVE_APP_REDIRECT_URI,
+  scope: NATIVE_APP_SCOPES.join(' '),
+}
+
+export function nativeAppSignIn(
+  app: Hono,
+  loginHeaders: Headers,
+  scope = NATIVE_AUTHORIZATION.scope,
+) {
+  return authorizeWithPkce(app, loginHeaders, {
+    ...NATIVE_AUTHORIZATION,
+    scope,
+  })
 }
 
 /**
@@ -233,36 +345,20 @@ export async function fetchDelegatedToken(
     grantableScopes: readonly string[]
   },
 ): Promise<DelegatedToken> {
-  const verifier = randomBytes(32).toString('base64url')
   const clientId = await registerAgentClient(
     app,
     options.grantableScopes,
     options.clientName,
   )
-
-  const code = await authorizeAndConsent(
+  const { access_token: accessToken } = await authorizeWithPkce(
     app,
     loginHeaders,
-    new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: OAUTH_REDIRECT_URI,
-      response_type: 'code',
+    {
+      clientId,
+      redirectUri: OAUTH_REDIRECT_URI,
       scope: options.scope,
-      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-      code_challenge_method: 'S256',
-    }),
-  )
-
-  const accessToken = await exchangeAuthorizationCode(
-    app,
-    new URLSearchParams({
-      grant_type: 'authorization_code',
-      client_id: clientId,
-      code,
-      code_verifier: verifier,
-      redirect_uri: OAUTH_REDIRECT_URI,
-      resource: options.resource ?? config.AUTH_AUDIENCE,
-    }),
+      resource: options.resource,
+    },
   )
   return { accessToken, clientId }
 }

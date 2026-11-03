@@ -1,0 +1,11 @@
+@layer blocks.components {
+  .root {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding: calc(16px + var(--inset-top, 0px))
+      calc(16px + var(--inset-right, 0px)) calc(16px + var(--inset-bottom, 0px))
+      calc(16px + var(--inset-left, 0px));
+    color-scheme: light dark;
+    color: light-dark(#1c1c1e, #f2f2f4);
+  }
+}

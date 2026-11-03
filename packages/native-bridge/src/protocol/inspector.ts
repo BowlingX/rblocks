@@ -1,0 +1,173 @@
+import * as z from 'zod'
+
+import { defineMessages, event, request } from './catalog.js'
+import {
+  emptySchema,
+  idSchema,
+  jsonObjectSchema,
+  jsonValueSchema,
+  languageTagSchema,
+  nodeRefSchema,
+  nonNegativeIntSchema,
+  pathSchema,
+} from './primitives.js'
+import { described, named } from './registry.js'
+
+/** The most options a search lookup answers with. */
+export const LOOKUP_LIMIT_MAX = 50
+
+export const formIssueSchema = named(
+  'FormIssue',
+  z.strictObject({
+    code: z.string().optional(),
+    message: z.string(),
+    path: pathSchema,
+    branch: described(
+      z
+        .strictObject({
+          unionPath: pathSchema,
+          branchIndex: nonNegativeIntSchema,
+          branchLabel: z.string().optional(),
+        })
+        .optional(),
+      'The union option the issue belongs to, when the value failed every option.',
+    ),
+  }),
+)
+
+export const lookupOptionSchema = named(
+  'LookupOption',
+  z.strictObject({
+    value: jsonValueSchema,
+    label: z.string(),
+    description: z.string().optional(),
+    image: described(z.string().optional(), 'Thumbnail URL.'),
+    parent: described(
+      jsonValueSchema.optional(),
+      "Tree lookups: the parent option's value; absent for roots.",
+    ),
+    selectable: described(
+      z.boolean().optional(),
+      'False for options that only group others.',
+    ),
+  }),
+)
+
+const richTextPlaceholderSchema = named(
+  'RichTextPlaceholder',
+  z.strictObject({ type: z.literal('doc'), $rt: z.literal(true) }),
+  'Stands in a form value for a richtext field, which the inspector does not edit.',
+)
+
+const propsSchema = z.record(
+  z.string(),
+  z.union([richTextPlaceholderSchema, jsonValueSchema]),
+)
+
+const formSchema = named(
+  'InspectorForm',
+  z.strictObject({
+    type: z.string().min(1),
+    title: z.string(),
+    jsonSchema: jsonObjectSchema,
+    uiSchema: described(
+      jsonObjectSchema,
+      'The UI schema, with option labels rendered to text and SVG.',
+    ),
+    value: propsSchema,
+  }),
+)
+
+const nodeValueSchema = named(
+  'NodeValue',
+  z.strictObject({
+    nodeId: idSchema,
+    value: described(
+      propsSchema,
+      'The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged.',
+    ),
+  }),
+)
+
+const issuesSchema = z.array(formIssueSchema)
+
+const lookupOptionsSchema = named(
+  'LookupOptions',
+  z.strictObject({ options: z.array(lookupOptionSchema) }),
+)
+
+const lookupNameSchema = described(
+  z.string().min(1),
+  'The name the lookup resolver is registered under.',
+)
+
+export const inspectorPageMessages = defineMessages({
+  'inspector.value': event(
+    'The props of the watched node whenever they change, after its describe reply; while an invalid edit is held back, the value as edited.',
+    nodeValueSchema.extend({
+      pending: described(
+        z.boolean(),
+        'An invalid edit is held back; the document keeps the props from before it.',
+      ),
+    }),
+  ),
+  'inspector.invalidated': event(
+    'Every form described so far is stale, e.g. after the locale changed; describe again what is shown.',
+    emptySchema,
+  ),
+})
+
+export const inspectorNativeMessages = defineMessages({
+  'inspector.describe': request(
+    'The form of a node: its JSON and UI schema and its props.',
+    nodeRefSchema,
+    z.strictObject({
+      form: described(formSchema.nullable(), 'Null for a node without a form.'),
+      locale: described(
+        languageTagSchema,
+        'The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.',
+      ),
+    }),
+  ),
+  'inspector.watch': event(
+    'Streams inspector.value for a node; null stops.',
+    z.strictObject({ nodeId: idSchema.nullable() }),
+  ),
+  'inspector.validate': request(
+    "Validates props against the node's schema, refinements included.",
+    nodeValueSchema,
+    z.strictObject({ issues: issuesSchema }),
+  ),
+  'inspector.update': request(
+    'Writes props edited at path, or every changed top-level prop for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere.',
+    nodeValueSchema.extend({ path: pathSchema.nullable() }),
+    z.strictObject({
+      issues: issuesSchema,
+      pending: described(z.boolean(), 'The value is held back as invalid.'),
+    }),
+  ),
+  'inspector.lookup': request(
+    'Searches the options of a lookup.',
+    z.strictObject({
+      lookup: lookupNameSchema,
+      query: z.string(),
+      limit: described(
+        z.number().int().positive().max(LOOKUP_LIMIT_MAX),
+        'The most options native shows; list and tree lookups answer with all matches.',
+      ),
+    }),
+    lookupOptionsSchema,
+  ),
+  'inspector.resolveLookup': request(
+    'The options of stored lookup values, to label them.',
+    z.strictObject({
+      lookup: lookupNameSchema,
+      values: z.array(jsonValueSchema),
+    }),
+    lookupOptionsSchema,
+  ),
+})
+
+export type FormIssue = z.infer<typeof formIssueSchema>
+export type LookupOption = z.infer<typeof lookupOptionSchema>
+export type InspectorForm = z.infer<typeof formSchema>

@@ -25,7 +25,11 @@ export default defineMain({
   },
   refs: (refs, { configType }) =>
     configType === 'PRODUCTION'
-      ? { ...refs, mcp: { title: 'MCP', url: './mcp' } }
+      ? {
+          ...refs,
+          mcp: { title: 'MCP', url: './mcp' },
+          'native-bridge': { title: 'Native bridge', url: './native-bridge' },
+        }
       : refs,
   viteFinal: storybookViteFinal,
 })

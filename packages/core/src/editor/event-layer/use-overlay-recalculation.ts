@@ -4,15 +4,16 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import * as iframeLayoutObserver from '#frame/iframe-observer.js'
+
 import type { RichTextEditingStore } from '../richtext/richtext-store.js'
 import type { EditorStore } from '../store.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
-import * as iframeLayoutObserver from '../iframe-observer.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
 import { useStructureChangeMeasure } from '../use-structure-change-measure.js'
-import { hitTestAt } from './hit-test.js'
+import { getElementAtPoint } from '../utils.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
 
 function hoverAtPoint(
@@ -22,7 +23,7 @@ function hoverAtPoint(
   docId?: string,
 ) {
   if (!state.transformedElementRef) return
-  const result = hitTestAt(state, point.x, point.y, docId)
+  const result = getElementAtPoint(state, point.x, point.y, docId)
   state.setHovered(result)
   richText.setRichTextHovered(result && getRichTextAtPoint(result.hit))
 }
@@ -32,13 +33,8 @@ function nodeInfo(
   iframeId: string | null,
   nodeId: string | null,
 ) {
-  if (!state.transformedElementRef || !iframeId || !nodeId) return null
-  return getSelectionInfo(
-    state.transformedElementRef,
-    state.iframes,
-    iframeId,
-    nodeId,
-  )
+  if (!iframeId || !nodeId) return null
+  return getSelectionInfo(state, iframeId, nodeId)
 }
 
 /**

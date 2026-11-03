@@ -1,5 +1,4 @@
-import type { ViewportPresetId } from '@rblocks/core/ui/viewport-presets'
-
+import { VIEWPORT_PRESET_IDS } from '@rblocks/core/viewport'
 import * as z from 'zod'
 
 import { SeedDefaultSlotsSchema } from '#edit/seed-default-slots.js'
@@ -52,11 +51,7 @@ export const RenderOriginSchema = z.object({
 
 export type RenderOrigin = z.infer<typeof RenderOriginSchema>
 
-export const ViewportSchema = z.enum([
-  'mobile',
-  'tablet',
-  'desktop',
-] as const satisfies readonly ViewportPresetId[])
+export const ViewportSchema = z.enum(VIEWPORT_PRESET_IDS)
 
 const CaptureSchema = z
   .object({ id: z.string(), viewport: ViewportSchema })

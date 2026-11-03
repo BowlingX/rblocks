@@ -54,6 +54,7 @@ jobs:
               - packages/next-integration/**
               - packages/core/**
               - packages/mcp/**
+              - packages/native-bridge/**
               - packages/next/**
               - .github/workflows/docker-frontend.yml
             conformance:

@@ -3,8 +3,7 @@
 import { useCallback } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
-
-import type { InsertTarget } from '../store.js'
+import type { NodeTarget } from '#cms/document.js'
 
 import { canInsertAnyAt } from './insert-placement.js'
 import { useReachableComponentTypes } from './use-reachable-component-types.js'
@@ -15,7 +14,7 @@ export function useCanInsertAt(
 ) {
   const reachable = useReachableComponentTypes()
   return useCallback(
-    (target: InsertTarget) =>
+    (target: NodeTarget) =>
       doc != null && canInsertAnyAt(doc, target, reachable),
     [doc, reachable],
   )

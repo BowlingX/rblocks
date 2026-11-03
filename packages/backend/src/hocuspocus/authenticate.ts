@@ -1,9 +1,11 @@
 import type { Pool } from 'pg'
 
-import type { CredentialAuth, CredentialRequest } from '#pg/pg-settings.js'
+import type { CredentialRequest } from '#pg/access-token.js'
+import type { CredentialAuth } from '#pg/pg-settings.js'
 
+import { verifiedAccessClaims } from '#pg/access-token.js'
 import { activeBearerIdentity } from '#pg/bearer-identity.js'
-import { activeSession, verifiedAccessClaims } from '#pg/pg-settings.js'
+import { activeSession } from '#pg/pg-settings.js'
 
 import type { CollabContext } from './context.js'
 
@@ -23,7 +25,7 @@ async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
     name: session.user.name,
     role: session.user.role ?? DEFAULT_ROLE,
     permissions: session.permissions,
-    clientId: null,
+    clientId: session.session.grantClientId ?? null,
   }
 }
 

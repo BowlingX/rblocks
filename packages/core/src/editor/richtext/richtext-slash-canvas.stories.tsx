@@ -9,7 +9,6 @@ import preview from '#.storybook/preview'
 import {
   type ComponentRegistry,
   type SchemaRegistry,
-  PageRenderer,
   createPageDocument,
 } from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
@@ -107,17 +106,20 @@ function StoryWrapper({
   return (
     <CanvasRichtextStoryShell
       doc={setup.doc}
+      registry={componentRegistry}
       undoManager={storyUndoManager}
       iframeId={iframeId}
-    >
-      <PageRenderer doc={setup.doc} registry={componentRegistry} />
-    </CanvasRichtextStoryShell>
+    />
   )
 }
 
 const meta = preview.meta({
   title: 'Editor/RichText Slash Commands',
   parameters: { layout: 'fullscreen' },
+  beforeEach({ msw }) {
+    msw.use(...galleryStoryHandlers)
+  },
+  decorators: [withGalleryProviders],
 })
 
 const inParent = () => within(document.body)
@@ -126,15 +128,13 @@ const findListbox = () =>
 const queryListbox = () =>
   inParent().queryByRole('listbox', { name: /insert block/iu })
 
-async function openSlashMenu(
-  canvasElement: HTMLElement,
-  iframeEl: HTMLIFrameElement,
-) {
+async function openSlashMenu(canvasElement: HTMLElement) {
+  const iframeEl = await waitForCanvasIframe(canvasElement)
   const editable = await startInlineEditing(canvasElement, iframeEl, 'content')
   const innerUser = userEvent.setup({ document: iframeEl.contentDocument! })
   await innerUser.keyboard('/')
   await findListbox()
-  return { editable, innerUser }
+  return { iframeEl, editable, innerUser }
 }
 
 async function selectAssetBelowFirstLine(
@@ -173,14 +173,9 @@ async function expectSessionRestored(
  */
 export const ClickInsertKeepsEditingSession = meta.story({
   render: () => <StoryWrapper setup={insertSetup} iframeId="slash-canvas-a" />,
-  beforeEach({ msw }) {
-    msw.use(...galleryStoryHandlers)
-  },
-  decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
-    const iframeEl = await waitForCanvasIframe(canvasElement)
-    const { editable } = await openSlashMenu(canvasElement, iframeEl)
+    const { iframeEl, editable } = await openSlashMenu(canvasElement)
 
     await user.click(await inParent().findByRole('option', { name: 'Image' }))
     expect(getActiveRichTextEditingStore().getState().isEditing).toBe(true)
@@ -206,8 +201,7 @@ export const ClickInsertKeepsEditingSession = meta.story({
 export const EscapeClosesMenuThenSession = meta.story({
   render: () => <StoryWrapper setup={escapeSetup} iframeId="slash-canvas-b" />,
   play: async ({ canvasElement }) => {
-    const iframeEl = await waitForCanvasIframe(canvasElement)
-    const { innerUser } = await openSlashMenu(canvasElement, iframeEl)
+    const { iframeEl, innerUser } = await openSlashMenu(canvasElement)
 
     await innerUser.keyboard('{Escape}')
     await waitFor(() => expect(queryListbox()).toBeNull())
@@ -227,14 +221,9 @@ export const EscapeClosesMenuThenSession = meta.story({
  */
 export const DialogCloseRestoresFocus = meta.story({
   render: () => <StoryWrapper setup={dialogSetup} iframeId="slash-canvas-c" />,
-  beforeEach({ msw }) {
-    msw.use(...galleryStoryHandlers)
-  },
-  decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
-    const iframeEl = await waitForCanvasIframe(canvasElement)
-    const { editable, innerUser } = await openSlashMenu(canvasElement, iframeEl)
+    const { iframeEl, editable, innerUser } = await openSlashMenu(canvasElement)
     await innerUser.keyboard('{Enter}')
 
     const dialog = await inParent().findByRole('dialog', undefined, {

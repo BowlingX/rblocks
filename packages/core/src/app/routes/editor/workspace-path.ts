@@ -1,14 +1,10 @@
-export type WorkspaceKind = 'document' | 'symbol' | 'template'
+import type { WorkspaceKind } from '#app/document-session/document-target.js'
 
-export interface WorkspaceTarget {
-  treeRowId: string
-  kind: WorkspaceKind
-}
-
-export interface DocumentTarget extends WorkspaceTarget {
-  documentId: string
-  variantId: string
-}
+export type {
+  DocumentTarget,
+  WorkspaceKind,
+  WorkspaceTarget,
+} from '#app/document-session/document-target.js'
 
 export const WORKSPACE_BASE_SEGMENT: Record<WorkspaceKind, string> = {
   document: 'documents',

@@ -20,13 +20,12 @@ import {
 import { attributeSelector } from '#utils/attribute-selector'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
+import { getNodeLabel } from '../node-label.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { type EditorStore, type EditorStoreApi } from '../store.js'
 import { applyDrop } from './apply-drop.js'
-import { messages } from './editor-drag-wrapper.lang.js'
 import cssStyles from './editor-drag-wrapper.module.css'
 import {
-  resolveDragLabel,
   resolvePointDragSource,
   resolveToolbarDragSource,
 } from './resolve-drag-source.js'
@@ -61,25 +60,17 @@ function resolveDragStartSource(
   e: React.DragEvent,
 ) {
   const state = store.getState()
-  const { transformedElementRef, iframes } = state
-  if (!transformedElementRef) return null
   const isToolbarDrag = (e.target as HTMLElement).closest(
     '[data-toolbar-drag-handle]',
   )
   // rect stays undefined for toolbar drags, which keeps the current selection
   if (isToolbarDrag) {
-    return resolveToolbarDragSource(doc, iframes, {
+    return resolveToolbarDragSource(doc, state.iframes, {
       nodeId: state.selectedNodeId,
       iframeId: state.selectedIframeId,
     })
   }
-  return resolvePointDragSource(
-    doc,
-    transformedElementRef,
-    iframes,
-    e.clientX,
-    e.clientY,
-  )
+  return resolvePointDragSource(doc, state, e.clientX, e.clientY)
 }
 
 function applyDropFromEvent(
@@ -123,7 +114,7 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
 
       setLabelDragImage(
         e.dataTransfer,
-        resolveDragLabel(doc, source, intl.formatMessage(messages.symbol)),
+        getNodeLabel(source.nodeId, { type: source.nodeType }, doc, intl),
       )
       e.dataTransfer.effectAllowed = 'move'
       e.dataTransfer.setData('text/plain', source.nodeId)

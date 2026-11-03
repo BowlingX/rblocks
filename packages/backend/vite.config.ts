@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react-swc'
 import { join } from 'node:path'
 import { defineConfig } from 'vite'
 
+import { createFormatjsSwcPlugin } from '../../formatjs-plugin.ts'
 import { nodeEntryAliases, nodeExternals } from '../../vite-config.blocks.ts'
 
 function dotenvReload(): Plugin {
@@ -38,17 +39,7 @@ function dotenvReload(): Plugin {
 
 export default defineConfig({
   plugins: [
-    react({
-      plugins: [
-        [
-          '@swc/plugin-formatjs',
-          {
-            idInterpolationPattern: '[sha512:contenthash:base64:6]',
-            ast: true,
-          },
-        ],
-      ],
-    }),
+    react({ plugins: [createFormatjsSwcPlugin({ ast: true })] }),
     dotenvReload(),
   ],
   resolve: { alias: nodeEntryAliases(import.meta.dirname) },

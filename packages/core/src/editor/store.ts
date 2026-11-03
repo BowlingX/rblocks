@@ -2,6 +2,8 @@ import type { RefObject } from 'react'
 
 import { createStore, type StoreApi } from 'zustand'
 
+import type { NodeTarget } from '#cms/document.js'
+import type { RegisteredIframe } from '#frame'
 import type { EditorApiMethods } from '#schema'
 
 import {
@@ -46,8 +48,6 @@ export interface DropTarget {
   slotName?: string | null // Only present when position is 'inside' and element has data-slot
 }
 
-export type InsertTarget = Pick<DropTarget, 'nodeId' | 'position' | 'slotName'>
-
 /**
  * How the hover was resolved: `pointer` from a canvas hit-test, `node` from a
  * node id (e.g. the structure tree). Overlay recalculation refreshes each kind
@@ -65,11 +65,6 @@ export interface SelectedElement
     Pick<SelectionInfo, 'iframeId' | 'nodeId' | 'isSymbol'>,
     Partial<Pick<SelectionInfo, 'parent'>> {
   rect: OverlayRect | null
-}
-
-export interface RegisteredIframe {
-  id: string
-  iframeRef: RefObject<HTMLIFrameElement | null>
 }
 
 export interface ElementAtPointResult {
@@ -112,7 +107,7 @@ interface EditorState {
 
   dropTarget: DropTarget | null
   /** The add-component popover; `target` pins where a click inserts (else the selection decides) and outlives `open` for the exit animation. */
-  addComponent: { open: boolean; target: InsertTarget | null }
+  addComponent: { open: boolean; target: NodeTarget | null }
   editorApiVersion: number
   renderErrorVersion: number
 }
@@ -152,13 +147,13 @@ interface EditorActions
   setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
   setCanvasElement: (element: HTMLElement | null) => void
 
-  registerIframe: (iframe: RegisteredIframe) => void
-  unregisterIframe: (id: string) => void
+  /** Adds a canvas frame for hit-testing and returns its removal, which also drops its selection and hover. */
+  registerIframe: (iframe: RegisteredIframe) => () => void
 
   setLastPointerPosition: (position: PointerPosition) => void
   getLastPointerPosition: () => PointerPosition | null
 
-  openAddComponent: (target?: InsertTarget | null) => void
+  openAddComponent: (target?: NodeTarget | null) => void
   closeAddComponent: () => void
 
   clearInteraction: () => void
@@ -312,14 +307,12 @@ function createPointerTargetActions(
       if (
         !state.selectedParentNodeId ||
         !state.selectedParentRect ||
-        !state.transformedElementRef ||
         !state.selectedIframeId
       )
         return
 
       const parentInfo = getSelectionInfo(
-        state.transformedElementRef,
-        state.iframes,
+        state,
         state.selectedIframeId,
         state.selectedParentNodeId,
       )
@@ -437,13 +430,12 @@ export function createEditorStore() {
     // it doesn't need to trigger re-renders.
     registerIframe: (iframe) => {
       get().iframes.set(iframe.id, iframe)
-    },
-
-    unregisterIframe: (id) => {
-      const state = get()
-      state.iframes.delete(id)
-      if (state.selectedIframeId === id) state.setSelected(null)
-      if (state.hoveredIframeId === id) state.setHovered(null)
+      return () => {
+        const state = get()
+        state.iframes.delete(iframe.id)
+        if (state.selectedIframeId === iframe.id) state.setSelected(null)
+        if (state.hoveredIframeId === iframe.id) state.setHovered(null)
+      }
     },
 
     setLastPointerPosition: (position) => {

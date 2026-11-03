@@ -6,7 +6,7 @@ import type { Transform } from '../geometry.js'
 
 const SETTLE_DEBOUNCE_MS = 150
 
-interface UseCameraTransformOptions {
+export interface UseCameraTransformOptions {
   initialTransform: Transform
   onTransformStart?: () => void
   onTransformEnd?: () => void

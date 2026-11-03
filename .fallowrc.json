@@ -47,7 +47,12 @@
       ]
     }
   ],
-  "publicPackages": ["@rblocks/core", "@rblocks/mcp", "@rblocks/next"],
+  "publicPackages": [
+    "@rblocks/core",
+    "@rblocks/mcp",
+    "@rblocks/native-bridge",
+    "@rblocks/next"
+  ],
   "duplicates": {
     "ignoreImports": true,
     "ignore": [
@@ -72,7 +77,6 @@
     "oxlint-plugin-react-doctor",
     "oxlint-tailwindcss",
     "intl-messageformat",
-    "@swc-contrib/plugin-graphql-codegen-client-preset",
     "@rblocks/backend",
     "@serwist/next",
     "@apollo/client",
@@ -95,6 +99,19 @@
         "patterns": ["packages/core/src/cms/static/**"]
       },
       {
+        "name": "native-bridge-protocol",
+        "patterns": ["packages/native-bridge/src/protocol/**"]
+      },
+      {
+        "name": "native-bridge",
+        "patterns": [
+          "packages/native-bridge/src/index.ts",
+          "packages/native-bridge/src/contract/**",
+          "packages/native-bridge/src/transport/**",
+          "packages/native-bridge/scripts/**"
+        ]
+      },
+      {
         "name": "editor",
         "patterns": [
           "packages/core/src/app/**",
@@ -106,6 +123,10 @@
     "rules": [
       {
         "from": "static",
+        "allow": []
+      },
+      {
+        "from": "native-bridge-protocol",
         "allow": []
       }
     ],

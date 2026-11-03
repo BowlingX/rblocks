@@ -1,0 +1,13 @@
+{
+  "kind": "request",
+  "type": "richtext.activate",
+  "id": "req-25",
+  "payload": {
+    "nodeId": "heading",
+    "fieldPath": "title",
+    "initialSelection": {
+      "x": 212,
+      "y": 120
+    }
+  }
+}

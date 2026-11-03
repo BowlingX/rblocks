@@ -4,15 +4,16 @@ import { useCallback } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { isSelectableNode, removeNodeCommand } from '#cms/document.js'
 import { isCanvasFocus } from '#ui/canvas/hooks'
+import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 import { useEditorCanvasContext } from '../canvas/editor-canvas-context.js'
 import { useEditorFrames } from '../editor-frames-context.js'
 import { useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { selectionFor } from '../selection.js'
-import { isCanvasOverlayElement, scheduleAfterDomUpdate } from '../utils.js'
-import { isSelectableNode, selectionAfterRemoval } from './node-relations.js'
+import { isCanvasOverlayElement } from '../utils.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -55,30 +56,14 @@ export function useSelectNodeAfterUpdate() {
   )
 }
 
-/** Runs `edit` on `doc` as its own undo step and selects the node it returns once the canvas shows the change. */
-export function useUndoableEdit() {
-  const select = useSelectNodeAfterUpdate()
-  return useCallback(
-    (doc: Doc, edit: () => string | null) => {
-      doc.undoManager.stopCapturing()
-      select(edit())
-    },
-    [select],
-  )
-}
-
 /** Deletes a node as its own undo step and selects its next sibling, previous sibling or parent. */
 export function useRemoveNode(doc: Doc) {
-  const undoable = useUndoableEdit()
+  const select = useSelectNodeAfterUpdate()
   return useCallback(
     (nodeId: string) => {
-      undoable(doc, () => {
-        const next = selectionAfterRemoval(doc, nodeId)
-        doc.deleteNode(nodeId)
-        return next
-      })
+      select(removeNodeCommand(doc, nodeId))
     },
-    [doc, undoable],
+    [doc, select],
   )
 }
 

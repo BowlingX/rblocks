@@ -9,48 +9,23 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight } from 'lucide-react'
 
 import type { RichTextAlignItem } from '#schema'
 
+import { runToolbarCommand } from '#tiptap/toolbar-model'
+import { activeItems, alignState } from '#tiptap/toolbar-model/toolbar-state.js'
 import { type ShortcutDefinition, shortcuts } from '#ui/shortcuts'
 import { ToggleGroup } from '#ui/toggle-group'
 
-import type { TextAlignment } from '../renderers/text-align.js'
-
-import { liveEditor } from './live-editor.js'
+import { ALIGN_ITEMS } from './capabilities/resolve.js'
 import { ShortcutToggle } from './shortcut-toggle.js'
-
-type AlignValue = TextAlignment
 
 const ALIGN_BUTTONS: Record<
   RichTextAlignItem,
-  { value: AlignValue; icon: ReactNode; shortcut: ShortcutDefinition }
+  { icon: ReactNode; shortcut: ShortcutDefinition }
 > = {
-  alignLeft: {
-    value: 'left',
-    icon: <AlignLeft />,
-    shortcut: shortcuts.alignLeft,
-  },
-  alignCenter: {
-    value: 'center',
-    icon: <AlignCenter />,
-    shortcut: shortcuts.alignCenter,
-  },
-  alignRight: {
-    value: 'right',
-    icon: <AlignRight />,
-    shortcut: shortcuts.alignRight,
-  },
-  alignJustify: {
-    value: 'justify',
-    icon: <AlignJustify />,
-    shortcut: shortcuts.justify,
-  },
+  alignLeft: { icon: <AlignLeft />, shortcut: shortcuts.alignLeft },
+  alignCenter: { icon: <AlignCenter />, shortcut: shortcuts.alignCenter },
+  alignRight: { icon: <AlignRight />, shortcut: shortcuts.alignRight },
+  alignJustify: { icon: <AlignJustify />, shortcut: shortcuts.justify },
 }
-
-const DEFAULT_ALIGN_ITEMS: readonly RichTextAlignItem[] = [
-  'alignLeft',
-  'alignCenter',
-  'alignRight',
-  'alignJustify',
-]
 
 interface TextAlignToggleGroupProps {
   editor: Editor | null
@@ -60,56 +35,33 @@ interface TextAlignToggleGroupProps {
 
 export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
   editor,
-  items = DEFAULT_ALIGN_ITEMS,
+  items = ALIGN_ITEMS,
 }: TextAlignToggleGroupProps) {
-  const allowed = useMemo(
-    () => new Set(items.map((i) => ALIGN_BUTTONS[i].value)),
-    [items],
-  )
-
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }) => {
-      const live = liveEditor(ed)
-      if (!live)
-        return { value: allowed.has('left') ? ['left'] : [], canAlign: false }
-      if (!live.can().setTextAlign('left'))
-        return { value: [], canAlign: false }
-      for (const align of ['center', 'right', 'justify'] as const) {
-        if (live.isActive({ textAlign: align })) {
-          return { value: allowed.has(align) ? [align] : [], canAlign: true }
-        }
-      }
-      return { value: allowed.has('left') ? ['left'] : [], canAlign: true }
-    },
+    selector: ({ editor: ed }) => alignState(ed),
   })
+  const value = useMemo(() => activeItems(items, state), [items, state])
 
   const handleValueChange = useCallback(
     (next: string[]) => {
-      if (!editor) return
-      const align = (next[0] as AlignValue | undefined) ?? 'left'
-      editor.chain().focus().setTextAlign(align).run()
+      const align = (next[0] as RichTextAlignItem | undefined) ?? 'alignLeft'
+      runToolbarCommand(editor, { type: 'align', align })
     },
     [editor],
   )
 
   return (
-    <ToggleGroup.Root
-      value={state?.value as string[] | undefined}
-      onValueChange={handleValueChange}
-    >
-      {items.map((item) => {
-        const cfg = ALIGN_BUTTONS[item]
-        return (
-          <ShortcutToggle
-            key={cfg.value}
-            value={cfg.value}
-            icon={cfg.icon}
-            shortcut={cfg.shortcut}
-            disabled={!state?.canAlign}
-          />
-        )
-      })}
+    <ToggleGroup.Root value={value} onValueChange={handleValueChange}>
+      {items.map((item) => (
+        <ShortcutToggle
+          key={item}
+          value={item}
+          icon={ALIGN_BUTTONS[item].icon}
+          shortcut={ALIGN_BUTTONS[item].shortcut}
+          disabled={!state?.[item].enabled}
+        />
+      ))}
     </ToggleGroup.Root>
   )
 })

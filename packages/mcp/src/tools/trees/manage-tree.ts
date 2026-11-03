@@ -1,8 +1,3 @@
-import {
-  nextOrderIndex,
-  orderIndexAfter,
-  orderIndexBetween,
-} from '@rblocks/core/cms/tree-order'
 import { TREE_ICON_KEYS } from '@rblocks/core/internal/cms/tree-core/tree-icon-keys.js'
 import { isUuid } from '@rblocks/core/utils/uuid'
 import * as z from 'zod'
@@ -174,12 +169,6 @@ function findRow(rows: readonly TreeRow[], reference: string): TreeRow {
   throw noNode(reference)
 }
 
-function siblingsOf(rows: readonly TreeRow[], parentId: string | null) {
-  return rows
-    .filter((row) => row.parentId === parentId)
-    .toSorted((a, b) => (a.orderIndex < b.orderIndex ? -1 : 1))
-}
-
 /** `undefined` keeps the node where it is; `null` means the tree root. */
 function resolveParent(
   rows: readonly TreeRow[],
@@ -206,26 +195,8 @@ function pivotOf(
   if (row.nodeId === movedId) {
     throw new ToolError('A node cannot be placed next to itself.')
   }
-  return { row, before: input.before !== undefined, reference }
-}
-
-/** Nearest strictly-greater/lesser sibling, so shared keys cannot collapse the range. */
-function placementIndex(
-  rows: readonly TreeRow[],
-  parentId: string | null,
-  movedId: string,
-  pivot: { row: TreeRow; before: boolean } | null,
-): string {
-  const keys = siblingsOf(rows, parentId)
-    .filter((row) => row.nodeId !== movedId)
-    .map((row) => row.orderIndex)
-  if (!pivot) return nextOrderIndex(keys)
-  const { orderIndex } = pivot.row
-  if (pivot.before) {
-    const lower = keys.findLast((key) => key < orderIndex) ?? null
-    return orderIndexBetween(lower, orderIndex)
-  }
-  return orderIndexAfter(keys, orderIndex)
+  const position = input.before === undefined ? 'after' : 'before'
+  return { row, position, reference } as const
 }
 
 function descendantsOf(rows: readonly TreeRow[], rootId: string): TreeRow[] {
@@ -274,11 +245,16 @@ async function runMove(
     )
   }
 
-  await TREES[tree].move(gql, {
-    nodeId: target.nodeId,
-    parentId,
-    orderIndex: placementIndex(rows, parentId, target.nodeId, pivot),
-  })
+  await TREES[tree].move(
+    gql,
+    pivot
+      ? {
+          nodeId: target.nodeId,
+          targetId: pivot.row.nodeId,
+          position: pivot.position,
+        }
+      : { nodeId: target.nodeId, targetId: parentId, position: 'inside' },
+  )
   return { tree, action: 'move', nodeId: target.nodeId, parentId }
 }
 
@@ -407,17 +383,13 @@ async function runDuplicate(
   if (!duplicate) {
     throw new ToolError(`Nodes in the ${tree} tree cannot be duplicated.`)
   }
-  const rows = await loadRows()
-  const target = findRow(rows, requireField(input, 'node'))
+  const target = findRow(await loadRows(), requireField(input, 'node'))
   if (target.isFolder) {
     throw new ToolError('Only documents can be duplicated, not folders.')
   }
   const copy = await duplicate(gql, {
     nodeId: target.nodeId,
-    orderIndex: orderIndexAfter(
-      siblingsOf(rows, target.parentId).map((row) => row.orderIndex),
-      target.orderIndex,
-    ),
+    orderIndex: target.orderIndex,
   })
   if (!copy?.slug || copy.slugPath == null) {
     throw new ToolError('The copy was not created; nothing changed.')

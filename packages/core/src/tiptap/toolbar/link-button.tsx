@@ -19,11 +19,10 @@ import { useIntl } from 'react-intl'
 import type { RichTextAssetsMeta } from '#schema'
 
 import {
-  LINK_EDIT_META,
-  LINK_MARK_NAME,
-  readLinkMarkAttrs,
-  setLinkMark,
-} from '#tiptap/extensions'
+  atomState,
+  isLinkEditRequest,
+  runToolbarCommand,
+} from '#tiptap/toolbar-model'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 
@@ -32,11 +31,10 @@ import type { LinkFormValues } from './link-mark-values.js'
 import { messages } from './link-button.lang.js'
 import {
   EMPTY_LINK_FORM_VALUES,
-  fromLinkAttrs,
+  fromLinkValue,
   toLinkAttrs,
 } from './link-mark-values.js'
 import { LinkPopover } from './link-popover.js'
-import { liveEditor } from './live-editor.js'
 
 const LINK_ICON = <Link />
 
@@ -59,10 +57,9 @@ function useLinkPopover({ editor, assets }: LinkButtonProps) {
       if (next && editor) {
         finalFocus.current = editor.view.dom as HTMLElement
         setInitialValues(
-          fromLinkAttrs(
-            readLinkMarkAttrs(editor.getAttributes(LINK_MARK_NAME)),
-            { assetsEnabled: Boolean(assets) },
-          ),
+          fromLinkValue(atomState(editor, 'link').value, {
+            assetsEnabled: Boolean(assets),
+          }),
         )
       }
       setOpen(next)
@@ -74,7 +71,7 @@ function useLinkPopover({ editor, assets }: LinkButtonProps) {
   // part, so it only happens where the button exists.
   const onTransaction = useEffectEvent(
     ({ transaction }: { transaction: Transaction }) => {
-      if (transaction.getMeta(LINK_EDIT_META)) onOpenChange(true)
+      if (isLinkEditRequest(transaction)) onOpenChange(true)
     },
   )
 
@@ -89,14 +86,14 @@ function useLinkPopover({ editor, assets }: LinkButtonProps) {
   const onSubmit = useCallback(
     (values: LinkFormValues) => {
       const value = toLinkAttrs(values)
-      if (editor && value) setLinkMark(editor, value)
+      if (value) runToolbarCommand(editor, { type: 'link', value })
       setOpen(false)
     },
     [editor],
   )
 
   const onRemove = useCallback(() => {
-    editor?.chain().focus().unsetLink().run()
+    runToolbarCommand(editor, { type: 'unlink' })
     setOpen(false)
   }, [editor])
 
@@ -109,19 +106,9 @@ export const LinkButton = memo(function LinkButton(props: LinkButtonProps) {
 
   const state = useEditorState({
     editor: props.editor,
-    selector: ({ editor: ed }) => {
-      const live = liveEditor(ed)
-      const isActive = live?.isActive(LINK_MARK_NAME) ?? false
-      const hasSelection = live ? !live.state.selection.empty : false
-      return {
-        isActive,
-        canLink:
-          (hasSelection || isActive) &&
-          (live?.can().setMark(LINK_MARK_NAME) ?? false),
-      }
-    },
+    selector: ({ editor: ed }) => atomState(ed, 'link'),
   })
-  const editing = state?.isActive ?? false
+  const editing = state?.active ?? false
   const title = intl.formatMessage(editing ? messages.editLink : messages.link)
 
   return (
@@ -137,7 +124,7 @@ export const LinkButton = memo(function LinkButton(props: LinkButtonProps) {
               icon={LINK_ICON}
               aria-label={title}
               pressed={editing}
-              disabled={!state?.canLink}
+              disabled={!state?.enabled}
             />
           }
         />

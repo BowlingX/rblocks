@@ -19,7 +19,7 @@ export interface AppPgSettings extends Record<string, string | undefined> {
   'jwt.claims.name'?: string
   'jwt.claims.role'?: SessionRole
   'jwt.claims.permissions'?: string
-  /** OAuth client acting on the user's behalf, absent for first-party sessions. */
+  /** OAuth client acting on the user's behalf, or the app a session was handed off from; absent for sessions signed in to directly. */
   'jwt.claims.client_id'?: string
   /** `BearerIdentity.grantable` as scopes; bearer requests only. */
   'jwt.claims.grantable_scopes'?: string

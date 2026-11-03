@@ -105,17 +105,13 @@ export const AssetSubtreeQuery = graphql(`
 `)
 
 export const MoveDocumentNodeMutation = graphql(`
-  mutation McpMoveDocumentNode(
+  mutation McpMoveDocumentNodeRelative(
     $nodeId: UUID!
-    $parentId: UUID
-    $orderIndex: String!
+    $targetId: UUID
+    $position: TreePosition!
   ) {
-    moveTreeNode(
-      input: {
-        pNodeId: $nodeId
-        pNewParentId: $parentId
-        pNewOrderIndex: $orderIndex
-      }
+    moveTreeNodeRelative(
+      input: { pNodeId: $nodeId, pTargetId: $targetId, pPosition: $position }
     ) {
       result {
         rowId
@@ -127,17 +123,13 @@ export const MoveDocumentNodeMutation = graphql(`
 `)
 
 export const MoveSymbolNodeMutation = graphql(`
-  mutation McpMoveSymbolNode(
+  mutation McpMoveSymbolNodeRelative(
     $nodeId: UUID!
-    $parentId: UUID
-    $orderIndex: String!
+    $targetId: UUID
+    $position: TreePosition!
   ) {
-    moveSymbolNode(
-      input: {
-        pNodeId: $nodeId
-        pNewParentId: $parentId
-        pNewOrderIndex: $orderIndex
-      }
+    moveSymbolNodeRelative(
+      input: { pNodeId: $nodeId, pTargetId: $targetId, pPosition: $position }
     ) {
       result {
         rowId
@@ -149,17 +141,13 @@ export const MoveSymbolNodeMutation = graphql(`
 `)
 
 export const MoveTemplateNodeMutation = graphql(`
-  mutation McpMoveTemplateNode(
+  mutation McpMoveTemplateNodeRelative(
     $nodeId: UUID!
-    $parentId: UUID
-    $orderIndex: String!
+    $targetId: UUID
+    $position: TreePosition!
   ) {
-    moveTemplateNode(
-      input: {
-        pNodeId: $nodeId
-        pNewParentId: $parentId
-        pNewOrderIndex: $orderIndex
-      }
+    moveTemplateNodeRelative(
+      input: { pNodeId: $nodeId, pTargetId: $targetId, pPosition: $position }
     ) {
       result {
         rowId
@@ -171,17 +159,13 @@ export const MoveTemplateNodeMutation = graphql(`
 `)
 
 export const MoveAssetNodeMutation = graphql(`
-  mutation McpMoveAssetNode(
+  mutation McpMoveAssetNodeRelative(
     $nodeId: UUID!
-    $parentId: UUID
-    $orderIndex: String!
+    $targetId: UUID
+    $position: TreePosition!
   ) {
-    moveAssetNode(
-      input: {
-        pNodeId: $nodeId
-        pNewParentId: $parentId
-        pNewOrderIndex: $orderIndex
-      }
+    moveAssetNodeRelative(
+      input: { pNodeId: $nodeId, pTargetId: $targetId, pPosition: $position }
     ) {
       result {
         rowId

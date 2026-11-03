@@ -1,11 +1,13 @@
 import type { NodeData, PageDocument, SchemaRegistry } from '#cms'
 
+import { type OutlineNode, outlineNode } from '#cms/document.js'
+
 import type { TreeDataSource, TreeNode } from '../tree-data-source.js'
 
 /**
  * Extended TreeNode that includes the underlying PageDocument node data.
  */
-export interface PageDocumentTreeNode extends TreeNode {
+export interface PageDocumentTreeNode extends TreeNode, OutlineNode {
   /** The underlying node data from PageDocument */
   data: NodeData
 }
@@ -32,14 +34,9 @@ export function createPageDocumentDataSource<T extends SchemaRegistry>(
     getNode(nodeId: string): PageDocumentTreeNode | null {
       const data = doc.getNode(nodeId)
       if (!data) return null
-
-      const children = doc.getChildren(nodeId)
-      const parentId = doc.tree.getNodeParentFromKey(nodeId)
-
       return {
-        id: nodeId,
-        parentId,
-        hasChildren: children.length > 0,
+        ...outlineNode(doc, nodeId, data.type),
+        hasChildren: doc.getChildren(nodeId).length > 0,
         data,
       }
     },

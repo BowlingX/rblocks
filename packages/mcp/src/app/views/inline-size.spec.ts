@@ -1,4 +1,4 @@
-import { VIEWPORT_WIDTHS } from '@rblocks/core/ui/viewport-presets'
+import { VIEWPORT_WIDTHS } from '@rblocks/core/viewport'
 import { describe, expect, it } from 'vitest'
 
 import {

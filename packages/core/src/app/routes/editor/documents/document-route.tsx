@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback } from 'react'
 
-import type { ViewportPresetId } from '#ui/viewport-presets'
+import type { ViewportPresetId } from '#viewport'
 
 import { LazyPreviewOverlay } from '#app/routes/preview/lazy.js'
 import { useOpenPreview } from '#app/routes/preview/use-open-preview.js'

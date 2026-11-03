@@ -1,7 +1,6 @@
 import {
   type ReactNode,
   type Ref,
-  use,
   useCallback,
   useId,
   useMemo,
@@ -21,12 +20,11 @@ import {
 import ajvValidator from '@rjsf/validator-ajv8'
 import { useIntl } from 'react-intl'
 
-import { isSchemaFieldLabel } from '#schema/field-messages.js'
 import { messageFor } from '#utils/message-for.js'
 
 import type { FormContextType } from './theme/templates/form-context.js'
 
-import { FieldLabelContext } from './field-label-context.js'
+import { useLabelSourceResolver } from './field-label-context.js'
 import { DEFAULT_FORM_STATE_BEHAVIOR } from './form-defaults.js'
 import { messages } from './json-form.lang.js'
 import { localizeUiSchema } from './json-schema/ui-messages.js'
@@ -209,18 +207,11 @@ function JsonFormInner<T>({
   formContext,
   ...rest
 }: JsonFormProps<T>) {
-  const intl = useIntl()
-  const fieldLabel = use(FieldLabelContext)
+  const resolveLabel = useLabelSourceResolver()
   const mergedUiSchema = useMemo(() => {
-    const localized =
-      uiSchema &&
-      localizeUiSchema(uiSchema, (source) =>
-        isSchemaFieldLabel(source)
-          ? fieldLabel(source)
-          : intl.formatMessage(source),
-      )
+    const localized = uiSchema && localizeUiSchema(uiSchema, resolveLabel)
     return applyTitle(localized, title)
-  }, [uiSchema, title, intl, fieldLabel])
+  }, [uiSchema, title, resolveLabel])
   const { formRef, mergedFormContext } = useRootFormContext<T>({
     formContext,
     plain,

@@ -8,6 +8,7 @@
     "storage",
     "cli",
     "auth",
+    "native-app",
     "watermarks"
   ]
 }

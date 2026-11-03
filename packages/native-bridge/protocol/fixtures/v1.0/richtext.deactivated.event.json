@@ -1,0 +1,8 @@
+{
+  "kind": "event",
+  "type": "richtext.deactivated",
+  "payload": {
+    "nodeId": "heading",
+    "fieldPath": "title"
+  }
+}

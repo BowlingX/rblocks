@@ -66,6 +66,7 @@
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
     },
+    "./schema.graphql": "./dist/schema.graphql",
     "./cms/document.js": {
       "development": "./src/cms/document.ts",
       "types": "./dist/cms/document.d.ts",
@@ -135,6 +136,7 @@
         "types": "./dist/*.d.ts",
         "import": "./dist/*.js"
       },
+      "./schema.graphql": "./dist/schema.graphql",
       "./cms/document.js": {
         "types": "./dist/cms/document.d.ts",
         "import": "./dist/cms/document.js"
@@ -172,7 +174,7 @@
     "access": "restricted"
   },
   "scripts": {
-    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\" && mkdir -p dist/ui/theme/color-schemes && cp src/ui/theme/color-schemes/*.css dist/ui/theme/color-schemes/",
+    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\" && mkdir -p dist/ui/theme/color-schemes && cp src/ui/theme/color-schemes/*.css dist/ui/theme/color-schemes/ && (test ! -f ../backend/schema.graphql || cp ../backend/schema.graphql dist/schema.graphql)",
     "intl:extract": "formatjs extract 'src/{app,cms,editor,errors,fields,tiptap,ui}/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/locales/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/locales/messages/en.json",
     "lint-ts": "tsc --noEmit",
@@ -184,7 +186,7 @@
     "codegen": "graphql-codegen --config codegen.ts",
     "storybook": "storybook dev -p 6007",
     "storybook:build": "storybook build",
-    "prepublishOnly": "pnpm exec turbo run build-lib"
+    "prepublishOnly": "pnpm exec turbo run build-lib && test -f dist/schema.graphql"
   },
   "dependencies": {
     "@apollo/client": "^4.2.8",
@@ -265,7 +267,6 @@
     "@storybook/addon-docs": "^10.6.3",
     "@storybook/addon-vitest": "^10.6.3",
     "@storybook/react-vite": "^10.6.3",
-    "@swc/plugin-formatjs": "^13",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",

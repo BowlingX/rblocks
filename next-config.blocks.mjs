@@ -33,6 +33,7 @@ export function withBlocksCore(config = {}) {
     transpilePackages: [
       '@rblocks/core',
       '@rblocks/mcp',
+      '@rblocks/native-bridge',
       ...(config.transpilePackages ?? []),
     ],
   }

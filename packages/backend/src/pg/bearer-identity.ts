@@ -100,15 +100,16 @@ async function resolveMachineIdentity(
  * The delegating user or machine client a bearer token acts as; null once that user
  * is removed or banned, the client is disabled or deleted, or the token predates a
  * revocation of the user's access or of their grant to the client. Permissions come
- * from the live role or grant, so a demotion takes effect immediately.
+ * from the live role or grant, so a demotion takes effect immediately. A session JWT
+ * names no client (`azp`) and is null too: it serves app routes, never the API.
  */
 export function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
-  const subject = delegatedSubject(claims)
-  if (subject) return resolveUserIdentity(subject, claims, pool)
   const clientId = readClaim(claims, 'azp')
-  return clientId
-    ? resolveMachineIdentity(clientId, claims, pool)
-    : Promise.resolve(null)
+  if (!clientId) return Promise.resolve(null)
+  const subject = delegatedSubject(claims)
+  return subject
+    ? resolveUserIdentity(subject, claims, pool)
+    : resolveMachineIdentity(clientId, claims, pool)
 }
 
 /** The bearer's identity while it may still act; null once it was removed, banned or disabled, or awaits a second factor. */

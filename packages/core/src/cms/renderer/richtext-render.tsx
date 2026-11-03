@@ -5,7 +5,7 @@ import type * as z from 'zod'
 import { isRichText } from '#yjs'
 
 import { getRichTextMetaFromSchema } from '../richtext.js'
-import { ReadonlyTiptapView } from './readonly-tiptap-view.js'
+import { RichTextFieldView } from './rich-text-field-view.js'
 
 const emptyRichTextStyle = {
   display: 'inline-block',
@@ -36,7 +36,7 @@ export function renderYjsRichText(
   }
 
   return (
-    <ReadonlyTiptapView
+    <RichTextFieldView
       fragment={fragment}
       fieldPath={fieldPath}
       nodeId={nodeId}

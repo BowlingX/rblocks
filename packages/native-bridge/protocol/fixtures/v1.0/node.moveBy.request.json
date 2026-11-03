@@ -1,0 +1,9 @@
+{
+  "kind": "request",
+  "type": "node.moveBy",
+  "id": "req-12",
+  "payload": {
+    "nodeId": "footer",
+    "offset": -1
+  }
+}

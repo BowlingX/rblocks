@@ -29,14 +29,12 @@ export const NO_EDITING_TARGETS: RemoteEditingTarget[] = []
 /** Distinct markers read per awareness change across all peers; the overlay cannot usefully show more. */
 export const MAX_REMOTE_EDITING_TARGETS = 128
 
+/** A peer's claim on one node or field, shown as its actor: an agent claim on a person's awareness shows as the agent. */
+export type EditingClaim = Omit<RemoteEditingTarget, 'parallel'>
+
 interface GroupedTarget {
   clientId: number
   target: RemoteEditingTarget
-}
-
-interface ClientClaims {
-  user: AwarenessUser
-  targets: EditingTarget[]
 }
 
 function actorFieldsOf(user: AwarenessUser, { via }: EditingTarget) {
@@ -44,65 +42,51 @@ function actorFieldsOf(user: AwarenessUser, { via }: EditingTarget) {
   return { kind: 'agent' as const, via }
 }
 
-function targetOf(
-  user: AwarenessUser,
-  target: EditingTarget,
-  parallel: boolean,
-) {
+function claimOf(user: AwarenessUser, target: EditingTarget): EditingClaim {
   return {
     name: user.name,
     color: user.color,
     ...actorFieldsOf(user, target),
     node: target.node,
     ...(target.path === undefined ? {} : { path: target.path }),
-    parallel,
   }
 }
 
-function mergeClientTarget(
+/**
+ * What a peer edits in `docKey`; none when its user or its editing state
+ * cannot be read. `own` keeps only the claims agents hold through this client.
+ */
+export function readEditingClaims(
+  state: PresenceAwarenessState,
+  docKey: string,
+  own = false,
+): EditingClaim[] {
+  const user = parseAwarenessUser(state.user)
+  const editing = parseEditingAwareness(state.editing)
+  if (!user || editing?.doc !== docKey) return []
+  const targets = own
+    ? editing.targets.filter((target) => target.via)
+    : editing.targets
+  return targets.map((target) => claimOf(user, target))
+}
+
+function mergeClaim(
   grouped: Map<string, GroupedTarget>,
   clientId: number,
-  user: AwarenessUser,
-  target: EditingTarget,
+  claim: EditingClaim,
 ) {
-  const key = editingTargetKey(target)
+  const key = editingTargetKey(claim)
   const existing = grouped.get(key)
   if (!existing) {
     if (grouped.size < MAX_REMOTE_EDITING_TARGETS) {
-      grouped.set(key, { clientId, target: targetOf(user, target, false) })
+      grouped.set(key, { clientId, target: { ...claim, parallel: false } })
     }
     return
   }
   existing.target.parallel = true
   if (clientId < existing.clientId) {
     existing.clientId = clientId
-    existing.target = targetOf(user, target, true)
-  }
-}
-
-function readClientClaims(
-  state: PresenceAwarenessState,
-  docKey: string,
-  own: boolean,
-): ClientClaims | null {
-  const user = parseAwarenessUser(state.user)
-  if (!user) return null
-  const editing = parseEditingAwareness(state.editing)
-  if (!editing || editing.doc !== docKey) return null
-  const { targets } = editing
-  return {
-    user,
-    targets: own ? targets.filter((target) => target.via) : targets,
-  }
-}
-
-function mergeClientClaims(
-  grouped: Map<string, GroupedTarget>,
-  clientId: number,
-  { user, targets }: ClientClaims,
-) {
-  for (const target of targets) {
-    mergeClientTarget(grouped, clientId, user, target)
+    existing.target = { ...claim, parallel: true }
   }
 }
 
@@ -112,12 +96,10 @@ export function computeRemoteEditingTargets(
 ) {
   const grouped = new Map<string, GroupedTarget>()
   for (const [clientId, state] of awareness.getStates()) {
-    const claims = readClientClaims(
-      state,
-      docKey,
-      clientId === awareness.clientID,
-    )
-    if (claims) mergeClientClaims(grouped, clientId, claims)
+    const own = clientId === awareness.clientID
+    for (const claim of readEditingClaims(state, docKey, own)) {
+      mergeClaim(grouped, clientId, claim)
+    }
   }
   if (grouped.size === 0) return NO_EDITING_TARGETS
   return [...grouped.values()]

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 
-import type { ViewportPresetId } from '#ui/viewport-presets'
+import type { ViewportPresetId } from '#viewport'
 
 import { withReactViewTransition } from '#utils/view-transition.js'
 

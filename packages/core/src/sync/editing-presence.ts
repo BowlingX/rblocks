@@ -25,6 +25,7 @@ interface EditingAwarenessLike {
 /**
  * `HOLD_MS` keeps consecutive batches from transiting through null on the
  * wire; how long a marker stays visible is the renderer's decision alone.
+ * `dispose` withdraws the claims still on the wire.
  */
 export function createEditingPresence(
   awareness: EditingAwarenessLike | null | undefined,
@@ -33,15 +34,17 @@ export function createEditingPresence(
   const claims = new Map<EditingHold, EditingTarget[]>()
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let disposed = false
+  let onWire = false
 
   function publish() {
     if (!awareness) return
     const union: EditingTarget[] = []
     for (const targets of claims.values()) union.push(...targets)
     const normalized = normalizeEditingTargets(union)
+    onWire = normalized.length > 0
     awareness.setLocalStateField(
       EDITING_FIELD,
-      normalized.length > 0 ? { doc, targets: normalized } : null,
+      onWire ? { doc, targets: normalized } : null,
     )
   }
 
@@ -77,6 +80,7 @@ export function createEditingPresence(
       for (const timer of timers) clearTimeout(timer)
       timers.clear()
       claims.clear()
+      if (onWire) publish()
     },
   }
 }

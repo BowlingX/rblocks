@@ -4,12 +4,13 @@ import { type ReactNode, useMemo } from 'react'
 
 import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
 import { fieldControls } from '#fields/controls/asset-controls'
-import { fieldLabelResolver } from '#fields/list-field/field-labels.js'
 import {
   CustomControlProvider,
   FieldLabelContext,
   useCustomControlContext,
 } from '#ui/form/json-form'
+
+import { useWorkspaceFieldLabel } from './use-workspace-field-label.js'
 
 /**
  * Provides the custom controls available to editor forms: any controls from an
@@ -29,16 +30,7 @@ export function FormCustomControls({ children }: { children: ReactNode }) {
     }),
     [inherited, workspaceConfig?.customControls],
   )
-  const collections = workspaceConfig?.collections
-  const documentTypes = workspaceConfig?.documentTypeRegistry
-  const fieldLabel = useMemo(
-    () =>
-      fieldLabelResolver({
-        collections: collections ?? {},
-        documentTypes: documentTypes ?? {},
-      }),
-    [collections, documentTypes],
-  )
+  const fieldLabel = useWorkspaceFieldLabel()
   return (
     <CustomControlProvider controls={controls}>
       <FieldLabelContext value={fieldLabel}>{children}</FieldLabelContext>

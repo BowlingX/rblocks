@@ -6,6 +6,7 @@ import {
   createResourceServerClient,
   linkConfiguredResources,
 } from '#lib/oauth-clients/create-client.js'
+import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
 import { PROVISIONED_METADATA } from '#lib/oauth-clients/schema.js'
 import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 import { hashClientSecret } from '#lib/oauth-secret.js'
@@ -53,6 +54,8 @@ await authPool.query(
 )
 
 await linkConfiguredResources(authPool, fixturesConfig.FIXTURES_OAUTH_CLIENT_ID)
+
+await ensureNativeAppClient(authPool)
 
 if (
   fixturesConfig.FIXTURES_MCP_CLIENT_ID &&

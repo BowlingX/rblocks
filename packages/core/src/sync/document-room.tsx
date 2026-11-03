@@ -32,7 +32,7 @@ import {
 } from './awareness-user.js'
 import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
 import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
-import { SessionExpiryBridge } from './session-expiry-bridge.js'
+import { SessionRecoveryBridge } from './session-recovery-bridge.js'
 
 type Props = PropsWithChildren<{
   /** Document ID, used as the Hocuspocus room name. Without it no room is open. */
@@ -231,7 +231,7 @@ export function DocumentRoom({ id, document, user, children }: Props) {
             roomName={room.provider.configuration.name}
           />
           <DocumentSyncStatusBridge />
-          <SessionExpiryBridge />
+          <SessionRecoveryBridge />
           <AwarenessUserBridge user={user ?? ANONYMOUS_AWARENESS_USER} />
         </>
       )}

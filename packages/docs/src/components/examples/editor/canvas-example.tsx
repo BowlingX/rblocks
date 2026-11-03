@@ -17,27 +17,20 @@ import type {
   SchemaRegistry,
 } from '@rblocks/core/cms'
 
-import {
-  createPageDocument,
-  deriveSchemaRegistry,
-  PageRenderer,
-} from '@rblocks/core/cms'
+import { createPageDocument, deriveSchemaRegistry } from '@rblocks/core/cms'
 import {
   EditorCanvas,
   EditorCanvasProvider,
   EditorDragWrapper,
   EditorEventLayer,
   EditorIframe,
+  EditorPageRenderer,
   EditorVisualOverlay,
   RichTextEditorOverlay,
   UndoManagerProvider,
   useEditorInstanceId,
   useEditorStoreApi,
 } from '@rblocks/core/editor'
-import {
-  useRegisterEditorApi,
-  useRegisterRenderError,
-} from '@rblocks/core/editor/canvas-controls'
 import { useCanvasControls } from '@rblocks/core/ui/canvas'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { createPortal } from 'react-dom'
@@ -65,28 +58,6 @@ function FittedIframe({
   )
 
   return <EditorIframe {...props} onRevealed={handleRevealed} />
-}
-
-interface ExampleRendererProps<T extends SchemaRegistry> {
-  doc: PageDocument<T>
-  registry: ComponentRegistry<T>
-}
-
-function ExampleRenderer<T extends SchemaRegistry>({
-  doc,
-  registry,
-}: ExampleRendererProps<T>) {
-  const registerEditorApi = useRegisterEditorApi()
-  const registerRenderError = useRegisterRenderError()
-  return (
-    <PageRenderer
-      doc={doc}
-      registry={registry}
-      editorMode
-      registerEditorApi={registerEditorApi}
-      registerRenderError={registerRenderError}
-    />
-  )
 }
 
 function ExampleOverlay({ doc }: { doc: PageDocument<SchemaRegistry> }) {
@@ -211,7 +182,7 @@ export function CanvasExample<T extends SchemaRegistry>({
               fitPadding={fitPadding}
               maxZoom={maxZoom}
             >
-              <ExampleRenderer doc={doc} registry={registry} />
+              <EditorPageRenderer doc={doc} registry={registry} />
             </CanvasStage>
           </EditorDragWrapper>
         </EditorCanvasProvider>

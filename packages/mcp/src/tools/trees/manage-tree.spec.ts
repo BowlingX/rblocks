@@ -112,14 +112,14 @@ it('manage_tree move: appends into the destination when no sibling is named', as
     parent: 'folder',
   })
 
-  expect(client.lastCall().variables).toMatchObject({
+  expect(client.lastCall().variables).toEqual({
     nodeId: 'mover',
-    parentId: 'folder',
-    orderIndex: 'a2',
+    targetId: 'folder',
+    position: 'inside',
   })
 })
 
-it('manage_tree move: places between the named sibling and its nearest neighbour', async () => {
+it('manage_tree move: places the node before the named sibling', async () => {
   client.queue(
     subtree([
       node('a', { orderIndex: 'a0' }),
@@ -136,9 +136,11 @@ it('manage_tree move: places between the named sibling and its nearest neighbour
     before: 'b',
   })
 
-  const key = String(client.lastCall().variables['orderIndex'])
-  expect(key > 'a0').toBe(true)
-  expect(key < 'a2').toBe(true)
+  expect(client.lastCall().variables).toEqual({
+    nodeId: 'mover',
+    targetId: 'b',
+    position: 'before',
+  })
 })
 
 it("manage_tree move: lands in the named sibling's folder, and refuses one outside the destination", async () => {
@@ -155,7 +157,11 @@ it("manage_tree move: lands in the named sibling's folder, and refuses one outsi
     node: 'mover',
     after: 'inside',
   })
-  expect(client.lastCall().variables).toMatchObject({ parentId: 'folder' })
+  expect(client.lastCall().variables).toEqual({
+    nodeId: 'mover',
+    targetId: 'inside',
+    position: 'after',
+  })
 
   const refused = await manageTree({
     tree: 'page',
@@ -446,8 +452,10 @@ it('manage_tree duplicate: places the copy directly after the original', async (
     node: 'a',
   })
 
-  const key = String(client.lastCall().variables['orderIndex'])
-  expect(key > 'a0' && key < 'a2').toBe(true)
+  expect(client.lastCall().variables).toEqual({
+    nodeId: 'a',
+    orderIndex: 'a0',
+  })
   expect(result.structuredContent).toMatchObject({
     nodeId: 'copy',
     sourceId: 'a',

@@ -12,6 +12,7 @@ import {
 
 import { config } from '#config.js'
 
+import { trustedOriginOf } from '../trusted-origin.js'
 import { DEFAULT_OIDC_SCOPES } from './config.js'
 
 export interface OidcConfigInput {
@@ -25,8 +26,7 @@ export interface OidcConfigInput {
 
 /** Only the operator's list may skip the library's DNS check: a public-looking name can resolve inward. */
 function isOperatorTrusted(url: string) {
-  const parsed = URL.parse(url)
-  return parsed !== null && config.TRUSTED_ORIGINS.includes(parsed.origin)
+  return trustedOriginOf(url) !== null
 }
 
 /** Public HTTPS hosts pass; anything else only when the operator listed the origin in TRUSTED_ORIGINS. */

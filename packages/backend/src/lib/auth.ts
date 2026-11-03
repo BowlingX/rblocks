@@ -11,7 +11,7 @@ import {
   sendResetPassword,
   sendVerificationEmail,
 } from './auth-emails.js'
-import { userAdditionalFields } from './auth-fields.js'
+import { sessionAdditionalFields, userAdditionalFields } from './auth-fields.js'
 import {
   createAfterHook,
   createBeforeHook,
@@ -63,6 +63,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     session: {
       freshAge: config.SESSION_FRESH_AGE,
       updateAge: config.SESSION_UPDATE_AGE,
+      additionalFields: sessionAdditionalFields,
     },
     emailAndPassword: {
       enabled: true,

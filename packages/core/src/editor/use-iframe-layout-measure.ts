@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 
-import * as iframeLayoutObserver from './iframe-observer.js'
+import * as iframeLayoutObserver from '#frame/iframe-observer.js'
 
 /**
  * Runs `measure` on the layout streams of the given iframes, coalescing

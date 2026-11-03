@@ -4,6 +4,8 @@ import { use, useCallback } from 'react'
 
 import { isEqual } from 'es-toolkit'
 
+import { PresenceAvatarBase } from '#sync/presence-avatar-base.js'
+
 import type { PresenceAwareness } from './pointer-presence.js'
 
 import {
@@ -11,7 +13,6 @@ import {
   NO_PARTICIPANTS,
   type RemoteParticipant,
 } from './participants.js'
-import { PresenceAvatarBase } from './presence-avatar-base.js'
 import {
   reconcileWith,
   useAwarenessSnapshot,

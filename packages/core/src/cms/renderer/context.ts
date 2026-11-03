@@ -4,6 +4,7 @@ import type { EditorApiMethods } from '#schema'
 
 import type { PageDocument, SchemaRegistry } from '../document.js'
 import type { ExternalDataStore } from '../external-data/index.js'
+import type { RichTextActivation } from './rich-text-activation.js'
 import type { ComponentRegistry } from './types.js'
 
 export type RegisterEditorApi = (
@@ -28,6 +29,8 @@ export interface RendererContextValue<TRegistry extends SchemaRegistry> {
   registerEditorApi?: RegisterEditorApi
   /** Supplied by the editor canvas so a node that failed to render can offer its error details. */
   registerRenderError?: RegisterRenderError
+  /** Makes rich-text fields editable in place; without it they render read-only. */
+  richTextActivation?: RichTextActivation
 }
 
 export const EMPTY_SYMBOL_PATH: readonly string[] = []

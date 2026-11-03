@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolvePackageJsonImports": true,
+    "customConditions": ["development"],
+    "types": ["node"]
+  },
+  "include": [
+    "src",
+    "scripts",
+    "css-modules.d.ts",
+    "vitest.config.ts",
+    "vite.config.ts",
+    ".storybook/**.ts",
+    ".storybook/**.tsx"
+  ]
+}

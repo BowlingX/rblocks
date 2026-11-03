@@ -1,7 +1,9 @@
 import { Suspense } from 'react'
 
 import { Main } from '@rblocks/core/app'
+import { StandaloneAppSkeleton } from '@rblocks/core/internal/app/ui/app-skeleton/standalone-app-skeleton.jsx'
 import { McpApp as McpAppShell } from '@rblocks/mcp/app'
+import { NativeBridge as NativeBridgePage } from '@rblocks/native-bridge/session'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,10 +12,14 @@ import { resolve } from '../__fixtures__/app.js'
 import { Editor } from './editor.js'
 import { createClient } from './index.js'
 import { McpApp } from './mcp-app.js'
+import { NativeBridge } from './native-bridge.js'
 
 vi.mock('@rblocks/core/app', () => ({ Main: vi.fn(() => null) }))
 vi.mock('@rblocks/mcp/app', () => ({ McpApp: vi.fn(() => null) }))
 vi.mock('@rblocks/mcp/web', () => ({ WebMcpServer: vi.fn(() => null) }))
+vi.mock('@rblocks/native-bridge/session', () => ({
+  NativeBridge: vi.fn(() => null),
+}))
 
 const registry = {}
 const editorProps = {
@@ -21,6 +27,11 @@ const editorProps = {
   resolve,
   lookupUrl: '/api/rblocks/lookup',
   serviceWorker: { url: '/sw.js', scope: '/rblocks/editor', enabled: false },
+}
+const nativeProps = {
+  baseURL: 'http://localhost:9005',
+  resolve,
+  lookupUrl: '/api/rblocks/lookup',
 }
 const previewProps = {
   resolve,
@@ -35,8 +46,8 @@ describe('createClient', () => {
       webMcp: false,
     })
     const editor = client.Editor(editorProps)
-    expect(editor.type).toBe(Editor)
-    expect(editor.props).toMatchObject({
+    expect(editor.type).toBe(Suspense)
+    expect(editor.props.children.props).toMatchObject({
       ...editorProps,
       componentRegistry: registry,
     })
@@ -44,6 +55,24 @@ describe('createClient', () => {
     expect(mcpApp.type).toBe(Suspense)
     expect(mcpApp.props.children.props).toMatchObject({
       ...previewProps,
+      componentRegistry: registry,
+    })
+  })
+
+  it('shows the app skeleton while the editor loads', () => {
+    const client = createClient({ componentRegistry: registry })
+    const { fallback } = client.Editor(editorProps).props
+    expect(fallback.type).toBe(StandaloneAppSkeleton)
+    expect(renderToStaticMarkup(fallback)).toContain('Loading…')
+    expect(client.McpApp(previewProps).props.fallback).toBeNull()
+  })
+
+  it('resolves the lazy boundary to the editor', async () => {
+    vi.mocked(Main).mockClear()
+    const client = createClient({ componentRegistry: registry })
+    await prerenderToNodeStream(client.Editor(editorProps))
+    expect(vi.mocked(Main).mock.calls[0]?.[0]).toMatchObject({
+      lookupUrl: editorProps.lookupUrl,
       componentRegistry: registry,
     })
   })
@@ -97,6 +126,32 @@ describe('createClient', () => {
     expect(vi.mocked(McpAppShell).mock.calls[0]?.[0]).toMatchObject({
       verifyUrl: previewProps.verifyUrl,
       registry,
+    })
+  })
+
+  it('renders the native page with the backend, lookup route and registries', () => {
+    const collections = {}
+    renderToStaticMarkup(
+      <NativeBridge
+        {...nativeProps}
+        componentRegistry={registry}
+        collections={collections}
+      />,
+    )
+    expect(vi.mocked(NativeBridgePage).mock.calls[0]?.[0]).toMatchObject({
+      ...nativeProps,
+      componentRegistry: registry,
+      collections,
+    })
+  })
+
+  it('resolves the lazy boundary to the native page', async () => {
+    vi.mocked(NativeBridgePage).mockClear()
+    const client = createClient({ componentRegistry: registry })
+    await prerenderToNodeStream(client.NativeBridge(nativeProps))
+    expect(vi.mocked(NativeBridgePage).mock.calls[0]?.[0]).toMatchObject({
+      lookupUrl: nativeProps.lookupUrl,
+      componentRegistry: registry,
     })
   })
 })

@@ -1,0 +1,9 @@
+{
+  "kind": "error",
+  "type": "canvas.spin",
+  "id": null,
+  "error": {
+    "code": "unknown_type",
+    "message": "Unknown message type canvas.spin"
+  }
+}

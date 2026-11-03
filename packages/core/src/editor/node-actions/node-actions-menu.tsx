@@ -10,6 +10,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { duplicateNodeCommand } from '#cms/document.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { Menu } from '#ui/menu'
 import { shortcuts } from '#ui/shortcuts'
@@ -47,7 +48,7 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
   }, [removeNode, nodeId, onAction])
 
   const handleDuplicate = useCallback(() => {
-    doc.duplicateNode(nodeId)
+    duplicateNodeCommand(doc, nodeId)
     onAction?.()
   }, [doc, nodeId, onAction])
 

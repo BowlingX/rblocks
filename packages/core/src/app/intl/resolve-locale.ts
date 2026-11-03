@@ -22,3 +22,12 @@ export function resolveInitialLocale() {
 export function persistLocale(locale: AppLocale) {
   writeLocalStorage(STORAGE_KEY, locale)
 }
+
+/** The first language of an OIDC `ui_locales` query parameter the app has a catalog for. */
+export function uiLocaleOf(search: string) {
+  const tags = new URLSearchParams(search).get('ui_locales')?.split(' ') ?? []
+  return (
+    tags.map((tag) => appLocaleOf(tag)).find((locale) => locale !== null) ??
+    null
+  )
+}

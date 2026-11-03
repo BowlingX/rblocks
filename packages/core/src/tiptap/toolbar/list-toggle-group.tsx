@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
@@ -9,18 +9,18 @@ import { List, ListOrdered } from 'lucide-react'
 
 import type { RichTextListItem } from '#schema'
 
+import { runToolbarCommand } from '#tiptap/toolbar-model'
+import { activeItems, listState } from '#tiptap/toolbar-model/toolbar-state.js'
 import { shortcuts } from '#ui/shortcuts'
 import { ToggleGroup } from '#ui/toggle-group'
 
-import { liveEditor } from './live-editor.js'
+import { LIST_ITEMS } from './capabilities/resolve.js'
 import { ShortcutToggle } from './shortcut-toggle.js'
 
-type ListValue = 'bullet' | 'ordered'
-
-const DEFAULT_LIST_ITEMS: readonly RichTextListItem[] = [
-  'bulletList',
-  'orderedList',
-]
+const LIST_ICONS: Record<RichTextListItem, ReactNode> = {
+  bulletList: <List />,
+  orderedList: <ListOrdered />,
+}
 
 interface ListToggleGroupProps {
   editor: Editor | null
@@ -30,69 +30,33 @@ interface ListToggleGroupProps {
 
 export function ListToggleGroup({
   editor,
-  items = DEFAULT_LIST_ITEMS,
+  items = LIST_ITEMS,
 }: ListToggleGroupProps) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }) => {
-      const live = liveEditor(ed)
-      if (!live) return { value: [], canBullet: false, canOrdered: false }
-      // Disabled features unregister their command — guard by rendered items
-      const edCan = live.can()
-      const can = {
-        canBullet: items.includes('bulletList')
-          ? edCan.toggleBulletList()
-          : false,
-        canOrdered: items.includes('orderedList')
-          ? edCan.toggleOrderedList()
-          : false,
-      }
-      if (live.isActive('bulletList')) return { value: ['bullet'], ...can }
-      if (live.isActive('orderedList')) return { value: ['ordered'], ...can }
-      return { value: [], ...can }
-    },
+    selector: ({ editor: ed }) => listState(ed),
   })
+  const value = useMemo(() => activeItems(items, state), [items, state])
 
   const handleValueChange = useCallback(
     (next: string[]) => {
-      if (!editor) return
-      const wanted = next[0] as ListValue | undefined
-      const chain = editor.chain().focus()
-      if (!wanted) {
-        if (editor.isActive('bulletList')) chain.toggleBulletList().run()
-        else if (editor.isActive('orderedList')) chain.toggleOrderedList().run()
-        return
-      }
-      if (wanted === 'bullet') chain.toggleBulletList().run()
-      else chain.toggleOrderedList().run()
+      const list = (next[0] as RichTextListItem | undefined) ?? null
+      runToolbarCommand(editor, { type: 'list', list })
     },
     [editor],
   )
 
   return (
-    <ToggleGroup.Root
-      value={state?.value as string[] | undefined}
-      onValueChange={handleValueChange}
-    >
-      {items.map((item) =>
-        item === 'bulletList' ? (
-          <ShortcutToggle
-            key="bullet"
-            value="bullet"
-            icon={<List />}
-            shortcut={shortcuts.bulletList}
-            disabled={!state?.canBullet}
-          />
-        ) : (
-          <ShortcutToggle
-            key="ordered"
-            value="ordered"
-            icon={<ListOrdered />}
-            shortcut={shortcuts.orderedList}
-            disabled={!state?.canOrdered}
-          />
-        ),
-      )}
+    <ToggleGroup.Root value={value} onValueChange={handleValueChange}>
+      {items.map((item) => (
+        <ShortcutToggle
+          key={item}
+          value={item}
+          icon={LIST_ICONS[item]}
+          shortcut={shortcuts[item]}
+          disabled={!state?.[item].enabled}
+        />
+      ))}
     </ToggleGroup.Root>
   )
 }

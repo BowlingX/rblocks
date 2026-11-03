@@ -1,0 +1,33 @@
+{
+  "extends": ["../../.oxlintrc.json", "../../.oxlintrc.react.json"],
+  "settings": {
+    "react-doctor": {
+      "portedRuleMode": "curated"
+    }
+  },
+  "ignorePatterns": ["dist"],
+  "overrides": [
+    {
+      "files": ["src/protocol/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!zod", "!./**", "!../**"],
+                "message": "The protocol is the contract with the native app and depends on zod alone."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/protocol/**/*.spec.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
+}

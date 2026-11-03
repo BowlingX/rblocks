@@ -3,16 +3,17 @@
 import { type RefObject, useCallback, useMemo } from 'react'
 
 import {
+  type CameraFrame,
   type InitialView,
   type RevealAlign,
   type ScreenRect,
   type Transform,
   type ViewportPadding,
-  centeredTransform,
+  centerOnRect,
   clamp,
-  fitWidthTransform,
-  getSafeArea,
-  nearestDelta,
+  fitBoxTransform,
+  nearestPan,
+  resetViewTransform,
   resolveInsets,
   revealStartTransform,
   toCanvasBox,
@@ -42,53 +43,10 @@ interface FitOptions {
   immediate?: boolean
 }
 
-function measureFrame(
-  canvas: HTMLElement,
-  viewportPadding: ViewportPadding | undefined,
-  camera: Transform,
-) {
-  const canvasRect = canvas.getBoundingClientRect()
-  const insets = resolveInsets(viewportPadding)
-  return {
-    canvasRect,
-    insets,
-    camera,
-    safeArea: getSafeArea(canvasRect, insets),
-    boxOf: (rect: ScreenRect) => toCanvasBox(rect, canvasRect, camera),
-  }
-}
+type MeasureFrame = () => CameraFrame | null
 
-type CanvasFrame = ReturnType<typeof measureFrame>
-
-type MeasureFrame = () => CanvasFrame | null
-
-function centerOnRect(frame: CanvasFrame, rect: ScreenRect, scale: number) {
-  const { insets, safeArea } = frame
-  const box = frame.boxOf(rect)
-  return {
-    x: insets.left + safeArea.width / 2 - (box.x + box.width / 2) * scale,
-    y: insets.top + safeArea.height / 2 - (box.y + box.height / 2) * scale,
-    scale,
-  }
-}
-
-function nearestPan(
-  { canvasRect, insets, camera }: CanvasFrame,
-  rect: ScreenRect,
-) {
-  const dx = nearestDelta(
-    rect.left,
-    rect.width,
-    canvasRect.left + insets.left,
-    canvasRect.right - insets.right,
-  )
-  const dy = nearestDelta(
-    rect.top,
-    rect.height,
-    canvasRect.top + insets.top,
-    canvasRect.bottom - insets.bottom,
-  )
-  return dx === 0 && dy === 0 ? null : { x: camera.x + dx, y: camera.y + dy }
+function boxOf({ canvasRect, camera }: CameraFrame, element: Element) {
+  return toCanvasBox(element.getBoundingClientRect(), canvasRect, camera)
 }
 
 function useElementFraming(
@@ -112,22 +70,14 @@ function useElementFraming(
   )
 
   const fitToElement = useCallback(
-    (
-      element: HTMLElement,
-      { padding = 50, immediate = false }: FitOptions = {},
-    ) => {
+    (element: HTMLElement, { padding, immediate = false }: FitOptions = {}) => {
       const frame = measure()
       if (!frame) return
-      const { safeArea, camera } = frame
-      const rect = element.getBoundingClientRect()
-      const scaleX =
-        (safeArea.width - padding * 2) / (rect.width / camera.scale)
-      const scaleY =
-        (safeArea.height - padding * 2) / (rect.height / camera.scale)
-      const scale = clamp(Math.min(scaleX, scaleY), minZoom, maxZoom)
-      animateToElement(element, { scale, padding, immediate })
+      const box = boxOf(frame, element)
+      const bounds = { padding, minZoom, maxZoom }
+      animateTransform(fitBoxTransform(frame, box, bounds), immediate)
     },
-    [measure, minZoom, maxZoom, animateToElement],
+    [measure, minZoom, maxZoom, animateTransform],
   )
 
   const fitToContent = useCallback(
@@ -143,45 +93,30 @@ function useElementFraming(
 function useResetView(
   options: UseCanvasNavigationOptions,
   measure: MeasureFrame,
-  fitToContent: (options: FitOptions) => void,
 ) {
   const { contentRef, animateTransform, initialTransform: base } = options
-  const { initialView, minZoom, centerX, centerY } = options
+  const { initialView, minZoom, maxZoom, centerX, centerY } = options
 
   return useCallback(
     (immediate = false) => {
-      if (initialView === 'fit') {
-        fitToContent({ immediate })
-        return
-      }
       const content = contentRef.current
       const frame = content && measure()
       if (!content || !frame) {
         animateTransform(base, immediate)
         return
       }
-      const { canvasRect, insets } = frame
-      const boxOf = (element: Element) =>
-        frame.boxOf(element.getBoundingClientRect())
-      animateTransform(
-        initialView === 'fit-width'
-          ? fitWidthTransform({
-              canvasRect,
-              insets,
-              target: boxOf(content.querySelector(FIT_TARGET) ?? content),
-              base,
-              minZoom,
-            })
-          : centeredTransform({
-              canvasRect,
-              insets,
-              content: boxOf(content),
-              base,
-              centerX,
-              centerY,
-            }),
-        immediate,
-      )
+      const target = resetViewTransform({
+        frame,
+        initialView,
+        base,
+        content: boxOf(frame, content),
+        fitTarget: boxOf(frame, content.querySelector(FIT_TARGET) ?? content),
+        minZoom,
+        maxZoom,
+        centerX,
+        centerY,
+      })
+      animateTransform(target, immediate)
     },
     [
       contentRef,
@@ -189,10 +124,10 @@ function useResetView(
       animateTransform,
       base,
       initialView,
-      fitToContent,
       centerX,
       centerY,
       minZoom,
+      maxZoom,
     ],
   )
 }
@@ -213,8 +148,8 @@ function useRevealRect(
           ? revealStartTransform({
               canvasRect: frame.canvasRect,
               insets: frame.insets,
-              target: frame.boxOf(rect),
-              content: frame.boxOf(content.getBoundingClientRect()),
+              target: toCanvasBox(rect, frame.canvasRect, frame.camera),
+              content: boxOf(frame, content),
               base: initialTransform,
               minZoom,
             })
@@ -270,11 +205,11 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
   const measure = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return null
-    return measureFrame(
-      canvas,
-      viewportPaddingRef.current,
-      transformRef.current,
-    )
+    return {
+      canvasRect: canvas.getBoundingClientRect(),
+      insets: resolveInsets(viewportPaddingRef.current),
+      camera: transformRef.current,
+    }
   }, [canvasRef, viewportPaddingRef, transformRef])
 
   const animateTo = useCallback(
@@ -293,7 +228,7 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
     options,
     measure,
   )
-  const resetView = useResetView(options, measure, fitToContent)
+  const resetView = useResetView(options, measure)
   const revealRect = useRevealRect(options, measure)
 
   return useMemo(

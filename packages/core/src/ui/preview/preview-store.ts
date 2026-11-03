@@ -2,11 +2,10 @@ import { createStore, type StoreApi } from 'zustand'
 
 import {
   VIEWPORT_PRESETS,
-  VIEWPORT_WIDTHS,
   type ViewportPreset,
-  type ViewportPresetId,
   presetForWidth,
 } from '#ui/viewport-presets'
+import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#viewport'
 
 export const MIN_FRAME_SIZE = 240
 export const MAX_FRAME_WIDTH = 3840

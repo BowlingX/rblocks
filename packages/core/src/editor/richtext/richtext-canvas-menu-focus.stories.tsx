@@ -9,7 +9,6 @@ import preview from '#.storybook/preview'
 import {
   type ComponentRegistry,
   type SchemaRegistry,
-  PageRenderer,
   createPageDocument,
 } from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
@@ -74,11 +73,10 @@ function createStory(iframeId: string) {
     return (
       <CanvasRichtextStoryShell
         doc={doc}
+        registry={componentRegistry}
         undoManager={undoManager}
         iframeId={iframeId}
-      >
-        <PageRenderer doc={doc} registry={componentRegistry} />
-      </CanvasRichtextStoryShell>
+      />
     )
   }
 }

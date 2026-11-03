@@ -1,11 +1,12 @@
 'use client'
 
-import { use, useCallback } from 'react'
+import { use, useCallback, useEffect } from 'react'
 
 import { WebSocketStatus } from '@hocuspocus/provider'
 import { HocuspocusContext } from '@hocuspocus/provider-react'
 
 import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.js'
+import { onSessionRenewed } from '#app/session-expired/session-recovery.js'
 
 export function SocketSessionRotationBridge() {
   const context = use(HocuspocusContext)
@@ -29,5 +30,6 @@ export function SocketSessionRotationBridge() {
   }, [websocketProvider])
 
   useOnSessionTokenRotation(reconnect)
+  useEffect(() => onSessionRenewed(reconnect), [reconnect])
   return null
 }

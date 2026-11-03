@@ -22,8 +22,17 @@ export function readActorFields(user: AwarenessUser): ActorFields {
   return { kind: 'agent', ...(user.via ? { via: user.via } : {}) }
 }
 
+/** The picture URL of a peer's avatar id under `avatarBase`; null without either. */
+export function avatarUrl(
+  avatar: string | undefined,
+  avatarBase: string | null,
+) {
+  return avatarBase && avatar ? `${avatarBase}${avatar}` : null
+}
+
 function readImage(avatar: string | undefined, avatarBase: string | null) {
-  return avatarBase && avatar ? { image: `${avatarBase}${avatar}` } : {}
+  const image = avatarUrl(avatar, avatarBase)
+  return image ? { image } : {}
 }
 
 export function participantKey(

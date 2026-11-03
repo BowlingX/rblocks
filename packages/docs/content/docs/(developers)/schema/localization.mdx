@@ -45,7 +45,7 @@ explicit `schemaRegistry` and [`collections`](#collections) accept a factory too
 The client loads one per locale with `loadMessages`:
 
 ```tsx title="src/rblocks.client.tsx"
-export const { Editor, McpApp } = createClient({
+export const { Editor, McpApp, NativeBridge } = createClient({
   componentRegistry: createComponentRegistry,
   loadMessages: (locale) =>
     /** Your custom message catalog */
@@ -71,6 +71,7 @@ export const app = defineApp({
 | ------------------------------------------------------------------------ | ----------------------------------------------- |
 | Editor                                                                   | The editor language; runs again when it changes |
 | MCP preview app                                                          | The language the MCP host reports               |
+| Native app page                                                          | The device language the app reports             |
 | Server (published pages, `describe_component`, synced collection schema) | The default locale (`en`) with `messages`       |
 
 <Callout>

@@ -6,7 +6,7 @@ import { connection } from 'next/server'
 import { renderToReadableStream } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { EditorProps, McpAppProps } from './app-page.js'
+import type { EditorProps, McpAppProps, NativeBridgeProps } from './app-page.js'
 
 import { defineTestApp } from '../__fixtures__/app.js'
 import { AppPage, appPageMetadata, appPageStaticParams } from './app-page.js'
@@ -32,6 +32,9 @@ const Editor = vi.fn((props: EditorProps) => (
 const McpApp = vi.fn((props: McpAppProps) => (
   <div data-verify={props.verifyUrl} data-editor={props.editorPath} />
 ))
+const NativeBridge = vi.fn((props: NativeBridgeProps) => (
+  <div data-native={props.baseURL} data-lookup={props.lookupUrl} />
+))
 
 async function render(segments?: string[]) {
   const stream = await renderToReadableStream(
@@ -39,6 +42,7 @@ async function render(segments?: string[]) {
       app={site}
       editor={Editor}
       mcpApp={McpApp}
+      nativeBridge={NativeBridge}
       params={Promise.resolve({ rblocks: segments })}
     />,
     { onError: () => {} },
@@ -105,6 +109,32 @@ describe('AppPage', () => {
     expect(html).toContain('data-verify="/api/rblocks/mcp-app/verify"')
   })
 
+  it('renders the native page behind a connection with the backend and lookup route', async () => {
+    vi.mocked(connection).mockClear()
+    const html = await render(['native'])
+    expect(html).toContain('data-native="http://localhost:9005"')
+    expect(html).toContain('data-lookup="/api/rblocks/lookup"')
+    expect(connection).toHaveBeenCalled()
+  })
+
+  it('resolves built-in fields on the native page with its own session', async () => {
+    await render(['native'])
+    const weather = { resolver: 'weather', inputs: ['berlin'] }
+    const responses = await NativeBridge.mock.lastCall![0].resolve([
+      { resolver: ASSET_RESOLVER_NAME, inputs: [] },
+      weather,
+    ])
+    expect(appResolve).toHaveBeenLastCalledWith([weather])
+    expect(responses[0]).toEqual({
+      error: `"${ASSET_RESOLVER_NAME}" resolves in the editor`,
+    })
+  })
+
+  it('keeps nested paths with their page', async () => {
+    const html = await render(['mcp-app', 'nested'])
+    expect(html).toContain('data-verify="/api/rblocks/mcp-app/verify"')
+  })
+
   it('answers the re-authentication popup without the editor', async () => {
     const html = await render(['editor', 'reauth'])
     expect(html).not.toContain('data-editor')
@@ -133,18 +163,27 @@ describe('appPageMetadata', () => {
     ).toMatchObject({ manifest: '/rblocks/editor/manifest.webmanifest' })
   })
 
-  it('names the preview and leaves other segments empty', async () => {
+  it('names the preview, the native page and the popup, and leaves other segments empty', async () => {
     expect(
       await metadata({ params: Promise.resolve({ rblocks: ['mcp-app'] }) }),
     ).toEqual({ title: 'Preview', robots: { index: false, follow: false } })
+    expect(
+      await metadata({ params: Promise.resolve({ rblocks: ['native'] }) }),
+    ).toEqual({ title: 'Editor', robots: { index: false, follow: false } })
+    expect(
+      await metadata({
+        params: Promise.resolve({ rblocks: ['editor', 'reauth'] }),
+      }),
+    ).toEqual({ title: 'Signing in', robots: { index: false, follow: false } })
     expect(await metadata({ params: Promise.resolve({}) })).toEqual({})
   })
 
-  it('lists both pages as static params', () => {
+  it('lists every page as static params', () => {
     expect(appPageStaticParams()).toEqual([
-      { rblocks: ['editor'] },
       { rblocks: ['editor', 'reauth'] },
+      { rblocks: ['editor'] },
       { rblocks: ['mcp-app'] },
+      { rblocks: ['native'] },
     ])
   })
 })

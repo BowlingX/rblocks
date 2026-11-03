@@ -2,38 +2,43 @@
 
 import { useCallback, useMemo } from 'react'
 
-import type { InsertTarget } from '#editor/store.js'
+import type { PageDocument, SchemaRegistry } from '#cms'
 
+import {
+  type NodeTarget,
+  insertNodeCommand,
+  isSelectableNode,
+  placementFor,
+} from '#cms/document.js'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 import { useEditorStore } from '#editor/editor-store-context.jsx'
-import {
-  insertComponent,
-  placementFor,
-  typesInsertableAt,
-} from '#editor/insert/insert-placement.js'
+import { typesInsertableAt } from '#editor/insert/insert-placement.js'
 import { useReachableComponentTypes } from '#editor/insert/use-reachable-component-types.js'
-import { isSelectableNode } from '#editor/node-keys/node-relations.js'
-import { useUndoableEdit } from '#editor/node-keys/use-node-selection.js'
+import { useSelectNodeAfterUpdate } from '#editor/node-keys/use-node-selection.js'
 
 const SELECTION_ORDER = ['inside', 'after'] as const
+
+function selectableAnchor(
+  doc: PageDocument<SchemaRegistry> | null,
+  nodeId: string | null,
+) {
+  return doc && nodeId && isSelectableNode(doc, nodeId) ? nodeId : null
+}
 
 /**
  * The components the popover offers and where a click inserts them: at
  * `target` when given (only fitting types are listed), otherwise inside the
  * selected node's first fitting slot, else after it, else at the root.
  */
-export function useComponentInsertion(target: InsertTarget | null) {
+export function useComponentInsertion(target: NodeTarget | null) {
   const doc = useDocumentNavigation()?.currentDoc ?? null
   const reachable = useReachableComponentTypes()
   const selectedNodeId = useEditorStore((s) =>
     s.addComponent.open ? s.selectedNodeId : null,
   )
   const closeAddComponent = useEditorStore((s) => s.closeAddComponent)
-  const undoable = useUndoableEdit()
-  const anchorId =
-    doc && selectedNodeId && isSelectableNode(doc, selectedNodeId)
-      ? selectedNodeId
-      : null
+  const select = useSelectNodeAfterUpdate()
+  const anchorId = selectableAnchor(doc, selectedNodeId)
 
   const types = useMemo(
     () =>
@@ -55,10 +60,10 @@ export function useComponentInsertion(target: InsertTarget | null) {
     (type: string) => {
       const placed = placement(type)
       if (!doc || !placed) return
-      undoable(doc, () => insertComponent(doc, type, placed))
+      select(insertNodeCommand(doc, type, placed))
       closeAddComponent()
     },
-    [doc, placement, undoable, closeAddComponent],
+    [doc, placement, select, closeAddComponent],
   )
 
   const isTypeSelectable = useCallback(

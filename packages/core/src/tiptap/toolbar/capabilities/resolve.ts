@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/core'
 import type {
   RichTextAlignItem,
   RichTextListItem,
+  RichTextMarkItem,
   RichTextToolbarItem,
   SingleBlockConfig,
 } from '#schema'
@@ -14,7 +15,7 @@ import {
   type CapabilityProbe,
 } from './availability.js'
 
-const MARK_ITEMS: readonly RichTextToolbarItem[] = [
+export const MARK_ITEMS: readonly RichTextMarkItem[] = [
   'bold',
   'italic',
   'strike',
@@ -22,24 +23,33 @@ const MARK_ITEMS: readonly RichTextToolbarItem[] = [
   'highlight',
   'link',
 ]
-const ALIGN_ITEMS: readonly RichTextAlignItem[] = [
+export const ALIGN_ITEMS: readonly RichTextAlignItem[] = [
   'alignLeft',
   'alignCenter',
   'alignRight',
   'alignJustify',
 ]
-const LIST_ITEMS: readonly RichTextListItem[] = ['bulletList', 'orderedList']
+export const LIST_ITEMS: readonly RichTextListItem[] = [
+  'bulletList',
+  'orderedList',
+]
 
 const ALIGN_SET = new Set<string>(ALIGN_ITEMS)
 const LIST_SET = new Set<string>(LIST_ITEMS)
 
-export type ResolvedAtom = RichTextToolbarItem
+/** Align and list atoms always resolve into a group. */
+type ResolvedAtom = Exclude<
+  RichTextToolbarItem,
+  RichTextAlignItem | RichTextListItem
+>
 export type ResolvedGroup = readonly RichTextToolbarItem[]
 export type ResolvedEntry = ResolvedAtom | ResolvedGroup
 
+type RequestedEntry = RichTextToolbarItem | ResolvedGroup
+
 function autoItemsFor(
   singleBlock: SingleBlockConfig | null | undefined,
-): ResolvedEntry[] {
+): RequestedEntry[] {
   if (singleBlock?.tag === 'inline') {
     return [...MARK_ITEMS]
   }
@@ -62,16 +72,20 @@ function autoItemsFor(
   ]
 }
 
-function isAlignAtom(item: RichTextToolbarItem): item is RichTextAlignItem {
+export function isAlignAtom(
+  item: RichTextToolbarItem,
+): item is RichTextAlignItem {
   return ALIGN_SET.has(item)
 }
 
-function isListAtom(item: RichTextToolbarItem): item is RichTextListItem {
+export function isListAtom(
+  item: RichTextToolbarItem,
+): item is RichTextListItem {
   return LIST_SET.has(item)
 }
 
 function resolveAtomEntry(
-  atom: ResolvedAtom,
+  atom: RichTextToolbarItem,
   probe: CapabilityProbe,
   params: CapabilitiesParams,
 ): ResolvedEntry | undefined {
@@ -85,10 +99,10 @@ export function getRichtextCapabilities(
 ): ResolvedEntry[] {
   const probe = probeEditor(editor)
   const { singleBlock, features } = params
-  const requested: readonly ResolvedEntry[] =
+  const requested: readonly RequestedEntry[] =
     features === undefined || features === 'auto'
       ? autoItemsFor(singleBlock)
-      : (features as readonly ResolvedEntry[])
+      : (features as readonly RequestedEntry[])
 
   const filtered: ResolvedEntry[] = []
   for (const entry of requested) {
@@ -97,7 +111,11 @@ export function getRichtextCapabilities(
       if (kept.length > 0) filtered.push(kept)
       continue
     }
-    const resolved = resolveAtomEntry(entry as ResolvedAtom, probe, params)
+    const resolved = resolveAtomEntry(
+      entry as RichTextToolbarItem,
+      probe,
+      params,
+    )
     if (resolved !== undefined) filtered.push(resolved)
   }
 

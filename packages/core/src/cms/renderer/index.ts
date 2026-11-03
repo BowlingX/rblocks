@@ -4,6 +4,14 @@ export {
   type RegistryKeys,
 } from './derive-schema-registry.js'
 export { PageRenderer, type PageRendererProps } from './page-renderer.js'
+export type {
+  RichTextActivation,
+  RichTextActivationChromeProps,
+  RichTextActivationFieldProps,
+  RichTextActivationState,
+  RichTextFieldRef,
+  RichTextInitialSelection,
+} from './rich-text-activation.js'
 export { useNode } from './hooks.js'
 export { slotFixture } from './slot-fixture.js'
 export { useSlotChildCount } from './use-slot-child-count.js'

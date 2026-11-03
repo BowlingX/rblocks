@@ -1,19 +1,12 @@
 'use client'
 
-import { type PropsWithChildren, useCallback, useMemo } from 'react'
+import { type PropsWithChildren, useCallback, useEffect, useMemo } from 'react'
 
-import {
-  ApolloClient,
-  ApolloLink,
-  CombinedGraphQLErrors,
-  CombinedProtocolErrors,
-} from '@apollo/client'
-import { ErrorLink } from '@apollo/client/link/error'
+import { ApolloClient, ApolloLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 
 import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.js'
-import { reportPossibleSessionExpiry } from '#app/session-expired'
-import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
+import { onSessionRenewed } from '#app/session-expired/session-recovery.js'
 import { createCmsCache } from '#cms/apollo'
 import { createCmsLink } from '#cms/apollo/cms-link.js'
 import {
@@ -26,43 +19,17 @@ import {
   EditorContentSourceContext,
   editorContentSource,
 } from './editor-content-source.js'
+import { sessionRecoveryLink } from './session-recovery-link.js'
 
 export interface ApolloClientProviderProps {
   graphqlUrl?: string
 }
 
-interface ErrorEntry {
-  message: string
-  extensions?: Record<string, unknown> | null
-}
-
-function hasUnauthenticatedEntry(errors: readonly ErrorEntry[]) {
-  return errors.some(
-    (entry) =>
-      entry.extensions?.['code'] === UNAUTHENTICATED_CODE ||
-      entry.message === UNAUTHENTICATED_MESSAGE,
-  )
-}
-
-function isUnauthenticated(error: unknown) {
-  if (CombinedGraphQLErrors.is(error)) {
-    return hasUnauthenticatedEntry(error.errors)
-  }
-  if (CombinedProtocolErrors.is(error)) {
-    return hasUnauthenticatedEntry(error.errors)
-  }
-  return false
-}
-
 function createClient(uri: string) {
   const { link, wsClient } = createCmsLink(uri)
 
-  const errorLink = new ErrorLink(({ error }) => {
-    if (isUnauthenticated(error)) void reportPossibleSessionExpiry()
-  })
-
   const client = new ApolloClient({
-    link: ApolloLink.from([errorLink, link]),
+    link: ApolloLink.from([sessionRecoveryLink(), link]),
     cache: createCmsCache(),
   })
 
@@ -84,6 +51,7 @@ export function ApolloClientProvider({
     wsClient.terminate()
   }, [wsClient])
   useOnSessionTokenRotation(restartWs)
+  useEffect(() => onSessionRenewed(restartWs), [restartWs])
 
   return (
     <ApolloProvider client={client}>

@@ -1,28 +1,60 @@
 'use client'
 
 import 'zod/compile'
-import { Suspense, lazy } from 'react'
+import { type ComponentType, type ReactNode, Suspense, lazy } from 'react'
 
 import type { SchemaRegistry } from '@rblocks/core/cms'
 
-import type { EditorProps, McpAppProps } from '../pages/app-page.js'
+import { StandaloneAppSkeleton } from '@rblocks/core/internal/app/ui/app-skeleton/standalone-app-skeleton.jsx'
 
-import { Editor, type ClientOptions } from './editor.js'
+import type {
+  EditorProps,
+  McpAppProps,
+  NativeBridgeProps,
+} from '../pages/app-page.js'
+import type { ClientOptions } from './editor.js'
 
-export type { ClientOptions, EditorProps, McpAppProps }
+export type { ClientOptions, EditorProps, McpAppProps, NativeBridgeProps }
+
+const Editor = lazy(() =>
+  import('#client/editor.jsx').then((m) => ({ default: m.Editor })),
+)
 
 const McpApp = lazy(() =>
   import('#client/mcp-app.jsx').then((m) => ({ default: m.McpApp })),
 )
 
+const NativeBridge = lazy(() =>
+  import('#client/native-bridge.jsx').then((m) => ({
+    default: m.NativeBridge,
+  })),
+)
+
+function bindLazy<P extends object, O extends object>(
+  Page: ComponentType<P & O>,
+  options: O,
+  fallback: ReactNode = null,
+) {
+  return (props: P) => (
+    <Suspense fallback={fallback}>
+      <Page {...props} {...options} />
+    </Suspense>
+  )
+}
+
 export function createClient<TSchemas extends SchemaRegistry>(
   options: ClientOptions<TSchemas>,
 ) {
-  const BoundEditor = (props: EditorProps) => <Editor {...props} {...options} />
-  const BoundMcpApp = (props: McpAppProps) => (
-    <Suspense fallback={null}>
-      <McpApp {...props} {...options} />
-    </Suspense>
-  )
-  return { Editor: BoundEditor, McpApp: BoundMcpApp }
+  return {
+    Editor: bindLazy<EditorProps, ClientOptions<TSchemas>>(
+      Editor,
+      options,
+      <StandaloneAppSkeleton />,
+    ),
+    McpApp: bindLazy<McpAppProps, ClientOptions<TSchemas>>(McpApp, options),
+    NativeBridge: bindLazy<NativeBridgeProps, ClientOptions<TSchemas>>(
+      NativeBridge,
+      options,
+    ),
+  }
 }

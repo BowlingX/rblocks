@@ -52,9 +52,11 @@ export type LookupRegistry = ReadonlyMap<string, LookupResolver>
 /** A lookup bound to a transport, typed by the value it stores. */
 export interface LookupHandle<V = unknown> {
   readonly mode: LookupMode
+  /** Search lookups answer with at most `limit` options, the transport's default without one; list and tree lookups with every match. */
   search(
     query: string,
     signal: AbortSignal,
+    limit?: number,
   ): Promise<readonly LookupOption<V>[]>
   resolve(values: V[], signal: AbortSignal): Promise<readonly LookupOption<V>[]>
 }

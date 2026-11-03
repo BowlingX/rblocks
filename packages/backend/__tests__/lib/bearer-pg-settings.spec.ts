@@ -10,8 +10,9 @@ import { updateAuthSettings } from '#lib/auth-settings.js'
 import { setOauthClientDisabled } from '#lib/oauth-clients/set-disabled.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 import { SERVICE_ROLE } from '#lib/permissions.js'
+import { INVALID_BEARER_MESSAGE } from '#pg/access-token.js'
 import { SECOND_FACTOR_REQUIRED_MESSAGE } from '#pg/bearer-identity.js'
-import { bearerPgSettings, INVALID_BEARER_MESSAGE } from '#pg/pg-settings.js'
+import { bearerPgSettings } from '#pg/pg-settings.js'
 
 import {
   bearerHeaders,
@@ -444,6 +445,15 @@ describe('invalid bearers', () => {
     await expect(settingsFor('not-a-token')).rejects.toThrow(
       'Invalid or expired access token',
     )
+  })
+
+  test('refuse a session JWT, which serves app routes and names no client', async () => {
+    const user = await newUser()
+    const { headers } = await loginTestUser(user.id)
+    const response = await getTestApp().request('/api/auth/token', { headers })
+    const { token } = (await response.json()) as { token: string }
+
+    await expect(settingsFor(token)).rejects.toThrow(INVALID_BEARER_MESSAGE)
   })
 
   test('are ignored when no Authorization header is present', async () => {

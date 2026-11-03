@@ -9,7 +9,7 @@ import {
 } from './__tests__/collaboration-test-utils.js'
 import { useCurrentRoomSynced } from './use-current-room-synced.js'
 
-function Probe({ ydoc }: { ydoc: Y.Doc }) {
+function Probe({ ydoc }: { ydoc: Y.Doc | null }) {
   const synced = useCurrentRoomSynced(ydoc)
   return <output data-testid="synced">{String(synced)}</output>
 }
@@ -60,6 +60,22 @@ describe('useCurrentRoomSynced', () => {
     act(() => {
       provider.synced = true
     })
+    expect(screen.getByTestId('synced').textContent).toBe('false')
+  })
+
+  it('reads false outside a room and without a doc', () => {
+    const provider = createAttachedProvider(createStubSocket(), 'room')
+    provider.synced = true
+
+    render(<Probe ydoc={new Y.Doc()} />)
+    expect(screen.getByTestId('synced').textContent).toBe('false')
+    cleanup()
+
+    render(
+      <RoomWrapper provider={provider}>
+        <Probe ydoc={null} />
+      </RoomWrapper>,
+    )
     expect(screen.getByTestId('synced').textContent).toBe('false')
   })
 })

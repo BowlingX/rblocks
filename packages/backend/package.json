@@ -114,7 +114,6 @@
     "@rblocks/cli-kit": "workspace:*",
     "@react-email/ui": "^6.9.5",
     "@simplewebauthn/server": "^13.3.3",
-    "@swc/plugin-formatjs": "^13",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.16.0",
     "@types/react": "^19.3.0",

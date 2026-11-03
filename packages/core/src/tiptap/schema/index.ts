@@ -34,9 +34,11 @@ export {
 /**
  * The heading levels the richtext schema accepts. A level outside this range
  * reaches the renderer as an unknown tag, and one containing a space throws out
- * of the static renderer — taking the published page with it.
+ * of the static renderer, taking the published page with it.
  */
 export const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const
+
+export type HeadingLevel = (typeof HEADING_LEVELS)[number]
 
 export interface FieldSchemaOptions {
   features?: RichTextFieldMeta['features']

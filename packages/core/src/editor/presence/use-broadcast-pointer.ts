@@ -44,12 +44,9 @@ function createPointerPublisher(
   }
 
   const move = throttle((clientX: number, clientY: number) => {
-    const { transformedElementRef } = store.getState()
-    if (!transformedElementRef) return
-    const point = getCanvasPointTransform(transformedElementRef).toLocal(
-      clientX,
-      clientY,
-    )
+    const state = store.getState()
+    if (!state.transformedElementRef) return
+    const point = getCanvasPointTransform(state).toLocal(clientX, clientY)
     publish({
       x: roundCoordinate(point.x),
       y: roundCoordinate(point.y),
@@ -108,10 +105,10 @@ function listenForIframePointer(
   const iframeDocument = iframe?.contentDocument
   if (!iframe || !iframeDocument) return
   const handleIframeMove = (event: PointerEvent) => {
-    const { transformedElementRef } = store.getState()
-    if (!transformedElementRef) return
+    const state = store.getState()
+    if (!state.transformedElementRef) return
     const iframeRect = iframe.getBoundingClientRect()
-    const scale = getScale(transformedElementRef)
+    const scale = getScale(state)
     move(
       iframeRect.left + event.clientX * scale,
       iframeRect.top + event.clientY * scale,

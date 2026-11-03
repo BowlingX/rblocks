@@ -6,7 +6,6 @@ import {
   useCallback,
   useEffect,
   useOptimistic,
-  useSyncExternalStore,
 } from 'react'
 
 import { FormattedMessage } from 'react-intl'
@@ -20,47 +19,25 @@ import {
   toAppearance,
 } from '#ui/theme/color-schemes'
 import { useToast } from '#ui/toast'
-import { readLocalStorage, writeLocalStorage } from '#utils/local-storage.js'
+import { writeLocalStorage } from '#utils/local-storage.js'
 import '#ui/theme/color-schemes/all.css'
 
-export const THEME_KEY = 'rblocks.theme'
-export const COLOR_SCHEME_KEY = 'rblocks.color-scheme'
+import {
+  COLOR_SCHEME_KEY,
+  storeAppearance,
+  THEME_KEY,
+  useStoredAppearance,
+} from './stored-appearance.js'
 
 const withChange = (current: Appearance, change: Partial<Appearance>) => ({
   ...current,
   ...change,
 })
 
-function subscribeToStorage(onChange: () => void) {
-  const controller = new AbortController()
-  window.addEventListener('storage', onChange, { signal: controller.signal })
-  return () => controller.abort()
-}
-
-function storeAppearance(change: Partial<Appearance>) {
-  if (change.theme) writeLocalStorage(THEME_KEY, change.theme)
-  if (change.colorScheme)
-    writeLocalStorage(COLOR_SCHEME_KEY, change.colorScheme)
-  window.dispatchEvent(new StorageEvent('storage'))
-}
-
-const readStoredTheme = () => readLocalStorage(THEME_KEY)
-const readStoredColorScheme = () => readLocalStorage(COLOR_SCHEME_KEY)
-const readNothingOnServer = () => null
-
 /** The session's appearance once signed in, else this browser's copy of it, which follows the session. */
 function useSavedAppearance() {
   const { data, refetch } = useSession()
-  const storedTheme = useSyncExternalStore(
-    subscribeToStorage,
-    readStoredTheme,
-    readNothingOnServer,
-  )
-  const storedColorScheme = useSyncExternalStore(
-    subscribeToStorage,
-    readStoredColorScheme,
-    readNothingOnServer,
-  )
+  const stored = useStoredAppearance()
   const signedIn = data != null
   const session = toAppearance(data?.user.theme, data?.user.colorScheme)
 
@@ -73,7 +50,7 @@ function useSavedAppearance() {
   return {
     signedIn,
     refetch,
-    saved: signedIn ? session : toAppearance(storedTheme, storedColorScheme),
+    saved: signedIn ? session : stored,
   }
 }
 
