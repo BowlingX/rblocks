@@ -17,6 +17,7 @@ import { generateClientId, generateClientSecret } from '../oauth-ids.js'
 import { OAUTH_RESOURCES } from '../oauth-resources.js'
 import { hashClientSecret } from '../oauth-secret.js'
 import { type Actor, withActor } from '../pg-actor.js'
+import { pgErrorField } from '../pg-error.js'
 import { clientKeysOf, hasClientKeys } from './client-keys.js'
 import { ClientFieldError, clientIdTaken } from './errors.js'
 import { PROVISIONED_METADATA } from './schema.js'
@@ -80,8 +81,7 @@ const UNIQUE_VIOLATION = '23505'
 
 /** A unique violation past `on conflict` is the service identity colliding with a user account. */
 function takenIdOr(error: unknown, clientId: string) {
-  const code = typeof error === 'object' && error !== null && 'code' in error
-  return code && error.code === UNIQUE_VIOLATION
+  return pgErrorField(error, 'code') === UNIQUE_VIOLATION
     ? clientIdTaken(clientId)
     : error
 }

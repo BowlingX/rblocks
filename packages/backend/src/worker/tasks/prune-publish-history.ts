@@ -1,13 +1,12 @@
 import type { Task } from 'graphile-worker'
 
 import { config } from '#config.js'
+import { pgErrorField } from '#lib/pg-error.js'
 
 const FOREIGN_KEY_VIOLATION = '23503'
 
 const isForeignKeyViolation = (error: unknown) =>
-  error instanceof Error &&
-  'code' in error &&
-  error.code === FOREIGN_KEY_VIOLATION
+  pgErrorField(error, 'code') === FOREIGN_KEY_VIOLATION
 
 export const prunePublishHistory: Task<'prunePublishHistory'> = async (
   _payload,
