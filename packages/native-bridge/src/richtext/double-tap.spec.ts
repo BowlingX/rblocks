@@ -92,4 +92,19 @@ describe('listenForDoubleTaps', () => {
     expect(onDoubleTap).toHaveBeenCalledTimes(2)
     stop()
   })
+
+  it('listens passively, so it never holds back a gesture', () => {
+    const target = new EventTarget()
+    const listen = vi.spyOn(target, 'addEventListener')
+    const stop = listenForDoubleTaps(target as unknown as HTMLElement, vi.fn())
+    expect(
+      listen.mock.calls.map(([type, , options]) => [type, options]),
+    ).toEqual(
+      ['pointerdown', 'pointercancel', 'pointerup', 'dblclick'].map((type) => [
+        type,
+        expect.objectContaining({ passive: true }),
+      ]),
+    )
+    stop()
+  })
 })

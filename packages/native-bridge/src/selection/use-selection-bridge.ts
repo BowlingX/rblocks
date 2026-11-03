@@ -73,7 +73,7 @@ function usePointerPick(pick: (point: Point, extend: boolean) => unknown) {
         event.shiftKey || event.metaKey,
       )
     }
-    root.addEventListener('pointerdown', down)
+    root.addEventListener('pointerdown', down, { passive: true })
     return () => root.removeEventListener('pointerdown', down)
   }, [input, rootRef, pick])
 }

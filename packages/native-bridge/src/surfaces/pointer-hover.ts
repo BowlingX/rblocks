@@ -58,14 +58,14 @@ export function usePointerHover(doc: Doc) {
       frame ??= requestAnimationFrame(hover)
     }
     const controller = new AbortController()
-    const { signal } = controller
+    const options = { signal: controller.signal, passive: true }
     root.addEventListener(
       'pointermove',
       (event) => {
         pointer = { x: event.clientX, y: event.clientY }
         schedule()
       },
-      { signal },
+      options,
     )
     root.addEventListener(
       'pointerleave',
@@ -73,7 +73,7 @@ export function usePointerHover(doc: Doc) {
         pointer = null
         schedule()
       },
-      { signal },
+      options,
     )
     const stopCamera = store.subscribe((state, previous) => {
       const moved =
