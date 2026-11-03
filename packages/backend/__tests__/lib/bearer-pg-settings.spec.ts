@@ -447,6 +447,15 @@ describe('invalid bearers', () => {
     )
   })
 
+  test('refuse a session JWT, which serves app routes and names no client', async () => {
+    const user = await newUser()
+    const { headers } = await loginTestUser(user.id)
+    const response = await getTestApp().request('/api/auth/token', { headers })
+    const { token } = (await response.json()) as { token: string }
+
+    await expect(settingsFor(token)).rejects.toThrow(INVALID_BEARER_MESSAGE)
+  })
+
   test('are ignored when no Authorization header is present', async () => {
     await expect(
       bearerPgSettings(
