@@ -46,7 +46,9 @@ export function sessionRecoveryLink() {
     if (!renewal) return
     return new Observable((observer) => {
       let retry: { unsubscribe: () => void } | undefined
+      let closed = false
       const settle = (renewed: boolean) => {
+        if (closed) return
         if (renewed) {
           operation.setContext({ [RETRIED]: true })
           retry = forward(operation).subscribe(observer)
@@ -58,7 +60,10 @@ export function sessionRecoveryLink() {
         }
       }
       void renewal.then(settle)
-      return () => retry?.unsubscribe()
+      return () => {
+        closed = true
+        retry?.unsubscribe()
+      }
     })
   })
 }

@@ -58,15 +58,18 @@ function serverAnswering(...answers: object[]) {
     cache: new InMemoryCache(),
     link: ApolloLink.empty(),
   })
+  const operation = () =>
+    execute(
+      ApolloLink.from([sessionRecoveryLink(), server]),
+      { query: QUERY },
+      { client },
+    )
   const run = () =>
     new Promise((resolve, reject) => {
-      execute(
-        ApolloLink.from([sessionRecoveryLink(), server]),
-        { query: QUERY },
-        { client },
-      ).subscribe({ next: resolve, error: reject })
+      operation().subscribe({ next: resolve, error: reject })
     })
-  return { sent, run }
+  const subscribe = () => operation().subscribe({ next: () => {} })
+  return { sent, run, subscribe }
 }
 
 it('retries an operation exactly once after the session was renewed', async () => {
@@ -110,6 +113,18 @@ it('reports a possible expiry to the web dialog without a recovery', async () =>
   expect(server.sent).toHaveBeenCalledOnce()
   expect(reportPossibleSessionExpiry).toHaveBeenCalledOnce()
   expect(recoverSession('graphql')).toBeNull()
+})
+
+it('does not retry an operation unsubscribed during the renewal', async () => {
+  const { promise, resolve } = Promise.withResolvers<boolean>()
+  unregister = registerSessionRecovery(() => promise)
+  const { sent, subscribe } = serverAnswering(REFUSED, VIEWER)
+  const subscription = subscribe()
+  await vi.waitFor(() => expect(sent).toHaveBeenCalledOnce())
+  subscription.unsubscribe()
+  resolve(true)
+  await new Promise((done) => setTimeout(done, 0))
+  expect(sent).toHaveBeenCalledOnce()
 })
 
 it('passes other errors through', async () => {
