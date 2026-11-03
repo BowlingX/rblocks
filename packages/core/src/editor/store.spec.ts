@@ -213,3 +213,49 @@ describe('registerIframe', () => {
     expect(store.getState().hoveredIframeId).toBe('iframe-1')
   })
 })
+
+describe('selectParent', () => {
+  function mountFrame() {
+    const iframe = document.createElement('iframe')
+    document.body.append(iframe)
+    iframe.contentDocument!.body.innerHTML =
+      '<div data-node-id="parent"><p data-node-id="child">Text</p></div>'
+    store.getState().setTransformedElementRef({ current: sharedElement })
+    const unregister = store
+      .getState()
+      .registerIframe({ id: 'iframe-1', iframeRef: { current: iframe } })
+    return () => {
+      unregister()
+      iframe.remove()
+    }
+  }
+
+  it('does nothing without a selected parent', () => {
+    store.getState().setSelected({
+      iframeId: 'iframe-1',
+      nodeId: 'node-1',
+      isSymbol: false,
+      rect: makeRect(),
+    })
+
+    store.getState().selectParent()
+
+    expect(store.getState().selectedNodeId).toBe('node-1')
+  })
+
+  it('selects the parent node in the same frame', () => {
+    const unmount = mountFrame()
+    store.getState().setSelected({
+      iframeId: 'iframe-1',
+      nodeId: 'child',
+      isSymbol: false,
+      rect: makeRect(),
+      parent: { nodeId: 'parent', rect: makeRect(), element: sharedElement },
+    })
+
+    store.getState().selectParent()
+
+    expect(store.getState().selectedNodeId).toBe('parent')
+    unmount()
+  })
+})
