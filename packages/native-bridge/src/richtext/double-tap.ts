@@ -45,7 +45,7 @@ function pointOf(event: MouseEvent): Point {
   return { x: event.clientX, y: event.clientY }
 }
 
-/** Calls `onDoubleTap` with the point of a double tap with touch or a pen, or of a double click; returns the stop. */
+/** Calls `onDoubleTap` with the point of a double tap with touch or a pen, or of a double click with a mouse, not of the one a double tap emulates; returns the stop. */
 export function listenForDoubleTaps(
   target: HTMLElement,
   onDoubleTap: (point: Point) => void,
@@ -53,11 +53,12 @@ export function listenForDoubleTaps(
   const taps = createTapDetector()
   const controller = new AbortController()
   const { signal } = controller
+  let pointerType = 'mouse'
   target.addEventListener(
     'pointerdown',
     (event) => {
-      if (event.pointerType !== 'mouse')
-        taps.down(event.pointerId, pointOf(event))
+      pointerType = event.pointerType
+      if (pointerType !== 'mouse') taps.down(event.pointerId, pointOf(event))
     },
     { signal },
   )
@@ -75,8 +76,12 @@ export function listenForDoubleTaps(
     },
     { signal },
   )
-  target.addEventListener('dblclick', (event) => onDoubleTap(pointOf(event)), {
-    signal,
-  })
+  target.addEventListener(
+    'dblclick',
+    (event) => {
+      if (pointerType === 'mouse') onDoubleTap(pointOf(event))
+    },
+    { signal },
+  )
   return () => controller.abort()
 }

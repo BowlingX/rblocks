@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { createTapDetector } from './double-tap.js'
+import { createTapDetector, listenForDoubleTaps } from './double-tap.js'
 
 const AT = { x: 100, y: 100 }
 
@@ -61,5 +61,35 @@ describe('createTapDetector', () => {
     taps.cancel(1)
     expect(taps.up(1, AT, 0)).toBe(false)
     expect(taps.up(9, AT, 10)).toBe(false)
+  })
+})
+
+describe('listenForDoubleTaps', () => {
+  function dispatch(target: EventTarget, type: string, pointerType: string) {
+    const event = Object.assign(new Event(type), {
+      pointerType,
+      pointerId: 1,
+      clientX: AT.x,
+      clientY: AT.y,
+    })
+    target.dispatchEvent(event)
+  }
+
+  it('takes a double tap once, not again as the double click it emulates', () => {
+    const target = new EventTarget()
+    const onDoubleTap = vi.fn()
+    const stop = listenForDoubleTaps(
+      target as unknown as HTMLElement,
+      onDoubleTap,
+    )
+    for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
+      dispatch(target, type, 'touch')
+    dispatch(target, 'dblclick', 'touch')
+    expect(onDoubleTap).toHaveBeenCalledExactlyOnceWith(AT)
+
+    dispatch(target, 'pointerdown', 'mouse')
+    dispatch(target, 'dblclick', 'mouse')
+    expect(onDoubleTap).toHaveBeenCalledTimes(2)
+    stop()
   })
 })
