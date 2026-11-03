@@ -25,6 +25,7 @@ import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { type BridgeTransport, webkitTransport } from '#transport'
 
+import { useNativeLanguage } from './native-language.js'
 import { type NativeRouteParams, readRouteParams } from './route-params.js'
 import { useSessionStatus } from './session-status.js'
 
@@ -62,23 +63,35 @@ function NativeDocument({ params }: { params: NativeRouteParams }) {
   )
 }
 
+function NativeWorkspace({
+  providers,
+  params,
+}: {
+  providers: ProviderProps
+  params: NativeRouteParams
+}) {
+  const { backend, workspace } = splitProviderProps(providers)
+  return (
+    <BackendProviders {...backend}>
+      <ThemeProvider>
+        <WorkspaceProviders {...workspace} language={useNativeLanguage()}>
+          <Hocuspocus>
+            <NativeDocument params={params} />
+          </Hocuspocus>
+        </WorkspaceProviders>
+      </ThemeProvider>
+    </BackendProviders>
+  )
+}
+
 function NativeBridgePage({ transport, ...providers }: NativeBridgeProps) {
   use(browser())
   const [channel] = useState(() => transport ?? webkitTransport())
   const [params] = useState(() => readRouteParams(window.location.search))
   if (!channel) return null
-  const { backend, workspace } = splitProviderProps(providers)
   return (
     <BridgeSession transport={channel} surface="canvas">
-      <BackendProviders {...backend}>
-        <ThemeProvider>
-          <WorkspaceProviders {...workspace}>
-            <Hocuspocus>
-              <NativeDocument params={params} />
-            </Hocuspocus>
-          </WorkspaceProviders>
-        </ThemeProvider>
-      </BackendProviders>
+      <NativeWorkspace providers={providers} params={params} />
     </BridgeSession>
   )
 }

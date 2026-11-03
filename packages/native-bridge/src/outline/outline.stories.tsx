@@ -8,7 +8,7 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen' },
 })
 
-const { current, fresh, render } = canvasStories()
+const { current, fresh, render, renderLocalized } = canvasStories()
 
 const DEMO_LABELS = [
   'Banner',
@@ -55,6 +55,23 @@ export const Snapshot = meta.story({
     await expect(
       peer.client.request('outline.rename', { nodeId: ids.slot, name: 'x' }),
     ).rejects.toMatchObject({ code: 'not_found' })
+  },
+})
+
+/** Labels the rows in the language native configures and sends them again when native switches it. */
+export const Language = meta.story({
+  beforeEach: fresh({ locale: 'de-DE', timeZone: 'Europe/Berlin' }),
+  render: renderLocalized,
+  play: async () => {
+    const { peer } = current()
+    await waitFor(() =>
+      expect(outlineLabels(peer)?.[2]).toBe('Slot: „content“'),
+    )
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      locale: 'en',
+    })
+    await waitFor(() => expect(outlineLabels(peer)).toEqual(DEMO_LABELS))
   },
 })
 

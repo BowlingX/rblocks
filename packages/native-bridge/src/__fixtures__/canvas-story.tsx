@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { LanguageProviderBase } from '@rblocks/core/internal/app/intl/language-provider.jsx'
 import { createVirtualAwareness } from '@rblocks/core/internal/editor/virtual-room/virtual-awareness.js'
 import { PresenceAvatarBase } from '@rblocks/core/internal/sync/presence-avatar-base.js'
 import { roomWrapper } from '@rblocks/core/internal/tiptap/__fixtures__/collab-fragment.js'
@@ -7,6 +10,7 @@ import type { Configure, Point, Rect } from '#protocol'
 
 import { BridgeSession } from '#bridge'
 import { RemotePresence } from '#presence'
+import { useNativeLanguage } from '#session/native-language.js'
 import { CanvasSurface } from '#surfaces'
 
 import { createDemoDocument, demoRegistry } from './demo-document.js'
@@ -27,22 +31,40 @@ function createCanvasStory(configuration: Partial<Configure> = {}) {
 
 type CanvasStoryState = ReturnType<typeof createCanvasStory>
 
-function CanvasStory({ story }: { story: CanvasStoryState }) {
+function NativeLanguage({ children }: { children: ReactNode }) {
+  const { locale, timeZone } = useNativeLanguage()
+  return (
+    <LanguageProviderBase locale={locale} timeZone={timeZone}>
+      {children}
+    </LanguageProviderBase>
+  )
+}
+
+function CanvasStory({
+  story,
+  localized,
+}: {
+  story: CanvasStoryState
+  localized: boolean
+}) {
   const { Room } = story
+  const surface = (
+    <PresenceAvatarBase value={AVATAR_BASE}>
+      <Room>
+        <RemotePresence>
+          <CanvasSurface doc={story.doc} registry={demoRegistry} />
+        </RemotePresence>
+      </Room>
+    </PresenceAvatarBase>
+  )
   return (
     <BridgeSession transport={story.peer.transport} surface="canvas">
-      <PresenceAvatarBase value={AVATAR_BASE}>
-        <Room>
-          <RemotePresence>
-            <CanvasSurface doc={story.doc} registry={demoRegistry} />
-          </RemotePresence>
-        </Room>
-      </PresenceAvatarBase>
+      {localized ? <NativeLanguage>{surface}</NativeLanguage> : surface}
     </BridgeSession>
   )
 }
 
-/** The story of each story in a file: a native peer and the demo document in a room whose awareness the story drives, built by `fresh` before each and rendered by `render`. */
+/** The story of each story in a file: a native peer and the demo document in a room whose awareness the story drives, built by `fresh` before each and rendered by `render`, or by `renderLocalized` in the language native configures. */
 export function canvasStories() {
   let story: CanvasStoryState | null = null
   const current = () => {
@@ -54,7 +76,8 @@ export function canvasStories() {
     fresh: (configuration?: Partial<Configure>) => () => {
       story = createCanvasStory(configuration)
     },
-    render: () => <CanvasStory story={current()} />,
+    render: () => <CanvasStory story={current()} localized={false} />,
+    renderLocalized: () => <CanvasStory story={current()} localized />,
   }
 }
 

@@ -25,6 +25,11 @@ export function useBridgeRuntime() {
   return useSession().runtime
 }
 
+/** Native's configuration; null until native answered `hello`. */
+export function useBridgeConfiguration() {
+  return useSession().configure
+}
+
 /** The session with native and its configuration, inside `Configured`. */
 export function useBridge() {
   const { runtime, configure } = useSession()

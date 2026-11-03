@@ -42,6 +42,8 @@ export function createNativePeer(configuration: Partial<Configure> = {}) {
   return {
     transport: channel.page,
     client: createBridgeClient(nativeMessages, channel.native),
+    /** What the peer answers `hello` with. */
+    configuration: answer,
     /** Every payload of `type` the page sent, oldest first. */
     all<T extends PageType>(type: T) {
       return received
