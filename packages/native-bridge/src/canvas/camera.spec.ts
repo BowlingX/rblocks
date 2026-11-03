@@ -16,18 +16,23 @@ it('turns the world point at the top left into the CSS transform and back', () =
 
 it('keeps the finer grid between the minimum spacing and twice of it, fading it in as it grows', () => {
   expect(backdropGrid({ x: 0, y: 0, scale: 1 })).toEqual({
-    '--grid-fine': '12px',
-    '--grid-fine-opacity': '0',
-    '--grid-x': '0px',
-    '--grid-y': '0px',
+    spacing: { '--grid-fine': '12px', '--grid-fine-opacity': '0' },
+    offset: 'translate3d(0px, 0px, 0)',
   })
-  expect(backdropGrid({ x: 30, y: -8, scale: 1.5 })).toMatchObject({
+  expect(backdropGrid({ x: 30, y: -8, scale: 1.5 }).spacing).toEqual({
     '--grid-fine': '18px',
     '--grid-fine-opacity': '0.5',
-    '--grid-x': '30px',
-    '--grid-y': '-8px',
   })
-  expect(backdropGrid({ x: 0, y: 0, scale: 0.1 })['--grid-fine']).toBe(
+  expect(backdropGrid({ x: 0, y: 0, scale: 0.1 }).spacing['--grid-fine']).toBe(
     `${24 * 8 * 0.1}px`,
+  )
+})
+
+it('pans the grid layer within one coarse spacing', () => {
+  expect(backdropGrid({ x: 30, y: -8, scale: 1.5 }).offset).toBe(
+    'translate3d(30px, 28px, 0)',
+  )
+  expect(backdropGrid({ x: -50, y: 72, scale: 0.5 }).offset).toBe(
+    'translate3d(22px, 0px, 0)',
   )
 })

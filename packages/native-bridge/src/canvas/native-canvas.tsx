@@ -36,9 +36,16 @@ export interface NativeCanvasProps {
   children?: ReactNode
 }
 
-function paintBackdrop(element: HTMLElement | null, transform: Transform) {
+function paintBackdrop(
+  element: HTMLElement | null,
+  transform: Transform,
+  previous?: Transform,
+) {
   if (!element) return
-  for (const [name, value] of Object.entries(backdropGrid(transform))) {
+  const { spacing, offset } = backdropGrid(transform)
+  element.style.transform = offset
+  if (previous?.scale === transform.scale) return
+  for (const [name, value] of Object.entries(spacing)) {
     element.style.setProperty(name, value)
   }
 }
@@ -53,7 +60,7 @@ function useCameraOutput(
     return store.subscribe((state, previous) => {
       if (state.transform === previous.transform) return
       move(state.transform, false)
-      paintBackdrop(backdropRef.current, state.transform)
+      paintBackdrop(backdropRef.current, state.transform, previous.transform)
     })
   }, [store, move, backdropRef])
 }

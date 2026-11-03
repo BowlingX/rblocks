@@ -17,29 +17,26 @@
   .backdrop {
     --grid-fine: 12px;
     --grid-fine-opacity: 0;
-    --grid-x: 0px;
-    --grid-y: 0px;
-  }
+    --grid-coarse: calc(var(--grid-fine) * 2);
 
-  .backdrop,
-  .backdrop::before,
-  .backdrop::after {
     position: absolute;
-    inset: 0;
+    inset: calc(var(--grid-coarse) * -1) 0 0 calc(var(--grid-coarse) * -1);
     pointer-events: none;
+    will-change: transform;
   }
 
   .backdrop::before,
   .backdrop::after {
     content: '';
+    position: absolute;
+    inset: 0;
     background-image: radial-gradient(
       circle,
       var(--canvas-dot) 0 1px,
       transparent 1.5px
     );
     background-size: var(--spacing) var(--spacing);
-    background-position: calc(var(--grid-x) - var(--spacing) / 2)
-      calc(var(--grid-y) - var(--spacing) / 2);
+    background-position: calc(var(--spacing) / -2) calc(var(--spacing) / -2);
   }
 
   .backdrop::before {
@@ -48,7 +45,7 @@
   }
 
   .backdrop::after {
-    --spacing: calc(var(--grid-fine) * 2);
+    --spacing: var(--grid-coarse);
   }
 
   .camera,
