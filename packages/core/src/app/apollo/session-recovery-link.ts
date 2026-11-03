@@ -1,14 +1,19 @@
 import {
+  ApolloLink,
   CombinedGraphQLErrors,
   CombinedProtocolErrors,
   Observable,
 } from '@apollo/client'
 import { ErrorLink } from '@apollo/client/link/error'
 
-import { recoverSession } from '#app/session-expired/session-recovery.js'
+import {
+  recoverSession,
+  sessionGeneration,
+} from '#app/session-expired/session-recovery.js'
 import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
 
 const RETRIED = 'sessionRenewedRetry'
+const STARTED_IN = 'sessionGeneration'
 
 interface ErrorEntry {
   message: string
@@ -33,16 +38,22 @@ function isUnauthenticated(error: unknown) {
   return false
 }
 
+const stampSession = new ApolloLink((operation, forward) => {
+  operation.setContext({ [STARTED_IN]: sessionGeneration() })
+  return forward(operation)
+})
+
 /**
  * Hands an operation the server refused as unauthenticated to the session
- * recovery and retries it once after a renewal. Without a renewal, or without
- * a recovery (the web, which shows its expiry dialog), the failure passes
- * through as before.
+ * recovery and retries it once after a renewal, or right away when one
+ * finished since it was sent. Without a renewal, or without a recovery (the
+ * web, which shows its expiry dialog), the failure passes through as before.
  */
 export function sessionRecoveryLink() {
-  return new ErrorLink(({ error, result, operation, forward }) => {
-    if (!isUnauthenticated(error) || operation.getContext()[RETRIED]) return
-    const renewal = recoverSession('graphql')
+  const recover = new ErrorLink(({ error, result, operation, forward }) => {
+    const context = operation.getContext()
+    if (!isUnauthenticated(error) || context[RETRIED]) return
+    const renewal = recoverSession('graphql', context[STARTED_IN])
     if (!renewal) return
     return new Observable((observer) => {
       let retry: { unsubscribe: () => void } | undefined
@@ -66,4 +77,5 @@ export function sessionRecoveryLink() {
       }
     })
   })
+  return stampSession.concat(recover)
 }

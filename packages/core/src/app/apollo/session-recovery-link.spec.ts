@@ -45,14 +45,19 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function serverAnswering(...answers: object[]) {
+function serverAnswering(...answers: (object | Promise<object>)[]) {
   const sent = vi.fn()
   const server = new ApolloLink(
     () =>
       new Observable((observer) => {
         sent()
-        observer.next(answers.shift() ?? REFUSED)
-        observer.complete()
+        const answer = (body: object) => {
+          observer.next(body)
+          observer.complete()
+        }
+        const next = answers.shift() ?? REFUSED
+        if (next instanceof Promise) void next.then(answer)
+        else answer(next)
       }),
   )
   const client = new ApolloClient({
@@ -150,4 +155,20 @@ it('passes the failure through when the renewal throws and renews afresh for the
   const renewed = serverAnswering(REFUSED, VIEWER)
   expect(await renewed.run()).toEqual(VIEWER)
   expect(recovery).toHaveBeenCalledTimes(2)
+})
+
+it('retries an operation sent before the latest renewal on the new session without renewing again', async () => {
+  const recovery = vi.fn(() => Promise.resolve(true))
+  unregister = registerSessionRecovery(recovery)
+  const { promise: lateRefusal, resolve: refuseLate } =
+    Promise.withResolvers<object>()
+  const late = serverAnswering(lateRefusal, VIEWER)
+  const lateResult = late.run()
+  const early = serverAnswering(REFUSED, VIEWER)
+  expect(await early.run()).toEqual(VIEWER)
+  expect(recovery).toHaveBeenCalledOnce()
+  refuseLate(REFUSED)
+  expect(await lateResult).toEqual(VIEWER)
+  expect(late.sent).toHaveBeenCalledTimes(2)
+  expect(recovery).toHaveBeenCalledOnce()
 })

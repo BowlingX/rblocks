@@ -50,6 +50,20 @@ describe('recoverSession', () => {
     expect(recovery).toHaveBeenCalledTimes(2)
   })
 
+  it('lets work that started before the latest renewal retry without renewing again', async () => {
+    const { recoverSession, registerSessionRecovery, sessionGeneration } =
+      await loadFreshModules()
+    const recovery = vi.fn(() => Promise.resolve(true))
+    registerSessionRecovery(recovery)
+    const startedIn = sessionGeneration()
+    expect(await recoverSession('graphql', startedIn)).toBe(true)
+    expect(await recoverSession('collaboration', startedIn)).toBe(true)
+    expect(recovery).toHaveBeenCalledOnce()
+    expect(sessionGeneration()).toBe(startedIn + 1)
+    expect(await recoverSession('graphql', sessionGeneration())).toBe(true)
+    expect(recovery).toHaveBeenCalledTimes(2)
+  })
+
   it('counts a recovery that throws as not renewed and stops after unregistering', async () => {
     const {
       recoverSession,
