@@ -29,6 +29,7 @@ function richtextOf(params: URLSearchParams): FieldKey | null {
   return { nodeId, fieldPath }
 }
 
+/** What the native page opens, read from the query string of its URL. */
 export function readRouteParams(search: string): NativeRouteParams {
   const params = new URLSearchParams(search)
   return {

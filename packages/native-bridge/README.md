@@ -14,6 +14,8 @@ The bridge between rblocks pages and the native rblocks editor app: a versioned 
   - Richtext on the canvas: a double tap or double click edits the field under it in place with the word there selected, and so does `richtext.activate`. The overlay then shows the field and its selection, a mask takes touches and clicks outside the field, which end editing, and other users' carets show in the page. While no field is edited, the overlay hints at the editable field under the pointer, or with touch at every one in view. Fields without content cannot be edited in place, as in the web editor.
   - The inspector describes a node's form in the page's language, streams the props of the watched node, validates and writes edited props as undo steps and runs lookups through the `lookups` transport. It says `inspector.invalidated` when the language changes after it described a form.
   - `RichtextSurface` is the full screen editor: it edits one richtext field with the caret at its end, empty fields included, on a transparent background, and answers the richtext and history messages.
+  - `readRouteParams()` reads what the page opens from its query string, as `NativeBridge` does; its `richtext` names the field for `RichtextSurface`.
+  - `useNativeLanguage()` is the locale and time zone of native's `configure`, for `LanguageProviderBase`, inside `BridgeSession`.
 - `@rblocks/native-bridge/protocol.schema.json` and `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json`: the JSON Schema and one golden envelope per message, for the native side's contract tests.
 
 ## Versioning
