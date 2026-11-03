@@ -117,6 +117,7 @@ const PlacedFrame = memo(function PlacedFrame({
         viewportHeight={frame.height}
         register={register}
         interactive={interactive}
+        inert={false}
       >
         {content}
       </CanvasFrame>
@@ -133,8 +134,10 @@ function CanvasBridge() {
 /**
  * The canvas native drives: its frames side by side in a world that follows
  * native's camera. It paints nothing behind the frames, so native's backdrop
- * shows through the web view. Answers the camera and frame messages and
- * reports `frames.layout`.
+ * shows through the web view. The frames leave pointer events to native but
+ * stay in the accessibility tree, so assistive technology and UI tests read
+ * the canvas. Answers the camera and frame messages and reports
+ * `frames.layout`.
  */
 export function NativeCanvas({
   content,

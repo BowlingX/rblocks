@@ -71,6 +71,35 @@ export const FrameLayout = meta.story({
   },
 })
 
+/** Keeps the content of every frame in the accessibility tree, for VoiceOver and UI tests, while pointer events stay with native. */
+export const ReadableFrames = meta.story({
+  beforeEach: fresh(),
+  render,
+  play: async ({ canvasElement }) => {
+    const iframes = [
+      ...within(canvasElement)
+        .getByTestId('native-canvas')
+        .querySelectorAll('iframe'),
+    ]
+    expect(
+      iframes.map((iframe) => [
+        iframe.inert,
+        getComputedStyle(iframe).pointerEvents,
+      ]),
+    ).toEqual([
+      [false, 'none'],
+      [false, 'none'],
+    ])
+    await waitFor(() =>
+      expect(
+        iframes.every((iframe) =>
+          iframe.contentDocument?.body.textContent?.trim(),
+        ),
+      ).toBe(true),
+    )
+  },
+})
+
 /** Applies native's camera to the world, painting nothing behind the frames for native's backdrop to show, moves the measured rects with it, reports the seq it measured with and answers fit, reset and reveal. */
 export const Camera = meta.story({
   beforeEach: fresh(),
