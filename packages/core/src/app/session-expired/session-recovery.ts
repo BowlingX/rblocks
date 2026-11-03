@@ -28,27 +28,23 @@ export function onSessionRenewed(listener: () => void) {
   }
 }
 
-async function attempt(active: SessionRecovery, reason: SessionRecoveryReason) {
+async function renewWith(
+  active: SessionRecovery,
+  reason: SessionRecoveryReason,
+) {
   try {
-    return await active(reason)
+    const renewed = await active(reason)
+    if (renewed) for (const listener of renewedListeners) listener()
+    return renewed
   } catch {
     return false
   }
 }
 
-async function renewWith(
-  active: SessionRecovery,
-  reason: SessionRecoveryReason,
-) {
-  const renewed = await attempt(active, reason)
-  if (renewed) for (const listener of renewedListeners) listener()
-  return renewed
-}
-
 /**
  * Reports that the server refused the session. A registered recovery renews
  * it once for every failure that arrives meanwhile, and the promise says
- * whether it did. Without one the web's expiry check runs, which shows the
+ * whether it did; a recovery or listener that throws counts as not renewed. Without one the web's expiry check runs, which shows the
  * reload dialog, and this returns null.
  */
 export function recoverSession(

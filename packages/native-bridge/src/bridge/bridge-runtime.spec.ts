@@ -24,12 +24,12 @@ const configuration: Configure = {
   capabilities: ['canvas'],
 }
 
-function connected() {
+function connected(answerHello: () => Configure = () => configuration) {
   const channel = createMemoryChannel()
   const events: unknown[] = []
   channel.native.listen(
     createDispatcher(pageMessages, {
-      hello: () => configuration,
+      hello: answerHello,
       'session.renew': ({ reason }) => ({ renewed: reason === 'graphql' }),
       'document.status': (payload) => {
         events.push(payload)
@@ -140,4 +140,18 @@ it('asks native once it answered hello', async () => {
   expect(
     await runtime.request('session.renew', { reason: 'collaboration' }),
   ).toEqual({ renewed: false })
+})
+
+it('rejects what waits for native once native refused hello', async () => {
+  const { runtime, events, onError } = connected(() => {
+    throw new Error('Unsupported protocol')
+  })
+  const renewal = runtime.request('session.renew', { reason: 'graphql' })
+  runtime.emit('outline.reveal', { nodeId: 'early' })
+  await expect(runtime.open(hello, vi.fn())).rejects.toMatchObject({
+    code: 'internal',
+  })
+  await expect(renewal).rejects.toMatchObject({ code: 'internal' })
+  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce())
+  expect(events).toEqual([])
 })

@@ -26,12 +26,12 @@ type Handlers = MessageHandlers<NativeMessages>
 /** The page's end of one session with the native app. */
 export interface BridgeRuntime {
   readonly scheduler: FrameScheduler<PageMessages>
-  /** Sends an event once native answered `hello`, reporting a failure to `onError`. */
+  /** Sends an event once native answered `hello`, reporting a failure, also of `hello`, to `onError`. */
   emit<T extends EventType<PageMessages>>(
     type: T,
     payload: PayloadInput<PageMessages, T>,
   ): void
-  /** Sends a request once native answered `hello` and resolves with its reply. */
+  /** Sends a request once native answered `hello` and resolves with its reply; rejects when `hello` failed. */
   request<T extends RequestType<PageMessages>>(
     type: T,
     payload: PayloadInput<PageMessages, T>,
@@ -71,7 +71,12 @@ export function createBridgeRuntime(
 ): BridgeRuntime {
   const { handlers, add } = handlerTable()
   const client = createBridgeClient(pageMessages, transport)
-  const { promise: answered, resolve: answer } = Promise.withResolvers<void>()
+  const {
+    promise: answered,
+    resolve: answer,
+    reject: refuse,
+  } = Promise.withResolvers<void>()
+  void answered.catch(() => {})
   const send: typeof client.emit = async (type, payload) => {
     await answered
     return client.emit(type, payload)
@@ -107,8 +112,13 @@ export function createBridgeRuntime(
           return {}
         },
       })
-      onConfigure(await client.request('hello', hello))
-      answer()
+      try {
+        onConfigure(await client.request('hello', hello))
+        answer()
+      } catch (error) {
+        refuse(error)
+        throw error
+      }
     },
     close() {
       stop?.()

@@ -9,6 +9,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest'
 
 import {
+  onSessionRenewed,
   recoverSession,
   registerSessionRecovery,
 } from '#app/session-expired/session-recovery.js'
@@ -134,4 +135,19 @@ it('passes other errors through', async () => {
   const server = serverAnswering(failed)
   expect(await server.run()).toMatchObject(failed)
   expect(recovery).not.toHaveBeenCalled()
+})
+
+it('passes the failure through when the renewal throws and renews afresh for the next one', async () => {
+  const recovery = vi.fn(() => Promise.resolve(true))
+  unregister = registerSessionRecovery(recovery)
+  const stopListening = onSessionRenewed(() => {
+    throw new Error('Socket gone')
+  })
+  const failed = serverAnswering(REFUSED, VIEWER)
+  expect(await failed.run()).toMatchObject(REFUSED)
+  expect(failed.sent).toHaveBeenCalledOnce()
+  stopListening()
+  const renewed = serverAnswering(REFUSED, VIEWER)
+  expect(await renewed.run()).toEqual(VIEWER)
+  expect(recovery).toHaveBeenCalledTimes(2)
 })

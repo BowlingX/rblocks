@@ -59,7 +59,7 @@ export function sessionRecoveryLink() {
           observer.error(error)
         }
       }
-      void renewal.then(settle)
+      void renewal.then(settle, () => settle(false))
       return () => {
         closed = true
         retry?.unsubscribe()
