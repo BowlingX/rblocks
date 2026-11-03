@@ -3,6 +3,7 @@ export {
   createSelectionStore,
   hoveredNodeId,
   selectNodes,
+  setHover,
   type SelectionState,
   type SelectionStore,
 } from './selection-store.js'

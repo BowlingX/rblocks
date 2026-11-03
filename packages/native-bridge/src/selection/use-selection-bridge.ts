@@ -62,29 +62,12 @@ function useSelectionReport(doc: Doc) {
   }, [doc, selection])
 }
 
-function usePointerInput(
-  doc: Doc,
-  pick: (point: Point, extend: boolean) => unknown,
-) {
+function usePointerPick(pick: (point: Point, extend: boolean) => unknown) {
   const { input } = useBridge().configure
-  const { rootRef, surface, store } = useCanvas()
-  const selection = useSelection()
+  const { rootRef } = useCanvas()
   useEffect(() => {
     const root = rootRef.current
     if (input !== 'pointer' || !root) return
-    let pointer: Point | null = null
-    const hover = () =>
-      setHover(selection, {
-        pointerNodeId: pointer && nodeAt(surface, doc, pointer),
-      })
-    const move = (event: PointerEvent) => {
-      pointer = { x: event.clientX, y: event.clientY }
-      hover()
-    }
-    const leave = () => {
-      pointer = null
-      hover()
-    }
     const down = (event: PointerEvent) => {
       if (event.button !== 0) return
       pick(
@@ -92,31 +75,9 @@ function usePointerInput(
         event.shiftKey || event.metaKey,
       )
     }
-    let frame: number | null = null
-    const hoverAfterCamera = () => {
-      frame ??= requestAnimationFrame(() => {
-        frame = null
-        hover()
-      })
-    }
-    root.addEventListener('pointermove', move)
-    root.addEventListener('pointerleave', leave)
     root.addEventListener('pointerdown', down)
-    const stopCamera = store.subscribe((state, previous) => {
-      const moved =
-        state.transform !== previous.transform ||
-        state.origins !== previous.origins
-      if (moved && pointer) hoverAfterCamera()
-    })
-    return () => {
-      stopCamera()
-      if (frame !== null) cancelAnimationFrame(frame)
-      root.removeEventListener('pointermove', move)
-      root.removeEventListener('pointerleave', leave)
-      root.removeEventListener('pointerdown', down)
-      setHover(selection, { pointerNodeId: null })
-    }
-  }, [input, rootRef, surface, store, selection, doc, pick])
+    return () => root.removeEventListener('pointerdown', down)
+  }, [input, rootRef, pick])
 }
 
 /**
@@ -130,7 +91,7 @@ export function useSelectionBridge(doc: Doc, claim: PointClaim = UNCLAIMED) {
   const selection = useSelection()
   const pick = usePick(doc, claim)
   useSelectionReport(doc)
-  usePointerInput(doc, pick)
+  usePointerPick(pick)
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
       'selection.set': ({ nodeIds }) =>

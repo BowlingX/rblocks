@@ -2,28 +2,20 @@ import type { FrameSurface } from '@rblocks/core/internal/editor/frame-surface.j
 
 import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { getRichTextAtPoint } from '@rblocks/core/internal/editor/event-layer/richtext-detection.js'
-import { editingFieldElement } from '@rblocks/core/internal/editor/presence/remote-editing/measure-editing-targets.js'
 import {
   getElementAtPoint,
   getElementRect,
 } from '@rblocks/core/internal/editor/utils.js'
 import { liveEditorIn } from '@rblocks/core/internal/tiptap/toolbar-model/live-editor.js'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
 import type { Point, Rect } from '#protocol'
 
-import { nodeElementIn } from '#canvas/node-rects.js'
+import { fieldElementIn } from '#canvas/node-rects.js'
 
 import type { FieldKey, PlacedField } from './richtext-store.js'
 
 const EDITABLE_FIELD = '[data-richtext-field]:not([data-richtext-empty])'
-
-function fieldElementIn(
-  frameDocument: Document | null | undefined,
-  { nodeId, fieldPath }: FieldKey,
-) {
-  const node = frameDocument && nodeElementIn(frameDocument, nodeId)
-  return node ? editingFieldElement(node, fieldPath) : null
-}
 
 /** Whether a frame's document renders a node's richtext field to edit in place: one with content, outside a symbol. */
 export function isEditableIn(
@@ -82,8 +74,18 @@ interface Edges {
   bottom: number
 }
 
+type ClipEdges = Map<Element, Edges | null>
+
 function clips(style: CSSStyleDeclaration) {
   return style.overflowX !== 'visible' || style.overflowY !== 'visible'
+}
+
+function clipOf(parent: Element, view: Window, memo: ClipEdges) {
+  return getOrCreate(memo, parent, () =>
+    clips(view.getComputedStyle(parent))
+      ? parent.getBoundingClientRect()
+      : null,
+  )
 }
 
 function* ancestorsBelowBody(element: Element) {
@@ -97,12 +99,12 @@ function* ancestorsBelowBody(element: Element) {
   }
 }
 
-function clippingEdges(element: Element): Edges[] {
+function clippingEdges(element: Element, memo: ClipEdges): Edges[] {
   const view = element.ownerDocument.defaultView
   if (!view) return []
-  return [...ancestorsBelowBody(element)]
-    .filter((parent) => clips(view.getComputedStyle(parent)))
-    .map((parent) => parent.getBoundingClientRect())
+  return [...ancestorsBelowBody(element)].flatMap(
+    (parent) => clipOf(parent, view, memo) ?? [],
+  )
 }
 
 function intersect(a: Edges, b: Edges): Edges {
@@ -114,13 +116,18 @@ function intersect(a: Edges, b: Edges): Edges {
   }
 }
 
-/** The part of an element that its clipping ancestors leave visible, in its document's client coordinates; null when nothing is. */
-function visibleRect(element: Element): Rect | null {
-  const { left, top, right, bottom } = clippingEdges(element).reduce(
+function isEmpty({ left, top, right, bottom }: Edges) {
+  return right <= left || bottom <= top
+}
+
+function visibleRect(element: Element, memo: ClipEdges): Rect | null {
+  const own = getElementRect(element)
+  if (isEmpty(own)) return null
+  const { left, top, right, bottom } = clippingEdges(element, memo).reduce(
     (edges, clip) => intersect(edges, clip),
-    getElementRect(element),
+    own,
   )
-  if (right <= left || bottom <= top) return null
+  if (isEmpty({ left, top, right, bottom })) return null
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
@@ -129,29 +136,40 @@ export interface VisibleField extends FieldKey {
   rect: Rect
 }
 
-function fieldKeyOf(field: HTMLElement): FieldKey | null {
+function fieldKeyOf(field: Element): FieldKey | null {
   const nodeId = field.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId']
-  const fieldPath = field.dataset['richtextField']
+  const fieldPath =
+    field.closest<HTMLElement>(EDITABLE_FIELD)?.dataset['richtextField']
   return nodeId && fieldPath ? { nodeId, fieldPath } : null
 }
 
-function visibleField(field: HTMLElement): VisibleField | null {
+function visibleField(field: Element, memo: ClipEdges): VisibleField | null {
   const key = field.matches(EDITABLE_FIELD) && fieldKeyOf(field)
   if (!key) return null
-  const rect = visibleRect(field)
+  const rect = visibleRect(field, memo)
   return rect && { ...key, rect }
+}
+
+/** The field to edit in place that `target` is in, in the frame `frameId`. */
+export function editableFieldOf(
+  target: Element,
+  frameId: string,
+): PlacedField | null {
+  const field = target.closest(EDITABLE_FIELD)
+  const key = field && fieldKeyOf(field)
+  return key && { frameId, ...key }
 }
 
 /** Every field of a frame's document that can be edited in place and shows. */
 export function visibleFields(frameDocument: Document): VisibleField[] {
-  return [
-    ...frameDocument.querySelectorAll<HTMLElement>(EDITABLE_FIELD),
-  ].flatMap((field) => visibleField(field) ?? [])
+  const memo: ClipEdges = new Map()
+  return [...frameDocument.querySelectorAll(EDITABLE_FIELD)].flatMap(
+    (field) => visibleField(field, memo) ?? [],
+  )
 }
 
 /** One field of a frame's document, when it can be edited in place and shows. */
 export function visibleFieldIn(frameDocument: Document, key: FieldKey) {
-  const node = nodeElementIn(frameDocument, key.nodeId)
-  const field = node && editingFieldElement(node, key.fieldPath)
-  return field ? visibleField(field as HTMLElement) : null
+  const field = fieldElementIn(frameDocument, key)
+  return field ? visibleField(field, new Map()) : null
 }

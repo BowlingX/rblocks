@@ -19,7 +19,6 @@ import {
   deactivate,
   type FieldEditor,
   type RichtextStore,
-  setHovered,
 } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAt } from './word-at.js'
@@ -96,42 +95,15 @@ function endWhenFieldGone(doc: Doc, store: RichtextStore) {
   }
 }
 
-function trackHover(
-  root: HTMLElement,
-  canvas: CanvasValue,
-  doc: Doc,
-  store: RichtextStore,
-) {
-  const controller = new AbortController()
-  const { signal } = controller
-  const move = (event: PointerEvent) => {
-    if (store.getState().target) return
-    const hit = editableFieldAt(canvas.surface, doc, {
-      x: event.clientX,
-      y: event.clientY,
-    })
-    setHovered(store, hit?.field ?? null)
-  }
-  root.addEventListener('pointermove', move, { signal })
-  root.addEventListener('pointerleave', () => setHovered(store, null), {
-    signal,
-  })
-  return () => {
-    controller.abort()
-    setHovered(store, null)
-  }
-}
-
 /**
  * Inline richtext editing on the canvas: a double tap or double click edits
  * the field under it with the word there selected, native's `richtext.*`
  * messages edit and format fields, and editing ends when editing turns off
- * or the field goes away or is replaced. With pointer input it tracks the field under the
- * pointer for the overlay's text field hints.
+ * or the field goes away or is replaced.
  */
 export function useCanvasRichtext(doc: Doc, store: RichtextStore) {
   const canvas = useCanvas()
-  const { input, readOnly } = useBridge().configure
+  const { readOnly } = useBridge().configure
   useEffect(() => {
     if (readOnly) deactivate(store)
   }, [readOnly, store])
@@ -139,16 +111,10 @@ export function useCanvasRichtext(doc: Doc, store: RichtextStore) {
   useEffect(() => {
     const root = canvas.rootRef.current
     if (!root || readOnly) return
-    const stopTaps = listenForDoubleTaps(root, (point) =>
+    return listenForDoubleTaps(root, (point) =>
       editWordAt(canvas, doc, store, point),
     )
-    const stopHover =
-      input === 'pointer' ? trackHover(root, canvas, doc, store) : null
-    return () => {
-      stopTaps()
-      stopHover?.()
-    }
-  }, [canvas, doc, store, readOnly, input])
+  }, [canvas, doc, store, readOnly])
   const host = useMemo(
     () => canvasHost(canvas, doc, store),
     [canvas, doc, store],

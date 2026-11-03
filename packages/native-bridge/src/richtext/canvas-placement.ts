@@ -3,7 +3,7 @@ import type { CaretSelection } from '@rblocks/core/internal/cms/renderer/use-act
 import type { Point } from '#protocol'
 
 import { type CanvasValue } from '#canvas'
-import { frameLocalPoint } from '#canvas/node-rects.js'
+import { frameDocumentOf, frameLocalPoint } from '#canvas/node-rects.js'
 
 import { isEditableIn } from './frame-fields.js'
 import { containsPoint } from './geometry.js'
@@ -14,10 +14,6 @@ import {
   type RichtextStore,
   type RichtextTarget,
 } from './richtext-store.js'
-
-function frameDocumentOf(canvas: CanvasValue, frameId: string) {
-  return canvas.surface.iframes.get(frameId)?.iframeRef.current?.contentDocument
-}
 
 function editableFrames(canvas: CanvasValue, field: FieldKey) {
   return canvas.frames

@@ -11,10 +11,12 @@ export {
   type RichtextOverlay,
   useRichtextChanges,
 } from './richtext-overlay.js'
+export { editableFieldOf } from './frame-fields.js'
 export {
   claimPoint,
   createRichtextStore,
   type FieldKey,
   type RichtextStore,
+  setHovered,
 } from './richtext-store.js'
 export { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'

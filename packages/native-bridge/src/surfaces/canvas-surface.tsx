@@ -38,6 +38,7 @@ import {
 } from '#selection'
 
 import { HistoryStatus } from './history-status.js'
+import { usePointerHover } from './pointer-hover.js'
 import { IN_MEMORY_SESSION, type SessionStatus } from './session-status.js'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -66,6 +67,7 @@ function SurfaceBridges({
   )
   useSelectionBridge(doc, claim)
   useCanvasRichtext(doc, richtext)
+  usePointerHover(doc, richtext)
   useOverlayReporter(doc)
   useOutlineBridge(doc)
   useCommandHandlers(doc)

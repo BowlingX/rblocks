@@ -6,14 +6,13 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
 import { fieldIndexPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { isEqual } from 'es-toolkit'
 
 import type { Configure, Overlay, Rect } from '#protocol'
 
-import { type CanvasValue } from '#canvas'
 import {
   type FrameRead,
-  frameProjection,
   type NodeRectCache,
   rectOf,
 } from '#canvas/node-rects.js'
@@ -48,19 +47,36 @@ function indexed<T extends FieldKey>(doc: Doc, field: T): T | null {
   return fieldPath === null ? null : { ...field, fieldPath }
 }
 
+const stateIds = new WeakMap<object, number>()
+
+let lastStateId = 0
+
+function stateIdOf(state: object) {
+  return getOrCreate(stateIds, state, () => ++lastStateId)
+}
+
 function editedField(
-  canvas: CanvasValue,
+  rects: NodeRectCache,
   { target, editor }: { target: PlacedField; editor: FieldEditor },
 ): EditedField | null {
   const { frameId, nodeId, fieldPath } = target
-  const project = frameId === null ? null : frameProjection(canvas, frameId)
-  if (!frameId || !project) return null
+  if (!frameId) return null
+  const read = rects.inFrame(
+    frameId,
+    `edited\u0000${stateIdOf(editor.state)}`,
+    () => ({
+      field: rectOf(getElementRect(editor.view.dom)),
+      selection: selectionRect(editor),
+    }),
+  )
+  if (!read) return null
+  const { value, project } = read
   return {
     nodeId,
     fieldPath,
     frameId,
-    field: project(rectOf(getElementRect(editor.view.dom))),
-    selection: project(selectionRect(editor)),
+    field: project(value.field),
+    selection: project(value.selection),
   }
 }
 
@@ -93,11 +109,12 @@ function hoveredField(
   hovered: PlacedField | null,
 ): TextFieldHint[] {
   if (!hovered?.frameId) return []
-  const key = `textField\u0000${hovered.nodeId}\u0000${hovered.fieldPath}`
-  return rects
-    .inFrames(key, (frameDocument) => visibleFieldIn(frameDocument, hovered))
-    .filter(({ frameId }) => frameId === hovered.frameId)
-    .flatMap((read) => hintOf(doc, read))
+  const read = rects.inFrame(
+    hovered.frameId,
+    `textField\u0000${hovered.nodeId}\u0000${hovered.fieldPath}`,
+    (frameDocument) => visibleFieldIn(frameDocument, hovered),
+  )
+  return read ? hintOf(doc, read) : []
 }
 
 function publishFieldRect(store: RichtextStore, richtext: EditedField | null) {
@@ -108,12 +125,12 @@ function publishFieldRect(store: RichtextStore, richtext: EditedField | null) {
 }
 
 function measureEdited(
-  canvas: CanvasValue,
   doc: Doc,
+  rects: NodeRectCache,
   store: RichtextStore,
 ): RichtextOverlay {
   const active = activeField(store)
-  const edited = active && editedField(canvas, active)
+  const edited = active && editedField(rects, active)
   const richtext = edited && indexed(doc, edited)
   publishFieldRect(store, richtext)
   return { textFields: [], richtext }
@@ -138,14 +155,13 @@ function textFieldHints(
  * every field in view.
  */
 export function measureRichtextOverlay(
-  canvas: CanvasValue,
   doc: Doc,
   store: RichtextStore,
   rects: NodeRectCache,
   input: Configure['input'],
 ): RichtextOverlay {
   const { target, hovered } = store.getState()
-  if (target) return measureEdited(canvas, doc, store)
+  if (target) return measureEdited(doc, rects, store)
   return {
     textFields: textFieldHints(doc, rects, hovered, input),
     richtext: null,
