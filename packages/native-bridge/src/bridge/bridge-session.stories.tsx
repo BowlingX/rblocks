@@ -11,7 +11,7 @@ import {
   NO_HISTORY,
 } from '#surfaces'
 
-import { useBridge } from './bridge-context.js'
+import { Configured, useBridge } from './bridge-context.js'
 import { BridgeSession } from './bridge-session.js'
 
 function ConfigurationProbe() {
@@ -27,14 +27,16 @@ const meta = preview.meta({ title: 'Bridge/BridgeSession' })
 
 let peer = createNativePeer()
 
-/** Says hello with the protocol, capabilities and presets, renders once native configured it and follows later configurations. */
+/** Says hello with the protocol, capabilities and presets, reports once native answered, renders what needs the configuration then and follows later configurations. */
 export const Handshake = meta.story({
   beforeEach: () => {
     peer = createNativePeer({ input: 'touch' })
   },
   render: () => (
     <BridgeSession transport={peer.transport} surface="canvas">
-      <ConfigurationProbe />
+      <Configured>
+        <ConfigurationProbe />
+      </Configured>
       <DocumentStatusReporter
         session={IN_MEMORY_SESSION}
         history={NO_HISTORY}

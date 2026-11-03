@@ -15,7 +15,7 @@ export interface BridgeSessionProps {
   transport: BridgeTransport
   /** What the page shows, announced in `hello`. */
   surface: Hello['surface']
-  /** Rendered once native has answered `hello` with its configuration. */
+  /** Rendered right away; what needs native's configuration renders inside `Configured`. */
   children: ReactNode
 }
 
@@ -30,7 +30,9 @@ function helloFor(surface: Hello['surface']): Hello {
 
 /**
  * Opens a session with the native app: answers its messages, says `hello`
- * and renders its children with native's configuration once it answered.
+ * and follows native's configuration. Renders its children right away, so
+ * the page signs in and connects meanwhile; what they report waits for
+ * native's answer.
  */
 export function BridgeSession({
   transport,
@@ -45,9 +47,6 @@ export function BridgeSession({
     runtime.open(helloFor(surface), setConfigure).catch(reportBridgeError)
     return () => runtime.close()
   }, [runtime, surface])
-  const value = useMemo(
-    () => configure && { runtime, configure },
-    [runtime, configure],
-  )
-  return value ? <BridgeContext value={value}>{children}</BridgeContext> : null
+  const value = useMemo(() => ({ runtime, configure }), [runtime, configure])
+  return <BridgeContext value={value}>{children}</BridgeContext>
 }

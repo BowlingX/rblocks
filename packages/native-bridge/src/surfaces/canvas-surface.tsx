@@ -14,6 +14,7 @@ import {
   useUndoManager,
 } from '@rblocks/core/internal/editor/undo-context.jsx'
 
+import { Configured } from '#bridge'
 import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
 import { useOverlayReporter } from '#measure'
@@ -81,9 +82,11 @@ export function CanvasSurface({
     <UndoManagerProvider undoManager={doc.undoManager}>
       <HistoryStatus session={session} />
       <SelectionContext value={selection}>
-        <NativeCanvas content={content} docKey={doc.ydoc.guid}>
-          <SurfaceBridges doc={doc} />
-        </NativeCanvas>
+        <Configured>
+          <NativeCanvas content={content} docKey={doc.ydoc.guid}>
+            <SurfaceBridges doc={doc} />
+          </NativeCanvas>
+        </Configured>
       </SelectionContext>
     </UndoManagerProvider>
   )

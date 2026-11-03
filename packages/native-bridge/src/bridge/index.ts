@@ -1,4 +1,4 @@
-export { useBridge } from './bridge-context.js'
+export { Configured, useBridge, useBridgeRuntime } from './bridge-context.js'
 export { BridgeSession, type BridgeSessionProps } from './bridge-session.js'
 export {
   useBridgeHandlers,

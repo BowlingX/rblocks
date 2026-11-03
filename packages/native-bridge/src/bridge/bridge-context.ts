@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, use } from 'react'
+import { createContext, type ReactNode, use } from 'react'
 
 import type { Configure } from '#protocol'
 
@@ -8,15 +8,31 @@ import type { BridgeRuntime } from './bridge-runtime.js'
 
 export interface BridgeSessionValue {
   runtime: BridgeRuntime
-  /** Native's current configuration. */
-  configure: Configure
+  /** Native's current configuration; null until native answered `hello`. */
+  configure: Configure | null
 }
 
 export const BridgeContext = createContext<BridgeSessionValue | null>(null)
 
-/** The session with the native app opened by the nearest `BridgeSession`. */
-export function useBridge() {
+function useSession() {
   const value = use(BridgeContext)
-  if (!value) throw new Error('useBridge must be used within BridgeSession')
+  if (!value) throw new Error('The native bridge needs a BridgeSession')
   return value
+}
+
+/** The page's end of the session the nearest `BridgeSession` opened; what it reports waits for native's answer to `hello`. */
+export function useBridgeRuntime() {
+  return useSession().runtime
+}
+
+/** The session with native and its configuration, inside `Configured`. */
+export function useBridge() {
+  const { runtime, configure } = useSession()
+  if (!configure) throw new Error('useBridge must be used within Configured')
+  return { runtime, configure }
+}
+
+/** Renders `children` once native has answered `hello` with its configuration. */
+export function Configured({ children }: { children: ReactNode }) {
+  return useSession().configure ? children : null
 }

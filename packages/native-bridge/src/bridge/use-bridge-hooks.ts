@@ -15,7 +15,7 @@ import {
   type MessageHandlers,
 } from '#transport'
 
-import { useBridge } from './bridge-context.js'
+import { useBridge, useBridgeRuntime } from './bridge-context.js'
 
 type PageEvent = EventType<PageMessages>
 type Handlers = MessageHandlers<NativeMessages>
@@ -25,7 +25,7 @@ export function useFrameChannel<T extends PageEvent>(
   type: T,
   measure: () => PayloadInput<PageMessages, T>,
 ) {
-  const { runtime } = useBridge()
+  const runtime = useBridgeRuntime()
   const measureRef = useRef(measure)
   useLayoutEffect(() => {
     measureRef.current = measure
@@ -53,7 +53,7 @@ export function useReportedValue<T extends PageEvent>(
 
 /** Answers native's messages of these types while mounted; keep `handlers` stable. */
 export function useBridgeHandlers(handlers: Handlers) {
-  const { runtime } = useBridge()
+  const runtime = useBridgeRuntime()
   useEffect(() => runtime.handle(handlers), [runtime, handlers])
 }
 

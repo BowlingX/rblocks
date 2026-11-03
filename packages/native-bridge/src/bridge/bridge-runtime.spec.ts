@@ -118,3 +118,12 @@ it('emits events and reports the ones native refused', async () => {
   expect(events).toEqual(['n1'])
   expect(onError.mock.calls[0]?.[0]).toMatchObject({ code: 'internal' })
 })
+
+it('holds what it reports until native answered hello', async () => {
+  const { runtime, events } = connected()
+  runtime.emit('outline.reveal', { nodeId: 'early' })
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(events).toEqual([])
+  await runtime.open(hello, vi.fn())
+  await vi.waitFor(() => expect(events).toEqual(['early']))
+})
