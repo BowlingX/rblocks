@@ -147,7 +147,6 @@ interface EditorActions
   setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
   setCanvasElement: (element: HTMLElement | null) => void
 
-  /** Adds a canvas frame and returns its removal. */
   /** Adds a canvas frame for hit-testing and returns its removal, which also drops its selection and hover. */
   registerIframe: (iframe: RegisteredIframe) => () => void
 
