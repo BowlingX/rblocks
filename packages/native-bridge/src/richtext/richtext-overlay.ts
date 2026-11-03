@@ -11,6 +11,7 @@ import { isEqual } from 'es-toolkit'
 
 import type { Configure, Overlay, Rect } from '#protocol'
 
+import { useBridge, useNativeCapability } from '#bridge'
 import {
   type FrameRead,
   type NodeRectCache,
@@ -35,6 +36,9 @@ import { caretOf, onToolStateChange } from './tool-model.js'
 
 /** What the overlay shows of inline richtext editing. */
 export type RichtextOverlay = Pick<Overlay, 'textFields' | 'richtext'>
+
+/** Which fields the overlay hints at while none is edited: the one under the pointer, with touch every one in view, or with null none. */
+type FieldHints = Configure['input'] | null
 
 type EditedField = NonNullable<Overlay['richtext']>
 
@@ -141,11 +145,16 @@ function textFieldHints(
   doc: Doc,
   rects: NodeRectCache,
   hovered: PlacedField | null,
-  input: Configure['input'],
+  hints: FieldHints,
 ) {
-  return input === 'touch'
-    ? fieldsInView(doc, rects)
-    : hoveredField(doc, rects, hovered)
+  if (hints === 'touch') return fieldsInView(doc, rects)
+  return hints === 'pointer' ? hoveredField(doc, rects, hovered) : []
+}
+
+/** The fields the overlay hints at: none until native announced `richtext`, else as native's input says. */
+export function useFieldHints(): FieldHints {
+  const { input } = useBridge().configure
+  return useNativeCapability('richtext') ? input : null
 }
 
 /**
@@ -153,19 +162,18 @@ function textFieldHints(
  * index paths: the edited
  * field and its selection, which the mask and the canvas's hit tests then
  * follow, and whether its selection is a caret and it has the focus; while
- * none is edited, the field under the pointer or with touch every field in
- * view.
+ * none is edited, the fields `hints` names.
  */
 export function measureRichtextOverlay(
   doc: Doc,
   store: RichtextStore,
   rects: NodeRectCache,
-  input: Configure['input'],
+  hints: FieldHints,
 ): RichtextOverlay {
   const { target, hovered } = store.getState()
   if (target) return measureEdited(doc, rects, store)
   return {
-    textFields: textFieldHints(doc, rects, hovered, input),
+    textFields: textFieldHints(doc, rects, hovered, hints),
     richtext: null,
   }
 }

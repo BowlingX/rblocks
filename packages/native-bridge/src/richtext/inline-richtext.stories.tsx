@@ -125,6 +125,35 @@ export const TouchEditing = meta.story({
   },
 })
 
+/** Edits in place only for a native that announced `richtext`: before, the overlay hints at no field and a double tap edits nothing; a configure that announces it turns both on. */
+export const AnnouncedRichtext = meta.story({
+  beforeEach: fresh({ input: 'touch', capabilities: ['canvas'] }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer } = current()
+    await zoomOut(peer)
+    const root = within(canvasElement).getByTestId('native-canvas')
+    doubleTap(root, fieldPoint(canvasElement, 'page-1', 'body'))
+    await zoomOut(peer, 2)
+    expect(peer.last('overlay')).toMatchObject({
+      textFields: [],
+      richtext: null,
+    })
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      capabilities: ['canvas', 'richtext'],
+    })
+    await waitFor(() =>
+      expect(peer.last('overlay')?.textFields).toHaveLength(4),
+    )
+    doubleTap(root, fieldPoint(canvasElement, 'page-1', 'heading'))
+    await waitFor(() =>
+      expect(peer.last('richtext.activated')?.fieldPath).toBe('heading'),
+    )
+    expect(peer.all('richtext.activated')).toHaveLength(1)
+  },
+})
+
 /** With a pointer, the overlay hints the field under it, a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
 export const PointerEditing = meta.story({
   beforeEach: fresh({ input: 'pointer' }),

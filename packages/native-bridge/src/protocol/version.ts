@@ -27,7 +27,7 @@ export type Capability = (typeof CAPABILITIES)[number]
 export const capabilitiesSchema = named(
   'Capabilities',
   z.array(z.string().min(1)),
-  `The features a peer implements, out of ${CAPABILITIES.join(', ')}; values a peer does not know are ignored.`,
+  `The features a peer implements, out of ${CAPABILITIES.join(', ')}; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it.`,
 )
 
 /** Whether a peer on `version` knows what `minor` of the current major added; a side sends an addition only to a peer that knows it. */

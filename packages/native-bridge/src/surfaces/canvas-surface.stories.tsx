@@ -13,6 +13,7 @@ import {
   createDemoDocument,
   createSymbolDocument,
 } from '#__fixtures__/demo-document.js'
+import { CAPABILITIES } from '#protocol'
 
 const meta = preview.meta({
   title: 'Surfaces/CanvasSurface',
@@ -372,5 +373,53 @@ export const Presence = meta.story({
       expect(peer.last('presence.users')).toEqual({ users: [] }),
     )
     await waitFor(() => expect(peer.last('overlay')?.remote).toEqual([]))
+  },
+})
+
+/** Streams presence and the outline only to a native that announced them: before, it reports no users, marks nothing others edit, sends no outline and asks for no reveal; a configure that announces them turns them on. */
+export const AnnouncedCapabilities = meta.story({
+  beforeEach: fresh({ input: 'touch', capabilities: ['canvas'] }),
+  render,
+  play: async () => {
+    const { peer, ids, awareness } = current()
+    awareness.setRemoteState(7, {
+      user: { name: 'Ada', color: '#aa3355' },
+      editing: { doc: 'root', targets: [{ node: ids.banner }] },
+    })
+    await zoomOut(peer)
+    const point = centerOf(await selectedRect(peer, ids.banner))
+    const pick = () =>
+      peer.client.request('selection.at', { point, extend: false })
+    await pick()
+    await zoomOut(peer, 2)
+    expect(peer.last('overlay')?.remote).toEqual([])
+    expect(
+      (
+        [
+          'presence.users',
+          'outline.snapshot',
+          'outline.icons',
+          'outline.reveal',
+        ] as const
+      ).flatMap((type) => peer.all(type)),
+    ).toEqual([])
+
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      capabilities: [...CAPABILITIES],
+    })
+    await waitFor(() =>
+      expect(peer.last('presence.users')?.users).toMatchObject([
+        { name: 'Ada' },
+      ]),
+    )
+    await waitFor(() => expect(peer.last('overlay')?.remote).toHaveLength(1))
+    await waitFor(() =>
+      expect(peer.last('outline.snapshot')?.rows.length).toBeGreaterThan(0),
+    )
+    await pick()
+    await waitFor(() =>
+      expect(peer.all('outline.reveal')).toEqual([{ nodeId: ids.banner }]),
+    )
   },
 })

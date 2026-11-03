@@ -18,7 +18,7 @@ import { isEqual } from 'es-toolkit'
 
 import type { PresenceUser } from '#protocol'
 
-import { useReportedValue } from '#bridge'
+import { useNativeCapability, useReportedValue } from '#bridge'
 
 import { presenceUsers } from './presence-users.js'
 
@@ -48,23 +48,37 @@ function useRoomUsers(awareness: PresenceAwareness | null) {
   return useAwarenessSnapshot(awareness, NO_USERS, compute, reconcileUsers)
 }
 
-/** What the others in the open room edit, one target per claimed node or field as the web editor marks them. */
+/** What the others in the open room edit, one target per claimed node or field as the web editor marks them; none while native has not announced `presence`. */
 export function useRemoteEditingTargets() {
   return use(RemoteEditingContext)
 }
 
-/**
- * Reports the other users in the open room and what they edit as
- * `presence.users`, and gives what they edit to the surfaces inside. Renders inside
- * `BridgeSession`; without a room nobody else is there.
- */
-export function RemotePresence({ children }: { children: ReactNode }) {
-  const awareness = useRoomAwareness()
+function UsersReport({ awareness }: { awareness: PresenceAwareness | null }) {
   const users = useRoomUsers(awareness)
-  const targets = useRemoteEditing(awareness, EDITING_ROOT_DOC)
   useReportedValue(
     'presence.users',
     useMemo(() => ({ users }), [users]),
   )
-  return <RemoteEditingContext value={targets}>{children}</RemoteEditingContext>
+  return null
+}
+
+/**
+ * Reports the other users in the open room and what they edit as
+ * `presence.users`, and gives what they edit to the surfaces inside, both
+ * only to a native that announced `presence`. Renders inside `BridgeSession`;
+ * without a room nobody else is there.
+ */
+export function RemotePresence({ children }: { children: ReactNode }) {
+  const awareness = useRoomAwareness()
+  const reported = useNativeCapability('presence')
+  const targets = useRemoteEditing(
+    reported ? awareness : null,
+    EDITING_ROOT_DOC,
+  )
+  return (
+    <RemoteEditingContext value={targets}>
+      {reported && <UsersReport awareness={awareness} />}
+      {children}
+    </RemoteEditingContext>
+  )
 }

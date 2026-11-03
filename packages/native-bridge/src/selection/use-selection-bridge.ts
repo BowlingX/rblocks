@@ -8,7 +8,12 @@ import { isSelectableNode } from '@rblocks/core/cms/document.js'
 
 import type { MessageHandlers } from '#transport'
 
-import { useBridge, useBridgeHandlers, useFrameChannel } from '#bridge'
+import {
+  useBridge,
+  useBridgeHandlers,
+  useFrameChannel,
+  useNativeCapability,
+} from '#bridge'
 import { useCanvas } from '#canvas'
 import { type NativeMessages, type Point } from '#protocol'
 
@@ -30,6 +35,7 @@ function usePick(doc: Doc, claim: PointClaim) {
   const { runtime } = useBridge()
   const { surface } = useCanvas()
   const selection = useSelection()
+  const revealed = useNativeCapability('outline')
   return useCallback(
     (point: Point, extend: boolean) => {
       if (claim(point)) return selection.getState().nodeIds
@@ -37,12 +43,12 @@ function usePick(doc: Doc, claim: PointClaim) {
       const current = selection.getState().nodeIds
       selectNodes(selection, selectionAfterHit(current, hit, extend))
       const { nodeIds } = selection.getState()
-      if (hit && nodeIds.includes(hit)) {
+      if (revealed && hit && nodeIds.includes(hit)) {
         runtime.emit('outline.reveal', { nodeId: hit })
       }
       return nodeIds
     },
-    [runtime, surface, doc, selection, claim],
+    [runtime, surface, doc, selection, claim, revealed],
   )
 }
 
@@ -81,7 +87,8 @@ function usePointerPick(pick: (point: Point, extend: boolean) => unknown) {
 /**
  * Keeps the selection in step with native: answers the selection and hover
  * messages, picks nodes under the pointer with pointer input, reports
- * `selection.changed` and asks native to reveal what the canvas selected.
+ * `selection.changed` and asks a native that announced `outline` to reveal
+ * what the canvas selected.
  * `claim` sees every point first, e.g. the field edited in place; keep it
  * stable.
  */

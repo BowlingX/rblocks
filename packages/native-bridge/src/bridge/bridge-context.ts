@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, use } from 'react'
 
-import type { Configure } from '#protocol'
+import type { Capability, Configure } from '#protocol'
 
 import type { BridgeRuntime } from './bridge-runtime.js'
 
@@ -28,6 +28,11 @@ export function useBridgeRuntime() {
 /** Native's configuration; null until native answered `hello`. */
 export function useBridgeConfiguration() {
   return useSession().configure
+}
+
+/** Whether native announced `capability` in its configuration, so the page streams what belongs to it; false until native answered `hello`. */
+export function useNativeCapability(capability: Capability) {
+  return useSession().configure?.capabilities.includes(capability) ?? false
 }
 
 /** The session with native and its configuration, inside `Configured`. */

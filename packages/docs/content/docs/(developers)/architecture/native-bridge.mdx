@@ -38,6 +38,7 @@ The protocol version is `{ major, minor }`. The page opens the session with `hel
 - A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it.
 - A type the receiver does not know is answered `unknown_type`.
 - On a different major the app opens documents read-only until the older side updates.
+- Capabilities switch what the page streams. Only to a native that announced them does it report `presence.users` and `overlay.remote` (`presence`), stream `outline.snapshot`, `outline.icons` and `outline.reveal` (`outline`), and hint at editable fields and edit in place on a double tap (`richtext`); a later `configure` turns them on or off. The inspector streams only what native asks for.
 
 ### Schema and fixtures
 
@@ -56,7 +57,7 @@ The query of `/rblocks/native` selects what the page shows:
 
 Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
 
-The canvas streams `frames.layout`, `overlay`, `selection.changed`, `outline.snapshot` and `document.status`. Measured reports come at most once per animation frame, in web view coordinates, and `overlay` carries the camera it was measured with. A double tap or `richtext.activate` edits richtext in place.
+The canvas streams `frames.layout`, `overlay`, `selection.changed`, `document.status` and, with `outline`, `outline.snapshot`. Measured reports come at most once per animation frame, in web view coordinates, and `overlay` carries the camera it was measured with. `richtext.activate` edits richtext in place, and with `richtext` so does a double tap.
 
 Native draws the canvas backdrop under a transparent web view and moves it with `overlay.camera`. The page paints nothing behind the frames, and its html and body stay transparent.
 
@@ -73,7 +74,7 @@ Native draws the canvas backdrop under a transparent web view and moves it with 
 
 ## Presence
 
-The native user takes part like a web editor user. They appear in the document's room, and their richtext caret shows to others. The page reports the other users as `presence.users`, outlines what they and their agents edit in `overlay.remote`, and shows their carets in richtext. Selecting claims nothing, as in the web editor.
+The native user takes part like a web editor user. They appear in the document's room, and their richtext caret shows to others. The page shows their carets in richtext and, to a native that announced `presence`, reports the other users as `presence.users` and outlines what they and their agents edit in `overlay.remote`. Selecting claims nothing, as in the web editor.
 
 ## Session renewal
 

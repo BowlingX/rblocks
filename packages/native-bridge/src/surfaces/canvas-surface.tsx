@@ -21,7 +21,7 @@ import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
 import { InspectorBridge } from '#inspector'
 import { useOverlayReporter } from '#measure'
-import { useOutlineBridge } from '#outline'
+import { OutlineBridge } from '#outline'
 import {
   canvasRichTextActivation,
   claimPoint,
@@ -64,9 +64,8 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
   useCanvasRichtext(doc)
   usePointerHover(doc)
   useOverlayReporter(doc)
-  useOutlineBridge(doc)
   useCommandHandlers(doc)
-  return null
+  return <OutlineBridge doc={doc} />
 }
 
 function EditingCanvas({

@@ -1,1 +1,1 @@
-export { useOutlineBridge } from './use-outline-bridge.js'
+export { OutlineBridge } from './outline-bridge.js'

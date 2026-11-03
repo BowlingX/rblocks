@@ -1,4 +1,5 @@
 import {
+  CAPABILITIES,
   type CatalogType,
   type Configure,
   nativeMessages,
@@ -18,7 +19,7 @@ type PageType = CatalogType<PageMessages>
 
 export const POINTER_CONFIGURATION: Configure = {
   protocol: PROTOCOL_VERSION,
-  capabilities: [],
+  capabilities: [...CAPABILITIES],
   input: 'pointer',
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
   readOnly: false,

@@ -15,6 +15,7 @@ import {
   useBridgeHandlers,
   useEditHandlers,
   useFrameChannel,
+  useNativeCapability,
 } from '#bridge'
 import { moveNodes, renameNode } from '#commands'
 import { type NativeMessages } from '#protocol'
@@ -25,7 +26,7 @@ import { outlineSnapshot } from './outline-snapshot.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-function useOutlineSnapshot(doc: Doc) {
+function OutlineSnapshot({ doc }: { doc: Doc }) {
   const intl = useIntl()
   const { runtime } = useBridge()
   const sendIcons = useMemo(
@@ -42,14 +43,15 @@ function useOutlineSnapshot(doc: Doc) {
   })
   useEffect(() => observeOutline(doc, invalidate), [doc, invalidate])
   useEffect(invalidate, [invalidate, intl, sendIcons])
+  return null
 }
 
 /**
- * Streams the node tree to native's outline as `outline.snapshot`, each
- * icon once as `outline.icons`, and answers its drag and rename messages.
+ * Answers native's outline drag and rename messages and, once native
+ * announced `outline`, streams the node tree as `outline.snapshot` and each
+ * icon once as `outline.icons`.
  */
-export function useOutlineBridge(doc: Doc) {
-  useOutlineSnapshot(doc)
+export function OutlineBridge({ doc }: { doc: Doc }) {
   const queries = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
       'outline.dropTargets': ({ nodeIds }) => ({
@@ -76,4 +78,5 @@ export function useOutlineBridge(doc: Doc) {
   )
   useBridgeHandlers(queries)
   useEditHandlers(edits)
+  return useNativeCapability('outline') ? <OutlineSnapshot doc={doc} /> : null
 }

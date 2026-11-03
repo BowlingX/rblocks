@@ -118,7 +118,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence; values a peer does not know are ignored."
+      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it."
     },
     "Color": {
       "type": "string",

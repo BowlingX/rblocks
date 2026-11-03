@@ -8,7 +8,7 @@ import { watchFragmentGone } from '@rblocks/core/internal/editor/richtext/watch-
 
 import type { Point } from '#protocol'
 
-import { useBridge } from '#bridge'
+import { useBridge, useNativeCapability } from '#bridge'
 import { type CanvasValue, useCanvas } from '#canvas'
 import { frameProjection } from '#canvas/node-rects.js'
 
@@ -96,8 +96,9 @@ function endWhenFieldGone(doc: Doc, store: RichtextStore) {
 }
 
 /**
- * Inline richtext editing on the canvas: a double tap or double click edits
- * the field under it with the word there selected, native's `richtext.*`
+ * Inline richtext editing on the canvas: once native announced `richtext`, a
+ * double tap or double click edits the field under it with the word there
+ * selected, native's `richtext.*`
  * messages edit and format fields, and editing ends when editing turns off
  * or the field goes away or is replaced.
  */
@@ -105,17 +106,18 @@ export function useCanvasRichtext(doc: Doc) {
   const store = useRichtext()
   const canvas = useCanvas()
   const { readOnly } = useBridge().configure
+  const inPlace = useNativeCapability('richtext')
   useEffect(() => {
     if (readOnly) deactivate(store)
   }, [readOnly, store])
   useEffect(() => endWhenFieldGone(doc, store), [doc, store])
   useEffect(() => {
     const root = canvas.rootRef.current
-    if (!root || readOnly) return
+    if (!root || readOnly || !inPlace) return
     return listenForDoubleTaps(root, (point) =>
       editWordAt(canvas, doc, store, point),
     )
-  }, [canvas, doc, store, readOnly])
+  }, [canvas, doc, store, readOnly, inPlace])
   const host = useMemo(
     () => canvasHost(canvas, doc, store),
     [canvas, doc, store],
