@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 
 import type { MessageHandlers } from '#transport'
 
@@ -16,7 +16,7 @@ import { applyCamera, moveFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
 import { boundsOf } from './frame-layout.js'
 import { nodeScreenRects } from './node-rects.js'
-import { useCanvasChanges } from './use-canvas-changes.js'
+import { useFrameLayoutChanges } from './use-canvas-changes.js'
 
 function worldRects(canvas: CanvasValue) {
   return frameLayouts(canvas).map((layout) => layout.rect)
@@ -61,8 +61,21 @@ export function useCameraHandlers() {
 /** Reports `frames.layout` whenever a frame moves or resizes. */
 export function useFramesLayout() {
   const canvas = useCanvas()
+  const { runtime } = useBridge()
   const invalidate = useFrameChannel('frames.layout', () => ({
     frames: frameLayouts(canvas),
   }))
-  useCanvasChanges(invalidate)
+  useEffect(
+    () =>
+      canvas.store.subscribe((state, previous) => {
+        if (state.origins !== previous.origins) invalidate()
+      }),
+    [canvas.store, invalidate],
+  )
+  useFrameLayoutChanges(
+    useCallback(() => {
+      invalidate()
+      runtime.flush()
+    }, [invalidate, runtime]),
+  )
 }

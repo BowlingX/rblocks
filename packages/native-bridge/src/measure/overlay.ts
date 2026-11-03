@@ -1,12 +1,9 @@
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
-import type { CanvasValue } from '#canvas'
 import type { Overlay, PresenceUser, RemoteUser } from '#protocol'
 
-import { cameraOf, nodeFrameRects } from '#canvas'
+import { cameraOf, type CanvasState } from '#canvas'
 import { hoveredNodeId, type SelectionState } from '#selection'
-
-type MeasuredCanvas = Pick<CanvasValue, 'frames' | 'surface' | 'store'>
 
 type NodeRects = Overlay['selection'][number]
 
@@ -53,26 +50,23 @@ function remoteNodes(
   })
 }
 
-/** What native draws over the canvas, measured now in web view coordinates; hover and remote nodes only while a frame renders them, remote nodes per user and actor. */
+/** What native draws over the canvas under the canvas camera, each node measured once; hover and remote nodes only while a frame renders them, remote nodes per user and actor. */
 export function measureOverlay(
-  canvas: MeasuredCanvas,
+  { transform, cameraSeq }: Pick<CanvasState, 'transform' | 'cameraSeq'>,
   selection: SelectionState,
   users: readonly PresenceUser[],
-  label: (nodeId: string) => string,
+  nodeRects: (nodeId: string) => NodeRects,
 ): Overlay {
-  const { transform, cameraSeq } = canvas.store.getState()
-  const measure = (nodeId: string) => ({
-    nodeId,
-    label: label(nodeId),
-    rects: nodeFrameRects(canvas, nodeId),
-  })
+  const measured = new Map<string, NodeRects>()
+  const measure = (nodeId: string) =>
+    getOrCreate(measured, nodeId, () => nodeRects(nodeId))
   const hovered = hoveredNodeId(selection)
   const hover = hovered === null ? null : measure(hovered)
   return {
     camera: cameraOf(transform),
     cameraSeq,
     hover: hover && rendered(hover) ? hover : null,
-    selection: selection.nodeIds.map(measure),
+    selection: selection.nodeIds.map((nodeId) => measure(nodeId)),
     remote: remoteNodes(users, measure),
     textFields: [],
     richtext: null,

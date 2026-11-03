@@ -1,5 +1,6 @@
 export { cameraOf } from './camera.js'
 export { type CanvasValue, useCanvas } from './canvas-context.js'
+export type { CanvasState } from './canvas-store.js'
 export { NativeCanvas, type NativeCanvasProps } from './native-canvas.js'
-export { type FrameRect, nodeFrameRects } from './node-rects.js'
-export { useCanvasChanges } from './use-canvas-changes.js'
+export { createNodeRectCache } from './node-rects.js'
+export { useFrameLayoutChanges } from './use-canvas-changes.js'

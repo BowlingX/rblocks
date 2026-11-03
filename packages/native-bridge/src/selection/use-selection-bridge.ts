@@ -86,12 +86,25 @@ function usePointerInput(
         event.shiftKey || event.metaKey,
       )
     }
+    let frame: number | null = null
+    const hoverAfterCamera = () => {
+      frame ??= requestAnimationFrame(() => {
+        frame = null
+        hover()
+      })
+    }
     root.addEventListener('pointermove', move)
     root.addEventListener('pointerleave', leave)
     root.addEventListener('pointerdown', down)
-    const stopCamera = store.subscribe(hover)
+    const stopCamera = store.subscribe((state, previous) => {
+      const moved =
+        state.transform !== previous.transform ||
+        state.origins !== previous.origins
+      if (moved && pointer) hoverAfterCamera()
+    })
     return () => {
       stopCamera()
+      if (frame !== null) cancelAnimationFrame(frame)
       root.removeEventListener('pointermove', move)
       root.removeEventListener('pointerleave', leave)
       root.removeEventListener('pointerdown', down)

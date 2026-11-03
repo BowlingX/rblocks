@@ -9,16 +9,17 @@ import {
 
 import { useCanvas } from './canvas-context.js'
 
-/** Runs `onChange` whenever the camera, a frame's origin or the layout inside a frame changed; keep it stable. */
-export function useCanvasChanges(onChange: () => void) {
-  const { frames, store } = useCanvas()
+/** Runs `onLayout` with a frame whose layout inside changed, in the animation frame the frame's observer measures in; keep it stable. */
+export function useFrameLayoutChanges(onLayout: (frameId: string) => void) {
+  const { frames } = useCanvas()
   useEffect(() => {
-    const callback = () => onChange()
-    for (const frame of frames) subscribe(frame.id, callback)
-    const stop = store.subscribe(callback)
+    const callbacks = frames.map(({ id }) => {
+      const callback = () => onLayout(id)
+      subscribe(id, callback)
+      return [id, callback] as const
+    })
     return () => {
-      stop()
-      for (const frame of frames) unsubscribe(frame.id, callback)
+      for (const [id, callback] of callbacks) unsubscribe(id, callback)
     }
-  }, [frames, store, onChange])
+  }, [frames, onLayout])
 }

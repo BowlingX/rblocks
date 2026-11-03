@@ -31,6 +31,8 @@ export interface BridgeRuntime {
     type: T,
     payload: PayloadInput<PageMessages, T>,
   ): void
+  /** Reports the invalidated frame channels now, a failure to `onError`. */
+  flush(): void
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
   /** Starts answering native and sends `hello`; `onConfigure` takes the reply and every later `configure`. */
@@ -75,6 +77,13 @@ export function createBridgeRuntime(
     scheduler,
     emit(type, payload) {
       client.emit(type, payload).catch(onError)
+    },
+    flush() {
+      try {
+        scheduler.flush()
+      } catch (error) {
+        onError(error)
+      }
     },
     handle: add,
     async open(hello, onConfigure) {

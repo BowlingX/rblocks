@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 
 import type { DocumentTargetState } from '@rblocks/core/app/document-session'
 
-import { useDocumentSyncStore } from '@rblocks/core/editor'
+import { useDocumentSyncStore } from '@rblocks/core/internal/editor/document-sync-store.js'
 
 import type { SessionStatus } from '#surfaces'
 

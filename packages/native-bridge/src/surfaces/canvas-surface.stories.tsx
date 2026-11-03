@@ -56,7 +56,7 @@ export const FrameLayout = meta.story({
   },
 })
 
-/** Applies native's camera to the world and the dot grid, reports the seq it measured with and answers fit, reset and reveal. */
+/** Applies native's camera to the world and the dot grid, moves the measured rects with it, reports the seq it measured with and answers fit, reset and reveal. */
 export const Camera = meta.story({
   beforeEach: fresh(),
   render,
@@ -94,12 +94,23 @@ export const Camera = meta.story({
     expect(reset.scale).toBe(1)
 
     await zoomOut(peer, 4)
-    await selectedRect(peer, ids.second)
+    const before = await selectedRect(peer, ids.second)
     await peer.client.emit('camera.set', {
-      camera: { x: 5000, y: 5000, scale: 0.3 },
+      camera: { x: 100, y: -50, scale: 0.3 },
       seq: 5,
     })
-    await waitFor(() => expect(peer.last('overlay')?.cameraSeq).toBe(5))
+    await waitFor(() =>
+      expect(peer.last('overlay')?.selection[0]?.rects[0]?.rect).toEqual({
+        ...before,
+        x: Math.round((before.x - 30) * 100) / 100,
+        y: Math.round((before.y + 15) * 100) / 100,
+      }),
+    )
+    await peer.client.emit('camera.set', {
+      camera: { x: 5000, y: 5000, scale: 0.3 },
+      seq: 6,
+    })
+    await waitFor(() => expect(peer.last('overlay')?.cameraSeq).toBe(6))
     const { camera: revealed } = await peer.client.request('camera.reveal', {
       nodeId: ids.second,
     })
