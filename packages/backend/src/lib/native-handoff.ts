@@ -1,4 +1,4 @@
-import type { GenericEndpointContext } from '@better-auth/core'
+import type { AuthContext, GenericEndpointContext } from '@better-auth/core'
 import type { BetterAuthPlugin } from 'better-auth'
 import type { Pool } from 'pg'
 
@@ -12,12 +12,12 @@ import { setSessionCookie } from 'better-auth/cookies'
 import { createHash, randomBytes } from 'node:crypto'
 import * as z from 'zod'
 
-import { config } from '#config.js'
 import { type AccessTokenAuth, verifiedAccessClaims } from '#pg/access-token.js'
 import { activeBearerIdentity, readClaim } from '#pg/bearer-identity.js'
 
 import { AccessTokenError } from './access-token-error.js'
 import { pgErrorField } from './pg-error.js'
+import { trustedOriginOf } from './trusted-origin.js'
 
 const HANDOFF_TTL_SECONDS = 60
 const HANDOFF_IDENTIFIER_PREFIX = 'native-handoff:'
@@ -26,7 +26,6 @@ const GRANT_LIVE_CONSTRAINT = 'session_grant_live'
 
 const handoffSchema = z.object({
   userId: z.string(),
-  grantClientId: z.string(),
   grantSessionId: z.string(),
   grantScope: z.string(),
   site: z.string(),
@@ -43,34 +42,38 @@ function unauthorized(message: string, code = 'invalid_token') {
   return new APIError('UNAUTHORIZED', { code, message })
 }
 
-/** Verifies against the keys of the auth instance serving the request. */
-function endpointAuth(ctx: GenericEndpointContext): AccessTokenAuth {
-  const jwt = ctx.context.getPlugin('jwt')
-  if (!jwt) throw new APIError('INTERNAL_SERVER_ERROR')
+/** The keys of the auth instance the plugin runs in, as one source, so better-auth's JWKS cache holds across requests. */
+function instanceKeys(context: AuthContext): AccessTokenAuth {
+  const jwt = context.getPlugin('jwt')
+  if (!jwt) throw new Error('The native handoff needs the jwt plugin.')
   return {
-    api: { getJwks: () => jwt.endpoints.getJwks({ context: ctx.context }) },
-    $context: Promise.resolve(ctx.context),
+    api: { getJwks: () => jwt.endpoints.getJwks({ context }) },
+    $context: Promise.resolve(context),
   }
 }
 
-async function bearerClaims(ctx: GenericEndpointContext) {
-  const { request } = ctx
-  if (!request) throw unauthorized('An access token is required.')
-  try {
-    const claims = await verifiedAccessClaims(request, endpointAuth(ctx))
-    if (claims) return claims
-  } catch (error) {
-    if (error instanceof AccessTokenError) {
-      throw unauthorized(error.message, error.oauthError)
-    }
-    throw error
-  }
-  throw unauthorized('An access token is required.')
+async function bearerClaims(
+  ctx: GenericEndpointContext,
+  keys: AccessTokenAuth,
+) {
+  const claims =
+    ctx.request &&
+    (await verifiedAccessClaims(ctx.request, keys).catch((error: unknown) => {
+      throw error instanceof AccessTokenError
+        ? unauthorized(error.message, error.oauthError)
+        : error
+    }))
+  if (!claims) throw unauthorized('An access token is required.')
+  return claims
 }
 
 /** The grant the native app's access token stands for, which the handed-off session continues. */
-async function handoffGrant(ctx: GenericEndpointContext, pool: Pool) {
-  const claims = await bearerClaims(ctx)
+async function handoffGrant(
+  ctx: GenericEndpointContext,
+  keys: AccessTokenAuth,
+  pool: Pool,
+) {
+  const claims = await bearerClaims(ctx, keys)
   if (readClaim(claims, 'azp') !== NATIVE_APP_CLIENT_ID) {
     throw new APIError('FORBIDDEN', {
       message: 'Only the native editor can hand off its session.',
@@ -83,15 +86,14 @@ async function handoffGrant(ctx: GenericEndpointContext, pool: Pool) {
   }
   return {
     userId: identity.userId,
-    grantClientId: NATIVE_APP_CLIENT_ID,
     grantSessionId,
     grantScope: readClaim(claims, 'scope') ?? '',
   }
 }
 
 function trustedSite(site: string) {
-  const origin = new URL(site).origin
-  if (!config.TRUSTED_ORIGINS.includes(origin)) {
+  const origin = trustedOriginOf(site)
+  if (!origin) {
     throw new APIError('FORBIDDEN', {
       message: 'This site is not a trusted origin.',
     })
@@ -130,7 +132,7 @@ async function consumeHandoff(ctx: GenericEndpointContext, code: string) {
 
 async function createHandedOffSession(
   ctx: GenericEndpointContext,
-  { userId, grantClientId, grantSessionId, grantScope }: Handoff,
+  { userId, grantSessionId, grantScope }: Handoff,
 ) {
   const user = await ctx.context.internalAdapter.findUserById(userId)
   if (!user) throw unauthorized('This account no longer exists.', GRANT_ENDED)
@@ -138,7 +140,7 @@ async function createHandedOffSession(
     const session = await ctx.context.internalAdapter.createSession(
       userId,
       false,
-      { grantClientId, grantSessionId, grantScope },
+      { grantClientId: NATIVE_APP_CLIENT_ID, grantSessionId, grantScope },
     )
     return { session, user }
   } catch (error) {
@@ -149,14 +151,27 @@ async function createHandedOffSession(
   }
 }
 
+const HANDOFF_PATHS = new Set([
+  NATIVE_HANDOFF_MINT_PATH,
+  NATIVE_HANDOFF_REDEEM_PATH,
+])
+
 /**
  * Lets the native editor sign its web views in: it trades its access token for a
  * single-use code, which a web view redeems for a session cookie. That session holds
  * at most the token's scopes and ends with the app's grant.
  */
 export function nativeHandoff(pool: Pool) {
+  let keys: AccessTokenAuth | undefined
+  const verificationKeys = () => {
+    if (!keys) throw new APIError('INTERNAL_SERVER_ERROR')
+    return keys
+  }
   return {
     id: 'rblocks-native-handoff',
+    init(context) {
+      keys = instanceKeys(context)
+    },
     endpoints: {
       mintNativeHandoff: createAuthEndpoint(
         NATIVE_HANDOFF_MINT_PATH,
@@ -165,7 +180,7 @@ export function nativeHandoff(pool: Pool) {
           body: z.object({ site: z.url({ protocol: /^https?$/u }) }),
         },
         async (ctx) => {
-          const grant = await handoffGrant(ctx, pool)
+          const grant = await handoffGrant(ctx, verificationKeys(), pool)
           const site = trustedSite(ctx.body.site)
           const code = randomBytes(32).toString('base64url')
           const expiresAt = new Date(Date.now() + HANDOFF_TTL_SECONDS * 1000)
@@ -212,12 +227,7 @@ export function nativeHandoff(pool: Pool) {
     },
     rateLimit: [
       {
-        pathMatcher: (path: string) => path === NATIVE_HANDOFF_MINT_PATH,
-        window: 60,
-        max: 20,
-      },
-      {
-        pathMatcher: (path: string) => path === NATIVE_HANDOFF_REDEEM_PATH,
+        pathMatcher: (path: string) => HANDOFF_PATHS.has(path),
         window: 60,
         max: 20,
       },
