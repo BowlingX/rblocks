@@ -206,6 +206,7 @@ const EVENTS: Events = {
       layout: { columns: 2, inverted: false },
     },
     pending: false,
+    updateSeq: 7,
   },
   'inspector.invalidated': {},
   'richtext.activated': {
@@ -333,7 +334,7 @@ const EXCHANGES: Exchanges = {
     { issues: [issue] },
   ],
   'inspector.update': [
-    { nodeId: 'hero', value: { title: '' }, path: ['title'] },
+    { nodeId: 'hero', value: { title: '' }, path: ['title'], seq: 7 },
     {
       issues: [
         {

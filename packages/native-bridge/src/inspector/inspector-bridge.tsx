@@ -100,9 +100,16 @@ function WatchedValue({
     'inspector.value',
     () => {
       const edited = writer.pendingOf(nodeId) as NodeValue['value'] | null
-      return { nodeId, value: edited ?? read(), pending: edited !== null }
+      return {
+        nodeId,
+        value: edited ?? read(),
+        pending: edited !== null,
+        updateSeq: writer.updateSeq(),
+      }
     },
-    described ? { ...described, pending: false } : undefined,
+    described
+      ? { ...described, pending: false, updateSeq: writer.updateSeq() }
+      : undefined,
   )
   useEffect(() => {
     doc.tree.observeNode(nodeId, invalidate)
@@ -171,8 +178,7 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
   useBridgeHandlers(handlers)
   const edits = useMemo<Handlers>(
     () => ({
-      'inspector.update': ({ nodeId, value, path }) =>
-        writer.update(nodeId, value, path),
+      'inspector.update': (update) => writer.update(update),
     }),
     [writer],
   )

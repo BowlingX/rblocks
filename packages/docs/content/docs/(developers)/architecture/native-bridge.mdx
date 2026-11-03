@@ -67,7 +67,7 @@ Native draws the canvas backdrop under a transparent web view and moves it with 
 ## Inspector
 
 - `inspector.describe` answers a node's form: its JSON Schema, UI schema and props, in the page's language and with the `locale` it was described in. When the language changes after a form was described, `inspector.invalidated` asks native to describe again what it shows.
-- `inspector.watch` streams the node's props as `inspector.value`. `inspector.update` writes edits as undo steps. As in the web editor's form, an invalid value is held back until a valid one merges over edits made elsewhere; meanwhile `inspector.value` streams the edited value with `pending: true`.
+- `inspector.watch` streams the node's props as `inspector.value`. `inspector.update` writes edits as undo steps. As in the web editor's form, an invalid value is held back until a valid one merges over edits made elsewhere; meanwhile `inspector.value` streams the edited value with `pending: true`. Each update carries a `seq` native counts up, and each value the `updateSeq` of the last update the page took, as `camera.set` and `overlay.cameraSeq` do, so native drops only values that may predate its latest update.
 - Richtext props appear as placeholders, `{ "type": "doc", "$rt": true }`, and are edited through the richtext messages. Native sends placeholders and `__id` back unchanged.
 - `inspector.lookup` searches a lookup's options, at most 50 at a time, and `inspector.resolveLookup` labels stored values. A newer search of the same lookup answers the older one `rejected`.
 

@@ -91,6 +91,12 @@ const nodeValueSchema = named(
 
 const issuesSchema = z.array(formIssueSchema)
 
+const updateSeqSchema = named(
+  'UpdateSeq',
+  nonNegativeIntSchema,
+  'Orders inspector.update requests; the page reports the last one it took in inspector.value.',
+)
+
 const lookupOptionsSchema = named(
   'LookupOptions',
   z.strictObject({ options: z.array(lookupOptionSchema) }),
@@ -108,6 +114,10 @@ export const inspectorPageMessages = defineMessages({
       pending: described(
         z.boolean(),
         'An invalid edit is held back; the document keeps the props from before it.',
+      ),
+      updateSeq: described(
+        updateSeqSchema.nullable(),
+        'The seq of the last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update.',
       ),
     }),
   ),
@@ -140,7 +150,10 @@ export const inspectorNativeMessages = defineMessages({
   ),
   'inspector.update': request(
     'Writes props edited at path, or every changed top-level prop for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere.',
-    nodeValueSchema.extend({ path: pathSchema.nullable() }),
+    nodeValueSchema.extend({
+      path: pathSchema.nullable(),
+      seq: updateSeqSchema,
+    }),
     z.strictObject({
       issues: issuesSchema,
       pending: described(z.boolean(), 'The value is held back as invalid.'),

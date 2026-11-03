@@ -43,7 +43,7 @@ async function describeQuote(peer: NativePeer, nodeId: string) {
   return form
 }
 
-/** Describes a node's form, streams its props while native watches it without repeating the describe reply, validates and writes edits as undo steps, streams an invalid value held back as pending until native watches again, and runs lookups. */
+/** Describes a node's form, streams its props while native watches it without repeating the describe reply, each value with the seq of the last update it took, validates and writes edits as undo steps, streams an invalid value held back as pending until native watches again, and runs lookups. */
 export const Inspect = meta.story({
   beforeEach: withLookups.fresh({ input: 'touch' }),
   render: withLookups.render,
@@ -68,12 +68,20 @@ export const Inspect = meta.story({
     ).rejects.toMatchObject({ code: 'not_found' })
 
     await peer.client.emit('inspector.watch', { nodeId: ids.quote })
+    doc.updateNode(ids.quote, { author: 'Ann' })
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { author: 'Ann' },
+        updateSeq: null,
+      }),
+    )
     const value = form!.value
     expect(
       await peer.client.request('inspector.update', {
         nodeId: ids.quote,
         value: { ...value, author: 'Grace' },
         path: ['author'],
+        seq: 1,
       }),
     ).toEqual({ issues: [], pending: false })
     await waitFor(() =>
@@ -81,14 +89,18 @@ export const Inspect = meta.story({
         nodeId: ids.quote,
         value: { author: 'Grace' },
         pending: false,
+        updateSeq: 1,
       }),
     )
-    expect(peer.all('inspector.value')).toHaveLength(1)
+    expect(peer.all('inspector.value')).toHaveLength(2)
     expect(await peer.client.request('history.undo', {})).toEqual({
       ran: true,
     })
     await waitFor(() =>
-      expect(peer.last('inspector.value')?.value['author']).toBe('Ada'),
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { author: 'Ada' },
+        updateSeq: 1,
+      }),
     )
 
     const invalid = { ...value, author: 'A' }
@@ -104,12 +116,14 @@ export const Inspect = meta.story({
         nodeId: ids.quote,
         value: invalid,
         path: ['author'],
+        seq: 2,
       }),
     ).toMatchObject({ pending: true })
     await waitFor(() =>
       expect(peer.last('inspector.value')).toMatchObject({
         value: { author: 'A' },
         pending: true,
+        updateSeq: 2,
       }),
     )
     expect(doc.getNodeProps(ids.quote)).toMatchObject({ author: 'Ada' })
@@ -127,6 +141,7 @@ export const Inspect = meta.story({
       nodeId: ids.quote,
       value: { ...value, author: 'Ida' },
       path: ['author'],
+      seq: 3,
     })
     expect(peer.all('inspector.value')).toHaveLength(streamed)
 
@@ -167,6 +182,7 @@ export const LanguageAndEditing = meta.story({
         nodeId: ids.quote,
         value: form!.value,
         path: null,
+        seq: 1,
       }),
     ).rejects.toMatchObject({ code: 'read_only' })
     await expect(

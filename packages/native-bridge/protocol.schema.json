@@ -817,9 +817,12 @@
               "type": "null"
             }
           ]
+        },
+        "seq": {
+          "$ref": "#/$defs/CameraSeq"
         }
       },
-      "required": ["nodeId", "value", "path"],
+      "required": ["nodeId", "value", "path", "seq"],
       "additionalProperties": false
     },
     "InspectorUpdateReply": {
@@ -879,9 +882,20 @@
         "pending": {
           "type": "boolean",
           "description": "An invalid edit is held back; the document keeps the props from before it."
+        },
+        "updateSeq": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CameraSeq"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The seq of the last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update."
         }
       },
-      "required": ["nodeId", "value", "pending"],
+      "required": ["nodeId", "value", "pending", "updateSeq"],
       "additionalProperties": false
     },
     "InspectorWatchPayload": {

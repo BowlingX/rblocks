@@ -3,31 +3,30 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import { createFormSession, type FormSession } from '@rblocks/core/cms/forms'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
-import type { JsonValue } from '#protocol'
+import type { NativeMessages, PayloadOutput } from '#protocol'
 
 import { validateNode } from './node-form.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-type FormPath = readonly (string | number)[]
-
 type ProxyTarget = Record<string, unknown>
+
+type Update = PayloadOutput<NativeMessages, 'inspector.update'>
 
 /**
  * Writes props edited in native's inspector through one form session per
  * node, as the web's props form does: an invalid value is held back until a
  * valid one merges the form over edits made elsewhere meanwhile. `clear`
- * drops what is held back; `subscribe` hears every write.
+ * drops what is held back; `subscribe` hears every write; `updateSeq` is the
+ * seq of the last update it took, also one that failed.
  */
 export function createNodeWriter(doc: Doc) {
   const sessions = new Map<string, FormSession>()
   const listeners = new Set<() => void>()
+  let updateSeq: number | null = null
   return {
-    update(
-      nodeId: string,
-      value: Record<string, JsonValue>,
-      path: FormPath | null,
-    ) {
+    update({ nodeId, value, path, seq }: Update) {
+      updateSeq = seq
       const issues = validateNode(doc, nodeId, value)
       const session = getOrCreate(sessions, nodeId, createFormSession)
       let pending = false
@@ -45,6 +44,7 @@ export function createNodeWriter(doc: Doc) {
       return { issues, pending }
     },
     pendingOf: (nodeId: string) => sessions.get(nodeId)?.formData() ?? null,
+    updateSeq: () => updateSeq,
     clear: () => sessions.clear(),
     subscribe(listener: () => void) {
       listeners.add(listener)
