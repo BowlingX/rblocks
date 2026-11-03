@@ -21,10 +21,8 @@ The bridge between rblocks pages and the native rblocks editor app: a versioned 
 
 ## Versioning
 
-`PROTOCOL_VERSION` is `{ major, minor }`, exchanged in `hello` and `configure`. A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it (`knowsMinor()`); a type the peer does not know is answered `unknown_type`. On a different major the app opens documents read-only until the older side updates.
+`PROTOCOL_VERSION` is `{ major, minor }`, exchanged in `hello` and `configure`. A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it; a type the peer does not know is answered `unknown_type`. On a different major the app opens documents read-only until the older side updates.
 
 Capabilities switch what the page streams. Only to a native that announced them does it report `presence.users` and `overlay.remote` (`presence`), stream `outline.snapshot`, `outline.icons` and `outline.reveal` (`outline`), and hint at editable fields and edit in place on a double tap (`richtext`); a later `configure` turns them on or off. The inspector streams only what native asks for.
-
-- 2.0 posts envelopes from the page to native as JSON text, and native answers them as JSON text, so both sides read objects with their keys in order; a 1.x app cannot read them. `ToolbarState` and the overlay's edited field carry `empty` and `focused`: whether the selection is a caret and whether the field has the focus. `inspector.update` carries a `seq` native counts up, and `inspector.value` the `updateSeq` of the last update the page took, so native drops only values that may predate its latest update. The page streams presence, the outline and in-place editing only to a native that announced `presence`, `outline` and `richtext`.
 
 After changing a schema, run `pnpm protocol:generate` and commit the result; a spec fails while the committed artifacts drift. Fixtures of every earlier minor of the current major stay and must keep parsing; a new major drops the fixtures of the earlier ones.

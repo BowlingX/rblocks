@@ -108,7 +108,6 @@ export {
 export {
   CAPABILITIES,
   type Capability,
-  knowsMinor,
   outdatedSide,
   PROTOCOL_VERSION,
   type ProtocolVersion,
