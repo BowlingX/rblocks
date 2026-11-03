@@ -5,7 +5,6 @@ import { createSelectionStore, selectNodes } from '#selection'
 import { BridgeError } from '#transport'
 
 import {
-  dropTargetOf,
   duplicateNode,
   moveNodeBy,
   moveNodes,
@@ -70,11 +69,12 @@ describe('moveNodes', () => {
   it('moves nodes in order to a target as one undo step', () => {
     const { doc, ids } = demo()
     moveNodes(doc, [ids.second, ids.first], {
-      targetId: ids.section,
+      nodeId: ids.section,
       position: 'inside',
+      slotName: 'content',
     })
     expect(doc.getChildren(ids.slot)).toEqual([ids.second, ids.first])
-    moveNodes(doc, [ids.first], { targetId: ids.second, position: 'before' })
+    moveNodes(doc, [ids.first], { nodeId: ids.second, position: 'before' })
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
     stepHistory(doc, 'undo')
     expect(doc.getChildren(ids.slot)).toEqual([ids.second, ids.first])
@@ -85,7 +85,7 @@ describe('moveNodes', () => {
     expect(
       refusal(() =>
         moveNodes(doc, [ids.banner], {
-          targetId: ids.first,
+          nodeId: ids.first,
           position: 'inside',
         }),
       ),
@@ -93,31 +93,16 @@ describe('moveNodes', () => {
     expect(
       refusal(() =>
         moveNodes(doc, [ids.section], {
-          targetId: ids.first,
+          nodeId: ids.first,
           position: 'after',
         }),
       ),
     ).toBe('rejected')
     expect(
       refusal(() =>
-        moveNodes(doc, ['nope'], { targetId: ids.first, position: 'after' }),
+        moveNodes(doc, ['nope'], { nodeId: ids.first, position: 'after' }),
       ),
     ).toBe('not_found')
-  })
-
-  it('reads a named slot as the slot row of a node target', () => {
-    const { ids } = demo()
-    expect(
-      dropTargetOf({
-        nodeId: ids.section,
-        position: 'inside',
-        slotName: 'content',
-      }),
-    ).toEqual({ targetId: ids.slot, position: 'inside' })
-    expect(dropTargetOf({ nodeId: ids.first, position: 'after' })).toEqual({
-      targetId: ids.first,
-      position: 'after',
-    })
   })
 })
 

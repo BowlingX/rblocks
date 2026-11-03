@@ -13,6 +13,7 @@ import {
   insertNodeCommand,
   isSelectableNode,
   moveNodeCommand,
+  renameNodeCommand,
 } from '#cms/document.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
@@ -65,7 +66,7 @@ function useNodePresentation(doc: Doc) {
   )
   const rename = useCallback(
     (nodeId: string, newLabel: string) => {
-      if (isSelectableNode(doc, nodeId)) doc.setNodeName(nodeId, newLabel)
+      renameNodeCommand(doc, nodeId, newLabel)
     },
     [doc],
   )

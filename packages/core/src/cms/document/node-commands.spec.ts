@@ -8,8 +8,10 @@ import {
   insertNodeCommand,
   moveNodeByCommand,
   moveNodeCommand,
+  moveNodesCommand,
   pasteNodeCommand,
   removeNodeCommand,
+  renameNodeCommand,
 } from './node-commands.js'
 import { decodeNodeSnapshot } from './node-snapshot.js'
 
@@ -146,5 +148,30 @@ describe('pasteNodeCommand', () => {
     expect(doc.getChildren(slot)).toEqual([first, second, pasted])
     doc.undoManager.undo()
     expect(doc.getChildren(slot)).toEqual([first, second])
+  })
+})
+
+describe('moveNodesCommand', () => {
+  it('moves the nodes in order to the target as one undo step', () => {
+    const { doc, slot, first, second } = stackWithTexts()
+    const third = doc.addNode(slot, 'text', { content: 'third' })
+
+    moveNodesCommand(doc, [third, first], {
+      nodeId: second,
+      position: 'before',
+    })
+    expect(doc.getChildren(slot)).toEqual([third, first, second])
+    doc.undoManager.undo()
+    expect(doc.getChildren(slot)).toEqual([first, second, third])
+  })
+})
+
+describe('renameNodeCommand', () => {
+  it('names a component and leaves slots alone', () => {
+    const { doc, slot, first } = stackWithTexts()
+
+    expect(renameNodeCommand(doc, first, 'Intro')).toBe(true)
+    expect(doc.getNodeName(first)).toBe('Intro')
+    expect(renameNodeCommand(doc, slot, 'Slot')).toBe(false)
   })
 })

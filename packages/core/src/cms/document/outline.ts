@@ -2,6 +2,7 @@ import { getOrCreate } from '#utils/get-or-create.js'
 import { ownValue } from '#utils/own-value.js'
 
 import type { PageDocument } from './create-page-document.js'
+import type { NodeTarget } from './node-target.js'
 import type { RelativePosition } from './page-document-placement.js'
 
 import { slotsOf } from './slot-rules.js'
@@ -195,29 +196,16 @@ export function canDropOnNode(
   return !draggedType || doc.canDropType(draggedType, target.id, position)
 }
 
-function dropPositions(doc: Doc, types: readonly string[]) {
-  const accepted = new Map<string, boolean>()
-  const accepts = (containerId: string) =>
-    getOrCreate(accepted, containerId, () =>
-      types.every((type) => doc.canDropType(type, containerId, 'inside')),
-    )
-  const firstSlot = firstSlotLookup(doc.registry)
-  const insideContainer = (id: string, type: string) => {
-    if (type === NODE_TYPE_SLOT) return id
-    const slotName = firstSlot(type)
-    return slotName === null ? null : `${id}:${slotName}`
-  }
-
-  return (id: string, parentId: string) => {
-    const type = doc.getNodeType(id)
-    if (!type) return []
-    const container = insideContainer(id, type)
-    const inside = container !== null && accepts(container)
-    const beside = type !== NODE_TYPE_SLOT && accepts(parentId)
-    return DROP_POSITIONS.filter((position) =>
-      position === 'inside' ? inside : beside,
-    )
-  }
+function acceptsTypes(
+  doc: DropPolicyDoc & Pick<Doc, 'getNodeType'>,
+  types: readonly string[],
+  { targetId, position }: OutlineDropTarget,
+) {
+  const type = doc.getNodeType(targetId)
+  if (!type) return false
+  return types.every((dragged) =>
+    canDropOnNode(doc, { id: targetId, type }, position, dragged),
+  )
 }
 
 /** Every row position that accepts all of `types` at once, outside the subtrees of `exclude`; none without types. */
@@ -229,14 +217,15 @@ export function dropTargetsFor(
   }: { types: readonly string[]; exclude?: readonly string[] },
 ): OutlineDropTarget[] {
   if (types.length === 0) return []
-  const positionsAt = dropPositions(doc, [...new Set(types)])
+  const unique = [...new Set(types)]
   const targets: OutlineDropTarget[] = []
   walkOutline(
     doc,
     doc.tree.getRootId(),
-    (id, parentId) => {
-      for (const position of positionsAt(id, parentId)) {
-        targets.push({ targetId: id, position })
+    (id) => {
+      for (const position of DROP_POSITIONS) {
+        const target = { targetId: id, position }
+        if (acceptsTypes(doc, unique, target)) targets.push(target)
       }
     },
     new Set(exclude),
@@ -263,4 +252,41 @@ export function dropTargetsForNodes(doc: Doc, nodeIds: readonly string[]) {
     types: movableTypes(doc, nodeIds),
     exclude: nodeIds,
   })
+}
+
+function withinSubtrees(doc: Doc, nodeId: string, roots: readonly string[]) {
+  const rootIds = new Set(roots)
+  for (
+    let id: string | null | undefined = nodeId;
+    id;
+    id = doc.tree.getNodeParentFromKey(id)
+  ) {
+    if (rootIds.has(id)) return true
+  }
+  return false
+}
+
+function rowTarget({
+  nodeId,
+  position,
+  slotName,
+}: NodeTarget): OutlineDropTarget {
+  return slotName && position === 'inside'
+    ? { targetId: `${nodeId}:${slotName}`, position }
+    : { targetId: nodeId, position }
+}
+
+/** Whether `target` takes all of `nodeIds` at once: one of {@link dropTargetsForNodes}, checked directly. */
+export function canDropNodes(
+  doc: Doc,
+  nodeIds: readonly string[],
+  target: NodeTarget,
+) {
+  const types = movableTypes(doc, nodeIds)
+  const row = rowTarget(target)
+  return (
+    types.length > 0 &&
+    !withinSubtrees(doc, row.targetId, nodeIds) &&
+    acceptsTypes(doc, [...new Set(types)], row)
+  )
 }

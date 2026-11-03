@@ -7,6 +7,7 @@ import {
   createPageDocument,
 } from './create-page-document.js'
 import {
+  canDropNodes,
   canDropOnNode,
   dropTargetsFor,
   dropTargetsForNodes,
@@ -243,5 +244,40 @@ describe('dropTargetsFor', () => {
     expect(dropTargetsFor(doc, { types })).toEqual(
       bruteForceTargets(doc, types),
     )
+  })
+})
+
+describe('canDropNodes', () => {
+  it('agrees with every listed drop target and rejects the rest', () => {
+    const { doc, container, slot, inner, text } = containerAndText()
+    const listed = dropTargetsForNodes(doc, [text])
+    for (const nodeId of [container, slot, inner, text]) {
+      for (const position of ['before', 'inside', 'after'] as const) {
+        expect(canDropNodes(doc, [text], { nodeId, position })).toBe(
+          listed.some(
+            (target) =>
+              target.targetId === nodeId && target.position === position,
+          ),
+        )
+      }
+    }
+  })
+
+  it('takes a named slot and rejects drops into the dragged subtree', () => {
+    const { doc, container, inner } = containerAndText()
+
+    expect(
+      canDropNodes(doc, [inner], {
+        nodeId: container,
+        position: 'inside',
+        slotName: 'content',
+      }),
+    ).toBe(true)
+    expect(
+      canDropNodes(doc, [container], { nodeId: inner, position: 'after' }),
+    ).toBe(false)
+    expect(
+      canDropNodes(doc, [], { nodeId: container, position: 'after' }),
+    ).toBe(false)
   })
 })

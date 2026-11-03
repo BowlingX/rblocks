@@ -47,7 +47,10 @@ export function useOutlineBridge(doc: Doc) {
   const edits = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
       'outline.move': ({ nodeIds, target }) => {
-        moveNodes(doc, nodeIds, target)
+        moveNodes(doc, nodeIds, {
+          nodeId: target.targetId,
+          position: target.position,
+        })
         return {}
       },
       'outline.rename': ({ nodeId, name }) => {

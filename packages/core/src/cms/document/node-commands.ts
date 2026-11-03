@@ -4,6 +4,7 @@ import type { NodeTarget } from './node-target.js'
 import type { SchemaRegistry } from './types.js'
 
 import { selectionAfterRemoval, siblingOf } from './node-relations.js'
+import { isSelectableNode } from './outline.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -27,16 +28,38 @@ export function duplicateNodeCommand(doc: Doc, nodeId: string) {
   return undoableEdit(doc, () => doc.duplicateNode(nodeId))
 }
 
+/** Moves `nodeIds` to `target` in order, each after the one before, as one undo step. */
+export function moveNodesCommand(
+  doc: Doc,
+  nodeIds: readonly string[],
+  target: NodeTarget,
+) {
+  undoableEdit(doc, () =>
+    doc.ydoc.transact(() => {
+      let anchor = target
+      for (const nodeId of nodeIds) {
+        doc.moveNodeRelativeTo(
+          nodeId,
+          anchor.nodeId,
+          anchor.position,
+          anchor.slotName ?? undefined,
+        )
+        anchor = { nodeId, position: 'after' }
+      }
+    }),
+  )
+}
+
 /** Moves `nodeId` to `target` as its own undo step. */
 export function moveNodeCommand(doc: Doc, nodeId: string, target: NodeTarget) {
-  undoableEdit(doc, () => {
-    doc.moveNodeRelativeTo(
-      nodeId,
-      target.nodeId,
-      target.position,
-      target.slotName ?? undefined,
-    )
-  })
+  moveNodesCommand(doc, [nodeId], target)
+}
+
+/** Names a component; false for a node that is none. Not an undo step of its own, as in the structure tree. */
+export function renameNodeCommand(doc: Doc, nodeId: string, name: string) {
+  if (!isSelectableNode(doc, nodeId)) return false
+  doc.setNodeName(nodeId, name)
+  return true
 }
 
 /** Swaps `nodeId` with its previous (`-1`) or next (`1`) sibling as its own undo step; false when there is none. */

@@ -13,8 +13,10 @@ export {
   insertNodeCommand,
   moveNodeByCommand,
   moveNodeCommand,
+  moveNodesCommand,
   pasteNodeCommand,
   removeNodeCommand,
+  renameNodeCommand,
   undoableEdit,
 } from './document/node-commands.js'
 export {
@@ -35,6 +37,7 @@ export {
   type OutlineNode,
   type OutlineRow,
   canDropInside,
+  canDropNodes,
   canDropOnNode,
   dropTargetsFor,
   dropTargetsForNodes,

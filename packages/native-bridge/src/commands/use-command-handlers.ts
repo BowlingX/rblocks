@@ -11,7 +11,6 @@ import { type NativeMessages } from '#protocol'
 import { useSelection } from '#selection'
 
 import {
-  dropTargetOf,
   duplicateNode,
   moveNodeBy,
   moveNodes,
@@ -27,7 +26,7 @@ export function useCommandHandlers(doc: PageDocument<SchemaRegistry>) {
       'node.remove': ({ nodeId }) => removeNode(doc, selection, nodeId),
       'node.duplicate': ({ nodeId }) => duplicateNode(doc, selection, nodeId),
       'node.move': ({ nodeId, target }) => {
-        moveNodes(doc, [nodeId], dropTargetOf(target))
+        moveNodes(doc, [nodeId], target)
         return {}
       },
       'node.moveBy': ({ nodeId, offset }) => moveNodeBy(doc, nodeId, offset),
