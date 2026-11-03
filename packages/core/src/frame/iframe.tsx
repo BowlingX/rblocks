@@ -26,10 +26,16 @@ interface IFrameProps extends React.PropsWithChildren<
   ref?: React.Ref<HTMLIFrameElement>
   /**
    * When true, the iframe accepts native pointer events (used for in-iframe
-   * editing). When false (default), the iframe is `inert` and events fall
-   * through to the parent canvas via the event blocker overlay.
+   * editing). When false (default), events fall through to the parent canvas
+   * via the event blocker overlay.
    */
   interactive?: boolean
+  /**
+   * Keeps the iframe's content out of focus and the accessibility tree; by
+   * default while the frame is not interactive. Pointer events follow
+   * `interactive` alone.
+   */
+  inert?: boolean
   /** Allows native scrolling inside the iframe (canvas frames hide scrollbars). */
   scrollable?: boolean
   /** Additional class for the wrapper element around the iframe. */
@@ -113,6 +119,7 @@ export function IFrame({
   onLoad,
   ref,
   interactive = false,
+  inert = !interactive,
   scrollable = false,
   className,
   rootClassName,
@@ -133,7 +140,7 @@ export function IFrame({
     <div className={cx(styles['root'], rootClassName)}>
       {/* oxlint-disable-next-line react/iframe-missing-sandbox, react-doctor/iframe-missing-sandbox -- srcdoc frame that only hosts content portaled from this realm; a sandbox without allow-scripts keeps canvases from painting */}
       <iframe
-        inert={!interactive}
+        inert={inert}
         title="document preview"
         srcDoc="<!DOCTYPE html>"
         {...props}

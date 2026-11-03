@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { frameDocument } from '@rblocks/fixtures/frame'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { useRenderSurface } from '#cms/renderer/render-surface.js'
@@ -163,6 +163,60 @@ export const ScrollsDespiteParentScrollLock = meta.story({
     expect(overflowOf(frame.documentElement)).toEqual({
       x: 'visible',
       y: 'visible',
+    })
+  },
+})
+
+function frameState(canvasElement: HTMLElement, testId: string) {
+  const root = within(canvasElement).getByTestId(testId)
+  const iframe = root.querySelector('iframe')!
+  return {
+    inert: iframe.inert,
+    pointerEvents: getComputedStyle(iframe).pointerEvents,
+    blocked: root.querySelector('[aria-hidden="true"]') !== null,
+  }
+}
+
+/**
+ * A frame that is not interactive leaves pointer events to the canvas and is
+ * inert, unless `inert={false}` keeps its content in the accessibility tree;
+ * an interactive frame takes pointer events and is not inert.
+ */
+export const InertApartFromInteractive = meta.story({
+  render: () => (
+    <>
+      <div data-testid="default">
+        <IFrame surface="canvas">
+          <SurfaceProbe />
+        </IFrame>
+      </div>
+      <div data-testid="readable">
+        <IFrame surface="canvas" inert={false}>
+          <SurfaceProbe />
+        </IFrame>
+      </div>
+      <div data-testid="interactive">
+        <IFrame surface="canvas" interactive>
+          <SurfaceProbe />
+        </IFrame>
+      </div>
+    </>
+  ),
+  play: ({ canvasElement }) => {
+    expect(frameState(canvasElement, 'default')).toEqual({
+      inert: true,
+      pointerEvents: 'none',
+      blocked: true,
+    })
+    expect(frameState(canvasElement, 'readable')).toEqual({
+      inert: false,
+      pointerEvents: 'none',
+      blocked: true,
+    })
+    expect(frameState(canvasElement, 'interactive')).toEqual({
+      inert: false,
+      pointerEvents: 'auto',
+      blocked: false,
     })
   },
 })

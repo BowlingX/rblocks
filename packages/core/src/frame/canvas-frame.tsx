@@ -42,6 +42,8 @@ export interface CanvasFrameProps extends Omit<
   loading?: boolean
   /** Lets the frame take pointer events, for editing inside it. */
   interactive?: boolean
+  /** Keeps the frame's content out of focus and the accessibility tree; by default while it is not interactive. */
+  inert?: boolean
   /**
    * Called when the iframe reveals: content loaded and layout settled, the
    * moment `data-ready` flips true.
