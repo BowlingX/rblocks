@@ -15,6 +15,12 @@ const actorShape = {
   ),
 }
 
+export const remoteActorSchema = named(
+  'RemoteActor',
+  z.strictObject({ name: z.string(), color: colorSchema, ...actorShape }),
+  'Who edits: another user, or an agent or machine client acting as one.',
+)
+
 export const remoteUserSchema = named(
   'RemoteUser',
   z.strictObject({
@@ -22,10 +28,8 @@ export const remoteUserSchema = named(
       nonNegativeIntSchema,
       'The awareness client id, unique per open connection.',
     ),
-    name: z.string(),
-    color: colorSchema,
     avatarUrl: z.string().min(1).nullable(),
-    ...actorShape,
+    ...remoteActorSchema.shape,
   }),
   'Another user in the document.',
 )

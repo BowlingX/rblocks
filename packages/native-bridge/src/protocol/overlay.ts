@@ -2,7 +2,7 @@ import * as z from 'zod'
 
 import { cameraSeqSchema } from './canvas.js'
 import { defineMessages, event } from './catalog.js'
-import { remoteUserSchema } from './presence.js'
+import { remoteActorSchema } from './presence.js'
 import {
   cameraSchema,
   fieldRefSchema,
@@ -29,7 +29,12 @@ const remoteTargetSchema = named(
   nodeRectsSchema.extend({
     fieldPath: described(
       z.string().min(1).nullable(),
-      'The richtext prop claimed, as presence.users names it; its rects cover the field instead of the node. Null claims the whole node.',
+      'The richtext prop claimed, by its index path as presence.users names it; its rects cover the field instead of the node. Null claims the whole node.',
+    ),
+    user: remoteActorSchema,
+    parallel: described(
+      z.boolean(),
+      'Several users claim the target; user is one of them.',
     ),
   }),
 )
@@ -64,13 +69,8 @@ const overlaySchema = z.strictObject({
   hover: nodeRectsSchema.nullable(),
   selection: z.array(nodeRectsSchema),
   remote: described(
-    z.array(
-      z.strictObject({
-        user: remoteUserSchema,
-        targets: z.array(remoteTargetSchema),
-      }),
-    ),
-    'What other users and their agents edit, per user and actor.',
+    z.array(remoteTargetSchema),
+    'What other users and their agents edit, one marker per claimed node or field as the web editor shows them: in each frame, a claim inside a narrower one of the same actor drops out.',
   ),
   textFields: described(
     z.array(textFieldSchema),

@@ -14,8 +14,8 @@ import { attributeSelector } from '#utils/attribute-selector'
 
 import type { HeldEditingTarget } from './use-held-editing-targets.js'
 
-import { participantKey } from '../participants.js'
 import { fieldDomPath } from './field-dom-path.js'
+import { dropNestedTargets } from './nested-editing-targets.js'
 
 export interface MeasuredEditingTarget {
   held: HeldEditingTarget
@@ -41,7 +41,9 @@ export function reuseMeasuredTargets(
   return unchanged ? prev : merged
 }
 
-interface MeasuredEntry extends MeasuredEditingTarget {
+interface MeasuredEntry {
+  target: HeldEditingTarget
+  rect: OverlayRect
   element: Element
 }
 
@@ -127,35 +129,6 @@ export function editingTargetRect(field: Element | null, node: Element) {
   return (field && fieldContentRect(field)) ?? getElementRect(field ?? node)
 }
 
-function mayShadow(a: MeasuredEntry, b: MeasuredEntry) {
-  return (
-    a !== b &&
-    !a.held.parallel &&
-    participantKey(a.held) === participantKey(b.held)
-  )
-}
-
-function shadowedOnSameElement(a: MeasuredEntry, b: MeasuredEntry) {
-  return a.held.path === undefined && b.held.path !== undefined
-}
-
-function isShadowedBy(a: MeasuredEntry, b: MeasuredEntry) {
-  if (!mayShadow(a, b)) return false
-  if (a.element === b.element) return shadowedOnSameElement(a, b)
-  return a.element.contains(b.element)
-}
-
-/**
- * A participant's broad claims are implied by their more specific ones — a
- * node marker under its own field marker, a parent under a child — so only
- * the innermost marker per participant remains visible.
- */
-function dropNestedTargets(measured: MeasuredEntry[]) {
-  return measured.filter(
-    (entry) => !measured.some((other) => isShadowedBy(entry, other)),
-  )
-}
-
 function collectNodeElements(iframeDoc: Document, selector: string) {
   const nodeElements = new Map<string, Element>()
   for (const element of iframeDoc.querySelectorAll<HTMLElement>(selector)) {
@@ -167,7 +140,6 @@ function collectNodeElements(iframeDoc: Document, selector: string) {
 
 interface IframeMeasureContext {
   iframe: HTMLIFrameElement
-  iframeId: string
   scale: number
   nodeElements: Map<string, Element>
   domPaths: Map<string, string | null>
@@ -176,7 +148,7 @@ interface IframeMeasureContext {
 function measureHeldTarget(
   context: IframeMeasureContext,
   target: HeldEditingTarget,
-) {
+): MeasuredEntry | null {
   const nodeElement = context.nodeElements.get(target.node)
   if (!nodeElement) return null
   const fieldElement = editingFieldElement(
@@ -189,12 +161,7 @@ function measureHeldTarget(
     context.scale,
   )
   if (!hasSize(rect)) return null
-  return {
-    held: target,
-    iframeId: context.iframeId,
-    rect,
-    element: fieldElement ?? nodeElement,
-  }
+  return { target, rect, element: fieldElement ?? nodeElement }
 }
 
 function measureHeldTargets(
@@ -222,12 +189,11 @@ function measureIframeTargets(
 
   const context: IframeMeasureContext = {
     iframe,
-    iframeId,
     scale,
     nodeElements: collectNodeElements(iframeDoc, selector),
     domPaths,
   }
-  return measureHeldTargets(context, held).map(({ held: target, rect }) => ({
+  return measureHeldTargets(context, held).map(({ target, rect }) => ({
     held: target,
     iframeId,
     rect,

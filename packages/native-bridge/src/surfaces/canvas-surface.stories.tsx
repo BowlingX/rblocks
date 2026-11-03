@@ -232,7 +232,7 @@ export const PointerInput = meta.story({
 
 const AVATAR = '0b4f5c4e-7f3a-4d55-9a57-3c4b0c2d1e6f'
 
-/** Lists the other users in the room and outlines what they edit, an agent's edits as the agent's; selecting claims nothing, as in the web editor. */
+/** Lists the other users in the room and marks what they edit as the web editor does: one marker per claimed node, shared by everyone who claims it, an agent's edits as the agent's and a claim inside a narrower one of the same actor dropped; selecting claims nothing. */
 export const Presence = meta.story({
   beforeEach: fresh(),
   render,
@@ -248,9 +248,15 @@ export const Presence = meta.story({
         doc: 'root',
         targets: [
           { node: ids.banner },
+          { node: ids.section },
+          { node: ids.first },
           { node: ids.second, path: 'title', via: 'Claude' },
         ],
       },
+    })
+    awareness.setRemoteState(8, {
+      user: { name: 'Grace', color: '#3355aa' },
+      editing: { doc: 'root', targets: [{ node: ids.banner }] },
     })
     const ada = {
       clientId: 7,
@@ -259,35 +265,44 @@ export const Presence = meta.story({
       avatarUrl: `${window.location.origin}${AVATAR_BASE}${AVATAR}`,
     }
     await waitFor(() =>
-      expect(peer.last('presence.users')).toEqual({
-        users: [
+      expect(peer.last('presence.users')?.users[0]).toEqual({
+        ...ada,
+        editing: [
+          { nodeId: ids.banner, fieldPath: null },
+          { nodeId: ids.section, fieldPath: null },
+          { nodeId: ids.first, fieldPath: null },
           {
-            ...ada,
-            editing: [
-              { nodeId: ids.banner, fieldPath: null },
-              {
-                nodeId: ids.second,
-                fieldPath: 'title',
-                kind: 'agent',
-                via: 'Claude',
-              },
-            ],
+            nodeId: ids.second,
+            fieldPath: 'title',
+            kind: 'agent',
+            via: 'Claude',
           },
         ],
       }),
     )
-    await waitFor(() =>
-      expect(peer.last('overlay')?.remote).toMatchObject([
-        {
-          user: ada,
-          targets: [{ nodeId: ids.banner, label: 'Banner', fieldPath: null }],
-        },
-        {
-          user: { ...ada, kind: 'agent', via: 'Claude' },
-          targets: [
-            { nodeId: ids.second, label: 'Second card', fieldPath: 'title' },
-          ],
-        },
+    const person = { name: 'Ada', color: '#aa3355' }
+    await waitFor(() => expect(peer.last('overlay')?.remote).toHaveLength(3))
+    expect(peer.last('overlay')?.remote).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          nodeId: ids.banner,
+          label: 'Banner',
+          fieldPath: null,
+          user: person,
+          parallel: true,
+        }),
+        expect.objectContaining({
+          nodeId: ids.first,
+          fieldPath: null,
+          user: person,
+          parallel: false,
+        }),
+        expect.objectContaining({
+          nodeId: ids.second,
+          label: 'Second card',
+          fieldPath: 'title',
+          user: { ...person, kind: 'agent', via: 'Claude' },
+        }),
       ]),
     )
 
@@ -295,6 +310,7 @@ export const Presence = meta.story({
     expect(awareness.getLocalState()?.['editing']).toBeUndefined()
 
     awareness.setRemoteState(7, null)
+    awareness.setRemoteState(8, null)
     await waitFor(() =>
       expect(peer.last('presence.users')).toEqual({ users: [] }),
     )

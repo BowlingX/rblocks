@@ -37,57 +37,27 @@
     ],
     "remote": [
       {
+        "nodeId": "hero",
+        "label": "Hero",
+        "rects": [
+          {
+            "frameId": "page-1",
+            "rect": {
+              "x": 160,
+              "y": 100,
+              "width": 320,
+              "height": 40
+            }
+          }
+        ],
+        "fieldPath": "title",
         "user": {
-          "clientId": 2840123771,
           "name": "Ada Lovelace",
           "color": "#1e88e5",
-          "avatarUrl": "https://cms.example.com/api/avatars/7a1d6a0e.webp",
           "kind": "agent",
           "via": "Claude"
         },
-        "targets": [
-          {
-            "nodeId": "hero",
-            "label": "Hero",
-            "rects": [
-              {
-                "frameId": "page-1",
-                "rect": {
-                  "x": 140,
-                  "y": 80,
-                  "width": 512,
-                  "height": 180
-                }
-              },
-              {
-                "frameId": "page-2",
-                "rect": {
-                  "x": 760,
-                  "y": 80,
-                  "width": 187.5,
-                  "height": 240
-                }
-              }
-            ],
-            "fieldPath": null
-          },
-          {
-            "nodeId": "hero",
-            "label": "Hero",
-            "rects": [
-              {
-                "frameId": "page-1",
-                "rect": {
-                  "x": 160,
-                  "y": 100,
-                  "width": 320,
-                  "height": 40
-                }
-              }
-            ],
-            "fieldPath": "title"
-          }
-        ]
+        "parallel": false
       }
     ],
     "textFields": [

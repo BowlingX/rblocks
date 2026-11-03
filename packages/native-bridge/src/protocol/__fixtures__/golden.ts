@@ -120,20 +120,21 @@ const EVENTS: Events = {
     selection: [heroRects],
     remote: [
       {
-        user: { ...remoteUser, kind: 'agent', via: 'Claude' },
-        targets: [
-          { ...heroRects, fieldPath: null },
+        ...heroRects,
+        fieldPath: 'title',
+        rects: [
           {
-            ...heroRects,
-            fieldPath: 'title',
-            rects: [
-              {
-                frameId: 'page-1',
-                rect: { x: 160, y: 100, width: 320, height: 40 },
-              },
-            ],
+            frameId: 'page-1',
+            rect: { x: 160, y: 100, width: 320, height: 40 },
           },
         ],
+        user: {
+          name: remoteUser.name,
+          color: remoteUser.color,
+          kind: 'agent',
+          via: 'Claude',
+        },
+        parallel: false,
       },
     ],
     textFields: [

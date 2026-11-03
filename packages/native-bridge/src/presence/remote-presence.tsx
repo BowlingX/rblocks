@@ -3,7 +3,10 @@
 import { createContext, type ReactNode, use, useCallback, useMemo } from 'react'
 
 import type { PresenceAwareness } from '@rblocks/core/internal/editor/presence/pointer-presence.js'
+import type { RemoteEditingTarget } from '@rblocks/core/internal/editor/presence/remote-editing/remote-editing.js'
 
+import { NO_EDITING_TARGETS } from '@rblocks/core/internal/editor/presence/remote-editing/remote-editing.js'
+import { useRemoteEditing } from '@rblocks/core/internal/editor/presence/remote-editing/use-remote-editing.js'
 import {
   reconcileWith,
   useAwarenessSnapshot,
@@ -23,11 +26,15 @@ const NO_USERS: PresenceUser[] = []
 
 const reconcileUsers = reconcileWith<PresenceUser[]>(isEqual)
 
-const RemoteUsersContext = createContext<readonly PresenceUser[]>(NO_USERS)
+const RemoteEditingContext =
+  createContext<readonly RemoteEditingTarget[]>(NO_EDITING_TARGETS)
 
-function useRoomUsers() {
+function useRoomAwareness() {
   const provider = useOptionalHocuspocusProvider()
-  const awareness = (provider?.awareness ?? null) as PresenceAwareness | null
+  return (provider?.awareness ?? null) as PresenceAwareness | null
+}
+
+function useRoomUsers(awareness: PresenceAwareness | null) {
   const base = use(PresenceAvatarBase)
   const avatarBase = useMemo(
     () => base && new URL(base, window.location.href).href,
@@ -41,21 +48,23 @@ function useRoomUsers() {
   return useAwarenessSnapshot(awareness, NO_USERS, compute, reconcileUsers)
 }
 
-/** The other users in the open room, as the nearest `RemotePresence` reports them. */
-export function useRemoteUsers() {
-  return use(RemoteUsersContext)
+/** What the others in the open room edit, one target per claimed node or field as the web editor marks them. */
+export function useRemoteEditingTargets() {
+  return use(RemoteEditingContext)
 }
 
 /**
  * Reports the other users in the open room and what they edit as
- * `presence.users`, and gives them to the surfaces inside. Renders inside
+ * `presence.users`, and gives what they edit to the surfaces inside. Renders inside
  * `BridgeSession`; without a room nobody else is there.
  */
 export function RemotePresence({ children }: { children: ReactNode }) {
-  const users = useRoomUsers()
+  const awareness = useRoomAwareness()
+  const users = useRoomUsers(awareness)
+  const targets = useRemoteEditing(awareness, EDITING_ROOT_DOC)
   useReportedValue(
     'presence.users',
     useMemo(() => ({ users }), [users]),
   )
-  return <RemoteUsersContext value={users}>{children}</RemoteUsersContext>
+  return <RemoteEditingContext value={targets}>{children}</RemoteEditingContext>
 }

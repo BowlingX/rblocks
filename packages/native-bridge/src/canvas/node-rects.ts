@@ -1,7 +1,3 @@
-import {
-  editingFieldElement,
-  editingTargetRect,
-} from '@rblocks/core/internal/editor/presence/remote-editing/measure-editing-targets.js'
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { attributeSelector } from '@rblocks/core/internal/utils/attribute-selector/index.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
@@ -75,14 +71,6 @@ function locateNode(nodeId: string) {
   }
 }
 
-function locateField(nodeId: string, domPath: string) {
-  return (frameDocument: Document) => {
-    const node = nodeElementIn(frameDocument, nodeId)
-    if (!node) return null
-    return rectOf(editingTargetRect(editingFieldElement(node, domPath), node))
-  }
-}
-
 function projectionWith(
   offset: Point,
   origin: Point,
@@ -126,8 +114,7 @@ export function frameLocalPoint(
 /**
  * Reads in the frames' documents, each read once per frame and then projected
  * through the camera until `forget` drops what was read in a frame, or in all
- * without one; gives the rects of nodes and richtext fields in web view
- * coordinates.
+ * without one; gives the rects of nodes in web view coordinates.
  */
 export function createNodeRectCache(canvas: MeasuredCanvas) {
   const measures = new Map<string, FrameMeasure>()
@@ -177,12 +164,6 @@ export function createNodeRectCache(canvas: MeasuredCanvas) {
     }))
   return {
     of: (nodeId: string) => rectsOf(nodeId, locateNode(nodeId)),
-    /** The rendered content of a richtext field, by its `data-richtext-field` path; the node where the field is missing. */
-    ofField: (nodeId: string, domPath: string) =>
-      rectsOf(
-        `field\u0000${nodeId}\u0000${domPath}`,
-        locateField(nodeId, domPath),
-      ),
     inFrames,
     forget(frameId?: string) {
       if (frameId === undefined) measures.clear()

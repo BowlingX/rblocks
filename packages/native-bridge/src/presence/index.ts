@@ -1,1 +1,1 @@
-export { RemotePresence, useRemoteUsers } from './remote-presence.js'
+export { RemotePresence, useRemoteEditingTargets } from './remote-presence.js'

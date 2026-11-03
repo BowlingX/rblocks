@@ -2374,22 +2374,9 @@
         "remote": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "user": {
-                "$ref": "#/$defs/RemoteUser"
-              },
-              "targets": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/RemoteTarget"
-                }
-              }
-            },
-            "required": ["user", "targets"],
-            "additionalProperties": false
+            "$ref": "#/$defs/RemoteTarget"
           },
-          "description": "What other users and their agents edit, per user and actor."
+          "description": "What other users and their agents edit, one marker per claimed node or field as the web editor shows them: in each frame, a claim inside a narrower one of the same actor drops out."
         },
         "textFields": {
           "type": "array",
@@ -3350,12 +3337,6 @@
           "description": "The awareness client id, unique per open connection.",
           "$ref": "#/$defs/CameraSeq"
         },
-        "name": {
-          "type": "string"
-        },
-        "color": {
-          "$ref": "#/$defs/Color"
-        },
         "avatarUrl": {
           "anyOf": [
             {
@@ -3366,6 +3347,12 @@
               "type": "null"
             }
           ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
         },
         "kind": {
           "description": "agent acts for the person name; machine is the OAuth machine client name. Absent for a person.",
@@ -3413,7 +3400,7 @@
           "description": "What the user is editing right now, each claim with its actor: an agent editing for the user is named here."
         }
       },
-      "required": ["clientId", "name", "color", "avatarUrl", "editing"],
+      "required": ["clientId", "avatarUrl", "name", "color", "editing"],
       "additionalProperties": false
     },
     "PresenceUsersPayload": {
@@ -3478,6 +3465,29 @@
       "type": "string",
       "enum": ["before", "after", "inside"]
     },
+    "RemoteActor": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "kind": {
+          "description": "agent acts for the person name; machine is the OAuth machine client name. Absent for a person.",
+          "type": "string",
+          "enum": ["agent", "machine"]
+        },
+        "via": {
+          "description": "The OAuth client an agent connected through.",
+          "type": "string"
+        }
+      },
+      "required": ["name", "color"],
+      "additionalProperties": false,
+      "description": "Who edits: another user, or an agent or machine client acting as one."
+    },
     "RemoteTarget": {
       "type": "object",
       "properties": {
@@ -3505,49 +3515,18 @@
               "type": "null"
             }
           ],
-          "description": "The richtext prop claimed, as presence.users names it; its rects cover the field instead of the node. Null claims the whole node."
+          "description": "The richtext prop claimed, by its index path as presence.users names it; its rects cover the field instead of the node. Null claims the whole node."
+        },
+        "user": {
+          "$ref": "#/$defs/RemoteActor"
+        },
+        "parallel": {
+          "type": "boolean",
+          "description": "Several users claim the target; user is one of them."
         }
       },
-      "required": ["nodeId", "label", "rects", "fieldPath"],
+      "required": ["nodeId", "label", "rects", "fieldPath", "user", "parallel"],
       "additionalProperties": false
-    },
-    "RemoteUser": {
-      "type": "object",
-      "properties": {
-        "clientId": {
-          "description": "The awareness client id, unique per open connection.",
-          "$ref": "#/$defs/CameraSeq"
-        },
-        "name": {
-          "type": "string"
-        },
-        "color": {
-          "$ref": "#/$defs/Color"
-        },
-        "avatarUrl": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "kind": {
-          "description": "agent acts for the person name; machine is the OAuth machine client name. Absent for a person.",
-          "type": "string",
-          "enum": ["agent", "machine"]
-        },
-        "via": {
-          "description": "The OAuth client an agent connected through.",
-          "type": "string"
-        }
-      },
-      "required": ["clientId", "name", "color", "avatarUrl"],
-      "additionalProperties": false,
-      "description": "Another user in the document."
     },
     "RichtextActivatedPayload": {
       "type": "object",

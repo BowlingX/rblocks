@@ -325,13 +325,10 @@ export const Presence = meta.story({
     const node = await selectedRect(peer, ids.quote)
     await waitFor(() =>
       expect(peer.last('overlay')?.remote).toMatchObject([
-        {
-          user: { clientId: 7, name: 'Ada' },
-          targets: [{ nodeId: ids.quote, fieldPath: 'body' }],
-        },
+        { user: { name: 'Ada' }, nodeId: ids.quote, fieldPath: 'body' },
       ]),
     )
-    const [target] = peer.last('overlay')!.remote[0]!.targets
+    const [target] = peer.last('overlay')!.remote
     const field = target!.rects.find(({ frameId }) => frameId === 'page-1')!
     expect(field.rect.height).toBeLessThan(node.height)
     expect(field.rect.y).toBeGreaterThan(node.y)
