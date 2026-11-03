@@ -851,7 +851,7 @@ describe('collection items', () => {
         }
       }
       const { rows } = await client.query<{ previous: string }>(
-        'select app_private.order_key_before(key) as previous from unnest($1::text[]) with ordinality as k(key, n) order by n',
+        'select app_private.order_key_between(null, key) as previous from unnest($1::text[]) with ordinality as k(key, n) order by n',
         [keys],
       )
       expect(rows.map((row) => row.previous)).toEqual(

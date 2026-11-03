@@ -8,8 +8,7 @@ create or replace function app_private.move_tree_node_relative_impl(
 declare
   v_parent_id uuid;
   v_target_key text collate "C";
-  v_neighbor_key text collate "C";
-  v_siblings text;
+  v_previous_key text collate "C";
   v_key text;
 begin
   perform app_private.assert_permission(p_permission);
@@ -20,33 +19,22 @@ begin
   perform app_private.lock_tree(p_table);
   if p_position = 'inside' then
     v_parent_id := p_target_id;
+    v_key := app_private.place_order_key(p_table, 'parent_id', v_parent_id);
   else
     execute format('select parent_id, order_index from %s where id = $1', p_table)
       into v_parent_id, v_target_key using p_target_id;
     if v_target_key is null then
       raise exception 'Node % to place the node next to does not exist', p_target_id using errcode = 'BL026';
     end if;
-  end if;
-
-  v_siblings := format(
-    'from %s where %s and id <> $2', p_table,
-    case when v_parent_id is null then 'parent_id is null' else 'parent_id = $1' end
-  );
-  if p_position = 'inside' then
-    execute format('select max(order_index collate "C") %s', v_siblings)
-      into v_neighbor_key using v_parent_id, p_node_id;
-    v_key := app_private.order_key_after(v_neighbor_key);
-  elsif p_position = 'after' then
-    execute format('select min(order_index collate "C") %s and order_index collate "C" > $3', v_siblings)
-      into v_neighbor_key using v_parent_id, p_node_id, v_target_key;
-    v_key := app_private.order_key_between(v_target_key, v_neighbor_key);
-  else
-    execute format('select max(order_index collate "C") %s and order_index collate "C" < $3', v_siblings)
-      into v_neighbor_key using v_parent_id, p_node_id, v_target_key;
-    v_key := case
-      when v_neighbor_key is null then app_private.order_key_before(v_target_key)
-      else app_private.order_key_between(v_neighbor_key, v_target_key)
-    end;
+    -- `after` passes the target's own key: a move places a key another node holds right after it.
+    v_key := v_target_key;
+    if p_position = 'before' then
+      execute format(
+        'select max(order_index collate "C") from %s where %s and order_index collate "C" < $2',
+        p_table, case when v_parent_id is null then 'parent_id is null' else 'parent_id = $1' end
+      ) into v_previous_key using v_parent_id, v_target_key;
+      v_key := app_private.order_key_between(v_previous_key, v_target_key);
+    end if;
   end if;
 
   if p_table = 'app_public.document_tree'::regclass then

@@ -143,6 +143,9 @@ declare
   v_integer text := left(p_a, app_private.order_key_integer_length(p_a));
   v_next text;
 begin
+  if p_a is null then
+    return app_private.order_key_before(p_b);
+  end if;
   if p_b is null then
     return app_private.order_key_after(p_a);
   end if;
@@ -157,7 +160,7 @@ begin
 end;
 $$;
 
-comment on function app_private.order_key_between(text, text) is 'The order key between `p_a` and a greater `p_b` (null: no upper bound), as fractional-indexing''s `generateKeyBetween` computes it.';
+comment on function app_private.order_key_between(text, text) is 'The order key between `p_a` and a greater `p_b` (null: no bound on that side), as fractional-indexing''s `generateKeyBetween` computes it.';
 
 
 create or replace function app_private.place_order_key(
