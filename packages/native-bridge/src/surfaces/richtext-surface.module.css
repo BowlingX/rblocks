@@ -1,5 +1,9 @@
 @layer blocks.components {
   .root {
+    --faint: color-mix(in srgb, currentColor 8%, transparent);
+    --rule: color-mix(in srgb, currentColor 25%, transparent);
+    --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
     box-sizing: border-box;
     min-height: 100dvh;
     padding: calc(16px + var(--inset-top, 0px))
@@ -7,5 +11,103 @@
       calc(16px + var(--inset-left, 0px));
     color-scheme: light dark;
     color: light-dark(#1c1c1e, #f2f2f4);
+    font-family:
+      system-ui,
+      -apple-system,
+      sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .root p {
+    margin: 0 0 var(--paragraph-gap, 0.5em);
+  }
+
+  .root h1,
+  .root h2,
+  .root h3,
+  .root h4,
+  .root h5,
+  .root h6 {
+    margin: 0.6em 0 0.3em;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .root h1 {
+    font-size: 1.75em;
+    font-weight: 700;
+  }
+
+  .root h2 {
+    font-size: 1.45em;
+  }
+
+  .root h3 {
+    font-size: 1.2em;
+  }
+
+  .root h4,
+  .root h5,
+  .root h6 {
+    font-size: 1em;
+  }
+
+  .root ul,
+  .root ol {
+    margin: 0 0 0.5em;
+    padding-inline-start: 1.5em;
+  }
+
+  .root ul {
+    list-style: disc;
+  }
+
+  .root ol {
+    list-style: decimal;
+  }
+
+  .root li {
+    --paragraph-gap: 0;
+  }
+
+  .root blockquote {
+    margin: 0 0 0.5em;
+    padding-inline-start: 1em;
+    border-inline-start: 3px solid var(--rule);
+    color: color-mix(in srgb, currentColor 70%, transparent);
+  }
+
+  .root pre {
+    --code-background: none;
+    --code-padding: 0;
+    --code-size: 1em;
+
+    margin: 0 0 0.5em;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--faint);
+    font-family: var(--mono);
+    font-size: 0.85em;
+    overflow-x: auto;
+  }
+
+  .root code {
+    padding: var(--code-padding, 0.1em 0.3em);
+    border-radius: 4px;
+    background: var(--code-background, var(--faint));
+    font-family: var(--mono);
+    font-size: var(--code-size, 0.9em);
+  }
+
+  .root mark {
+    background: light-dark(oklch(92% 0.12 95), oklch(45% 0.1 95));
+    color: inherit;
+  }
+
+  .root a {
+    color: LinkText;
+    text-decoration-line: underline;
+    text-underline-offset: 0.15em;
   }
 }
