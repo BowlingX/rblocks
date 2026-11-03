@@ -45,8 +45,8 @@ describe('createClient', () => {
       webMcp: false,
     })
     const editor = client.Editor(editorProps)
-    expect(editor.type).toBe(Editor)
-    expect(editor.props).toMatchObject({
+    expect(editor.type).toBe(Suspense)
+    expect(editor.props.children.props).toMatchObject({
       ...editorProps,
       componentRegistry: registry,
     })
@@ -54,6 +54,16 @@ describe('createClient', () => {
     expect(mcpApp.type).toBe(Suspense)
     expect(mcpApp.props.children.props).toMatchObject({
       ...previewProps,
+      componentRegistry: registry,
+    })
+  })
+
+  it('resolves the lazy boundary to the editor', async () => {
+    vi.mocked(Main).mockClear()
+    const client = createClient({ componentRegistry: registry })
+    await prerenderToNodeStream(client.Editor(editorProps))
+    expect(vi.mocked(Main).mock.calls[0]?.[0]).toMatchObject({
+      lookupUrl: editorProps.lookupUrl,
       componentRegistry: registry,
     })
   })

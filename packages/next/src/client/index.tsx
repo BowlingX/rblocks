@@ -10,10 +10,13 @@ import type {
   McpAppProps,
   NativeBridgeProps,
 } from '../pages/app-page.js'
-
-import { Editor, type ClientOptions } from './editor.js'
+import type { ClientOptions } from './editor.js'
 
 export type { ClientOptions, EditorProps, McpAppProps, NativeBridgeProps }
+
+const Editor = lazy(() =>
+  import('#client/editor.jsx').then((m) => ({ default: m.Editor })),
+)
 
 const McpApp = lazy(() =>
   import('#client/mcp-app.jsx').then((m) => ({ default: m.McpApp })),
@@ -39,9 +42,8 @@ function bindLazy<P extends object, O extends object>(
 export function createClient<TSchemas extends SchemaRegistry>(
   options: ClientOptions<TSchemas>,
 ) {
-  const BoundEditor = (props: EditorProps) => <Editor {...props} {...options} />
   return {
-    Editor: BoundEditor,
+    Editor: bindLazy<EditorProps, ClientOptions<TSchemas>>(Editor, options),
     McpApp: bindLazy<McpAppProps, ClientOptions<TSchemas>>(McpApp, options),
     NativeBridge: bindLazy<NativeBridgeProps, ClientOptions<TSchemas>>(
       NativeBridge,
