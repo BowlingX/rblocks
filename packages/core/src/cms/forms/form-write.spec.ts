@@ -35,18 +35,34 @@ describe('applyFormChange', () => {
     })
   })
 
-  it('writes every top-level key that differs when the change names no field', () => {
+  it('writes every top-level key that differs for a change of all fields', () => {
     const props = nodeProps({ title: 'Title', subtitle: 'Subtitle', note: 'x' })
 
     const pending = applyFormChange(
       props,
-      changeOf({ title: 'New', subtitle: 'Subtitle' }),
+      changeOf({ title: 'New', subtitle: 'Subtitle' }, { path: 'all' }),
     )
 
     expect(pending).toBeNull()
     expect(getFormSnapshot(props)).toEqual({
       title: 'New',
       subtitle: 'Subtitle',
+    })
+  })
+
+  it('writes nothing for a valid change that names no field', () => {
+    const props = nodeProps({ title: 'Title', subtitle: 'Subtitle', note: 'x' })
+
+    const pending = applyFormChange(
+      props,
+      changeOf({ title: 'Stale', subtitle: 'Subtitle' }),
+    )
+
+    expect(pending).toBeNull()
+    expect(getFormSnapshot(props)).toEqual({
+      title: 'Title',
+      subtitle: 'Subtitle',
+      note: 'x',
     })
   })
 

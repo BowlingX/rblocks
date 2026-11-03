@@ -19,8 +19,8 @@ export interface PendingForm {
 export interface FormChange {
   formData: FormData
   valid: boolean
-  /** The changed field; without one, a valid change writes every top-level key that differs. */
-  path: FormPath | undefined
+  /** The changed field, or `'all'` to write every top-level key that differs; a valid change of neither, e.g. of a field the form does not track, writes nothing. */
+  path: FormPath | 'all' | undefined
   pending: PendingForm | null
 }
 
@@ -52,11 +52,11 @@ function heldInvalid(
 
 function writeChange(
   proxy: ProxyTarget,
-  path: FormPath | undefined,
+  path: FormChange['path'],
   formData: FormData,
 ) {
-  if (path?.length) setPath(proxy, path.map(String), get(formData, path))
-  else writeKeys(proxy, liveForm(proxy), formData)
+  if (path === 'all') writeKeys(proxy, liveForm(proxy), formData)
+  else if (path?.length) setPath(proxy, path.map(String), get(formData, path))
 }
 
 /**

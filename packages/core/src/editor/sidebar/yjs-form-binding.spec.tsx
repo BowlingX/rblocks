@@ -71,6 +71,20 @@ it('keeps edits made elsewhere while the form was invalid', () => {
   })
 })
 
+it('writes nothing for a change of a field it does not know the path of', () => {
+  const { proxy } = proxyOf({ title: 'Title', subtitle: 'Subtitle' })
+  const { result } = renderHook(() => useYjsFormBinding(() => proxy))
+
+  act(() => {
+    result.current.handleChange(change({ title: 'Stale' }), 'root_unknown')
+  })
+
+  expect(getFormSnapshot(proxy)).toEqual({
+    title: 'Title',
+    subtitle: 'Subtitle',
+  })
+})
+
 const snakeFormProps = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'snake',

@@ -37,7 +37,7 @@ export function createNodeWriter(doc: Doc) {
           {
             formData: value,
             valid: issues.length === 0,
-            path: path ?? undefined,
+            path: path ?? 'all',
           },
         )
       })
