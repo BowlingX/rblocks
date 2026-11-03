@@ -1,5 +1,87 @@
 # Changelog
 
+## [0.27.0] - 2026-11-03
+
+### 🚀 Features
+
+- *(next)* Show the app skeleton while the editor loads
+- *(native-bridge)* Edit richtext in place on the canvas
+- *(core)* Select a range when a richtext field activates
+- *(core)* Renew a refused session through a recovery seam
+- *(core)* Follow an external language or ui_locales without saving it
+- *(native-bridge)* Canvas, selection, overlay, node commands and outline
+- *(next)* Native page, discovery document and well-known rewrites
+- *(native-bridge)* Bridge session and native page shell
+- *(core)* Ship the GraphQL schema and the core version
+- *(backend)* Relative tree moves computed on the server
+- *(backend)* Native session handoff bound to the app's grant
+- *(backend)* Built-in native app client
+- *(native-bridge)* Package skeleton
+
+### 🐛 Bug Fixes
+
+- Fixed import
+- *(core)* Report each live delete of the open node once
+- *(core)* Write nothing for a form change without a field path
+- *(core)* Retry work refused on an older session without renewing again
+- Reject bridge requests after a failed hello and settle failed renewals
+- *(core)* No retry for an operation dropped during renewal
+- *(core)* Keep the provider props split out of the providers module
+- *(core)* Editing presence withdraws its claims on dispose
+- *(backend)* Handoff code redeems only from its header
+- *(backend)* Handoff sessions expire with their grant
+
+### 💼 Other
+
+- Next apps take the formatjs plugin from the root
+- Resolve the swc plugins from the root
+
+### 🚜 Refactor
+
+- *(native-bridge)* Reuse core richtext helpers
+- *(native-bridge)* Mark remote edits like the web editor
+- *(native-bridge)* Answer lookups through the core lookup client
+- *(native-bridge)* Stream inspector values through core form sessions
+- *(native-bridge)* Name fields by index path on the wire
+- *(core)* Export focusing an editor at an initial selection
+- *(core)* Share where an editing marker sits in its frame
+- Drop checks and node commands from core
+- Outline labels and icons from core
+- Split provider props in one place
+- *(native-bridge)* Report presence from the room, claim nothing
+- *(core)* Read editing claims per client
+- *(core)* Route reactions to the document target as useWorkspaceGuards
+- *(core)* Pure camera composition in ui/canvas geometry
+- *(core)* CanvasFrame takes the host ref and registration returns its removal
+- *(core)* Caret placement, field isolation and EditorPageRenderer for richtext activation
+- *(core)* Session gate and language in the workspace providers
+- *(core)* Document target as the complete session controller
+- *(core)* Export camera transform and fit helpers from ui/canvas
+- *(core)* CanvasFrame with frame registration in the frame module
+- *(core)* RichTextFieldView with pluggable richTextActivation
+- *(core)* Router-free document session with useDocumentTarget and OpenDocument
+- *(core)* Shared backend and workspace providers
+- *(core)* Server-safe viewport entry with the editor frame list
+- *(core)* Outline rows and drop targets in one pass
+- *(core)* Node commands for every edit path
+- *(core)* Hit-test primitives take a FrameSurface
+- *(core)* Form issues, description and writer outside the RJSF adapter
+- *(core)* Toolbar layout and state in a React-free toolbar model
+- *(core)* Pure outline model shared by the structure tree
+- *(core)* Server-safe viewport sizes with viewportFrame
+- *(core)* Node commands for remove, duplicate and move with undo capture
+- *(core)* FrameSurface as the minimal hit-test and selection input
+- *(core)* Extract React-free applyFormChange from the yjs form binding
+- *(core)* Export describeFormSchema and zodIssuesOf form helpers
+- *(core)* Pure toolbar model shared by toolbar buttons
+
+### 📚 Documentation
+
+- *(core)* Drop the stale registerIframe doc block
+
+### 🎨 Styling
+
+- *(core)* Format avatarUrl
 ## [0.26.2] - 2026-10-30
 
 ### 🐛 Bug Fixes

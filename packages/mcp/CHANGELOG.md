@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.25.0] - 2026-11-03
+
+### 🚀 Features
+
+- *(native-bridge)* Edit richtext in place on the canvas
+- *(native-bridge)* Canvas, selection, overlay, node commands and outline
+- *(next)* Native page, discovery document and well-known rewrites
+- *(native-bridge)* Bridge session and native page shell
+- *(mcp)* Manage_tree places nodes through the relative move
+- *(native-bridge)* Package skeleton
+
+### 🐛 Bug Fixes
+
+- *(backend)* Handoff sessions expire with their grant
+
+### 💼 Other
+
+- Next apps take the formatjs plugin from the root
+- Resolve the swc plugins from the root
+
+### 🚜 Refactor
+
+- *(native-bridge)* Report presence from the room, claim nothing
+- *(mcp)* Tree pivot names its position
+- *(core)* CanvasFrame with frame registration in the frame module
+- *(core)* Server-safe viewport entry with the editor frame list
 ## [0.24.2] - 2026-10-30
 
 ### 🐛 Bug Fixes

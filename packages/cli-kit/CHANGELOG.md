@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.18.0] - 2026-11-03
+
+### 🚀 Features
+
+- *(native-bridge)* Edit richtext in place on the canvas
+- *(native-bridge)* Canvas, selection, overlay, node commands and outline
+- *(next)* Native page, discovery document and well-known rewrites
+- *(native-bridge)* Bridge session and native page shell
+- *(native-bridge)* Package skeleton
+
+### 💼 Other
+
+- Next apps take the formatjs plugin from the root
+- Resolve the swc plugins from the root
+
+### 🚜 Refactor
+
+- *(native-bridge)* Report presence from the room, claim nothing
 ## [0.17.2] - 2026-10-30
 
 ### 🐛 Bug Fixes

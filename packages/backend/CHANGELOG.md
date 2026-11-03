@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.25.0] - 2026-11-03
+
+### 🚀 Features
+
+- *(native-bridge)* Edit richtext in place on the canvas
+- *(native-bridge)* Canvas, selection, overlay, node commands and outline
+- *(next)* Native page, discovery document and well-known rewrites
+- *(native-bridge)* Bridge session and native page shell
+- *(backend)* Relative tree moves computed on the server
+- *(backend)* Native session handoff bound to the app's grant
+- *(backend)* Built-in native app client
+- *(native-bridge)* Package skeleton
+
+### 🐛 Bug Fixes
+
+- *(backend)* Handoff code redeems only from its header
+- *(backend)* API refuses session JWTs
+- *(backend)* Native app client asks for consent by default
+- *(backend)* Handoff sessions expire with their grant
+
+### 💼 Other
+
+- Next apps take the formatjs plugin from the root
+- Resolve the swc plugins from the root
+
+### 🚜 Refactor
+
+- *(native-bridge)* Report presence from the room, claim nothing
+- *(backend)* Native handoff verifies with the instance keys
+- *(backend)* Shared trusted origin check
+- *(backend)* One order key formula for relative moves
+- *(backend)* Ensure OAuth clients from their create rows
+- *(backend)* Shared postgres error field helper
+
+### ⚡ Performance
+
+- *(backend)* Row triggers end handed-off sessions
 ## [0.24.2] - 2026-10-30
 
 ### 🐛 Bug Fixes
