@@ -157,7 +157,7 @@ const EVENTS: Events = {
         order: 0,
         canHaveChildren: true,
         label: 'actions slot',
-        icon: null,
+        icon: 'slot',
       },
       {
         id: 'footer',
@@ -167,9 +167,11 @@ const EVENTS: Events = {
         order: 1,
         canHaveChildren: false,
         label: 'Symbol',
-        icon: null,
+        icon: 'component:symbol',
       },
     ],
+  },
+  'outline.icons': {
     icons: {
       Hero: {
         svg: '<svg viewBox="0 0 16 16"><rect width="16" height="16"/></svg>',

@@ -18,7 +18,7 @@ const DEMO_LABELS = [
   'Second card',
 ]
 
-/** Streams the node tree with localized labels and each icon once, and follows renames from native and from other clients. */
+/** Streams the node tree with localized labels, sends each icon once and follows renames from native and from other clients. */
 export const Snapshot = meta.story({
   beforeEach: fresh(),
   render,
@@ -33,11 +33,16 @@ export const Snapshot = meta.story({
       'component',
       'component',
     ])
-    expect(Object.keys(snapshot.icons).toSorted()).toEqual([
-      'component',
-      'component:banner',
-      'slot',
-    ])
+    await waitFor(() =>
+      expect(
+        peer.all('outline.icons').flatMap(({ icons }) => Object.keys(icons)),
+      ).toEqual(
+        expect.arrayContaining(['component', 'component:banner', 'slot']),
+      ),
+    )
+    expect(
+      peer.all('outline.icons').flatMap(({ icons }) => Object.keys(icons)),
+    ).toHaveLength(3)
     await peer.client.request('outline.rename', {
       nodeId: ids.banner,
       name: 'Hero',

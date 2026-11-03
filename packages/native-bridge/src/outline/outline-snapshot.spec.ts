@@ -1,26 +1,25 @@
+import { createPageDocument } from '@rblocks/core/cms'
 import { outlineLabelText } from '@rblocks/core/internal/editor/node-label.js'
 import { createIntl } from 'react-intl'
 import { expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
 
 import { createDemoDocument, demoSchemas } from '#__fixtures__/demo-document.js'
 
 import { observeOutline } from './observe-outline.js'
-import { outlineIcons } from './outline-icons.js'
+import { outlineIconKey, outlineIconSender } from './outline-icons.js'
 import { outlineSnapshot } from './outline-snapshot.js'
 
 const intl = createIntl({ locale: 'en' })
 
 function snapshotOf(demo: ReturnType<typeof createDemoDocument>) {
-  return outlineSnapshot(demo.doc, {
-    label: (key) => outlineLabelText(key, intl),
-    icon: outlineIcons(demo.doc.registry),
-  })
+  return outlineSnapshot(demo.doc, (key) => outlineLabelText(key, intl))
 }
 
-it('lists every node depth first with its label and icon, each icon once', () => {
+it('lists every node depth first with its label and icon key', () => {
   const demo = createDemoDocument()
   const { ids } = demo
-  const { rows, icons } = snapshotOf(demo)
+  const rows = snapshotOf(demo)
   expect(
     rows.map(({ id, parentId, kind, label, icon, order, canHaveChildren }) => ({
       id,
@@ -78,37 +77,43 @@ it('lists every node depth first with its label and icon, each icon once', () =>
       canHaveChildren: false,
     },
   ])
+})
+
+it('sends the svg of each icon key once, and none for a tree icon that is no svg', async () => {
+  const demo = createDemoDocument()
+  const send = vi.fn()
+  const sendIcons = outlineIconSender(demo.doc, send)
+  await sendIcons(snapshotOf(demo))
+  await sendIcons(snapshotOf(demo))
+  expect(send).toHaveBeenCalledOnce()
+  const [icons] = send.mock.calls[0]!
   expect(Object.keys(icons).toSorted()).toEqual([
     'component',
     'component:banner',
     'slot',
   ])
-  expect(icons['slot']?.svg).toMatch(/^<svg /u)
-})
+  expect(icons.slot.svg).toMatch(/^<svg /u)
 
-it('serializes each icon once and has no graphic for tree icons that are no svg', () => {
-  const demo = createDemoDocument()
-  const icon = outlineIcons(demo.doc.registry)
-  expect(icon('slot', '$slot').graphic).toBe(icon('slot', '$slot').graphic)
-  const textIcons = outlineIcons({
+  const textIcons = {
+    ...demoSchemas,
     banner: { ...demoSchemas.banner, treeIcon: 'B' },
-  })
-  expect(textIcons('component', 'banner')).toEqual({
-    key: 'component:banner',
-    graphic: null,
-  })
-  const { rows, icons } = outlineSnapshot(demo.doc, {
-    label: () => '',
-    icon: (kind) => ({ key: kind, graphic: null }),
-  })
-  expect(rows.every((row) => row.icon === null)).toBe(true)
-  expect(icons).toEqual({})
+  }
+  expect(outlineIconKey(textIcons, 'component', 'banner')).toBe(
+    'component:banner',
+  )
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry: textIcons })
+  doc.addNode('root', 'banner', { text: 'Text icon' })
+  const silent = vi.fn()
+  await outlineIconSender(doc, silent)(outlineSnapshot(doc, () => ''))
+  expect(silent).not.toHaveBeenCalled()
 })
 
-it('observes structure changes and changes of any node until stopped', () => {
+it('observes structure changes and label changes of any node until stopped', () => {
   const { doc, ids } = createDemoDocument()
   const onChange = vi.fn()
   const stop = observeOutline(doc, onChange)
+  doc.updateNode(ids.banner, { text: 'Same label' })
+  expect(onChange).not.toHaveBeenCalled()
   doc.setNodeName(ids.second, 'Renamed')
   expect(onChange).toHaveBeenCalled()
   onChange.mockClear()

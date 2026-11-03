@@ -41,8 +41,8 @@ export const outlineRowSchema = named(
     canHaveChildren: z.boolean(),
     label: described(z.string(), 'The label, localized by the page.'),
     icon: described(
-      z.string().min(1).nullable(),
-      'The key of the icon in outline.snapshot icons.',
+      z.string().min(1),
+      'The key of the icon, whose graphic arrives once in outline.icons; none shows while native has no graphic for it.',
     ),
   }),
   'A node below the document root.',
@@ -59,13 +59,11 @@ const nodeIdsSchema = z.array(idSchema).min(1)
 export const outlinePageMessages = defineMessages({
   'outline.snapshot': event(
     'Every node below the document root, depth first in document order, whenever the tree or a label changes.',
-    z.strictObject({
-      rows: z.array(outlineRowSchema),
-      icons: described(
-        z.record(z.string(), graphicSchema),
-        'Each icon once, by the key rows refer to it with.',
-      ),
-    }),
+    z.strictObject({ rows: z.array(outlineRowSchema) }),
+  ),
+  'outline.icons': event(
+    'The graphics of row icons native has not received yet, by the key rows refer to them with; an icon that is no svg never arrives.',
+    z.strictObject({ icons: z.record(z.string(), graphicSchema) }),
   ),
   'outline.reveal': event(
     'Asks native to scroll its outline to a node, expanding its ancestors.',

@@ -10,29 +10,43 @@ import { useIntl } from 'react-intl'
 
 import type { MessageHandlers } from '#transport'
 
-import { useBridgeHandlers, useEditHandlers, useFrameChannel } from '#bridge'
+import {
+  useBridge,
+  useBridgeHandlers,
+  useEditHandlers,
+  useFrameChannel,
+} from '#bridge'
 import { moveNodes, renameNode } from '#commands'
 import { type NativeMessages } from '#protocol'
 
 import { observeOutline } from './observe-outline.js'
-import { outlineIcons } from './outline-icons.js'
+import { outlineIconSender } from './outline-icons.js'
 import { outlineSnapshot } from './outline-snapshot.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
 function useOutlineSnapshot(doc: Doc) {
   const intl = useIntl()
-  const icon = useMemo(() => outlineIcons(doc.registry), [doc.registry])
-  const invalidate = useFrameChannel('outline.snapshot', () =>
-    outlineSnapshot(doc, { label: (key) => outlineLabelText(key, intl), icon }),
+  const { runtime } = useBridge()
+  const sendIcons = useMemo(
+    () =>
+      outlineIconSender(doc, (icons) => {
+        runtime.emit('outline.icons', { icons })
+      }),
+    [doc, runtime],
   )
+  const invalidate = useFrameChannel('outline.snapshot', () => {
+    const rows = outlineSnapshot(doc, (key) => outlineLabelText(key, intl))
+    void sendIcons(rows)
+    return { rows }
+  })
   useEffect(() => observeOutline(doc, invalidate), [doc, invalidate])
-  useEffect(invalidate, [invalidate, intl, icon])
+  useEffect(invalidate, [invalidate, intl, sendIcons])
 }
 
 /**
- * Streams the node tree to native's outline as `outline.snapshot` and
- * answers its drag and rename messages.
+ * Streams the node tree to native's outline as `outline.snapshot`, each
+ * icon once as `outline.icons`, and answers its drag and rename messages.
  */
 export function useOutlineBridge(doc: Doc) {
   useOutlineSnapshot(doc)

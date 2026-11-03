@@ -2039,6 +2039,22 @@
       "required": ["targets"],
       "additionalProperties": false
     },
+    "OutlineIconsPayload": {
+      "type": "object",
+      "properties": {
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Graphic"
+          }
+        }
+      },
+      "required": ["icons"],
+      "additionalProperties": false
+    },
     "OutlineLabelKey": {
       "oneOf": [
         {
@@ -2154,16 +2170,9 @@
           "description": "The label, localized by the page."
         },
         "icon": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The key of the icon in outline.snapshot icons."
+          "type": "string",
+          "minLength": 1,
+          "description": "The key of the icon, whose graphic arrives once in outline.icons; none shows while native has no graphic for it."
         }
       },
       "required": [
@@ -2187,19 +2196,9 @@
           "items": {
             "$ref": "#/$defs/OutlineRow"
           }
-        },
-        "icons": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "$ref": "#/$defs/Graphic"
-          },
-          "description": "Each icon once, by the key rows refer to it with."
         }
       },
-      "required": ["rows", "icons"],
+      "required": ["rows"],
       "additionalProperties": false
     },
     "OverlayPayload": {
@@ -2387,6 +2386,25 @@
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "Every node below the document root, depth first in document order, whenever the tree or a label changes."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "outline.icons"
+                },
+                "payload": {
+                  "$ref": "#/$defs/OutlineIconsPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The graphics of row icons native has not received yet, by the key rows refer to them with; an icon that is no svg never arrives."
             },
             {
               "type": "object",

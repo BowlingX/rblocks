@@ -1,23 +1,38 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
-/** Runs `onChange` when the tree or any node in it changes, e.g. on a rename; returns the function that stops. */
-export function observeOutline(
-  doc: PageDocument<SchemaRegistry>,
-  onChange: () => void,
-) {
+import { outlineLabelKey } from '@rblocks/core/cms/document.js'
+
+type Doc = PageDocument<SchemaRegistry>
+
+function labelOf(doc: Doc, nodeId: string) {
+  const type = doc.getNodeType(nodeId) ?? ''
+  return JSON.stringify(outlineLabelKey(doc, nodeId, { type }))
+}
+
+/** Runs `onChange` when the tree changes or the label of a node in it does, e.g. on a rename; returns the function that stops. */
+export function observeOutline(doc: Doc, onChange: () => void) {
   const { tree } = doc
-  const observed = new Set<string>()
+  const observed = new Map<string, () => void>()
+  const watch = (nodeId: string) => {
+    let label = labelOf(doc, nodeId)
+    const changed = () => {
+      const next = labelOf(doc, nodeId)
+      if (next === label) return
+      label = next
+      onChange()
+    }
+    tree.observeNode(nodeId, changed)
+    observed.set(nodeId, changed)
+  }
   const follow = () => {
     const live = new Set(tree.getAllDescendants(tree.getRootId()))
-    for (const nodeId of observed) {
+    for (const [nodeId, changed] of observed) {
       if (live.has(nodeId)) continue
-      tree.unobserveNode(nodeId, onChange)
+      tree.unobserveNode(nodeId, changed)
       observed.delete(nodeId)
     }
     for (const nodeId of live) {
-      if (observed.has(nodeId)) continue
-      tree.observeNode(nodeId, onChange)
-      observed.add(nodeId)
+      if (!observed.has(nodeId)) watch(nodeId)
     }
   }
   const onStructure = () => {
@@ -28,7 +43,9 @@ export function observeOutline(
   follow()
   return () => {
     tree.unobserve(onStructure)
-    for (const nodeId of observed) tree.unobserveNode(nodeId, onChange)
+    for (const [nodeId, changed] of observed) {
+      tree.unobserveNode(nodeId, changed)
+    }
     observed.clear()
   }
 }
