@@ -13,10 +13,10 @@ import {
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 
-import { isSchemaFieldLabel } from '@rblocks/core/internal/schema/field-messages.js'
+import { useLabelSourceResolver } from '@rblocks/core/internal/ui/form/json-form/field-label-context.js'
 import { RawIntlProvider, useIntl } from 'react-intl'
 
-import type { NativeMessages } from '#protocol'
+import type { JsonValue, NativeMessages } from '#protocol'
 import type { MessageHandlers } from '#transport'
 
 import {
@@ -28,8 +28,16 @@ import {
 import { labelOf } from '#render'
 
 import { resolveLookup, searchLookup } from './lookups.js'
-import { describeNode, type FormLanguage, nodeValue } from './node-form.js'
-import { createNodeWriter, validateNode } from './node-writer.js'
+import {
+  describeNode,
+  type FormLanguage,
+  nodeValueReader,
+} from './node-form.js'
+import {
+  createNodeWriter,
+  type NodeWriter,
+  validateNode,
+} from './node-writer.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -41,13 +49,25 @@ export interface InspectorBridgeProps {
   lookups?: LookupTransport | undefined
 }
 
+interface NodeValue {
+  nodeId: string
+  value: Record<string, JsonValue>
+}
+
+interface Watch {
+  nodeId: string
+  /** The value the describe reply carried, when native watches the node it described last. */
+  described: NodeValue | null
+  seq: number
+}
+
 function useFormLanguage(): FormLanguage {
   const intl = useIntl()
+  const resolve = useLabelSourceResolver()
   return useMemo(
     () => ({
       locale: intl.locale,
-      resolve: (source) =>
-        isSchemaFieldLabel(source) ? null : intl.formatMessage(source),
+      resolve,
       label: (node: ReactNode) =>
         labelOf(
           typeof node === 'string'
@@ -55,7 +75,7 @@ function useFormLanguage(): FormLanguage {
             : createElement(RawIntlProvider, { value: intl }, node),
         ),
     }),
-    [intl],
+    [intl, resolve],
   )
 }
 
@@ -73,17 +93,54 @@ function useStaleForms(locale: string) {
   }, [])
 }
 
-function WatchedValue({ doc, nodeId }: { doc: Doc; nodeId: string }) {
-  const invalidate = useFrameChannel('inspector.value', () => ({
-    nodeId,
-    value: nodeValue(doc, nodeId),
-  }))
+function WatchedValue({
+  doc,
+  writer,
+  watch: { nodeId, described },
+}: {
+  doc: Doc
+  writer: NodeWriter
+  watch: Watch
+}) {
+  const [read] = useState(() => nodeValueReader(doc, nodeId))
+  const invalidate = useFrameChannel(
+    'inspector.value',
+    () => {
+      const edited = writer.pendingOf(nodeId) as NodeValue['value'] | null
+      return { nodeId, value: edited ?? read(), pending: edited !== null }
+    },
+    described ? { ...described, pending: false } : undefined,
+  )
   useEffect(() => {
-    invalidate()
-    doc.ydoc.on('update', invalidate)
-    return () => doc.ydoc.off('update', invalidate)
-  }, [doc, invalidate])
+    doc.tree.observeNode(nodeId, invalidate)
+    const stop = writer.subscribe(invalidate)
+    return () => {
+      doc.tree.unobserveNode(nodeId, invalidate)
+      stop()
+    }
+  }, [doc, writer, nodeId, invalidate])
   return null
+}
+
+function useWatch(writer: NodeWriter) {
+  const [watch, setWatch] = useState<Watch | null>(null)
+  const lastDescribed = useRef<NodeValue | null>(null)
+  const seq = useRef(0)
+  const watchNode = useCallback(
+    (nodeId: string | null) => {
+      writer.clear()
+      const last = lastDescribed.current
+      lastDescribed.current = null
+      seq.current += 1
+      const described = last?.nodeId === nodeId ? last : null
+      setWatch(nodeId === null ? null : { nodeId, described, seq: seq.current })
+    },
+    [writer],
+  )
+  const described = useCallback((value: NodeValue | null) => {
+    lastDescribed.current = value
+  }, [])
+  return { watch, watchNode, described }
 }
 
 /**
@@ -94,26 +151,25 @@ function WatchedValue({ doc, nodeId }: { doc: Doc; nodeId: string }) {
  */
 export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
   const language = useFormLanguage()
-  const [watched, setWatched] = useState<string | null>(null)
   const writer = useMemo(() => createNodeWriter(doc), [doc])
+  const { watch, watchNode, described } = useWatch(writer)
   const describing = useStaleForms(language.locale)
   const handlers = useMemo<Handlers>(
     () => ({
       'inspector.describe': async ({ nodeId }) => {
         describing(language.locale)
-        return {
-          form: await describeNode(doc, nodeId, language),
-          locale: language.locale,
-        }
+        const form = await describeNode(doc, nodeId, language)
+        described(form && { nodeId, value: form.value })
+        return { form, locale: language.locale }
       },
-      'inspector.watch': ({ nodeId }) => setWatched(nodeId),
+      'inspector.watch': ({ nodeId }) => watchNode(nodeId),
       'inspector.validate': ({ nodeId, value }) => ({
         issues: validateNode(doc, nodeId, value),
       }),
       'inspector.lookup': (request) => searchLookup(lookups, request),
       'inspector.resolveLookup': (request) => resolveLookup(lookups, request),
     }),
-    [doc, language, lookups, describing],
+    [doc, language, lookups, describing, described, watchNode],
   )
   useBridgeHandlers(handlers)
   const edits = useMemo<Handlers>(
@@ -124,7 +180,7 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
     [writer],
   )
   useEditHandlers(edits)
-  return watched ? (
-    <WatchedValue key={watched} doc={doc} nodeId={watched} />
+  return watch ? (
+    <WatchedValue key={watch.seq} doc={doc} writer={writer} watch={watch} />
   ) : null
 }

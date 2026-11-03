@@ -64,14 +64,25 @@ describe('createNodeWriter', () => {
     expect(value()).toMatchObject({ author: 'Grace', align: 'center' })
   })
 
-  it('undoes edits to one field in a row as one step and an edit elsewhere as another', () => {
+  it('undoes edits in a row as one step, as the web form does', () => {
     const { doc, nodeId, value, writer } = quote()
-    writer.update(nodeId, { ...value(), author: 'Gr' }, ['author'])
     writer.update(nodeId, { ...value(), author: 'Grace' }, ['author'])
     writer.update(nodeId, { ...value(), align: 'center' }, ['align'])
     doc.undoManager.undo()
-    expect(value()).toMatchObject({ author: 'Grace', align: 'start' })
-    doc.undoManager.undo()
     expect(value()).toMatchObject({ author: 'Ada', align: 'start' })
+  })
+
+  it('tells what it holds back until cleared, and every write', () => {
+    const { nodeId, value, writer } = quote()
+    const heard: string[] = []
+    const stop = writer.subscribe(() => heard.push('write'))
+    const invalid = { ...value(), author: 'A' }
+    writer.update(nodeId, invalid, ['author'])
+    expect(writer.pendingOf(nodeId)).toEqual(invalid)
+    writer.clear()
+    expect(writer.pendingOf(nodeId)).toBeNull()
+    stop()
+    writer.update(nodeId, value(), null)
+    expect(heard).toEqual(['write'])
   })
 })

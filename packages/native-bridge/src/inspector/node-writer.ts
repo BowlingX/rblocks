@@ -1,6 +1,7 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
-import { applyFormChange, type PendingForm } from '@rblocks/core/cms/forms'
+import { createFormSession, type FormSession } from '@rblocks/core/cms/forms'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { zodIssuesOf } from '@rblocks/core/schema'
 
 import type { FormIssue, JsonValue } from '#protocol'
@@ -23,18 +24,14 @@ export function validateNode(
 }
 
 /**
- * Writes props edited in native's inspector. Edits to one field in a row
- * merge into one undo step, as typing does; an edit elsewhere starts a new
- * one. An invalid value is held back per node until a valid one merges the
- * form over edits made elsewhere meanwhile.
+ * Writes props edited in native's inspector through one form session per
+ * node, as the web's props form does: an invalid value is held back until a
+ * valid one merges the form over edits made elsewhere meanwhile. `clear`
+ * drops what is held back; `subscribe` hears every write.
  */
 export function createNodeWriter(doc: Doc) {
-  const pending = new Map<string, PendingForm>()
-  let lastEdit: string | null = null
-  const captureFrom = (edit: string) => {
-    if (edit !== lastEdit) doc.undoManager.stopCapturing()
-    lastEdit = edit
-  }
+  const sessions = new Map<string, FormSession>()
+  const listeners = new Set<() => void>()
   return {
     update(
       nodeId: string,
@@ -42,19 +39,30 @@ export function createNodeWriter(doc: Doc) {
       path: FormPath | null,
     ) {
       const issues = validateNode(doc, nodeId, value)
-      captureFrom(JSON.stringify([nodeId, path]))
-      let next: PendingForm | null = null
+      const session = getOrCreate(sessions, nodeId, createFormSession)
+      let pending = false
       doc.ydoc.transact(() => {
-        next = applyFormChange(doc.getNodeProps(nodeId) as ProxyTarget | null, {
-          formData: value,
-          valid: issues.length === 0,
-          path: path ?? undefined,
-          pending: pending.get(nodeId) ?? null,
-        })
+        pending = session.change(
+          doc.getNodeProps(nodeId) as ProxyTarget | null,
+          {
+            formData: value,
+            valid: issues.length === 0,
+            path: path ?? undefined,
+          },
+        )
       })
-      if (next) pending.set(nodeId, next)
-      else pending.delete(nodeId)
-      return { issues, pending: next !== null }
+      for (const listener of listeners) listener()
+      return { issues, pending }
+    },
+    pendingOf: (nodeId: string) => sessions.get(nodeId)?.formData() ?? null,
+    clear: () => sessions.clear(),
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
     },
   }
 }
+
+export type NodeWriter = ReturnType<typeof createNodeWriter>

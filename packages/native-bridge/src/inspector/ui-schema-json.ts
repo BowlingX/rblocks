@@ -1,5 +1,7 @@
 import { isValidElement, type ReactNode } from 'react'
 
+import { isPlainObject } from 'es-toolkit'
+
 import type { Graphic, JsonValue } from '#protocol'
 
 /** Turns a label node into what native shows. */
@@ -16,12 +18,6 @@ function isPrimitive(
     typeof value === 'boolean' ||
     (typeof value === 'number' && Number.isFinite(value))
   )
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false
-  const prototype = Object.getPrototypeOf(value) as unknown
-  return prototype === Object.prototype || prototype === null
 }
 
 async function jsonOf(

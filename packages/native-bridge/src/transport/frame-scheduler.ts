@@ -24,10 +24,11 @@ export interface FrameChannel {
 }
 
 export interface FrameScheduler<C extends Catalog> {
-  /** Registers the reporter of `type`, which reports its first measure on the next frame. */
+  /** Registers the reporter of `type`, which reports its first measure on the next frame unless it equals `sent`, what another message told already. */
   channel<T extends EventType<C>>(
     type: T,
     measure: () => PayloadInput<C, T>,
+    sent?: PayloadInput<C, T>,
   ): FrameChannel
   /** Reports the invalidated channels now instead of on the next frame. */
   flush(): void
@@ -153,10 +154,15 @@ export function createFrameScheduler<C extends Catalog = PageMessages>({
   const run = () => reportDirty(channels.values(), sink)
   const frame = frameRequest(requestFrame, cancelFrame, run)
   return {
-    channel: (type, measure) =>
+    channel: (type, measure, sent) =>
       openChannel(
         channels,
-        { type, measure, dirty: true, sent: undefined },
+        {
+          type,
+          measure,
+          dirty: true,
+          sent: sent === undefined ? undefined : JSON.stringify(sent),
+        },
         frame.schedule,
       ),
     flush() {

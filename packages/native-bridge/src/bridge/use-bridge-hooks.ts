@@ -24,15 +24,21 @@ type Handlers = MessageHandlers<NativeMessages>
 export function useFrameChannel<T extends PageEvent>(
   type: T,
   measure: () => PayloadInput<PageMessages, T>,
+  sent?: PayloadInput<PageMessages, T>,
 ) {
   const runtime = useBridgeRuntime()
   const measureRef = useRef(measure)
+  const sentRef = useRef(sent)
   useLayoutEffect(() => {
     measureRef.current = measure
   })
   const channelRef = useRef<FrameChannel | null>(null)
   useEffect(() => {
-    const channel = runtime.scheduler.channel(type, () => measureRef.current())
+    const channel = runtime.scheduler.channel(
+      type,
+      () => measureRef.current(),
+      sentRef.current,
+    )
     channelRef.current = channel
     return () => {
       channel.dispose()

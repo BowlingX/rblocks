@@ -42,20 +42,22 @@ export function useRichtextSession(
     () => attachEditor(store, { nodeId, fieldPath }, editor),
     [store, nodeId, fieldPath, editor],
   )
+  const activated = useMemo(
+    () => ({ state: toolState(editor, layout) }),
+    [editor, layout],
+  )
   useEffect(() => {
     const field = {
       nodeId,
       fieldPath: fieldIndexPath(doc, nodeId, fieldPath) ?? fieldPath,
     }
-    runtime.emit('richtext.activated', {
-      ...field,
-      layout,
-      state: toolState(editor, layout),
-    })
+    runtime.emit('richtext.activated', { ...field, layout, ...activated })
     return () => runtime.emit('richtext.deactivated', field)
-  }, [runtime, doc, editor, layout, nodeId, fieldPath])
-  const invalidate = useFrameChannel('richtext.state', () => ({
-    state: toolState(editor, layout),
-  }))
+  }, [runtime, doc, layout, activated, nodeId, fieldPath])
+  const invalidate = useFrameChannel(
+    'richtext.state',
+    () => ({ state: toolState(editor, layout) }),
+    activated,
+  )
   useEffect(() => onToolStateChange(editor, invalidate), [editor, invalidate])
 }

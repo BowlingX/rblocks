@@ -195,7 +195,12 @@ const EVENTS: Events = {
   'outline.reveal': { nodeId: 'hero' },
   'inspector.value': {
     nodeId: 'hero',
-    value: { title: 'Welcome', layout: { columns: 2, inverted: false } },
+    value: {
+      title: 'Welcome',
+      body: { type: 'doc', $rt: true },
+      layout: { columns: 2, inverted: false },
+    },
+    pending: false,
   },
   'inspector.invalidated': {},
   'richtext.activated': {

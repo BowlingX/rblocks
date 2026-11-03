@@ -44,12 +44,12 @@ async function describeQuote(peer: NativePeer, nodeId: string) {
   return form
 }
 
-/** Describes a node's form, streams its props while native watches it, validates and writes edits as undo steps, holds an invalid value back and runs lookups. */
+/** Describes a node's form, streams its props while native watches it without repeating the describe reply, validates and writes edits as undo steps, streams an invalid value held back as pending until native watches again, and runs lookups. */
 export const Inspect = meta.story({
   beforeEach: withLookups.fresh({ input: 'touch' }),
   render: withLookups.render,
   play: async () => {
-    const { peer, ids } = withLookups.current()
+    const { peer, ids, doc } = withLookups.current()
     const form = await describeQuote(peer, ids.quote)
     expect(form).toMatchObject({
       type: 'quote',
@@ -69,12 +69,6 @@ export const Inspect = meta.story({
     ).rejects.toMatchObject({ code: 'not_found' })
 
     await peer.client.emit('inspector.watch', { nodeId: ids.quote })
-    await waitFor(() =>
-      expect(peer.last('inspector.value')).toMatchObject({
-        nodeId: ids.quote,
-        value: { author: 'Ada' },
-      }),
-    )
     const value = form!.value
     expect(
       await peer.client.request('inspector.update', {
@@ -84,8 +78,13 @@ export const Inspect = meta.story({
       }),
     ).toEqual({ issues: [], pending: false })
     await waitFor(() =>
-      expect(peer.last('inspector.value')?.value['author']).toBe('Grace'),
+      expect(peer.last('inspector.value')).toMatchObject({
+        nodeId: ids.quote,
+        value: { author: 'Grace' },
+        pending: false,
+      }),
     )
+    expect(peer.all('inspector.value')).toHaveLength(1)
     expect(await peer.client.request('history.undo', {})).toEqual({
       ran: true,
     })
@@ -108,7 +107,20 @@ export const Inspect = meta.story({
         path: ['author'],
       }),
     ).toMatchObject({ pending: true })
-    expect(peer.last('inspector.value')?.value['author']).toBe('Ada')
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { author: 'A' },
+        pending: true,
+      }),
+    )
+    expect(doc.getNodeProps(ids.quote)).toMatchObject({ author: 'Ada' })
+    await peer.client.emit('inspector.watch', { nodeId: ids.quote })
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { author: 'Ada' },
+        pending: false,
+      }),
+    )
 
     await peer.client.emit('inspector.watch', { nodeId: null })
     const streamed = peer.all('inspector.value').length

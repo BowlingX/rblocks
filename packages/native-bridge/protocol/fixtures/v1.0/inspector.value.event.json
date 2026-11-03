@@ -5,10 +5,15 @@
     "nodeId": "hero",
     "value": {
       "title": "Welcome",
+      "body": {
+        "type": "doc",
+        "$rt": true
+      },
       "layout": {
         "columns": 2,
         "inverted": false
       }
-    }
+    },
+    "pending": false
   }
 }

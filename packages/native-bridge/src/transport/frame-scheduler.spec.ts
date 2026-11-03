@@ -84,6 +84,24 @@ it('sends only what changed', () => {
   expect(send).toHaveBeenCalledOnce()
 })
 
+it('skips a first measure that another message sent already', () => {
+  const { clock, send, frameScheduler } = scheduler()
+  let nodeIds = ['hero']
+  const selection = frameScheduler.channel(
+    'selection.changed',
+    () => ({ nodeIds }),
+    { nodeIds: ['hero'] },
+  )
+  clock.run()
+  expect(send).not.toHaveBeenCalled()
+  nodeIds = ['footer']
+  selection.invalidate()
+  clock.run()
+  expect(send).toHaveBeenCalledWith('selection.changed', {
+    nodeIds: ['footer'],
+  })
+})
+
 it('resends unchanged payloads on request', () => {
   const { clock, send, frameScheduler } = scheduler()
   frameScheduler.channel('selection.changed', () => ({ nodeIds: [] }))

@@ -30,9 +30,13 @@ export interface FormLanguage {
   label: LabelOf
 }
 
-const jsonSchemas = new WeakMap<z.ZodType, JsonObject>()
+interface DescribedSchema {
+  jsonSchema: JsonObject
+  uiSchema: UiSchema
+  uiSchemas: Map<string, Promise<JsonObject>>
+}
 
-const uiSchemas = new WeakMap<z.ZodType, Map<string, Promise<JsonObject>>>()
+const describedSchemas = new WeakMap<z.ZodType, DescribedSchema>()
 
 /** `value` as JSON reads it back: without undefined, functions and anything else JSON cannot hold. */
 export function asJson<T>(value: object): T {
@@ -67,13 +71,36 @@ export function nodeValue(doc: Doc, nodeId: string): JsonObject {
   return asJson<JsonObject>(getFormSnapshot(doc.getNodeProps(nodeId)) ?? {})
 }
 
+/** Reads a node's props as {@link nodeValue} does, again only once its snapshot changed. */
+export function nodeValueReader(doc: Doc, nodeId: string) {
+  let snapshot: Record<string, unknown> | undefined
+  let value: JsonObject = {}
+  return () => {
+    const next = getFormSnapshot(doc.getNodeProps(nodeId))
+    if (next !== snapshot) {
+      snapshot = next
+      value = asJson<JsonObject>(next ?? {})
+    }
+    return value
+  }
+}
+
+function describedSchema(props: z.ZodType) {
+  return getOrCreate(describedSchemas, props, () => {
+    const { jsonSchema, uiSchema } = describeFormSchema(props)
+    return {
+      jsonSchema: asJson<JsonObject>(jsonSchema),
+      uiSchema,
+      uiSchemas: new Map(),
+    }
+  })
+}
+
 function localizedUiSchema(
-  props: z.ZodType,
-  uiSchema: UiSchema,
+  { uiSchema, uiSchemas }: DescribedSchema,
   { locale, resolve, label }: FormLanguage,
 ) {
-  const byLocale = getOrCreate(uiSchemas, props, () => new Map())
-  return getOrCreate(byLocale, locale, () =>
+  return getOrCreate(uiSchemas, locale, () =>
     uiSchemaJson(localizeUiSchema(uiSchema, resolve), label),
   )
 }
@@ -87,14 +114,12 @@ export async function describeNode(
   const form = nodeForm(doc, nodeId)
   if (!form) return null
   const { type, schema } = form
-  const { jsonSchema, uiSchema } = describeFormSchema(schema.props)
+  const described = describedSchema(schema.props)
   return {
     type,
     title: schema.displayLabel ?? type,
-    jsonSchema: getOrCreate(jsonSchemas, schema.props, () =>
-      asJson<JsonObject>(jsonSchema),
-    ),
-    uiSchema: await localizedUiSchema(schema.props, uiSchema, language),
+    jsonSchema: described.jsonSchema,
+    uiSchema: await localizedUiSchema(described, language),
     value: nodeValue(doc, nodeId),
   }
 }

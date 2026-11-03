@@ -50,6 +50,17 @@ export const lookupOptionSchema = named(
   }),
 )
 
+const richTextPlaceholderSchema = named(
+  'RichTextPlaceholder',
+  z.strictObject({ type: z.literal('doc'), $rt: z.literal(true) }),
+  'Stands in a form value for a richtext field, which the inspector does not edit.',
+)
+
+const propsSchema = z.record(
+  z.string(),
+  z.union([richTextPlaceholderSchema, jsonValueSchema]),
+)
+
 const formSchema = named(
   'InspectorForm',
   z.strictObject({
@@ -60,13 +71,19 @@ const formSchema = named(
       jsonObjectSchema,
       'The UI schema, with option labels rendered to text and SVG.',
     ),
-    value: jsonObjectSchema,
+    value: propsSchema,
   }),
 )
 
 const nodeValueSchema = named(
   'NodeValue',
-  z.strictObject({ nodeId: idSchema, value: jsonObjectSchema }),
+  z.strictObject({
+    nodeId: idSchema,
+    value: described(
+      propsSchema,
+      'The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged.',
+    ),
+  }),
 )
 
 const issuesSchema = z.array(formIssueSchema)
@@ -83,8 +100,13 @@ const lookupNameSchema = described(
 
 export const inspectorPageMessages = defineMessages({
   'inspector.value': event(
-    'The props of the watched node, whenever they change.',
-    nodeValueSchema,
+    'The props of the watched node whenever they change, after its describe reply; while an invalid edit is held back, the value as edited.',
+    nodeValueSchema.extend({
+      pending: described(
+        z.boolean(),
+        'An invalid edit is held back; the document keeps the props from before it.',
+      ),
+    }),
   ),
   'inspector.invalidated': event(
     'Every form described so far is stale, e.g. after the locale changed; describe again what is shown.',

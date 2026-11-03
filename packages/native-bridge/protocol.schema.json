@@ -709,7 +709,20 @@
           "$ref": "#/$defs/JsonObject"
         },
         "value": {
-          "$ref": "#/$defs/JsonObject"
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          }
         }
       },
       "required": ["type", "title", "jsonSchema", "uiSchema", "value"],
@@ -762,7 +775,21 @@
           "minLength": 1
         },
         "value": {
-          "$ref": "#/$defs/JsonObject"
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
         },
         "path": {
           "anyOf": [
@@ -806,6 +833,38 @@
         }
       },
       "required": ["issues"],
+      "additionalProperties": false
+    },
+    "InspectorValuePayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+        },
+        "pending": {
+          "type": "boolean",
+          "description": "An invalid edit is held back; the document keeps the props from before it."
+        }
+      },
+      "required": ["nodeId", "value", "pending"],
       "additionalProperties": false
     },
     "InspectorWatchPayload": {
@@ -2053,7 +2112,21 @@
           "minLength": 1
         },
         "value": {
-          "$ref": "#/$defs/JsonObject"
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
         }
       },
       "required": ["nodeId", "value"],
@@ -2500,12 +2573,12 @@
                   "const": "inspector.value"
                 },
                 "payload": {
-                  "$ref": "#/$defs/NodeValue"
+                  "$ref": "#/$defs/InspectorValuePayload"
                 }
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "The props of the watched node, whenever they change."
+              "description": "The props of the watched node whenever they change, after its describe reply; while an invalid edit is held back, the value as edited."
             },
             {
               "type": "object",
@@ -3541,6 +3614,22 @@
       },
       "required": ["command"],
       "additionalProperties": false
+    },
+    "RichTextPlaceholder": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "doc"
+        },
+        "$rt": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": ["type", "$rt"],
+      "additionalProperties": false,
+      "description": "Stands in a form value for a richtext field, which the inspector does not edit."
     },
     "RichtextSelectLinkReply": {
       "type": "object",

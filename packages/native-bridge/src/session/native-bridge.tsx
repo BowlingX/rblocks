@@ -14,6 +14,8 @@ import {
   useOpenDocument,
 } from '@rblocks/core/app/document-session'
 import { useWorkspaceConfig } from '@rblocks/core/internal/app/workspace-config.jsx'
+import { useWorkspaceFieldLabel } from '@rblocks/core/internal/editor/sidebar/use-workspace-field-label.js'
+import { FieldLabelContext } from '@rblocks/core/internal/ui/form/json-form/field-label-context.js'
 import { Hocuspocus } from '@rblocks/core/sync'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { browser } from 'react-dom'
@@ -46,6 +48,7 @@ function OpenedDocument({
 }) {
   const { doc, externalDataStore, ready } = useOpenDocument()
   const { componentRegistry, lookup } = useWorkspaceConfig()
+  const fieldLabel = useWorkspaceFieldLabel()
   if (!doc || !ready) {
     return <DocumentStatusReporter session={session} history={NO_HISTORY} />
   }
@@ -62,14 +65,16 @@ function OpenedDocument({
     )
   }
   return (
-    <CanvasSurface
-      key={doc.ydoc.guid}
-      doc={doc}
-      registry={componentRegistry}
-      externalDataStore={externalDataStore}
-      lookups={lookup}
-      session={session}
-    />
+    <FieldLabelContext value={fieldLabel}>
+      <CanvasSurface
+        key={doc.ydoc.guid}
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={externalDataStore}
+        lookups={lookup}
+        session={session}
+      />
+    </FieldLabelContext>
   )
 }
 
