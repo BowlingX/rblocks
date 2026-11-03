@@ -4,11 +4,11 @@ import { useCallback, useEffect } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { getNodeLabel } from '@rblocks/core/internal/editor/node-label.js'
 import { useIntl } from 'react-intl'
 
 import { useFrameChannel } from '#bridge'
 import { useCanvas, useCanvasChanges } from '#canvas'
-import { componentLabel } from '#outline'
 import { useRemoteUsers } from '#presence'
 import { useSelection } from '#selection'
 
@@ -21,7 +21,8 @@ export function useOverlayReporter(doc: PageDocument<SchemaRegistry>) {
   const selection = useSelection()
   const intl = useIntl()
   const label = useCallback(
-    (nodeId: string) => componentLabel(doc, intl, nodeId),
+    (nodeId: string) =>
+      getNodeLabel(nodeId, { type: doc.getNodeType(nodeId) ?? '' }, doc, intl),
     [doc, intl],
   )
   const invalidate = useFrameChannel('overlay', () =>

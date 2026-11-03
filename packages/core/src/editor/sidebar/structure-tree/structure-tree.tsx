@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useMemo } from 'react'
 
-import { Atom, Component, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -23,6 +23,7 @@ import {
   useEditorStoreApi,
 } from '#editor/editor-store-context.jsx'
 import { NodeActionsMenuItems } from '#editor/node-actions'
+import { nodeIconOf } from '#editor/node-icon.jsx'
 import { getNodeLabel } from '#editor/node-label.js'
 import { getSelectionInfo, selectionFor } from '#editor/selection.js'
 import { useActiveDocument } from '#editor/use-active-document.js'
@@ -31,7 +32,6 @@ import {
   type PageDocumentTreeNode,
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
-import { ownValue } from '#utils/own-value.js'
 
 import { NodeActionsMenu } from '../tree-browser/node-actions-menu.js'
 import { TreeSkeleton } from '../tree-browser/tree-browser-panel.js'
@@ -40,28 +40,10 @@ import styles from './structure-tree.module.css'
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** Default icon for slot nodes */
-const slotIcon = <Atom />
-
-/** Default fallback icon for unknown component types */
-const defaultIcon = <Component />
-
 const trashedSymbolIcon = <Trash2 />
 
 interface StructureTreeProps {
   doc: Doc
-}
-
-/**
- * Get the icon for a node from the schema registry.
- * Falls back to slot icon for $slot types, or default icon for unknown types.
- */
-function getNodeIcon(node: PageDocumentTreeNode, registry: SchemaRegistry) {
-  if (node.kind === 'slot') {
-    return slotIcon
-  }
-  const schema = ownValue(registry, node.data.type)
-  return schema?.treeIcon ?? defaultIcon
 }
 
 const isComponentNode = (node: PageDocumentTreeNode) =>
@@ -78,7 +60,7 @@ function useNodePresentation(doc: Doc) {
     (node: PageDocumentTreeNode) =>
       isTrashedSymbolRef(doc, node.id)
         ? trashedSymbolIcon
-        : getNodeIcon(node, doc.registry),
+        : nodeIconOf(doc.registry, node.kind, node.data.type),
     [doc, isTrashedSymbolRef],
   )
   const rename = useCallback(

@@ -1,9 +1,9 @@
+import { outlineLabelText } from '@rblocks/core/internal/editor/node-label.js'
 import { createIntl } from 'react-intl'
 import { expect, it, vi } from 'vitest'
 
 import { createDemoDocument, demoSchemas } from '#__fixtures__/demo-document.js'
 
-import { componentLabel, localizedLabel } from './node-label.js'
 import { observeOutline } from './observe-outline.js'
 import { outlineIcons } from './outline-icons.js'
 import { outlineSnapshot } from './outline-snapshot.js'
@@ -12,7 +12,7 @@ const intl = createIntl({ locale: 'en' })
 
 function snapshotOf(demo: ReturnType<typeof createDemoDocument>) {
   return outlineSnapshot(demo.doc, {
-    label: (key) => localizedLabel(key, intl),
+    label: (key) => outlineLabelText(key, intl),
     icon: outlineIcons(demo.doc.registry),
   })
 }
@@ -103,13 +103,6 @@ it('serializes each icon once and has no graphic for tree icons that are no svg'
   })
   expect(rows.every((row) => row.icon === null)).toBe(true)
   expect(icons).toEqual({})
-})
-
-it('labels components by name, else by their schema label, and symbols by placeholder', () => {
-  const { doc, ids } = createDemoDocument()
-  expect(componentLabel(doc, intl, ids.first)).toBe('First card')
-  expect(componentLabel(doc, intl, ids.banner)).toBe('Banner')
-  expect(localizedLabel({ kind: 'symbol' }, intl)).toBe('Symbol')
 })
 
 it('observes structure changes and changes of any node until stopped', () => {
