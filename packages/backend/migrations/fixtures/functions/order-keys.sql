@@ -62,6 +62,50 @@ $$;
 comment on function app_private.order_key_after(text) is 'The order key right after `p_key`, as fractional-indexing''s `generateKeyBetween(p_key, null)` computes it; `a0` for null.';
 
 
+create or replace function app_private.order_key_before(p_key text) returns text
+language plpgsql immutable parallel safe as $$
+declare
+  v_digits constant text := '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  v_head integer := ascii(p_key);
+  v_integer text;
+  v_integer_digits text[];
+  v_position integer;
+begin
+  if p_key is null then
+    return 'a0';
+  end if;
+  if not app_private.is_order_key(p_key) then
+    raise exception 'Invalid order key %', p_key using errcode = 'BL013';
+  end if;
+  v_integer := left(p_key, app_private.order_key_integer_length(p_key));
+  if v_integer = 'A' || repeat('0', 26) then
+    return v_integer || app_private.order_key_midpoint('', substr(p_key, length(v_integer) + 1));
+  end if;
+  if length(p_key) > length(v_integer) then
+    return v_integer;
+  end if;
+  v_integer_digits := regexp_split_to_array(substr(v_integer, 2), '');
+  for i in reverse cardinality(v_integer_digits)..1 loop
+    v_position := strpos(v_digits, v_integer_digits[i]);
+    if v_position > 1 then
+      v_integer_digits[i] := substr(v_digits, v_position - 1, 1);
+      return chr(v_head) || array_to_string(v_integer_digits, '');
+    end if;
+    v_integer_digits[i] := 'z';
+  end loop;
+  if v_head = ascii('a') then
+    return 'Zz';
+  end if;
+  return chr(v_head - 1) || array_to_string(
+    case when v_head - 1 < ascii('Z') then v_integer_digits || 'z'::text else v_integer_digits[:cardinality(v_integer_digits) - 1] end,
+    ''
+  );
+end;
+$$;
+
+comment on function app_private.order_key_before(text) is 'The order key right before `p_key`, as fractional-indexing''s `generateKeyBetween(null, p_key)` computes it; `a0` for null.';
+
+
 create or replace function app_private.order_key_midpoint(p_a text, p_b text) returns text
 language plpgsql immutable parallel safe as $$
 declare

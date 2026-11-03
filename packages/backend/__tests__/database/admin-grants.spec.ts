@@ -73,6 +73,7 @@ const API_REACHABLE = [
   'mark_op_failed',
   'move_document_node_impl',
   'move_tree_node_impl',
+  'move_tree_node_relative_impl',
   'oauth_client_kind',
   'own_session_user_id',
   'password_sign_in_blockers',

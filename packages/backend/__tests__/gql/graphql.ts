@@ -4907,6 +4907,39 @@ export type MoveAssetNodePayloadAssetTreeEdgeArgs = {
   orderBy?: Array<AssetTreeOrderBy>;
 };
 
+/** All input for the `moveAssetNodeRelative` mutation. */
+export type MoveAssetNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveAssetNodeRelative` mutation. */
+export type MoveAssetNodeRelativePayload = {
+  __typename?: 'MoveAssetNodeRelativePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `moveAssetNodeRelative` mutation. */
+export type MoveAssetNodeRelativePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
+};
+
 /** All input for the `moveCollectionItem` mutation. */
 export type MoveCollectionItemInput = {
   /**
@@ -4972,6 +5005,39 @@ export type MoveSymbolNodePayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
 };
 
+/** All input for the `moveSymbolNodeRelative` mutation. */
+export type MoveSymbolNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveSymbolNodeRelative` mutation. */
+export type MoveSymbolNodeRelativePayload = {
+  __typename?: 'MoveSymbolNodeRelativePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
+  /** An edge for our `SymbolTree`. May be used by Relay 1. */
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
+
+/** The output of our `moveSymbolNodeRelative` mutation. */
+export type MoveSymbolNodeRelativePayloadSymbolTreeEdgeArgs = {
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
+
 /** All input for the `moveTemplateNode` mutation. */
 export type MoveTemplateNodeInput = {
   /**
@@ -5005,6 +5071,39 @@ export type MoveTemplateNodePayloadTemplateTreeEdgeArgs = {
   orderBy?: Array<TemplateTreeOrderBy>;
 };
 
+/** All input for the `moveTemplateNodeRelative` mutation. */
+export type MoveTemplateNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveTemplateNodeRelative` mutation. */
+export type MoveTemplateNodeRelativePayload = {
+  __typename?: 'MoveTemplateNodeRelativePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
+  /** An edge for our `TemplateTree`. May be used by Relay 1. */
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
+
+/** The output of our `moveTemplateNodeRelative` mutation. */
+export type MoveTemplateNodeRelativePayloadTemplateTreeEdgeArgs = {
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
+
 /** All input for the `moveTreeNode` mutation. */
 export type MoveTreeNodeInput = {
   /**
@@ -5035,6 +5134,39 @@ export type MoveTreeNodePayload = {
 
 /** The output of our `moveTreeNode` mutation. */
 export type MoveTreeNodePayloadDocumentTreeEdgeArgs = {
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
+
+/** All input for the `moveTreeNodeRelative` mutation. */
+export type MoveTreeNodeRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveTreeNodeRelative` mutation. */
+export type MoveTreeNodeRelativePayload = {
+  __typename?: 'MoveTreeNodeRelativePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentTree`. May be used by Relay 1. */
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
+
+/** The output of our `moveTreeNodeRelative` mutation. */
+export type MoveTreeNodeRelativePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
@@ -5137,14 +5269,22 @@ export type Mutation = {
   inviteUser?: Maybe<InviteUserPayload>;
   /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveAssetNode?: Maybe<MoveAssetNodePayload>;
+  /** Moves an asset tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveAssetNodeRelative?: Maybe<MoveAssetNodeRelativePayload>;
   /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours; a key another item holds places it right after that item. Needs `content_write`. */
   moveCollectionItem?: Maybe<MoveCollectionItemPayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
+  /** Moves a symbol tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveSymbolNodeRelative?: Maybe<MoveSymbolNodeRelativePayload>;
   /** Moves a template tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveTemplateNode?: Maybe<MoveTemplateNodePayload>;
+  /** Moves a template tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveTemplateNodeRelative?: Maybe<MoveTemplateNodeRelativePayload>;
   /** Moves a page node to a new parent (or to root level if `null`). Updates `path`, `sortPath`, and `slugPath` for the node and all its descendants. Optionally sets a new order index. Raises an error if the move would create a cycle. */
   moveTreeNode?: Maybe<MoveTreeNodePayload>;
+  /** Moves a page node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates `path`, `sortPath` and `slugPath` for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
+  moveTreeNodeRelative?: Maybe<MoveTreeNodeRelativePayload>;
   /** Replaces top-level fields of an item's draft, keeping the others, and validates the merged item. In publishable collections the change is queued in the draft publish. Needs `content_write`. */
   patchCollectionItem?: Maybe<CollectionItemWritePayload>;
   /** Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant. */
@@ -5480,6 +5620,12 @@ export type MutationMoveAssetNodeArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveAssetNodeRelativeArgs = {
+  input: MoveAssetNodeRelativeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveCollectionItemArgs = {
   input: MoveCollectionItemInput;
 };
@@ -5492,14 +5638,32 @@ export type MutationMoveSymbolNodeArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveSymbolNodeRelativeArgs = {
+  input: MoveSymbolNodeRelativeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTemplateNodeArgs = {
   input: MoveTemplateNodeInput;
 };
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveTemplateNodeRelativeArgs = {
+  input: MoveTemplateNodeRelativeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTreeNodeArgs = {
   input: MoveTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveTreeNodeRelativeArgs = {
+  input: MoveTreeNodeRelativeInput;
 };
 
 
@@ -10153,6 +10317,15 @@ export type TreeKind =
   | 'symbol'
   | 'template';
 
+/**
+ * Where a moved node goes relative to its target: right `before` or `after` it
+ * among its siblings, or `inside` it as its last child.
+ */
+export type TreePosition =
+  | 'after'
+  | 'before'
+  | 'inside';
+
 /** All input for the `unbanUser` mutation. */
 export type UnbanUserInput = {
   /**
@@ -10558,6 +10731,28 @@ export type VideoAssetUsagesArgs = {
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<ContentRefOrderBy>>;
 };
+
+export type RelativeMoveAddFolderMutationVariables = Exact<{
+  name: Scalars['String']['input'];
+}>;
+
+
+export type RelativeMoveAddFolderMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string, orderIndex: string }
+      | { __typename?: 'PageNode', rowId: string, orderIndex: string }
+     | null } | null };
+
+export type RelativeMoveTreeNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  targetId?: InputMaybe<Scalars['UUID']['input']>;
+  position: TreePosition;
+}>;
+
+
+export type RelativeMoveTreeNodeMutation = { __typename?: 'Mutation', moveTreeNodeRelative?: { __typename?: 'MoveTreeNodeRelativePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, orderIndex: string }
+      | { __typename?: 'PageNode', rowId: string, parentId?: string | null, orderIndex: string }
+     | null } | null };
 
 export type AdminCreateProviderMutationVariables = Exact<{
   input: IdentityProviderConfigInput;
@@ -11952,6 +12147,8 @@ export type CreateCollectionItemMutationVariables = Exact<{
 export type CreateCollectionItemMutation = { __typename?: 'Mutation', createCollectionItem?: { __typename?: 'CreateCollectionItemPayload', result?: { __typename?: 'CollectionItem', rowId: string, revision: number } | null } | null };
 
 
+export const RelativeMoveAddFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RelativeMoveAddFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}}]}}]}}]}}]} as unknown as DocumentNode<RelativeMoveAddFolderMutation, RelativeMoveAddFolderMutationVariables>;
+export const RelativeMoveTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RelativeMoveTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"position"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TreePosition"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveTreeNodeRelative"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pTargetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pPosition"},"value":{"kind":"Variable","name":{"kind":"Name","value":"position"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}}]}}]}}]}}]} as unknown as DocumentNode<RelativeMoveTreeNodeMutation, RelativeMoveTreeNodeMutationVariables>;
 export const AdminCreateProviderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminCreateProvider"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"IdentityProviderConfigInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createIdentityProvider"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"identityProvider"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"providerId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"issuer"}},{"kind":"Field","name":{"kind":"Name","value":"clientId"}},{"kind":"Field","name":{"kind":"Name","value":"hasClientSecret"}},{"kind":"Field","name":{"kind":"Name","value":"scopes"}},{"kind":"Field","name":{"kind":"Name","value":"pkce"}},{"kind":"Field","name":{"kind":"Name","value":"discoveryEndpoint"}},{"kind":"Field","name":{"kind":"Name","value":"allowedDomains"}},{"kind":"Field","name":{"kind":"Name","value":"enabled"}},{"kind":"Field","name":{"kind":"Name","value":"callbackUrl"}}]}}]}}]}}]} as unknown as DocumentNode<AdminCreateProviderMutation, AdminCreateProviderMutationVariables>;
 export const AdminUpdateProviderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminUpdateProvider"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"IdentityProviderConfigInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateIdentityProvider"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"identityProvider"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"clientId"}},{"kind":"Field","name":{"kind":"Name","value":"hasClientSecret"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]} as unknown as DocumentNode<AdminUpdateProviderMutation, AdminUpdateProviderMutationVariables>;
 export const PublicProvidersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"PublicProviders"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publicIdentityProviders"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"providerId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"loginOptions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"passwordSignInEnabled"}}]}}]}}]} as unknown as DocumentNode<PublicProvidersQuery, PublicProvidersQueryVariables>;

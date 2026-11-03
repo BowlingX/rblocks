@@ -6341,6 +6341,115 @@ input RestoreCollectionItemInput {
   pRestoreToRoot: Boolean
 }
 
+"""The output of our `moveAssetNodeRelative` mutation."""
+type MoveAssetNodeRelativePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: AssetTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `AssetTree`. May be used by Relay 1."""
+  assetTreeEdge(
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): AssetTreeEdge
+}
+
+"""All input for the `moveAssetNodeRelative` mutation."""
+input MoveAssetNodeRelativeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pTargetId: UUID
+  pPosition: TreePosition
+}
+
+"""
+Where a moved node goes relative to its target: right `before` or `after` it
+among its siblings, or `inside` it as its last child.
+"""
+enum TreePosition {
+  before
+  after
+  inside
+}
+
+"""The output of our `moveSymbolNodeRelative` mutation."""
+type MoveSymbolNodeRelativePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: SymbolTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `SymbolTree`. May be used by Relay 1."""
+  symbolTreeEdge(
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): SymbolTreeEdge
+}
+
+"""All input for the `moveSymbolNodeRelative` mutation."""
+input MoveSymbolNodeRelativeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pTargetId: UUID
+  pPosition: TreePosition
+}
+
+"""The output of our `moveTemplateNodeRelative` mutation."""
+type MoveTemplateNodeRelativePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: TemplateTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `TemplateTree`. May be used by Relay 1."""
+  templateTreeEdge(
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): TemplateTreeEdge
+}
+
+"""All input for the `moveTemplateNodeRelative` mutation."""
+input MoveTemplateNodeRelativeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pTargetId: UUID
+  pPosition: TreePosition
+}
+
 """The output of our `unbanUser` mutation."""
 type UnbanUserPayload {
   """
@@ -6696,6 +6805,39 @@ input RestoreDeletedTreeNodeInput {
   pNewSlug: String
   pRestoreToRoot: Boolean
   pNewName: String
+}
+
+"""The output of our `moveTreeNodeRelative` mutation."""
+type MoveTreeNodeRelativePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentTree`. May be used by Relay 1."""
+  documentTreeEdge(
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentTreeEdge
+}
+
+"""All input for the `moveTreeNodeRelative` mutation."""
+input MoveTreeNodeRelativeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pTargetId: UUID
+  pPosition: TreePosition
 }
 
 """The output of our `addTreeNode` mutation."""
@@ -10007,6 +10149,36 @@ type Mutation {
     input: RestoreCollectionItemInput!
   ): RestoreCollectionItemPayload
 
+  """
+  Moves an asset tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle.
+  """
+  moveAssetNodeRelative(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveAssetNodeRelativeInput!
+  ): MoveAssetNodeRelativePayload
+
+  """
+  Moves a symbol tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle.
+  """
+  moveSymbolNodeRelative(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveSymbolNodeRelativeInput!
+  ): MoveSymbolNodeRelativePayload
+
+  """
+  Moves a template tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle.
+  """
+  moveTemplateNodeRelative(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveTemplateNodeRelativeInput!
+  ): MoveTemplateNodeRelativePayload
+
   """Lifts a ban. Requires the `user_manage` permission."""
   unbanUser(
     """
@@ -10114,6 +10286,16 @@ type Mutation {
     """
     input: RestoreDeletedTreeNodeInput!
   ): RestoreDeletedTreeNodePayload
+
+  """
+  Moves a page node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates `path`, `sortPath` and `slugPath` for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle.
+  """
+  moveTreeNodeRelative(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveTreeNodeRelativeInput!
+  ): MoveTreeNodeRelativePayload
 
   """
   Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `pNodeType` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s.
