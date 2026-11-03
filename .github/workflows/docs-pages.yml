@@ -59,8 +59,9 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run storybook:build --filter=@rblocks/core --filter=@rblocks/mcp
+      - run: pnpm turbo run storybook:build --filter=@rblocks/core --filter=@rblocks/mcp --filter=@rblocks/native-bridge
       - run: mv packages/mcp/storybook-static packages/core/storybook-static/mcp
+      - run: mv packages/native-bridge/storybook-static packages/core/storybook-static/native-bridge
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: storybook

@@ -8,6 +8,7 @@ const layout = [
   ['packages/docs/out', '.'],
   ['packages/core/storybook-static', 'storybook'],
   ['packages/mcp/storybook-static', 'storybook/mcp'],
+  ['packages/native-bridge/storybook-static', 'storybook/native-bridge'],
 ] as const
 
 rmSync(site, { recursive: true, force: true })
