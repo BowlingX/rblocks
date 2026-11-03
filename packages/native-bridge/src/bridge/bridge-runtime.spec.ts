@@ -34,15 +34,20 @@ function connected() {
       'document.status': (payload) => {
         events.push(payload)
       },
+      'outline.reveal': ({ nodeId }) => {
+        if (nodeId === 'missing') throw new Error('No such row')
+        events.push(nodeId)
+      },
     }),
   )
   const frames: (() => void)[] = []
+  const onError = vi.fn()
   const runtime = createBridgeRuntime(channel.page, {
-    onError: vi.fn(),
+    onError,
     requestFrame: (callback) => frames.push(callback),
     cancelFrame: () => {},
   })
-  return { channel, runtime, events, frames }
+  return { channel, runtime, events, frames, onError }
 }
 
 it('opens with hello and takes the configuration native answers with', async () => {
@@ -102,4 +107,14 @@ it('reports frame channels through the client and stops answering once closed', 
   await expect(
     channel.native.post(message('history.undo', {}, 'u1')),
   ).rejects.toThrow('Nothing listens')
+})
+
+it('emits events and reports the ones native refused', async () => {
+  const { runtime, events, onError } = connected()
+  await runtime.open(hello, vi.fn())
+  runtime.emit('outline.reveal', { nodeId: 'n1' })
+  runtime.emit('outline.reveal', { nodeId: 'missing' })
+  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce())
+  expect(events).toEqual(['n1'])
+  expect(onError.mock.calls[0]?.[0]).toMatchObject({ code: 'internal' })
 })

@@ -1,5 +1,6 @@
 import {
   type Configure,
+  type EventType,
   nativeMessages,
   type NativeMessages,
   pageMessages,
@@ -25,6 +26,11 @@ type Handlers = MessageHandlers<NativeMessages>
 export interface BridgeRuntime {
   readonly client: BridgeClient<PageMessages>
   readonly scheduler: FrameScheduler<PageMessages>
+  /** Sends an event, reporting a failure to `onError`. */
+  emit<T extends EventType<PageMessages>>(
+    type: T,
+    payload: PayloadInput<PageMessages, T>,
+  ): void
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
   /** Starts answering native and sends `hello`; `onConfigure` takes the reply and every later `configure`. */
@@ -67,6 +73,9 @@ export function createBridgeRuntime(
   return {
     client,
     scheduler,
+    emit(type, payload) {
+      client.emit(type, payload).catch(onError)
+    },
     handle: add,
     async open(hello, onConfigure) {
       stop ??= transport.listen(createDispatcher(nativeMessages, handlers))

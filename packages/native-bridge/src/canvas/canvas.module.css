@@ -1,0 +1,67 @@
+@layer blocks.components {
+  .root {
+    --canvas-background: light-dark(#f2f2f4, #1c1c1e);
+    --canvas-dot: light-dark(rgb(115 115 115 / 32%), rgb(166 166 166 / 22%));
+
+    color-scheme: light dark;
+    position: fixed;
+    inset: 0;
+    overflow: clip;
+    background: var(--canvas-background);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .backdrop {
+    --grid-fine: 12px;
+    --grid-fine-opacity: 0;
+    --grid-x: 0px;
+    --grid-y: 0px;
+  }
+
+  .backdrop,
+  .backdrop::before,
+  .backdrop::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .backdrop::before,
+  .backdrop::after {
+    content: '';
+    background-image: radial-gradient(
+      circle,
+      var(--canvas-dot) 0 1px,
+      transparent 1.5px
+    );
+    background-size: var(--spacing) var(--spacing);
+    background-position: calc(var(--grid-x) - var(--spacing) / 2)
+      calc(var(--grid-y) - var(--spacing) / 2);
+  }
+
+  .backdrop::before {
+    --spacing: var(--grid-fine);
+    opacity: var(--grid-fine-opacity);
+  }
+
+  .backdrop::after {
+    --spacing: calc(var(--grid-fine) * 2);
+  }
+
+  .camera,
+  .world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    transform-origin: 0 0;
+  }
+
+  .placement {
+    position: absolute;
+  }
+}

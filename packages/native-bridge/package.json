@@ -120,7 +120,10 @@
   },
   "dependencies": {
     "@rblocks/core": "workspace:*",
-    "zod": "^4.5.4"
+    "lucide-react": "^1.42.0",
+    "react-intl": "^12.1.4",
+    "zod": "^4.5.4",
+    "zustand": "^5.0.13"
   },
   "devDependencies": {
     "@rblocks/fixtures": "workspace:*",
@@ -128,7 +131,6 @@
     "@storybook/addon-docs": "^10.6.3",
     "@storybook/addon-vitest": "^10.6.3",
     "@storybook/react-vite": "^10.6.3",
-    "@swc/plugin-formatjs": "^13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
@@ -142,7 +144,8 @@
     "storybook": "10.6.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "yjs": "^13.6.33"
   },
   "peerDependencies": {
     "react": "^19.3",
