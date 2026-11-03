@@ -18,8 +18,12 @@ export interface RichTextFieldRef {
   assets?: RichTextAssetsMeta | null
 }
 
-/** Where the caret goes when a field activates: its end, a document position, or the position nearest a point in the frame's client coordinates. */
-export type RichTextInitialSelection = 'end' | number | { x: number; y: number }
+/** Where the caret goes when a field activates: its end, a document position, the position nearest a point in the frame's client coordinates, or a range of document positions to select. */
+export type RichTextInitialSelection =
+  | 'end'
+  | number
+  | { x: number; y: number }
+  | { from: number; to: number }
 
 export interface RichTextActivationState {
   /** The field is edited in place. */

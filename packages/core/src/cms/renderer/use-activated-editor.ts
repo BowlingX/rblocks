@@ -10,15 +10,21 @@ function syncEditable(editor: Editor, isActive: boolean) {
   if (editor.isEditable !== isActive) editor.setEditable(isActive)
 }
 
-function caretPosition(editor: Editor, selection: RichTextInitialSelection) {
+type CaretSelection = Exclude<RichTextInitialSelection, { from: number }>
+
+function caretPosition(editor: Editor, selection: CaretSelection) {
   if (typeof selection !== 'object') return selection
   const hit = editor.view.posAtCoords({ left: selection.x, top: selection.y })
   return hit?.pos ?? 'end'
 }
 
 function focusAt(editor: Editor, selection: RichTextInitialSelection) {
-  if (!editor.isDestroyed)
-    editor.commands.focus(caretPosition(editor, selection))
+  if (editor.isDestroyed) return
+  if (typeof selection === 'object' && 'from' in selection) {
+    editor.chain().setTextSelection(selection).focus().run()
+    return
+  }
+  editor.commands.focus(caretPosition(editor, selection))
 }
 
 function releaseSelection(editor: Editor) {

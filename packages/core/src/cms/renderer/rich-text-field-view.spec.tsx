@@ -88,6 +88,13 @@ describe('initialSelection', () => {
     expect(editor().state.selection.from).toBe(3)
   })
 
+  it('selects a range of document positions', async () => {
+    const { activate, editor } = renderBlock(controlled)
+    await activate({ active: true, initialSelection: { from: 2, to: 4 } })
+    const { from, to } = editor().state.selection
+    expect([from, to]).toEqual([2, 4])
+  })
+
   it('places the caret nearest a point in the frame', async () => {
     const { activate, editor } = renderBlock(controlled)
     const posAtCoords = vi
