@@ -1,9 +1,11 @@
 'use client'
 
 import 'zod/compile'
-import { type ComponentType, Suspense, lazy } from 'react'
+import { type ComponentType, type ReactNode, Suspense, lazy } from 'react'
 
 import type { SchemaRegistry } from '@rblocks/core/cms'
+
+import { StandaloneAppSkeleton } from '@rblocks/core/internal/app/ui/app-skeleton/standalone-app-skeleton.jsx'
 
 import type {
   EditorProps,
@@ -31,9 +33,10 @@ const NativeBridge = lazy(() =>
 function bindLazy<P extends object, O extends object>(
   Page: ComponentType<P & O>,
   options: O,
+  fallback: ReactNode = null,
 ) {
   return (props: P) => (
-    <Suspense fallback={null}>
+    <Suspense fallback={fallback}>
       <Page {...props} {...options} />
     </Suspense>
   )
@@ -43,7 +46,11 @@ export function createClient<TSchemas extends SchemaRegistry>(
   options: ClientOptions<TSchemas>,
 ) {
   return {
-    Editor: bindLazy<EditorProps, ClientOptions<TSchemas>>(Editor, options),
+    Editor: bindLazy<EditorProps, ClientOptions<TSchemas>>(
+      Editor,
+      options,
+      <StandaloneAppSkeleton />,
+    ),
     McpApp: bindLazy<McpAppProps, ClientOptions<TSchemas>>(McpApp, options),
     NativeBridge: bindLazy<NativeBridgeProps, ClientOptions<TSchemas>>(
       NativeBridge,

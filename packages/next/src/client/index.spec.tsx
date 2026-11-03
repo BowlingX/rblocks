@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 
 import { Main } from '@rblocks/core/app'
+import { StandaloneAppSkeleton } from '@rblocks/core/internal/app/ui/app-skeleton/standalone-app-skeleton.jsx'
 import { McpApp as McpAppShell } from '@rblocks/mcp/app'
 import { NativeBridge as NativeBridgePage } from '@rblocks/native-bridge/session'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -56,6 +57,14 @@ describe('createClient', () => {
       ...previewProps,
       componentRegistry: registry,
     })
+  })
+
+  it('shows the app skeleton while the editor loads', () => {
+    const client = createClient({ componentRegistry: registry })
+    const { fallback } = client.Editor(editorProps).props
+    expect(fallback.type).toBe(StandaloneAppSkeleton)
+    expect(renderToStaticMarkup(fallback)).toContain('Loading…')
+    expect(client.McpApp(previewProps).props.fallback).toBeNull()
   })
 
   it('resolves the lazy boundary to the editor', async () => {
