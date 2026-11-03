@@ -6,6 +6,8 @@ import {
   pageMessages,
   type PageMessages,
   type PayloadInput,
+  type ReplyOutput,
+  type RequestType,
 } from '#protocol'
 import {
   type BridgeTransport,
@@ -29,6 +31,11 @@ export interface BridgeRuntime {
     type: T,
     payload: PayloadInput<PageMessages, T>,
   ): void
+  /** Sends a request once native answered `hello` and resolves with its reply. */
+  request<T extends RequestType<PageMessages>>(
+    type: T,
+    payload: PayloadInput<PageMessages, T>,
+  ): Promise<ReplyOutput<PageMessages, T>>
   /** Reports the invalidated frame channels now, a failure to `onError`. */
   flush(): void
   /** Answers native's messages of these types until the returned function runs. */
@@ -79,6 +86,10 @@ export function createBridgeRuntime(
     scheduler,
     emit(type, payload) {
       send(type, payload).catch(onError)
+    },
+    async request(type, payload) {
+      await answered
+      return client.request(type, payload)
     },
     flush() {
       try {

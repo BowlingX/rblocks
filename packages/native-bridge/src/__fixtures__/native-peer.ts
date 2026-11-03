@@ -31,9 +31,13 @@ export function createNativePeer(configuration: Partial<Configure> = {}) {
   const channel = createMemoryChannel()
   const received: { type: string; payload: unknown }[] = []
   const answer = { ...POINTER_CONFIGURATION, ...configuration }
+  const replies: Record<string, unknown> = {
+    hello: answer,
+    'session.renew': { renewed: true },
+  }
   const record = (type: string) => (payload: unknown) => {
     received.push({ type, payload })
-    return type === 'hello' ? answer : undefined
+    return replies[type]
   }
   const handlers = Object.fromEntries(
     Object.keys(pageMessages).map((type) => [type, record(type)]),
@@ -44,6 +48,10 @@ export function createNativePeer(configuration: Partial<Configure> = {}) {
     client: createBridgeClient(nativeMessages, channel.native),
     /** What the peer answers `hello` with. */
     configuration: answer,
+    /** Answers later `session.renew` requests with `renewed`. */
+    renewing(renewed: boolean) {
+      replies['session.renew'] = { renewed }
+    },
     /** Every payload of `type` the page sent, oldest first. */
     all<T extends PageType>(type: T) {
       return received

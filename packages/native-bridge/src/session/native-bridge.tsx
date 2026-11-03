@@ -27,6 +27,7 @@ import { type BridgeTransport, webkitTransport } from '#transport'
 
 import { useNativeLanguage } from './native-language.js'
 import { type NativeRouteParams, readRouteParams } from './route-params.js'
+import { useSessionRenewal } from './session-renewal.js'
 import { useSessionStatus } from './session-status.js'
 
 export type NativeBridgeProps = ProviderProps & {
@@ -70,6 +71,7 @@ function NativeWorkspace({
   providers: ProviderProps
   params: NativeRouteParams
 }) {
+  useSessionRenewal()
   const { backend, workspace } = splitProviderProps(providers)
   return (
     <BackendProviders {...backend}>

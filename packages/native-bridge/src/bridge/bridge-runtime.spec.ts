@@ -30,6 +30,7 @@ function connected() {
   channel.native.listen(
     createDispatcher(pageMessages, {
       hello: () => configuration,
+      'session.renew': ({ reason }) => ({ renewed: reason === 'graphql' }),
       'document.status': (payload) => {
         events.push(payload)
       },
@@ -125,4 +126,18 @@ it('holds what it reports until native answered hello', async () => {
   expect(events).toEqual([])
   await runtime.open(hello, vi.fn())
   await vi.waitFor(() => expect(events).toEqual(['early']))
+})
+
+it('asks native once it answered hello', async () => {
+  const { runtime } = connected()
+  const renewal = runtime.request('session.renew', { reason: 'graphql' })
+  const settled = vi.fn()
+  void renewal.then(settled)
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(settled).not.toHaveBeenCalled()
+  await runtime.open(hello, vi.fn())
+  expect(await renewal).toEqual({ renewed: true })
+  expect(
+    await runtime.request('session.renew', { reason: 'collaboration' }),
+  ).toEqual({ renewed: false })
 })
