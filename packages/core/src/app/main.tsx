@@ -7,9 +7,9 @@ import type { ServiceWorkerOptions } from '#app/pwa/service-worker-manager.jsx'
 import '#style.css'
 import {
   BackendProviders,
-  type BackendProvidersProps,
+  type ProviderProps,
+  splitProviderProps,
   WorkspaceProviders,
-  type WorkspaceProvidersProps,
 } from '#app/app-providers.jsx'
 import { useSession } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
@@ -38,62 +38,38 @@ function PreloadWorkspace() {
   return null
 }
 
-type Props = BackendProvidersProps &
-  Omit<WorkspaceProvidersProps, 'children' | 'fallback'> & {
-    /**
-     * Registers a service worker for the editor (installable PWA). Provide the
-     * worker script URL and optionally scope; omit to disable registration.
-     */
-    serviceWorker?: ServiceWorkerOptions
-    /** Non-visual extensions mounted inside the editor workspace, e.g. in-browser agent tools. */
-    children?: ReactNode
-  }
+type Props = ProviderProps & {
+  /**
+   * Registers a service worker for the editor (installable PWA). Provide the
+   * worker script URL and optionally scope; omit to disable registration.
+   */
+  serviceWorker?: ServiceWorkerOptions
+  /** Non-visual extensions mounted inside the editor workspace, e.g. in-browser agent tools. */
+  children?: ReactNode
+}
 
-export const Main = ({
-  componentRegistry,
-  documentTypeRegistry,
-  collections,
-  resolve,
-  lookupUrl,
-  assetMetadataSchema,
-  customControls,
-  resolveDocumentHref,
-  previewUrl,
-  loadMessages,
-  serviceWorker,
-  children,
-  ...backendProps
-}: Props) => (
-  <BackendProviders {...backendProps}>
-    <Toast.Provider>
-      <SessionThemeProvider>
-        <PreloadWorkspace />
-        <WorkspaceProviders
-          componentRegistry={componentRegistry}
-          documentTypeRegistry={documentTypeRegistry}
-          collections={collections}
-          resolve={resolve}
-          lookupUrl={lookupUrl}
-          assetMetadataSchema={assetMetadataSchema}
-          customControls={customControls}
-          resolveDocumentHref={resolveDocumentHref}
-          previewUrl={previewUrl}
-          loadMessages={loadMessages}
-          fallback={<AppSkeleton />}
-        >
-          <EditorExtensionsProvider extensions={children}>
-            <Provider />
-          </EditorExtensionsProvider>
-          <Toaster />
-          {serviceWorker ? (
-            <Suspense fallback={null}>
-              <ServiceWorkerManager {...serviceWorker} />
-            </Suspense>
-          ) : null}
-          <ReauthDialog />
-          <SessionExpired />
-        </WorkspaceProviders>
-      </SessionThemeProvider>
-    </Toast.Provider>
-  </BackendProviders>
-)
+export const Main = ({ serviceWorker, children, ...providers }: Props) => {
+  const { backend, workspace } = splitProviderProps(providers)
+  return (
+    <BackendProviders {...backend}>
+      <Toast.Provider>
+        <SessionThemeProvider>
+          <PreloadWorkspace />
+          <WorkspaceProviders {...workspace} fallback={<AppSkeleton />}>
+            <EditorExtensionsProvider extensions={children}>
+              <Provider />
+            </EditorExtensionsProvider>
+            <Toaster />
+            {serviceWorker ? (
+              <Suspense fallback={null}>
+                <ServiceWorkerManager {...serviceWorker} />
+              </Suspense>
+            ) : null}
+            <ReauthDialog />
+            <SessionExpired />
+          </WorkspaceProviders>
+        </SessionThemeProvider>
+      </Toast.Provider>
+    </BackendProviders>
+  )
+}

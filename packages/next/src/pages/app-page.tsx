@@ -23,11 +23,15 @@ import type { App } from '#define.js'
 import { NOINDEX } from '#noindex.js'
 import { SEGMENTS } from '#paths.js'
 
-export interface EditorProps {
+/** The native editor's page, signed in through the session handoff; the editor gets the same. */
+export interface NativeBridgeProps {
   baseURL: string
   resolve: ResolveAction
-  /** Path of the app's lookup route, requested from the editor's origin. */
+  /** Path of the app's lookup route, requested from the page's origin. */
   lookupUrl: string
+}
+
+export interface EditorProps extends NativeBridgeProps {
   serviceWorker: ServiceWorkerOptions
   previewUrl?: string
 }
@@ -36,14 +40,6 @@ export interface McpAppProps {
   resolve: ResolveAction
   editorPath: string
   verifyUrl: string
-}
-
-/** The native editor's page, signed in through the session handoff. */
-export interface NativeBridgeProps {
-  baseURL: string
-  resolve: ResolveAction
-  /** Path of the app's lookup route, requested from the page's origin. */
-  lookupUrl: string
 }
 
 export interface AppPageParams {
@@ -121,8 +117,7 @@ function editorMetadata(app: App): Metadata {
   }
 }
 
-/** What the signed-in pages share: the backend, app resolvers behind the session, and the lookup route. */
-function sessionPageProps(app: App) {
+function sessionPageProps(app: App): NativeBridgeProps {
   return {
     baseURL: app.env.BLOCKS_BASE_URL,
     resolve: editorResolve(app.resolve),

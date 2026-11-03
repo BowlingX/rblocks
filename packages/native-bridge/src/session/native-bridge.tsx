@@ -4,9 +4,9 @@ import { Suspense, use, useState } from 'react'
 
 import {
   BackendProviders,
-  type BackendProvidersProps,
+  type ProviderProps,
+  splitProviderProps,
   WorkspaceProviders,
-  type WorkspaceProvidersProps,
 } from '@rblocks/core/app'
 import {
   OpenDocument,
@@ -31,11 +31,10 @@ import { type BridgeTransport, webkitTransport } from '#transport'
 import { type NativeRouteParams, readRouteParams } from './route-params.js'
 import { useSessionStatus } from './session-status.js'
 
-export type NativeBridgeProps = Omit<BackendProvidersProps, 'children'> &
-  Omit<WorkspaceProvidersProps, 'children' | 'fallback'> & {
-    /** Replaces the web view channel to the app, read on mount; e.g. a memory transport in tests. */
-    transport?: BridgeTransport
-  }
+export type NativeBridgeProps = ProviderProps & {
+  /** Replaces the web view channel to the app, read on mount; e.g. a memory transport in tests. */
+  transport?: BridgeTransport
+}
 
 function OpenedDocument({ session }: { session: SessionStatus }) {
   const { doc, externalDataStore, ready } = useOpenDocument()
@@ -66,40 +65,17 @@ function NativeDocument({ params }: { params: NativeRouteParams }) {
   )
 }
 
-function NativeBridgePage({
-  transport,
-  componentRegistry,
-  documentTypeRegistry,
-  collections,
-  resolve,
-  lookupUrl,
-  assetMetadataSchema,
-  customControls,
-  resolveDocumentHref,
-  previewUrl,
-  loadMessages,
-  ...backend
-}: NativeBridgeProps) {
+function NativeBridgePage({ transport, ...providers }: NativeBridgeProps) {
   use(browser())
   const [channel] = useState(() => transport ?? webkitTransport())
   const [params] = useState(() => readRouteParams(window.location.search))
   if (!channel) return null
+  const { backend, workspace } = splitProviderProps(providers)
   return (
     <BridgeSession transport={channel} surface="canvas">
       <BackendProviders {...backend}>
         <ThemeProvider>
-          <WorkspaceProviders
-            componentRegistry={componentRegistry}
-            documentTypeRegistry={documentTypeRegistry}
-            collections={collections}
-            resolve={resolve}
-            lookupUrl={lookupUrl}
-            assetMetadataSchema={assetMetadataSchema}
-            customControls={customControls}
-            resolveDocumentHref={resolveDocumentHref}
-            previewUrl={previewUrl}
-            loadMessages={loadMessages}
-          >
+          <WorkspaceProviders {...workspace}>
             <Hocuspocus>
               <NativeDocument params={params} />
             </Hocuspocus>

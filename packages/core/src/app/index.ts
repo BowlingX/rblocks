@@ -1,6 +1,8 @@
 export {
   BackendProviders,
   type BackendProvidersProps,
+  type ProviderProps,
+  splitProviderProps,
   WorkspaceProviders,
   type WorkspaceProvidersProps,
 } from './app-providers.js'
