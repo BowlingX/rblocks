@@ -17,3 +17,11 @@ export const refuseUntrustedUpgrade: MiddlewareHandler = async (c, next) => {
   }
   await next()
 }
+
+/** The origin of `url` when TRUSTED_ORIGINS lists it; null for any other or malformed URL. */
+export function trustedOriginOf(url: string) {
+  const origin = URL.parse(url)?.origin
+  return origin !== undefined && config.TRUSTED_ORIGINS.includes(origin)
+    ? origin
+    : null
+}
