@@ -126,19 +126,27 @@ function renderTarget(
   return { ...rendered, harness, reconnect }
 }
 
-function simulateDelete(harness: ReturnType<typeof createHarness>, id: string) {
+function simulateChange(
+  harness: ReturnType<typeof createHarness>,
+  event: string,
+  id: string,
+) {
   harness.subscriptionLink.simulateResult({
     result: {
       data: {
         documentTreeChanged: {
           __typename: 'DocumentTreeChangedPayload',
-          event: 'delete',
+          event,
           id,
           row: null,
         },
       },
     },
   })
+}
+
+function simulateDelete(harness: ReturnType<typeof createHarness>, id: string) {
+  simulateChange(harness, 'delete', id)
 }
 
 function seedTree(harness: ReturnType<typeof createHarness>) {
@@ -266,5 +274,27 @@ describe('useDocumentTarget', () => {
 
     simulateDelete(harness, FOLDER)
     await waitFor(() => expect(result.current.removed).toBe(true))
+  })
+
+  it('reports each live delete once, until the node shows again or another is asked for', async () => {
+    const { result, harness, rerender } = renderTarget([
+      nodeMock(ROW, [pageNode(ROW, FOLDER)]),
+      nodeMock(OTHER_ROW, [pageNode(OTHER_ROW)]),
+      variantsMock,
+    ])
+    seedTree(harness)
+    await waitFor(() => expect(result.current.status).toBe('open'))
+
+    simulateDelete(harness, ROW)
+    await waitFor(() => expect(result.current.removed).toBe(true))
+    simulateChange(harness, 'create', ROW)
+    await waitFor(() => expect(result.current.removed).toBe(false))
+    simulateDelete(harness, ROW)
+    await waitFor(() => expect(result.current.removed).toBe(true))
+
+    rerender(request(OTHER_ROW))
+    expect(result.current.removed).toBe(false)
+    rerender(request(ROW))
+    expect(result.current.removed).toBe(false)
   })
 })

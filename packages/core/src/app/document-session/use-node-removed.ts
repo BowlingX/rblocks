@@ -79,22 +79,42 @@ function cachedTreeRows(client: ApolloClient, kind: WorkspaceKind) {
   return data?.subtree?.nodes.filter((row) => row != null)
 }
 
-/** A `delete` names only the top of the deleted branch, so an ancestor of the node counts too; an optimistic delete may already have dropped the node from the cache. Without a cached tree the node refetches, which settles it as missing. */
-function useDeletesNode(kind: WorkspaceKind | null, treeRowId: string | null) {
+function deletesBranchOf(
+  client: ApolloClient,
+  kind: WorkspaceKind,
+  treeRowId: string,
+  deletedId: string,
+) {
+  if (deletedId === treeRowId) return true
+  const rows = cachedTreeRows(client, kind)
+  if (rows) return isInDeletedBranch(rows, treeRowId, deletedId)
+  refetchNode(client, kind)
+  return false
+}
+
+type Removal = 'removed' | 'found' | null
+
+function removalBy(
+  client: ApolloClient,
+  kind: WorkspaceKind,
+  treeRowId: string,
+  { event, id }: { event: string; id: string },
+): Removal {
+  if (event !== 'delete') return id === treeRowId ? 'found' : null
+  return deletesBranchOf(client, kind, treeRowId, id) ? 'removed' : null
+}
+
+/** A `delete` names only the top of the deleted branch, so an ancestor of the node counts too; an optimistic delete may already have dropped the node from the cache. Without a cached tree the node refetches, which settles it as missing. Any other change naming the node finds it again, e.g. once restored. */
+function useRemovalOf(kind: WorkspaceKind | null, treeRowId: string | null) {
   const client = useApolloClient()
   useOnSocketReconnect(() => {
     if (kind && treeRowId) refetchNode(client, kind)
   })
   return useCallback(
-    (change: TreeChange | null | undefined) => {
-      if (change?.event !== 'delete' || !change.id || !kind || !treeRowId) {
-        return false
-      }
-      if (change.id === treeRowId) return true
-      const rows = cachedTreeRows(client, kind)
-      if (rows) return isInDeletedBranch(rows, treeRowId, change.id)
-      refetchNode(client, kind)
-      return false
+    (change: TreeChange | null | undefined): Removal => {
+      const id = change?.id
+      if (!id || !kind || !treeRowId) return null
+      return removalBy(client, kind, treeRowId, { event: change.event, id })
     },
     [client, kind, treeRowId],
   )
@@ -102,18 +122,21 @@ function useDeletesNode(kind: WorkspaceKind | null, treeRowId: string | null) {
 
 /**
  * True once the node is deleted live from its tree, itself or with an
- * ancestor. Refetches the node after a reconnect, since the deletes of the gap
- * never arrive.
+ * ancestor, until another node is asked for or a change shows the node again.
+ * Refetches the node after a reconnect, since the deletes of the gap never
+ * arrive.
  */
 export function useNodeRemoved(
   treeRowId: string | null,
   kind: WorkspaceKind | null,
 ) {
   const nodeKey = treeRowId && kind ? `${kind}:${treeRowId}` : null
-  const [removedKey, setRemovedKey] = useState<string | null>(null)
-  const deletesNode = useDeletesNode(kind, treeRowId)
+  const [removal, setRemoval] = useState({ nodeKey, removed: false })
+  if (removal.nodeKey !== nodeKey) setRemoval({ nodeKey, removed: false })
+  const removalOf = useRemovalOf(kind, treeRowId)
   const onChange = (change: TreeChange | null | undefined) => {
-    if (deletesNode(change)) setRemovedKey(nodeKey)
+    const next = removalOf(change)
+    if (next) setRemoval({ nodeKey, removed: next === 'removed' })
   }
 
   useSubscription(DocumentTreeChangedSubscription, {
@@ -132,5 +155,5 @@ export function useNodeRemoved(
     onData: ({ data }) => onChange(data.data?.templateTreeChanged),
   })
 
-  return nodeKey !== null && removedKey === nodeKey
+  return removal.nodeKey === nodeKey && removal.removed
 }
