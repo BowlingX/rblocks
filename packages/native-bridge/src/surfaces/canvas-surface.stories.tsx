@@ -6,6 +6,7 @@ import {
   canvasStories,
   centerOf,
   selectedRect,
+  withNativeBackdrop,
   zoomOut,
 } from '#__fixtures__/canvas-story.jsx'
 import { createDemoDocument } from '#__fixtures__/demo-document.js'
@@ -13,6 +14,7 @@ import { createDemoDocument } from '#__fixtures__/demo-document.js'
 const meta = preview.meta({
   title: 'Surfaces/CanvasSurface',
   parameters: { layout: 'fullscreen' },
+  decorators: [withNativeBackdrop],
 })
 
 const { current, fresh, render } = canvasStories(createDemoDocument)
@@ -57,7 +59,7 @@ export const FrameLayout = meta.story({
   },
 })
 
-/** Applies native's camera to the world and the dot grid, moves the measured rects with it, reports the seq it measured with and answers fit, reset and reveal. */
+/** Applies native's camera to the world, painting nothing behind the frames for native's backdrop to show, moves the measured rects with it, reports the seq it measured with and answers fit, reset and reveal. */
 export const Camera = meta.story({
   beforeEach: fresh(),
   render,
@@ -75,11 +77,7 @@ export const Camera = meta.story({
       }),
     )
     const root = within(canvasElement).getByTestId('native-canvas')
-    const backdrop = root.firstElementChild as HTMLElement
-    expect(backdrop.style.transform).toBe(
-      'translate3d(22px, 23px, 0px) scale(1)',
-    )
-    expect(backdrop.style.getPropertyValue('--grid-fine-opacity')).toBe('0')
+    expect(getComputedStyle(root).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     await peer.client.emit('camera.set', {
       camera: { x: 0, y: 0, scale: 1 },
       seq: 2,

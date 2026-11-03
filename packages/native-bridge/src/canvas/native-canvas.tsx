@@ -4,7 +4,6 @@ import {
   type CSSProperties,
   memo,
   type ReactNode,
-  type RefObject,
   useCallback,
   useEffect,
   useMemo,
@@ -21,7 +20,6 @@ import {
 } from '@rblocks/core/viewport'
 import { useStore } from 'zustand'
 
-import { backdropGrid } from './camera.js'
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
 import { type CanvasStore, createCanvasStore } from './canvas-store.js'
 import styles from './canvas.module.css'
@@ -42,31 +40,17 @@ export interface NativeCanvasProps {
   interactiveFrameId?: string | null
 }
 
-function paintBackdrop(
-  element: HTMLElement | null,
-  transform: Transform,
-  previous?: Transform,
-) {
-  if (!element) return
-  const { offset, fade } = backdropGrid(transform)
-  element.style.transform = offset
-  if (previous?.scale === transform.scale) return
-  element.style.setProperty('--grid-fine-opacity', fade)
-}
-
 function useCameraOutput(
   store: CanvasStore,
   move: (transform: Transform, isDragging: boolean) => void,
-  backdropRef: RefObject<HTMLDivElement | null>,
 ) {
-  useEffect(() => {
-    paintBackdrop(backdropRef.current, store.getState().transform)
-    return store.subscribe((state, previous) => {
-      if (state.transform === previous.transform) return
-      move(state.transform, false)
-      paintBackdrop(backdropRef.current, state.transform, previous.transform)
-    })
-  }, [store, move, backdropRef])
+  useEffect(
+    () =>
+      store.subscribe((state, previous) => {
+        if (state.transform !== previous.transform) move(state.transform, false)
+      }),
+    [store, move],
+  )
 }
 
 function useRegistry<T>() {
@@ -148,8 +132,9 @@ function CanvasBridge() {
 
 /**
  * The canvas native drives: its frames side by side in a world that follows
- * native's camera, over a dot grid backdrop that follows it too, in light and
- * dark. Answers the camera and frame messages and reports `frames.layout`.
+ * native's camera. It paints nothing behind the frames, so native's backdrop
+ * shows through the web view. Answers the camera and frame messages and
+ * reports `frames.layout`.
  */
 export function NativeCanvas({
   content,
@@ -162,11 +147,10 @@ export function NativeCanvas({
   const [placements, place] = useRegistry<HTMLElement>()
   const { iframes, register } = useFrameRegistry()
   const rootRef = useRef<HTMLDivElement>(null)
-  const backdropRef = useRef<HTMLDivElement>(null)
   const { cameraRef, contentRef, onGestureChange } = useCameraTransform({
     initialTransform: store.getState().transform,
   })
-  useCameraOutput(store, onGestureChange, backdropRef)
+  useCameraOutput(store, onGestureChange)
   const value = useMemo<CanvasValue>(
     () => ({
       frames: FRAMES,
@@ -182,7 +166,6 @@ export function NativeCanvas({
   return (
     <CanvasContext value={value}>
       <div ref={rootRef} className={styles['root']} data-testid="native-canvas">
-        <div ref={backdropRef} className={styles['backdrop']} />
         <div ref={cameraRef} className={styles['camera']}>
           <div ref={contentRef} className={styles['world']}>
             {FRAMES.map((frame) => (

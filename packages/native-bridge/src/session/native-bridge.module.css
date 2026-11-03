@@ -1,0 +1,10 @@
+@layer blocks.components {
+  html:has(.page),
+  body:has(.page) {
+    background: transparent;
+  }
+
+  .page {
+    display: contents;
+  }
+}

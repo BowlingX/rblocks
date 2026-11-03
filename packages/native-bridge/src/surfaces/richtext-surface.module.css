@@ -6,7 +6,6 @@
       calc(16px + var(--inset-right, 0px)) calc(16px + var(--inset-bottom, 0px))
       calc(16px + var(--inset-left, 0px));
     color-scheme: light dark;
-    background: light-dark(#fff, #1c1c1e);
     color: light-dark(#1c1c1e, #f2f2f4);
   }
 }

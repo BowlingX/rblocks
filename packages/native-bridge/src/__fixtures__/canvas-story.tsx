@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { PageDocument } from '@rblocks/core/cms'
+import type { Decorator } from '@storybook/react-vite'
 
 import { LanguageProviderBase } from '@rblocks/core/internal/app/intl/language-provider.jsx'
 import { createVirtualAwareness } from '@rblocks/core/internal/editor/virtual-room/virtual-awareness.js'
@@ -20,6 +21,19 @@ import { demoRegistry, type demoSchemas } from './demo-document.js'
 import { createNativePeer, type NativePeer } from './native-peer.js'
 
 export const AVATAR_BASE = '/avatars/'
+
+const NATIVE_BACKDROP: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  background: 'light-dark(#f2f2f4, #1c1c1e)',
+}
+
+/** Paints a plain backdrop behind the transparent canvas, where native draws its own. */
+export const withNativeBackdrop: Decorator = (Story) => (
+  <div style={NATIVE_BACKDROP}>
+    <Story />
+  </div>
+)
 
 interface StoryDocument {
   doc: PageDocument<typeof demoSchemas>

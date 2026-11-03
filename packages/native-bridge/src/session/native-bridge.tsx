@@ -29,6 +29,7 @@ import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { type BridgeTransport, webkitTransport } from '#transport'
 
+import styles from './native-bridge.module.css'
 import { useNativeLanguage } from './native-language.js'
 import { type NativeRouteParams, readRouteParams } from './route-params.js'
 import { useSessionRenewal } from './session-renewal.js'
@@ -130,12 +131,16 @@ function NativeBridgePage({ transport, ...providers }: NativeBridgeProps) {
 /**
  * The page the native rblocks app shows in its web view: signs in with the
  * session the app handed off, opens the document its URL names and talks to
- * the app over the native bridge. Renders nothing outside the app.
+ * the app over the native bridge. Keeps the page's html and body transparent,
+ * so native's backdrop shows through the web view. Renders nothing outside
+ * the app.
  */
 export function NativeBridge(props: NativeBridgeProps) {
   return (
-    <Suspense fallback={null}>
-      <NativeBridgePage {...props} />
-    </Suspense>
+    <div className={styles['page']}>
+      <Suspense fallback={null}>
+        <NativeBridgePage {...props} />
+      </Suspense>
+    </div>
   )
 }

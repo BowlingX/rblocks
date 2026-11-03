@@ -1,12 +1,17 @@
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { canvasStories, outlineLabels } from '#__fixtures__/canvas-story.jsx'
+import {
+  canvasStories,
+  outlineLabels,
+  withNativeBackdrop,
+} from '#__fixtures__/canvas-story.jsx'
 import { createDemoDocument } from '#__fixtures__/demo-document.js'
 
 const meta = preview.meta({
   title: 'Surfaces/Outline',
   parameters: { layout: 'fullscreen' },
+  decorators: [withNativeBackdrop],
 })
 
 const { current, fresh, render, renderLocalized } =
