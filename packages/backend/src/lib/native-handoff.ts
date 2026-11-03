@@ -17,10 +17,12 @@ import { type AccessTokenAuth, verifiedAccessClaims } from '#pg/access-token.js'
 import { activeBearerIdentity, readClaim } from '#pg/bearer-identity.js'
 
 import { AccessTokenError } from './access-token-error.js'
+import { pgErrorField } from './pg-error.js'
 
 const HANDOFF_TTL_SECONDS = 60
 const HANDOFF_IDENTIFIER_PREFIX = 'native-handoff:'
 const GRANT_ENDED = 'GRANT_ENDED'
+const GRANT_LIVE_CONSTRAINT = 'session_grant_live'
 
 const handoffSchema = z.object({
   userId: z.string(),
@@ -97,6 +99,19 @@ function trustedSite(site: string) {
   return origin
 }
 
+/**
+ * The web view opens the redeem link itself, which browsers mark `Sec-Fetch-Site: none`;
+ * a link followed from another site must not sign the browser in to someone else's account.
+ */
+function assertOpenedDirectly(ctx: GenericEndpointContext) {
+  const site = ctx.headers?.get('sec-fetch-site')
+  if (site && site !== 'none') {
+    throw new APIError('FORBIDDEN', {
+      message: 'A handoff link only works when the app opens it.',
+    })
+  }
+}
+
 async function consumeHandoff(ctx: GenericEndpointContext, code: string) {
   const verification =
     await ctx.context.internalAdapter.consumeVerificationValue(
@@ -113,15 +128,6 @@ async function consumeHandoff(ctx: GenericEndpointContext, code: string) {
   return handoff.data
 }
 
-function isGrantEnded(error: unknown) {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === '42501'
-  )
-}
-
 async function createHandedOffSession(
   ctx: GenericEndpointContext,
   { userId, grantClientId, grantSessionId, grantScope }: Handoff,
@@ -136,7 +142,7 @@ async function createHandedOffSession(
     )
     return { session, user }
   } catch (error) {
-    if (isGrantEnded(error)) {
+    if (pgErrorField(error, 'constraint') === GRANT_LIVE_CONSTRAINT) {
       throw unauthorized('The app was signed out.', GRANT_ENDED)
     }
     throw error
@@ -187,6 +193,7 @@ export function nativeHandoff(pool: Pool) {
         async (ctx) => {
           ctx.setHeader('cache-control', 'no-store')
           ctx.setHeader('referrer-policy', 'no-referrer')
+          assertOpenedDirectly(ctx)
           const handoff = await consumeHandoff(ctx, ctx.query.code)
           if (new URL(ctx.query.redirect).origin !== handoff.site) {
             throw new APIError('BAD_REQUEST', {

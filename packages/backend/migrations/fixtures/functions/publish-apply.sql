@@ -8,7 +8,7 @@ returns text as $$
   select case when submitted_by is not null then submitted_via end from app_public.publish where id = p_publish_id;
 $$ language sql stable;
 
-comment on function app_private.publish_submitter_via(uuid) is 'The OAuth client the submitter of a publish acted through; null for first-party sessions and when no submitter is recorded.';
+comment on function app_private.publish_submitter_via(uuid) is 'The OAuth client the submitter of a publish acted through; null for a session someone signed in to directly and when no submitter is recorded.';
 
 create or replace function app_private.compose_published_slug_prefix(
   p_parent_id uuid

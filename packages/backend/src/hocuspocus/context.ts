@@ -14,7 +14,7 @@ export interface CollabContext {
   name: string
   role: string
   permissions: readonly Permission[]
-  /** The OAuth client acting on the user's behalf; null for a first-party session. */
+  /** The OAuth client acting on the user's behalf, or the app a session was handed off from; null for a session signed in to directly. */
   clientId: string | null
 }
 

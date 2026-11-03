@@ -1013,7 +1013,7 @@ export type AuditAssetEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1062,7 +1062,7 @@ export type AuditAuthSettingsEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1191,7 +1191,7 @@ export type AuditCollectionItemEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1229,7 +1229,7 @@ export type AuditEvent = {
   targetKind?: Maybe<AuditTargetKind>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1332,7 +1332,7 @@ export type AuditIdentityProviderEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1456,7 +1456,7 @@ export type AuditOauthClientEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1521,7 +1521,7 @@ export type AuditPageEvent = AuditEvent & Node & {
   variantId?: Maybe<Scalars['UUID']['output']>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1742,7 +1742,7 @@ export type AuditPublishEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1807,7 +1807,7 @@ export type AuditSymbolEvent = AuditEvent & Node & {
   variantId?: Maybe<Scalars['UUID']['output']>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1971,7 +1971,7 @@ export type AuditTemplateEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -2040,7 +2040,7 @@ export type AuditUserEvent = AuditEvent & Node & {
   variant?: Maybe<DocumentVariant>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -2184,7 +2184,7 @@ export type AuditVariantEvent = AuditEvent & Node & {
   variantId?: Maybe<Scalars['UUID']['output']>;
   /** The OAuth client the actor acted through; a deleted client keeps its last name. Null when `viaClientId` is. */
   viaClient?: Maybe<OauthClientProfile>;
-  /** The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves. */
+  /** The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves. */
   viaClientId?: Maybe<Scalars['String']['output']>;
 };
 
@@ -7062,9 +7062,9 @@ export type Query = Node & {
   currentActorKind?: Maybe<ActorKind>;
   /** The site login settings. Requires the `user_manage` permission (raises otherwise). */
   currentAuthSettings?: Maybe<AuthSetting>;
-  /** The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
+  /** The OAuth client acting on the user's behalf: the one a delegated access token was issued to, or the app a session was handed off from. Null for a session someone signed in to directly. */
   currentClient?: Maybe<OauthClientProfile>;
-  /** Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
+  /** Returns the OAuth client acting on the user's behalf: the one a delegated access token was issued to, or the app a session was handed off from. Null for a session someone signed in to directly. */
   currentClientId?: Maybe<Scalars['String']['output']>;
   /** The OAuth scopes the caller could hold through its current client: a person's role within what the client may request, or a machine client's grant. Null outside bearer requests. */
   currentGrantableScopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;

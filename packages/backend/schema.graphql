@@ -3346,7 +3346,7 @@ interface AuditEvent implements Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -7545,7 +7545,7 @@ type Query implements Node {
   managedUser(rowId: String!): ManagedUser
 
   """
-  Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
+  Returns the OAuth client acting on the user's behalf: the one a delegated access token was issued to, or the app a session was handed off from. Null for a session someone signed in to directly.
   """
   currentClientId: String
 
@@ -7618,7 +7618,7 @@ type Query implements Node {
   currentUserPermissions: [Permission]
 
   """
-  The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
+  The OAuth client acting on the user's behalf: the one a delegated access token was issued to, or the app a session was handed off from. Null for a session someone signed in to directly.
   """
   currentClient: OauthClientProfile
 
@@ -12323,7 +12323,7 @@ type AuditPageEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -12465,7 +12465,7 @@ type AuditSymbolEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -12607,7 +12607,7 @@ type AuditCollectionItemEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -12721,7 +12721,7 @@ type AuditVariantEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -12837,7 +12837,7 @@ type AuditTemplateEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -12963,7 +12963,7 @@ type AuditAssetEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -13089,7 +13089,7 @@ type AuditPublishEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -13200,7 +13200,7 @@ type AuditUserEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -13311,7 +13311,7 @@ type AuditOauthClientEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -13425,7 +13425,7 @@ type AuditIdentityProviderEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 
@@ -13536,7 +13536,7 @@ type AuditAuthSettingsEvent implements AuditEvent & Node {
   actorUserId: String
 
   """
-  The OAuth client the actor acted through. Null for first-party sessions and system actions, and for machine clients, which appear as the actor themselves.
+  The OAuth client the actor acted through, including the app a session was handed off from. Null for sessions someone signed in to directly and for system actions, and for machine clients, which appear as the actor themselves.
   """
   viaClientId: String
 

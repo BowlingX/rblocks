@@ -1,19 +1,26 @@
-create or replace function app_private.tg__refuse_lapsed_grant_session() returns trigger
+create or replace function app_private.tg__bound_grant_session() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
+declare
+  v_grant_expires_at timestamptz;
 begin
-  perform 1 from app_auth."oauthRefreshToken" r
+  select r."expiresAt" into v_grant_expires_at
+    from app_auth."oauthRefreshToken" r
    where r."userId" = new."userId" and r."clientId" = new."grantClientId"
      and r."sessionId" = new."grantSessionId"
      and r.revoked is null and r."expiresAt" > now()
+   order by r."expiresAt" desc
+   limit 1
    for share;
-  if not found then
-    raise exception 'The grant this session continues has ended' using errcode = 'insufficient_privilege';
+  if v_grant_expires_at is null and TG_OP = 'INSERT' then
+    raise exception 'The grant this session continues has ended'
+      using errcode = 'insufficient_privilege', constraint = 'session_grant_live';
   end if;
+  new."expiresAt" := least(new."expiresAt", coalesce(v_grant_expires_at, old."expiresAt"));
   return new;
 end;
 $$;
 
-comment on function app_private.tg__refuse_lapsed_grant_session() is 'Refuses a handed-off session whose grant holds no live refresh token. The token is locked for share, so a concurrent revocation either waits and then ends the session, or is seen here.';
+comment on function app_private.tg__bound_grant_session() is 'Keeps a handed-off session within its grant: refuses one whose grant holds no live refresh token, and never lets it outlast that token, so it expires with a grant the app stopped refreshing. The token is locked for share, so a concurrent revocation either waits and then ends the session, or is seen here.';
 
 create or replace function app_private.tg__end_grant_sessions() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$

@@ -315,6 +315,25 @@ describe('redeeming a handoff code', () => {
     expect(await handedOffSessions(userId)).toEqual([])
   })
 
+  test('is refused when another site sends the browser to it', async () => {
+    const { tokens } = await nativeSignIn()
+    const code = await mintedCode(tokens.access_token)
+    const followed = await redeem(
+      code,
+      LANDING,
+      new Headers({ 'sec-fetch-site': 'cross-site' }),
+    )
+    expect(followed.status).toBe(403)
+    expect(sessionCookie(followed)).toBeUndefined()
+
+    const opened = await redeem(
+      code,
+      LANDING,
+      new Headers({ 'sec-fetch-site': 'none' }),
+    )
+    expect(opened.status).toBe(303)
+  })
+
   test('keeps the sign-in the grant came from, in a browser holding it', async () => {
     const { userId, loginHeaders, tokens } = await nativeSignIn()
     const code = await mintedCode(tokens.access_token)
@@ -363,6 +382,35 @@ describe('a handed-off session', () => {
     const refreshed = await refresh(tokens.refresh_token!)
     expect(refreshed.status).toBe(200)
     expect(await currentUserId(cookie)).toBe(userId)
+  })
+
+  test('never outlasts the refresh token of its grant', async () => {
+    const { userId, tokens } = await nativeSignIn()
+    const code = await mintedCode(tokens.access_token)
+    await getAuthPool().query(
+      `update "oauthRefreshToken" set "expiresAt" = now() + interval '1 hour'
+        where "userId" = $1`,
+      [userId],
+    )
+    const withinGrant = async () => {
+      const { rows } = await getAuthPool().query<{ within: boolean }>(
+        `select s."expiresAt" <= r."expiresAt" as within
+           from "session" s
+           join "oauthRefreshToken" r on r."sessionId" = s."grantSessionId"
+          where s."userId" = $1 and s."grantClientId" is not null`,
+        [userId],
+      )
+      return rows
+    }
+
+    expect((await redeem(code)).status).toBe(303)
+    expect(await withinGrant()).toEqual([{ within: true }])
+    await getAuthPool().query(
+      `update "session" set "expiresAt" = now() + interval '7 days'
+        where "userId" = $1 and "grantClientId" is not null`,
+      [userId],
+    )
+    expect(await withinGrant()).toEqual([{ within: true }])
   })
 
   test('ends when the app revokes its refresh token', async () => {

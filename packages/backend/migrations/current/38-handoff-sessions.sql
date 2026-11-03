@@ -16,10 +16,10 @@ create index session_grant_client_idx on app_auth."session" ("grantClientId") wh
 
 --!include functions/handoff-sessions.sql
 
-create trigger _200_refuse_lapsed_grant
-  before insert on app_auth."session"
+create trigger _200_bound_grant_session
+  before insert or update of "expiresAt" on app_auth."session"
   for each row when (new."grantClientId" is not null)
-  execute function app_private.tg__refuse_lapsed_grant_session();
+  execute function app_private.tg__bound_grant_session();
 
 create trigger _300_end_grant_sessions_on_revoke
   after update on app_auth."oauthRefreshToken"
