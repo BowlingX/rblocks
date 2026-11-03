@@ -18,7 +18,6 @@ import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
 import { useOverlayReporter } from '#measure'
 import { useOutlineBridge } from '#outline'
-import { usePresenceBridge } from '#presence'
 import {
   createSelectionStore,
   SelectionContext,
@@ -46,9 +45,8 @@ function HistoryStatus({ session }: { session: SessionStatus }) {
 }
 
 function SurfaceBridges({ doc }: { doc: Doc }) {
-  const users = usePresenceBridge()
   useSelectionBridge(doc)
-  useOverlayReporter(doc, users)
+  useOverlayReporter(doc)
   useOutlineBridge(doc)
   useCommandHandlers(doc)
   return null
@@ -56,10 +54,10 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
 
 /**
  * The canvas surface of the native page: renders an open document in the
- * canvas frames and streams its overlay, selection, outline, presence and
- * status to native, answering native's camera, selection, node, outline and
- * history messages. Renders inside `BridgeSession` and an intl provider; in
- * an open room it also claims the selection as edited.
+ * canvas frames and streams its overlay, selection, outline and status to
+ * native, answering native's camera, selection, node, outline and history
+ * messages. Renders inside `BridgeSession` and an intl provider; the overlay
+ * shows what the users of an enclosing `RemotePresence` edit.
  */
 export function CanvasSurface({
   doc,

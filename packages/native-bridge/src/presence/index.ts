@@ -1,1 +1,1 @@
-export { usePresenceBridge } from './use-presence-bridge.js'
+export { RemotePresence, useRemoteUsers } from './remote-presence.js'

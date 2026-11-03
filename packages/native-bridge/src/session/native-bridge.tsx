@@ -19,6 +19,7 @@ import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { browser } from 'react-dom'
 
 import { BridgeSession } from '#bridge'
+import { RemotePresence } from '#presence'
 import {
   CanvasSurface,
   DocumentStatusReporter,
@@ -58,7 +59,9 @@ function NativeDocument({ params }: { params: NativeRouteParams }) {
   const session = useSessionStatus(state)
   return (
     <OpenDocument target={state.target}>
-      <OpenedDocument session={session} />
+      <RemotePresence>
+        <OpenedDocument session={session} />
+      </RemotePresence>
     </OpenDocument>
   )
 }

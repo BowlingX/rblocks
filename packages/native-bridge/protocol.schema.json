@@ -3200,12 +3200,21 @@
                   }
                 ],
                 "description": "Null claims the whole node."
+              },
+              "kind": {
+                "description": "agent acts for the person name; machine is the OAuth machine client name. Absent for a person.",
+                "type": "string",
+                "enum": ["agent", "machine"]
+              },
+              "via": {
+                "description": "The OAuth client an agent connected through.",
+                "type": "string"
               }
             },
             "required": ["nodeId", "fieldPath"],
             "additionalProperties": false
           },
-          "description": "What the user is editing right now."
+          "description": "What the user is editing right now, each claim with its actor: an agent editing for the user is named here."
         }
       },
       "required": ["clientId", "name", "color", "avatarUrl", "editing"],

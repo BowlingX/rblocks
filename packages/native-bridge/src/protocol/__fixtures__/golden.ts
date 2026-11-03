@@ -202,7 +202,10 @@ const EVENTS: Events = {
     users: [
       {
         ...remoteUser,
-        editing: [{ nodeId: 'heading', fieldPath: 'title' }],
+        editing: [
+          { nodeId: 'heading', fieldPath: 'title' },
+          { nodeId: 'hero', fieldPath: null, kind: 'agent', via: 'Claude' },
+        ],
       },
     ],
   },

@@ -120,6 +120,7 @@
   },
   "dependencies": {
     "@rblocks/core": "workspace:*",
+    "es-toolkit": "^1.47.0",
     "lucide-react": "^1.42.0",
     "react-intl": "^12.1.4",
     "zod": "^4.5.4",

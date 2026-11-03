@@ -12,6 +12,12 @@
           {
             "nodeId": "heading",
             "fieldPath": "title"
+          },
+          {
+            "nodeId": "hero",
+            "fieldPath": null,
+            "kind": "agent",
+            "via": "Claude"
           }
         ]
       }

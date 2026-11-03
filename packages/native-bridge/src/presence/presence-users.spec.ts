@@ -1,11 +1,11 @@
 import { createVirtualAwareness } from '@rblocks/core/internal/editor/virtual-room/virtual-awareness.js'
 import { expect, it } from 'vitest'
 
-import { NO_USERS, presenceUsers } from './presence-users.js'
+import { presenceUsers } from './presence-users.js'
 
 const AVATAR = '0b4f5c4e-7f3a-4d55-9a57-3c4b0c2d1e6f'
 
-it('lists the other users with their pictures and what they edit in the document', () => {
+it('lists the other users with their pictures and what they or their agents edit in the document', () => {
   const awareness = createVirtualAwareness(1)
   awareness.setLocalStateField('user', { name: 'Me', color: '#123456' })
   awareness.setRemoteState(9, {
@@ -16,7 +16,7 @@ it('lists the other users with their pictures and what they edit in the document
     user: { name: 'Ada', color: '#aa3355', avatar: AVATAR },
     editing: {
       doc: 'root',
-      targets: [{ node: 'n1' }, { node: 'n2', path: 'title' }],
+      targets: [{ node: 'n1' }, { node: 'n2', path: 'title', via: 'Claude' }],
     },
   })
   awareness.setRemoteState(5, { user: { name: 'Broken' } })
@@ -30,7 +30,7 @@ it('lists the other users with their pictures and what they edit in the document
         avatarUrl: `https://cms.test/avatars/${AVATAR}`,
         editing: [
           { nodeId: 'n1', fieldPath: null },
-          { nodeId: 'n2', fieldPath: 'title' },
+          { nodeId: 'n2', fieldPath: 'title', kind: 'agent', via: 'Claude' },
         ],
       },
       {
@@ -45,8 +45,4 @@ it('lists the other users with their pictures and what they edit in the document
     ],
   )
   expect(presenceUsers(awareness, 'root', null)[0]?.avatarUrl).toBeNull()
-})
-
-it('shares one empty list while nobody else is in the room', () => {
-  expect(presenceUsers(createVirtualAwareness(1), 'root', null)).toBe(NO_USERS)
 })

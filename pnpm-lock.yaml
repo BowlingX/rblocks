@@ -1195,6 +1195,9 @@ importers:
       '@rblocks/core':
         specifier: workspace:*
         version: link:../core
+      es-toolkit:
+        specifier: ^1.47.0
+        version: 1.47.0
       lucide-react:
         specifier: ^1.42.0
         version: 1.52.0(@types/react@19.3.0)(react@19.3.0)

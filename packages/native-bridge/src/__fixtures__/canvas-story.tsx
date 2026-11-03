@@ -6,6 +6,7 @@ import { expect, waitFor } from 'storybook/test'
 import type { Configure, Point, Rect } from '#protocol'
 
 import { BridgeSession } from '#bridge'
+import { RemotePresence } from '#presence'
 import { CanvasSurface } from '#surfaces'
 
 import { createDemoDocument, demoRegistry } from './demo-document.js'
@@ -34,7 +35,9 @@ export function CanvasStory({ story }: { story: CanvasStoryState }) {
     <BridgeSession transport={story.peer.transport} surface="canvas">
       <PresenceAvatarBase value={AVATAR_BASE}>
         <Room>
-          <CanvasSurface doc={story.doc} registry={demoRegistry} />
+          <RemotePresence>
+            <CanvasSurface doc={story.doc} registry={demoRegistry} />
+          </RemotePresence>
         </Room>
       </PresenceAvatarBase>
     </BridgeSession>

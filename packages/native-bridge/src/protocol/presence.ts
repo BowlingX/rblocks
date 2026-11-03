@@ -4,6 +4,17 @@ import { defineMessages, event } from './catalog.js'
 import { colorSchema, idSchema, nonNegativeIntSchema } from './primitives.js'
 import { described, named } from './registry.js'
 
+const actorShape = {
+  kind: described(
+    z.enum(['agent', 'machine']).optional(),
+    'agent acts for the person name; machine is the OAuth machine client name. Absent for a person.',
+  ),
+  via: described(
+    z.string().optional(),
+    'The OAuth client an agent connected through.',
+  ),
+}
+
 export const remoteUserSchema = named(
   'RemoteUser',
   z.strictObject({
@@ -14,14 +25,7 @@ export const remoteUserSchema = named(
     name: z.string(),
     color: colorSchema,
     avatarUrl: z.string().min(1).nullable(),
-    kind: described(
-      z.enum(['agent', 'machine']).optional(),
-      'agent acts for the person name; machine is the OAuth machine client name. Absent for a person.',
-    ),
-    via: described(
-      z.string().optional(),
-      'The OAuth client an agent connected through.',
-    ),
+    ...actorShape,
   }),
   'Another user in the document.',
 )
@@ -37,9 +41,10 @@ const presenceUserSchema = named(
             z.string().min(1).nullable(),
             'Null claims the whole node.',
           ),
+          ...actorShape,
         }),
       ),
-      'What the user is editing right now.',
+      'What the user is editing right now, each claim with its actor: an agent editing for the user is named here.',
     ),
   }),
 )
