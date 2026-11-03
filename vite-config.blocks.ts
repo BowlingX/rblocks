@@ -120,9 +120,11 @@ function packageJsonSubset(dir: string): Plugin {
   }
 }
 
+const require = createRequire(import.meta.url)
+
 /** Rewrites `graphql()` calls against this package's codegen output; only the lib build wants that. */
 const GRAPHQL_CODEGEN_SWC_PLUGIN: [string, Record<string, unknown>] = [
-  '@swc-contrib/plugin-graphql-codegen-client-preset',
+  require.resolve('@swc-contrib/plugin-graphql-codegen-client-preset'),
   { artifactDirectory: './src/gql', gqlTagName: 'graphql' },
 ]
 

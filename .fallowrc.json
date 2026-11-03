@@ -77,7 +77,6 @@
     "oxlint-plugin-react-doctor",
     "oxlint-tailwindcss",
     "intl-messageformat",
-    "@swc-contrib/plugin-graphql-codegen-client-preset",
     "@rblocks/backend",
     "@serwist/next",
     "@apollo/client",
