@@ -101,7 +101,10 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
     () => ({
       'inspector.describe': async ({ nodeId }) => {
         describing(language.locale)
-        return { form: await describeNode(doc, nodeId, language) }
+        return {
+          form: await describeNode(doc, nodeId, language),
+          locale: language.locale,
+        }
       },
       'inspector.watch': ({ nodeId }) => setWatched(nodeId),
       'inspector.validate': ({ nodeId, value }) => ({

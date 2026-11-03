@@ -6,6 +6,7 @@ import {
   idSchema,
   jsonObjectSchema,
   jsonValueSchema,
+  languageTagSchema,
   nodeRefSchema,
   nonNegativeIntSchema,
   pathSchema,
@@ -97,6 +98,10 @@ export const inspectorNativeMessages = defineMessages({
     nodeRefSchema,
     z.strictObject({
       form: described(formSchema.nullable(), 'Null for a node without a form.'),
+      locale: described(
+        languageTagSchema,
+        'The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.',
+      ),
     }),
   ),
   'inspector.watch': event(

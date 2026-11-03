@@ -37,7 +37,10 @@ const plain = canvasStories(createQuoteDocument)
 /** Describes the quote once the canvas answers native. */
 async function describeQuote(peer: NativePeer, nodeId: string) {
   await waitFor(() => expect(peer.last('overlay')).toBeDefined())
-  const { form } = await peer.client.request('inspector.describe', { nodeId })
+  const { form, locale } = await peer.client.request('inspector.describe', {
+    nodeId,
+  })
+  expect(locale).toBe('en')
   return form
 }
 
@@ -145,6 +148,9 @@ export const LanguageAndEditing = meta.story({
       readOnly: true,
     })
     await waitFor(() => expect(peer.all('inspector.invalidated')).toEqual([{}]))
+    expect(
+      await peer.client.request('inspector.describe', { nodeId: ids.quote }),
+    ).toMatchObject({ form: { type: 'quote' }, locale: 'de' })
     await expect(
       peer.client.request('inspector.update', {
         nodeId: ids.quote,

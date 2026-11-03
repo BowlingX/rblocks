@@ -49,7 +49,7 @@ export const Handshake = meta.story({
     )
     expect(peer.last('hello')).toMatchObject({
       surface: 'canvas',
-      capabilities: ['canvas', 'outline', 'richtext', 'inspector'],
+      capabilities: ['canvas', 'outline', 'richtext', 'inspector', 'presence'],
       presets: [
         { viewport: 'desktop', width: 1024, height: 768 },
         { viewport: 'tablet', width: 768, height: 1024 },

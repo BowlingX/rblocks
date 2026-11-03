@@ -45,7 +45,7 @@ it('names the versions, the protocol range, the page, its presets and locales', 
       min: { major: PROTOCOL_VERSION.major, minor: 0 },
       max: PROTOCOL_VERSION,
     },
-    capabilities: ['canvas', 'outline', 'richtext', 'inspector'],
+    capabilities: ['canvas', 'outline', 'richtext', 'inspector', 'presence'],
     native: {
       url: 'http://localhost:3000/rblocks/native',
       locales: ['en', 'de'],

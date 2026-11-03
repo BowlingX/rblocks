@@ -19,15 +19,16 @@
         "variant": {
           "ui:enumNames": [
             {
-              "text": "Wide",
               "svg": "<svg/>"
-            }
+            },
+            "Narrow"
           ]
         }
       },
       "value": {
         "title": "Welcome"
       }
-    }
+    },
+    "locale": "en"
   }
 }

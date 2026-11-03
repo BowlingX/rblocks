@@ -682,9 +682,13 @@
             }
           ],
           "description": "Null for a node without a form."
+        },
+        "locale": {
+          "description": "The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.",
+          "$ref": "#/$defs/LanguageTag"
         }
       },
-      "required": ["form"],
+      "required": ["form", "locale"],
       "additionalProperties": false
     },
     "InspectorForm": {

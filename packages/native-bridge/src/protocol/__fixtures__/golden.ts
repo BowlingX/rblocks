@@ -311,10 +311,11 @@ const EXCHANGES: Exchanges = {
           properties: { title: { type: 'string', minLength: 1 } },
         },
         uiSchema: {
-          variant: { 'ui:enumNames': [{ text: 'Wide', svg: '<svg/>' }] },
+          variant: { 'ui:enumNames': [{ svg: '<svg/>' }, 'Narrow'] },
         },
         value: { title: 'Welcome' },
       },
+      locale: 'en',
     },
   ],
   'inspector.validate': [
