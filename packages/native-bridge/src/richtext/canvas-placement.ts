@@ -1,11 +1,11 @@
-import type { RichTextInitialSelection } from '@rblocks/core/cms'
+import type { CaretSelection } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 
 import type { Point } from '#protocol'
 
 import { type CanvasValue } from '#canvas'
 import { frameLocalPoint } from '#canvas/node-rects.js'
 
-import { fieldEditorIn } from './frame-fields.js'
+import { isEditableIn } from './frame-fields.js'
 import { containsPoint } from './geometry.js'
 import {
   activate,
@@ -15,8 +15,6 @@ import {
   type RichtextTarget,
 } from './richtext-store.js'
 
-type Selection = Exclude<RichTextInitialSelection, { from: number }>
-
 function frameDocumentOf(canvas: CanvasValue, frameId: string) {
   return canvas.surface.iframes.get(frameId)?.iframeRef.current?.contentDocument
 }
@@ -24,7 +22,7 @@ function frameDocumentOf(canvas: CanvasValue, frameId: string) {
 function editableFrames(canvas: CanvasValue, field: FieldKey) {
   return canvas.frames
     .map(({ id }) => id)
-    .filter((frameId) => fieldEditorIn(frameDocumentOf(canvas, frameId), field))
+    .filter((frameId) => isEditableIn(frameDocumentOf(canvas, frameId), field))
 }
 
 function insideFrame(canvas: CanvasValue, frameId: string, point: Point) {
@@ -56,7 +54,7 @@ function placedAt(canvas: CanvasValue, frameIds: string[], point: Point) {
 export function placeSelection(
   canvas: CanvasValue,
   field: FieldKey,
-  selection: Selection,
+  selection: CaretSelection,
 ) {
   const frameIds = editableFrames(canvas, field)
   if (typeof selection === 'object')

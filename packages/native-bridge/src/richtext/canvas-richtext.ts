@@ -4,6 +4,8 @@ import { useEffect, useMemo } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { watchFragmentGone } from '@rblocks/core/internal/editor/richtext/watch-fragment-gone.js'
+
 import type { Point } from '#protocol'
 
 import { useBridge } from '#bridge'
@@ -12,12 +14,22 @@ import { frameProjection } from '#canvas/node-rects.js'
 
 import { placeSelection, startEditing } from './canvas-placement.js'
 import { listenForDoubleTaps } from './double-tap.js'
-import { editableFieldAt } from './frame-fields.js'
-import { deactivate, type RichtextStore, setHovered } from './richtext-store.js'
+import { editableFieldAt, fieldEditorIn } from './frame-fields.js'
+import {
+  deactivate,
+  type FieldEditor,
+  type RichtextStore,
+  setHovered,
+} from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAt } from './word-at.js'
 
 type Doc = PageDocument<SchemaRegistry>
+
+function wordAtPoint(editor: FieldEditor, local: Point) {
+  const pos = editor.view.posAtCoords({ left: local.x, top: local.y })?.pos
+  return pos === undefined ? local : wordAt(editor.state.doc, pos)
+}
 
 /** Edits the field under a point, with the word there selected. */
 function editWordAt(
@@ -28,11 +40,11 @@ function editWordAt(
 ) {
   const hit = editableFieldAt(canvas.surface, doc, point)
   if (!hit) return
-  const { editor, local, field } = hit
-  const pos = editor.view.posAtCoords({ left: local.x, top: local.y })?.pos
+  const { frameDocument, local, field } = hit
+  const editor = fieldEditorIn(frameDocument, field)
   startEditing(store, {
     ...field,
-    initialSelection: pos === undefined ? local : wordAt(editor.state.doc, pos),
+    initialSelection: editor ? wordAtPoint(editor, local) : local,
   })
 }
 
@@ -57,15 +69,31 @@ function canvasHost(
   }
 }
 
+function watchTarget(doc: Doc, store: RichtextStore) {
+  const target = store.getState().target
+  return (
+    target &&
+    watchFragmentGone(
+      doc,
+      target.nodeId,
+      target.fieldPath,
+      doc.getRichTextFragment(target.nodeId, target.fieldPath),
+      () => deactivate(store),
+    )
+  )
+}
+
 function endWhenFieldGone(doc: Doc, store: RichtextStore) {
-  const check = () => {
-    const { target } = store.getState()
-    if (target && !doc.getRichTextFragment(target.nodeId, target.fieldPath)) {
-      deactivate(store)
-    }
+  let stop = watchTarget(doc, store)
+  const unsubscribe = store.subscribe((state, previous) => {
+    if (state.target === previous.target) return
+    stop?.()
+    stop = watchTarget(doc, store)
+  })
+  return () => {
+    unsubscribe()
+    stop?.()
   }
-  doc.ydoc.on('afterTransaction', check)
-  return () => doc.ydoc.off('afterTransaction', check)
 }
 
 function trackHover(
@@ -98,7 +126,7 @@ function trackHover(
  * Inline richtext editing on the canvas: a double tap or double click edits
  * the field under it with the word there selected, native's `richtext.*`
  * messages edit and format fields, and editing ends when editing turns off
- * or the field goes away. With pointer input it tracks the field under the
+ * or the field goes away or is replaced. With pointer input it tracks the field under the
  * pointer for the overlay's text field hints.
  */
 export function useCanvasRichtext(doc: Doc, store: RichtextStore) {

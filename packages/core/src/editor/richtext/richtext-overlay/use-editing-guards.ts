@@ -7,35 +7,13 @@ import { useShallow } from 'zustand/react/shallow'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 
 import { useRichTextEditingStore } from '../richtext-store-context.js'
+import { watchFragmentGone } from '../watch-fragment-gone.js'
 
 function insidePortal(e: Event, portalContainer: HTMLElement | null) {
   // composedPath() keeps the dispatch-time ancestors even when the
   // click target was detached mid-dispatch (e.g. the slash menu closes
   // itself while handling the click).
   return !!portalContainer && e.composedPath().includes(portalContainer)
-}
-
-type EditingDoc = NonNullable<
-  ReturnType<typeof useDocumentNavigation>
->['currentDoc']
-
-function watchFragmentGone(
-  doc: NonNullable<EditingDoc>,
-  nodeId: string | null,
-  fieldPath: string | null,
-  fragment: unknown,
-  stopEditing: () => void,
-) {
-  if (!nodeId || !fieldPath || !fragment) return
-  const { ydoc } = doc
-  const check = () => {
-    if (doc.getRichTextFragment(nodeId, fieldPath) !== fragment) {
-      stopEditing()
-    }
-  }
-  ydoc.on('afterTransaction', check)
-  check()
-  return () => ydoc.off('afterTransaction', check)
 }
 
 /**

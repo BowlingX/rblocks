@@ -131,3 +131,17 @@ export async function activatedSingleBlock(
     expect.objectContaining({ kind: 'list' }),
   )
 }
+
+/** Asks the page to edit a field in place, the caret at `initialSelection`. */
+export function activateField(
+  peer: NativePeer,
+  nodeId: string,
+  fieldPath: string,
+  initialSelection: number | Point | 'end' = 'end',
+) {
+  return peer.client.request('richtext.activate', {
+    nodeId,
+    fieldPath,
+    initialSelection,
+  })
+}

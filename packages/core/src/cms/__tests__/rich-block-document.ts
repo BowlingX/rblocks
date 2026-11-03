@@ -1,8 +1,7 @@
-import type { TiptapEditorHTMLElement } from '@tiptap/core'
-
 import * as Y from 'yjs'
 
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+import { liveEditorIn } from '#tiptap/toolbar-model/live-editor.js'
 
 import { createPageDocument } from '../document.js'
 import {
@@ -31,7 +30,7 @@ export function createRichBlockDocument(text = 'Hello') {
 
 /** The tiptap editor mounted in `container`. */
 export function mountedEditor(container: HTMLElement) {
-  const dom = container.querySelector<TiptapEditorHTMLElement>('.ProseMirror')
-  if (!dom?.editor) throw new Error('no editor mounted')
-  return dom.editor
+  const editor = liveEditorIn(container)
+  if (!editor) throw new Error('no editor mounted')
+  return editor
 }

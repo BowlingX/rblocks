@@ -7,33 +7,39 @@ import {
   getElementAtPoint,
   getElementRect,
 } from '@rblocks/core/internal/editor/utils.js'
+import { liveEditorIn } from '@rblocks/core/internal/tiptap/toolbar-model/live-editor.js'
 
 import type { Point, Rect } from '#protocol'
 
 import { nodeElementIn } from '#canvas/node-rects.js'
 
-import type { FieldEditor, FieldKey, PlacedField } from './richtext-store.js'
+import type { FieldKey, PlacedField } from './richtext-store.js'
 
-const FIELD_SELECTOR = '[data-richtext-field]'
+const EDITABLE_FIELD = '[data-richtext-field]:not([data-richtext-empty])'
 
-interface EditorElement extends Element {
-  editor?: FieldEditor
-}
-
-/** The editor rendering a field element; null for an empty field, which renders none. */
-function editorOf(field: Element | null): FieldEditor | null {
-  const dom = field?.querySelector<EditorElement>('.ProseMirror')
-  const editor = dom?.editor
-  return editor && !editor.isDestroyed ? editor : null
-}
-
-/** The editor of a node's richtext field in a frame's document; null where it does not render one to edit. */
-export function fieldEditorIn(
+function fieldElementIn(
   frameDocument: Document | null | undefined,
   { nodeId, fieldPath }: FieldKey,
 ) {
   const node = frameDocument && nodeElementIn(frameDocument, nodeId)
-  return node ? editorOf(editingFieldElement(node, fieldPath)) : null
+  return node ? editingFieldElement(node, fieldPath) : null
+}
+
+/** Whether a frame's document renders a node's richtext field to edit in place: one with content, outside a symbol. */
+export function isEditableIn(
+  frameDocument: Document | null | undefined,
+  key: FieldKey,
+) {
+  return fieldElementIn(frameDocument, key)?.matches(EDITABLE_FIELD) ?? false
+}
+
+/** The editor of a node's richtext field in a frame's document; null where it renders none. */
+export function fieldEditorIn(
+  frameDocument: Document | null | undefined,
+  key: FieldKey,
+) {
+  const field = fieldElementIn(frameDocument, key)
+  return field && liveEditorIn(field)
 }
 
 function fieldHitAt(
@@ -47,23 +53,26 @@ function fieldHitAt(
   return field && { field, hit: hit.hit }
 }
 
-/** The richtext field to edit under a point in web view coordinates, with its editor and the point in its frame. */
+/** The richtext field to edit under a point in web view coordinates, with its frame's document and the point in its frame. */
 export function editableFieldAt(
   surface: FrameSurface,
   doc: PageDocument<SchemaRegistry>,
   point: Point,
 ) {
   const found = fieldHitAt(surface, doc, point)
-  const editor =
-    found && fieldEditorIn(found.hit.iframe.contentDocument, found.field)
-  if (!found || !editor) return null
+  const frameDocument = found?.hit.iframe.contentDocument
+  if (!found || !isEditableIn(frameDocument, found.field)) return null
   const { field, hit } = found
   const placed: PlacedField = {
     frameId: field.iframeId,
     nodeId: field.nodeId,
     fieldPath: field.fieldPath,
   }
-  return { field: placed, editor, local: { x: hit.iframeX, y: hit.iframeY } }
+  return {
+    field: placed,
+    frameDocument,
+    local: { x: hit.iframeX, y: hit.iframeY },
+  }
 }
 
 interface Edges {
@@ -127,7 +136,7 @@ function fieldKeyOf(field: HTMLElement): FieldKey | null {
 }
 
 function visibleField(field: HTMLElement): VisibleField | null {
-  const key = editorOf(field) && fieldKeyOf(field)
+  const key = field.matches(EDITABLE_FIELD) && fieldKeyOf(field)
   if (!key) return null
   const rect = visibleRect(field)
   return rect && { ...key, rect }
@@ -136,7 +145,7 @@ function visibleField(field: HTMLElement): VisibleField | null {
 /** Every field of a frame's document that can be edited in place and shows. */
 export function visibleFields(frameDocument: Document): VisibleField[] {
   return [
-    ...frameDocument.querySelectorAll<HTMLElement>(FIELD_SELECTOR),
+    ...frameDocument.querySelectorAll<HTMLElement>(EDITABLE_FIELD),
   ].flatMap((field) => visibleField(field) ?? [])
 }
 

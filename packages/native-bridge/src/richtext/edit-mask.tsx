@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 
+import { maskGutters } from '@rblocks/core/internal/editor/richtext/richtext-overlay/mask-gutters.js'
+
 import type { Rect } from '#protocol'
 
 import { useRichtext } from './richtext-context.js'
@@ -9,26 +11,13 @@ import styles from './richtext.module.css'
 
 const GUTTERS = ['top', 'bottom', 'left', 'right'] as const
 
-type Gutter = (typeof GUTTERS)[number]
-
-function gutterBoxes({ x, y, width, height }: Rect) {
-  const left = Math.max(x, 0)
-  const top = Math.max(y, 0)
-  return {
-    top: { left: 0, right: 0, top: 0, height: top },
-    bottom: { left: 0, right: 0, top: y + height, bottom: 0 },
-    left: { left: 0, top: y, width: left, height },
-    right: { left: x + width, right: 0, top: y, height },
-  } satisfies Record<Gutter, Record<string, number>>
-}
-
-function placeGutters(root: HTMLElement, rect: Rect) {
-  const boxes = gutterBoxes(rect)
-  for (const [index, gutter] of GUTTERS.entries()) {
+function placeGutters(root: HTMLElement, { x, y, width, height }: Rect) {
+  const boxes = maskGutters({ top: y, left: x, width, height })
+  for (const [index, box] of boxes.entries()) {
     const element = root.children.item(index) as HTMLElement | null
     if (!element) continue
     element.removeAttribute('style')
-    for (const [side, value] of Object.entries(boxes[gutter])) {
+    for (const [side, value] of Object.entries(box)) {
       element.style.setProperty(side, `${value}px`)
     }
   }

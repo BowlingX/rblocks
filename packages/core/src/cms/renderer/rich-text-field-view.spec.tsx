@@ -95,6 +95,24 @@ describe('initialSelection', () => {
     expect([from, to]).toEqual([2, 4])
   })
 
+  it('places the caret of a field that mounts active only when asked to', async () => {
+    const unasked = renderBlock(controlled, {
+      active: true,
+      initialSelection: 3,
+    })
+    await act(async () => {})
+    expect(unasked.editor().state.selection.from).not.toBe(3)
+    cleanup()
+
+    const asked = renderBlock(controlled, {
+      active: true,
+      initialSelection: 3,
+      focusOnMount: true,
+    })
+    await act(async () => {})
+    expect(asked.editor().state.selection.from).toBe(3)
+  })
+
   it('places the caret nearest a point in the frame', async () => {
     const { activate, editor } = renderBlock(controlled)
     const posAtCoords = vi

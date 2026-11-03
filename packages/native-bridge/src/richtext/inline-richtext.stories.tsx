@@ -1,4 +1,6 @@
+import { getYTarget } from '@rblocks/core/internal/yjs/proxy/unwrap.js'
 import { expect, waitFor, within } from 'storybook/test'
+import * as Y from 'yjs'
 
 import type { Point, Rect } from '#protocol'
 
@@ -14,6 +16,7 @@ import {
 } from '#__fixtures__/demo-document.js'
 import {
   activatedSingleBlock,
+  activateField,
   ADA,
   caretIn,
   caretPublished,
@@ -181,13 +184,7 @@ export const NativeActivation = meta.story({
       await peer.client.request('richtext.command', { command: BOLD }),
     ).toEqual({ ran: false })
 
-    expect(
-      await peer.client.request('richtext.activate', {
-        nodeId: ids.quote,
-        fieldPath: 'body',
-        initialSelection: 'end',
-      }),
-    ).toEqual({ ran: true })
+    expect(await activateField(peer, ids.quote, 'body')).toEqual({ ran: true })
     await waitFor(() =>
       expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
     )
@@ -201,25 +198,16 @@ export const NativeActivation = meta.story({
       { nodeId: ids.quote, fieldPath: 'note' },
       { nodeId: 'missing', fieldPath: 'body' },
       { nodeId: ids.quote, fieldPath: 'author' },
-    ].map((ref) =>
-      peer.client.request('richtext.activate', {
-        ...ref,
-        initialSelection: 'end',
-      }),
-    )
+    ].map((ref) => activateField(peer, ref.nodeId, ref.fieldPath))
     expect(await Promise.all(refused)).toEqual([
       { ran: false },
       { ran: false },
       { ran: false },
     ])
 
-    expect(
-      await peer.client.request('richtext.activate', {
-        nodeId: ids.quote,
-        fieldPath: 'heading',
-        initialSelection: 1,
-      }),
-    ).toEqual({ ran: true })
+    expect(await activateField(peer, ids.quote, 'heading', 1)).toEqual({
+      ran: true,
+    })
     await waitFor(() =>
       expect(peer.last('richtext.activated')?.fieldPath).toBe('heading'),
     )
@@ -231,11 +219,7 @@ export const NativeActivation = meta.story({
     )
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(true))
 
-    await peer.client.request('richtext.activate', {
-      nodeId: ids.quote,
-      fieldPath: 'body',
-      initialSelection: 'end',
-    })
+    await activateField(peer, ids.quote, 'body')
     await waitFor(() =>
       expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
     )
@@ -246,13 +230,28 @@ export const NativeActivation = meta.story({
     await waitFor(() =>
       expect(peer.last('richtext.deactivated')?.fieldPath).toBe('body'),
     )
-    await expect(
-      peer.client.request('richtext.activate', {
-        nodeId: ids.quote,
-        fieldPath: 'body',
-        initialSelection: 'end',
-      }),
-    ).rejects.toMatchObject({ code: 'read_only' })
+    await expect(activateField(peer, ids.quote, 'body')).rejects.toMatchObject({
+      code: 'read_only',
+    })
+  },
+})
+
+/** Ends editing once another fragment takes the edited field's place, e.g. from another user, as the web editor does. */
+export const ReplacedField = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async () => {
+    const { peer, ids, doc } = current()
+    await zoomOut(peer)
+    await activateField(peer, ids.quote, 'body')
+    await waitFor(() =>
+      expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
+    )
+    const props = getYTarget(doc.getNodeProps(ids.quote)) as Y.Map<unknown>
+    props.set('body', new Y.XmlFragment())
+    await waitFor(() =>
+      expect(peer.last('richtext.deactivated')?.fieldPath).toBe('body'),
+    )
   },
 })
 
@@ -274,23 +273,16 @@ export const ListItems = meta.story({
       ]),
     )
     const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
-    expect(
-      await peer.client.request('richtext.activate', {
-        ...item,
-        initialSelection: 'end',
-      }),
-    ).toEqual({ ran: true })
+    expect(await activateField(peer, item.nodeId, item.fieldPath)).toEqual({
+      ran: true,
+    })
     await activatedSingleBlock(peer, item)
     await waitFor(() =>
       expect(peer.last('overlay')?.richtext).toMatchObject(item),
     )
-    expect(
-      await peer.client.request('richtext.activate', {
-        nodeId: ids.lines,
-        fieldPath: 'items.5.body',
-        initialSelection: 'end',
-      }),
-    ).toEqual({ ran: false })
+    expect(await activateField(peer, ids.lines, 'items.5.body')).toEqual({
+      ran: false,
+    })
     await peer.client.emit('richtext.deactivate', {})
     await waitFor(() => expect(peer.last('richtext.deactivated')).toEqual(item))
   },
@@ -303,11 +295,7 @@ export const Presence = meta.story({
   play: async ({ canvasElement }) => {
     const { peer, ids, doc, awareness } = current()
     await zoomOut(peer)
-    await peer.client.request('richtext.activate', {
-      nodeId: ids.quote,
-      fieldPath: 'body',
-      initialSelection: 'end',
-    })
+    await activateField(peer, ids.quote, 'body')
     await caretPublished(awareness)
     awareness.setRemoteState(7, {
       user: ADA,

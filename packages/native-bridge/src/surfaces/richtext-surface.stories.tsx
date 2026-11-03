@@ -1,6 +1,5 @@
+import { mountedEditor } from '@rblocks/core/internal/cms/__tests__/rich-block-document.js'
 import { expect, waitFor, within } from 'storybook/test'
-
-import type { FieldEditor } from '#richtext/richtext-store.js'
 
 import preview from '#.storybook/preview'
 import { surfaceStories } from '#__fixtures__/canvas-story.jsx'
@@ -11,6 +10,7 @@ import {
 } from '#__fixtures__/demo-document.js'
 import {
   activatedSingleBlock,
+  activateField,
   ADA,
   caretIn,
   caretPublished,
@@ -47,19 +47,8 @@ const body = fullScreenStories('body')
 const note = fullScreenStories('note')
 const author = fullScreenStories('author')
 
-interface EditorElement extends Element {
-  editor?: FieldEditor
-}
-
-function editorIn(canvasElement: HTMLElement) {
-  const editor =
-    canvasElement.querySelector<EditorElement>('.ProseMirror')?.editor
-  if (!editor) throw new Error('No editor')
-  return editor
-}
-
 function focused(canvasElement: HTMLElement) {
-  return editorIn(canvasElement).view.dom.contains(document.activeElement)
+  return mountedEditor(canvasElement).view.dom.contains(document.activeElement)
 }
 
 /** Says hello as the richtext surface and edits the field with the caret at its end; native moves the caret, formats, undoes, grows a caret to its link and blurs it, but cannot activate another field. */
@@ -80,24 +69,16 @@ export const FullScreen = meta.story({
     )
     expect(peer.last('hello')?.surface).toBe('richtext')
     await waitFor(() => expect(focused(canvasElement)).toBe(true))
-    const editor = editorIn(canvasElement)
+    const editor = mountedEditor(canvasElement)
     expect(editor.state.selection.from).toBe(editor.state.doc.content.size - 1)
 
-    expect(
-      await peer.client.request('richtext.activate', {
-        nodeId: ids.quote,
-        fieldPath: 'body',
-        initialSelection: 1,
-      }),
-    ).toEqual({ ran: true })
+    expect(await activateField(peer, ids.quote, 'body', 1)).toEqual({
+      ran: true,
+    })
     await waitFor(() => expect(editor.state.selection.from).toBe(1))
-    expect(
-      await peer.client.request('richtext.activate', {
-        nodeId: ids.quote,
-        fieldPath: 'heading',
-        initialSelection: 'end',
-      }),
-    ).toEqual({ ran: false })
+    expect(await activateField(peer, ids.quote, 'heading')).toEqual({
+      ran: false,
+    })
 
     expect(
       await peer.client.request('richtext.command', {
@@ -163,14 +144,10 @@ export const EditingOff = meta.story({
         fieldPath: 'body',
       }),
     )
-    expect(editorIn(canvasElement).isEditable).toBe(false)
-    await expect(
-      peer.client.request('richtext.activate', {
-        nodeId: ids.quote,
-        fieldPath: 'body',
-        initialSelection: 'end',
-      }),
-    ).rejects.toMatchObject({ code: 'read_only' })
+    expect(mountedEditor(canvasElement).isEditable).toBe(false)
+    await expect(activateField(peer, ids.quote, 'body')).rejects.toMatchObject({
+      code: 'read_only',
+    })
 
     await peer.client.request('configure', {
       ...peer.configuration,
@@ -200,7 +177,7 @@ export const EmptyField = meta.story({
       }),
     )
     expect(doc.getRichTextFragment(ids.quote, 'note')?.length).toBe(0)
-    editorIn(canvasElement).commands.insertContent('Noted')
+    mountedEditor(canvasElement).commands.insertContent('Noted')
     await waitFor(() =>
       expect(doc.getRichTextFragment(ids.quote, 'note')?.toString()).toContain(
         'Noted',
@@ -217,13 +194,9 @@ export const NotRichtext = meta.story({
     const { peer, ids } = author.current()
     await waitFor(() => expect(peer.last('document.status')).toBeDefined())
     expect(canvasElement.querySelector('.ProseMirror')).toBeNull()
-    expect(
-      await peer.client.request('richtext.activate', {
-        nodeId: ids.quote,
-        fieldPath: 'author',
-        initialSelection: 'end',
-      }),
-    ).toEqual({ ran: false })
+    expect(await activateField(peer, ids.quote, 'author')).toEqual({
+      ran: false,
+    })
     expect(peer.all('richtext.activated')).toEqual([])
   },
 })
@@ -236,12 +209,9 @@ export const ListItem = meta.story({
     const { peer, ids } = line.current()
     const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
     await activatedSingleBlock(peer, item)
-    expect(editorIn(canvasElement).getText()).toBe('Bravo')
-    expect(
-      await peer.client.request('richtext.activate', {
-        ...item,
-        initialSelection: 1,
-      }),
-    ).toEqual({ ran: true })
+    expect(mountedEditor(canvasElement).getText()).toBe('Bravo')
+    expect(await activateField(peer, item.nodeId, item.fieldPath, 1)).toEqual({
+      ran: true,
+    })
   },
 })

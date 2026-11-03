@@ -23,7 +23,10 @@ import {
 
 const INACTIVE: RichTextActivationState = { active: false }
 
-const FULL_SCREEN: RichTextActivationState = { active: true }
+const FULL_SCREEN: RichTextActivationState = {
+  active: true,
+  focusOnMount: true,
+}
 
 function useTargetOf(
   frameId: string | null,
@@ -52,7 +55,7 @@ export function CanvasField(props: RichTextActivationFieldProps) {
   return <>{props.children(state)}</>
 }
 
-/** The one field of the full screen editor, active while editing is on. */
+/** The one field of the full screen editor, active and focused at its end while editing is on. */
 export function FullScreenField({ children }: RichTextActivationFieldProps) {
   const { readOnly } = useBridge().configure
   return <>{children(readOnly ? INACTIVE : FULL_SCREEN)}</>
