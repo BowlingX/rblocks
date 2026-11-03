@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 
 import { Main } from '@rblocks/core/app'
 import { McpApp as McpAppShell } from '@rblocks/mcp/app'
+import { NativeBridge as NativeBridgePage } from '@rblocks/native-bridge/session'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,10 +11,14 @@ import { resolve } from '../__fixtures__/app.js'
 import { Editor } from './editor.js'
 import { createClient } from './index.js'
 import { McpApp } from './mcp-app.js'
+import { NativeBridge } from './native-bridge.js'
 
 vi.mock('@rblocks/core/app', () => ({ Main: vi.fn(() => null) }))
 vi.mock('@rblocks/mcp/app', () => ({ McpApp: vi.fn(() => null) }))
 vi.mock('@rblocks/mcp/web', () => ({ WebMcpServer: vi.fn(() => null) }))
+vi.mock('@rblocks/native-bridge/session', () => ({
+  NativeBridge: vi.fn(() => null),
+}))
 
 const registry = {}
 const editorProps = {
@@ -21,6 +26,11 @@ const editorProps = {
   resolve,
   lookupUrl: '/api/rblocks/lookup',
   serviceWorker: { url: '/sw.js', scope: '/rblocks/editor', enabled: false },
+}
+const nativeProps = {
+  baseURL: 'http://localhost:9005',
+  resolve,
+  lookupUrl: '/api/rblocks/lookup',
 }
 const previewProps = {
   resolve,
@@ -97,6 +107,32 @@ describe('createClient', () => {
     expect(vi.mocked(McpAppShell).mock.calls[0]?.[0]).toMatchObject({
       verifyUrl: previewProps.verifyUrl,
       registry,
+    })
+  })
+
+  it('renders the native page with the backend, lookup route and registries', () => {
+    const collections = {}
+    renderToStaticMarkup(
+      <NativeBridge
+        {...nativeProps}
+        componentRegistry={registry}
+        collections={collections}
+      />,
+    )
+    expect(vi.mocked(NativeBridgePage).mock.calls[0]?.[0]).toMatchObject({
+      ...nativeProps,
+      componentRegistry: registry,
+      collections,
+    })
+  })
+
+  it('resolves the lazy boundary to the native page', async () => {
+    vi.mocked(NativeBridgePage).mockClear()
+    const client = createClient({ componentRegistry: registry })
+    await prerenderToNodeStream(client.NativeBridge(nativeProps))
+    expect(vi.mocked(NativeBridgePage).mock.calls[0]?.[0]).toMatchObject({
+      lookupUrl: nativeProps.lookupUrl,
+      componentRegistry: registry,
     })
   })
 })

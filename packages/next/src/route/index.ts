@@ -12,10 +12,11 @@ import { revalidateTag } from 'next/cache'
 
 import type { App } from '#define.js'
 
-import { PROTECTED_RESOURCE_WELL_KNOWN, SEGMENTS } from '#paths.js'
+import { isWellKnownPath, SEGMENTS } from '#paths.js'
 import { previewRoute } from '#preview/route.js'
 import { previewEnabled } from '#preview/session.js'
 
+import { createDiscoveryRoute } from './discovery.js'
 import { createEditorSessionCheck } from './editor-session.js'
 
 interface RouteContext {
@@ -110,6 +111,11 @@ function buildRoutes(app: App): Route[] {
       handle: endpoints.protectedResource,
       prefix: true,
     },
+    {
+      segment: SEGMENTS.discovery,
+      methods: ['GET'],
+      handle: createDiscoveryRoute(app),
+    },
     { segment: SEGMENTS.revalidate, methods: ['POST'], handle: revalidate },
     {
       segment: SEGMENTS.lookup,
@@ -130,8 +136,7 @@ function matches(route: Route, segments: string[]) {
 function assertMounted(app: App, request: Request) {
   const { pathname } = new URL(request.url)
   const mounted =
-    pathname.startsWith(`${app.paths.api}/`) ||
-    pathname.startsWith(PROTECTED_RESOURCE_WELL_KNOWN)
+    pathname.startsWith(`${app.paths.api}/`) || isWellKnownPath(pathname)
   if (!mounted) {
     throw new Error(
       `@rblocks/next: the API route handler answered ${pathname} but paths.api is ${app.paths.api}; move the route file or pass the same paths to defineApp and createNextConfig.`,

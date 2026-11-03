@@ -10,7 +10,7 @@ async function rules(config: ReturnType<typeof createNextConfig>) {
   }
 }
 
-test('createNextConfig enables cache components, partial prefetching, the profiles and the well-known rewrite', async () => {
+test('createNextConfig enables cache components, partial prefetching, the profiles and the well-known rewrites', async () => {
   const config = createNextConfig({ output: 'standalone' })
   expect(config.output).toBe('standalone')
   expect(config.cacheComponents).toBe(true)
@@ -25,6 +25,7 @@ test('createNextConfig enables cache components, partial prefetching, the profil
         source: '/.well-known/oauth-protected-resource/:path*',
         destination: '/api/rblocks/oauth-protected-resource/:path*',
       },
+      { source: '/.well-known/rblocks', destination: '/api/rblocks/discovery' },
     ],
     afterFiles: [],
     fallback: [],
@@ -61,6 +62,7 @@ test('createNextConfig keeps the app rules and lets the app override profiles', 
         source: '/.well-known/oauth-protected-resource/:path*',
         destination: '/api/cms/oauth-protected-resource/:path*',
       },
+      { source: '/.well-known/rblocks', destination: '/api/cms/discovery' },
     ],
     afterFiles: [{ source: '/a', destination: '/b' }],
     fallback: [],
@@ -86,6 +88,7 @@ test('createNextConfig prepends to grouped app rewrites', async () => {
   expect(rewrites).toMatchObject({
     beforeFiles: [
       { source: '/.well-known/oauth-protected-resource/:path*' },
+      { source: '/.well-known/rblocks' },
       { source: '/x' },
     ],
     fallback: [{ source: '/f' }],

@@ -6,6 +6,7 @@ branches:
 packages:
   - '@rblocks/core'
   - '@rblocks/mcp'
+  - '@rblocks/native-bridge'
   - '@rblocks/next'
   - '@rblocks/backend'
   - '@rblocks/cli-kit'
@@ -38,6 +39,7 @@ steps:
     packages:
       - '@rblocks/core'
       - '@rblocks/mcp'
+      - '@rblocks/native-bridge'
       - '@rblocks/next'
       - '@rblocks/create'
     options:

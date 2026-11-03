@@ -8,7 +8,7 @@ import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { componentRegistry } from '@/lib/cms/registry'
 import { loadMessages } from '@/lib/i18n'
 
-export const { Editor, McpApp } = createClient({
+export const { Editor, McpApp, NativeBridge } = createClient({
   componentRegistry,
   documentTypeRegistry,
   collections: createCollections,
