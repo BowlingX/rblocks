@@ -50,13 +50,13 @@ export default function Page({ params }: PageProps<'/rblocks/[[...rblocks]]'>) {
 
 The app signs in with the authorization code flow and PKCE, through a built-in public client:
 
-| Setting   | Value                                                                                |
-| --------- | ------------------------------------------------------------------------------------ |
-| Client id | `dev.rblocks.editor`                                                                 |
-| Redirect  | `dev.rblocks.editor:/oauth/callback`                                                 |
-| Scopes    | `content:read content:write document:publish publish:read asset:read offline_access` |
+| Setting   | Value                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------ |
+| Client id | `dev.rblocks.editor`                                                                             |
+| Redirect  | `dev.rblocks.editor:/oauth/callback`                                                             |
+| Scopes    | `content:read content:write document:publish publish:read asset:read asset:write offline_access` |
 
-[`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) creates the client on every deploy, and `fixtures:import` does it locally. The scopes cover editing and publishing only; the app never gets `user:manage`, `audit:read` or `schema:sync`, so administration stays in the web editor. Access tokens last five minutes, and each refresh token lasts 30 days from its last use.
+[`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) creates the client on every deploy, and `fixtures:import` does it locally. The scopes cover editing, publishing and assets only; the app never gets `user:manage`, `audit:read` or `schema:sync`, so administration stays in the web editor. Access tokens last five minutes, and each refresh token lasts 30 days from its last use.
 
 The client asks for consent by default. `rblocks provision --native-app-skip-consent` (or `PROVISION_NATIVE_APP_SKIP_CONSENT=true`) signs people in without it. That is only safe once the app uses a claimed HTTPS callback; the [CLI reference](/docs/self-hosting/cli#rblocks-provision) explains why.
 
