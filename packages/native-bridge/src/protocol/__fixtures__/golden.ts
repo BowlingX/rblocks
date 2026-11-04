@@ -381,6 +381,23 @@ const EXCHANGES: Exchanges = {
     { rect: { x: 212, y: 104, width: 64, height: 32 } },
   ],
   'session.renew': [{ reason: 'graphql' }, { renewed: true }],
+  'assets.describeMetadata': [
+    {},
+    {
+      form: {
+        jsonSchema: {
+          type: 'object',
+          properties: { credit: { type: 'string', minLength: 1 } },
+        },
+        uiSchema: { credit: { 'ui:placeholder': 'Photographer' } },
+      },
+      locale: 'de',
+    },
+  ],
+  'assets.validateMetadata': [
+    { value: { credit: '' } },
+    { issues: [{ ...issue, path: ['credit'] }] },
+  ],
 }
 
 function failureOf(raw: object) {

@@ -1,6 +1,7 @@
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 
 import { expect, waitFor } from 'storybook/test'
+import * as z from 'zod'
 
 import preview from '#.storybook/preview'
 import { canvasStories, surfaceStories } from '#__fixtures__/canvas-story.jsx'
@@ -33,6 +34,20 @@ const withLookups = surfaceStories(createQuoteDocument, 'canvas', ({ doc }) => (
 ))
 
 const plain = canvasStories(createQuoteDocument)
+
+const assetMetadata = z.object({ credit: z.string().min(1) })
+
+const withAssetMetadata = surfaceStories(
+  createQuoteDocument,
+  'canvas',
+  ({ doc }) => (
+    <CanvasSurface
+      doc={doc}
+      registry={demoRegistry}
+      assetMetadataSchema={assetMetadata}
+    />
+  ),
+)
 
 async function describeQuote(peer: NativePeer, nodeId: string) {
   await waitFor(() => expect(peer.last('overlay')).toBeDefined())
@@ -192,5 +207,46 @@ export const LanguageAndEditing = meta.story({
         limit: 10,
       }),
     ).rejects.toMatchObject({ code: 'unsupported' })
+  },
+})
+
+/** Describes and validates the site's own asset metadata for native's asset library, and finds none on a site without it. */
+export const AssetMetadata = meta.story({
+  beforeEach: withAssetMetadata.fresh(),
+  render: withAssetMetadata.render,
+  play: async () => {
+    const { peer } = withAssetMetadata.current()
+    await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+    expect(
+      await peer.client.request('assets.describeMetadata', {}),
+    ).toMatchObject({
+      form: {
+        jsonSchema: {
+          properties: { credit: { type: 'string', minLength: 1 } },
+        },
+      },
+      locale: 'en',
+    })
+    const { issues } = await peer.client.request('assets.validateMetadata', {
+      value: { credit: '' },
+    })
+    expect(issues).toEqual([expect.objectContaining({ path: ['credit'] })])
+  },
+})
+
+/** A site without its own asset metadata has no form and no issues. */
+export const NoAssetMetadata = meta.story({
+  beforeEach: plain.fresh(),
+  render: plain.render,
+  play: async () => {
+    const { peer } = plain.current()
+    await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+    expect(await peer.client.request('assets.describeMetadata', {})).toEqual({
+      form: null,
+      locale: 'en',
+    })
+    expect(
+      await peer.client.request('assets.validateMetadata', { value: {} }),
+    ).toEqual({ issues: [] })
   },
 })

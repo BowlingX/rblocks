@@ -12,6 +12,7 @@ import {
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
+import type * as z from 'zod'
 
 import { useLabelSourceResolver } from '@rblocks/core/internal/ui/form/json-form/field-label-context.js'
 import { RawIntlProvider, useIntl } from 'react-intl'
@@ -29,6 +30,10 @@ import { labelOf } from '#render'
 
 import type { FormLanguage } from './component-form.js'
 
+import {
+  describeAssetMetadata,
+  validateAssetMetadata,
+} from './asset-metadata.js'
 import { createLookups } from './lookups.js'
 import { describeNode, nodeValueReader, validateNode } from './node-form.js'
 import { createNodeWriter, type NodeWriter } from './node-writer.js'
@@ -41,6 +46,8 @@ interface InspectorBridgeProps {
   doc: Doc
   /** Runs the lookups of lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
+  /** The site's own asset metadata; native's asset metadata questions find none without one. */
+  assetMetadataSchema?: z.ZodType | undefined
 }
 
 interface NodeValue {
@@ -143,13 +150,38 @@ function useWatch(writer: NodeWriter) {
   return { watch, watchNode, described }
 }
 
+/** Answers native's questions about the site's own asset metadata in the page's language. */
+function useAssetMetadataHandlers(
+  assetMetadataSchema: z.ZodType | undefined,
+  language: FormLanguage,
+) {
+  const handlers = useMemo<Handlers>(
+    () => ({
+      'assets.describeMetadata': async () => ({
+        form: await describeAssetMetadata(assetMetadataSchema, language),
+        locale: language.locale,
+      }),
+      'assets.validateMetadata': ({ value }) => ({
+        issues: validateAssetMetadata(assetMetadataSchema, value),
+      }),
+    }),
+    [assetMetadataSchema, language],
+  )
+  useBridgeHandlers(handlers)
+}
+
 /**
  * Answers native's inspector messages: describes a node's form in the page's
  * language, streams the props of the watched node, validates and writes
- * edited props and runs lookups. Says `inspector.invalidated` when the
+ * edited props and runs lookups, and describes and validates the site's own
+ * asset metadata. Says `inspector.invalidated` when the
  * language changes after it described a form, which is stale then.
  */
-export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
+export function InspectorBridge({
+  doc,
+  lookups,
+  assetMetadataSchema,
+}: InspectorBridgeProps) {
   const language = useFormLanguage()
   const writer = useMemo(() => createNodeWriter(doc), [doc])
   const { watch, watchNode, described } = useWatch(writer)
@@ -176,6 +208,7 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
     [doc, language, lookup, describing, described, watchNode],
   )
   useBridgeHandlers(handlers)
+  useAssetMetadataHandlers(assetMetadataSchema, language)
   const edits = useMemo<Handlers>(
     () => ({
       'inspector.update': (update) => writer.update(update),

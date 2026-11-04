@@ -48,7 +48,8 @@ function OpenedDocument({
   richtext: FieldKey | null
 }) {
   const { doc, externalDataStore, ready } = useOpenDocument()
-  const { componentRegistry, lookup } = useWorkspaceConfig()
+  const { componentRegistry, lookup, assetMetadataSchema } =
+    useWorkspaceConfig()
   const fieldLabel = useWorkspaceFieldLabel()
   if (!doc || !ready) {
     return <DocumentStatusReporter session={session} history={NO_HISTORY} />
@@ -73,6 +74,7 @@ function OpenedDocument({
         registry={componentRegistry}
         externalDataStore={externalDataStore}
         lookups={lookup}
+        assetMetadataSchema={assetMetadataSchema}
         session={session}
       />
     </FieldLabelContext>

@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
+import type * as z from 'zod'
 
 import {
   type ComponentRegistry,
@@ -50,6 +51,8 @@ export interface CanvasSurfaceProps {
   externalDataStore?: ExternalDataStore<SchemaRegistry>
   /** Runs the lookups of the inspector's lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
+  /** The site's own asset metadata, which the inspector describes and validates for native's asset library. */
+  assetMetadataSchema?: z.ZodType | undefined
   /** The document part of `document.status`; a document opened without a session by default. */
   session?: SessionStatus
 }
@@ -72,10 +75,12 @@ function EditingCanvas({
   doc,
   content,
   lookups,
+  assetMetadataSchema,
 }: {
   doc: Doc
   content: ReactNode
   lookups: LookupTransport | undefined
+  assetMetadataSchema: z.ZodType | undefined
 }) {
   const editingFrame = useStore(useRichtext(), (state) => state.target?.frameId)
   return (
@@ -86,7 +91,11 @@ function EditingCanvas({
       interactiveFrameId={editingFrame}
     >
       <SurfaceBridges doc={doc} />
-      <InspectorBridge doc={doc} lookups={lookups} />
+      <InspectorBridge
+        doc={doc}
+        lookups={lookups}
+        assetMetadataSchema={assetMetadataSchema}
+      />
     </NativeCanvas>
   )
 }
@@ -104,6 +113,7 @@ export function CanvasSurface({
   registry,
   externalDataStore,
   lookups,
+  assetMetadataSchema,
   session = IN_MEMORY_SESSION,
 }: CanvasSurfaceProps) {
   const [selection] = useState(createSelectionStore)
@@ -126,7 +136,12 @@ export function CanvasSurface({
       <SelectionContext value={selection}>
         <RichtextContext value={richtext}>
           <Configured>
-            <EditingCanvas doc={doc} content={content} lookups={lookups} />
+            <EditingCanvas
+              doc={doc}
+              content={content}
+              lookups={lookups}
+              assetMetadataSchema={assetMetadataSchema}
+            />
           </Configured>
         </RichtextContext>
       </SelectionContext>

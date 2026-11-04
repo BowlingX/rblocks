@@ -17,6 +17,65 @@
     "minor": 0
   },
   "$defs": {
+    "AssetMetadataForm": {
+      "type": "object",
+      "properties": {
+        "jsonSchema": {
+          "$ref": "#/$defs/JsonObject"
+        },
+        "uiSchema": {
+          "description": "The UI schema, with option labels rendered to text and SVG.",
+          "$ref": "#/$defs/JsonObject"
+        }
+      },
+      "required": ["jsonSchema", "uiSchema"],
+      "additionalProperties": false
+    },
+    "AssetsDescribeMetadataReply": {
+      "type": "object",
+      "properties": {
+        "form": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetMetadataForm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when the site defines no asset metadata."
+        },
+        "locale": {
+          "description": "The language the form is described in.",
+          "$ref": "#/$defs/LanguageTag"
+        }
+      },
+      "required": ["form", "locale"],
+      "additionalProperties": false
+    },
+    "AssetsValidateMetadataPayload": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/JsonObject"
+        }
+      },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "AssetsValidateMetadataReply": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormIssue"
+          }
+        }
+      },
+      "required": ["issues"],
+      "additionalProperties": false
+    },
     "BridgeError": {
       "type": "object",
       "properties": {
@@ -1885,6 +1944,52 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Grows a caret to the link around it, for the link editor."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.describeMetadata"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The form of the site's own asset metadata, which the asset edit form shows beside the built-in fields."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.validateMetadata"
+                },
+                "payload": {
+                  "$ref": "#/$defs/AssetsValidateMetadataPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Validates an asset's own metadata against the site's schema, refinements included; no issues when the site defines none."
             }
           ]
         },
@@ -3314,6 +3419,50 @@
                 },
                 "result": {
                   "$ref": "#/$defs/RichtextSelectLinkReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.describeMetadata"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/AssetsDescribeMetadataReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.validateMetadata"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/AssetsValidateMetadataReply"
                 }
               },
               "required": ["kind", "type", "id", "result"],

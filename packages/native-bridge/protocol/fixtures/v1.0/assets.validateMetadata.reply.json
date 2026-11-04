@@ -1,0 +1,14 @@
+{
+  "kind": "reply",
+  "type": "assets.validateMetadata",
+  "id": "req-30",
+  "result": {
+    "issues": [
+      {
+        "code": "too_small",
+        "message": "Too small: expected string to have >=1 characters",
+        "path": ["credit"]
+      }
+    ]
+  }
+}
