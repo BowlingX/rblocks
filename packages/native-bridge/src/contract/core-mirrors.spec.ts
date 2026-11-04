@@ -1,6 +1,7 @@
 import type {
   DocumentTarget as CoreDocumentTarget,
   DocumentTargetStatus,
+  WorkspaceKind,
 } from '@rblocks/core/app/document-session'
 import type {
   NodeTarget as CoreNodeTarget,
@@ -42,6 +43,7 @@ import {
   type OutlineRow,
   type RelativePosition,
   type RemoteUser,
+  type RouteOpen,
   toolbarCommandSchema,
   type ToolbarLayoutEntry,
   type ToolbarState,
@@ -124,6 +126,12 @@ it('carries the document status', () => {
   >().toEqualTypeOf<true>()
   expectTypeOf<
     Mirrors<NonNullable<DocumentStatus['sync']>, SyncStatus>
+  >().toEqualTypeOf<true>()
+})
+
+it('opens the trees core opens', () => {
+  expectTypeOf<
+    Mirrors<RouteOpen['kind'], WorkspaceKind>
   >().toEqualTypeOf<true>()
 })
 

@@ -1192,6 +1192,9 @@ importers:
       react-intl:
         specifier: ^12.1.4
         version: 12.1.4(@types/react@19.3.0)(react@19.3.0)
+      react-router:
+        specifier: ^8.3.0
+        version: 8.3.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       zod:
         specifier: ^4.5.4
         version: 4.5.4

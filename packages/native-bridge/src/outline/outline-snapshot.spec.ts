@@ -71,7 +71,11 @@ it('lists every node depth first with its label and icon key', () => {
 it('sends the svg of each icon key once, and none for a tree icon that is no svg', async () => {
   const demo = createDemoDocument()
   const send = vi.fn()
-  const sendIcons = outlineIconSender(demo.doc, send)
+  const sendIcons = outlineIconSender(
+    demo.doc,
+    send,
+    new AbortController().signal,
+  )
   await sendIcons(snapshotOf(demo))
   await sendIcons(snapshotOf(demo))
   expect(send).toHaveBeenCalledOnce()
@@ -93,8 +97,26 @@ it('sends the svg of each icon key once, and none for a tree icon that is no svg
   const doc = createPageDocument({ ydoc: new Y.Doc(), registry: textIcons })
   doc.addNode('root', 'banner', { text: 'Text icon' })
   const silent = vi.fn()
-  await outlineIconSender(doc, silent)(outlineSnapshot(doc, () => ''))
+  await outlineIconSender(
+    doc,
+    silent,
+    new AbortController().signal,
+  )(outlineSnapshot(doc, () => ''))
   expect(silent).not.toHaveBeenCalled()
+})
+
+it('sends no icons that finish rendering after the sender stopped', async () => {
+  const demo = createDemoDocument()
+  const send = vi.fn()
+  const stopped = new AbortController()
+  const sent = outlineIconSender(
+    demo.doc,
+    send,
+    stopped.signal,
+  )(snapshotOf(demo))
+  stopped.abort()
+  await sent
+  expect(send).not.toHaveBeenCalled()
 })
 
 it('observes structure changes and label changes of any node until stopped', () => {

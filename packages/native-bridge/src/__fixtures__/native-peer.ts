@@ -17,6 +17,10 @@ import {
 
 type PageType = CatalogType<PageMessages>
 
+type Sent = {
+  [T in PageType]: { type: T; payload: PayloadOutput<PageMessages, T> }
+}[PageType]
+
 export const POINTER_CONFIGURATION: Configure = {
   protocol: PROTOCOL_VERSION,
   capabilities: [...CAPABILITIES],
@@ -52,6 +56,10 @@ export function createNativePeer(configuration: Partial<Configure> = {}) {
     /** Answers later `session.renew` requests with `renewed`. */
     renewing(renewed: boolean) {
       replies['session.renew'] = { renewed }
+    },
+    /** Every message the page sent, oldest first. */
+    sent() {
+      return received as Sent[]
     },
     /** Every payload of `type` the page sent, oldest first. */
     all<T extends PageType>(type: T) {
