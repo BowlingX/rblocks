@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.29.1] - 2026-11-04
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Keep native asset edits to the field's options
+
+### 🚜 Refactor
+
+- *(core)* Let showSelectedAssetCaption take a missing editor
+- *(native-bridge)* Hand every attached richtext editor its asset options
+- *(native-bridge)* Build native asset edits on core's image edit helpers
 ## [0.29.0] - 2026-11-04
 
 ### 🚀 Features

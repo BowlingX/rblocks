@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.5.0] - 2026-11-04
+
+### 🚀 Features
+
+- *(native-bridge)* Place, edit and caption richtext asset blocks from native
+- *(native-bridge)* Describe and validate asset metadata for native
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Clear the client group once naming stops
+- *(native-bridge)* Describe asset metadata on the richtext surface
+- *(native-bridge)* Keep native asset edits to the field's options
+
+### 🚜 Refactor
+
+- *(native-bridge)* Answer asset metadata the same way on both surfaces
+- *(native-bridge)* Hand every attached richtext editor its asset options
+- *(native-bridge)* Build native asset edits on core's image edit helpers
 ## [0.4.0] - 2026-11-04
 
 ### 🚀 Features
