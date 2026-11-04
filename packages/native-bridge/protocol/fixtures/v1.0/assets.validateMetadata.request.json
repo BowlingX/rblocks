@@ -1,0 +1,10 @@
+{
+  "kind": "request",
+  "type": "assets.validateMetadata",
+  "id": "req-31",
+  "payload": {
+    "value": {
+      "credit": ""
+    }
+  }
+}

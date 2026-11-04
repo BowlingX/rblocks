@@ -10,6 +10,7 @@ import type {
   RelativePosition as CoreRelativePosition,
 } from '@rblocks/core/cms/document.js'
 import type { ConnectionStatus, SyncStatus } from '@rblocks/core/editor'
+import type { AssetFieldValue } from '@rblocks/core/internal/fields/asset/types.js'
 import type { LookupOption as CoreLookupOption } from '@rblocks/core/schema'
 import type { AwarenessUser } from '@rblocks/core/sync/awareness'
 import type {
@@ -31,6 +32,7 @@ import { expect, expectTypeOf, it } from 'vitest'
 import * as z from 'zod'
 
 import {
+  type AssetPlacement,
   type DocumentStatus,
   type DocumentTarget,
   formIssueSchema,
@@ -94,11 +96,15 @@ it('carries the toolbar layout and state', () => {
     Mirrors<ToolbarLayoutEntry, CoreToolbarLayoutEntry>
   >().toEqualTypeOf<true>()
   expectTypeOf<
-    Mirrors<Omit<ToolbarState, 'empty' | 'focused'>, CoreToolbarState>
+    Mirrors<Omit<ToolbarState, 'empty' | 'focused' | 'asset'>, CoreToolbarState>
   >().toEqualTypeOf<true>()
   expectTypeOf<
     Mirrors<DocumentStatus['history'], CoreHistoryState>
   >().toEqualTypeOf<true>()
+})
+
+it('carries asset placements as fields store them', () => {
+  expectTypeOf<Mirrors<AssetPlacement, AssetFieldValue>>().toEqualTypeOf<true>()
 })
 
 it('carries outline rows and drop targets', () => {

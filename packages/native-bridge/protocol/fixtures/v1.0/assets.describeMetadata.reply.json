@@ -1,0 +1,24 @@
+{
+  "kind": "reply",
+  "type": "assets.describeMetadata",
+  "id": "req-30",
+  "result": {
+    "form": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "credit": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "uiSchema": {
+        "credit": {
+          "ui:placeholder": "Photographer"
+        }
+      }
+    },
+    "locale": "de"
+  }
+}

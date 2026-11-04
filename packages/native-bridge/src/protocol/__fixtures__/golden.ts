@@ -66,6 +66,20 @@ const toolbarState = {
   empty: false,
   focused: true,
 } as const
+const placement = {
+  $asset: true,
+  id: ASSET_ID,
+  kind: 'image',
+  alt: 'Harbour at dawn',
+  caption: false,
+  image: {
+    crop: { x: 0.1, y: 0, width: 0.8, height: 1 },
+    focus: { x: 0.5, y: 0.4 },
+    rotate: 90,
+  },
+  watermarkPosition: 'se',
+  metadata: { credit: 'Ada' },
+} as const
 const remoteUser = {
   clientId: 2_840_123_771,
   name: 'Ada Lovelace',
@@ -229,10 +243,25 @@ const EVENTS: Events = {
       { kind: 'align', items: ['alignLeft', 'alignCenter'] },
       { kind: 'separator' },
       { kind: 'list', items: ['bulletList'] },
+      { kind: 'tool', tool: 'editImage' },
+      { kind: 'tool', tool: 'assetCaption' },
     ],
     state: toolbarState,
+    assets: {
+      blocks: ['image', 'video'],
+      accept: ['image', 'video', 'other'],
+      imageEdit: true,
+      caption: true,
+      overrideKeys: ['credit', 'license.name'],
+    },
   },
-  'richtext.state': { state: toolbarState },
+  'richtext.state': {
+    state: {
+      ...toolbarState,
+      tools: { ...toolbarState.tools, bold: { active: false, enabled: false } },
+      asset: placement,
+    },
+  },
   'richtext.deactivated': heading,
   'presence.users': {
     users: [
@@ -390,6 +419,41 @@ const EXCHANGES: Exchanges = {
   ],
   'session.renew': [{ reason: 'graphql' }, { renewed: true }],
   'route.open': [route, {}],
+  'assets.describeMetadata': [
+    {},
+    {
+      form: {
+        jsonSchema: {
+          type: 'object',
+          properties: { credit: { type: 'string', minLength: 1 } },
+        },
+        uiSchema: { credit: { 'ui:placeholder': 'Photographer' } },
+      },
+      locale: 'de',
+    },
+  ],
+  'assets.validateMetadata': [
+    { value: { credit: '' } },
+    { issues: [{ ...issue, path: ['credit'] }] },
+  ],
+  'richtext.insertAsset': [
+    { asset: { $asset: true, id: ASSET_ID, kind: 'video' } },
+    { ran: true },
+  ],
+  'richtext.editAsset': [
+    {
+      id: ASSET_ID,
+      changes: {
+        alt: null,
+        caption: 'Harbour',
+        priority: true,
+        image: { crop: { x: 0, y: 0.25, width: 1, height: 0.5 } },
+      },
+      metadata: { credit: 'Grace', 'license.name': null },
+    },
+    { ran: true },
+  ],
+  'richtext.assetCaption': [{ shown: true }, { ran: false }],
 }
 
 function failureOf(raw: object) {

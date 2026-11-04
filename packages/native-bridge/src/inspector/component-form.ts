@@ -77,10 +77,23 @@ export async function describeComponentForm(
 ): Promise<ComponentForm | null> {
   const schema = ownValue(registry, type)
   if (!schema) return null
-  const described = describedSchema(schema.props)
   return {
     type,
     title: schema.displayLabel ?? type,
+    ...(await describeSchemaForm(schema.props, language)),
+  }
+}
+
+/**
+ * The JSON schema and the UI schema in a language of a zod schema, each
+ * described once per schema and language.
+ */
+export async function describeSchemaForm(
+  schema: z.ZodType,
+  language: FormLanguage,
+): Promise<Pick<ComponentForm, 'jsonSchema' | 'uiSchema'>> {
+  const described = describedSchema(schema)
+  return {
     jsonSchema: described.jsonSchema,
     uiSchema: await localizedUiSchema(described, language),
   }

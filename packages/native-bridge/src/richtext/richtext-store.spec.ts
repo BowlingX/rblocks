@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { FieldEditor, RichtextTarget } from './richtext-store.js'
+import type {
+  FieldAssets,
+  FieldEditor,
+  RichtextTarget,
+} from './richtext-store.js'
 
 import {
   activate,
@@ -21,24 +25,31 @@ const BODY: RichtextTarget = {
 
 const EDITOR = {} as FieldEditor
 
+const ASSETS = {} as FieldAssets
+
 describe('richtext store', () => {
   it('hands over the editor of the target only', () => {
     const store = createRichtextStore()
-    attachEditor(store, BODY, EDITOR)
+    attachEditor(store, BODY, EDITOR, ASSETS)
     expect(store.getState().editor).toBeNull()
     activate(store, BODY)
     expect(activeField(store)).toBeNull()
-    const release = attachEditor(store, BODY, EDITOR)
-    expect(activeField(store)).toEqual({ target: BODY, editor: EDITOR })
+    const release = attachEditor(store, BODY, EDITOR, ASSETS)
+    expect(activeField(store)).toEqual({
+      target: BODY,
+      editor: EDITOR,
+      assets: ASSETS,
+    })
     release()
     expect(activeField(store)).toBeNull()
+    expect(store.getState().assets).toBeNull()
   })
 
   it('keeps a newer editor on a stale release', () => {
     const store = createRichtextStore(BODY)
-    const release = attachEditor(store, BODY, EDITOR)
+    const release = attachEditor(store, BODY, EDITOR, ASSETS)
     const next = {} as FieldEditor
-    attachEditor(store, BODY, next)
+    attachEditor(store, BODY, next, ASSETS)
     release()
     expect(store.getState().editor).toBe(next)
   })

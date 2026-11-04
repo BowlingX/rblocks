@@ -8,6 +8,7 @@ import { fieldIndexPath } from '@rblocks/core/internal/editor/presence/remote-ed
 
 import { useBridge, useFrameChannel } from '#bridge'
 
+import { fieldAssets } from './asset-blocks.js'
 import { useRichtext } from './richtext-context.js'
 import { attachEditor } from './richtext-store.js'
 import { onToolStateChange, toolLayout, toolState } from './tool-model.js'
@@ -33,26 +34,33 @@ export function useRichtextSession({
     () => toolLayout(editor, { singleBlock, features, assets }),
     [editor, singleBlock, features, assets],
   )
+  const fieldAssetOptions = useMemo(
+    () => fieldAssets({ singleBlock, assets }),
+    [singleBlock, assets],
+  )
   useEffect(
-    () => attachEditor(store, { nodeId, fieldPath }, editor),
-    [store, nodeId, fieldPath, editor],
+    () => attachEditor(store, { nodeId, fieldPath }, editor, fieldAssetOptions),
+    [store, nodeId, fieldPath, editor, fieldAssetOptions],
   )
-  const activated = useMemo(
-    () => ({ state: toolState(editor, layout) }),
-    [editor, layout],
-  )
+  const { announced } = fieldAssetOptions
+  const state = useMemo(() => toolState(editor, layout), [editor, layout])
   useEffect(() => {
     const field = {
       nodeId,
       fieldPath: fieldIndexPath(doc, nodeId, fieldPath) ?? fieldPath,
     }
-    runtime.emit('richtext.activated', { ...field, layout, ...activated })
+    runtime.emit('richtext.activated', {
+      ...field,
+      layout,
+      state,
+      ...(announced && { assets: announced }),
+    })
     return () => runtime.emit('richtext.deactivated', field)
-  }, [runtime, doc, layout, activated, nodeId, fieldPath])
+  }, [runtime, doc, layout, state, announced, nodeId, fieldPath])
   const invalidate = useFrameChannel(
     'richtext.state',
     () => ({ state: toolState(editor, layout) }),
-    activated,
+    { state },
   )
   useEffect(() => onToolStateChange(editor, invalidate), [editor, invalidate])
 }

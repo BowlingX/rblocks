@@ -17,6 +17,218 @@
     "minor": 0
   },
   "$defs": {
+    "AssetImageOptions": {
+      "type": "object",
+      "properties": {
+        "crop": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false,
+          "description": "The region to keep, as 0..1 fractions of the source; absent keeps the full frame."
+        },
+        "focus": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": ["x", "y"],
+          "additionalProperties": false,
+          "description": "The point to keep in view, as 0..1 fractions of the source; absent centres it."
+        },
+        "smartFocus": {
+          "type": "boolean"
+        },
+        "rotate": {
+          "type": "number",
+          "enum": [90, 180, 270],
+          "description": "Clockwise rotation in degrees."
+        },
+        "flipH": {
+          "type": "boolean"
+        },
+        "flipV": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "One placement's crop, focal point and orientation."
+    },
+    "AssetMetadataForm": {
+      "type": "object",
+      "properties": {
+        "jsonSchema": {
+          "$ref": "#/$defs/JsonObject"
+        },
+        "uiSchema": {
+          "description": "The UI schema, with option labels rendered to text and SVG.",
+          "$ref": "#/$defs/JsonObject"
+        }
+      },
+      "required": ["jsonSchema", "uiSchema"],
+      "additionalProperties": false
+    },
+    "AssetPlacement": {
+      "type": "object",
+      "properties": {
+        "$asset": {
+          "type": "boolean",
+          "const": true
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["image", "video", "other"]
+        },
+        "alt": {
+          "type": ["string", "null"]
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean",
+                  "const": false
+                }
+              ],
+              "description": "Text replaces the inherited caption, false shows none."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetImageOptions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "watermark": {
+          "type": ["boolean", "null"]
+        },
+        "watermarkPosition": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["nw", "n", "ne", "e", "se", "s", "sw", "w"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "priority": {
+          "type": "boolean"
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": ["string", "number"]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["$asset", "id", "kind"],
+      "additionalProperties": false,
+      "description": "An asset as fields and richtext store it: the asset and the keys an author set on this one placement. Priority, image, watermark and metadata apply to images only."
+    },
+    "AssetsDescribeMetadataReply": {
+      "type": "object",
+      "properties": {
+        "form": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetMetadataForm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when the site defines no asset metadata."
+        },
+        "locale": {
+          "description": "The language the form is described in.",
+          "$ref": "#/$defs/LanguageTag"
+        }
+      },
+      "required": ["form", "locale"],
+      "additionalProperties": false
+    },
+    "AssetsValidateMetadataPayload": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/JsonObject"
+        }
+      },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "AssetsValidateMetadataReply": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormIssue"
+          }
+        }
+      },
+      "required": ["issues"],
+      "additionalProperties": false
+    },
     "BridgeError": {
       "type": "object",
       "properties": {
@@ -1908,6 +2120,121 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Grows a caret to the link around it, for the link editor."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.insertAsset"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextInsertAssetPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Places an asset as a block after the selection of the active field, as the slash menu does; ran is false when the field places no blocks of its kind."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.editAsset"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextEditAssetPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Writes an image edit onto an asset block of the active field as the web image edit dialog does, only the keys the edit changed, so a concurrent edit of another key survives; ran is false when no block shows the asset, true also for an edit that changes nothing. Fails with rejected for what the field does not offer, such as an image while imageEdit is false, a caption while caption is false or a metadata key outside overrideKeys, for a metadata value the field schema refuses and for a crop outside the image."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.assetCaption"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextAssetCaptionPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Shows or hides the caption of the selected asset block: shown inherits the caption again, hidden stores false; ran is false while no asset block is selected."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.describeMetadata"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The form of the site's own asset metadata, which the asset edit form shows beside the built-in fields."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.validateMetadata"
+                },
+                "payload": {
+                  "$ref": "#/$defs/AssetsValidateMetadataPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Validates an asset's own metadata against the site's schema, refinements included; no issues when the site defines none."
             }
           ]
         },
@@ -3382,6 +3709,116 @@
               },
               "required": ["kind", "type", "id", "result"],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.insertAsset"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.editAsset"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.assetCaption"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.describeMetadata"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/AssetsDescribeMetadataReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "assets.validateMetadata"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/AssetsValidateMetadataReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
             }
           ]
         }
@@ -3643,6 +4080,10 @@
         },
         "state": {
           "$ref": "#/$defs/ToolbarState"
+        },
+        "assets": {
+          "description": "Absent when the field neither places nor links assets.",
+          "$ref": "#/$defs/RichtextAssets"
         }
       },
       "required": ["nodeId", "fieldPath", "layout", "state"],
@@ -3679,6 +4120,56 @@
       "required": ["nodeId", "fieldPath", "initialSelection"],
       "additionalProperties": false
     },
+    "RichtextAssetCaptionPayload": {
+      "type": "object",
+      "properties": {
+        "shown": {
+          "type": "boolean"
+        }
+      },
+      "required": ["shown"],
+      "additionalProperties": false
+    },
+    "RichtextAssets": {
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["image", "video"]
+          },
+          "description": "The kinds the field places as asset blocks, in the order to offer them; empty for a single block field."
+        },
+        "accept": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["image", "video", "other"]
+          },
+          "description": "The kinds the field's asset links point at."
+        },
+        "imageEdit": {
+          "type": "boolean",
+          "description": "Whether the image edit dialog offers crop, focal point and orientation."
+        },
+        "caption": {
+          "type": "boolean",
+          "description": "Whether a placement may set its own caption."
+        },
+        "overrideKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The asset metadata keys a placement may override, as dot paths."
+        }
+      },
+      "required": ["blocks", "accept", "imageEdit", "caption", "overrideKeys"],
+      "additionalProperties": false,
+      "description": "What a richtext field does with assets: the blocks it places, what its links point at and what the image edit dialog offers for its images."
+    },
     "RichtextCommandPayload": {
       "type": "object",
       "properties": {
@@ -3687,6 +4178,112 @@
         }
       },
       "required": ["command"],
+      "additionalProperties": false
+    },
+    "RichtextEditAssetPayload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The asset of the block: the selected block when it shows this asset, else the only block of the field that does."
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "alt": {
+              "type": ["string", "null"]
+            },
+            "caption": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  ],
+                  "description": "Text replaces the inherited caption, false shows none."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "image": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AssetImageOptions"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "watermark": {
+              "type": ["boolean", "null"]
+            },
+            "watermarkPosition": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["nw", "n", "ne", "e", "se", "s", "sw", "w"]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "priority": {
+              "type": ["boolean", "null"]
+            }
+          },
+          "additionalProperties": false,
+          "description": "The placement keys the edit changed, with null for a cleared one; trimmed alt text and captions, blank ones cleared. Keys that apply to images only are left alone on other kinds."
+        },
+        "metadata": {
+          "description": "The metadata override keys the edit set, or reset as null or blank text, which merge onto the block's override as it is then; absent when the edit left them alone.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": ["string", "number", "null"]
+          }
+        }
+      },
+      "required": ["id", "changes"],
+      "additionalProperties": false
+    },
+    "RichtextInsertAssetPayload": {
+      "type": "object",
+      "properties": {
+        "asset": {
+          "type": "object",
+          "properties": {
+            "$asset": {
+              "type": "boolean",
+              "const": true
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": ["image", "video", "other"]
+            }
+          },
+          "required": ["$asset", "id", "kind"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["asset"],
       "additionalProperties": false
     },
     "RichTextPlaceholder": {
@@ -4171,6 +4768,10 @@
         "focused": {
           "type": "boolean",
           "description": "True while the field has the focus."
+        },
+        "asset": {
+          "description": "The asset block the selection is on, as its placement; absent while the selection is on none.",
+          "$ref": "#/$defs/AssetPlacement"
         }
       },
       "required": ["tools", "tag", "history", "empty", "focused"],
