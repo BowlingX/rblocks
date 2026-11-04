@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.26.0] - 2026-11-04
+
+### 🚀 Features
+
+- *(native-bridge)* Open native's routes in place in one page
 ## [0.25.1] - 2026-11-03
 
 Released because its dependency `@rblocks/core` was updated.

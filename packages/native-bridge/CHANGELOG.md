@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0] - 2026-11-04
+
+### 🚀 Features
+
+- *(native-bridge)* Open native's routes in place in one page
+- *(native-bridge)* Add route.open and the navigation capability
+- *(native-bridge)* Count the pages of one native editor as one client
+- *(native-bridge)* Style the full screen richtext editor on its own
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Send no outline icons after the outline unmounted
+- *(native-bridge)* Hold early route.open and answer once the route rendered
+- *(native-bridge)* Start each opened route with route.opened
+
+### 🚜 Refactor
+
+- *(native-bridge)* Derive the route's query from one table
+- *(native-bridge)* Announce navigation from the page's options
+- *(native-bridge)* Keep NativeRoute internal to the navigation module
 ## [0.3.1] - 2026-11-03
 
 ### 🐛 Bug Fixes

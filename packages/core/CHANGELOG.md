@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.29.0] - 2026-11-04
+
+### 🚀 Features
+
+- *(native-bridge)* Open native's routes in place in one page
+- *(native-bridge)* Count the pages of one native editor as one client
+
+### 🚜 Refactor
+
+- *(core)* Read the local client group once per pass
 ## [0.28.0] - 2026-11-03
 
 ### 🚀 Features
