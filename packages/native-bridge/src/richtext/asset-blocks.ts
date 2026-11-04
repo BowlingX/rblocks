@@ -3,11 +3,11 @@ import type { AssetMetadataOverride } from '@rblocks/core/internal/fields/asset/
 
 import {
   editedOverride,
-  type ImageEditValue,
+  isSameEdit,
   normalizeAlt,
   normalizeCaption,
 } from '@rblocks/core/internal/cms/assets/image-edit/image-edit-value.js'
-import { toEditorValue } from '@rblocks/core/internal/cms/assets/image-options.js'
+import { assetImageOptionsSchema } from '@rblocks/core/internal/cms/assets/image-options-schema.js'
 import {
   richTextEditFeatures,
   toImageEditValue,
@@ -19,9 +19,9 @@ import {
 import { markerFromAssetNodeAttrs } from '@rblocks/core/internal/tiptap/extensions/asset-node.js'
 import { selectedAssetNode } from '@rblocks/core/internal/tiptap/extensions/selected-asset-node.js'
 import { resolveBlockAssetAccept } from '@rblocks/core/internal/tiptap/toolbar/capabilities/block-assets.js'
-import { editedAssetAttrs } from '@rblocks/core/internal/tiptap/toolbar/edit-image-target.js'
-import { FRACTION_PRECISION } from '@rblocks/core/internal/utils/fraction.js'
-import { pick } from 'es-toolkit'
+import { writeEdit } from '@rblocks/core/internal/tiptap/toolbar/edit-image-target.js'
+import { roundFraction } from '@rblocks/core/internal/utils/fraction.js'
+import { mapValues, pick } from 'es-toolkit'
 
 import type {
   AssetPlacement,
@@ -49,64 +49,41 @@ function isBlockKind(kind: string): kind is BlockKind {
   return kind === 'image' || kind === 'video'
 }
 
+type AssetBlock = NonNullable<ReturnType<typeof selectedAssetNode>>
+
+const cropSchema = assetImageOptionsSchema.shape.crop
+
 function refuse(message: string): never {
   throw new BridgeError({ code: 'rejected', message })
 }
 
-function onGrid(fraction: number) {
-  return Math.round(fraction * FRACTION_PRECISION)
+function liesInside(crop: Crop) {
+  return cropSchema.safeParse(mapValues(crop, roundFraction)).success
 }
 
-function liesInside({ x, y, width, height }: Crop) {
-  return (
-    onGrid(x) + onGrid(width) <= FRACTION_PRECISION &&
-    onGrid(y) + onGrid(height) <= FRACTION_PRECISION
-  )
-}
-
-function editedTransform(
-  image: Changes['image'],
-  { imageEdit }: ImageEditFeatures,
+function refuseUnoffered(
+  { image, ...changes }: Changes,
+  isImage: boolean,
+  { imageEdit, caption }: ImageEditFeatures,
 ) {
+  if ('caption' in changes && !caption) {
+    refuse('The field offers no caption of its own.')
+  }
+  if (!isImage) return
   if (image && imageEdit === false) refuse('The field offers no image edits.')
   if (image?.crop && !liesInside(image.crop)) {
     refuse('The crop rectangle must lie inside the image.')
   }
-  return toEditorValue(image)
 }
 
-function editedCaption(
-  caption: Changes['caption'],
-  { caption: offered }: ImageEditFeatures,
-) {
-  if (!offered) refuse('The field offers no caption of its own.')
-  return normalizeCaption(caption ?? null)
+function normalized(changes: Changes): Changes {
+  const { alt, caption } = changes
+  return {
+    ...changes,
+    ...('alt' in changes && { alt: normalizeAlt(alt ?? '') }),
+    ...('caption' in changes && { caption: normalizeCaption(caption ?? null) }),
+  }
 }
-
-const EDITS: {
-  [K in keyof Changes]-?: (
-    value: Changes[K],
-    features: ImageEditFeatures,
-  ) => Partial<ImageEditValue>
-} = {
-  alt: (alt) => ({ alt: normalizeAlt(alt ?? '') }),
-  caption: (caption, features) => ({
-    caption: editedCaption(caption, features),
-  }),
-  priority: (priority) => ({ priority: priority === true }),
-  image: (image, features) => ({
-    transform: editedTransform(image, features),
-  }),
-  watermark: (watermark) => ({ watermark: watermark ?? null }),
-  watermarkPosition: (position) => ({ watermarkPosition: position ?? null }),
-}
-
-const IMAGE_ONLY = new Set<string>([
-  'priority',
-  'image',
-  'watermark',
-  'watermarkPosition',
-])
 
 function editedMetadata(
   previous: AssetMetadataOverride | null,
@@ -129,19 +106,15 @@ function editedMetadata(
 }
 
 function editedValue(
-  previous: ImageEditValue,
-  isImage: boolean,
+  { attrs }: AssetBlock,
   { changes, metadata }: EditRequest,
   features: ImageEditFeatures,
 ) {
-  const next = { ...previous }
-  for (const [key, value] of Object.entries(changes)) {
-    if (isImage || !IMAGE_ONLY.has(key)) {
-      Object.assign(next, EDITS[key as keyof Changes](value as never, features))
-    }
-  }
+  const isImage = attrs.kind === 'image'
+  refuseUnoffered(changes, isImage, features)
+  const next = toImageEditValue({ ...attrs, ...normalized(changes) })
   if (metadata && isImage) {
-    next.metadata = editedMetadata(previous.metadata, metadata, features)
+    next.metadata = editedMetadata(next.metadata, metadata, features)
   }
   return next
 }
@@ -179,23 +152,16 @@ export function insertAsset(
   return placed && editor.chain().focus().insertAsset(asset).run()
 }
 
-function blockPositions(editor: FieldEditor, id: string) {
-  const positions: number[] = []
-  editor.state.doc.descendants((node, pos) => {
-    if (node.type.name === ASSET_NODE_NAME && node.attrs['id'] === id) {
-      positions.push(pos)
-    }
-  })
-  return positions
-}
-
 function blockOf(editor: FieldEditor, id: string) {
   const selected = selectedAssetNode(editor)
   if (selected?.attrs.id === id) return selected
-  const [pos, ...others] = blockPositions(editor, id)
-  if (pos === undefined || others.length > 0) return null
-  const node = editor.state.doc.nodeAt(pos)
-  return node && { pos, attrs: readAssetNodeAttrs(node.attrs) }
+  const blocks: AssetBlock[] = []
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === ASSET_NODE_NAME && node.attrs['id'] === id) {
+      blocks.push({ pos, attrs: readAssetNodeAttrs(node.attrs) })
+    }
+  })
+  return blocks.length === 1 ? blocks[0] : null
 }
 
 /**
@@ -211,16 +177,13 @@ export function editAsset(
   const block = blockOf(editor, request.id)
   if (!block) return false
   const previous = toImageEditValue(block.attrs)
-  const isImage = block.attrs.kind === 'image'
-  const next = editedValue(previous, isImage, request, assets?.edit ?? {})
-  const attrs = editedAssetAttrs(previous, next, block.attrs.metadata)
-  if (Object.keys(attrs).length > 0) {
-    editor
-      .chain()
-      .focus()
-      .setNodeSelection(block.pos)
-      .updateAttributes(ASSET_NODE_NAME, attrs)
-      .run()
+  const next = editedValue(block, request, assets?.edit ?? {})
+  if (!isSameEdit(next, previous)) {
+    writeEdit(
+      editor,
+      { pos: block.pos, element: null, id: request.id, value: previous },
+      next,
+    )
   }
   return true
 }

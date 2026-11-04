@@ -4,7 +4,6 @@ import type { Node } from '@tiptap/pm/model'
 import { type ProsemirrorBinding, ySyncPluginKey } from '@tiptap/y-tiptap'
 
 import type { ImageEditValue } from '#cms/assets/image-edit'
-import type { AssetMetadataOverride } from '#fields/asset/types.js'
 
 import {
   diffImageEdit,
@@ -89,19 +88,6 @@ function liveTarget(live: Editor, target: EditTarget) {
   return placed ? { node, pos } : null
 }
 
-/** The attrs an edit from `previous` to `next` writes onto an asset node whose override is `liveMetadata` now: only the changed ones, `priority` as `true | null`. Empty when nothing changed. */
-export function editedAssetAttrs(
-  previous: ImageEditValue,
-  next: ImageEditValue,
-  liveMetadata: AssetMetadataOverride | null,
-) {
-  const { priority, ...diff } = diffImageEdit(previous, next, liveMetadata)
-  return {
-    ...diff,
-    ...(priority !== undefined && { priority: priority || null }),
-  }
-}
-
 /** Writes only the attrs the dialog changed, so a concurrent edit of another attr survives. */
 export function writeEdit(
   live: Editor,
@@ -112,17 +98,18 @@ export function writeEdit(
   if (!found) return
   const { node, pos } = found
 
+  const { priority, ...diff } = diffImageEdit(
+    target.value,
+    next,
+    readAssetNodeAttrs(node.attrs).metadata,
+  )
   live
     .chain()
     .focus()
     .setNodeSelection(pos)
-    .updateAttributes(
-      ASSET_NODE_NAME,
-      editedAssetAttrs(
-        target.value,
-        next,
-        readAssetNodeAttrs(node.attrs).metadata,
-      ),
-    )
+    .updateAttributes(ASSET_NODE_NAME, {
+      ...diff,
+      ...(priority !== undefined && { priority: priority || null }),
+    })
     .run()
 }

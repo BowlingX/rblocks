@@ -1,5 +1,8 @@
+import type { ProseMirrorJSON } from '@rblocks/core/schema'
+
 // @vitest-environment jsdom
 import { DisposableEditor } from '@rblocks/core/internal/tiptap/__fixtures__/disposable-editor.js'
+import { pm } from '@rblocks/core/internal/tiptap/__fixtures__/pm-builder.js'
 import { buildExtensions } from '@rblocks/core/tiptap/schema'
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
@@ -19,13 +22,6 @@ import { toolLayout, toolState } from './tool-model.js'
 const PHOTO = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
 const CLIP = '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e'
 
-interface JSONContent {
-  type: string
-  attrs?: Record<string, unknown>
-  content?: JSONContent[]
-  text?: string
-}
-
 const OPTIONS: RichtextAssets = {
   blocks: ['image', 'video'],
   accept: ['image', 'video', 'other'],
@@ -34,20 +30,11 @@ const OPTIONS: RichtextAssets = {
   overrideKeys: [],
 }
 
-function block(id: string, attrs: Record<string, unknown> = {}): JSONContent {
-  return { type: 'asset', attrs: { id, kind: 'image', ...attrs } }
-}
-
-const TEXT: JSONContent = {
-  type: 'paragraph',
-  content: [{ type: 'text', text: 'Hello' }],
-}
-
-function createEditor(...blocks: JSONContent[]) {
+function createEditor(...blocks: ProseMirrorJSON[]) {
   return new DisposableEditor({
     element: document.createElement('div'),
     extensions: buildExtensions(),
-    content: { type: 'doc', content: [TEXT, ...blocks] },
+    content: pm.doc(pm.p('Hello'), ...blocks),
   })
 }
 
@@ -103,7 +90,7 @@ describe('fieldAssets', () => {
 describe('selectedAsset', () => {
   it('is the placement of the selected block and nothing on text', () => {
     using editor = createEditor(
-      block(PHOTO, { alt: 'Harbour', priority: true }),
+      pm.asset(PHOTO, 'image', { alt: 'Harbour', priority: true }),
     )
     editor.commands.setTextSelection(2)
     expect(selectedAsset(fieldEditor(editor))).toBeNull()
@@ -118,7 +105,7 @@ describe('selectedAsset', () => {
   })
 
   it('reaches native in the tool state', () => {
-    using editor = createEditor(block(PHOTO))
+    using editor = createEditor(pm.asset(PHOTO))
     const layout = toolLayout(fieldEditor(editor), { assets: {} })
     editor.commands.setNodeSelection(FIRST_BLOCK)
     expect(toolState(fieldEditor(editor), layout).asset).toMatchObject({
@@ -179,7 +166,7 @@ describe('editAsset', () => {
     edit: { caption: true, overrides },
   }
 
-  function editSelected(...blocks: JSONContent[]) {
+  function editSelected(...blocks: ProseMirrorJSON[]) {
     const editor = createEditor(...blocks)
     editor.commands.setNodeSelection(FIRST_BLOCK)
     return editor
@@ -187,7 +174,7 @@ describe('editAsset', () => {
 
   it('writes the changed keys onto the selected block and merges the override', () => {
     using editor = editSelected(
-      block(PHOTO, { alt: 'Old', priority: true, metadata: live }),
+      pm.asset(PHOTO, 'image', { alt: 'Old', priority: true, metadata: live }),
     )
     const ran = editAsset(fieldEditor(editor), ALL, {
       id: PHOTO,
@@ -204,7 +191,7 @@ describe('editAsset', () => {
   })
 
   it('trims alt text and captions as the dialog does, a blank caption inheriting again', () => {
-    using editor = editSelected(block(PHOTO, { caption: 'Old' }))
+    using editor = editSelected(pm.asset(PHOTO, 'image', { caption: 'Old' }))
     editAsset(fieldEditor(editor), ALL, {
       id: PHOTO,
       changes: { alt: '  Harbour ', caption: '   ' },
@@ -213,7 +200,9 @@ describe('editAsset', () => {
   })
 
   it('clears an override that has no keys left', () => {
-    using editor = editSelected(block(PHOTO, { metadata: { credit: 'Ada' } }))
+    using editor = editSelected(
+      pm.asset(PHOTO, 'image', { metadata: { credit: 'Ada' } }),
+    )
     editAsset(fieldEditor(editor), ALL, {
       id: PHOTO,
       changes: {},
@@ -224,7 +213,7 @@ describe('editAsset', () => {
 
   it('runs without a write when the edit changes nothing', () => {
     using editor = editSelected(
-      block(PHOTO, { alt: 'Harbour', metadata: live }),
+      pm.asset(PHOTO, 'image', { alt: 'Harbour', metadata: live }),
     )
     const before = editor.state.doc
     expect(
@@ -238,7 +227,7 @@ describe('editAsset', () => {
   })
 
   it('finds the only block of the asset when the selection moved away', () => {
-    using editor = createEditor(block(CLIP), block(PHOTO))
+    using editor = createEditor(pm.asset(CLIP), pm.asset(PHOTO))
     editor.commands.setTextSelection(2)
     const image = { crop: { x: 0, y: 0, width: 0.5, height: 1 } }
     expect(
@@ -251,7 +240,7 @@ describe('editAsset', () => {
   })
 
   it('refuses an asset no block or several blocks show', () => {
-    using editor = createEditor(block(PHOTO), block(PHOTO))
+    using editor = createEditor(pm.asset(PHOTO), pm.asset(PHOTO))
     editor.commands.setTextSelection(2)
     const edit = { changes: { alt: 'Harbour' } }
     expect(editAsset(fieldEditor(editor), ALL, { id: PHOTO, ...edit })).toBe(
@@ -263,7 +252,7 @@ describe('editAsset', () => {
   })
 
   it('keeps image edits off other kinds', () => {
-    using editor = editSelected(block(CLIP, { kind: 'video' }))
+    using editor = editSelected(pm.asset(CLIP, 'video'))
     const changes = { watermark: true, image: { flipH: true } }
     const before = editor.state.doc
     expect(editAsset(fieldEditor(editor), ALL, { id: CLIP, changes })).toBe(
@@ -284,7 +273,7 @@ describe('editAsset', () => {
   })
 
   it('takes a crop off its float noise', () => {
-    using editor = editSelected(block(PHOTO))
+    using editor = editSelected(pm.asset(PHOTO))
     const crop = { x: 0.3, y: 0, width: 0.7000000000000002, height: 1 }
     editAsset(fieldEditor(editor), ALL, {
       id: PHOTO,
@@ -297,7 +286,9 @@ describe('editAsset', () => {
   })
 
   it('refuses a crop outside the image and keeps the image options', () => {
-    using editor = editSelected(block(PHOTO, { image: { flipH: true } }))
+    using editor = editSelected(
+      pm.asset(PHOTO, 'image', { image: { flipH: true } }),
+    )
     const crop = { x: 0.6, y: 0, width: 0.6, height: 1 }
     expect(() =>
       editAsset(fieldEditor(editor), ALL, {
@@ -312,7 +303,7 @@ describe('editAsset', () => {
   })
 
   it('refuses what the field does not offer', () => {
-    using editor = editSelected(block(PHOTO, { metadata: live }))
+    using editor = editSelected(pm.asset(PHOTO, 'image', { metadata: live }))
     const none: FieldAssets = {
       announced: OPTIONS,
       edit: { imageEdit: false, caption: false },
