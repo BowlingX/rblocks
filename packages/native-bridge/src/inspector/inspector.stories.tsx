@@ -3,6 +3,10 @@ import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import {
+  ASSET_METADATA,
+  expectAssetMetadataAnswers,
+} from '#__fixtures__/asset-metadata-story.js'
 import { canvasStories, surfaceStories } from '#__fixtures__/canvas-story.jsx'
 import {
   createQuoteDocument,
@@ -33,6 +37,18 @@ const withLookups = surfaceStories(createQuoteDocument, 'canvas', ({ doc }) => (
 ))
 
 const plain = canvasStories(createQuoteDocument)
+
+const withAssetMetadata = surfaceStories(
+  createQuoteDocument,
+  'canvas',
+  ({ doc }) => (
+    <CanvasSurface
+      doc={doc}
+      registry={demoRegistry}
+      assetMetadataSchema={ASSET_METADATA}
+    />
+  ),
+)
 
 async function describeQuote(peer: NativePeer, nodeId: string) {
   await waitFor(() => expect(peer.last('overlay')).toBeDefined())
@@ -192,5 +208,33 @@ export const LanguageAndEditing = meta.story({
         limit: 10,
       }),
     ).rejects.toMatchObject({ code: 'unsupported' })
+  },
+})
+
+/** Describes and validates the site's own asset metadata for native's asset library, describing it anew once the language changed. */
+export const AssetMetadata = meta.story({
+  beforeEach: withAssetMetadata.fresh(),
+  render: withAssetMetadata.renderLocalized,
+  play: async () => {
+    const { peer } = withAssetMetadata.current()
+    await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+    await expectAssetMetadataAnswers(peer)
+  },
+})
+
+/** A site without its own asset metadata has no form and no issues. */
+export const NoAssetMetadata = meta.story({
+  beforeEach: plain.fresh(),
+  render: plain.render,
+  play: async () => {
+    const { peer } = plain.current()
+    await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+    expect(await peer.client.request('assets.describeMetadata', {})).toEqual({
+      form: null,
+      locale: 'en',
+    })
+    expect(
+      await peer.client.request('assets.validateMetadata', { value: {} }),
+    ).toEqual({ issues: [] })
   },
 })

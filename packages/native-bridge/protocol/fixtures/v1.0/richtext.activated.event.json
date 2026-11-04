@@ -37,6 +37,14 @@
       {
         "kind": "list",
         "items": ["bulletList"]
+      },
+      {
+        "kind": "tool",
+        "tool": "editImage"
+      },
+      {
+        "kind": "tool",
+        "tool": "assetCaption"
       }
     ],
     "state": {
@@ -83,6 +91,13 @@
       },
       "empty": false,
       "focused": true
+    },
+    "assets": {
+      "blocks": ["image", "video"],
+      "accept": ["image", "video", "other"],
+      "imageEdit": true,
+      "caption": true,
+      "overrideKeys": ["credit", "license.name"]
     }
   }
 }

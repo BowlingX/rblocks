@@ -1,34 +1,16 @@
 'use client'
 
-import {
-  createElement,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 
-import { useLabelSourceResolver } from '@rblocks/core/internal/ui/form/json-form/field-label-context.js'
-import { RawIntlProvider, useIntl } from 'react-intl'
-
 import type { JsonValue, NativeMessages } from '#protocol'
 import type { MessageHandlers } from '#transport'
 
-import {
-  useBridge,
-  useBridgeHandlers,
-  useEditHandlers,
-  useFrameChannel,
-} from '#bridge'
-import { labelOf } from '#render'
+import { useBridgeHandlers, useEditHandlers, useFrameChannel } from '#bridge'
 
-import type { FormLanguage } from './component-form.js'
-
+import { useFormLanguage, useStaleForms } from './form-language.js'
 import { createLookups } from './lookups.js'
 import { describeNode, nodeValueReader, validateNode } from './node-form.js'
 import { createNodeWriter, type NodeWriter } from './node-writer.js'
@@ -53,37 +35,6 @@ interface Watch {
   /** The value the describe reply carried, when native watches the node it described last. */
   described: NodeValue | null
   seq: number
-}
-
-function useFormLanguage(): FormLanguage {
-  const intl = useIntl()
-  const resolve = useLabelSourceResolver()
-  return useMemo(
-    () => ({
-      locale: intl.locale,
-      resolve,
-      label: (node: ReactNode) =>
-        labelOf(
-          typeof node === 'string'
-            ? node
-            : createElement(RawIntlProvider, { value: intl }, node),
-        ),
-    }),
-    [intl, resolve],
-  )
-}
-
-function useStaleForms(locale: string) {
-  const { runtime } = useBridge()
-  const describedIn = useRef<string | null>(null)
-  useEffect(() => {
-    if (describedIn.current === null || describedIn.current === locale) return
-    describedIn.current = null
-    runtime.emit('inspector.invalidated', {})
-  }, [runtime, locale])
-  return useCallback((described: string) => {
-    describedIn.current = described
-  }, [])
 }
 
 function WatchedValue({

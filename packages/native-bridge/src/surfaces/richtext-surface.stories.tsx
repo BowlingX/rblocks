@@ -2,6 +2,10 @@ import { mountedEditor } from '@rblocks/core/internal/cms/__tests__/rich-block-d
 import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import {
+  ASSET_METADATA,
+  expectAssetMetadataAnswers,
+} from '#__fixtures__/asset-metadata-story.js'
 import { surfaceStories } from '#__fixtures__/canvas-story.jsx'
 import {
   createLinesDocument,
@@ -42,6 +46,20 @@ const line = surfaceStories(createLinesDocument, 'richtext', ({ doc, ids }) => (
     fieldPath="items.1.body"
   />
 ))
+
+const assetMetadata = surfaceStories(
+  createQuoteDocument,
+  'richtext',
+  ({ doc, ids }) => (
+    <RichtextSurface
+      doc={doc}
+      registry={demoRegistry}
+      nodeId={ids.quote}
+      fieldPath="body"
+      assetMetadataSchema={ASSET_METADATA}
+    />
+  ),
+)
 
 const body = fullScreenStories('body')
 const note = fullScreenStories('note')
@@ -229,5 +247,16 @@ export const ListItem = meta.story({
     expect(await activateField(peer, item.nodeId, item.fieldPath, 1)).toEqual({
       ran: true,
     })
+  },
+})
+
+/** Describes and validates the site's own asset metadata for native's image edit dialog, describing it anew once the language changed. */
+export const AssetMetadata = meta.story({
+  beforeEach: assetMetadata.fresh(),
+  render: assetMetadata.renderLocalized,
+  play: async () => {
+    const { peer } = assetMetadata.current()
+    await waitFor(() => expect(peer.last('richtext.activated')).toBeDefined())
+    await expectAssetMetadataAnswers(peer)
   },
 })

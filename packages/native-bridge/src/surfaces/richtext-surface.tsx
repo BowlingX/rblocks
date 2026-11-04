@@ -13,6 +13,7 @@ import type {
   PageDocument,
   SchemaRegistry,
 } from '@rblocks/core/cms'
+import type * as z from 'zod'
 
 import { RendererContext } from '@rblocks/core/internal/cms/renderer/context.js'
 import { RichTextFieldView } from '@rblocks/core/internal/cms/renderer/rich-text-field-view.jsx'
@@ -24,6 +25,7 @@ import type { Insets } from '#protocol'
 
 import { Configured, useBridge } from '#bridge'
 import { useHistoryHandlers } from '#commands'
+import { AssetMetadataBridge } from '#inspector'
 import {
   createRichtextStore,
   fullScreenRichTextActivation,
@@ -45,6 +47,8 @@ export interface RichtextSurfaceProps {
   nodeId: string
   /** The richtext prop to edit, as an index path (`items.0.body`). */
   fieldPath: string
+  /** The site's own asset metadata, which the page describes and validates for native's image edit dialog. */
+  assetMetadataSchema?: z.ZodType | undefined
   /** The document part of `document.status`; a document opened without a session by default. */
   session?: SessionStatus
 }
@@ -126,7 +130,8 @@ function FullScreenEditor(field: EditedField) {
  * field of an open document with the caret at its end, in the editor's own
  * styles rather than its component's, says
  * `richtext.activated` with the field's tools and streams `richtext.state`
- * and `document.status`, answering native's richtext and history messages.
+ * and `document.status`, answering native's richtext, history and asset
+ * metadata messages.
  * Renders nothing for a field the document does not hold, and ends editing
  * once the field goes away. Renders inside `BridgeSession` and an intl
  * provider; the carets of an enclosing room's users show in the field.
@@ -136,6 +141,7 @@ export function RichtextSurface({
   registry,
   nodeId,
   fieldPath,
+  assetMetadataSchema,
   session = IN_MEMORY_SESSION,
 }: RichtextSurfaceProps) {
   const domPath = useMemo(
@@ -156,6 +162,7 @@ export function RichtextSurface({
       <HistoryStatus session={session} />
       <RendererContext value={renderer}>
         <Configured>
+          <AssetMetadataBridge assetMetadataSchema={assetMetadataSchema} />
           {domPath && (
             <FullScreenEditor
               key={`${nodeId}\u0000${domPath}`}

@@ -5,8 +5,8 @@
     "state": {
       "tools": {
         "bold": {
-          "active": true,
-          "enabled": true
+          "active": false,
+          "enabled": false
         },
         "italic": {
           "active": false,
@@ -45,7 +45,31 @@
         "canRedo": false
       },
       "empty": false,
-      "focused": true
+      "focused": true,
+      "asset": {
+        "$asset": true,
+        "id": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+        "kind": "image",
+        "alt": "Harbour at dawn",
+        "caption": false,
+        "image": {
+          "crop": {
+            "x": 0.1,
+            "y": 0,
+            "width": 0.8,
+            "height": 1
+          },
+          "focus": {
+            "x": 0.5,
+            "y": 0.4
+          },
+          "rotate": 90
+        },
+        "watermarkPosition": "se",
+        "metadata": {
+          "credit": "Ada"
+        }
+      }
     }
   }
 }

@@ -1,0 +1,25 @@
+{
+  "kind": "request",
+  "type": "richtext.editAsset",
+  "id": "req-33",
+  "payload": {
+    "id": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+    "changes": {
+      "alt": null,
+      "caption": "Harbour",
+      "priority": true,
+      "image": {
+        "crop": {
+          "x": 0,
+          "y": 0.25,
+          "width": 1,
+          "height": 0.5
+        }
+      }
+    },
+    "metadata": {
+      "credit": "Grace",
+      "license.name": null
+    }
+  }
+}

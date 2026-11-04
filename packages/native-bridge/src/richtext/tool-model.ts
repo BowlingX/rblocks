@@ -16,6 +16,8 @@ import type {
 
 import type { FieldEditor } from './richtext-store.js'
 
+import { selectedAsset } from './asset-blocks.js'
+
 /** What a field's tools adapt to. */
 export type ToolField = Pick<
   RichTextActivationChromeProps,
@@ -37,16 +39,17 @@ export function caretOf(
   return { empty: editor.state.selection.empty, focused: editor.isFocused }
 }
 
-/** The state of every tool in `layout` and of the caret, read from one snapshot of the editor. */
+/** The state of every tool in `layout`, of the caret and of the asset block the selection is on, read from one snapshot of the editor. */
 export function toolState(
   editor: FieldEditor,
   layout: readonly ToolbarLayoutEntry[],
 ): ToolbarState {
   const tools = toolbarState(editor, layout) as Omit<
     ToolbarState,
-    'empty' | 'focused'
+    'empty' | 'focused' | 'asset'
   >
-  return { ...tools, ...caretOf(editor) }
+  const asset = selectedAsset(editor)
+  return { ...tools, ...caretOf(editor), ...(asset && { asset }) }
 }
 
 /** Runs a toolbar command on the editor's selection; false when nothing ran. */

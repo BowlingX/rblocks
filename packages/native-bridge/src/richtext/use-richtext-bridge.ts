@@ -5,12 +5,14 @@ import { useMemo } from 'react'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
 import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
+import { showSelectedAssetCaption } from '@rblocks/core/internal/tiptap/extensions/selected-asset-node.js'
 
 import type { MessageHandlers } from '#transport'
 
 import { useBridgeHandlers, useEditHandlers } from '#bridge'
 import { type NativeMessages, type PayloadOutput, type Rect } from '#protocol'
 
+import { editAsset, insertAsset } from './asset-blocks.js'
 import { useRichtext } from './richtext-context.js'
 import {
   activeField,
@@ -37,12 +39,14 @@ export interface RichtextHost {
   project: (rect: Rect) => Rect | null
 }
 
-function runCommand(
+type ActiveField = NonNullable<ReturnType<typeof activeField>>
+
+function onActive(
   store: RichtextStore,
-  command: PayloadOutput<NativeMessages, 'richtext.command'>['command'],
+  edit: (active: ActiveField) => boolean,
 ) {
   const active = activeField(store)
-  return { ran: active ? runTool(active.editor, command) : false }
+  return { ran: active ? edit(active) : false }
 }
 
 function linkSelection(store: RichtextStore, host: RichtextHost) {
@@ -71,7 +75,20 @@ export function useRichtextBridge(doc: Doc, host: RichtextHost) {
   const edits = useMemo<Handlers>(
     () => ({
       'richtext.activate': (request) => activateField(doc, host, request),
-      'richtext.command': ({ command }) => runCommand(store, command),
+      'richtext.command': ({ command }) =>
+        onActive(store, ({ editor }) => runTool(editor, command)),
+      'richtext.insertAsset': (request) =>
+        onActive(store, ({ editor, assets }) =>
+          insertAsset(editor, assets, request),
+        ),
+      'richtext.editAsset': (request) =>
+        onActive(store, ({ editor, assets }) =>
+          editAsset(editor, assets, request),
+        ),
+      'richtext.assetCaption': ({ shown }) =>
+        onActive(store, ({ editor }) =>
+          showSelectedAssetCaption(editor, shown),
+        ),
     }),
     [doc, store, host],
   )
