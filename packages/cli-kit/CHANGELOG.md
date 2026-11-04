@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.19.0] - 2026-11-04
+
+### 🚀 Features
+
+- *(native-bridge)* Open native's routes in place in one page
+
+### 💼 Other
+
+- *(native-bridge)* Move lucide-react to dev dependencies
 ## [0.18.0] - 2026-11-03
 
 ### 🚀 Features

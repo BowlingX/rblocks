@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.24.0] - 2026-11-04
+
+### 🚀 Features
+
+- *(native-bridge)* Open native's routes in place in one page
+
+### 🚜 Refactor
+
+- *(native-bridge)* Announce navigation from the page's options
 ## [0.23.2] - 2026-11-03
 
 Released because its dependency `@rblocks/native-bridge` was updated.
