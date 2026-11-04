@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, use, useState } from 'react'
+import { type ReactNode, Suspense, use, useState } from 'react'
 
 import {
   BackendProviders,
@@ -23,15 +23,21 @@ import { browser } from 'react-dom'
 import type { FieldKey } from '#richtext'
 
 import { BridgeSession } from '#bridge'
+import {
+  type NativeRouteParams,
+  NativeRoutes,
+  readRouteParams,
+  routeSurface,
+} from '#navigation'
 import { RemotePresence } from '#presence'
 import { CanvasSurface, RichtextSurface } from '#surfaces'
 import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { type BridgeTransport, webkitTransport } from '#transport'
+import { NATIVE_PAGE } from '#version.js'
 
 import styles from './native-bridge.module.css'
 import { useNativeLanguage } from './native-language.js'
-import { type NativeRouteParams, readRouteParams } from './route-params.js'
 import { useSessionRenewal } from './session-renewal.js'
 import { useSessionStatus } from './session-status.js'
 
@@ -93,12 +99,16 @@ function NativeDocument({ params }: { params: NativeRouteParams }) {
   )
 }
 
+function renderDocument(params: NativeRouteParams) {
+  return <NativeDocument params={params} />
+}
+
 function NativeWorkspace({
   providers,
-  params,
+  children,
 }: {
   providers: ProviderProps
-  params: NativeRouteParams
+  children: ReactNode
 }) {
   useSessionRenewal()
   const { backend, workspace } = splitProviderProps(providers)
@@ -106,9 +116,7 @@ function NativeWorkspace({
     <BackendProviders {...backend}>
       <ThemeProvider>
         <WorkspaceProviders {...workspace} language={useNativeLanguage()}>
-          <Hocuspocus>
-            <NativeDocument params={params} />
-          </Hocuspocus>
+          <Hocuspocus>{children}</Hocuspocus>
         </WorkspaceProviders>
       </ThemeProvider>
     </BackendProviders>
@@ -118,14 +126,19 @@ function NativeWorkspace({
 function NativeBridgePage({ transport, ...providers }: NativeBridgeProps) {
   use(browser())
   const [channel] = useState(() => transport ?? webkitTransport())
-  const [params] = useState(() => readRouteParams(window.location.search))
+  const [surface] = useState(() =>
+    routeSurface(readRouteParams(window.location.search)),
+  )
   if (!channel) return null
   return (
     <BridgeSession
       transport={channel}
-      surface={params.richtext ? 'richtext' : 'canvas'}
+      surface={surface}
+      navigable={NATIVE_PAGE.navigable}
     >
-      <NativeWorkspace providers={providers} params={params} />
+      <NativeWorkspace providers={providers}>
+        <NativeRoutes>{renderDocument}</NativeRoutes>
+      </NativeWorkspace>
     </BridgeSession>
   )
 }
@@ -133,9 +146,10 @@ function NativeBridgePage({ transport, ...providers }: NativeBridgeProps) {
 /**
  * The page the native rblocks app shows in its web view: signs in with the
  * session the app handed off, opens the document its URL names and talks to
- * the app over the native bridge. Keeps the page's html and body transparent,
- * so native's backdrop shows through the web view. Renders nothing outside
- * the app.
+ * the app over the native bridge. Opens the routes native asks for in place,
+ * keeping the session, the sign-in and the connection. Keeps the page's html
+ * and body transparent, so native's backdrop shows through the web view.
+ * Renders nothing outside the app.
  */
 export function NativeBridge(props: NativeBridgeProps) {
   return (

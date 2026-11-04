@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
@@ -29,20 +29,26 @@ type Doc = PageDocument<SchemaRegistry>
 function OutlineSnapshot({ doc }: { doc: Doc }) {
   const intl = useIntl()
   const { runtime } = useBridge()
-  const sendIcons = useMemo(
-    () =>
-      outlineIconSender(doc, (icons) => {
-        runtime.emit('outline.icons', { icons })
-      }),
-    [doc, runtime],
-  )
+  const sendIcons = useRef<ReturnType<typeof outlineIconSender> | null>(null)
   const invalidate = useFrameChannel('outline.snapshot', () => {
     const rows = outlineSnapshot(doc, (key) => outlineLabelText(key, intl))
-    void sendIcons(rows)
+    void sendIcons.current?.(rows)
     return { rows }
   })
+  useEffect(() => {
+    const stopped = new AbortController()
+    sendIcons.current = outlineIconSender(
+      doc,
+      (icons) => {
+        runtime.emit('outline.icons', { icons })
+      },
+      stopped.signal,
+    )
+    invalidate()
+    return () => stopped.abort()
+  }, [doc, runtime, invalidate])
   useEffect(() => observeOutline(doc, invalidate), [doc, invalidate])
-  useEffect(invalidate, [invalidate, intl, sendIcons])
+  useEffect(invalidate, [invalidate, intl])
   return null
 }
 

@@ -2,7 +2,7 @@ import { isEqual } from 'es-toolkit'
 import * as z from 'zod'
 
 import { parseAwarenessUser } from '#sync/awareness-user.js'
-import { isOwnClient } from '#sync/client-group.js'
+import { ownClients } from '#sync/client-group.js'
 
 const POINTER_FIELD = 'pointer'
 
@@ -51,8 +51,9 @@ export interface RemotePointer {
 export const NO_POINTERS: RemotePointer[] = []
 
 export function* remoteUserStates(awareness: PresenceAwareness) {
+  const isOwn = ownClients(awareness)
   for (const [clientId, state] of awareness.getStates()) {
-    if (isOwnClient(awareness, clientId, state)) continue
+    if (isOwn(clientId, state)) continue
     const user = parseAwarenessUser(state.user)
     if (user) yield { clientId, state, user }
   }

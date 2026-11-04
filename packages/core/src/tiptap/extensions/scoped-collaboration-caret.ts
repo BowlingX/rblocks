@@ -5,7 +5,7 @@ import { defaultAwarenessStateFilter, yCursorPlugin } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
 import { parseAwarenessUser } from '#sync/awareness-user.js'
-import { isOwnClient } from '#sync/client-group.js'
+import { ownClients } from '#sync/client-group.js'
 
 interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
   provider: { awareness: unknown }
@@ -36,7 +36,7 @@ const CURSOR_FIELD = 'cursor'
 function showsCaretOf(awareness: AwarenessLike) {
   return (currentClientId: number, userClientId: number, state: unknown) =>
     defaultAwarenessStateFilter(currentClientId, userClientId, state) &&
-    !isOwnClient(awareness, userClientId, state) &&
+    !ownClients(awareness)(userClientId, state) &&
     parseAwarenessUser((state as { user?: unknown } | null)?.user) !== null
 }
 

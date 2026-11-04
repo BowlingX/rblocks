@@ -13,13 +13,10 @@ function groupOf(state: unknown) {
   return typeof group === 'string' && group !== '' ? group : null
 }
 
-/** Whether the awareness state of `clientId` is the local client's own or that of a client in its group. */
-export function isOwnClient(
-  awareness: LocalAwareness,
-  clientId: number,
-  state: unknown,
-) {
-  if (clientId === awareness.clientID) return true
+/** Tells whether the awareness state of a client is the local client's own or that of a client in its group, as the local state names the group now. */
+export function ownClients(awareness: LocalAwareness) {
   const group = groupOf(awareness.getLocalState?.())
-  return group !== null && groupOf(state) === group
+  return (clientId: number, state: unknown) =>
+    clientId === awareness.clientID ||
+    (group !== null && groupOf(state) === group)
 }

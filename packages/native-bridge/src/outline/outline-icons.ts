@@ -28,10 +28,11 @@ async function iconEntry(
   return graphic ? [[icon, graphic] as const] : []
 }
 
-/** Sends the icon of each key once: renders it the first time rows show the key and hands the svg ones of a batch to `send` together. */
+/** Sends the icon of each key once: renders it the first time rows show the key and hands the svg ones of a batch to `send` together, unless `signal` aborted meanwhile. */
 export function outlineIconSender(
   doc: PageDocument<SchemaRegistry>,
   send: (icons: Record<string, Graphic>) => void,
+  signal: AbortSignal,
 ) {
   const known = new Set<string>()
   return async (rows: readonly OutlineRow[]) => {
@@ -45,6 +46,6 @@ export function outlineIconSender(
       [...fresh.values()].map((row) => iconEntry(doc, row)),
     )
     const icons = Object.fromEntries(entries.flat())
-    if (Object.keys(icons).length > 0) send(icons)
+    if (Object.keys(icons).length > 0 && !signal.aborted) send(icons)
   }
 }

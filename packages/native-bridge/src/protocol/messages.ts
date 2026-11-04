@@ -12,6 +12,10 @@ import {
 import { documentNativeMessages, documentPageMessages } from './document.js'
 import { handshakeNativeMessages, handshakePageMessages } from './handshake.js'
 import { inspectorNativeMessages, inspectorPageMessages } from './inspector.js'
+import {
+  navigationNativeMessages,
+  navigationPageMessages,
+} from './navigation.js'
 import { nodeNativeMessages } from './nodes.js'
 import { outlineNativeMessages, outlinePageMessages } from './outline.js'
 import { overlayPageMessages } from './overlay.js'
@@ -23,6 +27,7 @@ import { sessionPageMessages } from './session.js'
 /** What the page sends to native. */
 export const pageMessages = combineCatalogs(
   handshakePageMessages,
+  navigationPageMessages,
   documentPageMessages,
   canvasPageMessages,
   overlayPageMessages,
@@ -37,6 +42,7 @@ export const pageMessages = combineCatalogs(
 /** What native sends to the page. */
 export const nativeMessages = combineCatalogs(
   handshakeNativeMessages,
+  navigationNativeMessages,
   documentNativeMessages,
   canvasNativeMessages,
   selectionNativeMessages,
