@@ -28,6 +28,7 @@ import { createRouteOpener, type RouteOpener } from './route-opener.js'
 import {
   type NativeRouteParams,
   readRouteParams,
+  routeOf,
   routeSearch,
   routeSurface,
 } from './route-params.js'
@@ -47,9 +48,18 @@ function useRoutes() {
   return routes
 }
 
-function RouteRendered({ state }: { state: unknown }) {
+function RouteRendered({
+  state,
+  params,
+}: {
+  state: unknown
+  params: NativeRouteParams
+}) {
   const { opener } = useRoutes()
-  useEffect(() => opener.rendered(state), [opener, state])
+  const runtime = useBridgeRuntime()
+  useEffect(() => {
+    if (opener.rendered(state)) runtime.emit('route.opened', routeOf(params))
+  }, [opener, runtime, state, params])
   return null
 }
 
@@ -59,7 +69,7 @@ function NativeRoute() {
   const params = useMemo(() => readRouteParams(search), [search])
   return (
     <Fragment key={key}>
-      <RouteRendered state={state} />
+      <RouteRendered state={state} params={params} />
       <Suspense fallback={null}>{render(params)}</Suspense>
     </Fragment>
   )
@@ -87,13 +97,12 @@ function useRouteOpen(router: DataRouter, opener: RouteOpener) {
           })
         }
         const { pathname, search } = router.state.location
-        const release = await opener.open((state) =>
+        await opener.open((state) =>
           router.navigate(
             { pathname, search: routeSearch(search, route) },
             { replace: true, state },
           ),
         )
-        setTimeout(release)
         return {}
       },
     }),
@@ -106,15 +115,14 @@ function useRouteOpen(router: DataRouter, opener: RouteOpener) {
  * The routes of the native page, kept in its URL: renders the route the URL
  * names and opens native's `route.open` in place, replacing the route's
  * parameters of the URL and keeping the others, such as `group`. Each route
- * renders anew, so the previous one stops reporting; the page answers once
- * the new route rendered and holds back what that route sends until then.
- * Rejects routes of another surface than the session's. Renders inside a
- * `navigable` `BridgeSession`.
+ * renders anew, so the previous one stops reporting; a route that `route.open`
+ * opened posts `route.opened` before anything else, and the page answers once
+ * it rendered. Rejects routes of another surface than the session's. Renders
+ * inside a `navigable` `BridgeSession`.
  */
 export function NativeRoutes({ children }: { children: RenderRoute }) {
-  const runtime = useBridgeRuntime()
   const [router] = useState(createNativeRouter)
-  const [opener] = useState(() => createRouteOpener(() => runtime.hold()))
+  const [opener] = useState(createRouteOpener)
   useRouteOpen(router, opener)
   const routes = useMemo(
     () => ({ opener, render: children }),

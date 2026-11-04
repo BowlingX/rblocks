@@ -38,8 +38,6 @@ export interface BridgeRuntime {
   ): Promise<ReplyOutput<PageMessages, T>>
   /** Reports the invalidated frame channels now, a failure to `onError`. */
   flush(): void
-  /** Holds back what the page sends from now on, events, frame reports and requests, until the returned function runs; what it sent before goes out. */
-  hold(): () => void
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
   /** Starts answering native and sends `hello`; `onConfigure` takes the reply and every later `configure`. */
@@ -79,14 +77,8 @@ export function createBridgeRuntime(
     reject: refuse,
   } = Promise.withResolvers<void>()
   void answered.catch(() => {})
-  let held = Promise.resolve()
-  const ready = async () => {
-    const gate = held
-    await answered
-    await gate
-  }
   const send: typeof client.emit = async (type, payload) => {
-    await ready()
+    await answered
     return client.emit(type, payload)
   }
   const scheduler = createFrameScheduler<PageMessages>({
@@ -101,7 +93,7 @@ export function createBridgeRuntime(
       send(type, payload).catch(onError)
     },
     async request(type, payload) {
-      await ready()
+      await answered
       return client.request(type, payload)
     },
     flush() {
@@ -110,12 +102,6 @@ export function createBridgeRuntime(
       } catch (error) {
         onError(error)
       }
-    },
-    hold() {
-      const { promise, resolve } = Promise.withResolvers<void>()
-      const before = held
-      held = before.then(() => promise)
-      return () => resolve()
     },
     handle: add,
     async open(hello, onConfigure) {

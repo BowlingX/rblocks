@@ -10,9 +10,14 @@ import { type Hello } from '#bridge/bridge-runtime.js'
 import { NativeRoutes } from './native-routes.js'
 import { type NativeRouteParams } from './route-params.js'
 
+type Named = Pick<NativeRouteParams, 'treeRowId' | 'richtext'>
+
+const routeName = ({ treeRowId, richtext }: Named) =>
+  richtext?.fieldPath ?? treeRowId ?? 'none'
+
 function RouteProbe({ params }: { params: NativeRouteParams }) {
   const runtime = useBridgeRuntime()
-  const route = params.richtext?.fieldPath ?? params.treeRowId ?? 'none'
+  const route = routeName(params)
   useEffect(() => {
     runtime.emit('outline.reveal', { nodeId: `${route} rendered` })
     return () => runtime.emit('outline.reveal', { nodeId: `${route} left` })
@@ -53,9 +58,16 @@ function renderRoutes(surface: Hello['surface']) {
   )
 }
 
-const reveals = () => peer.all('outline.reveal').map(({ nodeId }) => nodeId)
+/** What the probes reported, and the routes the page said it opened, in order. */
+const reports = () =>
+  peer.sent().flatMap((message) => {
+    if (message.type === 'outline.reveal') return [message.payload.nodeId]
+    return message.type === 'route.opened'
+      ? [`opened ${routeName(message.payload)}`]
+      : []
+  })
 
-/** Announces navigation and opens native's routes in place: the URL takes the route's parameters and keeps the others, the previous route has stopped reporting by the reply, and what the new route sends follows it. A canvas page refuses fields. */
+/** Announces navigation and opens native's routes in place: the URL takes the route's parameters and keeps the others, and `route.opened` parts what the previous route reported from what the new one reports. A canvas page refuses fields. */
 export const OpensRoutesInPlace = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   render: renderRoutes('canvas'),
@@ -65,17 +77,21 @@ export const OpensRoutesInPlace = meta.story({
       expect(canvas.getByTestId('route')).toHaveTextContent('n1 in g1'),
     )
     expect(peer.last('hello')?.capabilities).toContain('navigation')
-    await waitFor(() => expect(reveals()).toEqual(['n1 rendered']))
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
     await peer.client.request('route.open', {
       treeRowId: 'n2',
       kind: 'symbol',
       variantId: 'v2',
       richtext: null,
     })
-    expect(reveals()).toEqual(['n1 rendered', 'n1 left'])
     expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
     await waitFor(() =>
-      expect(reveals()).toEqual(['n1 rendered', 'n1 left', 'n2 rendered']),
+      expect(reports()).toEqual([
+        'n1 rendered',
+        'n1 left',
+        'opened n2',
+        'n2 rendered',
+      ]),
     )
     const search = new URLSearchParams(window.location.search)
     expect(search.get('node')).toBe('n2')
@@ -93,12 +109,12 @@ export const OpensRoutesInPlace = meta.story({
   },
 })
 
-/** Opens the same route again from scratch, so native can count on what follows the reply being the route's. */
+/** Opens the same route again from scratch, so native can count on what follows `route.opened` being the route's. */
 export const OpensTheSameRouteAgain = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   render: renderRoutes('canvas'),
   play: async () => {
-    await waitFor(() => expect(reveals()).toEqual(['n1 rendered']))
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
     const route = {
       treeRowId: 'n1',
       kind: 'document',
@@ -107,7 +123,12 @@ export const OpensTheSameRouteAgain = meta.story({
     } as const
     await peer.client.request('route.open', route)
     await waitFor(() =>
-      expect(reveals()).toEqual(['n1 rendered', 'n1 left', 'n1 rendered']),
+      expect(reports()).toEqual([
+        'n1 rendered',
+        'n1 left',
+        'opened n1',
+        'n1 rendered',
+      ]),
     )
   },
 })
@@ -138,6 +159,14 @@ export const KeepsItsSurface = meta.story({
     expect(canvas.getByTestId('route')).toHaveTextContent('items.0.body in g1')
     expect(new URLSearchParams(window.location.search).get('field')).toBe(
       'items.0.body',
+    )
+    await waitFor(() =>
+      expect(reports()).toEqual([
+        'title rendered',
+        'title left',
+        'opened items.0.body',
+        'items.0.body rendered',
+      ]),
     )
   },
 })

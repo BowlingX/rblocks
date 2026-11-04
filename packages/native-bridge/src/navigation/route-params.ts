@@ -61,6 +61,16 @@ function routeEntries({ treeRowId, kind, variantId, richtext }: NativeRoute) {
   return entries.filter((entry): entry is [string, string] => entry[1] !== null)
 }
 
+/** The route `params` name, without their `group`. */
+export function routeOf({
+  treeRowId,
+  kind,
+  variantId,
+  richtext,
+}: NativeRouteParams): NativeRoute {
+  return { treeRowId, kind, variantId, richtext }
+}
+
 /** The query string of `search` with `route` in place of the route it names; other parameters, such as `group`, stay. */
 export function routeSearch(search: string, route: NativeRoute): string {
   const params = new URLSearchParams(search)

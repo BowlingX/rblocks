@@ -2,15 +2,15 @@ const OPENING = 'nativeRouteOpening'
 
 /** Opens routes for `route.open` and tells each opening when its route rendered. */
 export interface RouteOpener {
-  /** Navigates with the location state of a new opening, which its route renders with; resolves once that route or a later one rendered, with the release of what the page held back since. */
-  open(navigate: (state: object) => Promise<void>): Promise<() => void>
-  /** Takes the location state of a route that rendered: settles the openings up to its own and holds back what the page sends until they replied. */
-  rendered(state: unknown): void
+  /** Navigates with the location state of a new opening, which its route renders with; resolves once that route or a later one rendered. */
+  open(navigate: (state: object) => Promise<void>): Promise<void>
+  /** Takes the location state of a route that rendered and settles the openings up to its own; true when an opening rendered it. */
+  rendered(state: unknown): boolean
 }
 
 interface Opening {
   number: number
-  settle: (release: () => void) => void
+  settle: () => void
 }
 
 function openingOf(state: unknown): number {
@@ -19,15 +19,14 @@ function openingOf(state: unknown): number {
   return typeof number === 'number' ? number : 0
 }
 
-/** A route opener that holds back what the page sends with `hold`, from a route's render until its opening replied. */
-export function createRouteOpener(hold: () => () => void): RouteOpener {
+export function createRouteOpener(): RouteOpener {
   let opened = 0
   let pending: Opening[] = []
   return {
     async open(navigate) {
       opened += 1
       const number = opened
-      const { promise, resolve } = Promise.withResolvers<() => void>()
+      const { promise, resolve } = Promise.withResolvers<void>()
       pending.push({ number, settle: resolve })
       await navigate({ [OPENING]: number })
       return promise
@@ -35,10 +34,9 @@ export function createRouteOpener(hold: () => () => void): RouteOpener {
     rendered(state) {
       const number = openingOf(state)
       const settled = pending.filter((opening) => opening.number <= number)
-      if (settled.length === 0) return
       pending = pending.filter((opening) => opening.number > number)
-      const release = hold()
-      for (const opening of settled) opening.settle(release)
+      for (const opening of settled) opening.settle()
+      return settled.length > 0
     },
   }
 }
