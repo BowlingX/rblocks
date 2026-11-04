@@ -19,10 +19,11 @@ import {
 } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
-import type { NativeMessages } from '#protocol'
+import type { Hello } from '#bridge/bridge-runtime.js'
+import type { RouteOpen } from '#protocol'
 
-import { useBridgeHandlers, useBridgeRuntime, useBridgeSurface } from '#bridge'
-import { BridgeError, type MessageHandlers } from '#transport'
+import { useBridgeRuntime, useBridgeSurface, useRouteRequests } from '#bridge'
+import { BridgeError } from '#transport'
 
 import { createRouteOpener, type RouteOpener } from './route-opener.js'
 import {
@@ -34,6 +35,11 @@ import {
 } from './route-params.js'
 
 type RenderRoute = (params: NativeRouteParams) => ReactNode
+
+interface Routing {
+  router: DataRouter
+  opener: RouteOpener
+}
 
 interface RoutesValue {
   opener: RouteOpener
@@ -69,8 +75,10 @@ function NativeRoute() {
   const params = useMemo(() => readRouteParams(search), [search])
   return (
     <Fragment key={key}>
-      <RouteRendered state={state} params={params} />
-      <Suspense fallback={null}>{render(params)}</Suspense>
+      <Suspense fallback={null}>
+        <RouteRendered state={state} params={params} />
+        {render(params)}
+      </Suspense>
     </Fragment>
   )
 }
@@ -85,52 +93,65 @@ function createNativeRouter() {
   ])
 }
 
-function useRouteOpen(router: DataRouter, opener: RouteOpener) {
+function routeOpening({ router, opener }: Routing, surface: Hello['surface']) {
+  return async (route: RouteOpen) => {
+    if (routeSurface(route) !== surface) {
+      throw new BridgeError({
+        code: 'rejected',
+        message: `A ${surface} page opens ${surface} routes only`,
+      })
+    }
+    const { pathname, search } = router.state.location
+    await opener.open((state) =>
+      router.navigate(
+        { pathname, search: routeSearch(search, route) },
+        { replace: true, state },
+      ),
+    )
+  }
+}
+
+/** The router and opener of a mounted `NativeRoutes`, serving the session's `route.open` requests; both stop as it unmounts. */
+function useRouting() {
+  const routes = useRouteRequests()
   const surface = useBridgeSurface()
-  const handlers = useMemo<MessageHandlers<NativeMessages>>(
-    () => ({
-      'route.open': async (route) => {
-        if (routeSurface(route) !== surface) {
-          throw new BridgeError({
-            code: 'rejected',
-            message: `A ${surface} page opens ${surface} routes only`,
-          })
-        }
-        const { pathname, search } = router.state.location
-        await opener.open((state) =>
-          router.navigate(
-            { pathname, search: routeSearch(search, route) },
-            { replace: true, state },
-          ),
-        )
-        return {}
-      },
-    }),
-    [router, opener, surface],
-  )
-  useBridgeHandlers(handlers)
+  const [routing, setRouting] = useState<Routing | null>(null)
+  useEffect(() => {
+    const started = {
+      router: createNativeRouter(),
+      opener: createRouteOpener(),
+    }
+    setRouting(started)
+    const stopServing = routes?.serve(routeOpening(started, surface))
+    return () => {
+      stopServing?.()
+      started.opener.abandon()
+      started.router.dispose()
+    }
+  }, [routes, surface])
+  return routing
 }
 
 /**
  * The routes of the native page, kept in its URL: renders the route the URL
- * names and opens native's `route.open` in place, replacing the route's
- * parameters of the URL and keeping the others, such as `group`. Each route
- * renders anew, so the previous one stops reporting; a route that `route.open`
- * opened posts `route.opened` before anything else, and the page answers once
- * it rendered. Rejects routes of another surface than the session's. Renders
- * inside a `navigable` `BridgeSession`.
+ * names and, inside a `navigable` `BridgeSession`, opens native's
+ * `route.open` in place, replacing the route's parameters of the URL and
+ * keeping the others, such as `group`. Each route renders anew, so the
+ * previous one stops reporting; a route that `route.open` opened posts
+ * `route.opened` before anything else once it rendered past its suspense,
+ * and the page answers then. Rejects routes of another surface than the
+ * session's, and openings whose routes unmount before they rendered.
  */
 export function NativeRoutes({ children }: { children: RenderRoute }) {
-  const [router] = useState(createNativeRouter)
-  const [opener] = useState(createRouteOpener)
-  useRouteOpen(router, opener)
+  const routing = useRouting()
   const routes = useMemo(
-    () => ({ opener, render: children }),
-    [opener, children],
+    () => routing && { opener: routing.opener, render: children },
+    [routing, children],
   )
+  if (!routing || !routes) return null
   return (
     <RoutesContext value={routes}>
-      <RouterProvider router={router} />
+      <RouterProvider router={routing.router} />
     </RoutesContext>
   )
 }

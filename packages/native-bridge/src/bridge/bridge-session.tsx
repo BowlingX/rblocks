@@ -8,7 +8,12 @@ import type { BridgeTransport } from '#transport'
 import { type PageOptions, pageDescriptor } from '#version.js'
 
 import { BridgeContext } from './bridge-context.js'
-import { createBridgeRuntime, type Hello } from './bridge-runtime.js'
+import {
+  type BridgeRuntime,
+  createBridgeRuntime,
+  type Hello,
+} from './bridge-runtime.js'
+import { createRouteRequests, type RouteRequests } from './route-requests.js'
 
 export interface BridgeSessionProps {
   /** The channel to the native app, read on mount. */
@@ -30,11 +35,21 @@ function helloFor(surface: Hello['surface'], options: PageOptions): Hello {
   return { protocol: protocol.max, capabilities, surface, presets, locales }
 }
 
+function handleRouteRequests(runtime: BridgeRuntime, routes: RouteRequests) {
+  return runtime.handle({
+    'route.open': async (route) => {
+      await routes.open(route)
+      return {}
+    },
+  })
+}
+
 /**
  * Opens a session with the native app: answers its messages, says `hello`
  * and follows native's configuration. Renders its children right away, so
  * the page signs in and connects meanwhile; what they report waits for
- * native's answer.
+ * native's answer. A `navigable` session takes `route.open` from the start
+ * and holds it until its `NativeRoutes` mounted.
  */
 export function BridgeSession({
   transport,
@@ -45,16 +60,27 @@ export function BridgeSession({
   const [runtime] = useState(() =>
     createBridgeRuntime(transport, { onError: reportBridgeError }),
   )
+  const [routes] = useState(createRouteRequests)
   const [configure, setConfigure] = useState<Configure | null>(null)
   useEffect(() => {
+    const stopRoutes = navigable && handleRouteRequests(runtime, routes)
     runtime
       .open(helloFor(surface, { navigable }), setConfigure)
       .catch(reportBridgeError)
-    return () => runtime.close()
-  }, [runtime, surface, navigable])
+    return () => {
+      if (stopRoutes) stopRoutes()
+      routes.close()
+      runtime.close()
+    }
+  }, [runtime, routes, surface, navigable])
   const value = useMemo(
-    () => ({ runtime, surface, configure }),
-    [runtime, surface, configure],
+    () => ({
+      runtime,
+      surface,
+      routes: navigable ? routes : null,
+      configure,
+    }),
+    [runtime, surface, navigable, routes, configure],
   )
   return <BridgeContext value={value}>{children}</BridgeContext>
 }

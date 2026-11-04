@@ -42,3 +42,17 @@ it('settles nothing for a route no opening rendered', async () => {
   expect(routes.rendered(states[0])).toBe(true)
   await vi.waitFor(() => expect(settled).toHaveBeenCalledOnce())
 })
+
+it('rejects an opening whose navigation failed', async () => {
+  const routes = createRouteOpener()
+  const failed = new Error('no route')
+  await expect(routes.open(() => Promise.reject(failed))).rejects.toBe(failed)
+})
+
+it('rejects the openings that did not render as the routes stop', async () => {
+  const { opener: routes, states, navigate } = opener()
+  const opening = routes.open(navigate)
+  routes.abandon()
+  await expect(opening).rejects.toMatchObject({ code: 'internal' })
+  expect(routes.rendered(states[0])).toBe(false)
+})

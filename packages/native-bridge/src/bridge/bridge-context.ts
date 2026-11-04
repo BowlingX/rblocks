@@ -5,11 +5,14 @@ import { createContext, type ReactNode, use } from 'react'
 import type { Capability, Configure } from '#protocol'
 
 import type { BridgeRuntime, Hello } from './bridge-runtime.js'
+import type { RouteRequests } from './route-requests.js'
 
 export interface BridgeSessionValue {
   runtime: BridgeRuntime
   /** What the page shows, as it announced in `hello`. */
   surface: Hello['surface']
+  /** Native's `route.open` requests; null unless the session is `navigable`. */
+  routes: RouteRequests | null
   /** Native's current configuration; null until native answered `hello`. */
   configure: Configure | null
 }
@@ -30,6 +33,11 @@ export function useBridgeRuntime() {
 /** What the page shows, as it announced in `hello`. */
 export function useBridgeSurface() {
   return useSession().surface
+}
+
+/** Native's `route.open` requests, for the routes to open; null unless the session is `navigable`. */
+export function useRouteRequests() {
+  return useSession().routes
 }
 
 /** Native's configuration; null until native answered `hello`. */

@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { type ReactNode, use, useEffect, useState } from 'react'
 
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { createNativePeer } from '#__fixtures__/native-peer.js'
@@ -33,6 +33,31 @@ function renderProbe(params: NativeRouteParams) {
   return <RouteProbe params={params} />
 }
 
+let slowRoute = Promise.withResolvers<void>()
+
+function SlowRoute({ params }: { params: NativeRouteParams }) {
+  use(slowRoute.promise)
+  return <RouteProbe params={params} />
+}
+
+function renderSlowly(params: NativeRouteParams) {
+  return params.treeRowId === 'slow' ? (
+    <SlowRoute params={params} />
+  ) : (
+    <RouteProbe params={params} />
+  )
+}
+
+function LateRoutes() {
+  const [mounted, setMounted] = useState(false)
+  if (mounted) return <NativeRoutes>{renderProbe}</NativeRoutes>
+  return (
+    <button type="button" onClick={() => setMounted(true)}>
+      Mount the routes
+    </button>
+  )
+}
+
 const meta = preview.meta({ title: 'Navigation/NativeRoutes' })
 
 let peer = createNativePeer()
@@ -50,12 +75,16 @@ function startingAt(search: string) {
   }
 }
 
-function renderRoutes(surface: Hello['surface']) {
+function inSession(surface: Hello['surface'], children: ReactNode) {
   return () => (
     <BridgeSession transport={peer.transport} surface={surface} navigable>
-      <NativeRoutes>{renderProbe}</NativeRoutes>
+      {children}
     </BridgeSession>
   )
+}
+
+function renderRoutes(surface: Hello['surface']) {
+  return inSession(surface, <NativeRoutes>{renderProbe}</NativeRoutes>)
 }
 
 /** What the probes reported, and the routes the page said it opened, in order. */
@@ -166,6 +195,67 @@ export const KeepsItsSurface = meta.story({
         'title left',
         'opened items.0.body',
         'items.0.body rendered',
+      ]),
+    )
+  },
+})
+
+/** Holds a `route.open` that native sends right after `hello` until the routes mounted, then opens it. */
+export const WaitsForItsRoutes = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <LateRoutes />),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(peer.last('hello')).toBeDefined())
+    const opening = peer.client.request('route.open', {
+      treeRowId: 'n2',
+      kind: 'document',
+      variantId: null,
+      richtext: null,
+    })
+    await userEvent.click(canvas.getByRole('button'))
+    await opening
+    expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
+    await waitFor(() =>
+      expect(reports().slice(-2)).toEqual(['opened n2', 'n2 rendered']),
+    )
+  },
+})
+
+/** Answers a route that suspends once it rendered past its suspense: `route.opened` follows the previous route's last report but waits for the new route's content. */
+export const AnswersOnceTheRouteRendered = meta.story({
+  beforeEach: [
+    startingAt('?node=n1&group=g1'),
+    () => {
+      slowRoute = Promise.withResolvers<void>()
+    },
+  ],
+  render: inSession('canvas', <NativeRoutes>{renderSlowly}</NativeRoutes>),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+    let answered = false
+    const opening = peer.client
+      .request('route.open', {
+        treeRowId: 'slow',
+        kind: 'document',
+        variantId: null,
+        richtext: null,
+      })
+      .then(() => {
+        answered = true
+      })
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered', 'n1 left']))
+    expect(answered).toBe(false)
+    slowRoute.resolve()
+    await opening
+    expect(canvas.getByTestId('route')).toHaveTextContent('slow in g1')
+    await waitFor(() =>
+      expect(reports()).toEqual([
+        'n1 rendered',
+        'n1 left',
+        'opened slow',
+        'slow rendered',
       ]),
     )
   },
