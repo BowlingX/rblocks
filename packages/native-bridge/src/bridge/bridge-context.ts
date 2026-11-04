@@ -4,10 +4,12 @@ import { createContext, type ReactNode, use } from 'react'
 
 import type { Capability, Configure } from '#protocol'
 
-import type { BridgeRuntime } from './bridge-runtime.js'
+import type { BridgeRuntime, Hello } from './bridge-runtime.js'
 
 export interface BridgeSessionValue {
   runtime: BridgeRuntime
+  /** What the page shows, as it announced in `hello`. */
+  surface: Hello['surface']
   /** Native's current configuration; null until native answered `hello`. */
   configure: Configure | null
 }
@@ -23,6 +25,11 @@ function useSession() {
 /** The page's end of the session the nearest `BridgeSession` opened; what it reports waits for native's answer to `hello`. */
 export function useBridgeRuntime() {
   return useSession().runtime
+}
+
+/** What the page shows, as it announced in `hello`. */
+export function useBridgeSurface() {
+  return useSession().surface
 }
 
 /** Native's configuration; null until native answered `hello`. */

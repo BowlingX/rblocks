@@ -15,6 +15,8 @@ export interface BridgeSessionProps {
   transport: BridgeTransport
   /** What the page shows, announced in `hello`. */
   surface: Hello['surface']
+  /** Announces `navigation` in `hello`, for a page whose `NativeRoutes` open native's `route.open` in place. */
+  navigable?: boolean
   /** Rendered right away; what needs native's configuration renders inside `Configured`. */
   children: ReactNode
 }
@@ -23,9 +25,17 @@ function reportBridgeError(error: unknown) {
   console.error('native bridge:', error)
 }
 
-function helloFor(surface: Hello['surface']): Hello {
+function helloFor(surface: Hello['surface'], navigable: boolean): Hello {
   const { protocol, capabilities, presets, locales } = pageDescriptor()
-  return { protocol: protocol.max, capabilities, surface, presets, locales }
+  return {
+    protocol: protocol.max,
+    capabilities: capabilities.filter(
+      (capability) => navigable || capability !== 'navigation',
+    ),
+    surface,
+    presets,
+    locales,
+  }
 }
 
 /**
@@ -37,6 +47,7 @@ function helloFor(surface: Hello['surface']): Hello {
 export function BridgeSession({
   transport,
   surface,
+  navigable = false,
   children,
 }: BridgeSessionProps) {
   const [runtime] = useState(() =>
@@ -44,9 +55,14 @@ export function BridgeSession({
   )
   const [configure, setConfigure] = useState<Configure | null>(null)
   useEffect(() => {
-    runtime.open(helloFor(surface), setConfigure).catch(reportBridgeError)
+    runtime
+      .open(helloFor(surface, navigable), setConfigure)
+      .catch(reportBridgeError)
     return () => runtime.close()
-  }, [runtime, surface])
-  const value = useMemo(() => ({ runtime, configure }), [runtime, configure])
+  }, [runtime, surface, navigable])
+  const value = useMemo(
+    () => ({ runtime, surface, configure }),
+    [runtime, surface, configure],
+  )
   return <BridgeContext value={value}>{children}</BridgeContext>
 }

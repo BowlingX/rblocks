@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { readRouteParams } from './route-params.js'
+import { readRouteParams, routeSearch, routeSurface } from './route-params.js'
 
 it('reads the node, kind and variant to open', () => {
   expect(readRouteParams('?node=n1&kind=symbol&variant=v1')).toEqual({
@@ -54,4 +54,43 @@ it('shows the canvas for another surface or without a target or field', () => {
   ]) {
     expect(readRouteParams(search).richtext).toBeNull()
   }
+})
+
+it('puts a route in place of the one a query names and keeps the other parameters', () => {
+  const search = routeSearch(
+    '?node=n1&variant=v1&surface=richtext&target=hero&field=body&group=g1&id=story',
+    { treeRowId: 'n2', kind: 'document', variantId: null, richtext: null },
+  )
+  expect(search).toBe('?group=g1&id=story&node=n2')
+  expect(readRouteParams(search)).toEqual({
+    treeRowId: 'n2',
+    kind: 'document',
+    variantId: null,
+    richtext: null,
+    group: 'g1',
+  })
+})
+
+it('writes every part of a route as the page reads it back', () => {
+  const route = {
+    treeRowId: 'n3',
+    kind: 'symbol',
+    variantId: 'v3',
+    richtext: { nodeId: 'hero', fieldPath: 'items.0.body' },
+  } as const
+  const search = routeSearch('?group=g1', route)
+  expect(search).toBe(
+    '?group=g1&node=n3&kind=symbol&variant=v3&surface=richtext&target=hero&field=items.0.body',
+  )
+  expect(readRouteParams(search)).toEqual({ ...route, group: 'g1' })
+  expect(
+    routeSearch(search, { ...route, treeRowId: null, richtext: null }),
+  ).toBe('?group=g1&kind=symbol&variant=v3')
+})
+
+it('shows a field on the richtext surface and anything else on the canvas', () => {
+  expect(
+    routeSurface({ richtext: { nodeId: 'hero', fieldPath: 'body' } }),
+  ).toBe('richtext')
+  expect(routeSurface({ richtext: null })).toBe('canvas')
 })

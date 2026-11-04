@@ -15,6 +15,7 @@ const PAGE_CAPABILITIES = [
   'richtext',
   'inspector',
   'presence',
+  'navigation',
 ] as const satisfies readonly Capability[]
 
 /** What the native page speaks and implements; it announces it in `hello` and the site in its discovery document. */
