@@ -381,6 +381,15 @@ const EXCHANGES: Exchanges = {
     { rect: { x: 212, y: 104, width: 64, height: 32 } },
   ],
   'session.renew': [{ reason: 'graphql' }, { renewed: true }],
+  'route.open': [
+    {
+      treeRowId: 'c9a1f0de-2b7e-4c55-9e1a-0f6b8d2c4e11',
+      kind: 'document',
+      variantId: null,
+      richtext: heading,
+    },
+    {},
+  ],
 }
 
 function failureOf(raw: object) {

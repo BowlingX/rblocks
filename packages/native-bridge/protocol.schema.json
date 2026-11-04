@@ -118,7 +118,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it."
+      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence, navigation; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open."
     },
     "Color": {
       "type": "string",
@@ -1310,6 +1310,29 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Replaces the configuration, e.g. when the insets change."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "route.open"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RouteOpenPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Shows another route in place, as the native page's URL names one, keeping the session, its sign-in, the connection and the URL's other parameters such as group. The page answers once the previous route's document stopped reporting and the new one rendered, so every message after the reply is the new route's. A page keeps the surface it loaded with: a canvas page opens canvas routes and a richtext page richtext routes, and rejects the others. Only a page that announced navigation answers it."
             },
             {
               "type": "object",
@@ -2778,6 +2801,28 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "route.open"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
                   "const": "history.undo"
                 },
                 "id": {
@@ -3667,6 +3712,53 @@
         }
       },
       "required": ["state"],
+      "additionalProperties": false
+    },
+    "RouteOpenPayload": {
+      "type": "object",
+      "properties": {
+        "treeRowId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tree row to open; null opens none."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["document", "symbol", "template"],
+          "description": "The tree the row is in."
+        },
+        "variantId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The variant to open; null, or one the row's document does not have, opens its default variant."
+        },
+        "richtext": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The field the full screen richtext editor edits; null shows the canvas."
+        }
+      },
+      "required": ["treeRowId", "kind", "variantId", "richtext"],
       "additionalProperties": false
     },
     "SelectionAtPayload": {
