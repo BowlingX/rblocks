@@ -1,9 +1,12 @@
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 
 import { expect, waitFor } from 'storybook/test'
-import * as z from 'zod'
 
 import preview from '#.storybook/preview'
+import {
+  ASSET_METADATA,
+  expectAssetMetadataAnswers,
+} from '#__fixtures__/asset-metadata-story.js'
 import { canvasStories, surfaceStories } from '#__fixtures__/canvas-story.jsx'
 import {
   createQuoteDocument,
@@ -35,8 +38,6 @@ const withLookups = surfaceStories(createQuoteDocument, 'canvas', ({ doc }) => (
 
 const plain = canvasStories(createQuoteDocument)
 
-const assetMetadata = z.object({ credit: z.string().min(1) })
-
 const withAssetMetadata = surfaceStories(
   createQuoteDocument,
   'canvas',
@@ -44,7 +45,7 @@ const withAssetMetadata = surfaceStories(
     <CanvasSurface
       doc={doc}
       registry={demoRegistry}
-      assetMetadataSchema={assetMetadata}
+      assetMetadataSchema={ASSET_METADATA}
     />
   ),
 )
@@ -210,27 +211,14 @@ export const LanguageAndEditing = meta.story({
   },
 })
 
-/** Describes and validates the site's own asset metadata for native's asset library, and finds none on a site without it. */
+/** Describes and validates the site's own asset metadata for native's asset library, describing it anew once the language changed. */
 export const AssetMetadata = meta.story({
   beforeEach: withAssetMetadata.fresh(),
-  render: withAssetMetadata.render,
+  render: withAssetMetadata.renderLocalized,
   play: async () => {
     const { peer } = withAssetMetadata.current()
     await waitFor(() => expect(peer.last('overlay')).toBeDefined())
-    expect(
-      await peer.client.request('assets.describeMetadata', {}),
-    ).toMatchObject({
-      form: {
-        jsonSchema: {
-          properties: { credit: { type: 'string', minLength: 1 } },
-        },
-      },
-      locale: 'en',
-    })
-    const { issues } = await peer.client.request('assets.validateMetadata', {
-      value: { credit: '' },
-    })
-    expect(issues).toEqual([expect.objectContaining({ path: ['credit'] })])
+    await expectAssetMetadataAnswers(peer)
   },
 })
 

@@ -60,29 +60,29 @@ function OpenedDocument({
   if (!doc || !ready) {
     return <DocumentStatusReporter session={session} history={NO_HISTORY} />
   }
-  if (richtext) {
-    return (
-      <RichtextSurface
-        key={doc.ydoc.guid}
-        doc={doc}
-        registry={componentRegistry}
-        nodeId={richtext.nodeId}
-        fieldPath={richtext.fieldPath}
-        session={session}
-      />
-    )
-  }
   return (
     <FieldLabelContext value={fieldLabel}>
-      <CanvasSurface
-        key={doc.ydoc.guid}
-        doc={doc}
-        registry={componentRegistry}
-        externalDataStore={externalDataStore}
-        lookups={lookup}
-        assetMetadataSchema={assetMetadataSchema}
-        session={session}
-      />
+      {richtext ? (
+        <RichtextSurface
+          key={doc.ydoc.guid}
+          doc={doc}
+          registry={componentRegistry}
+          nodeId={richtext.nodeId}
+          fieldPath={richtext.fieldPath}
+          assetMetadataSchema={assetMetadataSchema}
+          session={session}
+        />
+      ) : (
+        <CanvasSurface
+          key={doc.ydoc.guid}
+          doc={doc}
+          registry={componentRegistry}
+          externalDataStore={externalDataStore}
+          lookups={lookup}
+          assetMetadataSchema={assetMetadataSchema}
+          session={session}
+        />
+      )}
     </FieldLabelContext>
   )
 }
