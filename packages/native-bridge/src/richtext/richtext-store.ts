@@ -2,6 +2,7 @@ import type {
   RichTextActivationChromeProps,
   RichTextInitialSelection,
 } from '@rblocks/core/cms'
+import type { ImageEditFeatures } from '@rblocks/core/internal/cms/assets/image-edit/index.js'
 
 import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 import { createStore } from 'zustand/vanilla'
@@ -29,13 +30,19 @@ export interface RichtextTarget extends PlacedField {
   initialSelection: RichTextInitialSelection
 }
 
+/** What a field does with assets: the options `richtext.activated` announces, null for a field without any, and what the image edit dialog offers its images. */
+export interface FieldAssets {
+  announced: RichtextAssets | null
+  edit: ImageEditFeatures
+}
+
 export interface RichtextState {
   /** The field edited in place; null while none is. */
   target: RichtextTarget | null
   /** The editor of the target once its field mounted it. */
   editor: FieldEditor | null
-  /** What the target does with assets, beside its editor; null for a field without asset options. */
-  assets: RichtextAssets | null
+  /** What the target does with assets, beside its editor. */
+  assets: FieldAssets | null
   /** The target's box in web view coordinates, as the overlay last measured it. */
   fieldRect: Rect | null
   /** The field under the pointer while none is edited, with pointer input. */
@@ -84,7 +91,7 @@ export function attachEditor(
   store: RichtextStore,
   field: FieldKey,
   editor: FieldEditor,
-  assets: RichtextAssets | null = null,
+  assets: FieldAssets | null = null,
 ) {
   if (!sameField(store.getState().target, field)) return () => {}
   store.setState({ editor, assets })

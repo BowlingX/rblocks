@@ -1,18 +1,27 @@
-import { toAnchor } from '@rblocks/core/internal/cms/assets/anchor.js'
-import { richTextEditFeatures } from '@rblocks/core/internal/fields/controls/asset-edit-value.js'
+import type { ImageEditFeatures } from '@rblocks/core/internal/cms/assets/image-edit/index.js'
+import type { AssetMetadataOverride } from '@rblocks/core/internal/fields/asset/types.js'
+
+import {
+  editedOverride,
+  type ImageEditValue,
+  normalizeAlt,
+  normalizeCaption,
+} from '@rblocks/core/internal/cms/assets/image-edit/image-edit-value.js'
+import { toEditorValue } from '@rblocks/core/internal/cms/assets/image-options.js'
+import {
+  richTextEditFeatures,
+  toImageEditValue,
+} from '@rblocks/core/internal/fields/controls/asset-edit-value.js'
 import {
   ASSET_NODE_NAME,
   readAssetNodeAttrs,
-  toCaption,
-  toFlag,
-  toImageOptions,
-  toOverrides,
-  toSwitch,
-  toText,
 } from '@rblocks/core/internal/tiptap/extensions/asset-attrs.js'
 import { markerFromAssetNodeAttrs } from '@rblocks/core/internal/tiptap/extensions/asset-node.js'
 import { selectedAssetNode } from '@rblocks/core/internal/tiptap/extensions/selected-asset-node.js'
 import { resolveBlockAssetAccept } from '@rblocks/core/internal/tiptap/toolbar/capabilities/block-assets.js'
+import { editedAssetAttrs } from '@rblocks/core/internal/tiptap/toolbar/edit-image-target.js'
+import { FRACTION_PRECISION } from '@rblocks/core/internal/utils/fraction.js'
+import { pick } from 'es-toolkit'
 
 import type {
   AssetPlacement,
@@ -21,13 +30,16 @@ import type {
   RichtextAssets,
 } from '#protocol'
 
-import type { FieldEditor } from './richtext-store.js'
+import { BridgeError } from '#transport'
+
+import type { FieldAssets, FieldEditor } from './richtext-store.js'
 import type { ToolField } from './tool-model.js'
 
 type InsertRequest = PayloadOutput<NativeMessages, 'richtext.insertAsset'>
 type EditRequest = PayloadOutput<NativeMessages, 'richtext.editAsset'>
 type Changes = EditRequest['changes']
 type Override = NonNullable<EditRequest['metadata']>
+type Crop = NonNullable<NonNullable<Changes['image']>['crop']>
 
 const ALL_KINDS: RichtextAssets['accept'] = ['image', 'video', 'other']
 
@@ -37,13 +49,56 @@ function isBlockKind(kind: string): kind is BlockKind {
   return kind === 'image' || kind === 'video'
 }
 
-const NORMALIZERS: { [K in keyof Changes]-?: (value: unknown) => unknown } = {
-  alt: toText,
-  caption: toCaption,
-  priority: toFlag,
-  image: toImageOptions,
-  watermark: toSwitch,
-  watermarkPosition: toAnchor,
+function refuse(message: string): never {
+  throw new BridgeError({ code: 'rejected', message })
+}
+
+function onGrid(fraction: number) {
+  return Math.round(fraction * FRACTION_PRECISION)
+}
+
+function liesInside({ x, y, width, height }: Crop) {
+  return (
+    onGrid(x) + onGrid(width) <= FRACTION_PRECISION &&
+    onGrid(y) + onGrid(height) <= FRACTION_PRECISION
+  )
+}
+
+function editedTransform(
+  image: Changes['image'],
+  { imageEdit }: ImageEditFeatures,
+) {
+  if (image && imageEdit === false) refuse('The field offers no image edits.')
+  if (image?.crop && !liesInside(image.crop)) {
+    refuse('The crop rectangle must lie inside the image.')
+  }
+  return toEditorValue(image)
+}
+
+function editedCaption(
+  caption: Changes['caption'],
+  { caption: offered }: ImageEditFeatures,
+) {
+  if (!offered) refuse('The field offers no caption of its own.')
+  return normalizeCaption(caption ?? null)
+}
+
+const EDITS: {
+  [K in keyof Changes]-?: (
+    value: Changes[K],
+    features: ImageEditFeatures,
+  ) => Partial<ImageEditValue>
+} = {
+  alt: (alt) => ({ alt: normalizeAlt(alt ?? '') }),
+  caption: (caption, features) => ({
+    caption: editedCaption(caption, features),
+  }),
+  priority: (priority) => ({ priority: priority === true }),
+  image: (image, features) => ({
+    transform: editedTransform(image, features),
+  }),
+  watermark: (watermark) => ({ watermark: watermark ?? null }),
+  watermarkPosition: (position) => ({ watermarkPosition: position ?? null }),
 }
 
 const IMAGE_ONLY = new Set<string>([
@@ -53,22 +108,57 @@ const IMAGE_ONLY = new Set<string>([
   'watermarkPosition',
 ])
 
-/** What a field does with assets, as its toolbar and the image edit dialog offer it; null when it has no asset options. */
-export function fieldAssets({
-  singleBlock,
-  assets,
-}: ToolField): RichtextAssets | null {
-  if (!assets) return null
-  const { imageEdit, caption, overrides } = richTextEditFeatures(assets)
-  return {
+function editedMetadata(
+  previous: AssetMetadataOverride | null,
+  metadata: Override,
+  { overrides }: ImageEditFeatures,
+) {
+  const keys = Object.keys(metadata)
+  const offered = new Set(overrides?.keys)
+  const foreign = keys.filter((key) => !offered.has(key))
+  if (foreign.length > 0) {
+    refuse(`The field does not let a placement override ${foreign.join(', ')}.`)
+  }
+  const next = editedOverride(metadata, previous, keys)
+  if (overrides?.schema.safeParse(pick(next ?? {}, keys)).success === false) {
+    refuse(
+      `The override of ${keys.join(', ')} does not fit the field's schema.`,
+    )
+  }
+  return next
+}
+
+function editedValue(
+  previous: ImageEditValue,
+  isImage: boolean,
+  { changes, metadata }: EditRequest,
+  features: ImageEditFeatures,
+) {
+  const next = { ...previous }
+  for (const [key, value] of Object.entries(changes)) {
+    if (isImage || !IMAGE_ONLY.has(key)) {
+      Object.assign(next, EDITS[key as keyof Changes](value as never, features))
+    }
+  }
+  if (metadata && isImage) {
+    next.metadata = editedMetadata(previous.metadata, metadata, features)
+  }
+  return next
+}
+
+/** What a field does with assets, as its toolbar and the image edit dialog offer it. */
+export function fieldAssets({ singleBlock, assets }: ToolField): FieldAssets {
+  const edit = richTextEditFeatures(assets)
+  const announced = assets && {
     blocks: singleBlock
       ? []
       : resolveBlockAssetAccept(assets).filter((kind) => isBlockKind(kind)),
     accept: assets.accept?.length ? [...assets.accept] : ALL_KINDS,
-    imageEdit: imageEdit !== false,
-    caption,
-    overrideKeys: [...(overrides?.keys ?? [])],
+    imageEdit: edit.imageEdit !== false,
+    caption: edit.caption,
+    overrideKeys: [...(edit.overrides?.keys ?? [])],
   }
+  return { announced: announced ?? null, edit }
 }
 
 /** The placement of the asset block the selection is on; null while it is on none. */
@@ -80,11 +170,12 @@ export function selectedAsset(editor: FieldEditor): AssetPlacement | null {
 /** Places `asset` as a block after the selection, where the field places blocks of its kind. */
 export function insertAsset(
   editor: FieldEditor,
-  assets: RichtextAssets | null,
+  assets: FieldAssets | null,
   { asset }: InsertRequest,
 ) {
   const placed =
-    isBlockKind(asset.kind) && (assets?.blocks.includes(asset.kind) ?? false)
+    isBlockKind(asset.kind) &&
+    (assets?.announced?.blocks.includes(asset.kind) ?? false)
   return placed && editor.chain().focus().insertAsset(asset).run()
 }
 
@@ -98,7 +189,6 @@ function blockPositions(editor: FieldEditor, id: string) {
   return positions
 }
 
-/** The block showing `id`: the selected one, else the only one in the field. */
 function blockOf(editor: FieldEditor, id: string) {
   const selected = selectedAssetNode(editor)
   if (selected?.attrs.id === id) return selected
@@ -108,52 +198,29 @@ function blockOf(editor: FieldEditor, id: string) {
   return node && { pos, attrs: readAssetNodeAttrs(node.attrs) }
 }
 
-/** Writes `metadata`'s keys onto the live override, dropping the reset ones. */
-function mergedOverride(live: Override | null, metadata: Override) {
-  const merged: Override = { ...live }
-  for (const [key, value] of Object.entries(metadata)) {
-    if (value === null) delete merged[key]
-    else merged[key] = value
-  }
-  return toOverrides(merged)
-}
-
-function writtenAttrs(
-  { changes, metadata }: EditRequest,
-  live: ReturnType<typeof readAssetNodeAttrs>,
+/**
+ * Writes an image edit onto the block showing the asset as the image edit
+ * dialog does, only the keys it changed; false when no block shows it. Throws
+ * `rejected` for an edit the field does not offer or a crop outside the image.
+ */
+export function editAsset(
+  editor: FieldEditor,
+  assets: FieldAssets | null,
+  request: EditRequest,
 ) {
-  const isImage = live.kind === 'image'
-  const attrs: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(changes)) {
-    if (!isImage && IMAGE_ONLY.has(key)) continue
-    attrs[key] = NORMALIZERS[key as keyof Changes](value)
-  }
-  if (metadata && isImage) {
-    attrs['metadata'] = mergedOverride(live.metadata, metadata)
-  }
-  return attrs
-}
-
-/** Writes an image edit onto the block showing the asset, only the keys it changed; false when no block shows it. */
-export function editAsset(editor: FieldEditor, request: EditRequest) {
   const block = blockOf(editor, request.id)
   if (!block) return false
-  const attrs = writtenAttrs(request, block.attrs)
-  if (Object.keys(attrs).length === 0) return false
-  return editor
-    .chain()
-    .focus()
-    .setNodeSelection(block.pos)
-    .updateAttributes(ASSET_NODE_NAME, attrs)
-    .run()
-}
-
-/** Shows the selected block's caption, which it inherits again, or hides it; false while no asset block is selected. */
-export function showAssetCaption(editor: FieldEditor, shown: boolean) {
-  if (!selectedAssetNode(editor)) return false
-  return editor
-    .chain()
-    .focus()
-    .updateAttributes(ASSET_NODE_NAME, { caption: shown ? null : false })
-    .run()
+  const previous = toImageEditValue(block.attrs)
+  const isImage = block.attrs.kind === 'image'
+  const next = editedValue(previous, isImage, request, assets?.edit ?? {})
+  const attrs = editedAssetAttrs(previous, next, block.attrs.metadata)
+  if (Object.keys(attrs).length > 0) {
+    editor
+      .chain()
+      .focus()
+      .setNodeSelection(block.pos)
+      .updateAttributes(ASSET_NODE_NAME, attrs)
+      .run()
+  }
+  return true
 }

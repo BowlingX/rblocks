@@ -15,3 +15,13 @@ export function selectedAssetNode(editor: Editor | null | undefined) {
     attrs: readAssetNodeAttrs(selection.node.attrs),
   }
 }
+
+/** Shows or hides the caption of the selected asset node: shown inherits it again, hidden stores `false`; false while no asset node is selected. */
+export function showSelectedAssetCaption(editor: Editor, shown: boolean) {
+  if (!selectedAssetNode(editor)) return false
+  return editor
+    .chain()
+    .focus()
+    .updateAttributes(ASSET_NODE_NAME, { caption: shown ? null : false })
+    .run()
+}

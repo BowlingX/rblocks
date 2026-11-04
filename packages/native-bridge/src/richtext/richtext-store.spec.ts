@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { RichtextAssets } from '#protocol'
-
-import type { FieldEditor, RichtextTarget } from './richtext-store.js'
+import type {
+  FieldAssets,
+  FieldEditor,
+  RichtextTarget,
+} from './richtext-store.js'
 
 import {
   activate,
@@ -23,13 +25,16 @@ const BODY: RichtextTarget = {
 
 const EDITOR = {} as FieldEditor
 
-const ASSETS = {
-  blocks: ['image'],
-  accept: ['image'],
-  imageEdit: true,
-  caption: false,
-  overrideKeys: [],
-} satisfies RichtextAssets
+const ASSETS: FieldAssets = {
+  announced: {
+    blocks: ['image'],
+    accept: ['image'],
+    imageEdit: true,
+    caption: false,
+    overrideKeys: [],
+  },
+  edit: { caption: false },
+}
 
 describe('richtext store', () => {
   it('hands over the editor of the target only', () => {

@@ -5,13 +5,14 @@ import { useMemo } from 'react'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
 import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
+import { showSelectedAssetCaption } from '@rblocks/core/internal/tiptap/extensions/selected-asset-node.js'
 
 import type { MessageHandlers } from '#transport'
 
 import { useBridgeHandlers, useEditHandlers } from '#bridge'
 import { type NativeMessages, type PayloadOutput, type Rect } from '#protocol'
 
-import { editAsset, insertAsset, showAssetCaption } from './asset-blocks.js'
+import { editAsset, insertAsset } from './asset-blocks.js'
 import { useRichtext } from './richtext-context.js'
 import {
   activeField,
@@ -40,7 +41,6 @@ export interface RichtextHost {
 
 type ActiveField = NonNullable<ReturnType<typeof activeField>>
 
-/** Runs `edit` on the active field; ran is false without one. */
 function onActive(
   store: RichtextStore,
   edit: (active: ActiveField) => boolean,
@@ -82,9 +82,13 @@ export function useRichtextBridge(doc: Doc, host: RichtextHost) {
           insertAsset(editor, assets, request),
         ),
       'richtext.editAsset': (request) =>
-        onActive(store, ({ editor }) => editAsset(editor, request)),
+        onActive(store, ({ editor, assets }) =>
+          editAsset(editor, assets, request),
+        ),
       'richtext.assetCaption': ({ shown }) =>
-        onActive(store, ({ editor }) => showAssetCaption(editor, shown)),
+        onActive(store, ({ editor }) =>
+          showSelectedAssetCaption(editor, shown),
+        ),
     }),
     [doc, store, host],
   )

@@ -5,6 +5,7 @@ import type { AssetMetadataOverride } from '#fields/asset/types.js'
 import type { ImageTransform } from '#ui/image-editor/image-transform.js'
 
 import { toStoredOptions } from '#cms/assets/image-options.js'
+import { isOverrideValue } from '#fields/asset/overrides.js'
 import { DEFAULT_IMAGE_TRANSFORM } from '#ui/image-editor/image-transform.js'
 
 /**
@@ -43,6 +44,21 @@ export function normalizeAlt(raw: string) {
 /** Trims a caption override; blank text inherits. */
 export function normalizeCaption(raw: string | false | null) {
   return typeof raw === 'string' ? raw.trim() || null : raw
+}
+
+/** `previous` with the values of `keys` written over it: a blank or non-scalar value resets its key; null once no key is left. */
+export function editedOverride(
+  values: Record<string, unknown> | undefined,
+  previous: AssetMetadataOverride | null,
+  keys: readonly string[],
+) {
+  const merged = { ...previous }
+  for (const key of keys) {
+    const next = values?.[key]
+    if (next !== '' && isOverrideValue(next)) merged[key] = next
+    else delete merged[key]
+  }
+  return Object.keys(merged).length === 0 ? null : merged
 }
 
 /** The edit as the keys a placement stores; an untouched geometry stores no `image`. */

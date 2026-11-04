@@ -314,7 +314,7 @@ export const richtextNativeMessages = defineMessages({
     ranSchema,
   ),
   'richtext.editAsset': request(
-    'Writes an image edit onto an asset block of the active field, only the keys the edit changed, so a concurrent edit of another key survives; ran is false when no block shows the asset.',
+    'Writes an image edit onto an asset block of the active field as the web image edit dialog does, only the keys the edit changed, so a concurrent edit of another key survives; ran is false when no block shows the asset, true also for an edit that changes nothing. Fails with rejected for what the field does not offer, such as an image while imageEdit is false, a caption while caption is false or a metadata key outside overrideKeys, for a metadata value the field schema refuses and for a crop outside the image.',
     z.strictObject({
       id: described(
         z.uuid(),
@@ -322,13 +322,13 @@ export const richtextNativeMessages = defineMessages({
       ),
       changes: described(
         z.strictObject({ ...placementKeys, priority: z.boolean().nullish() }),
-        'The placement keys the edit changed, with null for a cleared one.',
+        'The placement keys the edit changed, with null for a cleared one; trimmed alt text and captions, blank ones cleared. Keys that apply to images only are left alone on other kinds.',
       ),
       metadata: described(
         z
           .record(z.string(), z.union([z.string(), z.number(), z.null()]))
           .optional(),
-        "The metadata override keys the edit set, or reset as null, which merge onto the block's override as it is then; absent when the edit left them alone.",
+        "The metadata override keys the edit set, or reset as null or blank text, which merge onto the block's override as it is then; absent when the edit left them alone.",
       ),
     }),
     ranSchema,

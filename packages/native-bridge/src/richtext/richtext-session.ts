@@ -34,20 +34,21 @@ export function useRichtextSession({
     () => toolLayout(editor, { singleBlock, features, assets }),
     [editor, singleBlock, features, assets],
   )
-  const options = useMemo(
+  const fieldAssetOptions = useMemo(
     () => fieldAssets({ singleBlock, assets }),
     [singleBlock, assets],
   )
   useEffect(
-    () => attachEditor(store, { nodeId, fieldPath }, editor, options),
-    [store, nodeId, fieldPath, editor, options],
+    () => attachEditor(store, { nodeId, fieldPath }, editor, fieldAssetOptions),
+    [store, nodeId, fieldPath, editor, fieldAssetOptions],
   )
+  const { announced } = fieldAssetOptions
   const activated = useMemo(
     () => ({
       state: toolState(editor, layout),
-      ...(options && { assets: options }),
+      ...(announced && { assets: announced }),
     }),
-    [editor, layout, options],
+    [editor, layout, announced],
   )
   useEffect(() => {
     const field = {
