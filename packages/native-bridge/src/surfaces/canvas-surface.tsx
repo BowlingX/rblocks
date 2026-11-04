@@ -20,7 +20,7 @@ import type { Point } from '#protocol'
 import { Configured } from '#bridge'
 import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
-import { InspectorBridge } from '#inspector'
+import { AssetMetadataBridge, InspectorBridge } from '#inspector'
 import { useOverlayReporter } from '#measure'
 import { OutlineBridge } from '#outline'
 import {
@@ -51,7 +51,7 @@ export interface CanvasSurfaceProps {
   externalDataStore?: ExternalDataStore<SchemaRegistry>
   /** Runs the lookups of the inspector's lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
-  /** The site's own asset metadata, which the inspector describes and validates for native's asset library. */
+  /** The site's own asset metadata, which the page describes and validates for native's asset library. */
   assetMetadataSchema?: z.ZodType | undefined
   /** The document part of `document.status`; a document opened without a session by default. */
   session?: SessionStatus
@@ -75,12 +75,10 @@ function EditingCanvas({
   doc,
   content,
   lookups,
-  assetMetadataSchema,
 }: {
   doc: Doc
   content: ReactNode
   lookups: LookupTransport | undefined
-  assetMetadataSchema: z.ZodType | undefined
 }) {
   const editingFrame = useStore(useRichtext(), (state) => state.target?.frameId)
   return (
@@ -91,11 +89,7 @@ function EditingCanvas({
       interactiveFrameId={editingFrame}
     >
       <SurfaceBridges doc={doc} />
-      <InspectorBridge
-        doc={doc}
-        lookups={lookups}
-        assetMetadataSchema={assetMetadataSchema}
-      />
+      <InspectorBridge doc={doc} lookups={lookups} />
     </NativeCanvas>
   )
 }
@@ -104,7 +98,7 @@ function EditingCanvas({
  * The canvas surface of the native page: renders an open document in the
  * canvas frames and streams its overlay, selection, outline and status to
  * native, answering native's camera, selection, node, outline, richtext,
- * inspector and history messages. Double taps and double clicks edit richtext in place.
+ * inspector, asset metadata and history messages. Double taps and double clicks edit richtext in place.
  * Renders inside `BridgeSession` and an intl provider; the overlay shows what
  * the users of an enclosing `RemotePresence` edit.
  */
@@ -136,12 +130,8 @@ export function CanvasSurface({
       <SelectionContext value={selection}>
         <RichtextContext value={richtext}>
           <Configured>
-            <EditingCanvas
-              doc={doc}
-              content={content}
-              lookups={lookups}
-              assetMetadataSchema={assetMetadataSchema}
-            />
+            <AssetMetadataBridge assetMetadataSchema={assetMetadataSchema} />
+            <EditingCanvas doc={doc} content={content} lookups={lookups} />
           </Configured>
         </RichtextContext>
       </SelectionContext>

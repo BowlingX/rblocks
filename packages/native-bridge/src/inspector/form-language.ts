@@ -1,15 +1,9 @@
 'use client'
 
-import {
-  createElement,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-} from 'react'
+import { createElement, type ReactNode, useEffect, useMemo } from 'react'
 
 import { useLabelSourceResolver } from '@rblocks/core/internal/ui/form/json-form/field-label-context.js'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { RawIntlProvider, useIntl } from 'react-intl'
 
 import { useBridge } from '#bridge'
@@ -36,16 +30,33 @@ export function useFormLanguage(): FormLanguage {
   )
 }
 
-/** Says `inspector.invalidated` once `locale` changes after a form was described; returns what marks a form described in a locale. */
+type Runtime = ReturnType<typeof useBridge>['runtime']
+
+function createDescribedForms() {
+  let describedIn: string | null = null
+  return {
+    describe: (locale: string) => {
+      describedIn = locale
+    },
+    staleIn: (locale: string) => {
+      if (describedIn === null || describedIn === locale) return false
+      describedIn = null
+      return true
+    },
+  }
+}
+
+const describedForms = new WeakMap<
+  Runtime,
+  ReturnType<typeof createDescribedForms>
+>()
+
+/** Says `inspector.invalidated` once `locale` changes after a form was described in the session; returns what marks a form described in a locale. Every describer of a session shares the mark, so the session says it once. */
 export function useStaleForms(locale: string) {
   const { runtime } = useBridge()
-  const describedIn = useRef<string | null>(null)
+  const forms = getOrCreate(describedForms, runtime, createDescribedForms)
   useEffect(() => {
-    if (describedIn.current === null || describedIn.current === locale) return
-    describedIn.current = null
-    runtime.emit('inspector.invalidated', {})
-  }, [runtime, locale])
-  return useCallback((described: string) => {
-    describedIn.current = described
-  }, [])
+    if (forms.staleIn(locale)) runtime.emit('inspector.invalidated', {})
+  }, [runtime, forms, locale])
+  return forms.describe
 }

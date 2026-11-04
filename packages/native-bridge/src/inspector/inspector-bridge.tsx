@@ -4,14 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
-import type * as z from 'zod'
 
 import type { JsonValue, NativeMessages } from '#protocol'
 import type { MessageHandlers } from '#transport'
 
 import { useBridgeHandlers, useEditHandlers, useFrameChannel } from '#bridge'
 
-import { useAssetMetadataHandlers } from './asset-metadata-bridge.js'
 import { useFormLanguage, useStaleForms } from './form-language.js'
 import { createLookups } from './lookups.js'
 import { describeNode, nodeValueReader, validateNode } from './node-form.js'
@@ -25,8 +23,6 @@ interface InspectorBridgeProps {
   doc: Doc
   /** Runs the lookups of lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
-  /** The site's own asset metadata; native's asset metadata questions find none without one. */
-  assetMetadataSchema?: z.ZodType | undefined
 }
 
 interface NodeValue {
@@ -101,15 +97,10 @@ function useWatch(writer: NodeWriter) {
 /**
  * Answers native's inspector messages: describes a node's form in the page's
  * language, streams the props of the watched node, validates and writes
- * edited props and runs lookups, and describes and validates the site's own
- * asset metadata. Says `inspector.invalidated` when the
+ * edited props and runs lookups. Says `inspector.invalidated` when the
  * language changes after it described a form, which is stale then.
  */
-export function InspectorBridge({
-  doc,
-  lookups,
-  assetMetadataSchema,
-}: InspectorBridgeProps) {
+export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
   const language = useFormLanguage()
   const writer = useMemo(() => createNodeWriter(doc), [doc])
   const { watch, watchNode, described } = useWatch(writer)
@@ -136,7 +127,6 @@ export function InspectorBridge({
     [doc, language, lookup, describing, described, watchNode],
   )
   useBridgeHandlers(handlers)
-  useAssetMetadataHandlers(assetMetadataSchema, language, describing)
   const edits = useMemo<Handlers>(
     () => ({
       'inspector.update': (update) => writer.update(update),
