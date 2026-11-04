@@ -8,7 +8,6 @@ import { useEditorState } from '@tiptap/react'
 import { Captions } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { liveEditor } from '#tiptap/toolbar-model/live-editor.js'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 
@@ -42,10 +41,7 @@ export const AssetCaptionToggle = memo(function AssetCaptionToggle({
   })
 
   const onPressedChange = useCallback(
-    (pressed: boolean) => {
-      const live = liveEditor(editor)
-      if (live) showSelectedAssetCaption(live, pressed)
-    },
+    (pressed: boolean) => showSelectedAssetCaption(editor, pressed),
     [editor],
   )
 
