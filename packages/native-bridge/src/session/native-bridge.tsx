@@ -34,6 +34,7 @@ import { CanvasSurface, RichtextSurface } from '#surfaces'
 import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { type BridgeTransport, webkitTransport } from '#transport'
+import { NATIVE_PAGE } from '#version.js'
 
 import styles from './native-bridge.module.css'
 import { useNativeLanguage } from './native-language.js'
@@ -128,7 +129,11 @@ function NativeBridgePage({ transport, ...providers }: NativeBridgeProps) {
   )
   if (!channel) return null
   return (
-    <BridgeSession transport={channel} surface={surface} navigable>
+    <BridgeSession
+      transport={channel}
+      surface={surface}
+      navigable={NATIVE_PAGE.navigable}
+    >
       <NativeWorkspace providers={providers}>
         <NativeRoutes>{renderDocument}</NativeRoutes>
       </NativeWorkspace>

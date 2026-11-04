@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { Configure } from '#protocol'
 import type { BridgeTransport } from '#transport'
 
-import { pageDescriptor } from '#version.js'
+import { type PageOptions, pageDescriptor } from '#version.js'
 
 import { BridgeContext } from './bridge-context.js'
 import { createBridgeRuntime, type Hello } from './bridge-runtime.js'
@@ -25,17 +25,9 @@ function reportBridgeError(error: unknown) {
   console.error('native bridge:', error)
 }
 
-function helloFor(surface: Hello['surface'], navigable: boolean): Hello {
-  const { protocol, capabilities, presets, locales } = pageDescriptor()
-  return {
-    protocol: protocol.max,
-    capabilities: capabilities.filter(
-      (capability) => navigable || capability !== 'navigation',
-    ),
-    surface,
-    presets,
-    locales,
-  }
+function helloFor(surface: Hello['surface'], options: PageOptions): Hello {
+  const { protocol, capabilities, presets, locales } = pageDescriptor(options)
+  return { protocol: protocol.max, capabilities, surface, presets, locales }
 }
 
 /**
@@ -56,7 +48,7 @@ export function BridgeSession({
   const [configure, setConfigure] = useState<Configure | null>(null)
   useEffect(() => {
     runtime
-      .open(helloFor(surface, navigable), setConfigure)
+      .open(helloFor(surface, { navigable }), setConfigure)
       .catch(reportBridgeError)
     return () => runtime.close()
   }, [runtime, surface, navigable])

@@ -15,17 +15,31 @@ const PAGE_CAPABILITIES = [
   'richtext',
   'inspector',
   'presence',
-  'navigation',
 ] as const satisfies readonly Capability[]
 
-/** What the native page speaks and implements; it announces it in `hello` and the site in its discovery document. */
-export function pageDescriptor() {
+/** What a native page implements beyond the surfaces. */
+export interface PageOptions {
+  /** Opens native's `route.open` in place, announced as `navigation`. */
+  navigable: boolean
+}
+
+/** The options of `NativeBridge`, the native page `@rblocks/next` mounts. */
+export const NATIVE_PAGE: PageOptions = { navigable: true }
+
+function capabilitiesOf({ navigable }: PageOptions): Capability[] {
+  return navigable
+    ? [...PAGE_CAPABILITIES, 'navigation']
+    : [...PAGE_CAPABILITIES]
+}
+
+/** What a native page with `options` speaks and implements; it announces it in `hello`, and the site that of `NATIVE_PAGE` in its discovery document. */
+export function pageDescriptor(options: PageOptions) {
   return {
     protocol: {
       min: { major: PROTOCOL_VERSION.major, minor: 0 },
       max: PROTOCOL_VERSION,
     },
-    capabilities: [...PAGE_CAPABILITIES],
+    capabilities: capabilitiesOf(options),
     presets: VIEWPORT_PRESET_IDS.map((id) => viewportFrame(id)),
     locales: [...SUPPORTED_LOCALES],
   }
