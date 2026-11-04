@@ -40,23 +40,21 @@ async function loadApp(app: RegisterOptions['app']) {
   }
 }
 
-export function createRegister(options: RegisterOptions = {}) {
-  return async function register() {
-    if (process.env['NEXT_RUNTIME'] !== 'nodejs') return
-    const [{ registerTelemetry }, { instanceUrl, parseEnv }] =
-      await Promise.all([
-        import('#instrumentation/telemetry.js'),
-        import('#env.js'),
-      ])
-    const env = parseEnv()
-    await registerTelemetry(env, options.tracing)
-    if (env.BLOCKS_CACHE_INVALIDATION === 'on') {
-      const { revalidate } = resolvePaths(options.paths)
-      await subscribeInvalidations(
-        env,
-        new URL(revalidate, instanceUrl(env)).href,
-      )
-    }
-    void loadApp(options.app)
+/** Starts rblocks in the Node.js runtime: telemetry, cache invalidation subscriptions and, outside development, the app. Import and call it from `register()` in `instrumentation.ts` inside `if (process.env.NEXT_RUNTIME === 'nodejs')`, so the Edge Runtime build leaves rblocks and the app out. */
+export async function registerRblocks(options: RegisterOptions = {}) {
+  if (process.env['NEXT_RUNTIME'] !== 'nodejs') return
+  const [{ registerTelemetry }, { instanceUrl, parseEnv }] = await Promise.all([
+    import('#instrumentation/telemetry.js'),
+    import('#env.js'),
+  ])
+  const env = parseEnv()
+  await registerTelemetry(env, options.tracing)
+  if (env.BLOCKS_CACHE_INVALIDATION === 'on') {
+    const { revalidate } = resolvePaths(options.paths)
+    await subscribeInvalidations(
+      env,
+      new URL(revalidate, instanceUrl(env)).href,
+    )
   }
+  void loadApp(options.app)
 }
