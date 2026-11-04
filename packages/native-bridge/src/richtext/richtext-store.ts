@@ -6,7 +6,7 @@ import type {
 import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 import { createStore } from 'zustand/vanilla'
 
-import type { Point, Rect } from '#protocol'
+import type { Point, Rect, RichtextAssets } from '#protocol'
 
 import { containsPoint } from './geometry.js'
 
@@ -34,6 +34,8 @@ export interface RichtextState {
   target: RichtextTarget | null
   /** The editor of the target once its field mounted it. */
   editor: FieldEditor | null
+  /** What the target does with assets, beside its editor; null for a field without asset options. */
+  assets: RichtextAssets | null
   /** The target's box in web view coordinates, as the overlay last measured it. */
   fieldRect: Rect | null
   /** The field under the pointer while none is edited, with pointer input. */
@@ -44,6 +46,7 @@ export function createRichtextStore(target: RichtextTarget | null = null) {
   return createStore<RichtextState>()(() => ({
     target,
     editor: null,
+    assets: null,
     fieldRect: null,
     hovered: null,
   }))
@@ -60,10 +63,10 @@ export function samePlacement(a: PlacedField | null, b: PlacedField | null) {
   return a?.frameId === b?.frameId && sameField(a, b)
 }
 
-/** The field being edited and its editor; null until its editor mounted. */
+/** The field being edited, its editor and what it does with assets; null until its editor mounted. */
 export function activeField(store: RichtextStore) {
-  const { target, editor } = store.getState()
-  return target && editor ? { target, editor } : null
+  const { target, editor, assets } = store.getState()
+  return target && editor ? { target, editor, assets } : null
 }
 
 /** Edits `target` in place, replacing the field edited so far. */
@@ -76,16 +79,19 @@ export function deactivate(store: RichtextStore) {
   if (store.getState().target) store.setState({ target: null, fieldRect: null })
 }
 
-/** Hands the store the editor of `field` while it is the target; returns the release. */
+/** Hands the store the editor of `field` and its asset options while it is the target; returns the release. */
 export function attachEditor(
   store: RichtextStore,
   field: FieldKey,
   editor: FieldEditor,
+  assets: RichtextAssets | null = null,
 ) {
   if (!sameField(store.getState().target, field)) return () => {}
-  store.setState({ editor })
+  store.setState({ editor, assets })
   return () => {
-    if (store.getState().editor === editor) store.setState({ editor: null })
+    if (store.getState().editor === editor) {
+      store.setState({ editor: null, assets: null })
+    }
   }
 }
 

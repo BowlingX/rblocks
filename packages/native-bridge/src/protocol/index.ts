@@ -96,8 +96,10 @@ export {
   relativePositionSchema,
 } from './primitives.js'
 export {
+  type AssetPlacement,
   type LinkValue,
   linkValueSchema,
+  type RichtextAssets,
   type ToolbarCommand,
   toolbarCommandSchema,
   type ToolbarLayoutEntry,

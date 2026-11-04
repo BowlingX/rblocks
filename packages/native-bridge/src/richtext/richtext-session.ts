@@ -8,6 +8,7 @@ import { fieldIndexPath } from '@rblocks/core/internal/editor/presence/remote-ed
 
 import { useBridge, useFrameChannel } from '#bridge'
 
+import { fieldAssets } from './asset-blocks.js'
 import { useRichtext } from './richtext-context.js'
 import { attachEditor } from './richtext-store.js'
 import { onToolStateChange, toolLayout, toolState } from './tool-model.js'
@@ -33,13 +34,20 @@ export function useRichtextSession({
     () => toolLayout(editor, { singleBlock, features, assets }),
     [editor, singleBlock, features, assets],
   )
+  const options = useMemo(
+    () => fieldAssets({ singleBlock, assets }),
+    [singleBlock, assets],
+  )
   useEffect(
-    () => attachEditor(store, { nodeId, fieldPath }, editor),
-    [store, nodeId, fieldPath, editor],
+    () => attachEditor(store, { nodeId, fieldPath }, editor, options),
+    [store, nodeId, fieldPath, editor, options],
   )
   const activated = useMemo(
-    () => ({ state: toolState(editor, layout) }),
-    [editor, layout],
+    () => ({
+      state: toolState(editor, layout),
+      ...(options && { assets: options }),
+    }),
+    [editor, layout, options],
   )
   useEffect(() => {
     const field = {
@@ -52,7 +60,7 @@ export function useRichtextSession({
   const invalidate = useFrameChannel(
     'richtext.state',
     () => ({ state: toolState(editor, layout) }),
-    activated,
+    { state: activated.state },
   )
   useEffect(() => onToolStateChange(editor, invalidate), [editor, invalidate])
 }

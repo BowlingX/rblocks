@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { RichtextAssets } from '#protocol'
+
 import type { FieldEditor, RichtextTarget } from './richtext-store.js'
 
 import {
@@ -21,6 +23,14 @@ const BODY: RichtextTarget = {
 
 const EDITOR = {} as FieldEditor
 
+const ASSETS = {
+  blocks: ['image'],
+  accept: ['image'],
+  imageEdit: true,
+  caption: false,
+  overrideKeys: [],
+} satisfies RichtextAssets
+
 describe('richtext store', () => {
   it('hands over the editor of the target only', () => {
     const store = createRichtextStore()
@@ -28,10 +38,15 @@ describe('richtext store', () => {
     expect(store.getState().editor).toBeNull()
     activate(store, BODY)
     expect(activeField(store)).toBeNull()
-    const release = attachEditor(store, BODY, EDITOR)
-    expect(activeField(store)).toEqual({ target: BODY, editor: EDITOR })
+    const release = attachEditor(store, BODY, EDITOR, ASSETS)
+    expect(activeField(store)).toEqual({
+      target: BODY,
+      editor: EDITOR,
+      assets: ASSETS,
+    })
     release()
     expect(activeField(store)).toBeNull()
+    expect(store.getState().assets).toBeNull()
   })
 
   it('keeps a newer editor on a stale release', () => {

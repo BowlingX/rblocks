@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "richtext.assetCaption",
+  "id": "req-33",
+  "payload": {
+    "shown": true
+  }
+}

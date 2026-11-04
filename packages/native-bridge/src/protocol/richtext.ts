@@ -31,6 +31,100 @@ const tagSchema = z.enum(TAGS)
 
 const SLUG = '[a-z0-9](?:[a-z0-9._~-]*[a-z0-9])?'
 
+const ASSET_KINDS = ['image', 'video', 'other'] as const
+const ANCHORS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const
+
+const assetRefShape = {
+  $asset: z.literal(true),
+  id: z.uuid(),
+  kind: z.enum(ASSET_KINDS),
+}
+
+const assetRefSchema = z.strictObject(assetRefShape)
+
+const fractionSchema = z.number().min(0).max(1)
+
+const imageOptionsSchema = named(
+  'AssetImageOptions',
+  z.strictObject({
+    crop: described(
+      z.strictObject({
+        x: fractionSchema,
+        y: fractionSchema,
+        width: fractionSchema,
+        height: fractionSchema,
+      }),
+      'The region to keep, as 0..1 fractions of the source; absent keeps the full frame.',
+    ).optional(),
+    focus: described(
+      z.strictObject({ x: fractionSchema, y: fractionSchema }),
+      'The point to keep in view, as 0..1 fractions of the source; absent centres it.',
+    ).optional(),
+    smartFocus: z.boolean().optional(),
+    rotate: described(
+      z.literal([90, 180, 270]),
+      'Clockwise rotation in degrees.',
+    ).optional(),
+    flipH: z.boolean().optional(),
+    flipV: z.boolean().optional(),
+  }),
+  "One placement's crop, focal point and orientation.",
+)
+
+const placementKeys = {
+  alt: z.string().nullish(),
+  caption: described(
+    z.union([z.string(), z.literal(false)]),
+    'Text replaces the inherited caption, false shows none.',
+  ).nullish(),
+  image: imageOptionsSchema.nullish(),
+  watermark: z.boolean().nullish(),
+  watermarkPosition: z.enum(ANCHORS).nullish(),
+}
+
+const metadataOverrideSchema = z.record(
+  z.string(),
+  z.union([z.string(), z.number()]),
+)
+
+export const assetPlacementSchema = named(
+  'AssetPlacement',
+  z.strictObject({
+    ...assetRefShape,
+    ...placementKeys,
+    priority: z.boolean().optional(),
+    metadata: metadataOverrideSchema.nullish(),
+  }),
+  'An asset as fields and richtext store it: the asset and the keys an author set on this one placement. Priority, image, watermark and metadata apply to images only.',
+)
+
+export const richtextAssetsSchema = named(
+  'RichtextAssets',
+  z.strictObject({
+    blocks: described(
+      z.array(z.enum(['image', 'video'])),
+      'The kinds the field places as asset blocks, in the order to offer them; empty for a single block field.',
+    ),
+    accept: described(
+      z.array(z.enum(ASSET_KINDS)),
+      "The kinds the field's asset links point at.",
+    ),
+    imageEdit: described(
+      z.boolean(),
+      'Whether the image edit dialog offers crop, focal point and orientation.',
+    ),
+    caption: described(
+      z.boolean(),
+      'Whether a placement may set its own caption.',
+    ),
+    overrideKeys: described(
+      z.array(z.string().min(1)),
+      'The asset metadata keys a placement may override, as dot paths.',
+    ),
+  }),
+  'What a richtext field does with assets: the blocks it places, what its links point at and what the image edit dialog offers for its images.',
+)
+
 const linkOptions = {
   target: z.enum(['_self', '_blank']).default('_self'),
   query: z.string().nullish(),
@@ -59,11 +153,7 @@ export const linkValueSchema = named(
     z.strictObject({
       ...linkOptions,
       kind: z.literal('asset'),
-      asset: z.strictObject({
-        $asset: z.literal(true),
-        id: z.uuid(),
-        kind: z.enum(['image', 'video', 'other']),
-      }),
+      asset: assetRefSchema,
       download: z.boolean().nullish(),
     }),
   ]),
@@ -162,6 +252,10 @@ export const toolbarStateSchema = named(
     ),
     history: historySchema,
     ...caretStateShape,
+    asset: described(
+      assetPlacementSchema.optional(),
+      'The asset block the selection is on, as its placement; absent while the selection is on none.',
+    ),
   }),
   'The state of every tool in the layout, read from one snapshot of the editor.',
 )
@@ -177,6 +271,10 @@ export const richtextPageMessages = defineMessages({
     fieldRefSchema.extend({
       layout: z.array(toolbarLayoutEntrySchema),
       state: toolbarStateSchema,
+      assets: described(
+        richtextAssetsSchema.optional(),
+        'Absent when the field neither places nor links assets.',
+      ),
     }),
   ),
   'richtext.state': event(
@@ -210,6 +308,36 @@ export const richtextNativeMessages = defineMessages({
       ),
     }),
   ),
+  'richtext.insertAsset': request(
+    'Places an asset as a block after the selection of the active field, as the slash menu does; ran is false when the field places no blocks of its kind.',
+    z.strictObject({ asset: assetRefSchema }),
+    ranSchema,
+  ),
+  'richtext.editAsset': request(
+    'Writes an image edit onto an asset block of the active field, only the keys the edit changed, so a concurrent edit of another key survives; ran is false when no block shows the asset.',
+    z.strictObject({
+      id: described(
+        z.uuid(),
+        'The asset of the block: the selected block when it shows this asset, else the only block of the field that does.',
+      ),
+      changes: described(
+        z.strictObject({ ...placementKeys, priority: z.boolean().nullish() }),
+        'The placement keys the edit changed, with null for a cleared one.',
+      ),
+      metadata: described(
+        z
+          .record(z.string(), z.union([z.string(), z.number(), z.null()]))
+          .optional(),
+        "The metadata override keys the edit set, or reset as null, which merge onto the block's override as it is then; absent when the edit left them alone.",
+      ),
+    }),
+    ranSchema,
+  ),
+  'richtext.assetCaption': request(
+    'Shows or hides the caption of the selected asset block: shown inherits the caption again, hidden stores false; ran is false while no asset block is selected.',
+    z.strictObject({ shown: z.boolean() }),
+    ranSchema,
+  ),
   'richtext.deactivate': event('Ends inline editing.', emptySchema),
 })
 
@@ -217,3 +345,5 @@ export type ToolbarCommand = z.infer<typeof toolbarCommandSchema>
 export type ToolbarLayoutEntry = z.infer<typeof toolbarLayoutEntrySchema>
 export type ToolbarState = z.infer<typeof toolbarStateSchema>
 export type LinkValue = z.infer<typeof linkValueSchema>
+export type AssetPlacement = z.infer<typeof assetPlacementSchema>
+export type RichtextAssets = z.infer<typeof richtextAssetsSchema>

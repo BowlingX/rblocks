@@ -1,0 +1,8 @@
+{
+  "kind": "reply",
+  "type": "richtext.insertAsset",
+  "id": "req-31",
+  "result": {
+    "ran": true
+  }
+}

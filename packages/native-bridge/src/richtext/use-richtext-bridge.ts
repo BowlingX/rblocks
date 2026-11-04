@@ -11,6 +11,7 @@ import type { MessageHandlers } from '#transport'
 import { useBridgeHandlers, useEditHandlers } from '#bridge'
 import { type NativeMessages, type PayloadOutput, type Rect } from '#protocol'
 
+import { editAsset, insertAsset, showAssetCaption } from './asset-blocks.js'
 import { useRichtext } from './richtext-context.js'
 import {
   activeField,
@@ -37,12 +38,15 @@ export interface RichtextHost {
   project: (rect: Rect) => Rect | null
 }
 
-function runCommand(
+type ActiveField = NonNullable<ReturnType<typeof activeField>>
+
+/** Runs `edit` on the active field; ran is false without one. */
+function onActive(
   store: RichtextStore,
-  command: PayloadOutput<NativeMessages, 'richtext.command'>['command'],
+  edit: (active: ActiveField) => boolean,
 ) {
   const active = activeField(store)
-  return { ran: active ? runTool(active.editor, command) : false }
+  return { ran: active ? edit(active) : false }
 }
 
 function linkSelection(store: RichtextStore, host: RichtextHost) {
@@ -71,7 +75,16 @@ export function useRichtextBridge(doc: Doc, host: RichtextHost) {
   const edits = useMemo<Handlers>(
     () => ({
       'richtext.activate': (request) => activateField(doc, host, request),
-      'richtext.command': ({ command }) => runCommand(store, command),
+      'richtext.command': ({ command }) =>
+        onActive(store, ({ editor }) => runTool(editor, command)),
+      'richtext.insertAsset': (request) =>
+        onActive(store, ({ editor, assets }) =>
+          insertAsset(editor, assets, request),
+        ),
+      'richtext.editAsset': (request) =>
+        onActive(store, ({ editor }) => editAsset(editor, request)),
+      'richtext.assetCaption': ({ shown }) =>
+        onActive(store, ({ editor }) => showAssetCaption(editor, shown)),
     }),
     [doc, store, host],
   )
