@@ -19,7 +19,11 @@ export type {
   RequestType,
 } from './catalog.js'
 export { discoveryDocumentSchema, type DiscoveryDocument } from './discovery.js'
-export type { DocumentStatus, DocumentTarget } from './document.js'
+export {
+  documentKindSchema,
+  type DocumentStatus,
+  type DocumentTarget,
+} from './document.js'
 export {
   BRIDGE_ERROR_CODES,
   type BridgeErrorCode,

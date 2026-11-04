@@ -3,6 +3,8 @@ import type { WorkspaceKind } from '@rblocks/core/app/document-session'
 import type { Hello } from '#bridge/bridge-runtime.js'
 import type { FieldKey } from '#richtext/richtext-store.js'
 
+import { documentKindSchema } from '#protocol'
+
 /** What the native page opens, read from its URL: `?node=<treeRowId>&kind=<kind>&variant=<variantId>`, for the full screen editor with `&surface=richtext&target=<nodeId>&field=<fieldPath>`, and `&group=<id>` for the pages of one native editor. */
 export interface NativeRouteParams {
   /** The tree row to open; null opens none. */
@@ -20,12 +22,20 @@ export interface NativeRouteParams {
 /** The part of the route params that `route.open` replaces; `group` stays. */
 export type NativeRoute = Omit<NativeRouteParams, 'group'>
 
-const KINDS: readonly WorkspaceKind[] = ['document', 'symbol', 'template']
+const ROUTE_PARAMS = {
+  node: (route) => route.treeRowId,
+  kind: (route) => (route.kind === 'document' ? null : route.kind),
+  variant: (route) => route.variantId,
+  surface: (route) => route.richtext && 'richtext',
+  target: (route) => route.richtext?.nodeId ?? null,
+  field: (route) => route.richtext?.fieldPath ?? null,
+} satisfies Record<string, (route: NativeRoute) => string | null>
 
-const ROUTE_KEYS = ['node', 'kind', 'variant', 'surface', 'target', 'field']
+const ROUTE_PARAM_ENTRIES = Object.entries(ROUTE_PARAMS)
 
 function kindOf(value: string | null): WorkspaceKind {
-  return KINDS.find((kind) => kind === value) ?? 'document'
+  const kind = documentKindSchema.safeParse(value)
+  return kind.success ? kind.data : 'document'
 }
 
 function richtextOf(params: URLSearchParams): FieldKey | null {
@@ -49,18 +59,6 @@ export function readRouteParams(search: string): NativeRouteParams {
   }
 }
 
-function routeEntries({ treeRowId, kind, variantId, richtext }: NativeRoute) {
-  const entries: [string, string | null][] = [
-    ['node', treeRowId],
-    ['kind', kind === 'document' ? null : kind],
-    ['variant', variantId],
-    ['surface', richtext && 'richtext'],
-    ['target', richtext?.nodeId ?? null],
-    ['field', richtext?.fieldPath ?? null],
-  ]
-  return entries.filter((entry): entry is [string, string] => entry[1] !== null)
-}
-
 /** The route `params` name, without their `group`. */
 export function routeOf({
   treeRowId,
@@ -74,8 +72,11 @@ export function routeOf({
 /** The query string of `search` with `route` in place of the route it names; other parameters, such as `group`, stay. */
 export function routeSearch(search: string, route: NativeRoute): string {
   const params = new URLSearchParams(search)
-  for (const key of ROUTE_KEYS) params.delete(key)
-  for (const [key, value] of routeEntries(route)) params.set(key, value)
+  for (const [key] of ROUTE_PARAM_ENTRIES) params.delete(key)
+  for (const [key, valueOf] of ROUTE_PARAM_ENTRIES) {
+    const value = valueOf(route)
+    if (value !== null) params.set(key, value)
+  }
   return `?${params.toString()}`
 }
 
