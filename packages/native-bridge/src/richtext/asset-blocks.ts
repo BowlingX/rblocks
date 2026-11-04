@@ -8,6 +8,7 @@ import {
   normalizeCaption,
 } from '@rblocks/core/internal/cms/assets/image-edit/image-edit-value.js'
 import { assetImageOptionsSchema } from '@rblocks/core/internal/cms/assets/image-options-schema.js'
+import { assetKindSchema } from '@rblocks/core/internal/fields/asset/asset.js'
 import {
   richTextEditFeatures,
   toImageEditValue,
@@ -23,12 +24,7 @@ import { writeEdit } from '@rblocks/core/internal/tiptap/toolbar/edit-image-targ
 import { roundFraction } from '@rblocks/core/internal/utils/fraction.js'
 import { mapValues, pick } from 'es-toolkit'
 
-import type {
-  AssetPlacement,
-  NativeMessages,
-  PayloadOutput,
-  RichtextAssets,
-} from '#protocol'
+import type { AssetPlacement, NativeMessages, PayloadOutput } from '#protocol'
 
 import { BridgeError } from '#transport'
 
@@ -40,14 +36,6 @@ type EditRequest = PayloadOutput<NativeMessages, 'richtext.editAsset'>
 type Changes = EditRequest['changes']
 type Override = NonNullable<EditRequest['metadata']>
 type Crop = NonNullable<NonNullable<Changes['image']>['crop']>
-
-const ALL_KINDS: RichtextAssets['accept'] = ['image', 'video', 'other']
-
-type BlockKind = RichtextAssets['blocks'][number]
-
-function isBlockKind(kind: string): kind is BlockKind {
-  return kind === 'image' || kind === 'video'
-}
 
 type AssetBlock = NonNullable<ReturnType<typeof selectedAssetNode>>
 
@@ -123,10 +111,10 @@ function editedValue(
 export function fieldAssets({ singleBlock, assets }: ToolField): FieldAssets {
   const edit = richTextEditFeatures(assets)
   const announced = assets && {
-    blocks: singleBlock
-      ? []
-      : resolveBlockAssetAccept(assets).filter((kind) => isBlockKind(kind)),
-    accept: assets.accept?.length ? [...assets.accept] : ALL_KINDS,
+    blocks: singleBlock ? [] : resolveBlockAssetAccept(assets),
+    accept: assets.accept?.length
+      ? [...assets.accept]
+      : [...assetKindSchema.options],
     imageEdit: edit.imageEdit !== false,
     caption: edit.caption,
     overrideKeys: [...(edit.overrides?.keys ?? [])],
@@ -143,12 +131,10 @@ export function selectedAsset(editor: FieldEditor): AssetPlacement | null {
 /** Places `asset` as a block after the selection, where the field places blocks of its kind. */
 export function insertAsset(
   editor: FieldEditor,
-  assets: FieldAssets | null,
+  { announced }: FieldAssets,
   { asset }: InsertRequest,
 ) {
-  const placed =
-    isBlockKind(asset.kind) &&
-    (assets?.announced?.blocks.includes(asset.kind) ?? false)
+  const placed = announced?.blocks.some((kind) => kind === asset.kind) ?? false
   return placed && editor.chain().focus().insertAsset(asset).run()
 }
 
@@ -171,13 +157,13 @@ function blockOf(editor: FieldEditor, id: string) {
  */
 export function editAsset(
   editor: FieldEditor,
-  assets: FieldAssets | null,
+  { edit }: FieldAssets,
   request: EditRequest,
 ) {
   const block = blockOf(editor, request.id)
   if (!block) return false
   const previous = toImageEditValue(block.attrs)
-  const next = editedValue(block, request, assets?.edit ?? {})
+  const next = editedValue(block, request, edit)
   if (!isSameEdit(next, previous)) {
     writeEdit(
       editor,

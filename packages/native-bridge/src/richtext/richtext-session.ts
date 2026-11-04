@@ -43,25 +43,24 @@ export function useRichtextSession({
     [store, nodeId, fieldPath, editor, fieldAssetOptions],
   )
   const { announced } = fieldAssetOptions
-  const activated = useMemo(
-    () => ({
-      state: toolState(editor, layout),
-      ...(announced && { assets: announced }),
-    }),
-    [editor, layout, announced],
-  )
+  const state = useMemo(() => toolState(editor, layout), [editor, layout])
   useEffect(() => {
     const field = {
       nodeId,
       fieldPath: fieldIndexPath(doc, nodeId, fieldPath) ?? fieldPath,
     }
-    runtime.emit('richtext.activated', { ...field, layout, ...activated })
+    runtime.emit('richtext.activated', {
+      ...field,
+      layout,
+      state,
+      ...(announced && { assets: announced }),
+    })
     return () => runtime.emit('richtext.deactivated', field)
-  }, [runtime, doc, layout, activated, nodeId, fieldPath])
+  }, [runtime, doc, layout, state, announced, nodeId, fieldPath])
   const invalidate = useFrameChannel(
     'richtext.state',
     () => ({ state: toolState(editor, layout) }),
-    { state: activated.state },
+    { state },
   )
   useEffect(() => onToolStateChange(editor, invalidate), [editor, invalidate])
 }

@@ -25,21 +25,12 @@ const BODY: RichtextTarget = {
 
 const EDITOR = {} as FieldEditor
 
-const ASSETS: FieldAssets = {
-  announced: {
-    blocks: ['image'],
-    accept: ['image'],
-    imageEdit: true,
-    caption: false,
-    overrideKeys: [],
-  },
-  edit: { caption: false },
-}
+const ASSETS = {} as FieldAssets
 
 describe('richtext store', () => {
   it('hands over the editor of the target only', () => {
     const store = createRichtextStore()
-    attachEditor(store, BODY, EDITOR)
+    attachEditor(store, BODY, EDITOR, ASSETS)
     expect(store.getState().editor).toBeNull()
     activate(store, BODY)
     expect(activeField(store)).toBeNull()
@@ -56,9 +47,9 @@ describe('richtext store', () => {
 
   it('keeps a newer editor on a stale release', () => {
     const store = createRichtextStore(BODY)
-    const release = attachEditor(store, BODY, EDITOR)
+    const release = attachEditor(store, BODY, EDITOR, ASSETS)
     const next = {} as FieldEditor
-    attachEditor(store, BODY, next)
+    attachEditor(store, BODY, next, ASSETS)
     release()
     expect(store.getState().editor).toBe(next)
   })

@@ -144,7 +144,15 @@ describe('insertAsset', () => {
       insertAsset(fieldEditor(editor), placing(['image']), { asset: clip }),
     ).toBe(false)
     expect(insertAsset(fieldEditor(editor), all, { asset: file })).toBe(false)
-    expect(insertAsset(fieldEditor(editor), null, { asset: clip })).toBe(false)
+    expect(
+      insertAsset(
+        fieldEditor(editor),
+        { announced: null, edit: {} },
+        {
+          asset: clip,
+        },
+      ),
+    ).toBe(false)
     expect(blocksOf(editor)).toEqual([])
   })
 })

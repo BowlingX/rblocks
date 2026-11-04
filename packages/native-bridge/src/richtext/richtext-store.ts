@@ -73,7 +73,7 @@ export function samePlacement(a: PlacedField | null, b: PlacedField | null) {
 /** The field being edited, its editor and what it does with assets; null until its editor mounted. */
 export function activeField(store: RichtextStore) {
   const { target, editor, assets } = store.getState()
-  return target && editor ? { target, editor, assets } : null
+  return target && editor && assets ? { target, editor, assets } : null
 }
 
 /** Edits `target` in place, replacing the field edited so far. */
@@ -91,7 +91,7 @@ export function attachEditor(
   store: RichtextStore,
   field: FieldKey,
   editor: FieldEditor,
-  assets: FieldAssets | null = null,
+  assets: FieldAssets,
 ) {
   if (!sameField(store.getState().target, field)) return () => {}
   store.setState({ editor, assets })
