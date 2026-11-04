@@ -11,6 +11,7 @@ import {
 } from '@rblocks/native-bridge/protocol'
 import {
   NATIVE_BRIDGE_VERSION,
+  NATIVE_PAGE,
   pageDescriptor,
 } from '@rblocks/native-bridge/version'
 
@@ -19,7 +20,8 @@ import type { App } from '#define.js'
 const CACHE_CONTROL = 'public, max-age=300'
 
 function discoveryDocument({ env, paths }: App): DiscoveryDocument {
-  const { protocol, capabilities, presets, locales } = pageDescriptor()
+  const { protocol, capabilities, presets, locales } =
+    pageDescriptor(NATIVE_PAGE)
   return discoveryDocumentSchema.parse({
     versions: { core: CORE_VERSION, nativeBridge: NATIVE_BRIDGE_VERSION },
     protocol,

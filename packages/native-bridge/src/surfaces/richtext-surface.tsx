@@ -99,6 +99,7 @@ function FieldView(field: EditedField) {
         nodeId={nodeId}
         fieldPath={domPath}
         {...meta}
+        nodeClasses={null}
       />
     </div>
   )
@@ -122,7 +123,8 @@ function FullScreenEditor(field: EditedField) {
 
 /**
  * The full screen richtext editor of the native page: edits one richtext
- * field of an open document with the caret at its end, says
+ * field of an open document with the caret at its end, in the editor's own
+ * styles rather than its component's, says
  * `richtext.activated` with the field's tools and streams `richtext.state`
  * and `document.status`, answering native's richtext and history messages.
  * Renders nothing for a field the document does not hold, and ends editing

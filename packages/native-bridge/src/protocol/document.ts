@@ -9,11 +9,14 @@ export const historySchema = named(
   z.strictObject({ canUndo: z.boolean(), canRedo: z.boolean() }),
 )
 
+/** The tree a tree row is in. */
+export const documentKindSchema = z.enum(['document', 'symbol', 'template'])
+
 const documentTargetSchema = named(
   'DocumentTarget',
   z.strictObject({
     treeRowId: idSchema,
-    kind: z.enum(['document', 'symbol', 'template']),
+    kind: documentKindSchema,
     documentId: idSchema,
     variantId: described(
       idSchema,
