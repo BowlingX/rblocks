@@ -651,9 +651,6 @@ importers:
       jose:
         specifier: ^6.2.4
         version: 6.2.4
-      lib0:
-        specifier: ^0.2.117
-        version: 0.2.117
       lucide-react:
         specifier: ^1.42.0
         version: 1.42.0(react@19.3.0)
@@ -796,6 +793,9 @@ importers:
       jsdom:
         specifier: ^27.4.0
         version: 27.4.0(@noble/hashes@2.2.0)(supports-color@10.2.2)
+      lib0:
+        specifier: ^0.2.117
+        version: 0.2.117
       msw:
         specifier: ^3.0.3
         version: 3.0.3(patch_hash=dbe2e651d9bfb3d45244d7b8a1c1c7745d41294d46f717523095a30b91921a56)(@types/node@26.6.5)(graphql@16.14.2)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.2.2(@types/node@26.6.5)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0(supports-color@10.2.2))(terser@5.39.0)(tsx@4.21.0)(yaml@2.9.0))

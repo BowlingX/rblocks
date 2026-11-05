@@ -50,6 +50,45 @@ interface SharedSubdocProvider {
   refs: number
 }
 
+interface RoomOptions {
+  websocketProvider: HocuspocusProviderWebsocket
+  name: string
+  document: Y.Doc
+}
+
+function sessionProvider(options: RoomOptions) {
+  return new HocuspocusProvider({ ...options, sessionAwareness: true })
+}
+
+function hasRoom(websocket: HocuspocusProviderWebsocket, name: string) {
+  const providers = [...websocket.configuration.providerMap.values()]
+  return providers.some((provider) => provider.configuration.name === name)
+}
+
+class Room {
+  private built: HocuspocusProvider | null = null
+
+  constructor(private readonly options: RoomOptions) {}
+
+  get provider() {
+    this.built ??= sessionProvider(this.options)
+    return this.built
+  }
+
+  join() {
+    this.provider.sessionId = Math.random().toString(36).slice(2)
+    this.provider.attach()
+  }
+
+  leave() {
+    this.built?.detach()
+  }
+
+  destroy() {
+    this.built?.destroy()
+  }
+}
+
 const subdocProvidersByWebsocket = new WeakMap<
   HocuspocusProviderWebsocket,
   Map<string, SharedSubdocProvider>
@@ -76,20 +115,13 @@ function acquireSubdocProvider(
     perWebsocket.delete(subdoc.guid)
   }
   const { providerMap } = websocket.configuration
-  const rooms = providerMap.size + (providerMap.has(roomName) ? 0 : 1)
+  const rooms = providerMap.size + (hasRoom(websocket, roomName) ? 0 : 1)
   if (rooms >= MAX_ROOMS_PER_SOCKET) return false
 
-  if (providerMap.has(subdoc.guid)) {
-    console.error(
-      `SubdocSync: unexpected lingering provider for subdoc "${subdoc.guid}"`,
-    )
-  }
-
-  const provider = new HocuspocusProvider({
+  const provider = sessionProvider({
     websocketProvider: websocket,
     name: subdoc.guid,
     document: subdoc,
-    sessionAwareness: false,
   })
   provider.attach()
   perWebsocket.set(subdoc.guid, { provider, refs: 1 })
@@ -200,20 +232,18 @@ function AwarenessUserBridge({ user }: { user: AwarenessUser }) {
 
 function useRoom(name: string | null, document: Y.Doc | null) {
   const websocketProvider = useWebsocketProvider()
-  const provider = useMemo(
+  const room = useMemo(
     () =>
-      name && document
-        ? new HocuspocusProvider({ name, document, websocketProvider })
-        : null,
+      name && document ? new Room({ name, document, websocketProvider }) : null,
     [name, document, websocketProvider],
   )
   useEffect(() => {
-    if (!provider) return
-    provider.attach()
-    return () => provider.detach()
-  }, [provider])
-  useDeferredDestroy(provider)
-  return useMemo(() => provider && { provider }, [provider])
+    if (!room) return
+    room.join()
+    return () => room.leave()
+  }, [room])
+  useDeferredDestroy(room)
+  return useMemo(() => room && { provider: room.provider }, [room])
 }
 
 /**

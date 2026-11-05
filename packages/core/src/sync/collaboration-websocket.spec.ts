@@ -1,61 +1,70 @@
 import { MessageType } from '@hocuspocus/provider'
 import * as encoding from 'lib0/encoding'
 import { expect, it } from 'vitest'
+import * as Y from 'yjs'
 
 import {
-  authFrames,
+  authAddresses,
   closeFrames,
   connectStubSocket,
   createAttachedProvider,
   createStubSocket,
   providerMap,
   receive,
-  serverClosed,
 } from './__tests__/collaboration-test-utils.js'
 
 const settled = () => new Promise((resolve) => setTimeout(resolve))
 
-async function leftRoom() {
+function joining() {
   const socket = connectStubSocket(createStubSocket())
-  createAttachedProvider(socket, 'room')
-  await settled()
-  providerMap(socket).get('room')!.detach()
-  const next = createAttachedProvider(socket, 'room')
-  await settled()
-  return { socket, next }
+  const provider = createAttachedProvider(socket, 'room', new Y.Doc(), true)
+  return { socket, provider }
 }
 
-it('rejoins a room only once the server closed it', async () => {
-  const { socket, next } = await leftRoom()
-  expect(closeFrames(socket, 'room')).toBe(1)
-  expect(providerMap(socket).has('room')).toBe(false)
-  expect(authFrames(socket, 'room')).toBe(1)
-  serverClosed(socket, 'room')
+async function joined() {
+  const room = joining()
   await settled()
-  expect(providerMap(socket).get('room')).toBe(next)
-  expect(authFrames(socket, 'room')).toBe(2)
+  return room
+}
+
+it('leaves a room it asked to join with a Close', async () => {
+  const { socket, provider } = await joined()
+  expect(authAddresses(socket, 'room')).toEqual([provider.effectiveName])
+  provider.detach()
+  expect(closeFrames(socket, 'room')).toBe(1)
+  expect(providerMap(socket).size).toBe(0)
 })
 
-it('rejoins once the server refused the room that left', async () => {
-  const { socket, next } = await leftRoom()
-  receive(socket, 'room', (encoder) => {
+it('leaves a room it has yet to ask for without a word', async () => {
+  const { socket, provider } = joining()
+  provider.detach()
+  await settled()
+  expect(authAddresses(socket, 'room')).toEqual([])
+  expect(closeFrames(socket, 'room')).toBe(0)
+  expect(providerMap(socket).size).toBe(0)
+})
+
+it('leaves a room the server refused or closed without a word', async () => {
+  const refused = await joined()
+  receive(refused.provider, (encoder) => {
     encoding.writeVarUint(encoder, MessageType.Auth)
     encoding.writeVarUint(encoder, 1)
     encoding.writeVarString(encoder, 'permission-denied')
   })
-  expect(providerMap(socket).get('room')).toBe(next)
+  refused.provider.detach()
+  const closed = await joined()
+  receive(closed.provider, (encoder) => {
+    encoding.writeVarUint(encoder, MessageType.CLOSE)
+    encoding.writeVarString(encoder, 'provider_initiated')
+  })
+  closed.provider.detach()
+  expect(closeFrames(refused.socket, 'room')).toBe(0)
+  expect(closeFrames(closed.socket, 'room')).toBe(0)
 })
 
-it('rejoins once the socket closed', async () => {
-  const { socket, next } = await leftRoom()
+it('leaves the rooms of a closed socket without a word', async () => {
+  const { socket, provider } = await joined()
   socket.onClose({ event: new CloseEvent('close', { code: 1006 }) })
-  expect(providerMap(socket).get('room')).toBe(next)
-})
-
-it('stays out of a room it left before it had joined', () => {
-  const socket = connectStubSocket(createStubSocket())
-  createAttachedProvider(socket, 'room').detach()
-  const next = createAttachedProvider(socket, 'room')
+  provider.detach()
   expect(closeFrames(socket, 'room')).toBe(0)
-  expect(providerMap(socket).get('room')).toBe(next)
 })
