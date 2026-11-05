@@ -10,6 +10,7 @@ import {
   type RequestType,
 } from '#protocol'
 import {
+  type BridgeClient,
   type BridgeTransport,
   createBridgeClient,
   createDispatcher,
@@ -62,6 +63,36 @@ function handlerTable() {
   return { handlers: table as Handlers, add }
 }
 
+interface Greeting {
+  readonly client: BridgeClient<PageMessages>
+  readonly hello: Hello
+  readonly configure: (configure: Configure) => void
+  readonly onError: (error: unknown) => void
+}
+
+function greetOnce({ client, hello, configure, onError }: Greeting) {
+  const { promise: answered, resolve, reject } = Promise.withResolvers<void>()
+  void answered.catch(() => {})
+  let said = false
+  const sayHello = async () => {
+    try {
+      configure(await client.request('hello', hello))
+      resolve()
+    } catch (error) {
+      reject(error)
+      onError(error)
+    }
+  }
+  return {
+    answered,
+    say() {
+      if (said) return
+      said = true
+      void sayHello()
+    },
+  }
+}
+
 export function createBridgeRuntime(
   transport: BridgeTransport,
   hello: Hello,
@@ -69,14 +100,11 @@ export function createBridgeRuntime(
 ): BridgeRuntime {
   const { handlers, add } = handlerTable()
   const client = createBridgeClient(pageMessages, transport)
-  const {
-    promise: answered,
-    resolve: answer,
-    reject: refuse,
-  } = Promise.withResolvers<void>()
-  void answered.catch(() => {})
+  let configured: ((configure: Configure) => void) | null = null
+  const configure = (value: Configure) => configured?.(value)
+  const greeting = greetOnce({ client, hello, configure, onError })
   const send: typeof client.emit = async (type, payload) => {
-    await answered
+    await greeting.answered
     return client.emit(type, payload)
   }
   const scheduler = createFrameScheduler<PageMessages>({
@@ -84,31 +112,19 @@ export function createBridgeRuntime(
     onError,
     ...frames,
   })
-  let configured: ((configure: Configure) => void) | null = null
-  let said = false
   add({
-    configure: (configure) => {
-      configured?.(configure)
+    configure: (value) => {
+      configure(value)
       return {}
     },
   })
-  const sayHello = async () => {
-    try {
-      const configure = await client.request('hello', hello)
-      configured?.(configure)
-      answer()
-    } catch (error) {
-      refuse(error)
-      onError(error)
-    }
-  }
   return {
     scheduler,
     emit(type, payload) {
       send(type, payload).catch(onError)
     },
     async request(type, payload) {
-      await answered
+      await greeting.answered
       return client.request(type, payload)
     },
     flush() {
@@ -122,10 +138,7 @@ export function createBridgeRuntime(
     open(onConfigure) {
       configured = onConfigure
       const stop = transport.listen(createDispatcher(nativeMessages, handlers))
-      if (!said) {
-        said = true
-        void sayHello()
-      }
+      greeting.say()
       return () => {
         stop()
         configured = null
