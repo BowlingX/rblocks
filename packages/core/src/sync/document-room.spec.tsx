@@ -1,3 +1,5 @@
+import { StrictMode } from 'react'
+
 import {
   type HocuspocusProvider,
   HocuspocusProviderWebsocket,
@@ -7,7 +9,9 @@ import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import * as Y from 'yjs'
 
 import {
+  authAddresses,
   closeFrames,
+  connectStubSocket,
   createStubSocket,
   providerMap,
   SocketWrapper,
@@ -15,6 +19,7 @@ import {
 import { ANONYMOUS_AWARENESS_USER } from './awareness-user.js'
 import { DocumentRoom } from './document-room.js'
 import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
+import { findRoom } from './session-provider.js'
 
 vi.mock(
   '#app/auth/client.jsx',
@@ -34,15 +39,13 @@ function attachedDocs(spy: MockInstance, name: string) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 describe('SubdocSync', () => {
   it('rebinds the shared symbol room to the incoming subdoc instance on document switch', () => {
     const socket = createStubSocket()
-    const attachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'attach')
-    const detachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'detach')
-
     const docA = new Y.Doc()
     const symA = new Y.Doc({ guid: SYM })
     docA.getMap('refs').set('s', symA)
@@ -51,9 +54,8 @@ describe('SubdocSync', () => {
         <DocumentRoom id="room-a" document={docA} />
       </SocketWrapper>,
     )
-    expect(providerMap(socket).get(SYM)?.document).toBe(symA)
-    const symAProvider = providerMap(socket).get(SYM)!
-    const destroySpy = vi.spyOn(symAProvider, 'destroy')
+    expect(findRoom(socket, SYM)?.document).toBe(symA)
+    const destroySpy = vi.spyOn(findRoom(socket, SYM)!, 'destroy')
 
     const docB = new Y.Doc()
     const symB = new Y.Doc({ guid: SYM })
@@ -64,23 +66,13 @@ describe('SubdocSync', () => {
       </SocketWrapper>,
     )
 
-    expect(providerMap(socket).get(SYM)?.document).toBe(symB)
+    expect(findRoom(socket, SYM)?.document).toBe(symB)
     expect(destroySpy).toHaveBeenCalledTimes(1)
-    const detachOfSymA = detachSpy.mock.calls.findIndex(
-      ([provider]) => (provider as HocuspocusProvider).document === symA,
-    )
-    const attachOfSymB = attachSpy.mock.calls.findIndex(
-      ([provider]) => (provider as HocuspocusProvider).document === symB,
-    )
-    expect(detachOfSymA).toBeGreaterThanOrEqual(0)
-    expect(attachOfSymB).toBeGreaterThanOrEqual(0)
-    expect(detachSpy.mock.invocationCallOrder[detachOfSymA]!).toBeLessThan(
-      attachSpy.mock.invocationCallOrder[attachOfSymB]!,
-    )
+    expect(providerMap(socket).size).toBe(2)
   })
 
-  it('acquires a late-added subdoc once and re-acquires it after removal', () => {
-    const socket = createStubSocket()
+  it('acquires a late-added subdoc once and re-acquires it after removal', async () => {
+    const socket = connectStubSocket(createStubSocket())
     const attachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'attach')
 
     const doc = new Y.Doc()
@@ -94,10 +86,10 @@ describe('SubdocSync', () => {
     act(() => {
       doc.getMap('refs').set(LATE, late1)
     })
-    expect(providerMap(socket).get(LATE)?.document).toBe(late1)
+    expect(findRoom(socket, LATE)?.document).toBe(late1)
     expect(attachedDocs(attachSpy, LATE)).toEqual([late1])
 
-    const root = providerMap(socket).get('room-a')!
+    const root = findRoom(socket, 'room-a')!
     act(() => {
       root.synced = true
     })
@@ -107,14 +99,15 @@ describe('SubdocSync', () => {
     })
     expect(attachedDocs(attachSpy, LATE)).toEqual([late1])
 
-    const lateProvider = providerMap(socket).get(LATE)!
+    const lateProvider = findRoom(socket, LATE)!
     const destroySpy = vi.spyOn(lateProvider, 'destroy')
+    await act(() => new Promise((resolve) => setTimeout(resolve)))
     const closesBefore = closeFrames(socket, LATE)
 
     act(() => {
       doc.getMap('refs').delete(LATE)
     })
-    expect(providerMap(socket).get(LATE)).toBeUndefined()
+    expect(findRoom(socket, LATE)).toBeUndefined()
     expect(destroySpy).toHaveBeenCalledTimes(1)
     expect(closeFrames(socket, LATE)).toBe(closesBefore + 1)
 
@@ -122,7 +115,7 @@ describe('SubdocSync', () => {
     act(() => {
       doc.getMap('refs').set(LATE, late2)
     })
-    expect(providerMap(socket).get(LATE)?.document).toBe(late2)
+    expect(findRoom(socket, LATE)?.document).toBe(late2)
     expect(attachedDocs(attachSpy, LATE)).toEqual([late1, late2])
   })
 
@@ -143,7 +136,94 @@ describe('SubdocSync', () => {
       doc.getMap('refs').set('a', replacing)
     })
 
-    expect(providerMap(socket).get(SYM)?.document).toBe(replacing)
+    expect(findRoom(socket, SYM)?.document).toBe(replacing)
+  })
+})
+
+describe('DocumentRoom', () => {
+  const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)))
+
+  it('leaves its room as it unmounts and lets its provider go shortly after', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const socket = createStubSocket()
+    const view = render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={new Y.Doc()} />
+      </SocketWrapper>,
+    )
+    const destroySpy = vi.spyOn(findRoom(socket, 'room-a')!, 'destroy')
+    view.unmount()
+    expect(providerMap(socket).size).toBe(0)
+    expect(destroySpy).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(10)
+    expect(destroySpy).toHaveBeenCalledOnce()
+  })
+
+  it('joins its room again at once in a session of its own as it remounts', async () => {
+    const socket = connectStubSocket(createStubSocket())
+    const view = render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom key="first" id="room-a" document={new Y.Doc()} />
+      </SocketWrapper>,
+    )
+    await settled()
+    const reopened = new Y.Doc()
+    view.rerender(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom key="second" id="room-a" document={reopened} />
+      </SocketWrapper>,
+    )
+    await settled()
+    expect(closeFrames(socket, 'room-a')).toBe(1)
+    expect(findRoom(socket, 'room-a')?.document).toBe(reopened)
+    const [left, joined] = authAddresses(socket, 'room-a')
+    expect(joined).toBe(findRoom(socket, 'room-a')?.effectiveName)
+    expect(joined).not.toBe(left)
+  })
+
+  it('builds one provider and asks once for its room in StrictMode', async () => {
+    const socket = connectStubSocket(createStubSocket())
+    const listen = vi.spyOn(window, 'addEventListener')
+    render(
+      <StrictMode>
+        <SocketWrapper socket={socket}>
+          <DocumentRoom id="room-a" document={new Y.Doc()} />
+        </SocketWrapper>
+      </StrictMode>,
+    )
+    await settled()
+    expect(
+      listen.mock.calls.filter(([type]) => type === 'pagehide'),
+    ).toHaveLength(1)
+    expect(providerMap(socket).size).toBe(1)
+    expect(closeFrames(socket, 'room-a')).toBe(0)
+    const { effectiveName } = findRoom(socket, 'room-a')!
+    expect(authAddresses(socket, 'room-a')).toEqual([effectiveName])
+  })
+
+  it('keeps its room when the mounted room before it leaves later', async () => {
+    const socket = connectStubSocket(createStubSocket())
+    const successorDocument = new Y.Doc()
+    const predecessor = (
+      <DocumentRoom key="first" id="room-a" document={new Y.Doc()} />
+    )
+    const successor = (
+      <DocumentRoom key="second" id="room-a" document={successorDocument} />
+    )
+    const view = render(
+      <SocketWrapper socket={socket}>{predecessor}</SocketWrapper>,
+    )
+    await settled()
+    view.rerender(
+      <SocketWrapper socket={socket}>
+        {predecessor}
+        {successor}
+      </SocketWrapper>,
+    )
+    view.rerender(<SocketWrapper socket={socket}>{successor}</SocketWrapper>)
+    expect(providerMap(socket).size).toBe(1)
+    expect(findRoom(socket, 'room-a')?.document).toBe(successorDocument)
+    expect(closeFrames(socket, 'room-a')).toBe(1)
   })
 })
 
@@ -159,7 +239,7 @@ describe('AwarenessUserBridge', () => {
       </SocketWrapper>,
     )
 
-    const provider = providerMap(socket).get('room-a')!
+    const provider = findRoom(socket, 'room-a')!
     expect(provider.awareness?.getLocalState()?.['user']).toEqual(user)
 
     act(() => {
@@ -185,7 +265,7 @@ describe('AwarenessUserBridge', () => {
       </SocketWrapper>,
     )
 
-    const provider = providerMap(socket).get('room-a')!
+    const provider = findRoom(socket, 'room-a')!
     expect(provider.awareness?.getLocalState()?.['user']).toEqual(
       ANONYMOUS_AWARENESS_USER,
     )
@@ -206,7 +286,7 @@ describe('AwarenessUserBridge', () => {
       </SocketWrapper>,
     )
 
-    expect(providerMap(socket).has('not-a-document')).toBe(false)
+    expect(findRoom(socket, 'not-a-document')).toBeUndefined()
     expect(providerMap(socket).size).toBe(MAX_ROOMS_PER_SOCKET)
   })
 })

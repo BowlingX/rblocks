@@ -17,9 +17,15 @@ import { UNAUTHENTICATED_CODE } from '#auth-actions'
 
 import { sessionRecoveryLink } from './session-recovery-link.js'
 
-vi.mock('#app/session-expired/session-expiry-reporter.js', () => ({
-  reportPossibleSessionExpiry: vi.fn(() => Promise.resolve()),
-}))
+vi.mock(
+  '#app/session-expired/session-expiry-reporter.js',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('#app/session-expired/session-expiry-reporter.js')
+    >()),
+    reportPossibleSessionExpiry: vi.fn(() => Promise.resolve()),
+  }),
+)
 
 const QUERY = gql`
   query Viewer {

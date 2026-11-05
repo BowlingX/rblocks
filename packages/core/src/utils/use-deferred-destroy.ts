@@ -2,7 +2,12 @@
 
 import { useEffect, useRef } from 'react'
 
-import { scheduleAfterDomUpdate } from './schedule-after-dom-update.js'
+const DESTROY_DELAY = 10
+
+export function destroyLater(resource: { destroy(): void }) {
+  const timer = setTimeout(() => resource.destroy(), DESTROY_DELAY)
+  return () => clearTimeout(timer)
+}
 
 export function useDeferredDestroy(resource: { destroy(): void } | null) {
   const pendingRef = useRef<{ resource: object; cancel: () => void } | null>(
@@ -15,10 +20,7 @@ export function useDeferredDestroy(resource: { destroy(): void } | null) {
       pendingRef.current = null
     }
     return () => {
-      pendingRef.current = {
-        resource,
-        cancel: scheduleAfterDomUpdate(() => resource.destroy()),
-      }
+      pendingRef.current = { resource, cancel: destroyLater(resource) }
     }
   }, [resource])
 }

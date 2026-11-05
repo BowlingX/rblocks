@@ -61,3 +61,20 @@ it('renews a refused room once and not again for a socket opened before that ren
   act(() => room.emit('authenticationFailed'))
   await vi.waitFor(() => expect(recovery).toHaveBeenCalledTimes(2))
 })
+
+it('leaves a room refused after a renewal that could not renew until it authenticates anew', async () => {
+  const recovery = vi.fn(() => Promise.resolve(false))
+  unregister = registerSessionRecovery(recovery)
+  const room = renderRoom()
+  act(() => room.emit('open'))
+  expect(await recoverSession('graphql')).toBe(false)
+
+  act(() => room.emit('authenticationFailed'))
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(recovery).toHaveBeenCalledOnce()
+
+  act(() => room.emit('open'))
+  act(() => room.emit('authenticationFailed'))
+  await vi.waitFor(() => expect(recovery).toHaveBeenCalledTimes(2))
+  expect(recovery).toHaveBeenLastCalledWith('collaboration')
+})

@@ -1,57 +1,119 @@
+import type { DataRouter } from 'react-router'
+
 import type { RouteOpen } from '#protocol'
 
 import { BridgeError } from '#transport'
 
-type OpenRoute = (route: RouteOpen) => Promise<void>
+const NO_ROUTES_TIMEOUT_MS = 5000
 
-interface Waiting {
-  route: RouteOpen
-  resolve: () => void
-  reject: (error: unknown) => void
+interface Request {
+  readonly opening: number
+  readonly route: RouteOpen
+  readonly resolve: () => void
+  readonly reject: (error: unknown) => void
 }
 
-/** Native's `route.open` requests from the start of a session, which wait until routes mount to open them. */
+export interface SessionRouter {
+  readonly router: DataRouter
+  navigate(route: RouteOpen, opening: number): Promise<void>
+}
+
 export interface RouteRequests {
-  /** Opens `route` with the routes that serve the requests, or once routes do. */
   open(route: RouteOpen): Promise<void>
-  /** Opens the requests with `openRoute`, the waiting ones first, until the returned function runs. */
-  serve(openRoute: OpenRoute): () => void
-  /** Refuses the waiting requests, as the session ends. */
+  subscribe(onChange: () => void): () => void
+  router(): DataRouter | null
+  serve(create: () => SessionRouter): void
+  rendered(opening: number): boolean
   close(): void
 }
 
 export function createRouteRequests(): RouteRequests {
-  let serving: OpenRoute | null = null
-  let waiting: Waiting[] = []
+  let session: SessionRouter | null = null
+  let opened = 0
+  let pending: Request[] = []
+  let refusal: ReturnType<typeof setTimeout> | undefined
+  const subscribers = new Set<() => void>()
+
+  function takeUpTo(opening: number) {
+    const taken = pending.filter((request) => request.opening <= opening)
+    pending = pending.filter((request) => request.opening > opening)
+    return taken
+  }
+
+  function refuseUpTo(opening: number, error: unknown) {
+    for (const { reject } of takeUpTo(opening)) reject(error)
+  }
+
+  function awaitRoutes() {
+    if (subscribers.size > 0 || pending.length === 0) {
+      clearTimeout(refusal)
+      refusal = undefined
+      return
+    }
+    refusal ??= setTimeout(() => {
+      refusal = undefined
+      const error = new BridgeError({
+        code: 'rejected',
+        message: 'The page shows no routes to open the route in',
+      })
+      refuseUpTo(opened, error)
+    }, NO_ROUTES_TIMEOUT_MS)
+  }
+
+  function show(request: Request) {
+    session
+      ?.navigate(request.route, request.opening)
+      .catch((error: unknown) => refuseUpTo(request.opening, error))
+  }
+
+  function notify() {
+    for (const onChange of subscribers) onChange()
+  }
+
   return {
     open(route) {
-      if (serving) return serving(route)
+      opened += 1
       const { promise, resolve, reject } = Promise.withResolvers<void>()
-      waiting.push({ route, resolve, reject })
+      const request = { opening: opened, route, resolve, reject }
+      pending.push(request)
+      show(request)
+      awaitRoutes()
       return promise
     },
-    serve(openRoute) {
-      serving = openRoute
-      const served = waiting
-      waiting = []
-      for (const { route, resolve, reject } of served) {
-        openRoute(route).then(resolve, reject)
-      }
+    subscribe(onChange) {
+      subscribers.add(onChange)
+      awaitRoutes()
       return () => {
-        if (serving === openRoute) serving = null
+        subscribers.delete(onChange)
+        awaitRoutes()
       }
     },
+    router: () => session?.router ?? null,
+    serve(create) {
+      if (session) return
+      session = create()
+      const latest = pending.at(-1)
+      if (latest) show(latest)
+      notify()
+    },
+    rendered(opening) {
+      const settled = takeUpTo(opening)
+      for (const { resolve } of settled) resolve()
+      awaitRoutes()
+      return settled.length > 0
+    },
     close() {
-      const refused = waiting
-      waiting = []
-      for (const { reject } of refused) {
-        reject(
-          new BridgeError({
-            code: 'internal',
-            message: 'The session ended before routes opened the route',
-          }),
-        )
-      }
+      session?.router.dispose()
+      session = null
+      refuseUpTo(
+        opened,
+        new BridgeError({
+          code: 'internal',
+          message: 'The session ended before the route rendered',
+        }),
+      )
+      awaitRoutes()
+      notify()
     },
   }
 }

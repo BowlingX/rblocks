@@ -3,8 +3,9 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 
 import type { Configure } from '#protocol'
-import type { BridgeTransport } from '#transport'
 
+import { routeSurface } from '#navigation/route-params.js'
+import { BridgeError, type BridgeTransport } from '#transport'
 import { type PageOptions, pageDescriptor } from '#version.js'
 
 import { BridgeContext } from './bridge-context.js'
@@ -16,7 +17,7 @@ import {
 import { createRouteRequests, type RouteRequests } from './route-requests.js'
 
 export interface BridgeSessionProps {
-  /** The channel to the native app, read on mount. */
+  /** The channel to the native app. */
   transport: BridgeTransport
   /** What the page shows, announced in `hello`. */
   surface: Hello['surface']
@@ -35,42 +36,49 @@ function helloFor(surface: Hello['surface'], options: PageOptions): Hello {
   return { protocol: protocol.max, capabilities, surface, presets, locales }
 }
 
-function handleRouteRequests(runtime: BridgeRuntime, routes: RouteRequests) {
+function handleRouteRequests(
+  runtime: BridgeRuntime,
+  routes: RouteRequests,
+  surface: Hello['surface'],
+) {
   return runtime.handle({
     'route.open': async (route) => {
+      if (routeSurface(route) !== surface) {
+        throw new BridgeError({
+          code: 'rejected',
+          message: `A ${surface} page opens ${surface} routes only`,
+        })
+      }
       await routes.open(route)
       return {}
     },
   })
 }
 
-/**
- * Opens a session with the native app: answers its messages, says `hello`
- * and follows native's configuration. Renders its children right away, so
- * the page signs in and connects meanwhile; what they report waits for
- * native's answer. A `navigable` session takes `route.open` from the start
- * and holds it until its `NativeRoutes` mounted.
- */
+/** Opens a session with the native app: says `hello`, answers its messages and follows native's configuration. */
 export function BridgeSession({
   transport,
   surface,
   navigable = false,
   children,
 }: BridgeSessionProps) {
-  const [runtime] = useState(() =>
-    createBridgeRuntime(transport, { onError: reportBridgeError }),
+  const runtime = useMemo(
+    () =>
+      createBridgeRuntime(transport, helloFor(surface, { navigable }), {
+        onError: reportBridgeError,
+      }),
+    [transport, surface, navigable],
   )
   const [routes] = useState(createRouteRequests)
   const [configure, setConfigure] = useState<Configure | null>(null)
+  useEffect(() => () => routes.close(), [routes])
   useEffect(() => {
-    const stopRoutes = navigable && handleRouteRequests(runtime, routes)
-    runtime
-      .open(helloFor(surface, { navigable }), setConfigure)
-      .catch(reportBridgeError)
+    const stopRoutes =
+      navigable && handleRouteRequests(runtime, routes, surface)
+    const stop = runtime.open(setConfigure)
     return () => {
       if (stopRoutes) stopRoutes()
-      routes.close()
-      runtime.close()
+      stop()
     }
   }, [runtime, routes, surface, navigable])
   const value = useMemo(

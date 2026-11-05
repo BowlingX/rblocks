@@ -16,3 +16,8 @@ export const IN_MEMORY_SESSION: SessionStatus = {
   connection: null,
   sync: null,
 }
+
+export const FAILED_SESSION: SessionStatus = {
+  ...IN_MEMORY_SESSION,
+  status: 'error',
+}

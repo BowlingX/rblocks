@@ -50,6 +50,39 @@ describe('recoverSession', () => {
     expect(recovery).toHaveBeenCalledTimes(2)
   })
 
+  it('asks once for work refused with a session that a renewal could not renew', async () => {
+    const { recoverSession, registerSessionRecovery, sessionGeneration } =
+      await loadFreshModules()
+    const recovery = vi.fn(() => Promise.resolve(false))
+    registerSessionRecovery(recovery)
+    const query = sessionGeneration()
+    const subscription = sessionGeneration()
+    expect(await recoverSession('graphql', query)).toBe(false)
+    expect(await recoverSession('graphql', subscription)).toBe(false)
+    expect(recovery).toHaveBeenCalledOnce()
+    expect(await recoverSession('collaboration', sessionGeneration())).toBe(
+      false,
+    )
+    expect(recovery).toHaveBeenCalledTimes(2)
+  })
+
+  it('joins the renewal in flight for work that started before a renewal could not renew', async () => {
+    const { recoverSession, registerSessionRecovery, sessionGeneration } =
+      await loadFreshModules()
+    const { promise, resolve } = Promise.withResolvers<boolean>()
+    const recovery = vi
+      .fn(() => promise)
+      .mockImplementationOnce(() => Promise.resolve(false))
+    registerSessionRecovery(recovery)
+    const older = sessionGeneration()
+    expect(await recoverSession('graphql', older)).toBe(false)
+    const newer = recoverSession('graphql', sessionGeneration())
+    const joined = recoverSession('collaboration', older)
+    resolve(true)
+    expect(await Promise.all([newer, joined])).toEqual([true, true])
+    expect(recovery).toHaveBeenCalledTimes(2)
+  })
+
   it('lets work that started before the latest renewal retry without renewing again', async () => {
     const { recoverSession, registerSessionRecovery, sessionGeneration } =
       await loadFreshModules()

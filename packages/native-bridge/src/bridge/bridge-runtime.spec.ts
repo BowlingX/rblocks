@@ -9,7 +9,11 @@ import {
 } from '#protocol'
 import { createDispatcher, createMemoryChannel } from '#transport'
 
-import { createBridgeRuntime, type Hello } from './bridge-runtime.js'
+import {
+  type BridgeRuntime,
+  createBridgeRuntime,
+  type Hello,
+} from './bridge-runtime.js'
 
 const hello: Hello = {
   protocol: PROTOCOL_VERSION,
@@ -27,9 +31,10 @@ const configuration: Configure = {
 function connected(answerHello: () => Configure = () => configuration) {
   const channel = createMemoryChannel()
   const events: unknown[] = []
+  const hellos = vi.fn(answerHello)
   channel.native.listen(
     createDispatcher(pageMessages, {
-      hello: answerHello,
+      hello: hellos,
       'session.renew': ({ reason }) => ({ renewed: reason === 'graphql' }),
       'document.status': (payload) => {
         events.push(payload)
@@ -42,25 +47,48 @@ function connected(answerHello: () => Configure = () => configuration) {
   )
   const frames: (() => void)[] = []
   const onError = vi.fn()
-  const runtime = createBridgeRuntime(channel.page, {
+  const runtime = createBridgeRuntime(channel.page, hello, {
     onError,
     requestFrame: (callback) => frames.push(callback),
     cancelFrame: () => {},
   })
-  return { channel, runtime, events, frames, onError }
+  return { channel, runtime, events, frames, onError, hellos }
+}
+
+async function opened(runtime: BridgeRuntime, onConfigure = vi.fn()) {
+  const stop = runtime.open(onConfigure)
+  await vi.waitFor(() => expect(onConfigure).toHaveBeenCalled())
+  return stop
 }
 
 it('opens with hello and takes the configuration native answers with', async () => {
   const { runtime } = connected()
   const onConfigure = vi.fn()
-  await runtime.open(hello, onConfigure)
+  await opened(runtime, onConfigure)
   expect(onConfigure).toHaveBeenCalledWith(configuration)
+})
+
+it('says hello once however often it opens, and answers while open', async () => {
+  const { channel, runtime, hellos } = connected()
+  runtime.open(vi.fn())()
+  const onConfigure = vi.fn()
+  const stop = await opened(runtime, onConfigure)
+  expect(hellos).toHaveBeenCalledOnce()
+  expect(onConfigure).toHaveBeenCalledExactlyOnceWith(configuration)
+  runtime.handle({ 'history.undo': () => ({ ran: true }) })
+  expect(
+    await channel.native.post(message('history.undo', {}, 'u1')),
+  ).toMatchObject({ result: { ran: true } })
+  stop()
+  await expect(
+    channel.native.post(message('history.undo', {}, 'u2')),
+  ).rejects.toThrow('Nothing listens')
 })
 
 it('takes later configurations and answers native through the registered handlers', async () => {
   const { channel, runtime } = connected()
   const onConfigure = vi.fn()
-  await runtime.open(hello, onConfigure)
+  await opened(runtime, onConfigure)
   const undo = vi.fn(() => ({ ran: true }))
   const stop = runtime.handle({ 'history.undo': undo })
   const readOnly = { ...configuration, readOnly: true }
@@ -80,7 +108,7 @@ it('takes later configurations and answers native through the registered handler
 
 it('keeps a newer handler of a type when an older registration ends', async () => {
   const { channel, runtime } = connected()
-  await runtime.open(hello, vi.fn())
+  await opened(runtime)
   const stopFirst = runtime.handle({ 'history.redo': () => ({ ran: false }) })
   runtime.handle({ 'history.redo': () => ({ ran: true }) })
   stopFirst()
@@ -89,9 +117,9 @@ it('keeps a newer handler of a type when an older registration ends', async () =
   ).toMatchObject({ result: { ran: true } })
 })
 
-it('reports frame channels through the client and stops answering once closed', async () => {
+it('reports frame channels through the client and stops answering once stopped', async () => {
   const { channel, runtime, events, frames } = connected()
-  await runtime.open(hello, vi.fn())
+  const stop = await opened(runtime)
   const status = {
     status: 'idle',
     target: null,
@@ -103,7 +131,7 @@ it('reports frame channels through the client and stops answering once closed', 
   runtime.scheduler.channel('document.status', () => status)
   frames.shift()?.()
   await vi.waitFor(() => expect(events).toEqual([status]))
-  runtime.close()
+  stop()
   await expect(
     channel.native.post(message('history.undo', {}, 'u1')),
   ).rejects.toThrow('Nothing listens')
@@ -111,7 +139,7 @@ it('reports frame channels through the client and stops answering once closed', 
 
 it('emits events and reports the ones native refused', async () => {
   const { runtime, events, onError } = connected()
-  await runtime.open(hello, vi.fn())
+  await opened(runtime)
   runtime.emit('outline.reveal', { nodeId: 'n1' })
   runtime.emit('outline.reveal', { nodeId: 'missing' })
   await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce())
@@ -124,7 +152,7 @@ it('holds what it reports until native answered hello', async () => {
   runtime.emit('outline.reveal', { nodeId: 'early' })
   await new Promise((resolve) => setTimeout(resolve))
   expect(events).toEqual([])
-  await runtime.open(hello, vi.fn())
+  await opened(runtime)
   await vi.waitFor(() => expect(events).toEqual(['early']))
 })
 
@@ -135,7 +163,7 @@ it('asks native once it answered hello', async () => {
   void renewal.then(settled)
   await new Promise((resolve) => setTimeout(resolve))
   expect(settled).not.toHaveBeenCalled()
-  await runtime.open(hello, vi.fn())
+  await opened(runtime)
   expect(await renewal).toEqual({ renewed: true })
   expect(
     await runtime.request('session.renew', { reason: 'collaboration' }),
@@ -148,10 +176,12 @@ it('rejects what waits for native once native refused hello', async () => {
   })
   const renewal = runtime.request('session.renew', { reason: 'graphql' })
   runtime.emit('outline.reveal', { nodeId: 'early' })
-  await expect(runtime.open(hello, vi.fn())).rejects.toMatchObject({
-    code: 'internal',
-  })
+  runtime.open(vi.fn())
   await expect(renewal).rejects.toMatchObject({ code: 'internal' })
-  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce())
+  await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(2))
+  expect(onError.mock.calls.map(([error]) => error)).toEqual([
+    expect.objectContaining({ code: 'internal' }),
+    expect.objectContaining({ code: 'internal' }),
+  ])
   expect(events).toEqual([])
 })

@@ -4,8 +4,10 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { createNativePeer } from '#__fixtures__/native-peer.js'
-import { BridgeSession, useBridgeRuntime } from '#bridge'
+import { inStrictMode } from '#__fixtures__/strict-mode.jsx'
+import { BridgeSession, useBridgeRuntime, useRouteRequests } from '#bridge'
 import { type Hello } from '#bridge/bridge-runtime.js'
+import { type RouteOpen } from '#protocol'
 
 import { NativeRoutes } from './native-routes.js'
 import { type NativeRouteParams } from './route-params.js'
@@ -40,21 +42,54 @@ function SlowRoute({ params }: { params: NativeRouteParams }) {
   return <RouteProbe params={params} />
 }
 
-function renderSlowly(params: NativeRouteParams) {
-  return params.treeRowId === 'slow' ? (
-    <SlowRoute params={params} />
-  ) : (
-    <RouteProbe params={params} />
+function BrokenRoute(): never {
+  throw new Error('The route broke')
+}
+
+function renderingAt(
+  treeRowId: string,
+  render: (params: NativeRouteParams) => ReactNode,
+) {
+  return function renderRoute(params: NativeRouteParams) {
+    if (params.treeRowId === treeRowId) return render(params)
+    return <RouteProbe params={params} />
+  }
+}
+
+const renderSlowly = renderingAt('slow', (params) => (
+  <SlowRoute params={params} />
+))
+
+const renderBreaking = renderingAt('broken', () => <BrokenRoute />)
+
+const documentRoute = (treeRowId: string): RouteOpen => ({
+  treeRowId,
+  kind: 'document',
+  variantId: null,
+  richtext: null,
+})
+
+function ToggledRoutes({ shown = false }: { shown?: boolean }) {
+  const [mounted, setMounted] = useState(shown)
+  return (
+    <>
+      <button type="button" onClick={() => setMounted(!mounted)}>
+        Toggle the routes
+      </button>
+      {mounted && <NativeRoutes>{renderProbe}</NativeRoutes>}
+    </>
   )
 }
 
-function LateRoutes() {
-  const [mounted, setMounted] = useState(false)
-  if (mounted) return <NativeRoutes>{renderProbe}</NativeRoutes>
+function RestartedRoutes() {
+  const routes = useRouteRequests()
   return (
-    <button type="button" onClick={() => setMounted(true)}>
-      Mount the routes
-    </button>
+    <>
+      <button type="button" onClick={() => routes?.close()}>
+        Restart the session
+      </button>
+      <NativeRoutes>{renderProbe}</NativeRoutes>
+    </>
   )
 }
 
@@ -144,13 +179,7 @@ export const OpensTheSameRouteAgain = meta.story({
   render: renderRoutes('canvas'),
   play: async () => {
     await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
-    const route = {
-      treeRowId: 'n1',
-      kind: 'document',
-      variantId: null,
-      richtext: null,
-    } as const
-    await peer.client.request('route.open', route)
+    await peer.client.request('route.open', documentRoute('n1'))
     await waitFor(() =>
       expect(reports()).toEqual([
         'n1 rendered',
@@ -200,24 +229,108 @@ export const KeepsItsSurface = meta.story({
   },
 })
 
+const opensAsItsRoutesShow = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
+  const opening = peer.client.request('route.open', documentRoute('n2'))
+  await userEvent.click(canvas.getByRole('button'))
+  await opening
+  expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
+  await waitFor(() => expect(reports().at(-1)).toBe('n2 rendered'))
+  expect(reports()).toContain('opened n2')
+}
+
+const waitsForItsRoutes = async (canvasElement: HTMLElement) => {
+  await waitFor(() => expect(peer.last('hello')).toBeDefined())
+  await opensAsItsRoutesShow(canvasElement)
+}
+
+const pressOnceRendered = async (canvasElement: HTMLElement) => {
+  await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+  await userEvent.click(within(canvasElement).getByRole('button'))
+}
+
 /** Holds a `route.open` that native sends right after `hello` until the routes mounted, then opens it. */
 export const WaitsForItsRoutes = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
-  render: inSession('canvas', <LateRoutes />),
+  render: inSession('canvas', <ToggledRoutes />),
+  play: ({ canvasElement }) => waitsForItsRoutes(canvasElement),
+})
+
+/** Opens that `route.open` once in `StrictMode` too. */
+export const WaitsForItsRoutesInStrictMode = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  decorators: [inStrictMode],
+  render: inSession('canvas', <ToggledRoutes />),
+  play: async ({ canvasElement }) => {
+    await waitsForItsRoutes(canvasElement)
+    expect(peer.all('hello')).toHaveLength(1)
+    expect(peer.all('route.opened')).toHaveLength(1)
+  },
+})
+
+/** Opens a `route.open` that came while its routes were away as they come back. */
+export const OpensWhatCameWhileAway = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <ToggledRoutes shown />),
+  play: async ({ canvasElement }) => {
+    await pressOnceRendered(canvasElement)
+    await opensAsItsRoutesShow(canvasElement)
+  },
+})
+
+/** Serves a new router once the session's router ended, as Fast Refresh of `BridgeSession` does. */
+export const ServesARestartedSession = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <RestartedRoutes />),
+  play: async ({ canvasElement }) => {
+    await pressOnceRendered(canvasElement)
+    await waitFor(() =>
+      expect(reports()).toEqual(['n1 rendered', 'n1 left', 'n1 rendered']),
+    )
+    await peer.client.request('route.open', documentRoute('n2'))
+    expect(within(canvasElement).getByTestId('route')).toHaveTextContent(
+      'n2 in g1',
+    )
+  },
+})
+
+/** Drops the opening an earlier session left in the location state. */
+export const ForgetsAnEarlierSession = meta.story({
+  beforeEach: [
+    startingAt('?node=n1&group=g1'),
+    () => {
+      const usr = { nativeRouteOpening: 1 }
+      window.history.replaceState({ usr, key: 'earlier', idx: 0 }, '')
+    },
+  ],
+  render: renderRoutes('canvas'),
+  play: async () => {
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+    expect(window.history.state).not.toHaveProperty('usr')
+    await peer.client.request('route.open', documentRoute('n2'))
+    expect(peer.all('route.opened')).toEqual([documentRoute('n2')])
+  },
+})
+
+/** Reports a route that throws as a document `error` and opens the next route in its place. */
+export const ReportsARouteThatThrows = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <NativeRoutes>{renderBreaking}</NativeRoutes>),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await waitFor(() => expect(peer.last('hello')).toBeDefined())
-    const opening = peer.client.request('route.open', {
-      treeRowId: 'n2',
-      kind: 'document',
-      variantId: null,
-      richtext: null,
-    })
-    await userEvent.click(canvas.getByRole('button'))
-    await opening
-    expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+    await peer.client.request('route.open', documentRoute('broken'))
     await waitFor(() =>
-      expect(reports().slice(-2)).toEqual(['opened n2', 'n2 rendered']),
+      expect(peer.last('document.status')).toMatchObject({
+        status: 'error',
+        target: null,
+      }),
+    )
+    expect(reports()).toEqual(['n1 rendered', 'n1 left', 'opened broken'])
+    await peer.client.request('route.open', documentRoute('n3'))
+    expect(canvas.getByTestId('route')).toHaveTextContent('n3 in g1')
+    await waitFor(() =>
+      expect(reports().slice(-2)).toEqual(['opened n3', 'n3 rendered']),
     )
   },
 })
@@ -236,12 +349,7 @@ export const AnswersOnceTheRouteRendered = meta.story({
     await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
     let answered = false
     const opening = peer.client
-      .request('route.open', {
-        treeRowId: 'slow',
-        kind: 'document',
-        variantId: null,
-        richtext: null,
-      })
+      .request('route.open', documentRoute('slow'))
       .then(() => {
         answered = true
       })

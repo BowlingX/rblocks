@@ -12,20 +12,30 @@ import { createCollaboration } from '#hocuspocus/instance.js'
 
 const user = (name: string) => ({ user: { name, color: '#111111' } })
 
-const connection = { documentName: 'doc-1', socketId: 'socket-1' }
+const socket = { documentName: 'doc-1', socketId: 'socket-1' }
+const session = {}
 
 function receiveAwareness(
   collaboration: ReturnType<typeof createCollaboration>,
   states: Map<number, Record<string, unknown>>,
   known = new Map<number, unknown>(),
+  connection = session,
 ) {
   return collaboration.hooks('beforeHandleAwareness', {
-    ...connection,
+    ...socket,
     states,
-    connection: {},
+    connection,
     awareness: { getStates: () => known },
   } as never)
 }
+
+const peers = (from: number, count: number) =>
+  new Map(
+    Array.from(
+      { length: count },
+      (_, i) => [from + i, user(`peer-${from + i}`)] as const,
+    ),
+  )
 
 test('drops only the oversized peer states from an inbound update', async () => {
   const collaboration = createCollaboration({} as Pool)
@@ -75,24 +85,41 @@ test('caps the client ids one connection introduces, keeping echoes of known pee
   expect(resent.has(1)).toBe(true)
 })
 
-test('warns once per connection and document until it disconnects', async () => {
+test('warns once per document connection, and again for the next one', async () => {
   const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
   const collaboration = createCollaboration({} as Pool)
-  const sendOversized = () =>
+  const sendOversized = (connection = session) =>
     receiveAwareness(
       collaboration,
       new Map([[1, user('x'.repeat(MAX_AWARENESS_STATE_BYTES))]]),
+      new Map(),
+      connection,
     )
 
   await sendOversized()
   await sendOversized()
   expect(warn).toHaveBeenCalledTimes(1)
 
-  await collaboration.hooks('onDisconnect', {
-    ...connection,
-    requestHeaders: new Headers(),
-  } as never)
-  await sendOversized()
+  await sendOversized({})
   expect(warn).toHaveBeenCalledTimes(2)
   warn.mockRestore()
+})
+
+test('keeps the limit of a session while another session of its document on the socket closes', async () => {
+  const collaboration = createCollaboration({} as Pool)
+  const leaving = {}
+  await receiveAwareness(collaboration, peers(1, 1), new Map(), leaving)
+  await receiveAwareness(
+    collaboration,
+    peers(100, MAX_AWARENESS_CLIENTS_PER_CONNECTION),
+  )
+
+  await collaboration.hooks('onDisconnect', {
+    ...socket,
+    requestHeaders: new Headers(),
+  } as never)
+  const beyond = peers(200, 1)
+  await receiveAwareness(collaboration, beyond)
+
+  expect(beyond.size).toBe(0)
 })

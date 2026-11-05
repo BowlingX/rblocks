@@ -40,10 +40,7 @@ export interface BridgeRuntime {
   flush(): void
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
-  /** Starts answering native and sends `hello`; `onConfigure` takes the reply and every later `configure`. */
-  open(hello: Hello, onConfigure: (configure: Configure) => void): Promise<void>
-  /** Stops answering native and every frame channel. */
-  close(): void
+  open(onConfigure: (configure: Configure) => void): () => void
 }
 
 export type BridgeRuntimeOptions = Pick<
@@ -67,6 +64,7 @@ function handlerTable() {
 
 export function createBridgeRuntime(
   transport: BridgeTransport,
+  hello: Hello,
   { onError, ...frames }: BridgeRuntimeOptions,
 ): BridgeRuntime {
   const { handlers, add } = handlerTable()
@@ -86,7 +84,24 @@ export function createBridgeRuntime(
     onError,
     ...frames,
   })
-  let stop: (() => void) | null = null
+  let configured: ((configure: Configure) => void) | null = null
+  let said = false
+  add({
+    configure: (configure) => {
+      configured?.(configure)
+      return {}
+    },
+  })
+  const sayHello = async () => {
+    try {
+      const configure = await client.request('hello', hello)
+      configured?.(configure)
+      answer()
+    } catch (error) {
+      refuse(error)
+      onError(error)
+    }
+  }
   return {
     scheduler,
     emit(type, payload) {
@@ -104,26 +119,17 @@ export function createBridgeRuntime(
       }
     },
     handle: add,
-    async open(hello, onConfigure) {
-      stop ??= transport.listen(createDispatcher(nativeMessages, handlers))
-      add({
-        configure: (configure) => {
-          onConfigure(configure)
-          return {}
-        },
-      })
-      try {
-        onConfigure(await client.request('hello', hello))
-        answer()
-      } catch (error) {
-        refuse(error)
-        throw error
+    open(onConfigure) {
+      configured = onConfigure
+      const stop = transport.listen(createDispatcher(nativeMessages, handlers))
+      if (!said) {
+        said = true
+        void sayHello()
       }
-    },
-    close() {
-      stop?.()
-      stop = null
-      scheduler.dispose()
+      return () => {
+        stop()
+        configured = null
+      }
     },
   }
 }
