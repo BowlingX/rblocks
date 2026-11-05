@@ -149,19 +149,6 @@ it('reports every channel when one throws, then rethrows', () => {
   expect(send).toHaveBeenCalledWith('selection.changed', { nodeIds: [] })
 })
 
-it('stops everything on dispose', () => {
-  const { clock, send, frameScheduler } = scheduler()
-  const selection = frameScheduler.channel('selection.changed', () => ({
-    nodeIds: [],
-  }))
-  frameScheduler.dispose()
-  expect(clock.pending).toBe(0)
-  selection.invalidate()
-  frameScheduler.dispose()
-  expect(clock.cancelFrame).toHaveBeenCalledOnce()
-  expect(send).not.toHaveBeenCalled()
-})
-
 it('uses animation frames by default', () => {
   const requestAnimationFrame = vi.fn(() => 4)
   const cancelAnimationFrame = vi.fn()
@@ -172,7 +159,7 @@ it('uses animation frames by default', () => {
     onError: vi.fn(),
   })
   frameScheduler.channel('selection.changed', () => ({ nodeIds: [] }))
-  frameScheduler.dispose()
+  frameScheduler.flush()
   expect(requestAnimationFrame).toHaveBeenCalledOnce()
   expect(cancelAnimationFrame).toHaveBeenCalledWith(4)
 })

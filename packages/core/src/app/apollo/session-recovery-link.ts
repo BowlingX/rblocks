@@ -43,12 +43,6 @@ const stampSession = new ApolloLink((operation, forward) => {
   return forward(operation)
 })
 
-/**
- * Hands an operation the server refused as unauthenticated to the session
- * recovery and retries it once after a renewal, or right away when one
- * finished since it was sent. Without a renewal, or without a recovery (the
- * web, which shows its expiry dialog), the failure passes through as before.
- */
 export function sessionRecoveryLink() {
   const recover = new ErrorLink(({ error, result, operation, forward }) => {
     const context = operation.getContext()

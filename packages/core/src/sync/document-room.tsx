@@ -9,13 +9,13 @@ import {
   useRef,
 } from 'react'
 
+import type {
+  HocuspocusProvider,
+  HocuspocusProviderWebsocket,
+} from '@hocuspocus/provider'
 import type { NonEmptyObject } from 'type-fest'
 import type * as Y from 'yjs'
 
-import {
-  HocuspocusProvider,
-  type HocuspocusProviderWebsocket,
-} from '@hocuspocus/provider'
 import {
   HocuspocusContext,
   HocuspocusRoomContext,
@@ -32,6 +32,7 @@ import {
 } from './awareness-user.js'
 import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
 import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
+import { SessionProvider, findRoom } from './session-provider.js'
 import { SessionRecoveryBridge } from './session-recovery-bridge.js'
 
 type Props = PropsWithChildren<{
@@ -48,6 +49,35 @@ type SubdocProps = NonEmptyObject<{ document: Y.Doc; roomName: string }>
 interface SharedSubdocProvider {
   provider: HocuspocusProvider
   refs: number
+}
+
+interface RoomOptions {
+  websocketProvider: HocuspocusProviderWebsocket
+  name: string
+  document: Y.Doc
+}
+
+class Room {
+  private built: SessionProvider | null = null
+
+  constructor(private readonly options: RoomOptions) {}
+
+  get provider() {
+    this.built ??= new SessionProvider(this.options)
+    return this.built
+  }
+
+  join() {
+    this.provider.attach()
+  }
+
+  leave() {
+    this.built?.detach()
+  }
+
+  destroy() {
+    this.built?.destroy()
+  }
 }
 
 const subdocProvidersByWebsocket = new WeakMap<
@@ -76,20 +106,13 @@ function acquireSubdocProvider(
     perWebsocket.delete(subdoc.guid)
   }
   const { providerMap } = websocket.configuration
-  const rooms = providerMap.size + (providerMap.has(roomName) ? 0 : 1)
+  const rooms = providerMap.size + (findRoom(websocket, roomName) ? 0 : 1)
   if (rooms >= MAX_ROOMS_PER_SOCKET) return false
 
-  if (providerMap.has(subdoc.guid)) {
-    console.error(
-      `SubdocSync: unexpected lingering provider for subdoc "${subdoc.guid}"`,
-    )
-  }
-
-  const provider = new HocuspocusProvider({
+  const provider = new SessionProvider({
     websocketProvider: websocket,
     name: subdoc.guid,
     document: subdoc,
-    sessionAwareness: false,
   })
   provider.attach()
   perWebsocket.set(subdoc.guid, { provider, refs: 1 })
@@ -200,18 +223,18 @@ function AwarenessUserBridge({ user }: { user: AwarenessUser }) {
 
 function useRoom(name: string | null, document: Y.Doc | null) {
   const websocketProvider = useWebsocketProvider()
-  const provider = useMemo(
+  const room = useMemo(
     () =>
-      name && document
-        ? new HocuspocusProvider({ name, document, websocketProvider })
-        : null,
+      name && document ? new Room({ name, document, websocketProvider }) : null,
     [name, document, websocketProvider],
   )
   useEffect(() => {
-    provider?.attach()
-  }, [provider])
-  useDeferredDestroy(provider)
-  return useMemo(() => provider && { provider }, [provider])
+    if (!room) return
+    room.join()
+    return () => room.leave()
+  }, [room])
+  useDeferredDestroy(room)
+  return useMemo(() => room && { provider: room.provider }, [room])
 }
 
 /**

@@ -1,3 +1,6 @@
-import { createRegister } from '@rblocks/next/instrumentation'
-
-export const register = createRegister({ app: () => import('./rblocks') })
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { registerRblocks } = await import('@rblocks/next/instrumentation')
+    await registerRblocks({ app: () => import('./rblocks') })
+  }
+}

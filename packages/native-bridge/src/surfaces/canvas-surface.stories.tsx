@@ -1,3 +1,4 @@
+import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
 import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -132,7 +133,10 @@ export const Camera = meta.story({
       ).toBeGreaterThan(0),
     )
     const { camera: fit } = await peer.client.request('camera.fit', {})
-    expect(fit.scale).toBeLessThan(1)
+    const { width } = root.getBoundingClientRect()
+    expect(fit.scale).toBeCloseTo(Math.min(1, width / 1024))
+    expect(fit.x + width / 2 / fit.scale).toBeCloseTo(1024 / 2)
+    expect(fit.y * fit.scale).toBeCloseTo(-FRAME_LABEL_SPACE)
     const { camera: reset } = await peer.client.request('camera.reset', {})
     expect(reset.scale).toBe(1)
 

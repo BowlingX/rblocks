@@ -26,17 +26,18 @@ function buildExtensions(pool: Pool) {
 }
 
 function socketRooms() {
-  const bySocket = new WeakMap<Headers, Set<string>>()
+  const bySocket = new WeakMap<Headers, number>()
   return {
-    open(socket: Headers, documentName: string) {
-      const rooms = bySocket.get(socket) ?? new Set<string>()
-      if (!rooms.has(documentName) && rooms.size >= MAX_ROOMS_PER_SOCKET) {
+    open(socket: Headers) {
+      const rooms = bySocket.get(socket) ?? 0
+      if (rooms >= MAX_ROOMS_PER_SOCKET) {
         throw new Error('Too many documents open on this connection')
       }
-      bySocket.set(socket, rooms.add(documentName))
+      bySocket.set(socket, rooms + 1)
     },
-    close(socket: Headers, documentName: string) {
-      bySocket.get(socket)?.delete(documentName)
+    close(socket: Headers) {
+      const rooms = bySocket.get(socket)
+      if (rooms) bySocket.set(socket, rooms - 1)
     },
   }
 }
@@ -46,26 +47,20 @@ export function createCollaboration(pool: Pool): Collaboration {
   const awarenessLimits = connectionAwarenessLimits()
   return new TracedHocuspocus<CollabContext>({
     extensions: buildExtensions(pool),
-    onAuthenticate({
-      context,
-      connectionConfig,
-      requestHeaders,
-      documentName,
-    }) {
+    onAuthenticate({ context, connectionConfig, requestHeaders }) {
       // The upgrade gate resolved this and passed it to `handleConnection`; a
       // connection that reached here without one is not authenticated at all.
       if (!context.userId) {
         throw new Error('Unauthorized')
       }
-      rooms.open(requestHeaders, documentName)
+      rooms.open(requestHeaders)
       // RLS rejects the persisted write, but only after it's broadcast to the
       // room and Hocuspocus swallows the store failure. readOnly stops it at the source.
       connectionConfig.readOnly = collabReadOnly(context)
       return Promise.resolve(context)
     },
-    onDisconnect({ requestHeaders, documentName, socketId }) {
-      rooms.close(requestHeaders, documentName)
-      awarenessLimits.forget(socketId, documentName)
+    onDisconnect({ requestHeaders }) {
+      rooms.close(requestHeaders)
       return Promise.resolve()
     },
     beforeHandleAwareness({
@@ -79,14 +74,13 @@ export function createCollaboration(pool: Pool): Collaboration {
       if (!connection) return Promise.resolve()
       const known = awareness.getStates()
       const excess = awarenessLimits.dropExcessClients(
-        socketId,
-        documentName,
+        connection,
         states,
         (clientId) => known.has(clientId),
       )
       if (
         oversized.length + excess.length > 0 &&
-        awarenessLimits.isFirstDrop(socketId, documentName)
+        awarenessLimits.isFirstDrop(connection)
       ) {
         logger.warn(
           {

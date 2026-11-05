@@ -3,6 +3,13 @@
     --faint: color-mix(in srgb, currentColor 8%, transparent);
     --rule: color-mix(in srgb, currentColor 25%, transparent);
     --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+    --text: light-dark(#1c1c1e, #f2f2f4);
+    --highlight: light-dark(oklch(92% 0.12 95), oklch(45% 0.1 95));
+    --body-size: 17px;
+    --body-leading: 1.5;
+    --heading-leading: 1.25;
+    --radius: 8px;
+    --radius-inline: 4px;
 
     box-sizing: border-box;
     min-height: 100dvh;
@@ -10,13 +17,13 @@
       calc(16px + var(--inset-right, 0px)) calc(16px + var(--inset-bottom, 0px))
       calc(16px + var(--inset-left, 0px));
     color-scheme: light dark;
-    color: light-dark(#1c1c1e, #f2f2f4);
+    color: var(--text);
     font-family:
       system-ui,
       -apple-system,
       sans-serif;
-    font-size: 17px;
-    line-height: 1.5;
+    font-size: var(--body-size);
+    line-height: var(--body-leading);
   }
 
   .root p {
@@ -31,7 +38,7 @@
   .root h6 {
     margin: 0.6em 0 0.3em;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: var(--heading-leading);
   }
 
   .root h1 {
@@ -85,7 +92,7 @@
 
     margin: 0 0 0.5em;
     padding: 12px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--faint);
     font-family: var(--mono);
     font-size: 0.85em;
@@ -94,14 +101,14 @@
 
   .root code {
     padding: var(--code-padding, 0.1em 0.3em);
-    border-radius: 4px;
+    border-radius: var(--radius-inline);
     background: var(--code-background, var(--faint));
     font-family: var(--mono);
     font-size: var(--code-size, 0.9em);
   }
 
   .root mark {
-    background: light-dark(oklch(92% 0.12 95), oklch(45% 0.1 95));
+    background: var(--highlight);
     color: inherit;
   }
 

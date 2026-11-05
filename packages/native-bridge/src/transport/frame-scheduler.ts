@@ -32,7 +32,6 @@ export interface FrameScheduler<C extends Catalog> {
   ): FrameChannel
   /** Reports the invalidated channels now instead of on the next frame. */
   flush(): void
-  dispose(): void
 }
 
 interface Sink {
@@ -159,10 +158,6 @@ export function createFrameScheduler<C extends Catalog = PageMessages>({
     flush() {
       frame.cancel()
       run()
-    },
-    dispose() {
-      frame.cancel()
-      channels.clear()
     },
   }
 }

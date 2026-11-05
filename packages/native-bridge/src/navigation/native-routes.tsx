@@ -9,49 +9,41 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from 'react'
 
-import {
-  createBrowserRouter,
-  type DataRouter,
-  useLocation,
-  useRouteError,
-} from 'react-router'
+import { createBrowserRouter, type DataRouter, useLocation } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
-import type { Hello } from '#bridge/bridge-runtime.js'
-import type { RouteOpen } from '#protocol'
+import type { RouteRequests, SessionRouter } from '#bridge/route-requests.js'
 
-import { useBridgeRuntime, useBridgeSurface, useRouteRequests } from '#bridge'
-import { BridgeError } from '#transport'
+import { useBridgeRuntime, useRouteRequests } from '#bridge'
+import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
+import { FAILED_SESSION, NO_HISTORY } from '#surfaces/session-status.js'
 
-import { createRouteOpener, type RouteOpener } from './route-opener.js'
 import {
   type NativeRouteParams,
   readRouteParams,
   routeOf,
   routeSearch,
-  routeSurface,
 } from './route-params.js'
+
+const OPENING = 'nativeRouteOpening'
 
 type RenderRoute = (params: NativeRouteParams) => ReactNode
 
-interface Routing {
-  router: DataRouter
-  opener: RouteOpener
+const RenderContext = createContext<RenderRoute | null>(null)
+
+function useRender() {
+  const render = use(RenderContext)
+  if (!render) throw new Error('A native route renders inside NativeRoutes')
+  return render
 }
 
-interface RoutesValue {
-  opener: RouteOpener
-  render: RenderRoute
-}
-
-const RoutesContext = createContext<RoutesValue | null>(null)
-
-function useRoutes() {
-  const routes = use(RoutesContext)
-  if (!routes) throw new Error('A native route renders inside NativeRoutes')
-  return routes
+function openingOf(state: unknown): number {
+  if (typeof state !== 'object' || state === null) return 0
+  const opening: unknown = Reflect.get(state, OPENING)
+  return typeof opening === 'number' ? opening : 0
 }
 
 function RouteRendered({
@@ -61,18 +53,25 @@ function RouteRendered({
   state: unknown
   params: NativeRouteParams
 }) {
-  const { opener } = useRoutes()
+  const routes = useRouteRequests()
   const runtime = useBridgeRuntime()
   useEffect(() => {
-    if (opener.rendered(state)) runtime.emit('route.opened', routeOf(params))
-  }, [opener, runtime, state, params])
+    if (routes?.rendered(openingOf(state))) {
+      runtime.emit('route.opened', routeOf(params))
+    }
+  }, [routes, runtime, state, params])
   return null
 }
 
-function NativeRoute() {
-  const { render } = useRoutes()
+function useLocationRoute() {
   const { key, search, state } = useLocation()
   const params = useMemo(() => readRouteParams(search), [search])
+  return { key, state, params }
+}
+
+function NativeRoute() {
+  const render = useRender()
+  const { key, state, params } = useLocationRoute()
   return (
     <Fragment key={key}>
       <Suspense fallback={null}>
@@ -83,75 +82,91 @@ function NativeRoute() {
   )
 }
 
-function RouteError(): never {
-  throw useRouteError()
+function RouteFailed() {
+  const { state, params } = useLocationRoute()
+  return (
+    <>
+      <RouteRendered state={state} params={params} />
+      <DocumentStatusReporter session={FAILED_SESSION} history={NO_HISTORY} />
+    </>
+  )
 }
 
 function createNativeRouter() {
   return createBrowserRouter([
-    { path: '*', Component: NativeRoute, ErrorBoundary: RouteError },
+    { path: '*', Component: NativeRoute, ErrorBoundary: RouteFailed },
   ])
 }
 
-function routeOpening({ router, opener }: Routing, surface: Hello['surface']) {
-  return async (route: RouteOpen) => {
-    if (routeSurface(route) !== surface) {
-      throw new BridgeError({
-        code: 'rejected',
-        message: `A ${surface} page opens ${surface} routes only`,
-      })
-    }
-    const { pathname, search } = router.state.location
-    await opener.open((state) =>
-      router.navigate(
+function createSessionRouter(): SessionRouter {
+  window.history.replaceState(null, '')
+  const router = createNativeRouter()
+  return {
+    router,
+    navigate(route, opening) {
+      const { pathname, search } = router.state.location
+      return router.navigate(
         { pathname, search: routeSearch(search, route) },
-        { replace: true, state },
-      ),
-    )
+        { replace: true, state: { [OPENING]: opening } },
+      )
+    },
   }
 }
 
-/** The router and opener of a mounted `NativeRoutes`, serving the session's `route.open` requests; both stop as it unmounts. */
-function useRouting() {
-  const routes = useRouteRequests()
-  const surface = useBridgeSurface()
-  const [routing, setRouting] = useState<Routing | null>(null)
+function useSessionRouter(routes: RouteRequests) {
+  const router = useSyncExternalStore(
+    routes.subscribe,
+    routes.router,
+    routes.router,
+  )
   useEffect(() => {
-    const started = {
-      router: createNativeRouter(),
-      opener: createRouteOpener(),
-    }
-    setRouting(started)
-    const stopServing = routes?.serve(routeOpening(started, surface))
-    return () => {
-      stopServing?.()
-      started.opener.abandon()
-      started.router.dispose()
-    }
-  }, [routes, surface])
-  return routing
+    if (!router) routes.serve(createSessionRouter)
+  }, [routes, router])
+  return router
 }
 
-/**
- * The routes of the native page, kept in its URL: renders the route the URL
- * names and, inside a `navigable` `BridgeSession`, opens native's
- * `route.open` in place, replacing the route's parameters of the URL and
- * keeping the others, such as `group`. Each route renders anew, so the
- * previous one stops reporting; a route that `route.open` opened posts
- * `route.opened` before anything else once it rendered past its suspense,
- * and the page answers then. Rejects routes of another surface than the
- * session's, and openings whose routes unmount before they rendered.
- */
-export function NativeRoutes({ children }: { children: RenderRoute }) {
-  const routing = useRouting()
-  const routes = useMemo(
-    () => routing && { opener: routing.opener, render: children },
-    [routing, children],
-  )
-  if (!routing || !routes) return null
+function useOwnRouter() {
+  const [router, setRouter] = useState<DataRouter | null>(null)
+  useEffect(() => {
+    const own = createNativeRouter()
+    setRouter(own)
+    return () => own.dispose()
+  }, [])
+  return router
+}
+
+function Routes({
+  router,
+  render,
+}: {
+  router: DataRouter | null
+  render: RenderRoute
+}) {
+  if (!router) return null
   return (
-    <RoutesContext value={routes}>
-      <RouterProvider router={routing.router} />
-    </RoutesContext>
+    <RenderContext value={render}>
+      <RouterProvider router={router} />
+    </RenderContext>
   )
+}
+
+function SessionRoutes({
+  routes,
+  render,
+}: {
+  routes: RouteRequests
+  render: RenderRoute
+}) {
+  return <Routes router={useSessionRouter(routes)} render={render} />
+}
+
+function OwnRoutes({ render }: { render: RenderRoute }) {
+  return <Routes router={useOwnRouter()} render={render} />
+}
+
+/** Renders the route the URL names; inside a `navigable` `BridgeSession` it opens native's `route.open` in place and posts `route.opened` once that route rendered. */
+export function NativeRoutes({ children }: { children: RenderRoute }) {
+  const routes = useRouteRequests()
+  if (routes) return <SessionRoutes routes={routes} render={children} />
+  return <OwnRoutes render={children} />
 }

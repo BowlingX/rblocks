@@ -7,24 +7,14 @@ import type { MessageHandlers } from '#transport'
 import { useBridge, useBridgeHandlers, useFrameChannel } from '#bridge'
 import { type NativeMessages } from '#protocol'
 
-import type { CanvasValue } from './canvas-context.js'
-
-import { fitView, resetView, revealView } from './camera-views.js'
+import { fitTarget, fitView, resetView, revealView } from './camera-views.js'
 import { cameraOf } from './camera.js'
 import { useCanvas } from './canvas-context.js'
 import { applyCamera, moveFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
-import { boundsOf } from './frame-layout.js'
+import { primaryRect } from './frame-layout.js'
 import { nodeScreenRects } from './node-rects.js'
 import { useFrameLayoutChanges } from './use-canvas-changes.js'
-
-function worldRects(canvas: CanvasValue) {
-  return frameLayouts(canvas).map((layout) => layout.rect)
-}
-
-function primaryRect(canvas: CanvasValue) {
-  return frameLayouts(canvas).find((layout) => layout.role === 'primary')?.rect
-}
 
 /** Answers native's camera and frame messages. */
 export function useCameraHandlers() {
@@ -36,13 +26,13 @@ export function useCameraHandlers() {
     return {
       'camera.set': ({ camera, seq }) => applyCamera(canvas.store, camera, seq),
       'camera.fit': () => {
-        const bounds = boundsOf(worldRects(canvas))
+        const target = fitTarget(frameLayouts(canvas))
         return {
-          camera: cameraOf(bounds ? fitView(view(), bounds) : current()),
+          camera: cameraOf(target ? fitView(view(), target) : current()),
         }
       },
       'camera.reset': () => {
-        const frame = primaryRect(canvas)
+        const frame = primaryRect(frameLayouts(canvas))
         return {
           camera: cameraOf(frame ? resetView(view(), frame) : current()),
         }

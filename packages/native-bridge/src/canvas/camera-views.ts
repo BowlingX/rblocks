@@ -1,3 +1,4 @@
+import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
 import {
   type CameraFrame,
   centeredTransform,
@@ -7,12 +8,14 @@ import {
   type Transform,
 } from '@rblocks/core/ui/canvas'
 
-import type { Rect } from '#protocol'
+import type { FrameLayout, Rect } from '#protocol'
+
+import { boundsOf, primaryRect } from './frame-layout.js'
 
 /** The smallest zoom a fit goes down to. */
 export const MIN_ZOOM = 0.1
 
-/** The space a fit or reset leaves around the frames on screen, at every zoom. */
+/** The space a reset leaves around the primary frame on screen. */
 export const VIEW_MARGIN = 48
 
 const UNSCALED: Transform = { x: 0, y: 0, scale: 1 }
@@ -29,11 +32,22 @@ function withMargin({ canvasRect, insets }: CameraFrame) {
   }
 }
 
-/** `bounds` across the width of the safe area less the margin, at most 100%, with its top in view. */
-export function fitView(view: CameraFrame, bounds: Rect): Transform {
+/** What a fit spans, as the web editor's Reset View picks it: the primary frame, else every frame; null without frames. */
+export function fitTarget(
+  frames: readonly Pick<FrameLayout, 'role' | 'rect'>[],
+): Rect | null {
+  return primaryRect(frames) ?? boundsOf(frames.map((frame) => frame.rect))
+}
+
+/** The web editor's Reset View: `target` across the width of the safe area, between the smallest zoom and 100%, its top below the room the frame labels take. */
+export function fitView(
+  { canvasRect, insets }: CameraFrame,
+  target: Rect,
+): Transform {
   return fitWidthTransform({
-    ...withMargin(view),
-    target: bounds,
+    canvasRect,
+    insets: { ...insets, top: insets.top + FRAME_LABEL_SPACE },
+    target,
     base: UNSCALED,
     minZoom: MIN_ZOOM,
   })

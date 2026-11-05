@@ -1,8 +1,10 @@
 import type { CameraFrame } from '@rblocks/core/ui/canvas'
 
+import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
 import { expect, it } from 'vitest'
 
 import {
+  fitTarget,
   fitView,
   MIN_ZOOM,
   resetView,
@@ -29,27 +31,49 @@ function view(camera = UNSCALED): CameraFrame {
   }
 }
 
-it('fits the frames across the safe area with a margin on screen, tops in view', () => {
-  const bounds = { x: 0, y: 0, width: 1304, height: 3000 }
-  const fit = fitView(view(), bounds)
-  expect(fit.scale).toBeCloseTo((700 - 2 * VIEW_MARGIN) / 1304)
-  expect(fit.y).toBeCloseTo(40 + VIEW_MARGIN)
-  expect(fit.x).toBeCloseTo(100 + VIEW_MARGIN)
+const desktop = { x: 0, y: 0, width: 1024, height: 3000 }
+const mobile = { x: 1144, y: 200, width: 375, height: 812 }
+
+it('fits the primary frame, else every frame, and nothing without frames', () => {
+  expect(
+    fitTarget([
+      { role: 'secondary', rect: mobile },
+      { role: 'primary', rect: desktop },
+    ]),
+  ).toBe(desktop)
+  expect(
+    fitTarget([
+      { role: 'secondary', rect: desktop },
+      { role: 'secondary', rect: mobile },
+    ]),
+  ).toEqual({ x: 0, y: 0, width: 1519, height: 3000 })
+  expect(fitTarget([])).toBeNull()
 })
 
-it('keeps the margin on screen at a small zoom', () => {
-  const bounds = { x: 200, y: 100, width: 6000, height: 3000 }
-  const fit = fitView(view(), bounds)
-  expect(fit.scale).toBeLessThan(0.25)
-  expect(fit.y + bounds.y * fit.scale).toBeCloseTo(40 + VIEW_MARGIN)
-  expect(fit.x + bounds.x * fit.scale).toBeCloseTo(100 + VIEW_MARGIN)
+it('fits the width of the safe area without a margin, its top below the frame labels', () => {
+  const fit = fitView(view(), desktop)
+  expect(fit.scale).toBeCloseTo(700 / 1024)
+  expect(fit.x).toBeCloseTo(100)
+  expect(fit.y).toBeCloseTo(40 + FRAME_LABEL_SPACE)
 })
 
-it('never fits below the smallest zoom or above 100%', () => {
+it('keeps the target at the insets wherever it sits in the world', () => {
+  const target = { x: 200, y: 100, width: 6000, height: 3000 }
+  const fit = fitView(view(), target)
+  expect(fit.scale).toBeCloseTo(700 / 6000)
+  expect(fit.x + target.x * fit.scale).toBeCloseTo(100)
+  expect(fit.y + target.y * fit.scale).toBeCloseTo(40 + FRAME_LABEL_SPACE)
+})
+
+it('never fits below the smallest zoom or above 100%, centering what fits at 100%', () => {
   expect(
     fitView(view(), { x: 0, y: 0, width: 100_000, height: 10 }).scale,
   ).toBe(MIN_ZOOM)
-  expect(fitView(view(), { x: 0, y: 0, width: 100, height: 10 }).scale).toBe(1)
+  expect(fitView(view(), { x: 0, y: 0, width: 100, height: 10 })).toEqual({
+    x: 100 + (700 - 100) / 2,
+    y: 40 + FRAME_LABEL_SPACE,
+    scale: 1,
+  })
 })
 
 it('resets to 100% with the frame centered and its top below the insets', () => {
