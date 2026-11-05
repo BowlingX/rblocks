@@ -5,7 +5,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { createNativePeer } from '#__fixtures__/native-peer.js'
 import { inStrictMode } from '#__fixtures__/strict-mode.jsx'
-import { BridgeSession, useBridgeRuntime } from '#bridge'
+import { BridgeSession, useBridgeRuntime, useRouteRequests } from '#bridge'
 import { type Hello } from '#bridge/bridge-runtime.js'
 import { type RouteOpen } from '#protocol'
 
@@ -76,6 +76,18 @@ function LateRoutes() {
     <button type="button" onClick={() => setMounted(true)}>
       Mount the routes
     </button>
+  )
+}
+
+function RestartedRoutes() {
+  const routes = useRouteRequests()
+  return (
+    <>
+      <button type="button" onClick={() => routes?.close()}>
+        Restart the session
+      </button>
+      <NativeRoutes>{renderProbe}</NativeRoutes>
+    </>
   )
 }
 
@@ -242,6 +254,22 @@ export const WaitsForItsRoutesInStrictMode = meta.story({
     await waitsForItsRoutes(canvasElement)
     expect(peer.all('hello')).toHaveLength(1)
     expect(peer.all('route.opened')).toHaveLength(1)
+  },
+})
+
+/** Renders a new router once the session's ends, as Fast Refresh of the session does, and opens routes in it. */
+export const ServesARestartedSession = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <RestartedRoutes />),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+    await userEvent.click(canvas.getByRole('button'))
+    await waitFor(() =>
+      expect(reports()).toEqual(['n1 rendered', 'n1 left', 'n1 rendered']),
+    )
+    await peer.client.request('route.open', documentRoute('n2'))
+    expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
   },
 })
 

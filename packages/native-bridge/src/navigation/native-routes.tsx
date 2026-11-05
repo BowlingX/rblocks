@@ -9,12 +9,13 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from 'react'
 
 import { createBrowserRouter, type DataRouter, useLocation } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
-import type { SessionRouter } from '#bridge/route-requests.js'
+import type { RouteRequests, SessionRouter } from '#bridge/route-requests.js'
 
 import { useBridgeRuntime, useRouteRequests } from '#bridge'
 import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
@@ -112,28 +113,60 @@ function createSessionRouter(): SessionRouter {
   }
 }
 
-function useRouter() {
-  const routes = useRouteRequests()
+function useSessionRouter(routes: RouteRequests) {
+  const router = useSyncExternalStore(
+    routes.subscribe,
+    routes.router,
+    routes.router,
+  )
+  useEffect(() => {
+    if (!router) routes.serve(createSessionRouter)
+  }, [routes, router])
+  return router
+}
+
+function useOwnRouter() {
   const [router, setRouter] = useState<DataRouter | null>(null)
   useEffect(() => {
-    if (routes) {
-      setRouter(routes.serve(createSessionRouter))
-      return
-    }
     const own = createNativeRouter()
     setRouter(own)
     return () => own.dispose()
-  }, [routes])
+  }, [])
   return router
+}
+
+function Routes({
+  router,
+  render,
+}: {
+  router: DataRouter | null
+  render: RenderRoute
+}) {
+  if (!router) return null
+  return (
+    <RenderContext value={render}>
+      <RouterProvider router={router} />
+    </RenderContext>
+  )
+}
+
+function SessionRoutes({
+  routes,
+  render,
+}: {
+  routes: RouteRequests
+  render: RenderRoute
+}) {
+  return <Routes router={useSessionRouter(routes)} render={render} />
+}
+
+function OwnRoutes({ render }: { render: RenderRoute }) {
+  return <Routes router={useOwnRouter()} render={render} />
 }
 
 /** Renders the route the URL names; inside a `navigable` `BridgeSession` it opens native's `route.open` in place and posts `route.opened` once that route rendered. */
 export function NativeRoutes({ children }: { children: RenderRoute }) {
-  const router = useRouter()
-  if (!router) return null
-  return (
-    <RenderContext value={children}>
-      <RouterProvider router={router} />
-    </RenderContext>
-  )
+  const routes = useRouteRequests()
+  if (routes) return <SessionRoutes routes={routes} render={children} />
+  return <OwnRoutes render={children} />
 }

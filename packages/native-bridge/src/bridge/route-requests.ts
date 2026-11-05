@@ -18,7 +18,9 @@ export interface SessionRouter {
 
 export interface RouteRequests {
   open(route: RouteOpen): Promise<void>
-  serve(create: () => SessionRouter): DataRouter
+  subscribe(onChange: () => void): () => void
+  router(): DataRouter | null
+  serve(create: () => SessionRouter): void
   rendered(opening: number): boolean
   close(): void
 }
@@ -27,6 +29,7 @@ export function createRouteRequests(): RouteRequests {
   let session: SessionRouter | null = null
   let opened = 0
   let pending: Request[] = []
+  const subscribers = new Set<() => void>()
 
   function takeUpTo(opening: number) {
     const taken = pending.filter((request) => request.opening <= opening)
@@ -44,6 +47,10 @@ export function createRouteRequests(): RouteRequests {
       .catch((error: unknown) => refuseUpTo(request.opening, error))
   }
 
+  function notify() {
+    for (const onChange of subscribers) onChange()
+  }
+
   return {
     open(route) {
       opened += 1
@@ -53,12 +60,17 @@ export function createRouteRequests(): RouteRequests {
       show(request)
       return promise
     },
+    subscribe(onChange) {
+      subscribers.add(onChange)
+      return () => subscribers.delete(onChange)
+    },
+    router: () => session?.router ?? null,
     serve(create) {
-      if (session) return session.router
+      if (session) return
       session = create()
       const latest = pending.at(-1)
       if (latest) show(latest)
-      return session.router
+      notify()
     },
     rendered(opening) {
       const settled = takeUpTo(opening)
@@ -75,6 +87,7 @@ export function createRouteRequests(): RouteRequests {
           message: 'The session ended before the route rendered',
         }),
       )
+      notify()
     },
   }
 }

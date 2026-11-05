@@ -22,6 +22,15 @@ function sessionRouter() {
   return { shown, session: { router, navigate } }
 }
 
+function shownRoutes() {
+  const requests = createRouteRequests()
+  const onChange = vi.fn()
+  requests.subscribe(onChange)
+  const first = sessionRouter()
+  requests.serve(() => first.session)
+  return { requests, onChange, first }
+}
+
 const settles = async (promise: Promise<unknown>) => {
   const settled = vi.fn()
   void promise.then(settled, settled)
@@ -31,10 +40,12 @@ const settles = async (promise: Promise<unknown>) => {
 
 it('holds requests until routes serve them, then opens the latest', async () => {
   const requests = createRouteRequests()
+  requests.subscribe(() => {})
   const first = requests.open(route('n1'))
   const second = requests.open(route('n2'))
   const { shown, session } = sessionRouter()
-  expect(requests.serve(() => session)).toBe(session.router)
+  requests.serve(() => session)
+  expect(requests.router()).toBe(session.router)
   expect(shown).toEqual([{ treeRowId: 'n2', opening: 2 }])
   expect(await settles(first)).toBe(false)
   expect(requests.rendered(0)).toBe(false)
@@ -44,20 +55,20 @@ it('holds requests until routes serve them, then opens the latest', async () => 
 })
 
 it('opens later requests right away and keeps its router for the next routes', async () => {
-  const requests = createRouteRequests()
-  const { shown, session } = sessionRouter()
-  const create = vi.fn(() => session)
-  requests.serve(create)
+  const { requests, onChange, first } = shownRoutes()
+  const create = vi.fn(() => sessionRouter().session)
   const opening = requests.open(route('n1'))
-  expect(requests.serve(create)).toBe(session.router)
-  expect(create).toHaveBeenCalledOnce()
-  expect(shown).toEqual([{ treeRowId: 'n1', opening: 1 }])
+  requests.serve(create)
+  expect(create).not.toHaveBeenCalled()
+  expect(onChange).toHaveBeenCalledOnce()
+  expect(first.shown).toEqual([{ treeRowId: 'n1', opening: 1 }])
   expect(requests.rendered(1)).toBe(true)
   await expect(opening).resolves.toBeUndefined()
 })
 
 it('refuses what the router refuses, with the requests it held before', async () => {
   const requests = createRouteRequests()
+  requests.subscribe(() => {})
   const held = requests.open(route('n1'))
   const { session } = sessionRouter()
   const refused = new Error('rejected')
@@ -68,15 +79,16 @@ it('refuses what the router refuses, with the requests it held before', async ()
   await expect(held).rejects.toBe(refused)
 })
 
-it('refuses the requests that did not render and lets the router go as the session ends', async () => {
-  const requests = createRouteRequests()
+it('refuses the requests that did not render, lets the router go as the session ends and serves a new one', async () => {
+  const { requests, onChange, first } = shownRoutes()
   const waiting = requests.open(route('n1'))
-  const first = sessionRouter()
-  requests.serve(() => first.session)
   requests.close()
   await expect(waiting).rejects.toMatchObject({ code: 'internal' })
   expect(first.session.router.dispose).toHaveBeenCalledOnce()
+  expect(requests.router()).toBeNull()
+  expect(onChange).toHaveBeenCalledTimes(2)
   expect(requests.rendered(1)).toBe(false)
   const next = sessionRouter()
-  expect(requests.serve(() => next.session)).toBe(next.session.router)
+  requests.serve(() => next.session)
+  expect(requests.router()).toBe(next.session.router)
 })
