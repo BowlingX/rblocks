@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.26.3] - 2026-11-05
+
+### 🐛 Bug Fixes
+
+- *(core)* Focus richtext editors without scrolling or refocusing
+
+### ⚙️ Miscellaneous Tasks
+
+- Serve the dev setup to devices on the local network over https
 ## [0.26.2] - 2026-11-05
 
 ### 🐛 Bug Fixes
