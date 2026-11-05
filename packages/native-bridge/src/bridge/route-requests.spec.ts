@@ -56,13 +56,16 @@ it('opens later requests right away and keeps its router for the next routes', a
   await expect(opening).resolves.toBeUndefined()
 })
 
-it('passes on what the router refuses', async () => {
+it('refuses what the router refuses, with the requests it held before', async () => {
   const requests = createRouteRequests()
+  const held = requests.open(route('n1'))
   const { session } = sessionRouter()
   const refused = new Error('rejected')
   session.navigate.mockRejectedValueOnce(refused)
+  const latest = requests.open(route('n2'))
   requests.serve(() => session)
-  await expect(requests.open(route('n1'))).rejects.toBe(refused)
+  await expect(latest).rejects.toBe(refused)
+  await expect(held).rejects.toBe(refused)
 })
 
 it('refuses the requests that did not render and lets the router go as the session ends', async () => {

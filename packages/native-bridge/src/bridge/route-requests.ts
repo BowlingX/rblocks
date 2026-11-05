@@ -28,14 +28,20 @@ export function createRouteRequests(): RouteRequests {
   let opened = 0
   let pending: Request[] = []
 
+  function takeUpTo(opening: number) {
+    const taken = pending.filter((request) => request.opening <= opening)
+    pending = pending.filter((request) => request.opening > opening)
+    return taken
+  }
+
+  function refuseUpTo(opening: number, error: unknown) {
+    for (const { reject } of takeUpTo(opening)) reject(error)
+  }
+
   function show(request: Request) {
     session
       ?.navigate(request.route, request.opening)
-      .catch((error: unknown) => {
-        if (!pending.includes(request)) return
-        pending = pending.filter((entry) => entry !== request)
-        request.reject(error)
-      })
+      .catch((error: unknown) => refuseUpTo(request.opening, error))
   }
 
   return {
@@ -55,21 +61,20 @@ export function createRouteRequests(): RouteRequests {
       return session.router
     },
     rendered(opening) {
-      const settled = pending.filter((request) => request.opening <= opening)
-      pending = pending.filter((request) => request.opening > opening)
-      for (const request of settled) request.resolve()
+      const settled = takeUpTo(opening)
+      for (const { resolve } of settled) resolve()
       return settled.length > 0
     },
     close() {
       session?.router.dispose()
       session = null
-      if (pending.length === 0) return
-      const error = new BridgeError({
-        code: 'internal',
-        message: 'The session ended before the route rendered',
-      })
-      for (const { reject } of pending) reject(error)
-      pending = []
+      refuseUpTo(
+        opened,
+        new BridgeError({
+          code: 'internal',
+          message: 'The session ended before the route rendered',
+        }),
+      )
     },
   }
 }
