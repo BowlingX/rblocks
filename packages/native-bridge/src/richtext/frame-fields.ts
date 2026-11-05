@@ -4,7 +4,6 @@ import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { getRichTextAtPoint } from '@rblocks/core/internal/editor/event-layer/richtext-detection.js'
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { liveEditorIn } from '@rblocks/core/internal/tiptap/toolbar-model/live-editor.js'
-import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
 import type { Point, Rect } from '#protocol'
 
@@ -72,18 +71,14 @@ interface Edges {
   bottom: number
 }
 
-type ClipEdges = Map<Element, Edges | null>
-
 function clips(style: CSSStyleDeclaration) {
   return style.overflowX !== 'visible' || style.overflowY !== 'visible'
 }
 
-function clipOf(parent: Element, view: Window, memo: ClipEdges) {
-  return getOrCreate(memo, parent, () =>
-    clips(view.getComputedStyle(parent))
-      ? parent.getBoundingClientRect()
-      : null,
-  )
+function clipOf(parent: Element, view: Window) {
+  return clips(view.getComputedStyle(parent))
+    ? parent.getBoundingClientRect()
+    : null
 }
 
 function* ancestorsBelowBody(element: Element) {
@@ -97,11 +92,11 @@ function* ancestorsBelowBody(element: Element) {
   }
 }
 
-function clippingEdges(element: Element, memo: ClipEdges): Edges[] {
+function clippingEdges(element: Element): Edges[] {
   const view = element.ownerDocument.defaultView
   if (!view) return []
   return [...ancestorsBelowBody(element)].flatMap(
-    (parent) => clipOf(parent, view, memo) ?? [],
+    (parent) => clipOf(parent, view) ?? [],
   )
 }
 
@@ -118,10 +113,10 @@ function isEmpty({ left, top, right, bottom }: Edges) {
   return right <= left || bottom <= top
 }
 
-function visibleRect(element: Element, memo: ClipEdges): Rect | null {
+function visibleRect(element: Element): Rect | null {
   const own = getElementRect(element)
   if (isEmpty(own)) return null
-  const { left, top, right, bottom } = clippingEdges(element, memo).reduce(
+  const { left, top, right, bottom } = clippingEdges(element).reduce(
     (edges, clip) => intersect(edges, clip),
     own,
   )
@@ -129,8 +124,7 @@ function visibleRect(element: Element, memo: ClipEdges): Rect | null {
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
-/** A field that can be edited in place, with the part of it in view. */
-export interface VisibleField extends FieldKey {
+interface VisibleField extends FieldKey {
   rect: Rect
 }
 
@@ -141,10 +135,10 @@ function fieldKeyOf(field: Element): FieldKey | null {
   return nodeId && fieldPath ? { nodeId, fieldPath } : null
 }
 
-function visibleField(field: Element, memo: ClipEdges): VisibleField | null {
+function visibleField(field: Element): VisibleField | null {
   const key = field.matches(EDITABLE_FIELD) && fieldKeyOf(field)
   if (!key) return null
-  const rect = visibleRect(field, memo)
+  const rect = visibleRect(field)
   return rect && { ...key, rect }
 }
 
@@ -158,16 +152,8 @@ export function editableFieldOf(
   return key && { frameId, ...key }
 }
 
-/** Every field of a frame's document that can be edited in place and shows. */
-export function visibleFields(frameDocument: Document): VisibleField[] {
-  const memo: ClipEdges = new Map()
-  return [...frameDocument.querySelectorAll(EDITABLE_FIELD)].flatMap(
-    (field) => visibleField(field, memo) ?? [],
-  )
-}
-
 /** One field of a frame's document, when it can be edited in place and shows. */
 export function visibleFieldIn(frameDocument: Document, key: FieldKey) {
   const field = fieldElementIn(frameDocument, key)
-  return field ? visibleField(field, new Map()) : null
+  return field ? visibleField(field) : null
 }

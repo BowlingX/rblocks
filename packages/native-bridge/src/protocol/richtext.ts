@@ -267,7 +267,7 @@ const initialSelectionSchema = described(
 
 export const richtextPageMessages = defineMessages({
   'richtext.activated': event(
-    'A field started inline editing, by a double tap or richtext.activate.',
+    'A field started inline editing, by a double click, a long press or richtext.activate.',
     fieldRefSchema.extend({
       layout: z.array(toolbarLayoutEntrySchema),
       state: toolbarStateSchema,

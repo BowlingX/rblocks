@@ -42,7 +42,13 @@ const remoteTargetSchema = named(
 
 const textFieldSchema = named(
   'TextFieldHint',
-  fieldRefSchema.extend(frameRectSchema.shape),
+  fieldRefSchema.extend({
+    ...frameRectSchema.shape,
+    press: described(
+      z.enum(['holding', 'ready']).optional(),
+      'How far a long press on the field got: holding, then ready, when lifting edits the field. Absent for the field under the pointer.',
+    ),
+  }),
   'The visible part of a richtext field that can be edited in place.',
 )
 
@@ -76,7 +82,7 @@ const overlaySchema = z.strictObject({
   ),
   textFields: described(
     z.array(textFieldSchema),
-    'Fields to show as editable: the one under the pointer, or with touch every one in view; none while a field is edited.',
+    'Fields to show as editable: the one a long press is on, else the one under the pointer while hover is on and none is edited.',
   ),
   richtext: described(
     editedFieldSchema.nullable(),

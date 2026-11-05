@@ -349,7 +349,7 @@
         "input": {
           "type": "string",
           "enum": ["pointer", "touch"],
-          "description": "How the user points: with touch the page leaves selection to selection.at and hints at every editable text field in view."
+          "description": "How the user points: with touch the page leaves selection to selection.at and hints at no field under the pointer."
         },
         "insets": {
           "$ref": "#/$defs/Insets"
@@ -2764,7 +2764,7 @@
           "items": {
             "$ref": "#/$defs/TextFieldHint"
           },
-          "description": "Fields to show as editable: the one under the pointer, or with touch every one in view; none while a field is edited."
+          "description": "Fields to show as editable: the one a long press is on, else the one under the pointer while hover is on and none is edited."
         },
         "richtext": {
           "anyOf": [
@@ -3003,7 +3003,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "A field started inline editing, by a double tap or richtext.activate."
+              "description": "A field started inline editing, by a double click, a long press or richtext.activate."
             },
             {
               "type": "object",
@@ -4449,6 +4449,11 @@
         },
         "rect": {
           "$ref": "#/$defs/Rect"
+        },
+        "press": {
+          "description": "How far a long press on the field got: holding, then ready, when lifting edits the field. Absent for the field under the pointer.",
+          "type": "string",
+          "enum": ["holding", "ready"]
         }
       },
       "required": ["nodeId", "fieldPath", "frameId", "rect"],
