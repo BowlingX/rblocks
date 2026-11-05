@@ -1,44 +1,26 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
-import { scheduleAfterDomUpdate } from './schedule-after-dom-update.js'
+const DESTROY_DELAY = 10
 
-interface Destroyable {
-  destroy(): void
+export function destroyLater(resource: { destroy(): void }) {
+  const timer = setTimeout(() => resource.destroy(), DESTROY_DELAY)
+  return () => clearTimeout(timer)
 }
 
-const FRAMELESS_DESTROY_DELAY = 1000
-
-const deferred = new WeakMap<object, () => void>()
-
-function cancelDestroy(resource: object) {
-  deferred.get(resource)?.()
-  deferred.delete(resource)
-}
-
-function destroy(resource: Destroyable) {
-  cancelDestroy(resource)
-  resource.destroy()
-}
-
-/** Destroys `resource` once the next frame ran, or a second passed without one, as a hidden page may render none. */
-export function deferDestroy(resource: Destroyable) {
-  cancelDestroy(resource)
-  const run = () => destroy(resource)
-  const cancelFrame = scheduleAfterDomUpdate(run)
-  const timer = setTimeout(run, FRAMELESS_DESTROY_DELAY)
-  deferred.set(resource, () => {
-    cancelFrame()
-    clearTimeout(timer)
-  })
-}
-
-/** Destroys `resource` with `deferDestroy` after it unmounted; mounting it again before keeps it. */
-export function useDeferredDestroy(resource: Destroyable | null) {
+export function useDeferredDestroy(resource: { destroy(): void } | null) {
+  const pendingRef = useRef<{ resource: object; cancel: () => void } | null>(
+    null,
+  )
   useEffect(() => {
     if (!resource) return
-    cancelDestroy(resource)
-    return () => deferDestroy(resource)
+    if (pendingRef.current?.resource === resource) {
+      pendingRef.current.cancel()
+      pendingRef.current = null
+    }
+    return () => {
+      pendingRef.current = { resource, cancel: destroyLater(resource) }
+    }
   }, [resource])
 }

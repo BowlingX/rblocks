@@ -11,7 +11,7 @@ import {
   type PageDocument,
   createPageDocument,
 } from '#cms/document/create-page-document.js'
-import { deferDestroy } from '#utils/use-deferred-destroy.js'
+import { destroyLater } from '#utils/use-deferred-destroy.js'
 
 type OwnedDocumentConfig = Pick<
   WorkspaceConfigValue,
@@ -27,7 +27,7 @@ interface OwnedDocument {
 /**
  * The page document over `ydoc`, created on commit so a render React discards leaves no observers behind.
  * A registry change, e.g. a new locale, keeps the current instance until its replacement commits.
- * The previous instance is destroyed after the frame that follows a switch or unmount, or a second later without one.
+ * The previous instance is destroyed after the DOM update that follows a switch or unmount.
  */
 export function useOwnedPageDocument(
   ydoc: Y.Doc | null,
@@ -46,7 +46,9 @@ export function useOwnedPageDocument(
       documentTypeRegistry,
     })
     setOwned({ doc, ydoc, documentId })
-    return () => deferDestroy(doc)
+    return () => {
+      destroyLater(doc)
+    }
   }, [ydoc, documentId, schemaRegistry, documentTypeRegistry])
 
   return owned?.ydoc === ydoc && owned.documentId === documentId

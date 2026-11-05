@@ -169,7 +169,7 @@ describe('DocumentRoom', () => {
     view.unmount()
     expect(providerMap(socket).has('room-a')).toBe(false)
     expect(destroySpy).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(10)
     expect(destroySpy).toHaveBeenCalledOnce()
   })
 
