@@ -74,7 +74,7 @@ export const canvasNativeMessages = defineMessages({
     }),
   ),
   'camera.fit': request(
-    'The camera that fits every frame into the web view inside the insets, with a margin of 48 points around them on screen at any zoom. Native applies camera answers with camera.set, animated or not.',
+    "The camera of the web editor's Reset View: the primary frame, or every frame without one, across the width inside the insets at up to 100%, its top 24 points below the top inset for the frame labels. Native applies camera answers with camera.set, animated or not.",
     emptySchema,
     cameraReplySchema,
   ),

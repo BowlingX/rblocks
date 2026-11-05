@@ -1,6 +1,6 @@
 import type { EditorFrame } from '@rblocks/core/viewport'
 
-import type { Point, Rect } from '#protocol'
+import type { FrameLayout, Point, Rect } from '#protocol'
 
 /** The space between frames side by side, in world pixels. */
 export const FRAME_GAP = 120
@@ -26,4 +26,11 @@ export function boundsOf(rects: readonly Rect[]): Rect | null {
   const right = Math.max(...rects.map((rect) => rect.x + rect.width))
   const bottom = Math.max(...rects.map((rect) => rect.y + rect.height))
   return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
+/** The rect of the primary frame; undefined without one. */
+export function primaryRect(
+  frames: readonly Pick<FrameLayout, 'role' | 'rect'>[],
+): Rect | undefined {
+  return frames.find((frame) => frame.role === 'primary')?.rect
 }
