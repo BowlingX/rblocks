@@ -41,10 +41,10 @@ export interface BridgeRuntime {
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
   /**
-   * Answers native and reports the frame channels until the returned function
-   * runs. Says `hello` unless the last call said the same one already,
-   * reporting a failure to `onError`. `onConfigure` takes native's answer and
-   * every later `configure` while it answers.
+   * Answers native until the returned function runs. Says `hello` unless the
+   * last call said the same one already, reporting a failure to `onError`.
+   * `onConfigure` takes native's answer and every later `configure` while it
+   * answers.
    */
   open(hello: Hello, onConfigure: (configure: Configure) => void): () => void
 }
@@ -125,10 +125,8 @@ export function createBridgeRuntime(
     },
     handle: add,
     open(hello, onConfigure) {
-      const answering = (configure: Configure) => onConfigure(configure)
-      configured = answering
+      configured = onConfigure
       const stop = transport.listen(createDispatcher(nativeMessages, handlers))
-      scheduler.start()
       const json = JSON.stringify(hello)
       if (json !== said) {
         said = json
@@ -136,9 +134,7 @@ export function createBridgeRuntime(
       }
       return () => {
         stop()
-        if (configured !== answering) return
         configured = null
-        scheduler.stop()
       }
     },
   }

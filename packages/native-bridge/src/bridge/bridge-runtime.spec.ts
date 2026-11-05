@@ -39,9 +39,6 @@ function connected(answerHello: () => Configure = () => configuration) {
       'document.status': (payload) => {
         events.push(payload)
       },
-      'selection.changed': (payload) => {
-        events.push(payload)
-      },
       'outline.reveal': ({ nodeId }) => {
         if (nodeId === 'missing') throw new Error('No such row')
         events.push(nodeId)
@@ -144,34 +141,13 @@ it('reports frame channels through the client and stops answering once stopped',
     sync: null,
     history: { canUndo: false, canRedo: false },
   } as const
-  const reporter = runtime.scheduler.channel('document.status', () => status)
+  runtime.scheduler.channel('document.status', () => status)
   frames.shift()?.()
   await vi.waitFor(() => expect(events).toEqual([status]))
   stop()
   await expect(
     channel.native.post(message('history.undo', {}, 'u1')),
   ).rejects.toThrow('Nothing listens')
-  reporter.invalidate()
-  expect(frames).toEqual([])
-})
-
-it('reports what changed while stopped once it opens again', async () => {
-  const { runtime, events, frames } = connected()
-  const stop = await opened(runtime)
-  let target: string | null = null
-  const reporter = runtime.scheduler.channel('selection.changed', () => ({
-    nodeIds: target ? [target] : [],
-  }))
-  frames.shift()?.()
-  stop()
-  target = 'hero'
-  reporter.invalidate()
-  expect(frames).toEqual([])
-  runtime.open(hello, vi.fn())
-  frames.shift()?.()
-  await vi.waitFor(() =>
-    expect(events).toEqual([{ nodeIds: [] }, { nodeIds: ['hero'] }]),
-  )
 })
 
 it('emits events and reports the ones native refused', async () => {

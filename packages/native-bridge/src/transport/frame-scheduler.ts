@@ -32,10 +32,6 @@ export interface FrameScheduler<C extends Catalog> {
   ): FrameChannel
   /** Reports the invalidated channels now instead of on the next frame. */
   flush(): void
-  /** Holds the reports of every channel until `start` runs. */
-  stop(): void
-  /** Reports what the channels invalidated while stopped on the next frame. */
-  start(): void
 }
 
 interface Sink {
@@ -147,10 +143,6 @@ export function createFrameScheduler<C extends Catalog = PageMessages>({
   const sink: Sink = { send: send as Sink['send'], onError }
   const run = () => reportDirty(channels.values(), sink)
   const frame = frameRequest(requestFrame, cancelFrame, run)
-  let stopped = false
-  const schedule = () => {
-    if (!stopped) frame.schedule()
-  }
   return {
     channel: (type, measure, sent) =>
       openChannel(
@@ -161,19 +153,11 @@ export function createFrameScheduler<C extends Catalog = PageMessages>({
           dirty: true,
           sent: sent === undefined ? undefined : JSON.stringify(sent),
         },
-        schedule,
+        frame.schedule,
       ),
     flush() {
       frame.cancel()
       run()
-    },
-    stop() {
-      stopped = true
-      frame.cancel()
-    },
-    start() {
-      stopped = false
-      if ([...channels.values()].some((entry) => entry.dirty)) schedule()
     },
   }
 }

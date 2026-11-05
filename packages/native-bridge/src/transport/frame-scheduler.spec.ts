@@ -149,34 +149,6 @@ it('reports every channel when one throws, then rethrows', () => {
   expect(send).toHaveBeenCalledWith('selection.changed', { nodeIds: [] })
 })
 
-it('holds every report while stopped and sends it once started again', () => {
-  const { clock, send, frameScheduler } = scheduler()
-  const selection = frameScheduler.channel('selection.changed', () => ({
-    nodeIds: [],
-  }))
-  frameScheduler.stop()
-  expect(clock.pending).toBe(0)
-  selection.invalidate()
-  frameScheduler.channel('outline.reveal', () => ({ nodeId: 'hero' }))
-  frameScheduler.stop()
-  expect(clock.pending).toBe(0)
-  expect(clock.cancelFrame).toHaveBeenCalledOnce()
-  frameScheduler.start()
-  frameScheduler.start()
-  expect(clock.pending).toBe(1)
-  clock.run()
-  expect(send).toHaveBeenCalledTimes(2)
-})
-
-it('starts without a frame when nothing waits for one', () => {
-  const { clock, frameScheduler } = scheduler()
-  frameScheduler.channel('selection.changed', () => ({ nodeIds: [] }))
-  clock.run()
-  frameScheduler.stop()
-  frameScheduler.start()
-  expect(clock.pending).toBe(0)
-})
-
 it('uses animation frames by default', () => {
   const requestAnimationFrame = vi.fn(() => 4)
   const cancelAnimationFrame = vi.fn()
@@ -187,7 +159,7 @@ it('uses animation frames by default', () => {
     onError: vi.fn(),
   })
   frameScheduler.channel('selection.changed', () => ({ nodeIds: [] }))
-  frameScheduler.stop()
+  frameScheduler.flush()
   expect(requestAnimationFrame).toHaveBeenCalledOnce()
   expect(cancelAnimationFrame).toHaveBeenCalledWith(4)
 })
