@@ -46,10 +46,11 @@ function handleRouteRequests(runtime: BridgeRuntime, routes: RouteRequests) {
 
 /**
  * Opens a session with the native app: answers its messages, says `hello`
- * and follows native's configuration. Renders its children right away, so
- * the page signs in and connects meanwhile; what they report waits for
- * native's answer. A `navigable` session takes `route.open` from the start
- * and holds it until its `NativeRoutes` mounted.
+ * once, also when its effects mount again, and follows native's
+ * configuration. Renders its children right away, so the page signs in and
+ * connects meanwhile; what they report waits for native's answer. A
+ * `navigable` session takes `route.open` from the start and holds it until
+ * its `NativeRoutes` mounted.
  */
 export function BridgeSession({
   transport,
@@ -64,13 +65,11 @@ export function BridgeSession({
   const [configure, setConfigure] = useState<Configure | null>(null)
   useEffect(() => {
     const stopRoutes = navigable && handleRouteRequests(runtime, routes)
-    runtime
-      .open(helloFor(surface, { navigable }), setConfigure)
-      .catch(reportBridgeError)
+    const stop = runtime.open(helloFor(surface, { navigable }), setConfigure)
     return () => {
       if (stopRoutes) stopRoutes()
       routes.close()
-      runtime.close()
+      stop()
     }
   }, [runtime, routes, surface, navigable])
   const value = useMemo(
