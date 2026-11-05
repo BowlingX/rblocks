@@ -41,7 +41,7 @@ function renderBlock(
   const { container, rerender } = render(page(state))
   const activate = async (next: RichTextActivationState) => {
     rerender(page(next))
-    await act(async () => {})
+    await act(() => new Promise((resolve) => setTimeout(resolve)))
   }
   return {
     doc,
