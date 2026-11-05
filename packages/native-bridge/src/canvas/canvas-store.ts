@@ -7,12 +7,12 @@ import type { Camera, Point } from '#protocol'
 
 import { BridgeError } from '#transport'
 
-import { cameraOf, transformOf } from './camera.js'
+import { transformOf } from './camera.js'
 import { initialOrigins } from './frame-layout.js'
 
 export interface CanvasState {
-  /** The camera as the CSS transform of the world. */
-  transform: Transform
+  /** Native's camera, in web view coordinates. */
+  camera: Camera
   /** Web view points per CSS pixel: the viewport scale the page renders at. */
   pageScale: number
   /** The seq of the last `camera.set` applied; null before the first. */
@@ -23,7 +23,7 @@ export interface CanvasState {
 
 export function createCanvasStore(frames: readonly EditorFrame[]) {
   return createStore<CanvasState>()(() => ({
-    transform: { x: 0, y: 0, scale: 1 },
+    camera: { x: 0, y: 0, scale: 1 },
     pageScale: 1,
     cameraSeq: null,
     origins: initialOrigins(frames),
@@ -34,19 +34,24 @@ export type CanvasStore = ReturnType<typeof createCanvasStore>
 
 /** Applies native's camera unless a later one is applied already. */
 export function applyCamera(store: CanvasStore, camera: Camera, seq: number) {
-  const { cameraSeq, pageScale } = store.getState()
+  const { cameraSeq } = store.getState()
   if (cameraSeq !== null && seq < cameraSeq) return
-  store.setState({ transform: transformOf(camera, pageScale), cameraSeq: seq })
+  store.setState({ camera, cameraSeq: seq })
 }
 
-/** Renders the page at `pageScale`, keeping the camera. */
-export function setPageScale(store: CanvasStore, pageScale: number) {
-  const { transform, pageScale: current } = store.getState()
-  if (pageScale === current) return
-  store.setState({
-    pageScale,
-    transform: transformOf(cameraOf(transform, current), pageScale),
-  })
+/** The CSS transform of the world: the camera on a page at its scale. */
+export function worldTransform({
+  camera,
+  pageScale,
+}: Pick<CanvasState, 'camera' | 'pageScale'>): Transform {
+  return transformOf(camera, pageScale)
+}
+
+/** Whether the world's CSS transform changed between two states. */
+export function worldMoved(state: CanvasState, previous: CanvasState) {
+  return (
+    state.camera !== previous.camera || state.pageScale !== previous.pageScale
+  )
 }
 
 export function moveFrame(store: CanvasStore, frameId: string, origin: Point) {

@@ -21,7 +21,7 @@ it('applies cameras in seq order and ignores one that arrives late', () => {
   applyCamera(store, { x: 99, y: 99, scale: 1 }, 1)
   expect(store.getState()).toMatchObject({
     cameraSeq: 2,
-    transform: { x: -20, y: 0, scale: 2 },
+    camera: { x: 10, y: 0, scale: 2 },
   })
 })
 

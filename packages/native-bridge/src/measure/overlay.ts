@@ -2,7 +2,7 @@ import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
 import type { Overlay } from '#protocol'
 
-import { cameraOf, type CanvasState, viewRect } from '#canvas'
+import { type CanvasState, viewRect } from '#canvas'
 import { type RichtextOverlay } from '#richtext'
 import { hoveredNodeId, type SelectionState } from '#selection'
 
@@ -55,10 +55,10 @@ function richtextInView(
 /** What native draws over the canvas under the canvas camera in web view coordinates, from what was measured in CSS pixels, each node measured once; hover only while a frame renders it. */
 export function measureOverlay(
   {
-    transform,
+    camera,
     pageScale,
     cameraSeq,
-  }: Pick<CanvasState, 'transform' | 'pageScale' | 'cameraSeq'>,
+  }: Pick<CanvasState, 'camera' | 'pageScale' | 'cameraSeq'>,
   selection: SelectionState,
   node: MeasureNode,
   remote: Overlay['remote'],
@@ -68,7 +68,7 @@ export function measureOverlay(
   const hovered = hoveredNodeId(selection)
   const hover = hovered === null ? null : measure(hovered)
   return {
-    camera: cameraOf(transform, pageScale),
+    camera,
     cameraSeq,
     hover: hover && rendered(hover) ? inView(hover, pageScale) : null,
     selection: selection.nodeIds.map((nodeId) =>

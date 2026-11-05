@@ -1,4 +1,3 @@
-export { cameraOf } from './camera.js'
 export { type CanvasValue, useCanvas } from './canvas-context.js'
 export type { CanvasState } from './canvas-store.js'
 export { NativeCanvas, type NativeCanvasProps } from './native-canvas.js'

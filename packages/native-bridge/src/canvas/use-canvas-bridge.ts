@@ -28,18 +28,18 @@ export function useCameraHandlers() {
       'camera.fit': () => {
         const target = fitTarget(frameLayouts(canvas))
         return {
-          camera: cameraOf(target ? fitView(view(), target) : current(), 1),
+          camera: cameraOf(target ? fitView(view(), target) : current()),
         }
       },
       'camera.reset': () => {
         const frame = primaryRect(frameLayouts(canvas))
         return {
-          camera: cameraOf(frame ? resetView(view(), frame) : current(), 1),
+          camera: cameraOf(frame ? resetView(view(), frame) : current()),
         }
       },
       'camera.reveal': ({ nodeId }) => {
         const transform = revealView(view(), nodeScreenRects(canvas, nodeId))
-        return { camera: transform && cameraOf(transform, 1) }
+        return { camera: transform && cameraOf(transform) }
       },
       'frames.move': ({ frameId, origin }) =>
         moveFrame(canvas.store, frameId, origin),

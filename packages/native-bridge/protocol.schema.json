@@ -896,7 +896,7 @@
       },
       "required": ["top", "right", "bottom", "left"],
       "additionalProperties": false,
-      "description": "Edges of the web view that native chrome covers, in CSS pixels."
+      "description": "Edges of the web view that native chrome covers, in web view coordinates."
     },
     "InspectorDescribeReply": {
       "type": "object",

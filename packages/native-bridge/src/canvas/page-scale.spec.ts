@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { createCanvasStore, setPageScale } from './canvas-store.js'
+import { createCanvasStore, worldTransform } from './canvas-store.js'
 import {
   cssPoint,
   pageScaleFor,
@@ -50,37 +50,29 @@ it("scales the viewport, keeping what else the page's viewport sets", () => {
   )
 })
 
-it('keeps the camera when the page scale changes', () => {
-  const store = createCanvasStore(frames)
-  store.setState({ transform: { x: -20, y: 10, scale: 0.3 } })
-  setPageScale(store, 0.5)
-  expect(store.getState()).toMatchObject({
-    pageScale: 0.5,
-    transform: { x: -40, y: 20, scale: 0.6 },
-  })
+it('scales the world up in CSS pixels on a page scaled down, so the camera shows it as large', () => {
+  expect(
+    worldTransform({ camera: { x: 20, y: -10, scale: 0.3 }, pageScale: 0.5 }),
+  ).toEqual({ x: -12, y: 6, scale: 0.6 })
 })
 
 it('lowers the page scale within the task the camera zoomed out in and raises it once the camera rests', async () => {
   vi.useFakeTimers()
   const store = createCanvasStore(frames)
-  const scaled = vi.fn()
-  const stop = followCamera(store, scaled)
-  store.setState({ transform: { x: 0, y: 0, scale: 0.2 } })
+  const stop = followCamera(store)
+  store.setState({ camera: { x: 0, y: 0, scale: 0.2 } })
   await Promise.resolve()
   expect(store.getState().pageScale).toBe(0.25)
-  expect(scaled).toHaveBeenLastCalledWith(0.25)
-  expect(store.getState().transform.scale).toBe(0.8)
 
-  store.setState({ transform: { x: 0, y: 0, scale: 4 } })
+  store.setState({ camera: { x: 0, y: 0, scale: 4 } })
   await Promise.resolve()
   vi.advanceTimersByTime(299)
   expect(store.getState().pageScale).toBe(0.25)
   vi.advanceTimersByTime(1)
   expect(store.getState().pageScale).toBe(1)
-  expect(scaled).toHaveBeenLastCalledWith(1)
 
   stop()
-  store.setState({ transform: { x: 0, y: 0, scale: 0.1 } })
+  store.setState({ camera: { x: 0, y: 0, scale: 0.1 } })
   await Promise.resolve()
   vi.runAllTimers()
   expect(store.getState().pageScale).toBe(1)

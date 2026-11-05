@@ -2,52 +2,42 @@
 
 import { useEffect } from 'react'
 
+import { debounce } from 'es-toolkit'
+
 import { useNativeCapability } from '#bridge'
 
-import { cameraOf } from './camera.js'
 import { useCanvas } from './canvas-context.js'
-import { type CanvasStore, setPageScale } from './canvas-store.js'
+import { type CanvasStore } from './canvas-store.js'
 import { pageScaleFor, viewportScaler } from './page-scale.js'
 
 const RAISE_DELAY_MS = 300
 
-function pageScaleTarget(store: CanvasStore) {
-  const { transform, pageScale } = store.getState()
-  return pageScaleFor(cameraOf(transform, pageScale).scale)
-}
-
 /** Follows the camera with the page scale: down within the task that zoomed out, after the store's other listeners saw the camera, and up once the camera rests. */
-export function followCamera(
-  store: CanvasStore,
-  scaleViewport: (pageScale: number) => void,
-) {
-  let raise: ReturnType<typeof setTimeout> | null = null
+export function followCamera(store: CanvasStore) {
   let following = true
-  const update = (raising: boolean) => {
-    if (!following) return
-    const target = pageScaleTarget(store)
-    const { pageScale } = store.getState()
-    if (target < pageScale || (raising && target > pageScale)) {
-      setPageScale(store, target)
-      scaleViewport(target)
+  const target = () => pageScaleFor(store.getState().camera.scale)
+  const lower = () => {
+    if (following && target() < store.getState().pageScale) {
+      store.setState({ pageScale: target() })
     }
   }
+  const raise = debounce(() => {
+    if (target() > store.getState().pageScale) {
+      store.setState({ pageScale: target() })
+    }
+  }, RAISE_DELAY_MS)
   const follow = () => {
-    if (raise !== null) clearTimeout(raise)
-    queueMicrotask(() => update(false))
-    raise = setTimeout(() => {
-      raise = null
-      update(true)
-    }, RAISE_DELAY_MS)
+    queueMicrotask(lower)
+    raise()
   }
   const unsubscribe = store.subscribe((state, previous) => {
-    if (state.transform !== previous.transform) follow()
+    if (state.camera !== previous.camera) follow()
   })
   follow()
   return () => {
     following = false
     unsubscribe()
-    if (raise !== null) clearTimeout(raise)
+    raise.cancel()
   }
 }
 
@@ -58,11 +48,17 @@ export function usePageScale() {
   useEffect(() => {
     if (!scales) return
     const viewport = viewportScaler(document)
-    const stop = followCamera(store, viewport.scale)
+    const stopViewport = store.subscribe((state, previous) => {
+      if (state.pageScale !== previous.pageScale) {
+        viewport.scale(state.pageScale)
+      }
+    })
+    const stop = followCamera(store)
     return () => {
       stop()
+      stopViewport()
       viewport.remove()
-      setPageScale(store, 1)
+      store.setState({ pageScale: 1 })
     }
   }, [scales, store])
 }

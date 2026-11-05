@@ -42,7 +42,7 @@ function fieldHitAt(
   return field && { field, hit: hit.hit }
 }
 
-/** The richtext field to edit under a point in web view coordinates, with its frame's document and the point in its frame. */
+/** The richtext field to edit under a point in the page's CSS pixels, with its frame's document and the point in its frame. */
 export function editableFieldAt(
   surface: FrameSurface,
   doc: PageDocument<SchemaRegistry>,

@@ -21,7 +21,12 @@ import {
 import { useStore } from 'zustand'
 
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
-import { type CanvasStore, createCanvasStore } from './canvas-store.js'
+import {
+  type CanvasStore,
+  createCanvasStore,
+  worldMoved,
+  worldTransform,
+} from './canvas-store.js'
 import styles from './canvas.module.css'
 import { useCameraHandlers, useFramesLayout } from './use-canvas-bridge.js'
 import { usePageScale } from './use-page-scale.js'
@@ -48,7 +53,7 @@ function useCameraOutput(
   useEffect(
     () =>
       store.subscribe((state, previous) => {
-        if (state.transform !== previous.transform) move(state.transform, false)
+        if (worldMoved(state, previous)) move(worldTransform(state), false)
       }),
     [store, move],
   )
@@ -153,7 +158,7 @@ export function NativeCanvas({
   const { iframes, register } = useFrameRegistry()
   const rootRef = useRef<HTMLDivElement>(null)
   const { cameraRef, contentRef, onGestureChange } = useCameraTransform({
-    initialTransform: store.getState().transform,
+    initialTransform: worldTransform(store.getState()),
   })
   useCameraOutput(store, onGestureChange)
   const value = useMemo<CanvasValue>(

@@ -12,6 +12,7 @@ import type { Point } from '#protocol'
 
 import { useBridge, useNativeCapability } from '#bridge'
 import { useCanvas } from '#canvas'
+import { worldMoved } from '#canvas/canvas-store.js'
 import { nodeHitAt } from '#canvas/node-at-point.js'
 import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
 import { editableFieldOf, setHovered, useRichtext } from '#richtext'
@@ -101,8 +102,7 @@ export function usePointerHover(doc: Doc) {
     })
     const stopCamera = store.subscribe((state, previous) => {
       const moved =
-        state.transform !== previous.transform ||
-        state.origins !== previous.origins
+        worldMoved(state, previous) || state.origins !== previous.origins
       if (moved && pointer) schedule()
     })
     const stopSwitch = whenChanged(selection, (s) => s.hoverEnabled, schedule)
