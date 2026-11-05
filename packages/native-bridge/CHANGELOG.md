@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0] - 2026-11-05
+
+### 🚀 Features
+
+- *(native-bridge)* Edit canvas richtext with a long press on touch
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* End long presses cleanly and hint hover only where editing works
+- *(native-bridge)* Hint no richtext field while native pauses hover
 ## [0.5.1] - 2026-11-05
 
 ### 🐛 Bug Fixes
