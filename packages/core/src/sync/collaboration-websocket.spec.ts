@@ -9,16 +9,17 @@ import {
   connectStubSocket,
   createAttachedProvider,
   createStubSocket,
+  frameTypes,
   providerMap,
   receive,
 } from './__tests__/collaboration-test-utils.js'
 
 const settled = () => new Promise((resolve) => setTimeout(resolve))
 
-function joining() {
-  const socket = connectStubSocket(createStubSocket())
-  const provider = createAttachedProvider(socket, 'room', new Y.Doc(), true)
-  return { socket, provider }
+function joining(socket = connectStubSocket(createStubSocket())) {
+  const document = new Y.Doc()
+  const provider = createAttachedProvider(socket, 'room', document, true)
+  return { socket, provider, document }
 }
 
 async function joined() {
@@ -67,4 +68,13 @@ it('leaves the rooms of a closed socket without a word', async () => {
   socket.onClose({ event: new CloseEvent('close', { code: 1006 }) })
   provider.detach()
   expect(closeFrames(socket, 'room')).toBe(0)
+})
+
+it('keeps nothing a room sends while its socket is down', () => {
+  const { socket, provider, document } = joining(createStubSocket())
+  document.getText('text').insert(0, 'offline')
+  provider.setAwarenessField('user', { name: 'Ada' })
+  provider.detach()
+  connectStubSocket(socket)
+  expect(frameTypes(socket, 'room')).toEqual([])
 })

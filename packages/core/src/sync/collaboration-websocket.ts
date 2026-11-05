@@ -27,13 +27,21 @@ export class CollaborationWebsocket extends HocuspocusProviderWebsocket {
     super.onClose(parameters)
   }
 
+  override send(message: unknown) {
+    if (this.isOpen()) super.send(message)
+  }
+
+  private isOpen() {
+    return this.webSocket?.readyState === WebSocket.OPEN
+  }
+
   private watch(provider: HocuspocusProvider) {
     if (this.watched.has(provider)) return
     this.watched.add(provider)
     provider.on(
       'outgoingMessage',
       ({ message }: onOutgoingMessageParameters) => {
-        if (message.type === MessageType.Auth) {
+        if (message.type === MessageType.Auth && this.isOpen()) {
           this.announced.add(provider.effectiveName)
         }
       },

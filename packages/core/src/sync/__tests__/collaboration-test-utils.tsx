@@ -95,28 +95,30 @@ function addressOf(message: unknown) {
   }
 }
 
-function addressesOf(
-  socket: HocuspocusProviderWebsocket,
-  name: string,
-  type: MessageType,
-) {
+function framesOf(socket: HocuspocusProviderWebsocket, name: string) {
   const queue = (socket as unknown as { messageQueue: unknown[] }).messageQueue
   return [...queue, ...(sentFrames.get(socket) ?? [])]
     .map(addressOf)
-    .filter((frame) => frame?.type === type)
-    .map((frame) => frame!.address)
-    .filter((address) => address.split('\0')[0] === name)
+    .filter((frame) => frame?.address.split('\0')[0] === name)
+    .map((frame) => frame!)
+}
+
+export function frameTypes(socket: HocuspocusProviderWebsocket, name: string) {
+  return framesOf(socket, name).map((frame) => frame.type)
 }
 
 export function closeFrames(socket: HocuspocusProviderWebsocket, name: string) {
-  return addressesOf(socket, name, MessageType.CLOSE).length
+  return frameTypes(socket, name).filter((type) => type === MessageType.CLOSE)
+    .length
 }
 
 export function authAddresses(
   socket: HocuspocusProviderWebsocket,
   name: string,
 ) {
-  return addressesOf(socket, name, MessageType.Auth)
+  return framesOf(socket, name)
+    .filter((frame) => frame.type === MessageType.Auth)
+    .map((frame) => frame.address)
 }
 
 export function receive(
