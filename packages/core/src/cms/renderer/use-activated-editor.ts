@@ -13,23 +13,29 @@ function syncEditable(editor: Editor, isActive: boolean) {
 /** An initial selection that places a caret rather than selecting a range. */
 export type CaretSelection = Exclude<RichTextInitialSelection, { from: number }>
 
-function caretPosition(editor: Editor, selection: CaretSelection) {
-  if (typeof selection !== 'object') return selection
+function textSelection(editor: Editor, selection: RichTextInitialSelection) {
+  const end = editor.state.doc.content.size
+  if (typeof selection === 'number') return selection
+  if (selection === 'end') return end
+  if ('from' in selection) return selection
   const hit = editor.view.posAtCoords({ left: selection.x, top: selection.y })
-  return hit?.pos ?? 'end'
+  return hit?.pos ?? end
 }
 
-/** Focuses `editor` with its caret or selection at `selection`. */
+/**
+ * Focuses `editor` with its caret or selection at `selection` and scrolls that
+ * into view. The focus does not scroll, as iOS zooms into small text it
+ * scrolls to, and a focused editor is not focused again, as iOS then drops the
+ * keyboard a touch raised.
+ */
 export function focusEditorAt(
   editor: Editor,
   selection: RichTextInitialSelection,
 ) {
   if (editor.isDestroyed) return
-  if (typeof selection === 'object' && 'from' in selection) {
-    editor.chain().setTextSelection(selection).focus().run()
-    return
-  }
-  editor.commands.focus(caretPosition(editor, selection))
+  editor.commands.setTextSelection(textSelection(editor, selection))
+  if (!editor.isFocused) editor.view.focus()
+  editor.commands.scrollIntoView()
 }
 
 function releaseSelection(editor: Editor) {
