@@ -53,7 +53,6 @@ async function renewWith(
   }
 }
 
-/** Renews a refused session once; true when the work may retry, null without a recovery. */
 export function recoverSession(
   reason: SessionRecoveryReason,
   startedIn = generation,
