@@ -27,7 +27,7 @@ interface OwnedDocument {
 /**
  * The page document over `ydoc`, created on commit so a render React discards leaves no observers behind.
  * A registry change, e.g. a new locale, keeps the current instance until its replacement commits.
- * The previous instance is destroyed after the DOM update that follows a switch or unmount.
+ * The previous instance is destroyed shortly after a switch or unmount.
  */
 export function useOwnedPageDocument(
   ydoc: Y.Doc | null,
