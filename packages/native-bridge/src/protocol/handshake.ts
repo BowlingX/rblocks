@@ -22,7 +22,7 @@ const configureSchema = named(
     ...peerShape,
     input: described(
       z.enum(['pointer', 'touch']),
-      'How the user points: with touch the page leaves selection to selection.at and hints at every editable text field in view.',
+      'How the user points: with touch the page leaves selection to selection.at and edits a field in place after a long press instead of hinting at the one under the pointer.',
     ),
     insets: insetsSchema,
     readOnly: described(

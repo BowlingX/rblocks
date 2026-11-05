@@ -13,18 +13,26 @@ import { type CanvasValue, useCanvas } from '#canvas'
 import { frameProjection } from '#canvas/node-rects.js'
 
 import { placeSelection, startEditing } from './canvas-placement.js'
-import { listenForDoubleTaps } from './double-tap.js'
+import {
+  listenForDoubleClicks,
+  listenForLongPresses,
+  type LongPressHandlers,
+} from './edit-gestures.js'
 import { editableFieldAt, fieldEditorIn } from './frame-fields.js'
 import { useRichtext } from './richtext-context.js'
 import {
   deactivate,
+  editsAt,
   type FieldEditor,
   type RichtextStore,
+  setPressed,
 } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAt } from './word-at.js'
 
 type Doc = PageDocument<SchemaRegistry>
+
+type FieldHit = NonNullable<ReturnType<typeof editableFieldAt>>
 
 function wordAtPoint(editor: FieldEditor, local: Point) {
   const pos = editor.view.posAtCoords({ left: local.x, top: local.y })?.pos
@@ -45,6 +53,56 @@ function editWordAt(
     ...field,
     initialSelection: editor ? wordAtPoint(editor, local) : local,
   })
+}
+
+function pressToEdit(
+  canvas: CanvasValue,
+  doc: Doc,
+  store: RichtextStore,
+): LongPressHandlers {
+  let held: FieldHit | null = null
+  return {
+    hold(point) {
+      held = editsAt(store, point)
+        ? null
+        : editableFieldAt(canvas.surface, doc, point)
+      if (held) setPressed(store, { ...held.field, stage: 'holding' })
+      return held !== null
+    },
+    ready() {
+      if (held) setPressed(store, { ...held.field, stage: 'ready' })
+    },
+    release() {
+      setPressed(store, null)
+      if (held) {
+        startEditing(store, { ...held.field, initialSelection: held.local })
+      }
+      held = null
+    },
+    cancel() {
+      held = null
+      setPressed(store, null)
+    },
+  }
+}
+
+function listenForEditGestures(
+  canvas: CanvasValue,
+  doc: Doc,
+  store: RichtextStore,
+  root: HTMLElement,
+) {
+  const stopClicks = listenForDoubleClicks(root, (point) =>
+    editWordAt(canvas, doc, store, point),
+  )
+  const stopPresses = listenForLongPresses(
+    root,
+    pressToEdit(canvas, doc, store),
+  )
+  return () => {
+    stopClicks()
+    stopPresses()
+  }
 }
 
 function canvasHost(
@@ -97,8 +155,8 @@ function endWhenFieldGone(doc: Doc, store: RichtextStore) {
 
 /**
  * Inline richtext editing on the canvas: once native announced `richtext`, a
- * double tap or double click edits the field under it with the word there
- * selected, native's `richtext.*`
+ * double click edits the field under it with the word there selected and a
+ * long press with touch or a pen with the caret there, native's `richtext.*`
  * messages edit and format fields, and editing ends when editing turns off
  * or the field goes away or is replaced.
  */
@@ -114,9 +172,7 @@ export function useCanvasRichtext(doc: Doc) {
   useEffect(() => {
     const root = canvas.rootRef.current
     if (!root || readOnly || !inPlace) return
-    return listenForDoubleTaps(root, (point) =>
-      editWordAt(canvas, doc, store, point),
-    )
+    return listenForEditGestures(canvas, doc, store, root)
   }, [canvas, doc, store, readOnly, inPlace])
   const host = useMemo(
     () => canvasHost(canvas, doc, store),

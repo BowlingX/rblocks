@@ -166,6 +166,7 @@ const EVENTS: Events = {
         ...heading,
         frameId: 'page-1',
         rect: { x: 160, y: 100, width: 320, height: 40 },
+        press: 'ready',
       },
     ],
     richtext: {

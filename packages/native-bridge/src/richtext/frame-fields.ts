@@ -158,14 +158,6 @@ export function editableFieldOf(
   return key && { frameId, ...key }
 }
 
-/** Every field of a frame's document that can be edited in place and shows. */
-export function visibleFields(frameDocument: Document): VisibleField[] {
-  const memo: ClipEdges = new Map()
-  return [...frameDocument.querySelectorAll(EDITABLE_FIELD)].flatMap(
-    (field) => visibleField(field, memo) ?? [],
-  )
-}
-
 /** One field of a frame's document, when it can be edited in place and shows. */
 export function visibleFieldIn(frameDocument: Document, key: FieldKey) {
   const field = fieldElementIn(frameDocument, key)
