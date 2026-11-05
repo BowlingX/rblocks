@@ -27,43 +27,76 @@ export interface RouteRequests {
   close(): void
 }
 
-export function createRouteRequests(): RouteRequests {
-  let session: SessionRouter | null = null
+const noRoutesError = () =>
+  new BridgeError({
+    code: 'rejected',
+    message: 'The page shows no routes to open the route in',
+  })
+
+const sessionEndedError = () =>
+  new BridgeError({
+    code: 'internal',
+    message: 'The session ended before the route rendered',
+  })
+
+function createOpenings() {
   let opened = 0
   let pending: Request[] = []
-  let refusal: ReturnType<typeof setTimeout> | undefined
-  const subscribers = new Set<() => void>()
-
   function takeUpTo(opening: number) {
     const taken = pending.filter((request) => request.opening <= opening)
     pending = pending.filter((request) => request.opening > opening)
     return taken
   }
-
   function refuseUpTo(opening: number, error: unknown) {
     for (const { reject } of takeUpTo(opening)) reject(error)
   }
+  return {
+    add(route: RouteOpen) {
+      opened += 1
+      const { promise, resolve, reject } = Promise.withResolvers<void>()
+      const request = { opening: opened, route, resolve, reject }
+      pending.push(request)
+      return { request, promise }
+    },
+    latest: () => pending.at(-1),
+    waiting: () => pending.length > 0,
+    takeUpTo,
+    refuseUpTo,
+    refuseAll: (error: unknown) => refuseUpTo(opened, error),
+  }
+}
 
-  function awaitRoutes() {
-    if (subscribers.size > 0 || pending.length === 0) {
-      clearTimeout(refusal)
-      refusal = undefined
+function refusalTimer(refuse: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return (waiting: boolean) => {
+    if (!waiting) {
+      clearTimeout(timer)
+      timer = undefined
       return
     }
-    refusal ??= setTimeout(() => {
-      refusal = undefined
-      const error = new BridgeError({
-        code: 'rejected',
-        message: 'The page shows no routes to open the route in',
-      })
-      refuseUpTo(opened, error)
+    timer ??= setTimeout(() => {
+      timer = undefined
+      refuse()
     }, NO_ROUTES_TIMEOUT_MS)
+  }
+}
+
+export function createRouteRequests(): RouteRequests {
+  let session: SessionRouter | null = null
+  const openings = createOpenings()
+  const subscribers = new Set<() => void>()
+  const refuseWithoutRoutes = refusalTimer(() =>
+    openings.refuseAll(noRoutesError()),
+  )
+
+  function awaitRoutes() {
+    refuseWithoutRoutes(subscribers.size === 0 && openings.waiting())
   }
 
   function show(request: Request) {
     session
       ?.navigate(request.route, request.opening)
-      .catch((error: unknown) => refuseUpTo(request.opening, error))
+      .catch((error: unknown) => openings.refuseUpTo(request.opening, error))
   }
 
   function notify() {
@@ -72,10 +105,7 @@ export function createRouteRequests(): RouteRequests {
 
   return {
     open(route) {
-      opened += 1
-      const { promise, resolve, reject } = Promise.withResolvers<void>()
-      const request = { opening: opened, route, resolve, reject }
-      pending.push(request)
+      const { request, promise } = openings.add(route)
       show(request)
       awaitRoutes()
       return promise
@@ -92,12 +122,12 @@ export function createRouteRequests(): RouteRequests {
     serve(create) {
       if (session) return
       session = create()
-      const latest = pending.at(-1)
+      const latest = openings.latest()
       if (latest) show(latest)
       notify()
     },
     rendered(opening) {
-      const settled = takeUpTo(opening)
+      const settled = openings.takeUpTo(opening)
       for (const { resolve } of settled) resolve()
       awaitRoutes()
       return settled.length > 0
@@ -105,13 +135,7 @@ export function createRouteRequests(): RouteRequests {
     close() {
       session?.router.dispose()
       session = null
-      refuseUpTo(
-        opened,
-        new BridgeError({
-          code: 'internal',
-          message: 'The session ended before the route rendered',
-        }),
-      )
+      openings.refuseAll(sessionEndedError())
       awaitRoutes()
       notify()
     },
