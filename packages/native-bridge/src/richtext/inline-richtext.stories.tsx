@@ -108,12 +108,12 @@ export const TouchEditing = meta.story({
   },
 })
 
-/** A long press that moves before it is ready lets the field go without editing it. */
-export const TouchPressMoved = meta.story({
+/** A long press lets its field go without editing it when the finger moves before it is ready, or when native activates a field meanwhile. */
+export const TouchPressLetGo = meta.story({
   beforeEach: fresh({ input: 'touch' }),
   render,
   play: async ({ canvasElement }) => {
-    const { peer } = current()
+    const { peer, ids } = current()
     await zoomOut(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const body = fieldPoint(canvasElement, 'page-1', 'body')
@@ -129,6 +129,22 @@ export const TouchPressMoved = meta.story({
     await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
     lift()
     expect(peer.all('richtext.activated')).toEqual([])
+
+    const liftReady = pressAt(root, body)
+    await waitFor(() =>
+      expect(peer.last('overlay')?.textFields).toMatchObject([
+        { fieldPath: 'body', press: 'ready' },
+      ]),
+    )
+    expect(await activateField(peer, ids.quote, 'heading')).toEqual({
+      ran: true,
+    })
+    liftReady()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(peer.all('richtext.activated').map((m) => m.fieldPath)).toEqual([
+      'heading',
+    ])
+    expect(peer.last('overlay')?.textFields).toEqual([])
   },
 })
 

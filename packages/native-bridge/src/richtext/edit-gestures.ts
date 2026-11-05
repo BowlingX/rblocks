@@ -1,5 +1,7 @@
 import type { Point } from '#protocol'
 
+import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
+
 const HOLD_MS = 250
 const READY_MS = 450
 const PRESS_SLOP = 10
@@ -21,23 +23,6 @@ interface Press {
 
 function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y)
-}
-
-function pointOf(event: MouseEvent): Point {
-  return { x: event.clientX, y: event.clientY }
-}
-
-function passiveListeners(target: HTMLElement) {
-  const controller = new AbortController()
-  const on = <K extends keyof HTMLElementEventMap>(
-    type: K,
-    listener: (event: HTMLElementEventMap[K]) => void,
-  ) =>
-    target.addEventListener(type, listener, {
-      signal: controller.signal,
-      passive: true,
-    })
-  return { on, stop: () => controller.abort() }
 }
 
 export function listenForDoubleClicks(

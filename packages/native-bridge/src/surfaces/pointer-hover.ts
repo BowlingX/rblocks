@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 
 import type { FrameSurface } from '@rblocks/core/internal/editor/frame-surface.js'
+import type { StoreApi } from 'zustand/vanilla'
 
 import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { isSelectableNode } from '@rblocks/core/cms/document.js'
@@ -12,6 +13,7 @@ import type { Point } from '#protocol'
 import { useBridge, useNativeCapability } from '#bridge'
 import { useCanvas } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
+import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
 import { editableFieldOf, setHovered, useRichtext } from '#richtext'
 import { setHover, useSelection } from '#selection'
 
@@ -45,27 +47,34 @@ function followPointer(
   root: HTMLElement,
   onPointer: (point: Point | null) => void,
 ) {
-  const controller = new AbortController()
-  const options = { signal: controller.signal, passive: true }
-  root.addEventListener(
-    'pointermove',
-    (event) => onPointer({ x: event.clientX, y: event.clientY }),
-    options,
-  )
-  root.addEventListener('pointerleave', () => onPointer(null), options)
-  return () => controller.abort()
+  const { on, stop } = passiveListeners(root)
+  on('pointermove', (event) => onPointer(pointOf(event)))
+  on('pointerleave', () => onPointer(null))
+  return stop
+}
+
+function whenChanged<State>(
+  store: StoreApi<State>,
+  pick: (state: State) => unknown,
+  then: () => void,
+) {
+  return store.subscribe((state, previous) => {
+    if (pick(state) !== pick(previous)) then()
+  })
 }
 
 /**
  * With pointer input, hit tests what is under the pointer once per frame
- * after it, the camera or native's hover switch changed: the node the
- * selection hovers and, once native announced `richtext`, the field the
- * overlay hints while hover is on and no field is edited.
+ * after it, the camera, native's hover switch or the edited field changed:
+ * the node the selection hovers and, once native announced `richtext` for an
+ * editable document, the field the overlay hints while hover is on and no
+ * field is edited.
  */
 export function usePointerHover(doc: Doc) {
   const richtext = useRichtext()
   const inPlace = useNativeCapability('richtext')
-  const { input } = useBridge().configure
+  const { input, readOnly } = useBridge().configure
+  const editable = inPlace && !readOnly
   const { rootRef, surface, store } = useCanvas()
   const selection = useSelection()
   useEffect(() => {
@@ -76,7 +85,7 @@ export function usePointerHover(doc: Doc) {
     const hover = () => {
       frame = null
       const hintsFields =
-        inPlace &&
+        editable &&
         selection.getState().hoverEnabled &&
         !richtext.getState().target
       const { nodeId, field } = hoverAt(surface, doc, pointer, hintsFields)
@@ -96,16 +105,16 @@ export function usePointerHover(doc: Doc) {
         state.origins !== previous.origins
       if (moved && pointer) schedule()
     })
-    const stopSwitch = selection.subscribe((state, previous) => {
-      if (state.hoverEnabled !== previous.hoverEnabled) schedule()
-    })
+    const stopSwitch = whenChanged(selection, (s) => s.hoverEnabled, schedule)
+    const stopEditing = whenChanged(richtext, (s) => s.target, schedule)
     return () => {
       stopPointer()
       stopCamera()
       stopSwitch()
+      stopEditing()
       if (frame !== null) cancelAnimationFrame(frame)
       setHover(selection, { pointerNodeId: null })
       setHovered(richtext, null)
     }
-  }, [input, inPlace, rootRef, surface, store, selection, richtext, doc])
+  }, [input, editable, rootRef, surface, store, selection, richtext, doc])
 }

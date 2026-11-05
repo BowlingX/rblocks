@@ -132,8 +132,8 @@ export function setPressed(store: RichtextStore, pressed: PressedField | null) {
 }
 
 export function editsAt(store: RichtextStore, point: Point) {
-  const { target, fieldRect } = store.getState()
-  return !!target && !!fieldRect && containsPoint(fieldRect, point)
+  const { fieldRect } = store.getState()
+  return !!fieldRect && containsPoint(fieldRect, point)
 }
 
 /**

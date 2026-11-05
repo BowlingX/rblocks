@@ -64,8 +64,10 @@ function pressToEdit(canvas: CanvasValue, doc: Doc, store: RichtextStore) {
     return {
       ready: () => setPressed(store, { ...field, stage: 'ready' }),
       end(edit) {
-        if (edit) startEditing(store, { ...field, initialSelection: local })
-        else setPressed(store, null)
+        if (edit && store.getState().pressed) {
+          startEditing(store, { ...field, initialSelection: local })
+        }
+        setPressed(store, null)
       },
     }
   }
