@@ -11,9 +11,10 @@ export type SessionRecovery = (
 let recovery: SessionRecovery | null = null
 let renewal: Promise<boolean> | null = null
 let generation = 0
+let renewedIn = 0
 const renewedListeners = new Set<() => void>()
 
-/** Counts the renewals so far; work takes it when it starts, to hand it to `recoverSession` once the server refused it. */
+/** Counts the renewals that finished so far, renewed or not; work takes it when it starts, to hand it to `recoverSession` once the server refused it. */
 export function sessionGeneration() {
   return generation
 }
@@ -34,19 +35,25 @@ export function onSessionRenewed(listener: () => void) {
   }
 }
 
-function renewedOnce() {
-  generation += 1
-  for (const listener of renewedListeners) listener()
+async function attempt(active: SessionRecovery, reason: SessionRecoveryReason) {
+  try {
+    return await active(reason)
+  } catch {
+    return false
+  }
 }
 
 async function renewWith(
   active: SessionRecovery,
   reason: SessionRecoveryReason,
 ) {
+  const renewed = await attempt(active, reason)
+  generation += 1
+  if (!renewed) return false
+  renewedIn = generation
   try {
-    const renewed = await active(reason)
-    if (renewed) renewedOnce()
-    return renewed
+    for (const listener of renewedListeners) listener()
+    return true
   } catch {
     return false
   }
@@ -57,9 +64,12 @@ async function renewWith(
  * `startedIn` generation, the current one by default. A registered recovery
  * renews it once for every failure that arrives meanwhile, and the promise
  * says whether it did; a recovery or listener that throws counts as not
- * renewed. Work that started before the latest renewal finished resolves true
- * right away, to retry on the new session. Without a recovery the web's expiry
- * check runs, which shows the reload dialog, and this returns null.
+ * renewed. Work that started before a renewal finished starts none: it
+ * resolves true right away when one renewed since, to retry on the new
+ * session, joins the renewal in flight, and else resolves false, as the
+ * session it was refused with could not be renewed. Without a recovery the
+ * web's expiry check runs, which shows the reload dialog, and this returns
+ * null.
  */
 export function recoverSession(
   reason: SessionRecoveryReason,
@@ -70,8 +80,10 @@ export function recoverSession(
     void reportPossibleSessionExpiry()
     return null
   }
-  if (startedIn < generation) return Promise.resolve(true)
-  renewal ??= renewWith(active, reason).finally(() => {
+  if (startedIn < renewedIn) return Promise.resolve(true)
+  if (renewal) return renewal
+  if (startedIn < generation) return Promise.resolve(false)
+  renewal = renewWith(active, reason).finally(() => {
     renewal = null
   })
   return renewal

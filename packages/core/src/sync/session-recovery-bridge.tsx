@@ -10,10 +10,11 @@ import {
 } from '#app/session-expired/session-recovery.js'
 
 /**
- * Hands a room the server refused to the session recovery; after a renewal
- * the socket reconnects and the room authenticates again. A refusal of a
- * socket opened before the latest renewal finished renews nothing, as that
- * renewal reconnects it already.
+ * Hands a room the server refused to the session recovery, which renews the
+ * session unless a renewal finished since the room began authenticating:
+ * after one that renewed, the socket reconnects and the room authenticates
+ * again; after one that could not, the room stays refused, as native, told
+ * so, decides the rest. A refusal while a renewal runs waits for it.
  */
 export function SessionRecoveryBridge() {
   const openedIn = useRef<number | null>(null)
