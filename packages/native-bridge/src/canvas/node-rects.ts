@@ -12,6 +12,8 @@ import type { Overlay, Point, Rect } from '#protocol'
 
 import type { CanvasValue } from './canvas-context.js'
 
+import { viewRect } from './page-scale.js'
+
 type FrameRect = Overlay['selection'][number]['rects'][number]
 
 type MeasuredCanvas = Pick<
@@ -207,17 +209,16 @@ export function createNodeRectCache(canvas: MeasuredCanvas) {
 
 export type NodeRectCache = ReturnType<typeof createNodeRectCache>
 
-/** The rects of `nodeId` as client rects, read now. */
+/** The rects of `nodeId` in web view coordinates, read now. */
 export function nodeScreenRects(
   canvas: MeasuredCanvas,
   nodeId: string,
 ): ScreenRect[] {
+  const { pageScale } = canvas.store.getState()
   return createNodeRectCache(canvas)
     .of(nodeId)
-    .map(({ rect }) => ({
-      left: rect.x,
-      top: rect.y,
-      width: rect.width,
-      height: rect.height,
-    }))
+    .map(({ rect }) => {
+      const { x, y, width, height } = viewRect(rect, pageScale)
+      return { left: x, top: y, width, height }
+    })
 }

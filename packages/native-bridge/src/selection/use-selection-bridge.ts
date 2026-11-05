@@ -14,7 +14,7 @@ import {
   useFrameChannel,
   useNativeCapability,
 } from '#bridge'
-import { useCanvas } from '#canvas'
+import { cssPoint, useCanvas } from '#canvas'
 import { type NativeMessages, type Point } from '#protocol'
 
 import { nodeAt } from './hit-test.js'
@@ -94,6 +94,7 @@ function usePointerPick(pick: (point: Point, extend: boolean) => unknown) {
  */
 export function useSelectionBridge(doc: Doc, claim: PointClaim) {
   const selection = useSelection()
+  const { store } = useCanvas()
   const pick = usePick(doc, claim)
   useSelectionReport(doc)
   usePointerPick(pick)
@@ -105,14 +106,14 @@ export function useSelectionBridge(doc: Doc, claim: PointClaim) {
           nodeIds.filter((nodeId) => isSelectableNode(doc, nodeId)),
         ),
       'selection.at': ({ point, extend }) => ({
-        nodeIds: [...pick(point, extend)],
+        nodeIds: [...pick(cssPoint(point, store.getState().pageScale), extend)],
       }),
       'selection.hover': ({ nodeId }) =>
         setHover(selection, { highlightNodeId: nodeId }),
       'pointer.hover': ({ enabled }) =>
         setHover(selection, { hoverEnabled: enabled }),
     }),
-    [doc, selection, pick],
+    [doc, selection, store, pick],
   )
   useBridgeHandlers(handlers)
 }

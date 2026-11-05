@@ -22,24 +22,24 @@ export function useCameraHandlers() {
   const { insets } = useBridge().configure
   const handlers = useMemo<MessageHandlers<NativeMessages>>(() => {
     const view = () => cameraFrame(canvas, insets)
-    const current = () => canvas.store.getState().transform
+    const current = () => view().camera
     return {
       'camera.set': ({ camera, seq }) => applyCamera(canvas.store, camera, seq),
       'camera.fit': () => {
         const target = fitTarget(frameLayouts(canvas))
         return {
-          camera: cameraOf(target ? fitView(view(), target) : current()),
+          camera: cameraOf(target ? fitView(view(), target) : current(), 1),
         }
       },
       'camera.reset': () => {
         const frame = primaryRect(frameLayouts(canvas))
         return {
-          camera: cameraOf(frame ? resetView(view(), frame) : current()),
+          camera: cameraOf(frame ? resetView(view(), frame) : current(), 1),
         }
       },
       'camera.reveal': ({ nodeId }) => {
         const transform = revealView(view(), nodeScreenRects(canvas, nodeId))
-        return { camera: transform && cameraOf(transform) }
+        return { camera: transform && cameraOf(transform, 1) }
       },
       'frames.move': ({ frameId, origin }) =>
         moveFrame(canvas.store, frameId, origin),

@@ -1,4 +1,5 @@
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
+import { getRenderedScale } from '@rblocks/core/ui/canvas'
 import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -14,6 +15,7 @@ import {
   createDemoDocument,
   createSymbolDocument,
 } from '#__fixtures__/demo-document.js'
+import { UNSCALED_CAPABILITIES } from '#__fixtures__/native-peer.js'
 import { CAPABILITIES } from '#protocol'
 
 const meta = preview.meta({
@@ -166,6 +168,52 @@ export const Camera = meta.story({
     expect(
       await peer.client.request('camera.reveal', { nodeId: 'nope' }),
     ).toEqual({ camera: null })
+  },
+})
+
+/** Once native announced `scale`, scales the viewport down as soon as the camera zooms out past it and back up once the camera rests zoomed in, the CSS transform making up for it; cameras, overlays and points stay in web view coordinates. */
+export const PageScale = meta.story({
+  beforeEach: fresh({ input: 'touch', capabilities: [...CAPABILITIES] }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = current()
+    const viewport = () =>
+      [
+        ...document.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]'),
+      ].at(-1)?.content
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const placement = root.querySelector<HTMLElement>(
+      '[data-frame-id="page-1"]',
+    )!
+    await zoomOut(peer)
+    await waitFor(() => expect(viewport()).toContain('initial-scale=0.5,'))
+    await waitFor(() => expect(getRenderedScale(placement)).toBeCloseTo(0.6))
+    expect(peer.last('overlay')?.camera).toEqual({ x: 0, y: 0, scale: 0.3 })
+
+    const banner = await selectedRect(peer, ids.banner)
+    expect(banner.width).toBeCloseTo(1024 * 0.3)
+    expect(
+      await peer.client.request('selection.at', {
+        point: centerOf(banner),
+        extend: false,
+      }),
+    ).toEqual({ nodeIds: [ids.banner] })
+    const { camera: fit } = await peer.client.request('camera.fit', {})
+    const { width } = root.getBoundingClientRect()
+    expect(fit.scale).toBeCloseTo(Math.min(1, (width * 0.5) / 1024))
+
+    await peer.client.emit('camera.set', {
+      camera: { x: 0, y: 0, scale: 0.05 },
+      seq: 2,
+    })
+    await waitFor(() => expect(viewport()).toContain('initial-scale=0.125,'))
+    await peer.client.emit('camera.set', {
+      camera: { x: 0, y: 0, scale: 1 },
+      seq: 3,
+    })
+    expect(viewport()).toContain('initial-scale=0.125,')
+    await waitFor(() => expect(viewport()).toContain('initial-scale=1,'))
+    expect(peer.last('overlay')?.camera).toEqual({ x: 0, y: 0, scale: 1 })
   },
 })
 
@@ -410,7 +458,7 @@ export const AnnouncedCapabilities = meta.story({
 
     await peer.client.request('configure', {
       ...peer.configuration,
-      capabilities: [...CAPABILITIES],
+      capabilities: UNSCALED_CAPABILITIES,
     })
     await waitFor(() =>
       expect(peer.last('presence.users')?.users).toMatchObject([
