@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.30.1] - 2026-11-05
+
+### 🐛 Bug Fixes
+
+- *(core)* Focus a new richtext editor once it is created
+- *(core)* Focus richtext editors without scrolling or refocusing
 ## [0.30.0] - 2026-11-05
 
 ### 🚀 Features

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.1] - 2026-11-05
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Focus a long-pressed field within the touch and select the word there
 ## [0.6.0] - 2026-11-05
 
 ### 🚀 Features
