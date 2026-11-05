@@ -14,12 +14,12 @@ import {
   connectStubSocket,
   createStubSocket,
   providerMap,
-  roomProvider,
   SocketWrapper,
 } from './__tests__/collaboration-test-utils.js'
 import { ANONYMOUS_AWARENESS_USER } from './awareness-user.js'
 import { DocumentRoom } from './document-room.js'
 import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
+import { findRoom } from './session-provider.js'
 
 vi.mock(
   '#app/auth/client.jsx',
@@ -54,8 +54,8 @@ describe('SubdocSync', () => {
         <DocumentRoom id="room-a" document={docA} />
       </SocketWrapper>,
     )
-    expect(roomProvider(socket, SYM)?.document).toBe(symA)
-    const destroySpy = vi.spyOn(roomProvider(socket, SYM)!, 'destroy')
+    expect(findRoom(socket, SYM)?.document).toBe(symA)
+    const destroySpy = vi.spyOn(findRoom(socket, SYM)!, 'destroy')
 
     const docB = new Y.Doc()
     const symB = new Y.Doc({ guid: SYM })
@@ -66,7 +66,7 @@ describe('SubdocSync', () => {
       </SocketWrapper>,
     )
 
-    expect(roomProvider(socket, SYM)?.document).toBe(symB)
+    expect(findRoom(socket, SYM)?.document).toBe(symB)
     expect(destroySpy).toHaveBeenCalledTimes(1)
     expect(providerMap(socket).size).toBe(2)
   })
@@ -86,10 +86,10 @@ describe('SubdocSync', () => {
     act(() => {
       doc.getMap('refs').set(LATE, late1)
     })
-    expect(roomProvider(socket, LATE)?.document).toBe(late1)
+    expect(findRoom(socket, LATE)?.document).toBe(late1)
     expect(attachedDocs(attachSpy, LATE)).toEqual([late1])
 
-    const root = roomProvider(socket, 'room-a')!
+    const root = findRoom(socket, 'room-a')!
     act(() => {
       root.synced = true
     })
@@ -99,7 +99,7 @@ describe('SubdocSync', () => {
     })
     expect(attachedDocs(attachSpy, LATE)).toEqual([late1])
 
-    const lateProvider = roomProvider(socket, LATE)!
+    const lateProvider = findRoom(socket, LATE)!
     const destroySpy = vi.spyOn(lateProvider, 'destroy')
     await act(() => new Promise((resolve) => setTimeout(resolve)))
     const closesBefore = closeFrames(socket, LATE)
@@ -107,7 +107,7 @@ describe('SubdocSync', () => {
     act(() => {
       doc.getMap('refs').delete(LATE)
     })
-    expect(roomProvider(socket, LATE)).toBeUndefined()
+    expect(findRoom(socket, LATE)).toBeUndefined()
     expect(destroySpy).toHaveBeenCalledTimes(1)
     expect(closeFrames(socket, LATE)).toBe(closesBefore + 1)
 
@@ -115,7 +115,7 @@ describe('SubdocSync', () => {
     act(() => {
       doc.getMap('refs').set(LATE, late2)
     })
-    expect(roomProvider(socket, LATE)?.document).toBe(late2)
+    expect(findRoom(socket, LATE)?.document).toBe(late2)
     expect(attachedDocs(attachSpy, LATE)).toEqual([late1, late2])
   })
 
@@ -136,7 +136,7 @@ describe('SubdocSync', () => {
       doc.getMap('refs').set('a', replacing)
     })
 
-    expect(roomProvider(socket, SYM)?.document).toBe(replacing)
+    expect(findRoom(socket, SYM)?.document).toBe(replacing)
   })
 })
 
@@ -151,7 +151,7 @@ describe('DocumentRoom', () => {
         <DocumentRoom id="room-a" document={new Y.Doc()} />
       </SocketWrapper>,
     )
-    const destroySpy = vi.spyOn(roomProvider(socket, 'room-a')!, 'destroy')
+    const destroySpy = vi.spyOn(findRoom(socket, 'room-a')!, 'destroy')
     view.unmount()
     expect(providerMap(socket).size).toBe(0)
     expect(destroySpy).not.toHaveBeenCalled()
@@ -175,9 +175,9 @@ describe('DocumentRoom', () => {
     )
     await settled()
     expect(closeFrames(socket, 'room-a')).toBe(1)
-    expect(roomProvider(socket, 'room-a')?.document).toBe(reopened)
+    expect(findRoom(socket, 'room-a')?.document).toBe(reopened)
     const [left, joined] = authAddresses(socket, 'room-a')
-    expect(joined).toBe(roomProvider(socket, 'room-a')?.effectiveName)
+    expect(joined).toBe(findRoom(socket, 'room-a')?.effectiveName)
     expect(joined).not.toBe(left)
   })
 
@@ -197,7 +197,7 @@ describe('DocumentRoom', () => {
     ).toHaveLength(1)
     expect(providerMap(socket).size).toBe(1)
     expect(closeFrames(socket, 'room-a')).toBe(0)
-    const { effectiveName } = roomProvider(socket, 'room-a')!
+    const { effectiveName } = findRoom(socket, 'room-a')!
     expect(authAddresses(socket, 'room-a')).toEqual([effectiveName])
   })
 
@@ -222,7 +222,7 @@ describe('DocumentRoom', () => {
     )
     view.rerender(<SocketWrapper socket={socket}>{successor}</SocketWrapper>)
     expect(providerMap(socket).size).toBe(1)
-    expect(roomProvider(socket, 'room-a')?.document).toBe(successorDocument)
+    expect(findRoom(socket, 'room-a')?.document).toBe(successorDocument)
     expect(closeFrames(socket, 'room-a')).toBe(1)
   })
 })
@@ -239,7 +239,7 @@ describe('AwarenessUserBridge', () => {
       </SocketWrapper>,
     )
 
-    const provider = roomProvider(socket, 'room-a')!
+    const provider = findRoom(socket, 'room-a')!
     expect(provider.awareness?.getLocalState()?.['user']).toEqual(user)
 
     act(() => {
@@ -265,7 +265,7 @@ describe('AwarenessUserBridge', () => {
       </SocketWrapper>,
     )
 
-    const provider = roomProvider(socket, 'room-a')!
+    const provider = findRoom(socket, 'room-a')!
     expect(provider.awareness?.getLocalState()?.['user']).toEqual(
       ANONYMOUS_AWARENESS_USER,
     )
@@ -286,7 +286,7 @@ describe('AwarenessUserBridge', () => {
       </SocketWrapper>,
     )
 
-    expect(roomProvider(socket, 'not-a-document')).toBeUndefined()
+    expect(findRoom(socket, 'not-a-document')).toBeUndefined()
     expect(providerMap(socket).size).toBe(MAX_ROOMS_PER_SOCKET)
   })
 })

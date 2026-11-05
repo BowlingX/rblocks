@@ -1,6 +1,7 @@
 import {
   HocuspocusProvider,
   type HocuspocusProviderConfiguration,
+  type HocuspocusProviderWebsocket,
 } from '@hocuspocus/provider'
 
 export class SessionProvider extends HocuspocusProvider {
@@ -21,4 +22,9 @@ export class SessionProvider extends HocuspocusProvider {
     })
     return this.opening
   }
+}
+
+export function findRoom(websocket: HocuspocusProviderWebsocket, name: string) {
+  const providers = [...websocket.configuration.providerMap.values()]
+  return providers.find((provider) => provider.configuration.name === name)
 }

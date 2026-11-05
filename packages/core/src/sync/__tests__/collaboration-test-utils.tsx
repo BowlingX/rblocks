@@ -57,14 +57,6 @@ export function providerMap(socket: HocuspocusProviderWebsocket) {
   return socket.configuration.providerMap
 }
 
-export function roomProvider(
-  socket: HocuspocusProviderWebsocket,
-  name: string,
-) {
-  const providers = [...providerMap(socket).values()]
-  return providers.find((provider) => provider.configuration.name === name)
-}
-
 const sentFrames = new WeakMap<HocuspocusProviderWebsocket, unknown[]>()
 
 export function connectStubSocket(socket: HocuspocusProviderWebsocket) {

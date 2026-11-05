@@ -32,7 +32,7 @@ import {
 } from './awareness-user.js'
 import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
 import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
-import { SessionProvider } from './session-provider.js'
+import { SessionProvider, findRoom } from './session-provider.js'
 import { SessionRecoveryBridge } from './session-recovery-bridge.js'
 
 type Props = PropsWithChildren<{
@@ -55,11 +55,6 @@ interface RoomOptions {
   websocketProvider: HocuspocusProviderWebsocket
   name: string
   document: Y.Doc
-}
-
-function hasRoom(websocket: HocuspocusProviderWebsocket, name: string) {
-  const providers = [...websocket.configuration.providerMap.values()]
-  return providers.some((provider) => provider.configuration.name === name)
 }
 
 class Room {
@@ -111,7 +106,7 @@ function acquireSubdocProvider(
     perWebsocket.delete(subdoc.guid)
   }
   const { providerMap } = websocket.configuration
-  const rooms = providerMap.size + (hasRoom(websocket, roomName) ? 0 : 1)
+  const rooms = providerMap.size + (findRoom(websocket, roomName) ? 0 : 1)
   if (rooms >= MAX_ROOMS_PER_SOCKET) return false
 
   const provider = new SessionProvider({
