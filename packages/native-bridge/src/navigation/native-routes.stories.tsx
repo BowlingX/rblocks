@@ -229,15 +229,24 @@ export const KeepsItsSurface = meta.story({
   },
 })
 
-const waitsForItsRoutes = async (canvasElement: HTMLElement) => {
+const opensAsItsRoutesShow = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
-  await waitFor(() => expect(peer.last('hello')).toBeDefined())
   const opening = peer.client.request('route.open', documentRoute('n2'))
   await userEvent.click(canvas.getByRole('button'))
   await opening
   expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
   await waitFor(() => expect(reports().at(-1)).toBe('n2 rendered'))
   expect(reports()).toContain('opened n2')
+}
+
+const waitsForItsRoutes = async (canvasElement: HTMLElement) => {
+  await waitFor(() => expect(peer.last('hello')).toBeDefined())
+  await opensAsItsRoutesShow(canvasElement)
+}
+
+const pressOnceRendered = async (canvasElement: HTMLElement) => {
+  await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+  await userEvent.click(within(canvasElement).getByRole('button'))
 }
 
 /** Holds a `route.open` that native sends right after `hello` until the routes mounted, then opens it. */
@@ -264,30 +273,24 @@ export const OpensWhatCameWhileAway = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   render: inSession('canvas', <ToggledRoutes shown />),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
-    await userEvent.click(canvas.getByRole('button'))
-    const opening = peer.client.request('route.open', documentRoute('n2'))
-    await userEvent.click(canvas.getByRole('button'))
-    await opening
-    expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
-    expect(peer.all('route.opened')).toEqual([documentRoute('n2')])
+    await pressOnceRendered(canvasElement)
+    await opensAsItsRoutesShow(canvasElement)
   },
 })
 
-/** Renders a new router once the session's ends, as Fast Refresh of the session does, and opens routes in it. */
+/** Serves a new router once the session's router ended, as Fast Refresh of `BridgeSession` does. */
 export const ServesARestartedSession = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   render: inSession('canvas', <RestartedRoutes />),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
-    await userEvent.click(canvas.getByRole('button'))
+    await pressOnceRendered(canvasElement)
     await waitFor(() =>
       expect(reports()).toEqual(['n1 rendered', 'n1 left', 'n1 rendered']),
     )
     await peer.client.request('route.open', documentRoute('n2'))
-    expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
+    expect(within(canvasElement).getByTestId('route')).toHaveTextContent(
+      'n2 in g1',
+    )
   },
 })
 
