@@ -21,6 +21,7 @@ export const CAPABILITIES = [
   'richtext',
   'presence',
   'navigation',
+  'scale',
 ] as const
 
 export type Capability = (typeof CAPABILITIES)[number]
@@ -28,7 +29,7 @@ export type Capability = (typeof CAPABILITIES)[number]
 export const capabilitiesSchema = named(
   'Capabilities',
   z.array(z.string().min(1)),
-  `The features a peer implements, out of ${CAPABILITIES.join(', ')}; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open.`,
+  `The features a peer implements, out of ${CAPABILITIES.join(', ')}; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open. A native that announces scale renders the canvas page at the viewport scale the page sets, which the page lowers as the camera zooms out so WebKit rasterizes the frames no finer than they show; geometry stays in web view coordinates.`,
 )
 
 /** The side that has to update before the two can edit together: none within one major, else the one on the older major. */

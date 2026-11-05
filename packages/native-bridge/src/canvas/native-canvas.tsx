@@ -21,9 +21,15 @@ import {
 import { useStore } from 'zustand'
 
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
-import { type CanvasStore, createCanvasStore } from './canvas-store.js'
+import {
+  type CanvasStore,
+  createCanvasStore,
+  worldMoved,
+  worldTransform,
+} from './canvas-store.js'
 import styles from './canvas.module.css'
 import { useCameraHandlers, useFramesLayout } from './use-canvas-bridge.js'
+import { usePageScale } from './use-page-scale.js'
 
 const FRAMES = editorFrameList(DEFAULT_FRAMES)
 
@@ -47,7 +53,7 @@ function useCameraOutput(
   useEffect(
     () =>
       store.subscribe((state, previous) => {
-        if (state.transform !== previous.transform) move(state.transform, false)
+        if (worldMoved(state, previous)) move(worldTransform(state), false)
       }),
     [store, move],
   )
@@ -128,6 +134,7 @@ const PlacedFrame = memo(function PlacedFrame({
 function CanvasBridge() {
   useCameraHandlers()
   useFramesLayout()
+  usePageScale()
   return null
 }
 
@@ -136,8 +143,8 @@ function CanvasBridge() {
  * native's camera. It paints nothing behind the frames, so native's backdrop
  * shows through the web view. The frames leave pointer events to native but
  * stay in the accessibility tree, so assistive technology and UI tests read
- * the canvas. Answers the camera and frame messages and reports
- * `frames.layout`.
+ * the canvas. Answers the camera and frame messages, reports `frames.layout`
+ * and, once native announced `scale`, renders at the camera's resolution.
  */
 export function NativeCanvas({
   content,
@@ -151,7 +158,7 @@ export function NativeCanvas({
   const { iframes, register } = useFrameRegistry()
   const rootRef = useRef<HTMLDivElement>(null)
   const { cameraRef, contentRef, onGestureChange } = useCameraTransform({
-    initialTransform: store.getState().transform,
+    initialTransform: worldTransform(store.getState()),
   })
   useCameraOutput(store, onGestureChange)
   const value = useMemo<CanvasValue>(

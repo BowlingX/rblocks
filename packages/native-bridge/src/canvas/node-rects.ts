@@ -12,6 +12,9 @@ import type { Overlay, Point, Rect } from '#protocol'
 
 import type { CanvasValue } from './canvas-context.js'
 
+import { worldTransform } from './canvas-store.js'
+import { viewRect } from './page-scale.js'
+
 type FrameRect = Overlay['selection'][number]['rects'][number]
 
 type MeasuredCanvas = Pick<
@@ -24,7 +27,7 @@ interface FrameMeasure {
   reads: Map<string, unknown>
 }
 
-/** Projects a rect in a frame's coordinates into web view coordinates. */
+/** Projects a rect in a frame's coordinates into the page's CSS pixels. */
 export type FrameProjection = (local: Rect) => Rect
 
 /** What one read found in a frame, with the projection out of it. */
@@ -105,9 +108,11 @@ function placementWith(
   frameId: string,
   offset: Point | null,
 ) {
-  const { transform, origins } = canvas.store.getState()
-  const origin = origins[frameId]
-  return offset && origin ? { offset, origin, transform } : null
+  const state = canvas.store.getState()
+  const origin = state.origins[frameId]
+  return offset && origin
+    ? { offset, origin, transform: worldTransform(state) }
+    : null
 }
 
 /** Where a frame sits under the current camera: its offset in its placement, its origin on the canvas and the camera; null while it is not placed. */
@@ -127,7 +132,7 @@ export function frameProjection(
   )
 }
 
-/** A point in web view coordinates in a frame's coordinates under the current camera; null while the frame is not placed. */
+/** A point in the page's CSS pixels in a frame's coordinates under the current camera; null while the frame is not placed. */
 export function frameLocalPoint(
   canvas: MeasuredCanvas,
   frameId: string,
@@ -145,7 +150,7 @@ export function frameLocalPoint(
 /**
  * Reads in the frames' documents, each read once per frame and then projected
  * through the camera until `forget` drops what was read in a frame, or in all
- * without one; gives the rects of nodes in web view coordinates.
+ * without one; gives the rects of nodes in the page's CSS pixels.
  */
 export function createNodeRectCache(canvas: MeasuredCanvas) {
   const measures = new Map<string, FrameMeasure>()
@@ -207,17 +212,16 @@ export function createNodeRectCache(canvas: MeasuredCanvas) {
 
 export type NodeRectCache = ReturnType<typeof createNodeRectCache>
 
-/** The rects of `nodeId` as client rects, read now. */
+/** The rects of `nodeId` in web view coordinates, read now. */
 export function nodeScreenRects(
   canvas: MeasuredCanvas,
   nodeId: string,
 ): ScreenRect[] {
+  const { pageScale } = canvas.store.getState()
   return createNodeRectCache(canvas)
     .of(nodeId)
-    .map(({ rect }) => ({
-      left: rect.x,
-      top: rect.y,
-      width: rect.width,
-      height: rect.height,
-    }))
+    .map(({ rect }) => {
+      const { x, y, width, height } = viewRect(rect, pageScale)
+      return { left: x, top: y, width, height }
+    })
 }

@@ -13,7 +13,8 @@
       "inspector",
       "richtext",
       "presence",
-      "navigation"
+      "navigation",
+      "scale"
     ],
     "input": "pointer",
     "insets": {

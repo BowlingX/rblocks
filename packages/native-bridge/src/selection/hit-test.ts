@@ -7,7 +7,7 @@ import type { Point } from '#protocol'
 
 import { nodeHitAt } from '#canvas/node-at-point.js'
 
-/** The component under a point in web view coordinates; null over the backdrop or a slot. */
+/** The component under a point in the page's CSS pixels; null over the backdrop or a slot. */
 export function nodeAt(
   surface: FrameSurface,
   doc: PageDocument<SchemaRegistry>,

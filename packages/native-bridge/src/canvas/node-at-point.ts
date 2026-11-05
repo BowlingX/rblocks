@@ -5,7 +5,7 @@ import { getElementAtPoint } from '@rblocks/core/internal/editor/utils.js'
 
 import type { Point } from '#protocol'
 
-/** The rendered node of `doc` under a point in web view coordinates, a symbol's content resolving to its ref. */
+/** The rendered node of `doc` under a point in the page's CSS pixels, a symbol's content resolving to its ref. */
 export function nodeHitAt(
   surface: FrameSurface,
   doc: PageDocument<SchemaRegistry>,
