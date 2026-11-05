@@ -45,9 +45,13 @@ export function createRouteRequests(): RouteRequests {
   }
 
   function awaitRoutes() {
-    clearTimeout(refusal)
-    if (subscribers.size > 0 || pending.length === 0) return
-    refusal = setTimeout(() => {
+    if (subscribers.size > 0 || pending.length === 0) {
+      clearTimeout(refusal)
+      refusal = undefined
+      return
+    }
+    refusal ??= setTimeout(() => {
+      refusal = undefined
       const error = new BridgeError({
         code: 'rejected',
         message: 'The page shows no routes to open the route in',

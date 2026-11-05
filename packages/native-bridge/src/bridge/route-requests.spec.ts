@@ -98,6 +98,18 @@ it('refuses requests while no routes show them, and shows them as routes come ba
   await expect(kept).resolves.toBeUndefined()
 })
 
+it('refuses requests no routes showed within the time of the first, however many follow', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const { requests, unsubscribe } = shownRoutes()
+  unsubscribe()
+  const first = requests.open(route('n1')).catch((error: unknown) => error)
+  vi.advanceTimersByTime(3000)
+  const later = requests.open(route('n2')).catch((error: unknown) => error)
+  vi.advanceTimersByTime(2000)
+  expect(await first).toMatchObject({ code: 'rejected' })
+  expect(await later).toMatchObject({ code: 'rejected' })
+})
+
 it('refuses the requests that did not render, lets the router go as the session ends and serves a new one', async () => {
   const { requests, onChange, first } = shownRoutes()
   const waiting = requests.open(route('n1'))
