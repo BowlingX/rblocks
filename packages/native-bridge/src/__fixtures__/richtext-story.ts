@@ -67,18 +67,30 @@ export function pointerAt(target: HTMLElement, point: Point) {
         clientX: point.x,
         clientY: point.y,
         pointerId: 1,
+        isPrimary: true,
         ...init,
       }),
     )
 }
 
-/** Double taps `target` at `point` with a finger. */
-export function doubleTap(target: HTMLElement, point: Point) {
+export function pressAt(target: HTMLElement, point: Point) {
   const touch = pointerAt(target, point)
-  for (let tap = 0; tap < 2; tap++) {
-    touch('pointerdown', { pointerType: 'touch' })
-    touch('pointerup', { pointerType: 'touch' })
-  }
+  touch('pointerdown', { pointerType: 'touch' })
+  return () => touch('pointerup', { pointerType: 'touch' })
+}
+
+export async function longPress(
+  peer: NativePeer,
+  target: HTMLElement,
+  point: Point,
+) {
+  const lift = pressAt(target, point)
+  await waitFor(() =>
+    expect(peer.last('overlay')?.textFields).toMatchObject([
+      { press: 'ready' },
+    ]),
+  )
+  lift()
 }
 
 /** Double clicks `target` at `point`. */

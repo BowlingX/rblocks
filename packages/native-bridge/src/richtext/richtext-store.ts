@@ -7,7 +7,7 @@ import type { ImageEditFeatures } from '@rblocks/core/internal/cms/assets/image-
 import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 import { createStore } from 'zustand/vanilla'
 
-import type { Point, Rect, RichtextAssets } from '#protocol'
+import type { Overlay, Point, Rect, RichtextAssets } from '#protocol'
 
 import { containsPoint } from './geometry.js'
 
@@ -30,6 +30,10 @@ export interface RichtextTarget extends PlacedField {
   initialSelection: RichTextInitialSelection
 }
 
+interface PressedField extends PlacedField {
+  stage: NonNullable<Overlay['textFields'][number]['press']>
+}
+
 /** What a field does with assets: the options `richtext.activated` announces, null for a field without any, and what the image edit dialog offers its images. */
 export interface FieldAssets {
   announced: RichtextAssets | null
@@ -47,6 +51,7 @@ export interface RichtextState {
   fieldRect: Rect | null
   /** The field under the pointer while none is edited, with pointer input. */
   hovered: PlacedField | null
+  pressed: PressedField | null
 }
 
 export function createRichtextStore(target: RichtextTarget | null = null) {
@@ -56,6 +61,7 @@ export function createRichtextStore(target: RichtextTarget | null = null) {
     assets: null,
     fieldRect: null,
     hovered: null,
+    pressed: null,
   }))
 }
 
@@ -78,7 +84,7 @@ export function activeField(store: RichtextStore) {
 
 /** Edits `target` in place, replacing the field edited so far. */
 export function activate(store: RichtextStore, target: RichtextTarget) {
-  store.setState({ target, hovered: null })
+  store.setState({ target, hovered: null, pressed: null })
 }
 
 /** Ends inline editing. */
@@ -121,15 +127,22 @@ export function setHovered(store: RichtextStore, hovered: PlacedField | null) {
   }
 }
 
+export function setPressed(store: RichtextStore, pressed: PressedField | null) {
+  store.setState({ pressed })
+}
+
+export function editsAt(store: RichtextStore, point: Point) {
+  const { fieldRect } = store.getState()
+  return !!fieldRect && containsPoint(fieldRect, point)
+}
+
 /**
  * Lets the edited field claim a point in web view coordinates before the
  * canvas selects there: true inside it, which the editor handles itself;
  * outside it, editing ends and the canvas goes on.
  */
 export function claimPoint(store: RichtextStore, point: Point) {
-  const { target, fieldRect } = store.getState()
-  if (!target) return false
-  if (fieldRect && containsPoint(fieldRect, point)) return true
+  if (editsAt(store, point)) return true
   deactivate(store)
   return false
 }

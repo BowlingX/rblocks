@@ -98,7 +98,7 @@ function EditingCanvas({
  * The canvas surface of the native page: renders an open document in the
  * canvas frames and streams its overlay, selection, outline and status to
  * native, answering native's camera, selection, node, outline, richtext,
- * inspector, asset metadata and history messages. Double taps and double clicks edit richtext in place.
+ * inspector, asset metadata and history messages. Double clicks and long presses edit richtext in place.
  * Renders inside `BridgeSession` and an intl provider; the overlay shows what
  * the users of an enclosing `RemotePresence` edit.
  */

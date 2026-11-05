@@ -13,13 +13,19 @@ import { type CanvasValue, useCanvas } from '#canvas'
 import { frameProjection } from '#canvas/node-rects.js'
 
 import { placeSelection, startEditing } from './canvas-placement.js'
-import { listenForDoubleTaps } from './double-tap.js'
+import {
+  listenForDoubleClicks,
+  listenForLongPresses,
+  type PressSession,
+} from './edit-gestures.js'
 import { editableFieldAt, fieldEditorIn } from './frame-fields.js'
 import { useRichtext } from './richtext-context.js'
 import {
   deactivate,
+  editsAt,
   type FieldEditor,
   type RichtextStore,
+  setPressed,
 } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAt } from './word-at.js'
@@ -45,6 +51,45 @@ function editWordAt(
     ...field,
     initialSelection: editor ? wordAtPoint(editor, local) : local,
   })
+}
+
+function pressToEdit(canvas: CanvasValue, doc: Doc, store: RichtextStore) {
+  return (point: Point): PressSession | null => {
+    const hit = editsAt(store, point)
+      ? null
+      : editableFieldAt(canvas.surface, doc, point)
+    if (!hit) return null
+    const { field, local } = hit
+    setPressed(store, { ...field, stage: 'holding' })
+    return {
+      ready: () => setPressed(store, { ...field, stage: 'ready' }),
+      end(edit) {
+        if (edit && store.getState().pressed) {
+          startEditing(store, { ...field, initialSelection: local })
+        }
+        setPressed(store, null)
+      },
+    }
+  }
+}
+
+function listenForEditGestures(
+  canvas: CanvasValue,
+  doc: Doc,
+  store: RichtextStore,
+  root: HTMLElement,
+) {
+  const stopClicks = listenForDoubleClicks(root, (point) =>
+    editWordAt(canvas, doc, store, point),
+  )
+  const stopPresses = listenForLongPresses(
+    root,
+    pressToEdit(canvas, doc, store),
+  )
+  return () => {
+    stopClicks()
+    stopPresses()
+  }
 }
 
 function canvasHost(
@@ -97,10 +142,9 @@ function endWhenFieldGone(doc: Doc, store: RichtextStore) {
 
 /**
  * Inline richtext editing on the canvas: once native announced `richtext`, a
- * double tap or double click edits the field under it with the word there
- * selected, native's `richtext.*`
- * messages edit and format fields, and editing ends when editing turns off
- * or the field goes away or is replaced.
+ * double click or a long press edits the field under it, native's
+ * `richtext.*` messages edit and format fields, and editing ends when editing
+ * turns off or the field goes away or is replaced.
  */
 export function useCanvasRichtext(doc: Doc) {
   const store = useRichtext()
@@ -114,9 +158,7 @@ export function useCanvasRichtext(doc: Doc) {
   useEffect(() => {
     const root = canvas.rootRef.current
     if (!root || readOnly || !inPlace) return
-    return listenForDoubleTaps(root, (point) =>
-      editWordAt(canvas, doc, store, point),
-    )
+    return listenForEditGestures(canvas, doc, store, root)
   }, [canvas, doc, store, readOnly, inPlace])
   const host = useMemo(
     () => canvasHost(canvas, doc, store),

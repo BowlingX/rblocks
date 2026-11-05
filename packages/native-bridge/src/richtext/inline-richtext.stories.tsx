@@ -1,3 +1,4 @@
+import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { getYTarget } from '@rblocks/core/internal/yjs/proxy/unwrap.js'
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
@@ -21,12 +22,15 @@ import {
   caretIn,
   caretPublished,
   doubleClick,
-  doubleTap,
   fieldElement,
   fieldPoint,
+  longPress,
   pointerAt,
+  pressAt,
   selectedText,
 } from '#__fixtures__/richtext-story.js'
+
+import { LONG_PRESS_MS } from './edit-gestures.js'
 
 const meta = preview.meta({
   title: 'Surfaces/CanvasSurface/Richtext',
@@ -47,65 +51,44 @@ function editMask(canvasElement: HTMLElement) {
   return within(canvasElement).getByTestId('edit-mask')
 }
 
-/** With touch, a double tap edits the field under it in place with the word there selected; the overlay shows the field and its selection, the mask takes touches outside and a tap there ends editing. */
+/** With touch, the overlay hints only at the field a long press holds; lifting once it is ready edits it with the caret there, and a tap outside ends editing. */
 export const TouchEditing = meta.story({
   beforeEach: fresh({ input: 'touch' }),
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
     await zoomOut(peer)
+    expect(peer.last('overlay')?.textFields).toEqual([])
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const body = fieldPoint(canvasElement, 'page-1', 'body')
+    const lift = pressAt(root, body)
+    const held = { nodeId: ids.quote, fieldPath: 'body', frameId: 'page-1' }
     await waitFor(() =>
-      expect(
-        peer
-          .last('overlay')
-          ?.textFields.map(({ fieldPath, frameId }) => [frameId, fieldPath]),
-      ).toEqual([
-        ['page-1', 'heading'],
-        ['page-1', 'body'],
-        ['page-2', 'heading'],
-        ['page-2', 'body'],
+      expect(peer.last('overlay')?.textFields).toMatchObject([
+        { ...held, press: 'holding' },
       ]),
     )
-    const root = within(canvasElement).getByTestId('native-canvas')
-    doubleTap(root, fieldPoint(canvasElement, 'page-1', 'body'))
+    await waitFor(() =>
+      expect(peer.last('overlay')?.textFields).toMatchObject([
+        { ...held, press: 'ready' },
+      ]),
+    )
+    lift()
     await waitFor(() =>
       expect(peer.last('richtext.activated')).toMatchObject({
         nodeId: ids.quote,
         fieldPath: 'body',
         layout: expect.arrayContaining([{ kind: 'tool', tool: 'bold' }]),
-        state: { tools: { bold: { active: false, enabled: true } } },
       }),
-    )
-    await waitFor(() =>
-      expect(selectedText(canvasElement, 'page-1')).toBe('Hello'),
     )
     await waitFor(() =>
       expect(peer.last('overlay')).toMatchObject({
         textFields: [],
-        richtext: {
-          nodeId: ids.quote,
-          fieldPath: 'body',
-          frameId: 'page-1',
-          empty: false,
-          focused: true,
-        },
+        richtext: { ...held, empty: true, focused: true },
       }),
     )
     const edited = peer.last('overlay')!.richtext!
-    expect(edited.selection.width).toBeGreaterThan(0)
-    expect(edited.selection.width).toBeLessThan(edited.field.width)
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(false))
-
-    expect(
-      await peer.client.request('richtext.command', { command: BOLD }),
-    ).toEqual({ ran: true })
-    await waitFor(() =>
-      expect(peer.last('richtext.state')?.state.tools.bold?.active).toBe(true),
-    )
-    expect(
-      fieldElement(canvasElement, 'page-1', 'body').querySelector('strong')
-        ?.textContent,
-    ).toBe('Hello')
 
     expect(
       await peer.client.request('selection.at', {
@@ -121,11 +104,51 @@ export const TouchEditing = meta.story({
     )
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(true))
     await waitFor(() => expect(peer.last('overlay')?.richtext).toBeNull())
-    expect(peer.last('overlay')?.textFields).toHaveLength(4)
+    expect(peer.last('overlay')?.textFields).toEqual([])
   },
 })
 
-/** Edits in place only for a native that announced `richtext`: before, the overlay hints at no field and a double tap edits nothing; a configure that announces it turns both on. */
+/** A long press lets its field go without editing it when the finger moves before it is ready, or when native activates a field meanwhile. */
+export const TouchPressLetGo = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = current()
+    await zoomOut(peer)
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const body = fieldPoint(canvasElement, 'page-1', 'body')
+    const lift = pressAt(root, body)
+    await waitFor(() =>
+      expect(peer.last('overlay')?.textFields).toMatchObject([
+        { fieldPath: 'body', press: 'holding' },
+      ]),
+    )
+    pointerAt(root, { x: body.x + 40, y: body.y })('pointermove', {
+      pointerType: 'touch',
+    })
+    await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
+    lift()
+    expect(peer.all('richtext.activated')).toEqual([])
+
+    const liftReady = pressAt(root, body)
+    await waitFor(() =>
+      expect(peer.last('overlay')?.textFields).toMatchObject([
+        { fieldPath: 'body', press: 'ready' },
+      ]),
+    )
+    expect(await activateField(peer, ids.quote, 'heading')).toEqual({
+      ran: true,
+    })
+    liftReady()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(peer.all('richtext.activated').map((m) => m.fieldPath)).toEqual([
+      'heading',
+    ])
+    expect(peer.last('overlay')?.textFields).toEqual([])
+  },
+})
+
+/** Edits in place only for a native that announced `richtext`: before, a long press holds no field and edits nothing; a configure that announces it turns it on. */
 export const AnnouncedRichtext = meta.story({
   beforeEach: fresh({ input: 'touch', capabilities: ['canvas'] }),
   render,
@@ -133,20 +156,20 @@ export const AnnouncedRichtext = meta.story({
     const { peer } = current()
     await zoomOut(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
-    doubleTap(root, fieldPoint(canvasElement, 'page-1', 'body'))
+    const lift = pressAt(root, fieldPoint(canvasElement, 'page-1', 'body'))
+    await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_MS + 100))
+    lift()
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      capabilities: ['canvas', 'richtext'],
+    })
     await zoomOut(peer, 2)
     expect(peer.last('overlay')).toMatchObject({
       textFields: [],
       richtext: null,
     })
-    await peer.client.request('configure', {
-      ...peer.configuration,
-      capabilities: ['canvas', 'richtext'],
-    })
-    await waitFor(() =>
-      expect(peer.last('overlay')?.textFields).toHaveLength(4),
-    )
-    doubleTap(root, fieldPoint(canvasElement, 'page-1', 'heading'))
+    expect(peer.all('richtext.activated')).toEqual([])
+    await longPress(peer, root, fieldPoint(canvasElement, 'page-1', 'heading'))
     await waitFor(() =>
       expect(peer.last('richtext.activated')?.fieldPath).toBe('heading'),
     )
@@ -154,7 +177,7 @@ export const AnnouncedRichtext = meta.story({
   },
 })
 
-/** With a pointer, the overlay hints the field under it, a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
+/** With a pointer, the overlay hints the field under it while native has hover on, a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
 export const PointerEditing = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
   render,
@@ -164,10 +187,17 @@ export const PointerEditing = meta.story({
     const root = within(canvasElement).getByTestId('native-canvas')
     const heading = fieldPoint(canvasElement, 'page-1', 'heading')
     pointerAt(root, heading)('pointermove', { pointerType: 'mouse' })
+    const hinted = [
+      { nodeId: ids.quote, fieldPath: 'heading', frameId: 'page-1' },
+    ]
     await waitFor(() =>
-      expect(peer.last('overlay')?.textFields).toMatchObject([
-        { nodeId: ids.quote, fieldPath: 'heading', frameId: 'page-1' },
-      ]),
+      expect(peer.last('overlay')?.textFields).toMatchObject(hinted),
+    )
+    await peer.client.emit('pointer.hover', { enabled: false })
+    await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
+    await peer.client.emit('pointer.hover', { enabled: true })
+    await waitFor(() =>
+      expect(peer.last('overlay')?.textFields).toMatchObject(hinted),
     )
     pointerAt(root, heading)('pointerleave', { pointerType: 'mouse' })
     await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
@@ -290,24 +320,23 @@ export const ReplacedField = meta.story({
   },
 })
 
-/** Names the fields of list items by index both ways: in the overlay's hints, when native activates one, and in the session's events; an item the list does not hold cannot be edited. */
+/** Names list item fields by index in a long press's hint, in native's activation and in the session's events; an item the list does not hold cannot be edited. */
 export const ListItems = meta.story({
   beforeEach: lines.fresh({ input: 'touch' }),
   render: lines.render,
-  play: async () => {
-    const { peer, ids } = lines.current()
+  play: async ({ canvasElement }) => {
+    const { peer, ids, doc } = lines.current()
     await zoomOut(peer)
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
+    const domPath = fieldDomPath(doc, item.nodeId, item.fieldPath)!
+    pressAt(root, fieldPoint(canvasElement, 'page-1', domPath))
     await waitFor(() =>
-      expect(
-        peer.last('overlay')?.textFields.map(({ fieldPath }) => fieldPath),
-      ).toEqual([
-        'items.0.body',
-        'items.1.body',
-        'items.0.body',
-        'items.1.body',
+      expect(peer.last('overlay')?.textFields).toMatchObject([
+        { ...item, press: 'holding' },
       ]),
     )
-    const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
+    pointerAt(root, { x: 0, y: 0 })('pointercancel', { pointerType: 'touch' })
     expect(await activateField(peer, item.nodeId, item.fieldPath)).toEqual({
       ran: true,
     })

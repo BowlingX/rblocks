@@ -9,20 +9,11 @@ import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { isEqual } from 'es-toolkit'
 
-import type { Configure, Overlay, Rect } from '#protocol'
+import type { Overlay } from '#protocol'
 
-import { useBridge, useNativeCapability } from '#bridge'
-import {
-  type FrameRead,
-  type NodeRectCache,
-  rectOf,
-} from '#canvas/node-rects.js'
+import { type NodeRectCache, rectOf } from '#canvas/node-rects.js'
 
-import {
-  type VisibleField,
-  visibleFieldIn,
-  visibleFields,
-} from './frame-fields.js'
+import { visibleFieldIn } from './frame-fields.js'
 import {
   activeField,
   type FieldEditor,
@@ -36,9 +27,6 @@ import { caretOf, onToolStateChange } from './tool-model.js'
 
 /** What the overlay shows of inline richtext editing. */
 export type RichtextOverlay = Pick<Overlay, 'textFields' | 'richtext'>
-
-/** Which fields the overlay hints at while none is edited: the one under the pointer, with touch every one in view, or with null none. */
-type FieldHints = Configure['input'] | null
 
 type EditedField = NonNullable<Overlay['richtext']>
 
@@ -85,41 +73,32 @@ function editedField(
   }
 }
 
-function inView({ x, y, width, height }: Rect) {
-  return x < innerWidth && y < innerHeight && x + width > 0 && y + height > 0
-}
-
-function hintOf(
-  doc: Doc,
-  { frameId, value, project }: FrameRead<VisibleField>,
-): TextFieldHint[] {
-  const field = indexed(doc, value)
-  if (!field) return []
-  const { nodeId, fieldPath, rect } = field
-  return [{ nodeId, fieldPath, frameId, rect: project(rect) }]
-}
-
-function fieldsInView(doc: Doc, rects: NodeRectCache): TextFieldHint[] {
-  return rects
-    .inFrames('textFields', visibleFields)
-    .flatMap((read) =>
-      read.value.flatMap((value) => hintOf(doc, { ...read, value })),
+function shownRect(
+  rects: NodeRectCache,
+  { frameId, nodeId, fieldPath }: PlacedField,
+) {
+  const read =
+    frameId &&
+    rects.inFrame(
+      frameId,
+      `textField\u0000${nodeId}\u0000${fieldPath}`,
+      (frameDocument) => visibleFieldIn(frameDocument, { nodeId, fieldPath }),
     )
-    .filter(({ rect }) => inView(rect))
+  return read
+    ? { frameId: read.frameId, rect: read.project(read.value.rect) }
+    : null
 }
 
-function hoveredField(
+function fieldHint(
   doc: Doc,
   rects: NodeRectCache,
-  hovered: PlacedField | null,
+  field: PlacedField,
+  press: TextFieldHint['press'],
 ): TextFieldHint[] {
-  if (!hovered?.frameId) return []
-  const read = rects.inFrame(
-    hovered.frameId,
-    `textField\u0000${hovered.nodeId}\u0000${hovered.fieldPath}`,
-    (frameDocument) => visibleFieldIn(frameDocument, hovered),
-  )
-  return read ? hintOf(doc, read) : []
+  const shown = shownRect(rects, field)
+  const { nodeId, fieldPath } = field
+  const hint = shown && indexed(doc, { nodeId, fieldPath, ...shown, press })
+  return hint ? [hint] : []
 }
 
 function publishFieldRect(store: RichtextStore, richtext: EditedField | null) {
@@ -129,52 +108,38 @@ function publishFieldRect(store: RichtextStore, richtext: EditedField | null) {
   }
 }
 
-function measureEdited(
-  doc: Doc,
-  rects: NodeRectCache,
-  store: RichtextStore,
-): RichtextOverlay {
+function measureEdited(doc: Doc, rects: NodeRectCache, store: RichtextStore) {
   const active = activeField(store)
   const edited = active && editedField(rects, active)
   const richtext = edited && indexed(doc, edited)
   publishFieldRect(store, richtext)
-  return { textFields: [], richtext }
+  return richtext
 }
 
 function textFieldHints(
   doc: Doc,
   rects: NodeRectCache,
-  hovered: PlacedField | null,
-  hints: FieldHints,
+  { pressed, hovered }: RichtextState,
 ) {
-  if (hints === 'touch') return fieldsInView(doc, rects)
-  return hints === 'pointer' ? hoveredField(doc, rects, hovered) : []
-}
-
-/** The fields the overlay hints at: none until native announced `richtext`, else as native's input says. */
-export function useFieldHints(): FieldHints {
-  const { input } = useBridge().configure
-  return useNativeCapability('richtext') ? input : null
+  const hinted = pressed ?? hovered
+  return hinted ? fieldHint(doc, rects, hinted, pressed?.stage) : []
 }
 
 /**
  * The overlay's part of inline richtext editing, measured now and named by
- * index paths: the edited
- * field and its selection, which the mask and the canvas's hit tests then
- * follow, and whether its selection is a caret and it has the focus; while
- * none is edited, the fields `hints` names.
+ * index paths: the edited field and its selection, which the mask and the
+ * canvas's hit tests then follow, and whether its selection is a caret and it
+ * has the focus; the field a long press is on, else the hovered one.
  */
 export function measureRichtextOverlay(
   doc: Doc,
   store: RichtextStore,
   rects: NodeRectCache,
-  hints: FieldHints,
 ): RichtextOverlay {
-  const { target, hovered } = store.getState()
-  if (target) return measureEdited(doc, rects, store)
+  const state = store.getState()
   return {
-    textFields: textFieldHints(doc, rects, hovered, hints),
-    richtext: null,
+    textFields: textFieldHints(doc, rects, state),
+    richtext: state.target ? measureEdited(doc, rects, store) : null,
   }
 }
 
@@ -182,7 +147,8 @@ function measuredChange(state: RichtextState, previous: RichtextState) {
   return (
     state.target !== previous.target ||
     state.editor !== previous.editor ||
-    state.hovered !== previous.hovered
+    state.hovered !== previous.hovered ||
+    state.pressed !== previous.pressed
   )
 }
 
