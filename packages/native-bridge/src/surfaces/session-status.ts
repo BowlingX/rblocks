@@ -17,11 +17,7 @@ export const IN_MEMORY_SESSION: SessionStatus = {
   sync: null,
 }
 
-/** What a route that threw reports in place of its document. */
 export const FAILED_SESSION: SessionStatus = {
+  ...IN_MEMORY_SESSION,
   status: 'error',
-  target: null,
-  removed: false,
-  connection: null,
-  sync: null,
 }
