@@ -16,7 +16,6 @@ import { createNodeRectCache, useCanvas, useFrameLayoutChanges } from '#canvas'
 import { useRemoteEditingTargets } from '#presence'
 import {
   measureRichtextOverlay,
-  useHoverHints,
   useRichtext,
   useRichtextChanges,
 } from '#richtext'
@@ -88,7 +87,6 @@ function useForgetOnChanges(
  */
 export function useOverlayReporter(doc: Doc) {
   const canvas = useCanvas()
-  const hoverHints = useHoverHints()
   const selection = useSelection()
   const richtext = useRichtext()
   const editing = useRemoteEditingTargets()
@@ -102,7 +100,7 @@ export function useOverlayReporter(doc: Doc) {
       selection.getState(),
       node,
       measureRemoteTargets(doc, rects, labels.of, editing),
-      measureRichtextOverlay(doc, richtext, rects, hoverHints),
+      measureRichtextOverlay(doc, richtext, rects),
     ),
   )
   useForgetOnChanges(doc, rects, labels, invalidate)
@@ -112,5 +110,5 @@ export function useOverlayReporter(doc: Doc) {
   )
   useEffect(() => selection.subscribe(invalidate), [selection, invalidate])
   useRichtextChanges(richtext, invalidate)
-  useEffect(invalidate, [invalidate, rects, labels, editing, hoverHints])
+  useEffect(invalidate, [invalidate, rects, labels, editing])
 }

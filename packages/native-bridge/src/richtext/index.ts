@@ -9,7 +9,6 @@ export { RichtextContext, useRichtext } from './richtext-context.js'
 export {
   measureRichtextOverlay,
   type RichtextOverlay,
-  useHoverHints,
   useRichtextChanges,
 } from './richtext-overlay.js'
 export { editableFieldOf } from './frame-fields.js'

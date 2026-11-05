@@ -67,19 +67,18 @@ export function pointerAt(target: HTMLElement, point: Point) {
         clientX: point.x,
         clientY: point.y,
         pointerId: 1,
+        isPrimary: true,
         ...init,
       }),
     )
 }
 
-/** Puts a finger down on `target` at `point`; returns its lift. */
 export function pressAt(target: HTMLElement, point: Point) {
   const touch = pointerAt(target, point)
   touch('pointerdown', { pointerType: 'touch' })
   return () => touch('pointerup', { pointerType: 'touch' })
 }
 
-/** Long presses `target` at `point` with a finger until native would show the field ready, then lifts. */
 export async function longPress(
   peer: NativePeer,
   target: HTMLElement,

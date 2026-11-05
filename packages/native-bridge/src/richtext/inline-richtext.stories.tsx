@@ -30,6 +30,8 @@ import {
   selectedText,
 } from '#__fixtures__/richtext-story.js'
 
+import { LONG_PRESS_MS } from './edit-gestures.js'
+
 const meta = preview.meta({
   title: 'Surfaces/CanvasSurface/Richtext',
   parameters: { layout: 'fullscreen' },
@@ -49,7 +51,7 @@ function editMask(canvasElement: HTMLElement) {
   return within(canvasElement).getByTestId('edit-mask')
 }
 
-/** With touch, the overlay hints at no field until a long press holds one: once it is ready, lifting edits it in place with the caret there; the overlay shows the field and its caret, the mask takes touches outside and a tap there ends editing. */
+/** With touch, the overlay hints only at the field a long press holds; lifting once it is ready edits it with the caret there, and a tap outside ends editing. */
 export const TouchEditing = meta.story({
   beforeEach: fresh({ input: 'touch' }),
   render,
@@ -115,7 +117,7 @@ export const TouchPressMoved = meta.story({
     await zoomOut(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const body = fieldPoint(canvasElement, 'page-1', 'body')
-    pressAt(root, body)
+    const lift = pressAt(root, body)
     await waitFor(() =>
       expect(peer.last('overlay')?.textFields).toMatchObject([
         { fieldPath: 'body', press: 'holding' },
@@ -125,7 +127,7 @@ export const TouchPressMoved = meta.story({
       pointerType: 'touch',
     })
     await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
-    pointerAt(root, body)('pointerup', { pointerType: 'touch' })
+    lift()
     expect(peer.all('richtext.activated')).toEqual([])
   },
 })
@@ -139,7 +141,7 @@ export const AnnouncedRichtext = meta.story({
     await zoomOut(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const lift = pressAt(root, fieldPoint(canvasElement, 'page-1', 'body'))
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_MS + 100))
     lift()
     await peer.client.request('configure', {
       ...peer.configuration,
@@ -159,7 +161,7 @@ export const AnnouncedRichtext = meta.story({
   },
 })
 
-/** With a pointer, the overlay hints the field under it, a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
+/** With a pointer, the overlay hints the field under it while native has hover on, a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
 export const PointerEditing = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
   render,
@@ -169,10 +171,17 @@ export const PointerEditing = meta.story({
     const root = within(canvasElement).getByTestId('native-canvas')
     const heading = fieldPoint(canvasElement, 'page-1', 'heading')
     pointerAt(root, heading)('pointermove', { pointerType: 'mouse' })
+    const hinted = [
+      { nodeId: ids.quote, fieldPath: 'heading', frameId: 'page-1' },
+    ]
     await waitFor(() =>
-      expect(peer.last('overlay')?.textFields).toMatchObject([
-        { nodeId: ids.quote, fieldPath: 'heading', frameId: 'page-1' },
-      ]),
+      expect(peer.last('overlay')?.textFields).toMatchObject(hinted),
+    )
+    await peer.client.emit('pointer.hover', { enabled: false })
+    await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
+    await peer.client.emit('pointer.hover', { enabled: true })
+    await waitFor(() =>
+      expect(peer.last('overlay')?.textFields).toMatchObject(hinted),
     )
     pointerAt(root, heading)('pointerleave', { pointerType: 'mouse' })
     await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
@@ -295,7 +304,7 @@ export const ReplacedField = meta.story({
   },
 })
 
-/** Names the fields of list items by index both ways: in the overlay's hint for a long press, when native activates one, and in the session's events; an item the list does not hold cannot be edited. */
+/** Names list item fields by index in a long press's hint, in native's activation and in the session's events; an item the list does not hold cannot be edited. */
 export const ListItems = meta.story({
   beforeEach: lines.fresh({ input: 'touch' }),
   render: lines.render,
@@ -303,16 +312,15 @@ export const ListItems = meta.story({
     const { peer, ids, doc } = lines.current()
     await zoomOut(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
-    const domPath = fieldDomPath(doc, ids.lines, 'items.1.body')!
-    const lift = pressAt(root, fieldPoint(canvasElement, 'page-1', domPath))
+    const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
+    const domPath = fieldDomPath(doc, item.nodeId, item.fieldPath)!
+    pressAt(root, fieldPoint(canvasElement, 'page-1', domPath))
     await waitFor(() =>
       expect(peer.last('overlay')?.textFields).toMatchObject([
-        { nodeId: ids.lines, fieldPath: 'items.1.body', press: 'holding' },
+        { ...item, press: 'holding' },
       ]),
     )
     pointerAt(root, { x: 0, y: 0 })('pointercancel', { pointerType: 'touch' })
-    lift()
-    const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
     expect(await activateField(peer, item.nodeId, item.fieldPath)).toEqual({
       ran: true,
     })

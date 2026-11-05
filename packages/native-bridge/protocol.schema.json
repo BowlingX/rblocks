@@ -349,7 +349,7 @@
         "input": {
           "type": "string",
           "enum": ["pointer", "touch"],
-          "description": "How the user points: with touch the page leaves selection to selection.at and edits a field in place after a long press instead of hinting at the one under the pointer."
+          "description": "How the user points: with touch the page leaves selection to selection.at and hints at no field under the pointer."
         },
         "insets": {
           "$ref": "#/$defs/Insets"
@@ -2764,7 +2764,7 @@
           "items": {
             "$ref": "#/$defs/TextFieldHint"
           },
-          "description": "Fields to show as editable: the one a long press is on, else with pointer input the one under the pointer while none is edited."
+          "description": "Fields to show as editable: the one a long press is on, else the one under the pointer while hover is on and none is edited."
         },
         "richtext": {
           "anyOf": [

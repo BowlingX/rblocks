@@ -4,24 +4,19 @@ const HOLD_MS = 250
 const READY_MS = 450
 const PRESS_SLOP = 10
 
-/** What a long press with touch or a pen reports, in web view coordinates. */
-export interface LongPressHandlers {
-  /** The press held still; true when it holds something, which lets it get ready. */
-  hold(point: Point): boolean
-  /** The press held on long enough that lifting acts. */
+export const LONG_PRESS_MS = HOLD_MS + READY_MS
+
+export interface PressSession {
   ready(): void
-  /** The press lifted once ready. */
-  release(): void
-  /** A press that held something moved, lifted early or got a second finger. */
-  cancel(): void
+  end(edit: boolean): void
 }
 
 interface Press {
   pointerId: number
   point: Point
-  held: boolean
-  ready: boolean
   timer: ReturnType<typeof setTimeout>
+  session: PressSession | null
+  ready: boolean
 }
 
 function distance(a: Point, b: Point) {
@@ -45,7 +40,6 @@ function passiveListeners(target: HTMLElement) {
   return { on, stop: () => controller.abort() }
 }
 
-/** Calls `onDoubleClick` with the point of a double click with a mouse, not of one a double tap emulates. Returns the stop. */
 export function listenForDoubleClicks(
   target: HTMLElement,
   onDoubleClick: (point: Point) => void,
@@ -61,49 +55,50 @@ export function listenForDoubleClicks(
   return stop
 }
 
-/** Follows long presses with touch or a pen: one finger held still holds, then gets ready, and lifting then releases. Returns the stop. */
 export function listenForLongPresses(
   target: HTMLElement,
-  handlers: LongPressHandlers,
+  hold: (point: Point) => PressSession | null,
 ) {
   const { on, stop } = passiveListeners(target)
-  const down = new Set<number>()
   let press: Press | null = null
   const end = (lifted: boolean) => {
     if (!press) return
     clearTimeout(press.timer)
-    const { held, ready } = press
+    const { session, ready } = press
     press = null
-    if (lifted && ready) handlers.release()
-    else if (held) handlers.cancel()
+    session?.end(lifted && ready)
   }
-  const getReady = (current: Press) => {
-    current.ready = true
-    handlers.ready()
-  }
-  const hold = (current: Press) => {
-    current.held = handlers.hold(current.point)
-    if (current.held) current.timer = setTimeout(getReady, READY_MS, current)
-    else press = null
+  const start = (pointerId: number, point: Point) => {
+    const current: Press = {
+      pointerId,
+      point,
+      session: null,
+      ready: false,
+      timer: setTimeout(() => {
+        current.session = hold(point)
+        if (current.session) {
+          current.timer = setTimeout(getReady, READY_MS)
+        } else {
+          press = null
+        }
+      }, HOLD_MS),
+    }
+    const getReady = () => {
+      current.ready = true
+      current.session?.ready()
+    }
+    press = current
   }
   on('pointerdown', (event) => {
     if (event.pointerType === 'mouse') return
-    down.add(event.pointerId)
-    if (down.size > 1) return end(false)
-    press = {
-      pointerId: event.pointerId,
-      point: pointOf(event),
-      held: false,
-      ready: false,
-      timer: setTimeout(() => press && hold(press), HOLD_MS),
-    }
+    end(false)
+    if (event.isPrimary) start(event.pointerId, pointOf(event))
   })
   on('pointermove', (event) => {
     if (press?.pointerId !== event.pointerId) return
     if (distance(press.point, pointOf(event)) > PRESS_SLOP) end(false)
   })
   const lift = (lifted: boolean) => (event: PointerEvent) => {
-    down.delete(event.pointerId)
     if (press?.pointerId === event.pointerId) end(lifted)
   }
   on('pointerup', lift(true))

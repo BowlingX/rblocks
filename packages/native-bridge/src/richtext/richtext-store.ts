@@ -7,7 +7,7 @@ import type { ImageEditFeatures } from '@rblocks/core/internal/cms/assets/image-
 import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 import { createStore } from 'zustand/vanilla'
 
-import type { Point, Rect, RichtextAssets } from '#protocol'
+import type { Overlay, Point, Rect, RichtextAssets } from '#protocol'
 
 import { containsPoint } from './geometry.js'
 
@@ -30,12 +30,8 @@ export interface RichtextTarget extends PlacedField {
   initialSelection: RichTextInitialSelection
 }
 
-/** How far a long press on a field got: held, it shows the field; ready, lifting edits it. */
-export type PressStage = 'holding' | 'ready'
-
-/** A field a long press is on. */
-export interface PressedField extends PlacedField {
-  stage: PressStage
+interface PressedField extends PlacedField {
+  stage: NonNullable<Overlay['textFields'][number]['press']>
 }
 
 /** What a field does with assets: the options `richtext.activated` announces, null for a field without any, and what the image edit dialog offers its images. */
@@ -55,7 +51,6 @@ export interface RichtextState {
   fieldRect: Rect | null
   /** The field under the pointer while none is edited, with pointer input. */
   hovered: PlacedField | null
-  /** The field a long press with touch or a pen is on. */
   pressed: PressedField | null
 }
 
@@ -132,15 +127,10 @@ export function setHovered(store: RichtextStore, hovered: PlacedField | null) {
   }
 }
 
-/** Records how far a long press got, or with null that it ended. */
 export function setPressed(store: RichtextStore, pressed: PressedField | null) {
-  const previous = store.getState().pressed
-  if (previous?.stage !== pressed?.stage || !samePlacement(previous, pressed)) {
-    store.setState({ pressed })
-  }
+  store.setState({ pressed })
 }
 
-/** Whether a point in web view coordinates is inside the field being edited. */
 export function editsAt(store: RichtextStore, point: Point) {
   const { target, fieldRect } = store.getState()
   return !!target && !!fieldRect && containsPoint(fieldRect, point)

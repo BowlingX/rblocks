@@ -82,7 +82,7 @@ const overlaySchema = z.strictObject({
   ),
   textFields: described(
     z.array(textFieldSchema),
-    'Fields to show as editable: the one a long press is on, else with pointer input the one under the pointer while none is edited.',
+    'Fields to show as editable: the one a long press is on, else the one under the pointer while hover is on and none is edited.',
   ),
   richtext: described(
     editedFieldSchema.nullable(),

@@ -9,7 +9,7 @@ import { isSelectableNode } from '@rblocks/core/cms/document.js'
 
 import type { Point } from '#protocol'
 
-import { useBridge } from '#bridge'
+import { useBridge, useNativeCapability } from '#bridge'
 import { useCanvas } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
 import { editableFieldOf, setHovered, useRichtext } from '#richtext'
@@ -21,25 +21,50 @@ const NOTHING = { nodeId: null, field: null }
 
 type NodeHit = NonNullable<ReturnType<typeof nodeHitAt>>
 
-function hoverOf(doc: Doc, hit: NodeHit) {
+function hoverOf(doc: Doc, hit: NodeHit, hintsFields: boolean) {
   return {
     nodeId: isSelectableNode(doc, hit.nodeId) ? hit.nodeId : null,
-    field: hit.isSymbol ? null : editableFieldOf(hit.hit.target, hit.iframeId),
+    field:
+      hintsFields && !hit.isSymbol
+        ? editableFieldOf(hit.hit.target, hit.iframeId)
+        : null,
   }
 }
 
-function hoverAt(surface: FrameSurface, doc: Doc, point: Point | null) {
+function hoverAt(
+  surface: FrameSurface,
+  doc: Doc,
+  point: Point | null,
+  hintsFields: boolean,
+) {
   const hit = point && nodeHitAt(surface, doc, point)
-  return hit ? hoverOf(doc, hit) : NOTHING
+  return hit ? hoverOf(doc, hit, hintsFields) : NOTHING
+}
+
+function followPointer(
+  root: HTMLElement,
+  onPointer: (point: Point | null) => void,
+) {
+  const controller = new AbortController()
+  const options = { signal: controller.signal, passive: true }
+  root.addEventListener(
+    'pointermove',
+    (event) => onPointer({ x: event.clientX, y: event.clientY }),
+    options,
+  )
+  root.addEventListener('pointerleave', () => onPointer(null), options)
+  return () => controller.abort()
 }
 
 /**
  * With pointer input, hit tests what is under the pointer once per frame
- * after it or the camera moved: the node the selection hovers and, while no
- * field is edited, the field the overlay hints.
+ * after it, the camera or native's hover switch changed: the node the
+ * selection hovers and, once native announced `richtext`, the field the
+ * overlay hints while hover is on and no field is edited.
  */
 export function usePointerHover(doc: Doc) {
   const richtext = useRichtext()
+  const inPlace = useNativeCapability('richtext')
   const { input } = useBridge().configure
   const { rootRef, surface, store } = useCanvas()
   const selection = useSelection()
@@ -50,43 +75,37 @@ export function usePointerHover(doc: Doc) {
     let frame: number | null = null
     const hover = () => {
       frame = null
-      const { nodeId, field } = hoverAt(surface, doc, pointer)
+      const hintsFields =
+        inPlace &&
+        selection.getState().hoverEnabled &&
+        !richtext.getState().target
+      const { nodeId, field } = hoverAt(surface, doc, pointer, hintsFields)
       setHover(selection, { pointerNodeId: nodeId })
-      setHovered(richtext, richtext.getState().target ? null : field)
+      setHovered(richtext, field)
     }
     const schedule = () => {
       frame ??= requestAnimationFrame(hover)
     }
-    const controller = new AbortController()
-    const options = { signal: controller.signal, passive: true }
-    root.addEventListener(
-      'pointermove',
-      (event) => {
-        pointer = { x: event.clientX, y: event.clientY }
-        schedule()
-      },
-      options,
-    )
-    root.addEventListener(
-      'pointerleave',
-      () => {
-        pointer = null
-        schedule()
-      },
-      options,
-    )
+    const stopPointer = followPointer(root, (point) => {
+      pointer = point
+      schedule()
+    })
     const stopCamera = store.subscribe((state, previous) => {
       const moved =
         state.transform !== previous.transform ||
         state.origins !== previous.origins
       if (moved && pointer) schedule()
     })
+    const stopSwitch = selection.subscribe((state, previous) => {
+      if (state.hoverEnabled !== previous.hoverEnabled) schedule()
+    })
     return () => {
-      controller.abort()
+      stopPointer()
       stopCamera()
+      stopSwitch()
       if (frame !== null) cancelAnimationFrame(frame)
       setHover(selection, { pointerNodeId: null })
       setHovered(richtext, null)
     }
-  }, [input, rootRef, surface, store, selection, richtext, doc])
+  }, [input, inPlace, rootRef, surface, store, selection, richtext, doc])
 }

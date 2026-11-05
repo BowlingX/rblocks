@@ -16,7 +16,7 @@ import { placeSelection, startEditing } from './canvas-placement.js'
 import {
   listenForDoubleClicks,
   listenForLongPresses,
-  type LongPressHandlers,
+  type PressSession,
 } from './edit-gestures.js'
 import { editableFieldAt, fieldEditorIn } from './frame-fields.js'
 import { useRichtext } from './richtext-context.js'
@@ -31,8 +31,6 @@ import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAt } from './word-at.js'
 
 type Doc = PageDocument<SchemaRegistry>
-
-type FieldHit = NonNullable<ReturnType<typeof editableFieldAt>>
 
 function wordAtPoint(editor: FieldEditor, local: Point) {
   const pos = editor.view.posAtCoords({ left: local.x, top: local.y })?.pos
@@ -55,34 +53,21 @@ function editWordAt(
   })
 }
 
-function pressToEdit(
-  canvas: CanvasValue,
-  doc: Doc,
-  store: RichtextStore,
-): LongPressHandlers {
-  let held: FieldHit | null = null
-  return {
-    hold(point) {
-      held = editsAt(store, point)
-        ? null
-        : editableFieldAt(canvas.surface, doc, point)
-      if (held) setPressed(store, { ...held.field, stage: 'holding' })
-      return held !== null
-    },
-    ready() {
-      if (held) setPressed(store, { ...held.field, stage: 'ready' })
-    },
-    release() {
-      setPressed(store, null)
-      if (held) {
-        startEditing(store, { ...held.field, initialSelection: held.local })
-      }
-      held = null
-    },
-    cancel() {
-      held = null
-      setPressed(store, null)
-    },
+function pressToEdit(canvas: CanvasValue, doc: Doc, store: RichtextStore) {
+  return (point: Point): PressSession | null => {
+    const hit = editsAt(store, point)
+      ? null
+      : editableFieldAt(canvas.surface, doc, point)
+    if (!hit) return null
+    const { field, local } = hit
+    setPressed(store, { ...field, stage: 'holding' })
+    return {
+      ready: () => setPressed(store, { ...field, stage: 'ready' }),
+      end(edit) {
+        if (edit) startEditing(store, { ...field, initialSelection: local })
+        else setPressed(store, null)
+      },
+    }
   }
 }
 
@@ -155,10 +140,9 @@ function endWhenFieldGone(doc: Doc, store: RichtextStore) {
 
 /**
  * Inline richtext editing on the canvas: once native announced `richtext`, a
- * double click edits the field under it with the word there selected and a
- * long press with touch or a pen with the caret there, native's `richtext.*`
- * messages edit and format fields, and editing ends when editing turns off
- * or the field goes away or is replaced.
+ * double click or a long press edits the field under it, native's
+ * `richtext.*` messages edit and format fields, and editing ends when editing
+ * turns off or the field goes away or is replaced.
  */
 export function useCanvasRichtext(doc: Doc) {
   const store = useRichtext()
