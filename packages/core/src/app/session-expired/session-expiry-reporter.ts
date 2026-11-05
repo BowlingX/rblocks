@@ -15,9 +15,9 @@ export function registerSessionExpiryChecker(next: SessionExpiryChecker) {
   }
 }
 
-async function confirmExpiry(activeChecker: SessionExpiryChecker) {
+export async function confirmed(check: () => Promise<boolean>) {
   try {
-    return await activeChecker()
+    return await check()
   } catch {
     return false
   }
@@ -27,8 +27,7 @@ async function runChecker(
   activeChecker: SessionExpiryChecker,
   markExpired: () => void,
 ) {
-  const confirmed = await confirmExpiry(activeChecker)
-  if (confirmed) markExpired()
+  if (await confirmed(activeChecker)) markExpired()
   lastCompletedAt = Date.now()
   inFlight = null
 }

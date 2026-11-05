@@ -1,4 +1,7 @@
-import { reportPossibleSessionExpiry } from './session-expiry-reporter.js'
+import {
+  confirmed,
+  reportPossibleSessionExpiry,
+} from './session-expiry-reporter.js'
 
 /** What the server refused: `graphql` for the API, `collaboration` for a document room. */
 export type SessionRecoveryReason = 'graphql' | 'collaboration'
@@ -35,19 +38,11 @@ export function onSessionRenewed(listener: () => void) {
   }
 }
 
-async function attempt(active: SessionRecovery, reason: SessionRecoveryReason) {
-  try {
-    return await active(reason)
-  } catch {
-    return false
-  }
-}
-
 async function renewWith(
   active: SessionRecovery,
   reason: SessionRecoveryReason,
 ) {
-  const renewed = await attempt(active, reason)
+  const renewed = await confirmed(() => active(reason))
   generation += 1
   if (!renewed) return false
   renewedIn = generation
