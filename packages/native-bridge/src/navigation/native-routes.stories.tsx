@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { createNativePeer } from '#__fixtures__/native-peer.js'
+import { inStrictMode } from '#__fixtures__/strict-mode.jsx'
 import { BridgeSession, useBridgeRuntime } from '#bridge'
 import { type Hello } from '#bridge/bridge-runtime.js'
 
@@ -43,6 +44,18 @@ function SlowRoute({ params }: { params: NativeRouteParams }) {
 function renderSlowly(params: NativeRouteParams) {
   return params.treeRowId === 'slow' ? (
     <SlowRoute params={params} />
+  ) : (
+    <RouteProbe params={params} />
+  )
+}
+
+function BrokenRoute(): never {
+  throw new Error('The route broke')
+}
+
+function renderBreaking(params: NativeRouteParams) {
+  return params.treeRowId === 'broken' ? (
+    <BrokenRoute />
   ) : (
     <RouteProbe params={params} />
   )
@@ -200,24 +213,70 @@ export const KeepsItsSurface = meta.story({
   },
 })
 
+const waitsForItsRoutes = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
+  await waitFor(() => expect(peer.last('hello')).toBeDefined())
+  const opening = peer.client.request('route.open', {
+    treeRowId: 'n2',
+    kind: 'document',
+    variantId: null,
+    richtext: null,
+  })
+  await userEvent.click(canvas.getByRole('button'))
+  await opening
+  expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
+  await waitFor(() => expect(reports().at(-1)).toBe('n2 rendered'))
+  expect(reports()).toContain('opened n2')
+}
+
 /** Holds a `route.open` that native sends right after `hello` until the routes mounted, then opens it. */
 export const WaitsForItsRoutes = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   render: inSession('canvas', <LateRoutes />),
+  play: ({ canvasElement }) => waitsForItsRoutes(canvasElement),
+})
+
+/** Opens that `route.open` in `StrictMode` as well, where the routes mount, stop and mount again before it rendered, and says `hello` and `route.opened` once. */
+export const WaitsForItsRoutesInStrictMode = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  decorators: [inStrictMode],
+  render: inSession('canvas', <LateRoutes />),
+  play: async ({ canvasElement }) => {
+    await waitsForItsRoutes(canvasElement)
+    expect(peer.all('hello')).toHaveLength(1)
+    expect(peer.all('route.opened')).toHaveLength(1)
+  },
+})
+
+/** Reports a route that throws as a document `error`, after `route.opened` for the opening it ended, and opens the next route in its place. */
+export const ReportsARouteThatThrows = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <NativeRoutes>{renderBreaking}</NativeRoutes>),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await waitFor(() => expect(peer.last('hello')).toBeDefined())
-    const opening = peer.client.request('route.open', {
-      treeRowId: 'n2',
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+    await peer.client.request('route.open', {
+      treeRowId: 'broken',
       kind: 'document',
       variantId: null,
       richtext: null,
     })
-    await userEvent.click(canvas.getByRole('button'))
-    await opening
-    expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
     await waitFor(() =>
-      expect(reports().slice(-2)).toEqual(['opened n2', 'n2 rendered']),
+      expect(peer.last('document.status')).toMatchObject({
+        status: 'error',
+        target: null,
+      }),
+    )
+    expect(reports()).toEqual(['n1 rendered', 'n1 left', 'opened broken'])
+    await peer.client.request('route.open', {
+      treeRowId: 'n3',
+      kind: 'document',
+      variantId: null,
+      richtext: null,
+    })
+    expect(canvas.getByTestId('route')).toHaveTextContent('n3 in g1')
+    await waitFor(() =>
+      expect(reports().slice(-2)).toEqual(['opened n3', 'n3 rendered']),
     )
   },
 })
