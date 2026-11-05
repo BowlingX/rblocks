@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.2] - 2026-11-05
+
+### 🐛 Bug Fixes
+
+- *(core)* Join each room in a session of its own
+- *(core)* Leave a room at once and rejoin it once the server closed it
+- *(next)* Keep rblocks out of the Edge Runtime build of instrumentation.ts
 ## [0.24.1] - 2026-11-04
 
 Released because its dependency `@rblocks/core` was updated.

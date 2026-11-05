@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.2] - 2026-11-05
+
+### 🐛 Bug Fixes
+
+- *(backend)* Count collaboration rooms and awareness limits per session
+- *(core)* Join each room in a session of its own
+- *(core)* Leave a room at once and rejoin it once the server closed it
 ## [0.26.1] - 2026-11-04
 
 Released because its dependency `@rblocks/core` was updated.

@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.30.0] - 2026-11-05
+
+### 🚀 Features
+
+- *(core)* Let the native app write assets
+
+### 🐛 Bug Fixes
+
+- *(core)* Ask once for a session that joins again before its first ask went out
+- *(core)* Drop room frames while the collaboration socket is down
+- *(core)* Join each room in a session of its own
+- *(core)* Leave a room at once and rejoin it once the server closed it
+- *(core)* Let a room take over from one that has yet to leave
+- *(core)* Ask once to renew a session that a renewal could not renew
+
+### 🚜 Refactor
+
+- *(core)* Look a room up by name in one place
+- *(core)* Share the expiry check's failure handling with renewals
+- *(core)* Defer destroys by a task timer instead of a frame
+
+### 📚 Documentation
+
+- *(core)* Drop the JSDoc of recoverSession and useOwnedPageDocument
+- *(core)* Correct the recovery and page document comments
+- Trim the branch's comments to short documentation
 ## [0.29.1] - 2026-11-04
 
 ### 🐛 Bug Fixes
