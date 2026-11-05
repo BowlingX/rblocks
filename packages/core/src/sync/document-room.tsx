@@ -9,13 +9,13 @@ import {
   useRef,
 } from 'react'
 
+import type {
+  HocuspocusProvider,
+  HocuspocusProviderWebsocket,
+} from '@hocuspocus/provider'
 import type { NonEmptyObject } from 'type-fest'
 import type * as Y from 'yjs'
 
-import {
-  HocuspocusProvider,
-  type HocuspocusProviderWebsocket,
-} from '@hocuspocus/provider'
 import {
   HocuspocusContext,
   HocuspocusRoomContext,
@@ -32,6 +32,7 @@ import {
 } from './awareness-user.js'
 import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
 import { MAX_ROOMS_PER_SOCKET } from './room-limit/index.js'
+import { SessionProvider } from './session-provider.js'
 import { SessionRecoveryBridge } from './session-recovery-bridge.js'
 
 type Props = PropsWithChildren<{
@@ -56,27 +57,22 @@ interface RoomOptions {
   document: Y.Doc
 }
 
-function sessionProvider(options: RoomOptions) {
-  return new HocuspocusProvider({ ...options, sessionAwareness: true })
-}
-
 function hasRoom(websocket: HocuspocusProviderWebsocket, name: string) {
   const providers = [...websocket.configuration.providerMap.values()]
   return providers.some((provider) => provider.configuration.name === name)
 }
 
 class Room {
-  private built: HocuspocusProvider | null = null
+  private built: SessionProvider | null = null
 
   constructor(private readonly options: RoomOptions) {}
 
   get provider() {
-    this.built ??= sessionProvider(this.options)
+    this.built ??= new SessionProvider(this.options)
     return this.built
   }
 
   join() {
-    this.provider.sessionId = Math.random().toString(36).slice(2)
     this.provider.attach()
   }
 
@@ -118,7 +114,7 @@ function acquireSubdocProvider(
   const rooms = providerMap.size + (hasRoom(websocket, roomName) ? 0 : 1)
   if (rooms >= MAX_ROOMS_PER_SOCKET) return false
 
-  const provider = sessionProvider({
+  const provider = new SessionProvider({
     websocketProvider: websocket,
     name: subdoc.guid,
     document: subdoc,

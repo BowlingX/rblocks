@@ -7,18 +7,23 @@ import {
   authAddresses,
   closeFrames,
   connectStubSocket,
-  createAttachedProvider,
   createStubSocket,
   frameTypes,
   providerMap,
   receive,
 } from './__tests__/collaboration-test-utils.js'
+import { SessionProvider } from './session-provider.js'
 
 const settled = () => new Promise((resolve) => setTimeout(resolve))
 
 function joining(socket = connectStubSocket(createStubSocket())) {
   const document = new Y.Doc()
-  const provider = createAttachedProvider(socket, 'room', document, true)
+  const provider = new SessionProvider({
+    websocketProvider: socket,
+    name: 'room',
+    document,
+  })
+  provider.attach()
   return { socket, provider, document }
 }
 
@@ -68,6 +73,19 @@ it('leaves the rooms of a closed socket without a word', async () => {
   socket.onClose({ event: new CloseEvent('close', { code: 1006 }) })
   provider.detach()
   expect(closeFrames(socket, 'room')).toBe(0)
+})
+
+it('asks once for a session it joins again before its first ask went out', async () => {
+  const { socket, provider } = joining()
+  provider.detach()
+  provider.attach()
+  await settled()
+  expect(authAddresses(socket, 'room')).toEqual([provider.effectiveName])
+  expect(frameTypes(socket, 'room')).toEqual([
+    MessageType.Auth,
+    MessageType.Sync,
+    MessageType.Awareness,
+  ])
 })
 
 it('keeps nothing a room sends while its socket is down', () => {

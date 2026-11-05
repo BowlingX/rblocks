@@ -181,7 +181,7 @@ describe('DocumentRoom', () => {
     expect(joined).not.toBe(left)
   })
 
-  it('builds one provider and leaves no word for the replayed join in StrictMode', async () => {
+  it('builds one provider and asks once for its room in StrictMode', async () => {
     const socket = connectStubSocket(createStubSocket())
     const listen = vi.spyOn(window, 'addEventListener')
     render(
@@ -198,9 +198,7 @@ describe('DocumentRoom', () => {
     expect(providerMap(socket).size).toBe(1)
     expect(closeFrames(socket, 'room-a')).toBe(0)
     const { effectiveName } = roomProvider(socket, 'room-a')!
-    expect(new Set(authAddresses(socket, 'room-a'))).toEqual(
-      new Set([effectiveName]),
-    )
+    expect(authAddresses(socket, 'room-a')).toEqual([effectiveName])
   })
 
   it('keeps its room when the mounted room before it leaves later', async () => {

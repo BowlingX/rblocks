@@ -42,13 +42,12 @@ export function createAttachedProvider(
   socket: HocuspocusProviderWebsocket,
   name: string,
   document = new Y.Doc(),
-  sessionAwareness = false,
 ) {
   const provider = new HocuspocusProvider({
     websocketProvider: socket,
     name,
     document,
-    sessionAwareness,
+    sessionAwareness: false,
   })
   provider.attach()
   return provider
