@@ -6,7 +6,7 @@ import type { CanvasValue } from './canvas-context.js'
 
 import { transformOf } from './camera.js'
 import { iframeOf } from './node-rects.js'
-import { viewRect } from './page-scale.js'
+import { shownScale, viewRect } from './page-scale.js'
 
 /** Every placed frame and its rect in world coordinates: at its origin and as large as the viewport its document renders in, without the frame's border. */
 export function frameLayouts(canvas: CanvasValue): FrameLayout[] {
@@ -35,11 +35,10 @@ export function cameraFrame(
   { rootRef, store }: CanvasValue,
   insets: Insets,
 ): CameraFrame {
-  const { camera, pageScale } = store.getState()
   const root = rootRef.current!.getBoundingClientRect()
   return {
-    canvasRect: DOMRect.fromRect(viewRect(root, pageScale)),
+    canvasRect: DOMRect.fromRect(viewRect(root, shownScale())),
     insets,
-    camera: transformOf(camera, 1),
+    camera: transformOf(store.getState().camera, 1),
   }
 }

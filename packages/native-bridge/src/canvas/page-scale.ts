@@ -29,6 +29,11 @@ export function viewRect(
   }
 }
 
+/** The scale WebKit shows the page at. It trails a new viewport scale until WebKit applied it, as does the size of what fills the viewport. */
+export function shownScale() {
+  return window.visualViewport?.scale ?? 1
+}
+
 /** A point in CSS pixels of a page at `pageScale` in web view coordinates. */
 export function viewPoint({ x, y }: Point, pageScale: number): Point {
   return { x: x * pageScale, y: y * pageScale }

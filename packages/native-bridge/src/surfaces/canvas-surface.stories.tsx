@@ -1,6 +1,6 @@
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
 import { getRenderedScale } from '@rblocks/core/ui/canvas'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, spyOn, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
@@ -198,9 +198,14 @@ export const PageScale = meta.story({
         extend: false,
       }),
     ).toEqual({ nodeIds: [ids.banner] })
-    const { camera: fit } = await peer.client.request('camera.fit', {})
     const { width } = root.getBoundingClientRect()
-    expect(fit.scale).toBeCloseTo(Math.min(1, (width * 0.5) / 1024))
+    const fitScale = async () =>
+      (await peer.client.request('camera.fit', {})).camera.scale
+    expect(await fitScale()).toBeCloseTo(Math.min(1, width / 1024))
+    const shown = spyOn(window.visualViewport!, 'scale', 'get')
+    shown.mockReturnValue(0.5)
+    expect(await fitScale()).toBeCloseTo(Math.min(1, (width * 0.5) / 1024))
+    shown.mockRestore()
 
     await peer.client.emit('camera.set', {
       camera: { x: 0, y: 0, scale: 0.05 },
