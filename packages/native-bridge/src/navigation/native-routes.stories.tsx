@@ -7,6 +7,7 @@ import { createNativePeer } from '#__fixtures__/native-peer.js'
 import { inStrictMode } from '#__fixtures__/strict-mode.jsx'
 import { BridgeSession, useBridgeRuntime } from '#bridge'
 import { type Hello } from '#bridge/bridge-runtime.js'
+import { type RouteOpen } from '#protocol'
 
 import { NativeRoutes } from './native-routes.js'
 import { type NativeRouteParams } from './route-params.js'
@@ -41,25 +42,32 @@ function SlowRoute({ params }: { params: NativeRouteParams }) {
   return <RouteProbe params={params} />
 }
 
-function renderSlowly(params: NativeRouteParams) {
-  return params.treeRowId === 'slow' ? (
-    <SlowRoute params={params} />
-  ) : (
-    <RouteProbe params={params} />
-  )
-}
-
 function BrokenRoute(): never {
   throw new Error('The route broke')
 }
 
-function renderBreaking(params: NativeRouteParams) {
-  return params.treeRowId === 'broken' ? (
-    <BrokenRoute />
-  ) : (
-    <RouteProbe params={params} />
-  )
+function renderingAt(
+  treeRowId: string,
+  render: (params: NativeRouteParams) => ReactNode,
+) {
+  return function renderRoute(params: NativeRouteParams) {
+    if (params.treeRowId === treeRowId) return render(params)
+    return <RouteProbe params={params} />
+  }
 }
+
+const renderSlowly = renderingAt('slow', (params) => (
+  <SlowRoute params={params} />
+))
+
+const renderBreaking = renderingAt('broken', () => <BrokenRoute />)
+
+const documentRoute = (treeRowId: string): RouteOpen => ({
+  treeRowId,
+  kind: 'document',
+  variantId: null,
+  richtext: null,
+})
 
 function LateRoutes() {
   const [mounted, setMounted] = useState(false)
@@ -157,13 +165,7 @@ export const OpensTheSameRouteAgain = meta.story({
   render: renderRoutes('canvas'),
   play: async () => {
     await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
-    const route = {
-      treeRowId: 'n1',
-      kind: 'document',
-      variantId: null,
-      richtext: null,
-    } as const
-    await peer.client.request('route.open', route)
+    await peer.client.request('route.open', documentRoute('n1'))
     await waitFor(() =>
       expect(reports()).toEqual([
         'n1 rendered',
@@ -216,12 +218,7 @@ export const KeepsItsSurface = meta.story({
 const waitsForItsRoutes = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
   await waitFor(() => expect(peer.last('hello')).toBeDefined())
-  const opening = peer.client.request('route.open', {
-    treeRowId: 'n2',
-    kind: 'document',
-    variantId: null,
-    richtext: null,
-  })
+  const opening = peer.client.request('route.open', documentRoute('n2'))
   await userEvent.click(canvas.getByRole('button'))
   await opening
   expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
@@ -255,12 +252,7 @@ export const ReportsARouteThatThrows = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
-    await peer.client.request('route.open', {
-      treeRowId: 'broken',
-      kind: 'document',
-      variantId: null,
-      richtext: null,
-    })
+    await peer.client.request('route.open', documentRoute('broken'))
     await waitFor(() =>
       expect(peer.last('document.status')).toMatchObject({
         status: 'error',
@@ -268,12 +260,7 @@ export const ReportsARouteThatThrows = meta.story({
       }),
     )
     expect(reports()).toEqual(['n1 rendered', 'n1 left', 'opened broken'])
-    await peer.client.request('route.open', {
-      treeRowId: 'n3',
-      kind: 'document',
-      variantId: null,
-      richtext: null,
-    })
+    await peer.client.request('route.open', documentRoute('n3'))
     expect(canvas.getByTestId('route')).toHaveTextContent('n3 in g1')
     await waitFor(() =>
       expect(reports().slice(-2)).toEqual(['opened n3', 'n3 rendered']),
@@ -295,12 +282,7 @@ export const AnswersOnceTheRouteRendered = meta.story({
     await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
     let answered = false
     const opening = peer.client
-      .request('route.open', {
-        treeRowId: 'slow',
-        kind: 'document',
-        variantId: null,
-        richtext: null,
-      })
+      .request('route.open', documentRoute('slow'))
       .then(() => {
         answered = true
       })
