@@ -40,13 +40,7 @@ export interface BridgeRuntime {
   flush(): void
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
-  /**
-   * Answers native until the returned function runs. Says `hello` unless the
-   * last call said the same one already, reporting a failure to `onError`.
-   * `onConfigure` takes native's answer and every later `configure` while it
-   * answers.
-   */
-  open(hello: Hello, onConfigure: (configure: Configure) => void): () => void
+  open(onConfigure: (configure: Configure) => void): () => void
 }
 
 export type BridgeRuntimeOptions = Pick<
@@ -70,6 +64,7 @@ function handlerTable() {
 
 export function createBridgeRuntime(
   transport: BridgeTransport,
+  hello: Hello,
   { onError, ...frames }: BridgeRuntimeOptions,
 ): BridgeRuntime {
   const { handlers, add } = handlerTable()
@@ -90,14 +85,14 @@ export function createBridgeRuntime(
     ...frames,
   })
   let configured: ((configure: Configure) => void) | null = null
-  let said: string | null = null
+  let said = false
   add({
     configure: (configure) => {
       configured?.(configure)
       return {}
     },
   })
-  const sayHello = async (hello: Hello) => {
+  const sayHello = async () => {
     try {
       const configure = await client.request('hello', hello)
       configured?.(configure)
@@ -124,13 +119,12 @@ export function createBridgeRuntime(
       }
     },
     handle: add,
-    open(hello, onConfigure) {
+    open(onConfigure) {
       configured = onConfigure
       const stop = transport.listen(createDispatcher(nativeMessages, handlers))
-      const json = JSON.stringify(hello)
-      if (json !== said) {
-        said = json
-        void sayHello(hello)
+      if (!said) {
+        said = true
+        void sayHello()
       }
       return () => {
         stop()

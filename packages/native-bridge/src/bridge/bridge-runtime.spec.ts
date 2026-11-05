@@ -31,7 +31,7 @@ const configuration: Configure = {
 function connected(answerHello: () => Configure = () => configuration) {
   const channel = createMemoryChannel()
   const events: unknown[] = []
-  const hellos = vi.fn((_hello: Hello) => answerHello())
+  const hellos = vi.fn(answerHello)
   channel.native.listen(
     createDispatcher(pageMessages, {
       hello: hellos,
@@ -47,7 +47,7 @@ function connected(answerHello: () => Configure = () => configuration) {
   )
   const frames: (() => void)[] = []
   const onError = vi.fn()
-  const runtime = createBridgeRuntime(channel.page, {
+  const runtime = createBridgeRuntime(channel.page, hello, {
     onError,
     requestFrame: (callback) => frames.push(callback),
     cancelFrame: () => {},
@@ -56,7 +56,7 @@ function connected(answerHello: () => Configure = () => configuration) {
 }
 
 async function opened(runtime: BridgeRuntime, onConfigure = vi.fn()) {
-  const stop = runtime.open(hello, onConfigure)
+  const stop = runtime.open(onConfigure)
   await vi.waitFor(() => expect(onConfigure).toHaveBeenCalled())
   return stop
 }
@@ -70,7 +70,7 @@ it('opens with hello and takes the configuration native answers with', async () 
 
 it('says hello once however often it opens, and answers while open', async () => {
   const { channel, runtime, hellos } = connected()
-  runtime.open(hello, vi.fn())()
+  runtime.open(vi.fn())()
   const onConfigure = vi.fn()
   const stop = await opened(runtime, onConfigure)
   expect(hellos).toHaveBeenCalledOnce()
@@ -83,19 +83,6 @@ it('says hello once however often it opens, and answers while open', async () =>
   await expect(
     channel.native.post(message('history.undo', {}, 'u2')),
   ).rejects.toThrow('Nothing listens')
-})
-
-it('says hello again once it changes', async () => {
-  const { runtime, hellos } = connected()
-  const stop = await opened(runtime)
-  stop()
-  const german: Hello = { ...hello, locales: ['en', 'de'] }
-  const onConfigure = vi.fn()
-  runtime.open(german, onConfigure)
-  await vi.waitFor(() =>
-    expect(onConfigure).toHaveBeenCalledWith(configuration),
-  )
-  expect(hellos.mock.calls).toEqual([[hello], [german]])
 })
 
 it('takes later configurations and answers native through the registered handlers', async () => {
@@ -189,7 +176,7 @@ it('rejects what waits for native once native refused hello', async () => {
   })
   const renewal = runtime.request('session.renew', { reason: 'graphql' })
   runtime.emit('outline.reveal', { nodeId: 'early' })
-  runtime.open(hello, vi.fn())
+  runtime.open(vi.fn())
   await expect(renewal).rejects.toMatchObject({ code: 'internal' })
   await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(2))
   expect(onError.mock.calls.map(([error]) => error)).toEqual([

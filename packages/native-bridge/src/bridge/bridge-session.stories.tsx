@@ -1,4 +1,6 @@
-import { expect, waitFor, within } from 'storybook/test'
+import { useState } from 'react'
+
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
@@ -10,6 +12,7 @@ import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { IN_MEMORY_SESSION, NO_HISTORY } from '#surfaces/session-status.js'
 
 import { Configured, useBridge } from './bridge-context.js'
+import { type Hello } from './bridge-runtime.js'
 import { BridgeSession } from './bridge-session.js'
 
 function ConfigurationProbe() {
@@ -81,10 +84,33 @@ export const Handshake = meta.story({
   },
 })
 
-/** Says hello once in `StrictMode` as well, though its effects mount twice, and answers native after the second mount. */
+/** Says `hello` once in `StrictMode` too. */
 export const HandshakeInStrictMode = meta.story({
   beforeEach: touchPeer,
   decorators: [inStrictMode],
   render: renderHandshake,
   play: ({ canvasElement }) => playHandshake(canvasElement),
+})
+
+function SurfaceSwitch() {
+  const [surface, setSurface] = useState<Hello['surface']>('canvas')
+  return (
+    <BridgeSession transport={peer.transport} surface={surface}>
+      <button type="button" onClick={() => setSurface('richtext')}>
+        Show richtext
+      </button>
+    </BridgeSession>
+  )
+}
+
+/** Says `hello` again when its surface changes. */
+export const HelloForAnotherSurface = meta.story({
+  beforeEach: touchPeer,
+  render: () => <SurfaceSwitch />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(peer.all('hello')).toHaveLength(1))
+    await userEvent.click(within(canvasElement).getByRole('button'))
+    await waitFor(() => expect(peer.all('hello')).toHaveLength(2))
+    expect(peer.last('hello')?.surface).toBe('richtext')
+  },
 })

@@ -16,7 +16,7 @@ import {
 import { createRouteRequests, type RouteRequests } from './route-requests.js'
 
 export interface BridgeSessionProps {
-  /** The channel to the native app, read on mount. */
+  /** The channel to the native app. */
   transport: BridgeTransport
   /** What the page shows, announced in `hello`. */
   surface: Hello['surface']
@@ -44,28 +44,25 @@ function handleRouteRequests(runtime: BridgeRuntime, routes: RouteRequests) {
   })
 }
 
-/**
- * Opens a session with the native app: answers its messages, says `hello`
- * once, also when its effects mount again, and follows native's
- * configuration. Renders its children right away, so the page signs in and
- * connects meanwhile; what they report waits for native's answer. A
- * `navigable` session takes `route.open` from the start and holds it until
- * its `NativeRoutes` mounted.
- */
+/** Opens a session with the native app: says `hello`, answers its messages and follows native's configuration. */
 export function BridgeSession({
   transport,
   surface,
   navigable = false,
   children,
 }: BridgeSessionProps) {
-  const [runtime] = useState(() =>
-    createBridgeRuntime(transport, { onError: reportBridgeError }),
+  const runtime = useMemo(
+    () =>
+      createBridgeRuntime(transport, helloFor(surface, { navigable }), {
+        onError: reportBridgeError,
+      }),
+    [transport, surface, navigable],
   )
   const [routes] = useState(createRouteRequests)
   const [configure, setConfigure] = useState<Configure | null>(null)
   useEffect(() => {
     const stopRoutes = navigable && handleRouteRequests(runtime, routes)
-    const stop = runtime.open(helloFor(surface, { navigable }), setConfigure)
+    const stop = runtime.open(setConfigure)
     return () => {
       if (stopRoutes) stopRoutes()
       routes.close()
