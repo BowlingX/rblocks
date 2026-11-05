@@ -73,6 +73,7 @@ function listenForEditGestures(
   const stopPresses = listenForLongPresses(
     root,
     pressToEdit(canvas, doc, store),
+    () => canvas.store.getState().pageScale,
   )
   return () => {
     stopClicks()

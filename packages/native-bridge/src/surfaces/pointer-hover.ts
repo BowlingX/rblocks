@@ -14,6 +14,7 @@ import { useBridge, useNativeCapability } from '#bridge'
 import { useCanvas } from '#canvas'
 import { worldMoved } from '#canvas/canvas-store.js'
 import { nodeHitAt } from '#canvas/node-at-point.js'
+import { cssPoint, viewPoint } from '#canvas/page-scale.js'
 import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
 import { editableFieldOf, setHovered, useRichtext } from '#richtext'
 import { setHover, useSelection } from '#selection'
@@ -83,13 +84,15 @@ export function usePointerHover(doc: Doc) {
     if (input !== 'pointer' || !root) return
     let pointer: Point | null = null
     let frame: number | null = null
+    const pageScale = () => store.getState().pageScale
     const hover = () => {
       frame = null
       const hintsFields =
         editable &&
         selection.getState().hoverEnabled &&
         !richtext.getState().target
-      const { nodeId, field } = hoverAt(surface, doc, pointer, hintsFields)
+      const point = pointer && cssPoint(pointer, pageScale())
+      const { nodeId, field } = hoverAt(surface, doc, point, hintsFields)
       setHover(selection, { pointerNodeId: nodeId })
       setHovered(richtext, field)
     }
@@ -97,7 +100,7 @@ export function usePointerHover(doc: Doc) {
       frame ??= requestAnimationFrame(hover)
     }
     const stopPointer = followPointer(root, (point) => {
-      pointer = point
+      pointer = point && viewPoint(point, pageScale())
       schedule()
     })
     const stopCamera = store.subscribe((state, previous) => {

@@ -1,5 +1,6 @@
 import type { Point } from '#protocol'
 
+import { cssPoint, viewPoint } from '#canvas/page-scale.js'
 import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
 
 const HOLD_MS = 250
@@ -40,11 +41,15 @@ export function listenForDoubleClicks(
   return stop
 }
 
+/** Holds a press in web view coordinates, so its slop and point keep while the page scale (`pageScale`, points per CSS pixel) changes; `hold` gets the point in CSS pixels. */
 export function listenForLongPresses(
   target: HTMLElement,
   hold: (point: Point) => PressSession | null,
+  pageScale: () => number,
 ) {
   const { on, stop } = passiveListeners(target)
+  const pointIn = (event: PointerEvent) =>
+    viewPoint(pointOf(event), pageScale())
   let press: Press | null = null
   const end = (lifted: boolean) => {
     if (!press) return
@@ -60,7 +65,7 @@ export function listenForLongPresses(
       session: null,
       ready: false,
       timer: setTimeout(() => {
-        current.session = hold(point)
+        current.session = hold(cssPoint(point, pageScale()))
         if (current.session) {
           current.timer = setTimeout(getReady, READY_MS)
         } else {
@@ -77,11 +82,11 @@ export function listenForLongPresses(
   on('pointerdown', (event) => {
     if (event.pointerType === 'mouse') return
     end(false)
-    if (event.isPrimary) start(event.pointerId, pointOf(event))
+    if (event.isPrimary) start(event.pointerId, pointIn(event))
   })
   on('pointermove', (event) => {
     if (press?.pointerId !== event.pointerId) return
-    if (distance(press.point, pointOf(event)) > PRESS_SLOP) end(false)
+    if (distance(press.point, pointIn(event)) > PRESS_SLOP) end(false)
   })
   const lift = (lifted: boolean) => (event: PointerEvent) => {
     if (press?.pointerId === event.pointerId) end(lifted)

@@ -56,9 +56,9 @@ export function usePageScale() {
     const stop = followCamera(store)
     return () => {
       stop()
+      store.setState({ pageScale: 1 })
       stopViewport()
       viewport.remove()
-      store.setState({ pageScale: 1 })
     }
   }, [scales, store])
 }

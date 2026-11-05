@@ -47,11 +47,11 @@ describe('listenForLongPresses', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  function setup(holds = true) {
+  function setup(holds = true, pageScale = () => 1) {
     const target = new EventTarget()
     const session: PressSession = { ready: vi.fn(), end: vi.fn() }
     const hold = vi.fn(() => (holds ? session : null))
-    const stop = listenForLongPresses(element(target), hold)
+    const stop = listenForLongPresses(element(target), hold, pageScale)
     return { target, hold, session, stop }
   }
 
@@ -119,6 +119,20 @@ describe('listenForLongPresses', () => {
     stop()
   })
 
+  it('measures the slop and holds the point in web view coordinates while the page scale changes', () => {
+    let pageScale = 0.25
+    const { target, hold, session, stop } = setup(true, () => pageScale)
+    dispatch(target, 'pointerdown')
+    dispatch(target, 'pointermove', { point: { x: 120, y: 100 } })
+    pageScale = 0.5
+    vi.advanceTimersByTime(250)
+    expect(hold).toHaveBeenCalledExactlyOnceWith({ x: 50, y: 50 })
+    expect(session.end).not.toHaveBeenCalled()
+    dispatch(target, 'pointermove', { point: { x: 72, y: 50 } })
+    expect(session.end).toHaveBeenLastCalledWith(false)
+    stop()
+  })
+
   it('ignores the mouse and ends a held press when stopped', () => {
     const { target, hold, session, stop } = setup()
     dispatch(target, 'pointerdown', { pointerType: 'mouse' })
@@ -134,7 +148,11 @@ describe('listenForLongPresses', () => {
   it('listens passively, so it never holds back a gesture', () => {
     const target = new EventTarget()
     const listen = vi.spyOn(target, 'addEventListener')
-    const stop = listenForLongPresses(element(target), () => null)
+    const stop = listenForLongPresses(
+      element(target),
+      () => null,
+      () => 1,
+    )
     expect(listen.mock.calls.map(([, , options]) => options)).toEqual(
       Array.from({ length: 4 }, () =>
         expect.objectContaining({ passive: true }),

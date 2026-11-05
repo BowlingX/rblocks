@@ -29,6 +29,11 @@ export function viewRect(
   }
 }
 
+/** A point in CSS pixels of a page at `pageScale` in web view coordinates. */
+export function viewPoint({ x, y }: Point, pageScale: number): Point {
+  return { x: x * pageScale, y: y * pageScale }
+}
+
 /** A point in web view coordinates in CSS pixels of a page at `pageScale`. */
 export function cssPoint({ x, y }: Point, pageScale: number): Point {
   return { x: x / pageScale, y: y / pageScale }
