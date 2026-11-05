@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.1] - 2026-11-05
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Keep later route.opens from postponing the no-routes refusal
+- *(native-bridge)* Refuse a route.open no routes show within a few seconds
+- *(native-bridge)* Render the router the route requests hold and serve a new one once it ends
+- *(native-bridge)* Refuse the held route requests a failed navigation superseded
+- *(core)* Join each room in a session of its own
+- *(core)* Leave a room at once and rejoin it once the server closed it
+- *(native-bridge)* Keep route openings across a remount and report a route that throws
+- *(native-bridge)* Say hello once when the session's effects mount again
+- *(native-bridge)* Fit the native camera like the web editor's Reset View
+
+### 🚜 Refactor
+
+- *(native-bridge)* Split the route requests and the hello handshake into smaller units
+- *(native-bridge)* Derive the failed session status from the in-memory one
+- *(native-bridge)* Keep one router for the session
+- *(native-bridge)* Say hello once per runtime
+- *(native-bridge)* Leave frame channels to their owners
+
+### 🎨 Styling
+
+- *(native-bridge)* Name the richtext surface's values as custom properties
 ## [0.5.0] - 2026-11-04
 
 ### 🚀 Features
