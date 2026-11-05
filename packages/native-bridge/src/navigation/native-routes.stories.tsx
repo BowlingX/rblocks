@@ -245,6 +245,24 @@ export const WaitsForItsRoutesInStrictMode = meta.story({
   },
 })
 
+/** Drops the opening an earlier session left in the location state. */
+export const ForgetsAnEarlierSession = meta.story({
+  beforeEach: [
+    startingAt('?node=n1&group=g1'),
+    () => {
+      const usr = { nativeRouteOpening: 1 }
+      window.history.replaceState({ usr, key: 'earlier', idx: 0 }, '')
+    },
+  ],
+  render: renderRoutes('canvas'),
+  play: async () => {
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+    expect(window.history.state).not.toHaveProperty('usr')
+    await peer.client.request('route.open', documentRoute('n2'))
+    expect(peer.all('route.opened')).toEqual([documentRoute('n2')])
+  },
+})
+
 /** Reports a route that throws as a document `error`, after `route.opened` for the opening it ended, and opens the next route in its place. */
 export const ReportsARouteThatThrows = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
