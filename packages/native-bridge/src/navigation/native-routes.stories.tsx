@@ -233,7 +233,7 @@ export const WaitsForItsRoutes = meta.story({
   play: ({ canvasElement }) => waitsForItsRoutes(canvasElement),
 })
 
-/** Opens that `route.open` in `StrictMode` as well, where the routes mount, stop and mount again before it rendered, and says `hello` and `route.opened` once. */
+/** Opens that `route.open` once in `StrictMode` too. */
 export const WaitsForItsRoutesInStrictMode = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   decorators: [inStrictMode],
@@ -263,7 +263,7 @@ export const ForgetsAnEarlierSession = meta.story({
   },
 })
 
-/** Reports a route that throws as a document `error`, after `route.opened` for the opening it ended, and opens the next route in its place. */
+/** Reports a route that throws as a document `error` and opens the next route in its place. */
 export const ReportsARouteThatThrows = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   render: inSession('canvas', <NativeRoutes>{renderBreaking}</NativeRoutes>),

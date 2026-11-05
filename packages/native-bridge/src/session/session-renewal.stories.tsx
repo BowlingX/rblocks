@@ -46,7 +46,7 @@ export const Renewal = meta.story({
   },
 })
 
-/** Asks once for the work one refused session failed, also when its failures arrive apart, as a document's query and subscription do, and in `StrictMode`; work that starts later asks again. */
+/** Asks once per refused session, also in `StrictMode`. */
 export const RenewsOncePerRefusal = meta.story({
   beforeEach: () => {
     peer = createNativePeer()

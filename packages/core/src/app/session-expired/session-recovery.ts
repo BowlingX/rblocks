@@ -17,7 +17,6 @@ let generation = 0
 let renewedIn = 0
 const renewedListeners = new Set<() => void>()
 
-/** Counts the renewals that finished so far, renewed or not; work takes it when it starts, to hand it to `recoverSession` once the server refused it. */
 export function sessionGeneration() {
   return generation
 }
@@ -54,18 +53,7 @@ async function renewWith(
   }
 }
 
-/**
- * Reports that the server refused the session to work that started in the
- * `startedIn` generation, the current one by default. A registered recovery
- * renews it once for every failure that arrives meanwhile, and the promise
- * says whether it did; a recovery or listener that throws counts as not
- * renewed. Work that started before a renewal finished starts none: it
- * resolves true right away when one renewed since, to retry on the new
- * session, joins the renewal in flight, and else resolves false, as the
- * session it was refused with could not be renewed. Without a recovery the
- * web's expiry check runs, which shows the reload dialog, and this returns
- * null.
- */
+/** Renews the session that work started in `startedIn` was refused with, once per refused session; resolves true when the work may retry. Null without a registered recovery. */
 export function recoverSession(
   reason: SessionRecoveryReason,
   startedIn = generation,
