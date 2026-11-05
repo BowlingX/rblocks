@@ -15,6 +15,9 @@ const nextConfig: NextConfig = withBlocksCore({
           experimental: { testProxy: true },
         }
       : {}),
+    ...(process.env['DEVICE_HOST']
+      ? { allowedDevOrigins: [process.env['DEVICE_HOST']] }
+      : {}),
     output: process.env['RBLOCKS_E2E'] === '1' ? undefined : 'standalone',
     outputFileTracingRoot: path.join(__dirname, '../..'),
     typescript: {
