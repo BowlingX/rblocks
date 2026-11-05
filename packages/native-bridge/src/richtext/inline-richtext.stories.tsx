@@ -25,6 +25,7 @@ import {
   fieldElement,
   fieldPoint,
   longPress,
+  pastFirstLine,
   pointerAt,
   pressAt,
   selectedText,
@@ -51,7 +52,7 @@ function editMask(canvasElement: HTMLElement) {
   return within(canvasElement).getByTestId('edit-mask')
 }
 
-/** With touch, the overlay hints only at the field a long press holds; lifting once it is ready edits it with the caret there, and a tap outside ends editing. */
+/** With touch, the overlay hints only at the field a long press holds; lifting once it is ready edits it with the word there selected, a long press past a line's end moves the caret there, and a tap outside ends editing. */
 export const TouchEditing = meta.story({
   beforeEach: fresh({ input: 'touch' }),
   render,
@@ -84,11 +85,27 @@ export const TouchEditing = meta.story({
     await waitFor(() =>
       expect(peer.last('overlay')).toMatchObject({
         textFields: [],
-        richtext: { ...held, empty: true, focused: true },
+        richtext: { ...held, empty: false, focused: true },
       }),
     )
-    const edited = peer.last('overlay')!.richtext!
+    expect(selectedText(canvasElement, 'page-1')).toBe('Hello')
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(false))
+
+    await longPress(
+      peer,
+      root,
+      pastFirstLine(canvasElement, 'page-1', 'heading'),
+    )
+    await waitFor(() =>
+      expect(peer.last('overlay')?.richtext).toMatchObject({
+        ...held,
+        fieldPath: 'heading',
+        empty: true,
+        focused: true,
+      }),
+    )
+    expect(selectedText(canvasElement, 'page-1')).toBe('')
+    const edited = peer.last('overlay')!.richtext!
 
     expect(
       await peer.client.request('selection.at', {
@@ -99,7 +116,7 @@ export const TouchEditing = meta.story({
     await waitFor(() =>
       expect(peer.last('richtext.deactivated')).toEqual({
         nodeId: ids.quote,
-        fieldPath: 'body',
+        fieldPath: 'heading',
       }),
     )
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(true))

@@ -2,7 +2,8 @@ import type { Rect } from '#protocol'
 
 import type { FieldEditor } from './richtext-store.js'
 
-function rangeRect(editor: FieldEditor, from: number, to: number) {
+/** The box of a document range in its document's client coordinates; null while it has no size. */
+export function rangeRect(editor: FieldEditor, from: number, to: number) {
   const { view } = editor
   const range = view.dom.ownerDocument.createRange()
   const start = view.domAtPos(from)

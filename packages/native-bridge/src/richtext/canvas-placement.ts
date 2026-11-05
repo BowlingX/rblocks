@@ -1,4 +1,7 @@
-import type { CaretSelection } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
+import {
+  type CaretSelection,
+  focusEditorAt,
+} from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 
 import type { Point } from '#protocol'
 
@@ -9,6 +12,7 @@ import { isEditableIn } from './frame-fields.js'
 import { containsPoint } from './geometry.js'
 import {
   activate,
+  type FieldEditor,
   type FieldKey,
   refocus,
   type RichtextStore,
@@ -59,7 +63,15 @@ export function placeSelection(
   return frameId ? { frameId, initialSelection: selection } : null
 }
 
-/** Edits `target`, or moves the caret when its field is edited already. */
-export function startEditing(store: RichtextStore, target: RichtextTarget) {
-  if (!refocus(store, target, target.initialSelection)) activate(store, target)
+/** Edits `target`, or moves the caret when its field is edited already; given its `editor`, it focuses within the gesture, as iOS raises the keyboard only then. */
+export function startEditing(
+  store: RichtextStore,
+  target: RichtextTarget,
+  editor?: FieldEditor | null,
+) {
+  if (refocus(store, target, target.initialSelection)) return
+  activate(store, target)
+  if (!editor) return
+  editor.setEditable(true)
+  focusEditorAt(editor, target.initialSelection)
 }
