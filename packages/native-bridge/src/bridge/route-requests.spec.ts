@@ -1,6 +1,6 @@
 import type { DataRouter } from 'react-router'
 
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import type { RouteOpen } from '#protocol'
 
@@ -25,10 +25,10 @@ function sessionRouter() {
 function shownRoutes() {
   const requests = createRouteRequests()
   const onChange = vi.fn()
-  requests.subscribe(onChange)
+  const unsubscribe = requests.subscribe(onChange)
   const first = sessionRouter()
   requests.serve(() => first.session)
-  return { requests, onChange, first }
+  return { requests, onChange, unsubscribe, first }
 }
 
 const settles = async (promise: Promise<unknown>) => {
@@ -37,6 +37,10 @@ const settles = async (promise: Promise<unknown>) => {
   await new Promise((resolve) => setTimeout(resolve))
   return settled.mock.calls.length > 0
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 it('holds requests until routes serve them, then opens the latest', async () => {
   const requests = createRouteRequests()
@@ -77,6 +81,21 @@ it('refuses what the router refuses, with the requests it held before', async ()
   requests.serve(() => session)
   await expect(latest).rejects.toBe(refused)
   await expect(held).rejects.toBe(refused)
+})
+
+it('refuses requests while no routes show them, and shows them as routes come back', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const { requests, unsubscribe, first } = shownRoutes()
+  unsubscribe()
+  const refusal = requests.open(route('n1')).catch((error: unknown) => error)
+  vi.runAllTimers()
+  expect(await refusal).toMatchObject({ code: 'rejected' })
+  const kept = requests.open(route('n2'))
+  requests.subscribe(() => {})
+  vi.runAllTimers()
+  expect(first.shown.at(-1)).toEqual({ treeRowId: 'n2', opening: 2 })
+  expect(requests.rendered(2)).toBe(true)
+  await expect(kept).resolves.toBeUndefined()
 })
 
 it('refuses the requests that did not render, lets the router go as the session ends and serves a new one', async () => {

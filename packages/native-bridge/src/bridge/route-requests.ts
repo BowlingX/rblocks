@@ -4,6 +4,8 @@ import type { RouteOpen } from '#protocol'
 
 import { BridgeError } from '#transport'
 
+const NO_ROUTES_TIMEOUT_MS = 5000
+
 interface Request {
   readonly opening: number
   readonly route: RouteOpen
@@ -29,6 +31,7 @@ export function createRouteRequests(): RouteRequests {
   let session: SessionRouter | null = null
   let opened = 0
   let pending: Request[] = []
+  let refusal: ReturnType<typeof setTimeout> | undefined
   const subscribers = new Set<() => void>()
 
   function takeUpTo(opening: number) {
@@ -39,6 +42,18 @@ export function createRouteRequests(): RouteRequests {
 
   function refuseUpTo(opening: number, error: unknown) {
     for (const { reject } of takeUpTo(opening)) reject(error)
+  }
+
+  function awaitRoutes() {
+    clearTimeout(refusal)
+    if (subscribers.size > 0 || pending.length === 0) return
+    refusal = setTimeout(() => {
+      const error = new BridgeError({
+        code: 'rejected',
+        message: 'The page shows no routes to open the route in',
+      })
+      refuseUpTo(opened, error)
+    }, NO_ROUTES_TIMEOUT_MS)
   }
 
   function show(request: Request) {
@@ -58,11 +73,16 @@ export function createRouteRequests(): RouteRequests {
       const request = { opening: opened, route, resolve, reject }
       pending.push(request)
       show(request)
+      awaitRoutes()
       return promise
     },
     subscribe(onChange) {
       subscribers.add(onChange)
-      return () => subscribers.delete(onChange)
+      awaitRoutes()
+      return () => {
+        subscribers.delete(onChange)
+        awaitRoutes()
+      }
     },
     router: () => session?.router ?? null,
     serve(create) {
@@ -75,6 +95,7 @@ export function createRouteRequests(): RouteRequests {
     rendered(opening) {
       const settled = takeUpTo(opening)
       for (const { resolve } of settled) resolve()
+      awaitRoutes()
       return settled.length > 0
     },
     close() {
@@ -87,6 +108,7 @@ export function createRouteRequests(): RouteRequests {
           message: 'The session ended before the route rendered',
         }),
       )
+      awaitRoutes()
       notify()
     },
   }

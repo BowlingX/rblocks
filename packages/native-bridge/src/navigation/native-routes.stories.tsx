@@ -69,13 +69,15 @@ const documentRoute = (treeRowId: string): RouteOpen => ({
   richtext: null,
 })
 
-function LateRoutes() {
-  const [mounted, setMounted] = useState(false)
-  if (mounted) return <NativeRoutes>{renderProbe}</NativeRoutes>
+function ToggledRoutes({ shown = false }: { shown?: boolean }) {
+  const [mounted, setMounted] = useState(shown)
   return (
-    <button type="button" onClick={() => setMounted(true)}>
-      Mount the routes
-    </button>
+    <>
+      <button type="button" onClick={() => setMounted(!mounted)}>
+        Toggle the routes
+      </button>
+      {mounted && <NativeRoutes>{renderProbe}</NativeRoutes>}
+    </>
   )
 }
 
@@ -241,7 +243,7 @@ const waitsForItsRoutes = async (canvasElement: HTMLElement) => {
 /** Holds a `route.open` that native sends right after `hello` until the routes mounted, then opens it. */
 export const WaitsForItsRoutes = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
-  render: inSession('canvas', <LateRoutes />),
+  render: inSession('canvas', <ToggledRoutes />),
   play: ({ canvasElement }) => waitsForItsRoutes(canvasElement),
 })
 
@@ -249,11 +251,27 @@ export const WaitsForItsRoutes = meta.story({
 export const WaitsForItsRoutesInStrictMode = meta.story({
   beforeEach: startingAt('?node=n1&group=g1'),
   decorators: [inStrictMode],
-  render: inSession('canvas', <LateRoutes />),
+  render: inSession('canvas', <ToggledRoutes />),
   play: async ({ canvasElement }) => {
     await waitsForItsRoutes(canvasElement)
     expect(peer.all('hello')).toHaveLength(1)
     expect(peer.all('route.opened')).toHaveLength(1)
+  },
+})
+
+/** Opens a `route.open` that came while its routes were away as they come back. */
+export const OpensWhatCameWhileAway = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <ToggledRoutes shown />),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(reports()).toEqual(['n1 rendered']))
+    await userEvent.click(canvas.getByRole('button'))
+    const opening = peer.client.request('route.open', documentRoute('n2'))
+    await userEvent.click(canvas.getByRole('button'))
+    await opening
+    expect(canvas.getByTestId('route')).toHaveTextContent('n2 in g1')
+    expect(peer.all('route.opened')).toEqual([documentRoute('n2')])
   },
 })
 
