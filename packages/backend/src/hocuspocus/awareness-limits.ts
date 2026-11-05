@@ -36,30 +36,24 @@ interface ConnectionAwareness {
   warned: boolean
 }
 
-const keyOf = (socketId: string, documentName: string) =>
-  `${socketId}\n${documentName}`
-
-/** Inbound awareness limits per connection and document; `forget` a connection on disconnect. */
 export function connectionAwarenessLimits() {
-  const connections = new Map<string, ConnectionAwareness>()
-  const connectionOf = (socketId: string, documentName: string) => {
-    const key = keyOf(socketId, documentName)
-    const existing = connections.get(key)
+  const connections = new WeakMap<object, ConnectionAwareness>()
+  const connectionOf = (connection: object) => {
+    const existing = connections.get(connection)
     if (existing) return existing
     const created = { introduced: new Set<number>(), warned: false }
-    connections.set(key, created)
+    connections.set(connection, created)
     return created
   }
 
   return {
     /** Removes states of client ids the connection introduces beyond the limit in place, so one socket cannot flood every peer with presences. Returns the dropped client ids. */
     dropExcessClients(
-      socketId: string,
-      documentName: string,
+      connection: object,
       states: AwarenessStates,
       isKnown: (clientId: number) => boolean,
     ) {
-      const { introduced } = connectionOf(socketId, documentName)
+      const { introduced } = connectionOf(connection)
       return dropStates(states, (clientId) => {
         if (isKnown(clientId) || introduced.has(clientId)) return false
         if (introduced.size >= MAX_AWARENESS_CLIENTS_PER_CONNECTION) return true
@@ -68,14 +62,11 @@ export function connectionAwarenessLimits() {
       })
     },
     /** True only for the first drop on a connection, so a client resending a rejected state logs once instead of once per message. */
-    isFirstDrop(socketId: string, documentName: string) {
-      const connection = connectionOf(socketId, documentName)
-      if (connection.warned) return false
-      connection.warned = true
+    isFirstDrop(connection: object) {
+      const limits = connectionOf(connection)
+      if (limits.warned) return false
+      limits.warned = true
       return true
-    },
-    forget(socketId: string, documentName: string) {
-      connections.delete(keyOf(socketId, documentName))
     },
   }
 }
