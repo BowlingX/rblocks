@@ -1,3 +1,5 @@
+import { StrictMode } from 'react'
+
 import {
   type HocuspocusProvider,
   HocuspocusProviderWebsocket,
@@ -8,8 +10,10 @@ import * as Y from 'yjs'
 
 import {
   closeFrames,
+  connectStubSocket,
   createStubSocket,
   providerMap,
+  serverClosed,
   SocketWrapper,
 } from './__tests__/collaboration-test-utils.js'
 import { ANONYMOUS_AWARENESS_USER } from './awareness-user.js'
@@ -34,6 +38,7 @@ function attachedDocs(spy: MockInstance, name: string) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -79,8 +84,8 @@ describe('SubdocSync', () => {
     )
   })
 
-  it('acquires a late-added subdoc once and re-acquires it after removal', () => {
-    const socket = createStubSocket()
+  it('acquires a late-added subdoc once and re-acquires it after removal', async () => {
+    const socket = connectStubSocket(createStubSocket())
     const attachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'attach')
 
     const doc = new Y.Doc()
@@ -109,6 +114,7 @@ describe('SubdocSync', () => {
 
     const lateProvider = providerMap(socket).get(LATE)!
     const destroySpy = vi.spyOn(lateProvider, 'destroy')
+    await act(() => new Promise((resolve) => setTimeout(resolve)))
     const closesBefore = closeFrames(socket, LATE)
 
     act(() => {
@@ -121,6 +127,7 @@ describe('SubdocSync', () => {
     const late2 = new Y.Doc({ guid: LATE })
     act(() => {
       doc.getMap('refs').set(LATE, late2)
+      serverClosed(socket, LATE)
     })
     expect(providerMap(socket).get(LATE)?.document).toBe(late2)
     expect(attachedDocs(attachSpy, LATE)).toEqual([late1, late2])
@@ -148,113 +155,80 @@ describe('SubdocSync', () => {
 })
 
 describe('DocumentRoom', () => {
-  function authenticated(provider: HocuspocusProvider | undefined) {
-    ;(provider as unknown as { isAuthenticated: boolean }).isAuthenticated =
-      true
-    return provider
-  }
+  const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)))
 
-  function framesStopped() {
-    const frames = vi
-      .spyOn(window, 'requestAnimationFrame')
-      .mockImplementation(() => 0)
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
-    return frames
-  }
-
-  it('takes its room over from an unmounted one before a frame ran', () => {
-    framesStopped()
+  it('leaves its room as it unmounts and lets its provider go shortly after', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const socket = createStubSocket()
     const view = render(
       <SocketWrapper socket={socket}>
         <DocumentRoom id="room-a" document={new Y.Doc()} />
       </SocketWrapper>,
     )
-    const leaving = authenticated(providerMap(socket).get('room-a'))!
-    const destroySpy = vi.spyOn(leaving, 'destroy')
-    view.rerender(
+    const destroySpy = vi.spyOn(providerMap(socket).get('room-a')!, 'destroy')
+    view.unmount()
+    expect(providerMap(socket).has('room-a')).toBe(false)
+    expect(destroySpy).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(destroySpy).toHaveBeenCalledOnce()
+  })
+
+  it('rejoins its room as it remounts once the server closed it', async () => {
+    const socket = connectStubSocket(createStubSocket())
+    const view = render(
       <SocketWrapper socket={socket}>
-        <DocumentRoom id={null} document={null} />
+        <DocumentRoom key="first" id="room-a" document={new Y.Doc()} />
       </SocketWrapper>,
     )
-    expect(providerMap(socket).get('room-a')).toBe(leaving)
-
+    await settled()
     const reopened = new Y.Doc()
     view.rerender(
       <SocketWrapper socket={socket}>
-        <DocumentRoom key="again" id="room-a" document={reopened} />
+        <DocumentRoom key="second" id="room-a" document={reopened} />
       </SocketWrapper>,
     )
-
-    expect(destroySpy).toHaveBeenCalledOnce()
-    expect(providerMap(socket).get('room-a')?.document).toBe(reopened)
     expect(closeFrames(socket, 'room-a')).toBe(1)
+    expect(providerMap(socket).has('room-a')).toBe(false)
+    act(() => serverClosed(socket, 'room-a'))
+    expect(providerMap(socket).get('room-a')?.document).toBe(reopened)
   })
 
-  it('takes its room over when it remounts in the same commit', () => {
-    framesStopped()
-    const socket = createStubSocket()
-    const document = new Y.Doc()
-    const view = render(
-      <SocketWrapper socket={socket}>
-        <DocumentRoom key="first" id="room-a" document={document} />
-      </SocketWrapper>,
+  it('joins its room once in StrictMode', async () => {
+    const socket = connectStubSocket(createStubSocket())
+    render(
+      <StrictMode>
+        <SocketWrapper socket={socket}>
+          <DocumentRoom id="room-a" document={new Y.Doc()} />
+        </SocketWrapper>
+      </StrictMode>,
     )
-    const first = authenticated(providerMap(socket).get('room-a'))
-    view.rerender(
-      <SocketWrapper socket={socket}>
-        <DocumentRoom key="second" id="room-a" document={document} />
-      </SocketWrapper>,
-    )
-    expect(providerMap(socket).get('room-a')).not.toBe(first)
-    expect(closeFrames(socket, 'room-a')).toBe(1)
+    await settled()
+    expect(providerMap(socket).has('room-a')).toBe(true)
+    expect(closeFrames(socket, 'room-a')).toBe(0)
   })
 
   it('keeps its room when the mounted room it took it from leaves later', async () => {
-    const socket = createStubSocket()
-    const predecessorDocument = new Y.Doc()
+    const socket = connectStubSocket(createStubSocket())
     const successorDocument = new Y.Doc()
     const predecessor = (
-      <DocumentRoom key="first" id="room-a" document={predecessorDocument} />
+      <DocumentRoom key="first" id="room-a" document={new Y.Doc()} />
+    )
+    const successor = (
+      <DocumentRoom key="second" id="room-a" document={successorDocument} />
     )
     const view = render(
       <SocketWrapper socket={socket}>{predecessor}</SocketWrapper>,
     )
-    const leaving = providerMap(socket).get('room-a')!
-    const destroySpy = vi.spyOn(leaving, 'destroy')
+    await settled()
     view.rerender(
       <SocketWrapper socket={socket}>
         {predecessor}
-        <DocumentRoom key="second" id="room-a" document={successorDocument} />
+        {successor}
       </SocketWrapper>,
     )
-    view.rerender(
-      <SocketWrapper socket={socket}>
-        <DocumentRoom key="second" id="room-a" document={successorDocument} />
-      </SocketWrapper>,
-    )
-    await vi.waitFor(() => expect(destroySpy).toHaveBeenCalledOnce())
+    view.rerender(<SocketWrapper socket={socket}>{successor}</SocketWrapper>)
     expect(providerMap(socket).get('room-a')?.document).toBe(successorDocument)
     expect(closeFrames(socket, 'room-a')).toBe(0)
-  })
-
-  it('leaves its room once no frame came, as in a hidden page', () => {
-    vi.useFakeTimers()
-    try {
-      framesStopped()
-      const socket = createStubSocket()
-      const view = render(
-        <SocketWrapper socket={socket}>
-          <DocumentRoom id="room-a" document={new Y.Doc()} />
-        </SocketWrapper>,
-      )
-      view.unmount()
-      expect(providerMap(socket).has('room-a')).toBe(true)
-      vi.advanceTimersByTime(1000)
-      expect(providerMap(socket).has('room-a')).toBe(false)
-    } finally {
-      vi.useRealTimers()
-    }
   })
 })
 

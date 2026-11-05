@@ -23,10 +23,7 @@ import {
   useHocuspocusProvider,
 } from '@hocuspocus/provider-react'
 
-import {
-  destroyDeferred,
-  useDeferredDestroy,
-} from '#utils/use-deferred-destroy.js'
+import { useDeferredDestroy } from '#utils/use-deferred-destroy.js'
 import { isUuid } from '#utils/uuid'
 
 import {
@@ -212,11 +209,9 @@ function useRoom(name: string | null, document: Y.Doc | null) {
   )
   useEffect(() => {
     if (!provider) return
-    const { providerMap } = websocketProvider.configuration
-    const previous = providerMap.get(provider.effectiveName)
-    if (previous && previous !== provider) destroyDeferred(previous)
     provider.attach()
-  }, [provider, websocketProvider])
+    return () => provider.detach()
+  }, [provider])
   useDeferredDestroy(provider)
   return useMemo(() => provider && { provider }, [provider])
 }
@@ -225,8 +220,7 @@ function useRoom(name: string | null, document: Y.Doc | null) {
  * Opens a Hocuspocus collaboration room for a specific Y.Doc. Must be rendered
  * inside a `<Hocuspocus>` (websocket provider). Handles subdoc syncing for
  * nested symbol documents. Without `id` and `document` it renders children
- * outside any room. It takes the room over from an unmounted one that has
- * yet to leave it, which leaves first.
+ * outside any room.
  */
 export function DocumentRoom({ id, document, user, children }: Props) {
   const room = useRoom(id, document)

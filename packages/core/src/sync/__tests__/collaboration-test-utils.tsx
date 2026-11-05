@@ -4,12 +4,14 @@ import {
   HocuspocusProvider,
   type HocuspocusProviderWebsocket,
   MessageType,
+  WebSocketStatus,
 } from '@hocuspocus/provider'
 import {
   HocuspocusContext,
   HocuspocusRoomContext,
 } from '@hocuspocus/provider-react'
 import * as decoding from 'lib0/decoding'
+import * as encoding from 'lib0/encoding'
 import { afterEach } from 'vitest'
 import * as Y from 'yjs'
 
@@ -55,20 +57,73 @@ export function providerMap(socket: HocuspocusProviderWebsocket) {
   return socket.configuration.providerMap
 }
 
-export function closeFrames(socket: HocuspocusProviderWebsocket, name: string) {
+const sentFrames = new WeakMap<HocuspocusProviderWebsocket, unknown[]>()
+
+export function connectStubSocket(socket: HocuspocusProviderWebsocket) {
+  const sent: unknown[] = []
+  sentFrames.set(socket, sent)
+  const identifier = -1
+  socket.webSocketHandlers[identifier] = {}
+  socket.webSocket = {
+    identifier,
+    readyState: 1,
+    send: (message: unknown) => sent.push(message),
+    close() {},
+  } as never
+  socket.status = WebSocketStatus.Connected
+  socket.receivedOnOpenPayload = new Event('open')
+  return socket
+}
+
+function framesOf(
+  socket: HocuspocusProviderWebsocket,
+  name: string,
+  type: MessageType,
+) {
   const queue = (socket as unknown as { messageQueue: unknown[] }).messageQueue
-  return queue.filter((message) => {
+  return [...queue, ...(sentFrames.get(socket) ?? [])].filter((message) => {
     if (!(message instanceof Uint8Array)) return false
     try {
       const decoder = decoding.createDecoder(message)
       return (
         decoding.readVarString(decoder) === name &&
-        decoding.readVarUint(decoder) === MessageType.CLOSE
+        decoding.readVarUint(decoder) === type
       )
     } catch {
       return false
     }
   }).length
+}
+
+export function closeFrames(socket: HocuspocusProviderWebsocket, name: string) {
+  return framesOf(socket, name, MessageType.CLOSE)
+}
+
+export function authFrames(socket: HocuspocusProviderWebsocket, name: string) {
+  return framesOf(socket, name, MessageType.Auth)
+}
+
+export function receive(
+  socket: HocuspocusProviderWebsocket,
+  name: string,
+  write: (encoder: encoding.Encoder) => void,
+) {
+  const encoder = encoding.createEncoder()
+  encoding.writeVarString(encoder, name)
+  write(encoder)
+  socket.onMessage(
+    new MessageEvent('message', { data: encoding.toUint8Array(encoder) }),
+  )
+}
+
+export function serverClosed(
+  socket: HocuspocusProviderWebsocket,
+  name: string,
+) {
+  receive(socket, name, (encoder) => {
+    encoding.writeVarUint(encoder, MessageType.CLOSE)
+    encoding.writeVarString(encoder, 'provider_initiated')
+  })
 }
 
 export function SocketWrapper({

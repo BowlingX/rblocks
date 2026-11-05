@@ -34,13 +34,6 @@ export function deferDestroy(resource: Destroyable) {
   })
 }
 
-/** Destroys `resource` now when it unmounted and waits for its destroy, so a successor can take its place; false when it does not wait. */
-export function destroyDeferred(resource: Destroyable) {
-  if (!deferred.has(resource)) return false
-  destroy(resource)
-  return true
-}
-
 /** Destroys `resource` with `deferDestroy` after it unmounted; mounting it again before keeps it. */
 export function useDeferredDestroy(resource: Destroyable | null) {
   useEffect(() => {
