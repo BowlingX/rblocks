@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0] - 2026-11-06
+
+### 🚀 Features
+
+- *(native-bridge)* Render the native canvas at the camera's resolution with the viewport scale
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Ignore long presses while a field is edited
+- *(native-bridge)* Measure the canvas at the scale WebKit shows it
+- *(native-bridge)* Reset the viewport scale before dropping it and keep pointer and press points in web view coordinates
+
+### 🚜 Refactor
+
+- *(native-bridge)* Keep native's camera in the canvas store and derive the CSS transform
 ## [0.6.1] - 2026-11-05
 
 ### 🐛 Bug Fixes
