@@ -51,7 +51,7 @@ it('names the versions, the protocol range, the page, its presets and locales', 
       'richtext',
       'inspector',
       'presence',
-      'scale',
+      'camera',
       'navigation',
     ],
     native: {
