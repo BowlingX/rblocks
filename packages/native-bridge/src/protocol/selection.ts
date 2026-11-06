@@ -22,7 +22,7 @@ export const selectionNativeMessages = defineMessages({
     nodeSelectionSchema,
   ),
   'selection.at': request(
-    'Selects the node under a point in web view coordinates, or adds it to the selection with extend, and ends inline editing outside the edited field; answers with the selection.',
+    'Selects the node under a point in world coordinates, or adds it to the selection with extend, and ends inline editing outside the edited field; answers with the selection.',
     z.strictObject({ point: pointSchema, extend: z.boolean() }),
     nodeSelectionSchema,
   ),

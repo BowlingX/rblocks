@@ -24,6 +24,8 @@ const ASSET_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
 
 const insets = { top: 52, right: 320, bottom: 0, left: 280 }
 const camera = { x: -120, y: -40, scale: 0.5 }
+
+const view = { width: 393, height: 852 }
 const peer = { protocol: PROTOCOL_VERSION, capabilities: [...CAPABILITIES] }
 const configure: Configure = {
   ...peer,
@@ -136,10 +138,10 @@ const EVENTS: Events = {
         rect: { x: 1144, y: 0, width: 375, height: 3310 },
       },
     ],
+    world: { x: -50000, y: -50000, width: 100000, height: 100000 },
   },
+  'camera.changed': { camera },
   overlay: {
-    camera,
-    cameraSeq: 42,
     hover: null,
     selection: [heroRects],
     remote: [
@@ -275,7 +277,7 @@ const EVENTS: Events = {
       },
     ],
   },
-  'camera.set': { camera, seq: 42 },
+  'camera.show': { camera },
   'frames.move': { frameId: 'page-2', origin: { x: 1180, y: 40 } },
   'pointer.hover': { enabled: false },
   'selection.set': { nodeIds: ['hero', 'footer'] },
@@ -301,9 +303,9 @@ const EXCHANGES: Exchanges = {
   configure: [{ ...configure, input: 'pointer', readOnly: true }, {}],
   'history.undo': [{}, { ran: true }],
   'history.redo': [{}, { ran: false }],
-  'camera.fit': [{}, { camera }],
-  'camera.reset': [{}, { camera: { x: -280, y: -52, scale: 1 } }],
-  'camera.reveal': [{ nodeId: 'hero' }, { camera: null }],
+  'camera.fit': [{ view }, { camera }],
+  'camera.reset': [{ view }, { camera: { x: -280, y: -52, scale: 1 } }],
+  'camera.reveal': [{ nodeId: 'hero', camera, view }, { camera: null }],
   'selection.at': [
     { point: { x: 240, y: 132 }, extend: false },
     { nodeIds: ['hero'] },

@@ -32,6 +32,11 @@ export const insetsSchema = named(
   'Edges of the web view that native chrome covers, in web view coordinates.',
 )
 
+export const sizeSchema = named(
+  'Size',
+  z.strictObject({ width: extent, height: extent }),
+)
+
 export const cameraSchema = named(
   'Camera',
   pointSchema.extend({ scale: z.number().positive() }),
@@ -71,7 +76,7 @@ export const relativePositionSchema = named(
 export const frameRectSchema = named(
   'FrameRect',
   z.strictObject({ frameId: idSchema, rect: rectSchema }),
-  'A rect in one canvas frame, in web view coordinates.',
+  'A rect in one canvas frame, in world coordinates.',
 )
 
 export const nodeRefSchema = named(
@@ -128,6 +133,7 @@ export type Point = z.infer<typeof pointSchema>
 export type Rect = z.infer<typeof rectSchema>
 export type Insets = z.infer<typeof insetsSchema>
 export type Camera = z.infer<typeof cameraSchema>
+export type Size = z.infer<typeof sizeSchema>
 export type Graphic = z.infer<typeof graphicSchema>
 export type JsonValue = z.infer<typeof jsonValueSchema>
 export type RelativePosition = z.infer<typeof relativePositionSchema>

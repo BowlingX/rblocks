@@ -1,21 +1,22 @@
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
-import { getRenderedScale } from '@rblocks/core/ui/canvas'
-import { expect, spyOn, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
   AVATAR_BASE,
   canvasStories,
   centerOf,
+  clientPointIn,
   selectedRect,
+  showFrames,
   withNativeBackdrop,
-  zoomOut,
 } from '#__fixtures__/canvas-story.jsx'
 import {
   createDemoDocument,
   createSymbolDocument,
 } from '#__fixtures__/demo-document.js'
-import { UNSCALED_CAPABILITIES } from '#__fixtures__/native-peer.js'
+import { pointerAt } from '#__fixtures__/richtext-story.js'
+import { WORLD } from '#canvas'
 import { CAPABILITIES } from '#protocol'
 
 const meta = preview.meta({
@@ -26,6 +27,8 @@ const meta = preview.meta({
 
 const { current, fresh, render } = canvasStories(createDemoDocument)
 const symbols = canvasStories(createSymbolDocument)
+
+const SCROLLING = CAPABILITIES.filter((capability) => capability !== 'camera')
 
 /** Lays out the desktop and mobile frames side by side and reports where they are and the size of their viewports, also after native moves one. */
 export const FrameLayout = meta.story({
@@ -104,121 +107,114 @@ export const ReadableFrames = meta.story({
   },
 })
 
-/** Applies native's camera to the world, painting nothing behind the frames for native's backdrop to show, moves the measured rects with it, reports the seq it measured with and answers fit, reset and reveal. */
+/** Lays the frames out in a world the page scrolls, whose size content past its edge leaves alone, painting nothing behind them for native's backdrop to show; measures in world coordinates, which scrolling leaves alone, and answers fit, reset and reveal for native's web view and camera. */
+export const World = meta.story({
+  beforeEach: fresh({ capabilities: SCROLLING }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = current()
+    await waitFor(() =>
+      expect(peer.last('frames.layout')?.world).toEqual(WORLD),
+    )
+    const root = within(canvasElement).getByTestId('native-canvas')
+    expect(getComputedStyle(root).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    expect(root.offsetWidth).toBe(WORLD.width)
+    const past = document.createElement('div')
+    past.style.cssText = `position: absolute; width: 1px; height: ${WORLD.height * 2}px`
+    root.append(past)
+    expect(document.documentElement.scrollHeight).toBe(WORLD.height)
+    past.remove()
+
+    await showFrames(peer)
+    const before = await selectedRect(peer, ids.second)
+    window.scrollBy({ left: 116, top: 66 })
+    expect(peer.all('camera.changed')).toEqual([])
+    await selectedRect(peer, ids.first)
+    expect(await selectedRect(peer, ids.second)).toEqual(before)
+
+    const view = { width: 800, height: 600 }
+    const fit = (await peer.client.request('camera.fit', { view })).camera!
+    expect(fit.scale).toBeCloseTo(800 / 1024)
+    expect(fit.x + 800 / 2 / fit.scale).toBeCloseTo(1024 / 2)
+    expect(fit.y * fit.scale).toBeCloseTo(-FRAME_LABEL_SPACE)
+    const reset = (await peer.client.request('camera.reset', { view })).camera
+    expect(reset?.scale).toBe(1)
+
+    const far = { x: 5000, y: 5000, scale: 0.3 }
+    const { camera: revealed } = await peer.client.request('camera.reveal', {
+      nodeId: ids.second,
+      camera: far,
+      view,
+    })
+    expect(revealed?.scale).toBe(0.3)
+    expect(revealed?.x).toBeLessThan(5000)
+    expect(
+      await peer.client.request('camera.reveal', {
+        nodeId: 'nope',
+        camera: far,
+        view,
+      }),
+    ).toEqual({ camera: null })
+  },
+})
+
+/** Fills the web view once native announced `camera` and transforms the world to the camera native shows, which it reports; measures in world coordinates, which the camera leaves alone, and picks the node under a world point at any zoom. */
 export const Camera = meta.story({
   beforeEach: fresh(),
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
-    await waitFor(() => expect(peer.last('overlay')?.cameraSeq).toBeNull())
-    await peer.client.emit('camera.set', {
-      camera: { x: 100, y: 50, scale: 0.5 },
-      seq: 3,
-    })
-    await waitFor(() =>
-      expect(peer.last('overlay')).toMatchObject({
-        camera: { x: 100, y: 50, scale: 0.5 },
-        cameraSeq: 3,
-      }),
-    )
     const root = within(canvasElement).getByTestId('native-canvas')
-    expect(getComputedStyle(root).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-    await peer.client.emit('camera.set', {
-      camera: { x: 0, y: 0, scale: 1 },
-      seq: 2,
+    await waitFor(() => expect(root.dataset['viewport']).toBe('camera'))
+    expect(root.getBoundingClientRect()).toMatchObject({
+      left: 0,
+      top: 0,
+      width: window.innerWidth,
+      height: window.innerHeight,
     })
-    expect(peer.last('overlay')?.cameraSeq).toBe(3)
-
-    await waitFor(() =>
-      expect(
-        peer.last('frames.layout')?.frames[0]?.rect.height,
-      ).toBeGreaterThan(0),
-    )
-    const { camera: fit } = await peer.client.request('camera.fit', {})
-    const { width } = root.getBoundingClientRect()
-    expect(fit.scale).toBeCloseTo(Math.min(1, width / 1024))
-    expect(fit.x + width / 2 / fit.scale).toBeCloseTo(1024 / 2)
-    expect(fit.y * fit.scale).toBeCloseTo(-FRAME_LABEL_SPACE)
-    const { camera: reset } = await peer.client.request('camera.reset', {})
-    expect(reset.scale).toBe(1)
-
-    await zoomOut(peer, 4)
+    await showFrames(peer)
     const before = await selectedRect(peer, ids.second)
-    await peer.client.emit('camera.set', {
-      camera: { x: 100, y: -50, scale: 0.3 },
-      seq: 5,
-    })
+    const center = centerOf(before)
+    const scale = 2
+    const camera = {
+      x: center.x - window.innerWidth / 2 / scale,
+      y: center.y - window.innerHeight / 2 / scale,
+      scale,
+    }
+    await peer.client.emit('camera.show', { camera })
     await waitFor(() =>
-      expect(peer.last('overlay')?.selection[0]?.rects[0]?.rect).toEqual({
-        ...before,
-        x: Math.round((before.x - 30) * 100) / 100,
-        y: Math.round((before.y + 15) * 100) / 100,
-      }),
+      expect(peer.last('camera.changed')?.camera).toEqual(camera),
     )
-    await peer.client.emit('camera.set', {
-      camera: { x: 5000, y: 5000, scale: 0.3 },
-      seq: 6,
-    })
-    await waitFor(() => expect(peer.last('overlay')?.cameraSeq).toBe(6))
-    const { camera: revealed } = await peer.client.request('camera.reveal', {
-      nodeId: ids.second,
-    })
-    expect(revealed?.scale).toBe(0.3)
-    expect(revealed?.x).toBeLessThan(5000)
+    const shown = clientPointIn(root, center)
+    expect(shown.x).toBeCloseTo(window.innerWidth / 2)
+    expect(shown.y).toBeCloseTo(window.innerHeight / 2)
+    await selectedRect(peer, ids.first)
+    expect(await selectedRect(peer, ids.second)).toEqual(before)
     expect(
-      await peer.client.request('camera.reveal', { nodeId: 'nope' }),
-    ).toEqual({ camera: null })
+      await peer.client.request('selection.at', {
+        point: center,
+        extend: false,
+      }),
+    ).toEqual({ nodeIds: [ids.second] })
   },
 })
 
-/** Once native announced `scale`, scales the viewport down as soon as the camera zooms out past it and back up once the camera rests zoomed in, the CSS transform making up for it; cameras, overlays and points stay in web view coordinates. */
-export const PageScale = meta.story({
-  beforeEach: fresh({ input: 'touch', capabilities: [...CAPABILITIES] }),
+/** Lets the web view zoom the canvas from 10% to 1000% without user scaling, keeping what else the page's viewport sets. */
+export const Viewport = meta.story({
+  beforeEach: fresh({ input: 'touch', capabilities: SCROLLING }),
   render,
-  play: async ({ canvasElement }) => {
-    const { peer, ids } = current()
-    const viewport = () =>
-      [
-        ...document.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]'),
-      ].at(-1)?.content
-    const root = within(canvasElement).getByTestId('native-canvas')
-    const placement = root.querySelector<HTMLElement>(
-      '[data-frame-id="page-1"]',
-    )!
-    await zoomOut(peer)
-    await waitFor(() => expect(viewport()).toContain('initial-scale=0.5,'))
-    await waitFor(() => expect(getRenderedScale(placement)).toBeCloseTo(0.6))
-    expect(peer.last('overlay')?.camera).toEqual({ x: 0, y: 0, scale: 0.3 })
-
-    const banner = await selectedRect(peer, ids.banner)
-    expect(banner.width).toBeCloseTo(1024 * 0.3)
-    expect(
-      await peer.client.request('selection.at', {
-        point: centerOf(banner),
-        extend: false,
-      }),
-    ).toEqual({ nodeIds: [ids.banner] })
-    const { width } = root.getBoundingClientRect()
-    const fitScale = async () =>
-      (await peer.client.request('camera.fit', {})).camera.scale
-    expect(await fitScale()).toBeCloseTo(Math.min(1, width / 1024))
-    const shown = spyOn(window.visualViewport!, 'scale', 'get')
-    shown.mockReturnValue(0.5)
-    expect(await fitScale()).toBeCloseTo(Math.min(1, (width * 0.5) / 1024))
-    shown.mockRestore()
-
-    await peer.client.emit('camera.set', {
-      camera: { x: 0, y: 0, scale: 0.05 },
-      seq: 2,
-    })
-    await waitFor(() => expect(viewport()).toContain('initial-scale=0.125,'))
-    await peer.client.emit('camera.set', {
-      camera: { x: 0, y: 0, scale: 1 },
-      seq: 3,
-    })
-    expect(viewport()).toContain('initial-scale=0.125,')
-    await waitFor(() => expect(viewport()).toContain('initial-scale=1,'))
-    expect(peer.last('overlay')?.camera).toEqual({ x: 0, y: 0, scale: 1 })
+  play: async () => {
+    await waitFor(() =>
+      expect(
+        [
+          ...document.querySelectorAll<HTMLMetaElement>(
+            'meta[name="viewport"]',
+          ),
+        ].at(-1)?.content,
+      ).toContain(
+        'initial-scale=1, minimum-scale=0.1, maximum-scale=10, user-scalable=no',
+      ),
+    )
   },
 })
 
@@ -228,7 +224,7 @@ export const Selection = meta.story({
   render,
   play: async () => {
     const { peer, ids } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     const banner = await selectedRect(peer, ids.banner)
     await waitFor(() =>
       expect(peer.last('selection.changed')).toEqual({
@@ -290,7 +286,7 @@ export const SymbolSelection = meta.story({
   render: symbols.render,
   play: async () => {
     const { peer, ids } = symbols.current()
-    await zoomOut(peer)
+    await showFrames(peer)
     const symbolRef = await selectedRect(peer, ids.symbolRef)
     await peer.client.emit('selection.set', { nodeIds: [] })
     expect(
@@ -308,19 +304,11 @@ export const PointerInput = meta.story({
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
-    await zoomOut(peer)
-    const point = centerOf(await selectedRect(peer, ids.first))
+    await showFrames(peer)
+    const first = centerOf(await selectedRect(peer, ids.first))
     await peer.client.emit('selection.set', { nodeIds: [] })
     const root = within(canvasElement).getByTestId('native-canvas')
-    const pointer = (type: string, init: PointerEventInit = {}) =>
-      root.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          clientX: point.x,
-          clientY: point.y,
-          ...init,
-        }),
-      )
+    const pointer = pointerAt(root, clientPointIn(root, first))
     pointer('pointermove')
     await waitFor(() =>
       expect(peer.last('overlay')?.hover?.nodeId).toBe(ids.first),
@@ -353,7 +341,7 @@ export const Presence = meta.story({
   render,
   play: async () => {
     const { peer, ids, awareness } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     await waitFor(() =>
       expect(peer.last('presence.users')).toEqual({ users: [] }),
     )
@@ -433,7 +421,7 @@ export const Presence = meta.story({
   },
 })
 
-/** Streams presence and the outline only to a native that announced them: before, it reports no users, marks nothing others edit, sends no outline and asks for no reveal; a configure that announces them turns them on. */
+/** Streams presence, the outline and the camera only to a native that announced them: before, it reports no users or camera, marks nothing others edit, sends no outline and asks for no reveal; a configure that announces them turns them on, and the camera reports once native showed one. */
 export const AnnouncedCapabilities = meta.story({
   beforeEach: fresh({ input: 'touch', capabilities: ['canvas'] }),
   render,
@@ -443,12 +431,12 @@ export const AnnouncedCapabilities = meta.story({
       user: { name: 'Ada', color: '#aa3355' },
       editing: { doc: 'root', targets: [{ node: ids.banner }] },
     })
-    await zoomOut(peer)
+    await showFrames(peer)
     const point = centerOf(await selectedRect(peer, ids.banner))
     const pick = () =>
       peer.client.request('selection.at', { point, extend: false })
     await pick()
-    await zoomOut(peer, 2)
+    await showFrames(peer)
     expect(peer.last('overlay')?.remote).toEqual([])
     expect(
       (
@@ -457,13 +445,14 @@ export const AnnouncedCapabilities = meta.story({
           'outline.snapshot',
           'outline.icons',
           'outline.reveal',
+          'camera.changed',
         ] as const
       ).flatMap((type) => peer.all(type)),
     ).toEqual([])
 
     await peer.client.request('configure', {
       ...peer.configuration,
-      capabilities: UNSCALED_CAPABILITIES,
+      capabilities: [...CAPABILITIES],
     })
     await waitFor(() =>
       expect(peer.last('presence.users')?.users).toMatchObject([
@@ -477,6 +466,12 @@ export const AnnouncedCapabilities = meta.story({
     await pick()
     await waitFor(() =>
       expect(peer.all('outline.reveal')).toEqual([{ nodeId: ids.banner }]),
+    )
+    expect(peer.all('camera.changed')).toEqual([])
+    const camera = { x: 0, y: 0, scale: 1 }
+    await peer.client.emit('camera.show', { camera })
+    await waitFor(() =>
+      expect(peer.all('camera.changed')).toEqual([{ camera }]),
     )
   },
 })

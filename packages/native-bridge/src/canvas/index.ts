@@ -1,6 +1,6 @@
 export { type CanvasValue, useCanvas } from './canvas-context.js'
-export type { CanvasState } from './canvas-store.js'
 export { NativeCanvas, type NativeCanvasProps } from './native-canvas.js'
 export { createNodeRectCache } from './node-rects.js'
-export { cssPoint, viewRect } from './page-scale.js'
 export { useFrameLayoutChanges } from './use-canvas-changes.js'
+export { whenChanged } from './when-changed.js'
+export { clientPointOf, documentRect, worldPointOf, WORLD } from './world.js'

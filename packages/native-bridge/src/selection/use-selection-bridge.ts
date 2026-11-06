@@ -14,7 +14,7 @@ import {
   useFrameChannel,
   useNativeCapability,
 } from '#bridge'
-import { cssPoint, useCanvas } from '#canvas'
+import { clientPointOf, useCanvas, worldPointOf } from '#canvas'
 import { type NativeMessages, type Point } from '#protocol'
 
 import { nodeAt } from './hit-test.js'
@@ -28,18 +28,18 @@ import {
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** Takes a point before the canvas selects there; true keeps the selection as it is. */
+/** Takes a world point before the canvas selects there; true keeps the selection as it is. */
 export type PointClaim = (point: Point) => boolean
 
 function usePick(doc: Doc, claim: PointClaim) {
   const { runtime } = useBridge()
-  const { surface } = useCanvas()
+  const canvas = useCanvas()
   const selection = useSelection()
   const revealed = useNativeCapability('outline')
   return useCallback(
     (point: Point, extend: boolean) => {
       if (claim(point)) return selection.getState().nodeIds
-      const hit = nodeAt(surface, doc, point)
+      const hit = nodeAt(canvas.surface, doc, clientPointOf(canvas, point))
       const current = selection.getState().nodeIds
       selectNodes(selection, selectionAfterHit(current, hit, extend))
       const { nodeIds } = selection.getState()
@@ -48,7 +48,7 @@ function usePick(doc: Doc, claim: PointClaim) {
       }
       return nodeIds
     },
-    [runtime, surface, doc, selection, claim, revealed],
+    [runtime, canvas, doc, selection, claim, revealed],
   )
 }
 
@@ -68,20 +68,20 @@ function useSelectionReport(doc: Doc) {
 
 function usePointerPick(pick: (point: Point, extend: boolean) => unknown) {
   const { input } = useBridge().configure
-  const { rootRef } = useCanvas()
+  const canvas = useCanvas()
   useEffect(() => {
-    const root = rootRef.current
+    const root = canvas.rootRef.current
     if (input !== 'pointer' || !root) return
     const down = (event: PointerEvent) => {
       if (event.button !== 0) return
       pick(
-        { x: event.clientX, y: event.clientY },
+        worldPointOf(canvas, { x: event.clientX, y: event.clientY }),
         event.shiftKey || event.metaKey,
       )
     }
     root.addEventListener('pointerdown', down, { passive: true })
     return () => root.removeEventListener('pointerdown', down)
-  }, [input, rootRef, pick])
+  }, [input, canvas, pick])
 }
 
 /**
@@ -94,7 +94,6 @@ function usePointerPick(pick: (point: Point, extend: boolean) => unknown) {
  */
 export function useSelectionBridge(doc: Doc, claim: PointClaim) {
   const selection = useSelection()
-  const { store } = useCanvas()
   const pick = usePick(doc, claim)
   useSelectionReport(doc)
   usePointerPick(pick)
@@ -106,14 +105,14 @@ export function useSelectionBridge(doc: Doc, claim: PointClaim) {
           nodeIds.filter((nodeId) => isSelectableNode(doc, nodeId)),
         ),
       'selection.at': ({ point, extend }) => ({
-        nodeIds: [...pick(cssPoint(point, store.getState().pageScale), extend)],
+        nodeIds: [...pick(point, extend)],
       }),
       'selection.hover': ({ nodeId }) =>
         setHover(selection, { highlightNodeId: nodeId }),
       'pointer.hover': ({ enabled }) =>
         setHover(selection, { hoverEnabled: enabled }),
     }),
-    [doc, selection, store, pick],
+    [doc, selection, pick],
   )
   useBridgeHandlers(handlers)
 }

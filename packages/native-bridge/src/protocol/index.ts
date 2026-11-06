@@ -99,6 +99,7 @@ export {
   rectSchema,
   type RelativePosition,
   relativePositionSchema,
+  type Size,
 } from './primitives.js'
 export {
   type AssetPlacement,

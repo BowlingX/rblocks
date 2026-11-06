@@ -58,9 +58,11 @@ The query of `/rblocks/native` selects what the page shows first:
 
 Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
 
-The canvas streams `frames.layout`, `overlay`, `selection.changed`, `document.status` and, with `outline`, `outline.snapshot`. Measured reports come at most once per animation frame, in web view coordinates, and `overlay` carries the camera it was measured with. `richtext.activate` edits richtext in place, and with `richtext` so do a double click and a long press with touch or a pen.
+The canvas streams `frames.layout`, `overlay`, `selection.changed`, `document.status` and, with `outline`, `outline.snapshot`. Measured reports come at most once per animation frame, in world coordinates, which panning and zooming leave alone. `richtext.activate` edits richtext in place, and with `richtext` so do a double click and a long press with touch or a pen.
 
-Native draws the canvas backdrop under a transparent web view and moves it with `overlay.camera`. The page paints nothing behind the frames, and its html and body stay transparent.
+The frames sit side by side in a world 100,000 CSS pixels wide, with world (0, 0) in its middle; `frames.layout` reports it. By default the page is that world as a document, and native pans and zooms it with the web view's scroll view, from 10% to 1000%, following each move in the same frame. A native that announces `camera` moves the canvas with a camera of its own instead: it sends each camera with `camera.show`, the page applies it to the world as a transform and, from the first one on, reports it back with `camera.changed`, at most once per frame. `camera.fit`, `camera.reset` and `camera.reveal` answer cameras for the web view's size native sends.
+
+Native draws the canvas backdrop under a transparent web view and moves it with the camera. The page paints nothing behind the frames, and its html and body stay transparent.
 
 ## Navigation
 
@@ -73,7 +75,7 @@ Native draws the canvas backdrop under a transparent web view and moves it with 
 ## Inspector
 
 - `inspector.describe` answers a node's form: its JSON Schema, UI schema and props, in the page's language and with the `locale` it was described in. When the language changes after a form was described, `inspector.invalidated` asks native to describe again what it shows.
-- `inspector.watch` streams the node's props as `inspector.value`. `inspector.update` writes edits as undo steps. As in the web editor's form, an invalid value is held back until a valid one merges over edits made elsewhere; meanwhile `inspector.value` streams the edited value with `pending: true`. Each update carries a `seq` native counts up, and each value the `updateSeq` of the last update the page took, as `camera.set` and `overlay.cameraSeq` do, so native drops only values that may predate its latest update.
+- `inspector.watch` streams the node's props as `inspector.value`. `inspector.update` writes edits as undo steps. As in the web editor's form, an invalid value is held back until a valid one merges over edits made elsewhere; meanwhile `inspector.value` streams the edited value with `pending: true`. Each update carries a `seq` native counts up, and each value the `updateSeq` of the last update the page took, so native drops only values that may predate its latest update.
 - Richtext props appear as placeholders, `{ "type": "doc", "$rt": true }`, and are edited through the richtext messages. Native sends placeholders and `__id` back unchanged.
 - `inspector.lookup` searches a lookup's options, at most 50 at a time, and `inspector.resolveLookup` labels stored values. A newer search of the same lookup answers the older one `rejected`.
 

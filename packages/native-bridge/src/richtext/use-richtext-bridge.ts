@@ -30,12 +30,12 @@ type InitialSelection = ActivateRequest['initialSelection']
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** How a surface starts and ends editing its fields and where their documents sit in the web view. */
+/** How a surface starts and ends editing its fields and where their documents sit in the world. */
 export interface RichtextHost {
-  /** Edits a field, by its `data-richtext-field` path, at `initialSelection` in web view coordinates; false when it cannot be edited in place. */
+  /** Edits a field, by its `data-richtext-field` path, at `initialSelection` in world coordinates; false when it cannot be edited in place. */
   activate: (field: FieldKey, initialSelection: InitialSelection) => boolean
   deactivate: () => void
-  /** A rect in the edited field's document in web view coordinates; null when it is not placed. */
+  /** A rect in the edited field's document in world coordinates; null when it is not placed. */
   project: (rect: Rect) => Rect | null
 }
 

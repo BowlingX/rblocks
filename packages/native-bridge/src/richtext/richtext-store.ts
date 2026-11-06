@@ -47,7 +47,7 @@ export interface RichtextState {
   editor: FieldEditor | null
   /** What the target does with assets, beside its editor. */
   assets: FieldAssets | null
-  /** The target's box in the page's CSS pixels, as the overlay last measured it. */
+  /** The target's box in world coordinates, as the overlay last measured it. */
   fieldRect: Rect | null
   /** The field under the pointer while none is edited, with pointer input. */
   hovered: PlacedField | null
@@ -132,7 +132,7 @@ export function setPressed(store: RichtextStore, pressed: PressedField | null) {
 }
 
 /**
- * Lets the edited field claim a point in the page's CSS pixels before the
+ * Lets the edited field claim a world point before the
  * canvas selects there: true inside it, which the editor handles itself;
  * outside it, editing ends and the canvas goes on.
  */

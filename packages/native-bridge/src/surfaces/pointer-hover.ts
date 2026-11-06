@@ -3,7 +3,6 @@
 import { useEffect } from 'react'
 
 import type { FrameSurface } from '@rblocks/core/internal/editor/frame-surface.js'
-import type { StoreApi } from 'zustand/vanilla'
 
 import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 import { isSelectableNode } from '@rblocks/core/cms/document.js'
@@ -11,10 +10,8 @@ import { isSelectableNode } from '@rblocks/core/cms/document.js'
 import type { Point } from '#protocol'
 
 import { useBridge, useNativeCapability } from '#bridge'
-import { useCanvas } from '#canvas'
-import { worldMoved } from '#canvas/canvas-store.js'
+import { useCanvas, whenChanged } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
-import { cssPoint, viewPoint } from '#canvas/page-scale.js'
 import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
 import { editableFieldOf, setHovered, useRichtext } from '#richtext'
 import { setHover, useSelection } from '#selection'
@@ -55,19 +52,27 @@ function followPointer(
   return stop
 }
 
-function whenChanged<State>(
-  store: StoreApi<State>,
-  pick: (state: State) => unknown,
-  then: () => void,
+function followMoves(
+  store: ReturnType<typeof useCanvas>['store'],
+  moved: () => void,
 ) {
-  return store.subscribe((state, previous) => {
-    if (pick(state) !== pick(previous)) then()
-  })
+  const controller = new AbortController()
+  const options = { passive: true, signal: controller.signal }
+  window.addEventListener('scroll', moved, options)
+  window.visualViewport?.addEventListener('scroll', moved, options)
+  window.visualViewport?.addEventListener('resize', moved, options)
+  const stopCanvas = store.subscribe(moved)
+  return () => {
+    controller.abort()
+    stopCanvas()
+  }
 }
 
 /**
  * With pointer input, hit tests what is under the pointer once per frame
- * after it, the camera, native's hover switch or the edited field changed:
+ * after it moved, the page scrolled, the world followed native's camera or a
+ * frame moved under it, or native's
+ * hover switch or the edited field changed:
  * the node the selection hovers and, once native announced `richtext` for an
  * editable document, the field the overlay hints while hover is on and no
  * field is edited.
@@ -84,15 +89,13 @@ export function usePointerHover(doc: Doc) {
     if (input !== 'pointer' || !root) return
     let pointer: Point | null = null
     let frame: number | null = null
-    const pageScale = () => store.getState().pageScale
     const hover = () => {
       frame = null
       const hintsFields =
         editable &&
         selection.getState().hoverEnabled &&
         !richtext.getState().target
-      const point = pointer && cssPoint(pointer, pageScale())
-      const { nodeId, field } = hoverAt(surface, doc, point, hintsFields)
+      const { nodeId, field } = hoverAt(surface, doc, pointer, hintsFields)
       setHover(selection, { pointerNodeId: nodeId })
       setHovered(richtext, field)
     }
@@ -100,19 +103,17 @@ export function usePointerHover(doc: Doc) {
       frame ??= requestAnimationFrame(hover)
     }
     const stopPointer = followPointer(root, (point) => {
-      pointer = point && viewPoint(point, pageScale())
+      pointer = point
       schedule()
     })
-    const stopCamera = store.subscribe((state, previous) => {
-      const moved =
-        worldMoved(state, previous) || state.origins !== previous.origins
-      if (moved && pointer) schedule()
+    const stopMoves = followMoves(store, () => {
+      if (pointer) schedule()
     })
     const stopSwitch = whenChanged(selection, (s) => s.hoverEnabled, schedule)
     const stopEditing = whenChanged(richtext, (s) => s.target, schedule)
     return () => {
       stopPointer()
-      stopCamera()
+      stopMoves()
       stopSwitch()
       stopEditing()
       if (frame !== null) cancelAnimationFrame(frame)

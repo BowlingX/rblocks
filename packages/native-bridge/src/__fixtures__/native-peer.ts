@@ -21,14 +21,9 @@ type Sent = {
   [T in PageType]: { type: T; payload: PayloadOutput<PageMessages, T> }
 }[PageType]
 
-/** Every capability but `scale`, whose viewport scale only WebKit on iOS renders at. */
-export const UNSCALED_CAPABILITIES = CAPABILITIES.filter(
-  (capability) => capability !== 'scale',
-)
-
 export const POINTER_CONFIGURATION: Configure = {
   protocol: PROTOCOL_VERSION,
-  capabilities: UNSCALED_CAPABILITIES,
+  capabilities: [...CAPABILITIES],
   input: 'pointer',
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
   readOnly: false,
@@ -36,11 +31,22 @@ export const POINTER_CONFIGURATION: Configure = {
   timeZone: 'UTC',
 }
 
+/** What a touch native announces by default: everything but `camera`, as the web view scrolls the canvas on iOS. */
+const TOUCH_CAPABILITIES = CAPABILITIES.filter(
+  (capability) => capability !== 'camera',
+)
+
 /** The native app's end of a memory channel: answers `hello`, records what the page sends and sends native's messages. */
 export function createNativePeer(configuration: Partial<Configure> = {}) {
   const channel = createMemoryChannel()
   const received: { type: string; payload: unknown }[] = []
-  const answer = { ...POINTER_CONFIGURATION, ...configuration }
+  const answer = {
+    ...POINTER_CONFIGURATION,
+    ...(configuration.input === 'touch' && {
+      capabilities: TOUCH_CAPABILITIES,
+    }),
+    ...configuration,
+  }
   const replies: Record<string, unknown> = {
     hello: answer,
     'session.renew': { renewed: true },

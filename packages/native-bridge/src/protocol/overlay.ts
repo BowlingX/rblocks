@@ -1,10 +1,8 @@
 import * as z from 'zod'
 
-import { cameraSeqSchema } from './canvas.js'
 import { defineMessages, event } from './catalog.js'
 import { remoteActorSchema } from './presence.js'
 import {
-  cameraSchema,
   fieldRefSchema,
   frameRectSchema,
   idSchema,
@@ -69,11 +67,6 @@ const editedFieldSchema = named(
 )
 
 const overlaySchema = z.strictObject({
-  camera: described(cameraSchema, 'The camera the page measured with.'),
-  cameraSeq: described(
-    cameraSeqSchema.nullable(),
-    'The seq of the last camera.set the page applied; null before the first.',
-  ),
   hover: nodeRectsSchema.nullable(),
   selection: z.array(nodeRectsSchema),
   remote: described(
@@ -92,7 +85,7 @@ const overlaySchema = z.strictObject({
 
 export const overlayPageMessages = defineMessages({
   overlay: event(
-    'Everything native draws over the canvas, measured once per frame in web view coordinates and sent when it changed.',
+    'Everything native draws over the canvas, in world coordinates, measured once per frame and sent when it changed; scrolling and zooming change none of it.',
     overlaySchema,
   ),
 })

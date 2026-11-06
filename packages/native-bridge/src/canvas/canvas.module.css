@@ -1,14 +1,29 @@
 @layer blocks.components {
+  :global(html):has(.root) {
+    scrollbar-width: none;
+    overscroll-behavior: none;
+  }
+
   .root {
     color-scheme: light dark;
-    position: fixed;
-    inset: 0;
-    overflow: clip;
+    position: absolute;
+    top: 0;
+    left: 0;
     background: transparent;
-    touch-action: none;
+    touch-action: manipulation;
+    overflow: clip;
+    overflow-anchor: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+  }
+
+  .root[data-viewport='camera'] {
+    position: fixed;
+    inset: 0;
+    touch-action: none;
   }
 
   .camera,

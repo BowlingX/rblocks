@@ -5,14 +5,13 @@ import {
   memo,
   type ReactNode,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
 
 import { CanvasFrame, type RegisteredIframe } from '@rblocks/core/frame'
-import { type Transform, useCameraTransform } from '@rblocks/core/ui/canvas'
+import { useCameraTransform } from '@rblocks/core/ui/canvas'
 import {
   DEFAULT_FRAMES,
   type EditorFrame,
@@ -20,18 +19,27 @@ import {
 } from '@rblocks/core/viewport'
 import { useStore } from 'zustand'
 
+import { useNativeCapability } from '#bridge'
+
+import { transformOf } from './camera.js'
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
-import {
-  type CanvasStore,
-  createCanvasStore,
-  worldMoved,
-  worldTransform,
-} from './canvas-store.js'
+import { createCanvasStore } from './canvas-store.js'
+import { useCanvasViewport } from './canvas-viewport.js'
 import styles from './canvas.module.css'
-import { useCameraHandlers, useFramesLayout } from './use-canvas-bridge.js'
-import { usePageScale } from './use-page-scale.js'
+import {
+  useCameraHandlers,
+  useCameraReport,
+  useCameraViewport,
+  useFramesLayout,
+  type WorldMove,
+} from './use-canvas-bridge.js'
+import { WORLD } from './world.js'
 
 const FRAMES = editorFrameList(DEFAULT_FRAMES)
+
+const WORLD_STYLE: CSSProperties = { width: WORLD.width, height: WORLD.height }
+
+const ORIGIN_STYLE: CSSProperties = { left: -WORLD.x, top: -WORLD.y }
 
 export interface NativeCanvasProps {
   /** Rendered in every frame, e.g. the page. */
@@ -40,23 +48,10 @@ export interface NativeCanvasProps {
   docKey: string
   /** Rendered beside the canvas with access to it, e.g. the reporters of the surface. */
   children?: ReactNode
-  /** Rendered over the frames inside the canvas, e.g. the mask around a field edited in place. */
+  /** Rendered over the frames in world coordinates, e.g. the mask around a field edited in place. */
   overlay?: ReactNode
   /** The frame that takes pointer events, e.g. for editing inside it. */
   interactiveFrameId?: string | null
-}
-
-function useCameraOutput(
-  store: CanvasStore,
-  move: (transform: Transform, isDragging: boolean) => void,
-) {
-  useEffect(
-    () =>
-      store.subscribe((state, previous) => {
-        if (worldMoved(state, previous)) move(worldTransform(state), false)
-      }),
-    [store, move],
-  )
 }
 
 function useRegistry<T>() {
@@ -131,20 +126,34 @@ const PlacedFrame = memo(function PlacedFrame({
   )
 })
 
-function CanvasBridge() {
-  useCameraHandlers()
-  useFramesLayout()
-  usePageScale()
+function CameraReport() {
+  useCameraReport()
   return null
 }
 
+function CameraViewport({ move }: { move: WorldMove }) {
+  return useCameraViewport(move) ? <CameraReport /> : null
+}
+
+function ScrollViewport() {
+  useCanvasViewport()
+  return null
+}
+
+function CanvasBridge({ move }: { move: WorldMove | null }) {
+  useCameraHandlers()
+  useFramesLayout()
+  return move ? <CameraViewport move={move} /> : <ScrollViewport />
+}
+
 /**
- * The canvas native drives: its frames side by side in a world that follows
- * native's camera. It paints nothing behind the frames, so native's backdrop
- * shows through the web view. The frames leave pointer events to native but
- * stay in the accessibility tree, so assistive technology and UI tests read
- * the canvas. Answers the camera and frame messages, reports `frames.layout`
- * and, once native announced `scale`, renders at the camera's resolution.
+ * The canvas native drives: its frames side by side in a large world, which
+ * the web view scrolls and zooms, or which follows native's camera once
+ * native announced `camera`. It paints nothing behind the frames, so native's
+ * backdrop shows through the web view. The frames leave pointer events to
+ * native but stay in the accessibility tree, so assistive technology and UI
+ * tests read the canvas. Answers the camera and frame messages and reports
+ * `frames.layout`.
  */
 export function NativeCanvas({
   content,
@@ -157,10 +166,10 @@ export function NativeCanvas({
   const [placements, place] = useRegistry<HTMLElement>()
   const { iframes, register } = useFrameRegistry()
   const rootRef = useRef<HTMLDivElement>(null)
+  const followsCamera = useNativeCapability('camera')
   const { cameraRef, contentRef, onGestureChange } = useCameraTransform({
-    initialTransform: worldTransform(store.getState()),
+    initialTransform: transformOf(store.getState().camera),
   })
-  useCameraOutput(store, onGestureChange)
   const value = useMemo<CanvasValue>(
     () => ({
       frames: FRAMES,
@@ -175,8 +184,18 @@ export function NativeCanvas({
   )
   return (
     <CanvasContext value={value}>
-      <div ref={rootRef} className={styles['root']} data-testid="native-canvas">
-        <div ref={cameraRef} className={styles['camera']}>
+      <div
+        ref={rootRef}
+        className={styles['root']}
+        style={followsCamera ? undefined : WORLD_STYLE}
+        data-viewport={followsCamera ? 'camera' : 'scroll'}
+        data-testid="native-canvas"
+      >
+        <div
+          ref={cameraRef}
+          className={styles['camera']}
+          style={followsCamera ? undefined : ORIGIN_STYLE}
+        >
           <div ref={contentRef} className={styles['world']}>
             {FRAMES.map((frame) => (
               <PlacedFrame
@@ -187,11 +206,11 @@ export function NativeCanvas({
                 interactive={frame.id === interactiveFrameId}
               />
             ))}
+            {overlay}
           </div>
         </div>
-        {overlay}
       </div>
-      <CanvasBridge />
+      <CanvasBridge move={followsCamera ? onGestureChange : null} />
       {children}
     </CanvasContext>
   )

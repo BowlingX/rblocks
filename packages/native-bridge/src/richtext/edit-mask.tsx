@@ -1,15 +1,24 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { type CSSProperties, useEffect, useRef } from 'react'
 
 import { maskGutters } from '@rblocks/core/internal/editor/richtext/richtext-overlay/mask-gutters.js'
 
 import type { Rect } from '#protocol'
 
+import { documentRect, WORLD } from '#canvas'
+
 import { useRichtext } from './richtext-context.js'
 import styles from './richtext.module.css'
 
 const GUTTERS = ['top', 'bottom', 'left', 'right'] as const
+
+const WORLD_STYLE: CSSProperties = {
+  left: WORLD.x,
+  top: WORLD.y,
+  width: WORLD.width,
+  height: WORLD.height,
+}
 
 function placeGutters(root: HTMLElement, { x, y, width, height }: Rect) {
   const boxes = maskGutters({ top: y, left: x, width, height })
@@ -26,7 +35,8 @@ function placeGutters(root: HTMLElement, { x, y, width, height }: Rect) {
 /**
  * Covers the canvas around the field edited in place, so touches and clicks
  * inside it reach its editor and the canvas takes those outside, which end
- * editing. Follows the field as the overlay measures it.
+ * editing. It spans the world, so it moves with it, and follows the field as
+ * the overlay measures it.
  */
 export function EditMask() {
   const store = useRichtext()
@@ -36,7 +46,7 @@ export function EditMask() {
       const root = rootRef.current
       if (!root) return
       root.hidden = rect === null
-      if (rect) placeGutters(root, rect)
+      if (rect) placeGutters(root, documentRect(rect))
     }
     place(store.getState().fieldRect)
     return store.subscribe((state, previous) => {
@@ -47,6 +57,7 @@ export function EditMask() {
     <div
       ref={rootRef}
       className={styles['mask']}
+      style={WORLD_STYLE}
       hidden
       data-testid="edit-mask"
     >
