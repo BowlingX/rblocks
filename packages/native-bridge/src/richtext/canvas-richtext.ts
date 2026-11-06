@@ -20,12 +20,7 @@ import {
 } from './edit-gestures.js'
 import { editableFieldAt, fieldEditorIn } from './frame-fields.js'
 import { useRichtext } from './richtext-context.js'
-import {
-  deactivate,
-  editsAt,
-  type RichtextStore,
-  setPressed,
-} from './richtext-store.js'
+import { deactivate, type RichtextStore, setPressed } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAtPoint } from './word-at.js'
 
@@ -44,9 +39,8 @@ function editWord(
 
 function pressToEdit(canvas: CanvasValue, doc: Doc, store: RichtextStore) {
   return (point: Point): PressSession | null => {
-    const hit = editsAt(store, point)
-      ? null
-      : editableFieldAt(canvas.surface, doc, point)
+    if (store.getState().target) return null
+    const hit = editableFieldAt(canvas.surface, doc, point)
     if (!hit) return null
     const { field } = hit
     setPressed(store, { ...field, stage: 'holding' })
