@@ -29,7 +29,7 @@ export const rectSchema = named(
 export const insetsSchema = named(
   'Insets',
   z.strictObject({ top: extent, right: extent, bottom: extent, left: extent }),
-  'Edges of the web view that native chrome covers, in CSS pixels.',
+  'Edges of the web view that native chrome covers, in web view coordinates.',
 )
 
 export const cameraSchema = named(

@@ -3,6 +3,7 @@ import { getYTarget } from '@rblocks/core/internal/yjs/proxy/unwrap.js'
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
+import type { NativePeer } from '#__fixtures__/native-peer.js'
 import type { Point, Rect } from '#protocol'
 
 import preview from '#.storybook/preview'
@@ -52,14 +53,14 @@ function editMask(canvasElement: HTMLElement) {
   return within(canvasElement).getByTestId('edit-mask')
 }
 
-/** With touch, the overlay hints only at the field a long press holds; lifting once it is ready edits it with the word there selected, a long press past a line's end moves the caret there, and a tap outside ends editing. */
+/** With touch, the overlay hints only at the field a long press holds; lifting once it is ready edits it with the word there selected. While a field is edited, a long press elsewhere does nothing, as the touches belong to the editor's selection; a tap outside ends editing, and a long press past a line's end edits with the caret there. */
 export const TouchEditing = meta.story({
   beforeEach: fresh({ input: 'touch' }),
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
     await zoomOut(peer)
-    expect(peer.last('overlay')?.textFields).toEqual([])
+    expect(textFields(peer)).toEqual([])
     const root = within(canvasElement).getByTestId('native-canvas')
     const body = fieldPoint(canvasElement, 'page-1', 'body')
     const lift = pressAt(root, body)
@@ -91,11 +92,15 @@ export const TouchEditing = meta.story({
     expect(selectedText(canvasElement, 'page-1')).toBe('Hello')
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(false))
 
-    await longPress(
-      peer,
-      root,
-      pastFirstLine(canvasElement, 'page-1', 'heading'),
-    )
+    const heading = pastFirstLine(canvasElement, 'page-1', 'heading')
+    const liftElsewhere = pressAt(root, heading)
+    await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_MS + 100))
+    expect(textFields(peer)).toEqual([])
+    liftElsewhere()
+    expect(peer.last('overlay')!.richtext).toMatchObject(held)
+
+    await tapOutside(peer, held)
+    await longPress(peer, root, heading)
     await waitFor(() =>
       expect(peer.last('overlay')?.richtext).toMatchObject({
         ...held,
@@ -105,25 +110,32 @@ export const TouchEditing = meta.story({
       }),
     )
     expect(selectedText(canvasElement, 'page-1')).toBe('')
-    const edited = peer.last('overlay')!.richtext!
-
-    expect(
-      await peer.client.request('selection.at', {
-        point: outside(edited.field),
-        extend: false,
-      }),
-    ).toEqual({ nodeIds: [] })
-    await waitFor(() =>
-      expect(peer.last('richtext.deactivated')).toEqual({
-        nodeId: ids.quote,
-        fieldPath: 'heading',
-      }),
-    )
+    await tapOutside(peer, { ...held, fieldPath: 'heading' })
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(true))
-    await waitFor(() => expect(peer.last('overlay')?.richtext).toBeNull())
-    expect(peer.last('overlay')?.textFields).toEqual([])
+    expect(textFields(peer)).toEqual([])
   },
 })
+
+function textFields(peer: NativePeer) {
+  return peer.last('overlay')?.textFields
+}
+
+async function tapOutside(
+  peer: NativePeer,
+  { nodeId, fieldPath }: { nodeId: string; fieldPath: string },
+) {
+  const { field } = peer.last('overlay')!.richtext!
+  expect(
+    await peer.client.request('selection.at', {
+      point: outside(field),
+      extend: false,
+    }),
+  ).toEqual({ nodeIds: [] })
+  await waitFor(() =>
+    expect(peer.last('richtext.deactivated')).toEqual({ nodeId, fieldPath }),
+  )
+  await waitFor(() => expect(peer.last('overlay')?.richtext).toBeNull())
+}
 
 /** A long press lets its field go without editing it when the finger moves before it is ready, or when native activates a field meanwhile. */
 export const TouchPressLetGo = meta.story({

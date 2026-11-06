@@ -21,9 +21,14 @@ type Sent = {
   [T in PageType]: { type: T; payload: PayloadOutput<PageMessages, T> }
 }[PageType]
 
+/** Every capability but `scale`, whose viewport scale only WebKit on iOS renders at. */
+export const UNSCALED_CAPABILITIES = CAPABILITIES.filter(
+  (capability) => capability !== 'scale',
+)
+
 export const POINTER_CONFIGURATION: Configure = {
   protocol: PROTOCOL_VERSION,
-  capabilities: [...CAPABILITIES],
+  capabilities: UNSCALED_CAPABILITIES,
   input: 'pointer',
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
   readOnly: false,

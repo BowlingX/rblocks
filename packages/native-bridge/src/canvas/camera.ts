@@ -6,12 +6,16 @@ function negated(value: number) {
   return value === 0 ? 0 : -value
 }
 
-/** The CSS transform of the world under `camera`. */
-export function transformOf({ x, y, scale }: Camera): Transform {
-  return { x: negated(x * scale), y: negated(y * scale), scale }
+/** The CSS transform of the world under `camera`, on a page at `pageScale` web view points per CSS pixel. */
+export function transformOf(
+  { x, y, scale }: Camera,
+  pageScale: number,
+): Transform {
+  const cssScale = scale / pageScale
+  return { x: negated(x * cssScale), y: negated(y * cssScale), scale: cssScale }
 }
 
-/** The camera `transform` shows the world with. */
+/** The camera a transform in web view coordinates shows the world with. */
 export function cameraOf({ x, y, scale }: Transform): Camera {
   return { x: negated(x / scale), y: negated(y / scale), scale }
 }

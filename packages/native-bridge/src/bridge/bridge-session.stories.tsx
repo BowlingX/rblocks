@@ -73,7 +73,14 @@ export const Handshake = meta.story({
     await playHandshake(canvasElement)
     expect(peer.last('hello')).toMatchObject({
       surface: 'canvas',
-      capabilities: ['canvas', 'outline', 'richtext', 'inspector', 'presence'],
+      capabilities: [
+        'canvas',
+        'outline',
+        'richtext',
+        'inspector',
+        'presence',
+        'scale',
+      ],
       presets: [
         { viewport: 'desktop', width: 1024, height: 768 },
         { viewport: 'tablet', width: 768, height: 1024 },

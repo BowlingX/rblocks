@@ -2,13 +2,15 @@ import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
 import type { Overlay } from '#protocol'
 
-import { cameraOf, type CanvasState } from '#canvas'
+import { type CanvasState, viewRect } from '#canvas'
 import { type RichtextOverlay } from '#richtext'
 import { hoveredNodeId, type SelectionState } from '#selection'
 
 type NodeRects = Overlay['selection'][number]
 
-/** Measures a node in web view coordinates. */
+type FrameRect = NodeRects['rects'][number]
+
+/** Measures a node in CSS pixels of the page. */
 export type MeasureNode = (nodeId: string) => NodeRects
 
 function rendered(node: NodeRects) {
@@ -20,9 +22,43 @@ function measuredOnce(measure: MeasureNode): MeasureNode {
   return (nodeId) => getOrCreate(nodes, nodeId, () => measure(nodeId))
 }
 
-/** What native draws over the canvas under the canvas camera, each node measured once; hover only while a frame renders it. */
+function inView<T extends { rects: readonly FrameRect[] }>(
+  shown: T,
+  pageScale: number,
+): T {
+  return {
+    ...shown,
+    rects: shown.rects.map(({ frameId, rect }) => ({
+      frameId,
+      rect: viewRect(rect, pageScale),
+    })),
+  }
+}
+
+function richtextInView(
+  { textFields, richtext }: RichtextOverlay,
+  pageScale: number,
+): RichtextOverlay {
+  return {
+    textFields: textFields.map((hint) => ({
+      ...hint,
+      rect: viewRect(hint.rect, pageScale),
+    })),
+    richtext: richtext && {
+      ...richtext,
+      field: viewRect(richtext.field, pageScale),
+      selection: viewRect(richtext.selection, pageScale),
+    },
+  }
+}
+
+/** What native draws over the canvas under the canvas camera in web view coordinates, from what was measured in CSS pixels, each node measured once; hover only while a frame renders it. */
 export function measureOverlay(
-  { transform, cameraSeq }: Pick<CanvasState, 'transform' | 'cameraSeq'>,
+  {
+    camera,
+    pageScale,
+    cameraSeq,
+  }: Pick<CanvasState, 'camera' | 'pageScale' | 'cameraSeq'>,
   selection: SelectionState,
   node: MeasureNode,
   remote: Overlay['remote'],
@@ -32,11 +68,13 @@ export function measureOverlay(
   const hovered = hoveredNodeId(selection)
   const hover = hovered === null ? null : measure(hovered)
   return {
-    camera: cameraOf(transform),
+    camera,
     cameraSeq,
-    hover: hover && rendered(hover) ? hover : null,
-    selection: selection.nodeIds.map((nodeId) => measure(nodeId)),
-    remote,
-    ...richtext,
+    hover: hover && rendered(hover) ? inView(hover, pageScale) : null,
+    selection: selection.nodeIds.map((nodeId) =>
+      inView(measure(nodeId), pageScale),
+    ),
+    remote: remote.map((target) => inView(target, pageScale)),
+    ...richtextInView(richtext, pageScale),
   }
 }

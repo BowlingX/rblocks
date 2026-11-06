@@ -47,7 +47,7 @@ export interface RichtextState {
   editor: FieldEditor | null
   /** What the target does with assets, beside its editor. */
   assets: FieldAssets | null
-  /** The target's box in web view coordinates, as the overlay last measured it. */
+  /** The target's box in the page's CSS pixels, as the overlay last measured it. */
   fieldRect: Rect | null
   /** The field under the pointer while none is edited, with pointer input. */
   hovered: PlacedField | null
@@ -131,18 +131,14 @@ export function setPressed(store: RichtextStore, pressed: PressedField | null) {
   store.setState({ pressed })
 }
 
-export function editsAt(store: RichtextStore, point: Point) {
-  const { fieldRect } = store.getState()
-  return !!fieldRect && containsPoint(fieldRect, point)
-}
-
 /**
- * Lets the edited field claim a point in web view coordinates before the
+ * Lets the edited field claim a point in the page's CSS pixels before the
  * canvas selects there: true inside it, which the editor handles itself;
  * outside it, editing ends and the canvas goes on.
  */
 export function claimPoint(store: RichtextStore, point: Point) {
-  if (editsAt(store, point)) return true
+  const { fieldRect } = store.getState()
+  if (fieldRect && containsPoint(fieldRect, point)) return true
   deactivate(store)
   return false
 }
