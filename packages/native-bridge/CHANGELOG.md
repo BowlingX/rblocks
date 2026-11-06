@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.0] - 2026-11-06
+
+### 🚀 Features
+
+- *(native-bridge)* Lay the canvas out in a world the web view pans and zooms
 ## [0.7.0] - 2026-11-06
 
 ### 🚀 Features
