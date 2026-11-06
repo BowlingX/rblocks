@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.24.5] - 2026-11-06
+
+Released because its dependency `@rblocks/native-bridge` was updated.
 ## [0.24.4] - 2026-11-05
 
 Released because its dependency `@rblocks/native-bridge` was updated.
