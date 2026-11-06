@@ -14,7 +14,7 @@
       "richtext",
       "presence",
       "navigation",
-      "scale"
+      "camera"
     ],
     "surface": "canvas",
     "presets": [

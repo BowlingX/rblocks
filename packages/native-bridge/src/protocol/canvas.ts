@@ -3,12 +3,11 @@ import * as z from 'zod'
 import { defineMessages, event, request } from './catalog.js'
 import {
   cameraSchema,
-  emptySchema,
   idSchema,
   nodeRefSchema,
-  nonNegativeIntSchema,
   pointSchema,
   rectSchema,
+  sizeSchema,
 } from './primitives.js'
 import { described, named } from './registry.js'
 
@@ -47,45 +46,58 @@ const frameLayoutSchema = named(
   'A canvas frame and its rect in world coordinates.',
 )
 
-export const cameraSeqSchema = named(
-  'CameraSeq',
-  nonNegativeIntSchema,
-  'Orders camera.set messages; the page reports the last one it applied.',
-)
-
 const cameraReplySchema = named(
   'CameraReply',
-  z.strictObject({ camera: cameraSchema }),
+  z.strictObject({
+    camera: described(cameraSchema.nullable(), 'Null without frames.'),
+  }),
+)
+
+const cameraViewSchema = named(
+  'CameraView',
+  z.strictObject({
+    view: described(sizeSchema, 'The web view, in points.'),
+  }),
 )
 
 export const canvasPageMessages = defineMessages({
   'frames.layout': event(
     'The canvas frames, whenever one moves or resizes.',
-    z.strictObject({ frames: z.array(frameLayoutSchema) }),
+    z.strictObject({
+      frames: z.array(frameLayoutSchema),
+      world: described(
+        rectSchema,
+        'The world the page scrolls, in world coordinates; a world point p sits at p - (world.x, world.y) in the document, in CSS pixels.',
+      ),
+    }),
+  ),
+  'camera.changed': event(
+    'The camera the page shows the canvas with, at most once per frame after it applied one, for a native that announced camera.',
+    z.strictObject({ camera: cameraSchema }),
   ),
 })
 
 export const canvasNativeMessages = defineMessages({
-  'camera.set': event(
-    'Applies the native camera; the page reports seq back as overlay.cameraSeq once it measured with it.',
-    z.strictObject({
-      camera: cameraSchema,
-      seq: cameraSeqSchema,
-    }),
+  'camera.show': event(
+    'Shows the canvas with camera, for a native that announced camera: the page transforms the world to it.',
+    z.strictObject({ camera: cameraSchema }),
   ),
   'camera.fit': request(
-    "The camera of the web editor's Reset View: the primary frame, or every frame without one, across the width inside the insets at up to 100%, its top 24 points below the top inset for the frame labels. Native applies camera answers with camera.set, animated or not.",
-    emptySchema,
+    "The camera of the web editor's Reset View in a web view of view's size: the primary frame, or every frame without one, across the width inside the insets at up to 100%, its top 24 points below the top inset for the frame labels.",
+    cameraViewSchema,
     cameraReplySchema,
   ),
   'camera.reset': request(
-    'The camera at 100% with the primary frame in view.',
-    emptySchema,
+    "The camera at 100% with the primary frame in view, in a web view of view's size.",
+    cameraViewSchema,
     cameraReplySchema,
   ),
   'camera.reveal': request(
-    'The nearest camera that shows the node.',
-    nodeRefSchema,
+    "The nearest camera from camera that shows the node in a web view of view's size.",
+    nodeRefSchema.extend({
+      ...cameraViewSchema.shape,
+      camera: cameraSchema,
+    }),
     z.strictObject({
       camera: described(
         cameraSchema.nullable(),

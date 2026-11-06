@@ -262,7 +262,7 @@ export const toolbarStateSchema = named(
 
 const initialSelectionSchema = described(
   z.union([z.literal('end'), nonNegativeIntSchema, pointSchema]),
-  'Where the caret goes: the end of the field, a document position, or the position nearest a point in web view coordinates.',
+  'Where the caret goes: the end of the field, a document position, or the position nearest a point: in world coordinates on the canvas, in web view coordinates on the full-screen editor.',
 )
 
 export const richtextPageMessages = defineMessages({
@@ -304,7 +304,7 @@ export const richtextNativeMessages = defineMessages({
     z.strictObject({
       rect: described(
         rectSchema.nullable(),
-        'The selection in web view coordinates; null without an active field.',
+        'The selection, in world coordinates on the canvas and web view coordinates on the full-screen editor; null without an active field.',
       ),
     }),
   ),

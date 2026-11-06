@@ -1,21 +1,30 @@
-import type { Transform } from '@rblocks/core/ui/canvas'
+import type { ScreenRect, Transform } from '@rblocks/core/ui/canvas'
 
-import type { Camera } from '#protocol'
+import type { Camera, Rect } from '#protocol'
 
 function negated(value: number) {
   return value === 0 ? 0 : -value
 }
 
-/** The CSS transform of the world under `camera`, on a page at `pageScale` web view points per CSS pixel. */
-export function transformOf(
-  { x, y, scale }: Camera,
-  pageScale: number,
-): Transform {
-  const cssScale = scale / pageScale
-  return { x: negated(x * cssScale), y: negated(y * cssScale), scale: cssScale }
+/** The transform from world to web view coordinates under `camera`. */
+export function transformOf({ x, y, scale }: Camera): Transform {
+  return { x: negated(x * scale), y: negated(y * scale), scale }
 }
 
-/** The camera a transform in web view coordinates shows the world with. */
+/** The camera a transform from world to web view coordinates shows the world with. */
 export function cameraOf({ x, y, scale }: Transform): Camera {
   return { x: negated(x / scale), y: negated(y / scale), scale }
+}
+
+/** A world rect in web view coordinates under `transform`. */
+export function screenRectOf(
+  { x, y, width, height }: Rect,
+  transform: Transform,
+): ScreenRect {
+  return {
+    left: x * transform.scale + transform.x,
+    top: y * transform.scale + transform.y,
+    width: width * transform.scale,
+    height: height * transform.scale,
+  }
 }

@@ -2,5 +2,10 @@
   "kind": "request",
   "type": "camera.fit",
   "id": "req-5",
-  "payload": {}
+  "payload": {
+    "view": {
+      "width": 393,
+      "height": 852
+    }
+  }
 }

@@ -12,7 +12,12 @@ import { useIntl } from 'react-intl'
 import type { NodeRectCache } from '#canvas/node-rects.js'
 
 import { useBridge, useFrameChannel } from '#bridge'
-import { createNodeRectCache, useCanvas, useFrameLayoutChanges } from '#canvas'
+import {
+  createNodeRectCache,
+  useCanvas,
+  useFrameLayoutChanges,
+  whenChanged,
+} from '#canvas'
 import { useRemoteEditingTargets } from '#presence'
 import {
   measureRichtextOverlay,
@@ -81,7 +86,7 @@ function useForgetOnChanges(
 }
 
 /**
- * Reports `overlay` once per frame whenever the camera, the selection, the
+ * Reports `overlay` once per frame whenever a frame moved, the selection, the
  * hover, the remote users, inline richtext editing or the layout in a frame
  * changed; reads a frame only after its layout or the document changed.
  */
@@ -96,7 +101,6 @@ export function useOverlayReporter(doc: Doc) {
   const node = useMemo(() => nodeMeasure(rects, labels), [rects, labels])
   const invalidate = useFrameChannel('overlay', () =>
     measureOverlay(
-      canvas.store.getState(),
       selection.getState(),
       node,
       measureRemoteTargets(doc, rects, labels.of, editing),
@@ -105,7 +109,7 @@ export function useOverlayReporter(doc: Doc) {
   )
   useForgetOnChanges(doc, rects, labels, invalidate)
   useEffect(
-    () => canvas.store.subscribe(invalidate),
+    () => whenChanged(canvas.store, (state) => state.origins, invalidate),
     [canvas.store, invalidate],
   )
   useEffect(() => selection.subscribe(invalidate), [selection, invalidate])

@@ -20,7 +20,7 @@ export interface CanvasValue {
   placements: ReadonlyMap<string, HTMLElement>
   /** Adds the element of a frame; returns its removal. */
   place: (frameId: string, element: HTMLElement) => () => void
-  /** The web view sized canvas element. */
+  /** The canvas element: the world as a document, or the web view's box where the world follows native's camera. */
   rootRef: RefObject<HTMLDivElement | null>
 }
 

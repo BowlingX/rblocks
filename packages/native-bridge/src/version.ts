@@ -15,7 +15,7 @@ const PAGE_CAPABILITIES = [
   'richtext',
   'inspector',
   'presence',
-  'scale',
+  'camera',
 ] as const satisfies readonly Capability[]
 
 /** What a native page implements beyond the surfaces. */

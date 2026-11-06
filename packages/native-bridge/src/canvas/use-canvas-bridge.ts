@@ -1,6 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+
+import type { Transform } from '@rblocks/core/ui/canvas'
 
 import type { MessageHandlers } from '#transport'
 
@@ -8,44 +10,84 @@ import { useBridge, useBridgeHandlers, useFrameChannel } from '#bridge'
 import { type NativeMessages } from '#protocol'
 
 import { fitTarget, fitView, resetView, revealView } from './camera-views.js'
-import { cameraOf } from './camera.js'
+import { cameraOf, screenRectOf, transformOf } from './camera.js'
 import { useCanvas } from './canvas-context.js'
-import { applyCamera, moveFrame } from './canvas-store.js'
+import { moveFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
 import { primaryRect } from './frame-layout.js'
-import { nodeScreenRects } from './node-rects.js'
+import { nodeWorldRects } from './node-rects.js'
 import { useFrameLayoutChanges } from './use-canvas-changes.js'
+import { whenChanged } from './when-changed.js'
+import { WORLD } from './world.js'
 
-/** Answers native's camera and frame messages. */
+/** Moves the world to a transform, as core's camera transform does. */
+export type WorldMove = (transform: Transform, isDragging: boolean) => void
+
+/** Answers native's camera and frame messages; cameras are answered for the web view and camera native names. */
 export function useCameraHandlers() {
   const canvas = useCanvas()
   const { insets } = useBridge().configure
-  const handlers = useMemo<MessageHandlers<NativeMessages>>(() => {
-    const view = () => cameraFrame(canvas, insets)
-    const current = () => canvas.store.getState().camera
-    return {
-      'camera.set': ({ camera, seq }) => applyCamera(canvas.store, camera, seq),
-      'camera.fit': () => {
+  const handlers = useMemo<MessageHandlers<NativeMessages>>(
+    () => ({
+      'camera.fit': ({ view }) => {
         const target = fitTarget(frameLayouts(canvas))
         return {
-          camera: target ? cameraOf(fitView(view(), target)) : current(),
+          camera:
+            target && cameraOf(fitView(cameraFrame(view, insets), target)),
         }
       },
-      'camera.reset': () => {
+      'camera.reset': ({ view }) => {
         const frame = primaryRect(frameLayouts(canvas))
         return {
-          camera: frame ? cameraOf(resetView(view(), frame)) : current(),
+          camera: frame
+            ? cameraOf(resetView(cameraFrame(view, insets), frame))
+            : null,
         }
       },
-      'camera.reveal': ({ nodeId }) => {
-        const transform = revealView(view(), nodeScreenRects(canvas, nodeId))
+      'camera.reveal': ({ nodeId, camera, view }) => {
+        const frame = cameraFrame(view, insets, camera)
+        const rects = nodeWorldRects(canvas, nodeId).map((rect) =>
+          screenRectOf(rect, frame.camera),
+        )
+        const transform = revealView(frame, rects)
         return { camera: transform && cameraOf(transform) }
       },
       'frames.move': ({ frameId, origin }) =>
         moveFrame(canvas.store, frameId, origin),
-    }
-  }, [canvas, insets])
+    }),
+    [canvas, insets],
+  )
   useBridgeHandlers(handlers)
+}
+
+/** Moves the world to each camera native shows with `camera.show`; returns whether native showed one yet. */
+export function useCameraViewport(move: WorldMove) {
+  const { store } = useCanvas()
+  const [shown, setShown] = useState(false)
+  const handlers = useMemo<MessageHandlers<NativeMessages>>(
+    () => ({
+      'camera.show': ({ camera }) => {
+        move(transformOf(camera), false)
+        store.setState({ camera })
+        setShown(true)
+      },
+    }),
+    [store, move],
+  )
+  useBridgeHandlers(handlers)
+  return shown
+}
+
+/** Reports the camera native showed last with `camera.changed`, at most once per frame. */
+export function useCameraReport() {
+  const { store } = useCanvas()
+  const invalidate = useFrameChannel('camera.changed', () => ({
+    camera: store.getState().camera,
+  }))
+  useEffect(
+    () => whenChanged(store, (state) => state.camera, invalidate),
+    [store, invalidate],
+  )
 }
 
 /** Reports `frames.layout` whenever a frame moves or resizes. */
@@ -54,12 +96,10 @@ export function useFramesLayout() {
   const { runtime } = useBridge()
   const invalidate = useFrameChannel('frames.layout', () => ({
     frames: frameLayouts(canvas),
+    world: WORLD,
   }))
   useEffect(
-    () =>
-      canvas.store.subscribe((state, previous) => {
-        if (state.origins !== previous.origins) invalidate()
-      }),
+    () => whenChanged(canvas.store, (state) => state.origins, invalidate),
     [canvas.store, invalidate],
   )
   useFrameLayoutChanges(

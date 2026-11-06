@@ -277,7 +277,7 @@
       "additionalProperties": false,
       "description": "The canvas camera: the world point at the top left of the web view and the zoom factor."
     },
-    "CameraReply": {
+    "CameraChangedPayload": {
       "type": "object",
       "properties": {
         "camera": {
@@ -285,6 +285,42 @@
         }
       },
       "required": ["camera"],
+      "additionalProperties": false
+    },
+    "CameraReply": {
+      "type": "object",
+      "properties": {
+        "camera": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Camera"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null without frames."
+        }
+      },
+      "required": ["camera"],
+      "additionalProperties": false
+    },
+    "CameraRevealPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "view": {
+          "description": "The web view, in points.",
+          "$ref": "#/$defs/Size"
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        }
+      },
+      "required": ["nodeId", "view", "camera"],
       "additionalProperties": false
     },
     "CameraRevealReply": {
@@ -305,23 +341,25 @@
       "required": ["camera"],
       "additionalProperties": false
     },
-    "CameraSeq": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "Orders camera.set messages; the page reports the last one it applied."
-    },
-    "CameraSetPayload": {
+    "CameraShowPayload": {
       "type": "object",
       "properties": {
         "camera": {
           "$ref": "#/$defs/Camera"
-        },
-        "seq": {
-          "$ref": "#/$defs/CameraSeq"
         }
       },
-      "required": ["camera", "seq"],
+      "required": ["camera"],
+      "additionalProperties": false
+    },
+    "CameraView": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "description": "The web view, in points.",
+          "$ref": "#/$defs/Size"
+        }
+      },
+      "required": ["view"],
       "additionalProperties": false
     },
     "Capabilities": {
@@ -330,7 +368,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence, navigation, scale; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open. A native that announces scale renders the canvas page at the viewport scale the page sets, which the page lowers as the camera zooms out so WebKit rasterizes the frames no finer than they show; geometry stays in web view coordinates."
+      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence, navigation, camera; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open. A native that announces camera pans and zooms the canvas with camera.show, which the page applies as a transform; without it, the web view scrolls and zooms the page's document."
     },
     "Color": {
       "type": "string",
@@ -708,7 +746,9 @@
               "$ref": "#/$defs/Path"
             },
             "branchIndex": {
-              "$ref": "#/$defs/CameraSeq"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             },
             "branchLabel": {
               "type": "string"
@@ -757,7 +797,7 @@
       },
       "required": ["frameId", "rect"],
       "additionalProperties": false,
-      "description": "A rect in one canvas frame, in web view coordinates."
+      "description": "A rect in one canvas frame, in world coordinates."
     },
     "FrameRole": {
       "type": "string",
@@ -771,9 +811,13 @@
           "items": {
             "$ref": "#/$defs/FrameLayout"
           }
+        },
+        "world": {
+          "description": "The world the page scrolls, in world coordinates; a world point p sits at p - (world.x, world.y) in the document, in CSS pixels.",
+          "$ref": "#/$defs/Rect"
         }
       },
-      "required": ["frames"],
+      "required": ["frames", "world"],
       "additionalProperties": false
     },
     "FramesMovePayload": {
@@ -1031,7 +1075,7 @@
           ]
         },
         "seq": {
-          "$ref": "#/$defs/CameraSeq"
+          "$ref": "#/$defs/UpdateSeq"
         }
       },
       "required": ["nodeId", "value", "path", "seq"],
@@ -1098,7 +1142,7 @@
         "updateSeq": {
           "anyOf": [
             {
-              "$ref": "#/$defs/CameraSeq"
+              "$ref": "#/$defs/UpdateSeq"
             },
             {
               "type": "null"
@@ -1372,15 +1416,15 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "camera.set"
+                  "const": "camera.show"
                 },
                 "payload": {
-                  "$ref": "#/$defs/CameraSetPayload"
+                  "$ref": "#/$defs/CameraShowPayload"
                 }
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Applies the native camera; the page reports seq back as overlay.cameraSeq once it measured with it."
+              "description": "Shows the canvas with camera, for a native that announced camera: the page transforms the world to it."
             },
             {
               "type": "object",
@@ -1608,12 +1652,12 @@
                   "const": "camera.fit"
                 },
                 "payload": {
-                  "$ref": "#/$defs/Empty"
+                  "$ref": "#/$defs/CameraView"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The camera of the web editor's Reset View: the primary frame, or every frame without one, across the width inside the insets at up to 100%, its top 24 points below the top inset for the frame labels. Native applies camera answers with camera.set, animated or not."
+              "description": "The camera of the web editor's Reset View in a web view of view's size: the primary frame, or every frame without one, across the width inside the insets at up to 100%, its top 24 points below the top inset for the frame labels."
             },
             {
               "type": "object",
@@ -1631,12 +1675,12 @@
                   "const": "camera.reset"
                 },
                 "payload": {
-                  "$ref": "#/$defs/Empty"
+                  "$ref": "#/$defs/CameraView"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The camera at 100% with the primary frame in view."
+              "description": "The camera at 100% with the primary frame in view, in a web view of view's size."
             },
             {
               "type": "object",
@@ -1654,12 +1698,12 @@
                   "const": "camera.reveal"
                 },
                 "payload": {
-                  "$ref": "#/$defs/NodeRef"
+                  "$ref": "#/$defs/CameraRevealPayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The nearest camera that shows the node."
+              "description": "The nearest camera from camera that shows the node in a web view of view's size."
             },
             {
               "type": "object",
@@ -1682,7 +1726,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Selects the node under a point in web view coordinates, or adds it to the selection with extend, and ends inline editing outside the edited field; answers with the selection."
+              "description": "Selects the node under a point in world coordinates, or adds it to the selection with extend, and ends inline editing outside the edited field; answers with the selection."
             },
             {
               "type": "object",
@@ -2676,8 +2720,10 @@
           "$ref": "#/$defs/OutlineLabelKey"
         },
         "order": {
-          "description": "The position among the parent's children.",
-          "$ref": "#/$defs/CameraSeq"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The position among the parent's children."
         },
         "canHaveChildren": {
           "type": "boolean"
@@ -2721,21 +2767,6 @@
     "OverlayPayload": {
       "type": "object",
       "properties": {
-        "camera": {
-          "description": "The camera the page measured with.",
-          "$ref": "#/$defs/Camera"
-        },
-        "cameraSeq": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/CameraSeq"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The seq of the last camera.set the page applied; null before the first."
-        },
         "hover": {
           "anyOf": [
             {
@@ -2778,15 +2809,7 @@
           "description": "The field edited in place."
         }
       },
-      "required": [
-        "camera",
-        "cameraSeq",
-        "hover",
-        "selection",
-        "remote",
-        "textFields",
-        "richtext"
-      ],
+      "required": ["hover", "selection", "remote", "textFields", "richtext"],
       "additionalProperties": false
     },
     "PageEnvelope": {
@@ -2862,6 +2885,25 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "camera.changed"
+                },
+                "payload": {
+                  "$ref": "#/$defs/CameraChangedPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The camera the page shows the canvas with, at most once per frame after it applied one, for a native that announced camera."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "overlay"
                 },
                 "payload": {
@@ -2870,7 +2912,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Everything native draws over the canvas, measured once per frame in web view coordinates and sent when it changed."
+              "description": "Everything native draws over the canvas, in world coordinates, measured once per frame and sent when it changed; scrolling and zooming change none of it."
             },
             {
               "type": "object",
@@ -3833,7 +3875,9 @@
             "type": "string"
           },
           {
-            "$ref": "#/$defs/CameraSeq"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
         ]
       },
@@ -3866,8 +3910,10 @@
       "type": "object",
       "properties": {
         "clientId": {
-          "description": "The awareness client id, unique per open connection.",
-          "$ref": "#/$defs/CameraSeq"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The awareness client id, unique per open connection."
         },
         "avatarUrl": {
           "anyOf": [
@@ -3952,10 +3998,14 @@
       "type": "object",
       "properties": {
         "major": {
-          "$ref": "#/$defs/CameraSeq"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "minor": {
-          "$ref": "#/$defs/CameraSeq"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         }
       },
       "required": ["major", "minor"],
@@ -4108,13 +4158,15 @@
               "const": "end"
             },
             {
-              "$ref": "#/$defs/CameraSeq"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             },
             {
               "$ref": "#/$defs/Point"
             }
           ],
-          "description": "Where the caret goes: the end of the field, a document position, or the position nearest a point in web view coordinates."
+          "description": "Where the caret goes: the end of the field, a document position, or the position nearest a point: in world coordinates on the canvas, in web view coordinates on the full-screen editor."
         }
       },
       "required": ["nodeId", "fieldPath", "initialSelection"],
@@ -4314,7 +4366,7 @@
               "type": "null"
             }
           ],
-          "description": "The selection in web view coordinates; null without an active field."
+          "description": "The selection, in world coordinates on the canvas and web view coordinates on the full-screen editor; null without an active field."
         }
       },
       "required": ["rect"],
@@ -4429,6 +4481,21 @@
         }
       },
       "required": ["renewed"],
+      "additionalProperties": false
+    },
+    "Size": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["width", "height"],
       "additionalProperties": false
     },
     "TextFieldHint": {
@@ -4795,6 +4862,12 @@
       },
       "required": ["active", "enabled"],
       "additionalProperties": false
+    },
+    "UpdateSeq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Orders inspector.update requests; the page reports the last one it took in inspector.value."
     },
     "ViewportPreset": {
       "type": "object",

@@ -47,11 +47,11 @@ describe('listenForLongPresses', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  function setup(holds = true, pageScale = () => 1) {
+  function setup(holds = true) {
     const target = new EventTarget()
     const session: PressSession = { ready: vi.fn(), end: vi.fn() }
     const hold = vi.fn(() => (holds ? session : null))
-    const stop = listenForLongPresses(element(target), hold, pageScale)
+    const stop = listenForLongPresses(element(target), hold)
     return { target, hold, session, stop }
   }
 
@@ -119,18 +119,17 @@ describe('listenForLongPresses', () => {
     stop()
   })
 
-  it('measures the slop and holds the point in web view coordinates while the page scale changes', () => {
-    let pageScale = 0.25
-    const { target, hold, session, stop } = setup(true, () => pageScale)
+  it('measures the slop on screen while the web view zooms', () => {
+    vi.stubGlobal('visualViewport', { scale: 0.4 })
+    const { target, session, stop } = setup()
     dispatch(target, 'pointerdown')
+    vi.advanceTimersByTime(300)
     dispatch(target, 'pointermove', { point: { x: 120, y: 100 } })
-    pageScale = 0.5
-    vi.advanceTimersByTime(250)
-    expect(hold).toHaveBeenCalledExactlyOnceWith({ x: 50, y: 50 })
     expect(session.end).not.toHaveBeenCalled()
-    dispatch(target, 'pointermove', { point: { x: 72, y: 50 } })
+    dispatch(target, 'pointermove', { point: { x: 130, y: 100 } })
     expect(session.end).toHaveBeenLastCalledWith(false)
     stop()
+    vi.unstubAllGlobals()
   })
 
   it('ignores the mouse and ends a held press when stopped', () => {
@@ -148,11 +147,7 @@ describe('listenForLongPresses', () => {
   it('listens passively, so it never holds back a gesture', () => {
     const target = new EventTarget()
     const listen = vi.spyOn(target, 'addEventListener')
-    const stop = listenForLongPresses(
-      element(target),
-      () => null,
-      () => 1,
-    )
+    const stop = listenForLongPresses(element(target), () => null)
     expect(listen.mock.calls.map(([, , options]) => options)).toEqual(
       Array.from({ length: 4 }, () =>
         expect.objectContaining({ passive: true }),

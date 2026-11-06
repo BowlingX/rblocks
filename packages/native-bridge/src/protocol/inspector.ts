@@ -93,7 +93,7 @@ const issuesSchema = z.array(formIssueSchema)
 
 const updateSeqSchema = named(
   'UpdateSeq',
-  nonNegativeIntSchema,
+  nonNegativeIntSchema.clone(),
   'Orders inspector.update requests; the page reports the last one it took in inspector.value.',
 )
 

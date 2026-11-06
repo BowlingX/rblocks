@@ -1,12 +1,11 @@
 {
   "kind": "event",
-  "type": "camera.set",
+  "type": "camera.changed",
   "payload": {
     "camera": {
       "x": -120,
       "y": -40,
       "scale": 0.5
-    },
-    "seq": 42
+    }
   }
 }

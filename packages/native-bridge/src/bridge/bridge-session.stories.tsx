@@ -79,7 +79,7 @@ export const Handshake = meta.story({
         'richtext',
         'inspector',
         'presence',
-        'scale',
+        'camera',
       ],
       presets: [
         { viewport: 'desktop', width: 1024, height: 768 },

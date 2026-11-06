@@ -2,12 +2,6 @@
   "kind": "event",
   "type": "overlay",
   "payload": {
-    "camera": {
-      "x": -120,
-      "y": -40,
-      "scale": 0.5
-    },
-    "cameraSeq": 42,
     "hover": null,
     "selection": [
       {

@@ -1,6 +1,5 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
-import { getRenderedScale } from '@rblocks/core/ui/canvas'
 import { expect, waitFor } from 'storybook/test'
 import * as Y from 'yjs'
 
@@ -35,15 +34,13 @@ export function fieldElement(
   return field
 }
 
-function inWebView(
+function inPage(
   canvasElement: HTMLElement,
   frameId: string,
   { x, y }: Point,
 ): Point {
-  const iframe = frameElement(canvasElement, frameId)
-  const box = iframe.getBoundingClientRect()
-  const scale = getRenderedScale(iframe, box)
-  return { x: box.left + x * scale, y: box.top + y * scale }
+  const box = frameElement(canvasElement, frameId).getBoundingClientRect()
+  return { x: box.left + x, y: box.top + y }
 }
 
 function fieldContent(
@@ -55,7 +52,7 @@ function fieldContent(
   return field.querySelector('.ProseMirror') ?? field
 }
 
-/** A point `inset` frame pixels into the top left of a field, in web view coordinates. */
+/** A point `inset` frame pixels into the top left of a field, in the page's client coordinates. */
 export function fieldPoint(
   canvasElement: HTMLElement,
   frameId: string,
@@ -64,10 +61,10 @@ export function fieldPoint(
 ): Point {
   const content = fieldContent(canvasElement, frameId, fieldPath)
   const { left, top } = content.getBoundingClientRect()
-  return inWebView(canvasElement, frameId, { x: left + inset, y: top + inset })
+  return inPage(canvasElement, frameId, { x: left + inset, y: top + inset })
 }
 
-/** A point `gap` frame pixels past the end of a field's first line, still over the field, in web view coordinates. */
+/** A point `gap` frame pixels past the end of a field's first line, still over the field, in the page's client coordinates. */
 export function pastFirstLine(
   canvasElement: HTMLElement,
   frameId: string,
@@ -79,7 +76,7 @@ export function pastFirstLine(
   const text = line.ownerDocument.createRange()
   text.selectNodeContents(line)
   const { right, top, height } = text.getBoundingClientRect()
-  return inWebView(canvasElement, frameId, {
+  return inPage(canvasElement, frameId, {
     x: right + gap,
     y: top + height / 2,
   })

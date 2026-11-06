@@ -1,6 +1,5 @@
 import type { Point } from '#protocol'
 
-import { cssPoint, viewPoint } from '#canvas/page-scale.js'
 import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
 
 const HOLD_MS = 250
@@ -26,6 +25,10 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
+function screenDistance(a: Point, b: Point) {
+  return distance(a, b) * (globalThis.visualViewport?.scale ?? 1)
+}
+
 export function listenForDoubleClicks(
   target: HTMLElement,
   onDoubleClick: (point: Point) => void,
@@ -41,15 +44,12 @@ export function listenForDoubleClicks(
   return stop
 }
 
-/** Holds a press in web view coordinates, so its slop and point keep while the page scale (`pageScale`, points per CSS pixel) changes; `hold` gets the point in CSS pixels. */
+/** Holds a press until it is ready to edit; `hold` gets the point in the page's client coordinates. */
 export function listenForLongPresses(
   target: HTMLElement,
   hold: (point: Point) => PressSession | null,
-  pageScale: () => number,
 ) {
   const { on, stop } = passiveListeners(target)
-  const pointIn = (event: PointerEvent) =>
-    viewPoint(pointOf(event), pageScale())
   let press: Press | null = null
   const end = (lifted: boolean) => {
     if (!press) return
@@ -65,7 +65,7 @@ export function listenForLongPresses(
       session: null,
       ready: false,
       timer: setTimeout(() => {
-        current.session = hold(cssPoint(point, pageScale()))
+        current.session = hold(point)
         if (current.session) {
           current.timer = setTimeout(getReady, READY_MS)
         } else {
@@ -82,11 +82,11 @@ export function listenForLongPresses(
   on('pointerdown', (event) => {
     if (event.pointerType === 'mouse') return
     end(false)
-    if (event.isPrimary) start(event.pointerId, pointIn(event))
+    if (event.isPrimary) start(event.pointerId, pointOf(event))
   })
   on('pointermove', (event) => {
     if (press?.pointerId !== event.pointerId) return
-    if (distance(press.point, pointIn(event)) > PRESS_SLOP) end(false)
+    if (screenDistance(press.point, pointOf(event)) > PRESS_SLOP) end(false)
   })
   const lift = (lifted: boolean) => (event: PointerEvent) => {
     if (press?.pointerId === event.pointerId) end(lifted)

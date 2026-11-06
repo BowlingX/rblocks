@@ -9,8 +9,9 @@ import type { Point, Rect } from '#protocol'
 import preview from '#.storybook/preview'
 import {
   canvasStories,
+  clientPointIn,
   selectedRect,
-  zoomOut,
+  showFrames,
 } from '#__fixtures__/canvas-story.jsx'
 import {
   createLinesDocument,
@@ -45,8 +46,8 @@ const lines = canvasStories(createLinesDocument)
 
 const BOLD = { type: 'mark', mark: 'bold' } as const
 
-function outside({ x, y, width, height }: Rect): Point {
-  return { x: x + width / 2, y: y + height + 100 }
+function outside({ y, height }: Rect): Point {
+  return { x: -60, y: y + height / 2 }
 }
 
 function editMask(canvasElement: HTMLElement) {
@@ -59,7 +60,7 @@ export const TouchEditing = meta.story({
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     expect(textFields(peer)).toEqual([])
     const root = within(canvasElement).getByTestId('native-canvas')
     const body = fieldPoint(canvasElement, 'page-1', 'body')
@@ -143,7 +144,7 @@ export const TouchPressLetGo = meta.story({
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const body = fieldPoint(canvasElement, 'page-1', 'body')
     const lift = pressAt(root, body)
@@ -183,7 +184,7 @@ export const AnnouncedRichtext = meta.story({
   render,
   play: async ({ canvasElement }) => {
     const { peer } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const lift = pressAt(root, fieldPoint(canvasElement, 'page-1', 'body'))
     await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_MS + 100))
@@ -192,7 +193,7 @@ export const AnnouncedRichtext = meta.story({
       ...peer.configuration,
       capabilities: ['canvas', 'richtext'],
     })
-    await zoomOut(peer, 2)
+    await showFrames(peer)
     expect(peer.last('overlay')).toMatchObject({
       textFields: [],
       richtext: null,
@@ -212,7 +213,7 @@ export const PointerEditing = meta.story({
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const heading = fieldPoint(canvasElement, 'page-1', 'heading')
     pointerAt(root, heading)('pointermove', { pointerType: 'mouse' })
@@ -253,7 +254,7 @@ export const PointerEditing = meta.story({
     )
 
     const { field } = peer.last('overlay')!.richtext!
-    pointerAt(root, outside(field))('pointerdown', {
+    pointerAt(root, clientPointIn(root, outside(field)))('pointerdown', {
       pointerType: 'mouse',
       button: 0,
     })
@@ -270,7 +271,7 @@ export const NativeActivation = meta.story({
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     expect(await peer.client.request('richtext.selectLink', {})).toEqual({
       rect: null,
     })
@@ -336,7 +337,7 @@ export const ReplacedField = meta.story({
   render,
   play: async () => {
     const { peer, ids, doc } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     await activateField(peer, ids.quote, 'body')
     await waitFor(() =>
       expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
@@ -355,7 +356,7 @@ export const ListItems = meta.story({
   render: lines.render,
   play: async ({ canvasElement }) => {
     const { peer, ids, doc } = lines.current()
-    await zoomOut(peer)
+    await showFrames(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const item = { nodeId: ids.lines, fieldPath: 'items.1.body' }
     const domPath = fieldDomPath(doc, item.nodeId, item.fieldPath)!
@@ -387,7 +388,7 @@ export const Presence = meta.story({
   render,
   play: async ({ canvasElement }) => {
     const { peer, ids, doc, awareness } = current()
-    await zoomOut(peer)
+    await showFrames(peer)
     await activateField(peer, ids.quote, 'body')
     await caretPublished(awareness)
     awareness.setRemoteState(7, {

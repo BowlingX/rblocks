@@ -1,7 +1,6 @@
 @layer blocks.components {
   .mask {
     position: absolute;
-    inset: 0;
     pointer-events: none;
   }
 

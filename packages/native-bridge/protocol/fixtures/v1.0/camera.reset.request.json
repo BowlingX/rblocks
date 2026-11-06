@@ -2,5 +2,10 @@
   "kind": "request",
   "type": "camera.reset",
   "id": "req-6",
-  "payload": {}
+  "payload": {
+    "view": {
+      "width": 393,
+      "height": 852
+    }
+  }
 }

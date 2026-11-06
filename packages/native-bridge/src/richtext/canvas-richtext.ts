@@ -9,7 +9,7 @@ import { watchFragmentGone } from '@rblocks/core/internal/editor/richtext/watch-
 import type { Point } from '#protocol'
 
 import { useBridge, useNativeCapability } from '#bridge'
-import { type CanvasValue, cssPoint, useCanvas, viewRect } from '#canvas'
+import { type CanvasValue, useCanvas } from '#canvas'
 import { frameProjection } from '#canvas/node-rects.js'
 
 import { placeSelection, startEditing } from './canvas-placement.js'
@@ -67,7 +67,6 @@ function listenForEditGestures(
   const stopPresses = listenForLongPresses(
     root,
     pressToEdit(canvas, doc, store),
-    () => canvas.store.getState().pageScale,
   )
   return () => {
     stopClicks()
@@ -83,14 +82,7 @@ function canvasHost(
   return {
     activate(field, selection) {
       if (!doc.getRichTextFragment(field.nodeId, field.fieldPath)) return false
-      const { pageScale } = canvas.store.getState()
-      const placed = placeSelection(
-        canvas,
-        field,
-        typeof selection === 'object'
-          ? cssPoint(selection, pageScale)
-          : selection,
-      )
+      const placed = placeSelection(canvas, field, selection)
       if (placed) startEditing(store, { ...field, ...placed })
       return placed !== null
     },
@@ -98,9 +90,7 @@ function canvasHost(
     project(rect) {
       const frameId = store.getState().target?.frameId
       const project = frameId ? frameProjection(canvas, frameId) : null
-      return project
-        ? viewRect(project(rect), canvas.store.getState().pageScale)
-        : null
+      return project ? project(rect) : null
     },
   }
 }

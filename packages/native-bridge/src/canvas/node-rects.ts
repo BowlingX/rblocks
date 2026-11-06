@@ -2,18 +2,11 @@ import { editingFieldElement } from '@rblocks/core/internal/editor/presence/remo
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { attributeSelector } from '@rblocks/core/internal/utils/attribute-selector/index.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
-import {
-  getRenderedScale,
-  type ScreenRect,
-  type Transform,
-} from '@rblocks/core/ui/canvas'
+import { getRenderedScale } from '@rblocks/core/ui/canvas'
 
 import type { Overlay, Point, Rect } from '#protocol'
 
 import type { CanvasValue } from './canvas-context.js'
-
-import { worldTransform } from './canvas-store.js'
-import { viewRect } from './page-scale.js'
 
 type FrameRect = Overlay['selection'][number]['rects'][number]
 
@@ -27,7 +20,7 @@ interface FrameMeasure {
   reads: Map<string, unknown>
 }
 
-/** Projects a rect in a frame's coordinates into the page's CSS pixels. */
+/** Projects a rect in a frame's coordinates into world coordinates. */
 export type FrameProjection = (local: Rect) => Rect
 
 /** What one read found in a frame, with the projection out of it. */
@@ -90,67 +83,54 @@ function locateNode(nodeId: string) {
   }
 }
 
-function projectionWith(
-  offset: Point,
-  origin: Point,
-  { x, y, scale }: Transform,
-): FrameProjection {
+function projectionWith(origin: Point): FrameProjection {
   return (local) => ({
-    x: rounded((origin.x + offset.x + local.x) * scale + x),
-    y: rounded((origin.y + offset.y + local.y) * scale + y),
-    width: rounded(local.width * scale),
-    height: rounded(local.height * scale),
+    x: rounded(origin.x + local.x),
+    y: rounded(origin.y + local.y),
+    width: rounded(local.width),
+    height: rounded(local.height),
   })
 }
 
-function placementWith(
+function originWith(
   canvas: MeasuredCanvas,
   frameId: string,
   offset: Point | null,
-) {
-  const state = canvas.store.getState()
-  const origin = state.origins[frameId]
-  return offset && origin
-    ? { offset, origin, transform: worldTransform(state) }
+): Point | null {
+  const placement = canvas.store.getState().origins[frameId]
+  return offset && placement
+    ? { x: placement.x + offset.x, y: placement.y + offset.y }
     : null
 }
 
-/** Where a frame sits under the current camera: its offset in its placement, its origin on the canvas and the camera; null while it is not placed. */
-export function framePlacement(canvas: MeasuredCanvas, frameId: string) {
-  return placementWith(canvas, frameId, frameOffset(canvas, frameId))
+/** Where a frame's document starts in the world; null while the frame is not placed. */
+function frameOrigin(canvas: MeasuredCanvas, frameId: string) {
+  return originWith(canvas, frameId, frameOffset(canvas, frameId))
 }
 
-/** Projects out of a frame under the current camera; null while the frame is not placed. */
+/** Projects out of a frame into the world; null while the frame is not placed. */
 export function frameProjection(
   canvas: MeasuredCanvas,
   frameId: string,
 ): FrameProjection | null {
-  const placement = framePlacement(canvas, frameId)
-  return (
-    placement &&
-    projectionWith(placement.offset, placement.origin, placement.transform)
-  )
+  const origin = frameOrigin(canvas, frameId)
+  return origin && projectionWith(origin)
 }
 
-/** A point in the page's CSS pixels in a frame's coordinates under the current camera; null while the frame is not placed. */
+/** A world point in a frame's coordinates; null while the frame is not placed. */
 export function frameLocalPoint(
   canvas: MeasuredCanvas,
   frameId: string,
   { x, y }: Point,
 ): Point | null {
-  const placement = framePlacement(canvas, frameId)
-  if (!placement) return null
-  const { offset, origin, transform } = placement
-  return {
-    x: (x - transform.x) / transform.scale - origin.x - offset.x,
-    y: (y - transform.y) / transform.scale - origin.y - offset.y,
-  }
+  const origin = frameOrigin(canvas, frameId)
+  return origin && { x: x - origin.x, y: y - origin.y }
 }
 
 /**
  * Reads in the frames' documents, each read once per frame and then projected
- * through the camera until `forget` drops what was read in a frame, or in all
- * without one; gives the rects of nodes in the page's CSS pixels.
+ * into the world until `forget` drops what was read in a frame, or in all
+ * without one; gives the rects of nodes in world coordinates.
  */
 export function createNodeRectCache(canvas: MeasuredCanvas) {
   const measures = new Map<string, FrameMeasure>()
@@ -177,14 +157,9 @@ export function createNodeRectCache(canvas: MeasuredCanvas) {
     read: (frameDocument: Document) => T | null,
   ): FrameRead<T> | null => {
     const value = readIn(frameId, key, read)
-    const placement = placementWith(canvas, frameId, measureOf(frameId).offset)
-    if (value === null || !placement) return null
-    const { offset, origin, transform } = placement
-    return {
-      frameId,
-      value,
-      project: projectionWith(offset, origin, transform),
-    }
+    const origin = originWith(canvas, frameId, measureOf(frameId).offset)
+    if (value === null || !origin) return null
+    return { frameId, value, project: projectionWith(origin) }
   }
   const inFrames = <T>(
     key: string,
@@ -212,16 +187,9 @@ export function createNodeRectCache(canvas: MeasuredCanvas) {
 
 export type NodeRectCache = ReturnType<typeof createNodeRectCache>
 
-/** The rects of `nodeId` in web view coordinates, read now. */
-export function nodeScreenRects(
-  canvas: MeasuredCanvas,
-  nodeId: string,
-): ScreenRect[] {
-  const { pageScale } = canvas.store.getState()
+/** The rects of `nodeId` in world coordinates, read now. */
+export function nodeWorldRects(canvas: MeasuredCanvas, nodeId: string) {
   return createNodeRectCache(canvas)
     .of(nodeId)
-    .map(({ rect }) => {
-      const { x, y, width, height } = viewRect(rect, pageScale)
-      return { left: x, top: y, width, height }
-    })
+    .map(({ rect }) => rect)
 }

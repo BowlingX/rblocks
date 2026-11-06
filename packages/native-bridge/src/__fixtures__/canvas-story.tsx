@@ -7,12 +7,15 @@ import { LanguageProviderBase } from '@rblocks/core/internal/app/intl/language-p
 import { createVirtualAwareness } from '@rblocks/core/internal/editor/virtual-room/virtual-awareness.js'
 import { PresenceAvatarBase } from '@rblocks/core/internal/sync/presence-avatar-base.js'
 import { roomWrapper } from '@rblocks/core/internal/tiptap/__fixtures__/collab-fragment.js'
+import { nextFrame } from '@rblocks/core/internal/ui/__fixtures__/pointer-events.js'
+import { getRenderedScale } from '@rblocks/core/ui/canvas'
 import { expect, waitFor } from 'storybook/test'
 
 import type { Configure, Point, Rect } from '#protocol'
 
 import { BridgeSession } from '#bridge'
 import { type Hello } from '#bridge/bridge-runtime.js'
+import { WORLD } from '#canvas'
 import { RemotePresence } from '#presence'
 import { useNativeLanguage } from '#session/native-language.js'
 import { CanvasSurface } from '#surfaces'
@@ -28,11 +31,12 @@ const NATIVE_BACKDROP: CSSProperties = {
   background: 'light-dark(#f2f2f4, #1c1c1e)',
 }
 
-/** Paints a plain backdrop behind the transparent canvas, where native draws its own. */
+/** Paints a plain backdrop behind the transparent canvas, where native draws its own; the canvas still scrolls the document. */
 export const withNativeBackdrop: Decorator = (Story) => (
-  <div style={NATIVE_BACKDROP}>
+  <>
+    <div style={NATIVE_BACKDROP} />
     <Story />
-  </div>
+  </>
 )
 
 interface StoryDocument {
@@ -126,13 +130,35 @@ export function canvasStories<T extends StoryDocument>(create: () => T) {
   ))
 }
 
-/** Shows the whole primary frame in a small web view. */
-export async function zoomOut(peer: NativePeer, seq = 1) {
-  await peer.client.emit('camera.set', {
-    camera: { x: 0, y: 0, scale: 0.3 },
-    seq,
-  })
-  await waitFor(() => expect(peer.last('overlay')?.cameraSeq).toBe(seq))
+function canvasRoot() {
+  const root = document.querySelector<HTMLElement>(
+    '[data-testid="native-canvas"]',
+  )
+  if (!root) throw new Error('No canvas')
+  return root
+}
+
+/** Shows the frames at 100%, as native shows a camera or the web view scrolls, and waits until the page measured what it got before. */
+export async function showFrames(peer: NativePeer) {
+  const camera = { x: -16, y: -16, scale: 1 }
+  const root = await waitFor(canvasRoot)
+  if (root.dataset['viewport'] === 'camera') {
+    await peer.client.emit('camera.show', { camera })
+  } else {
+    window.scrollTo({ left: camera.x - WORLD.x, top: camera.y - WORLD.y })
+  }
+  await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+  await nextFrame()
+  await nextFrame()
+}
+
+/** A world point in the client coordinates of the canvas `root`; the world holds the frames' placements. */
+export function clientPointIn(root: HTMLElement, { x, y }: Point): Point {
+  const world =
+    root.querySelector<HTMLElement>('[data-frame-id]')!.parentElement
+  const box = world!.getBoundingClientRect()
+  const scale = getRenderedScale(world, box)
+  return { x: box.left + x * scale, y: box.top + y * scale }
 }
 
 /** Selects `nodeId` and waits for its rect in the primary frame. */
