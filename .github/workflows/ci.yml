@@ -284,7 +284,7 @@ jobs:
             echo "path=coverage/merged/coverage-final.json" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: fallow-rs/fallow@3c6e45b55ae60a52caa2b586ea3fae44f3e5a44e # v3.36.0
+      - uses: fallow-rs/fallow@3d63c430df08c1fbc1c97085db63b3d622ef82a0 # v3.38.0
         with:
           command: audit
           comment: true
