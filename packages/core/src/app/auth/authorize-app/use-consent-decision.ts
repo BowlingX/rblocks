@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 
-import { useAuthClient } from '#app/auth/client.jsx'
+import { useAuthClient, useRedirecting } from '#app/auth/client.jsx'
 import { widenedAuthorizeQuery } from '#auth-actions'
 
 import { parseUrlWithoutRedirect } from '../parse-url-without-redirect.js'
@@ -34,14 +34,14 @@ async function signedQueryFor(
 export function useConsentDecision(oauthQuery: string) {
   const authClient = useAuthClient()
   const resolveAuthError = useAuthErrorMessage()
-  const [submitting, setSubmitting] = useState(false)
+  const redirecting = useRedirecting()
+  const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const decide = useCallback(
     async (accept: boolean, scopes: string[]) => {
-      setSubmitting(true)
+      setPending(true)
       setError(null)
-      let redirecting = false
       try {
         const signed = await signedQueryFor(authClient, oauthQuery, scopes)
         if (signed === null) {
@@ -53,14 +53,11 @@ export function useConsentDecision(oauthQuery: string) {
           scope: scopes.length > 0 ? scopes.join(' ') : undefined,
           oauth_query: signed,
         })
-        if (data?.url) {
-          redirecting = true
-          window.location.assign(data.url)
-        } else {
+        if (!data?.url) {
           setError(resolveAuthError(consentError ?? {}, messages.consentFailed))
         }
       } finally {
-        setSubmitting(redirecting)
+        setPending(false)
       }
     },
     [authClient, oauthQuery, resolveAuthError],
@@ -72,5 +69,5 @@ export function useConsentDecision(oauthQuery: string) {
   )
   const onDeny = useCallback(() => void decide(false, []), [decide])
 
-  return { submitting, error, onAccept, onDeny }
+  return { submitting: pending || redirecting, error, onAccept, onDeny }
 }
