@@ -118,6 +118,33 @@ function WatchedExternal({
   return null
 }
 
+function WatchedNode({
+  doc,
+  writer,
+  watch,
+  externalDataStore,
+}: {
+  doc: Doc
+  writer: NodeWriter
+  watch: Watch
+  externalDataStore: Store | undefined
+}) {
+  const schema = externalSchema(doc, watch.nodeId)
+  return (
+    <>
+      <WatchedValue doc={doc} writer={writer} watch={watch} />
+      {externalDataStore && schema && (
+        <WatchedExternal
+          doc={doc}
+          store={externalDataStore}
+          nodeId={watch.nodeId}
+          schema={schema}
+        />
+      )}
+    </>
+  )
+}
+
 function useWatch(writer: NodeWriter) {
   const [watch, setWatch] = useState<Watch | null>(null)
   const lastDescribed = useRef<NodeValue | null>(null)
@@ -194,25 +221,13 @@ export function InspectorBridge({
     [writer],
   )
   useEditHandlers(edits)
-  if (!watch) return null
-  const schema = externalSchema(doc, watch.nodeId)
-  return (
-    <>
-      <WatchedValue
-        key={`value-${watch.seq}`}
-        doc={doc}
-        writer={writer}
-        watch={watch}
-      />
-      {externalDataStore && schema && (
-        <WatchedExternal
-          key={`external-${watch.seq}`}
-          doc={doc}
-          store={externalDataStore}
-          nodeId={watch.nodeId}
-          schema={schema}
-        />
-      )}
-    </>
-  )
+  return watch ? (
+    <WatchedNode
+      key={watch.seq}
+      doc={doc}
+      writer={writer}
+      watch={watch}
+      externalDataStore={externalDataStore}
+    />
+  ) : null
 }
