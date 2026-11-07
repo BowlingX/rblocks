@@ -233,6 +233,16 @@ const EVENTS: Events = {
     pending: false,
     updateSeq: 7,
   },
+  'inspector.external': {
+    nodeId: 'hero',
+    inScope: true,
+    fields: [
+      { path: ['product'], status: 'resolved' },
+      { path: ['related', 0, 'product'], status: 'loading' },
+      { path: ['weather'], status: 'error', error: 'The service timed out' },
+    ],
+    stale: [['product']],
+  },
   'inspector.invalidated': {},
   'richtext.activated': {
     ...heading,
@@ -457,6 +467,10 @@ const EXCHANGES: Exchanges = {
     { ran: true },
   ],
   'richtext.assetCaption': [{ shown: true }, { ran: false }],
+  'inspector.refreshExternal': [
+    { nodeId: 'hero', path: ['related', 0, 'product'] },
+    {},
+  ],
 }
 
 function failureOf(raw: object) {

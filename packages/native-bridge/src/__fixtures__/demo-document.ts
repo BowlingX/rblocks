@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from 'react'
 
 import { type ComponentRegistry, createPageDocument } from '@rblocks/core/cms'
+import { productsInput } from '@rblocks/core/internal/cms/__tests__/static-render-fixtures.jsx'
 import {
   bannerSchema,
   storyComponentRegistry,
@@ -50,6 +51,14 @@ const linesSchema = defineComponent({
   }),
 })
 
+const priceSchema = defineComponent({
+  type: 'price',
+  displayLabel: 'Price',
+  props: field.object({
+    product: field.external(productsInput),
+  }),
+})
+
 interface QuoteProps {
   heading: ReactNode
   body: ReactNode
@@ -78,12 +87,17 @@ function Lines({ items }: { items: { __id?: string; body: ReactNode }[] }) {
   )
 }
 
-/** The editor's story schemas, the banner with its own tree icon, a quote with richtext fields and a list of richtext lines. */
+function Price({ product }: { product: unknown }) {
+  return createElement('p', null, typeof product === 'string' ? product : '')
+}
+
+/** The editor's story schemas, the banner with its own tree icon, a quote with richtext fields, a list of richtext lines and a price loaded from `products`. */
 export const demoSchemas = {
   ...storyRegistry,
   banner: iconBannerSchema,
   quote: quoteSchema,
   lines: linesSchema,
+  price: priceSchema,
 }
 
 export const demoRegistry: ComponentRegistry<typeof demoSchemas> = {
@@ -91,6 +105,7 @@ export const demoRegistry: ComponentRegistry<typeof demoSchemas> = {
   banner: { ...storyComponentRegistry.banner, schema: iconBannerSchema },
   quote: { schema: quoteSchema, component: Quote },
   lines: { schema: linesSchema, component: Lines },
+  price: { schema: priceSchema, component: Price },
 }
 
 /** A banner, then a section holding two named cards; nothing to undo yet. */
@@ -142,4 +157,12 @@ export function createSymbolDocument() {
   const { refNodeId } = doc.createSymbolFromNode(shared)
   doc.undoManager.clear()
   return { doc, ids: { symbolRef: refNodeId } }
+}
+
+/** A price of the product with SKU `A`; nothing to undo yet. */
+export function createPriceDocument() {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry: demoSchemas })
+  const price = doc.addNode('root', 'price', { product: { sku: 'A' } })
+  doc.undoManager.clear()
+  return { doc, ids: { price } }
 }

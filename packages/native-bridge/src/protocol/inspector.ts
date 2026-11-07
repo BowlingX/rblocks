@@ -102,6 +102,18 @@ const lookupOptionsSchema = named(
   z.strictObject({ options: z.array(lookupOptionSchema) }),
 )
 
+const externalFieldSchema = named(
+  'ExternalField',
+  z.strictObject({
+    path: pathSchema,
+    status: z.enum(['loading', 'resolved', 'error']),
+    error: described(
+      z.string().optional(),
+      'Why the field failed to load; only with status error.',
+    ),
+  }),
+)
+
 const lookupNameSchema = described(
   z.string().min(1),
   'The name the lookup resolver is registered under.',
@@ -118,6 +130,24 @@ export const inspectorPageMessages = defineMessages({
       updateSeq: described(
         updateSeqSchema.nullable(),
         'The seq of the last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update.',
+      ),
+    }),
+  ),
+  'inspector.external': event(
+    'The external fields of the watched node whenever they change, after inspector.watch; only for a node whose schema has external fields.',
+    z.strictObject({
+      nodeId: idSchema,
+      inScope: described(
+        z.boolean(),
+        'Some external field applies to the union options the props chose; the web form offers to refresh the node then.',
+      ),
+      fields: described(
+        z.array(externalFieldSchema),
+        'The fields loaded or loading, by path.',
+      ),
+      stale: described(
+        z.array(pathSchema),
+        'The fields whose input changed since they loaded, or that never loaded.',
       ),
     }),
   ),
@@ -159,6 +189,11 @@ export const inspectorNativeMessages = defineMessages({
       pending: described(z.boolean(), 'The value is held back as invalid.'),
     }),
   ),
+  'inspector.refreshExternal': request(
+    'Loads external fields of the watched node again: the one at path, or every one in scope for a null path. Their progress arrives in inspector.external; a node that is gone is not_found.',
+    z.strictObject({ nodeId: idSchema, path: pathSchema.nullable() }),
+    emptySchema,
+  ),
   'inspector.lookup': request(
     'Searches the options of a lookup.',
     z.strictObject({
@@ -184,3 +219,4 @@ export const inspectorNativeMessages = defineMessages({
 export type FormIssue = z.infer<typeof formIssueSchema>
 export type LookupOption = z.infer<typeof lookupOptionSchema>
 export type InspectorForm = z.infer<typeof formSchema>
+export type ExternalField = z.infer<typeof externalFieldSchema>
