@@ -1,6 +1,11 @@
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 
-import { expect, waitFor } from 'storybook/test'
+import {
+  type ExternalResolver,
+  createExternalDataStore,
+} from '@rblocks/core/cms'
+import { resolveActionFrom } from '@rblocks/core/internal/cms/__tests__/resolver-helpers.js'
+import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
@@ -9,6 +14,7 @@ import {
 } from '#__fixtures__/asset-metadata-story.js'
 import { canvasStories, surfaceStories } from '#__fixtures__/canvas-story.jsx'
 import {
+  createPriceDocument,
   createQuoteDocument,
   demoRegistry,
 } from '#__fixtures__/demo-document.js'
@@ -37,6 +43,27 @@ const withLookups = surfaceStories(createQuoteDocument, 'canvas', ({ doc }) => (
 ))
 
 const plain = canvasStories(createQuoteDocument)
+
+const products = fn<ExternalResolver>(async (inputs) =>
+  inputs.map((input) => `Price of ${(input as { sku: string }).sku}`),
+)
+
+const priced = surfaceStories(
+  () => {
+    const story = createPriceDocument()
+    const resolve = resolveActionFrom({ products })
+    const store = createExternalDataStore({ doc: story.doc, resolve })
+    return { ...story, store }
+  },
+  'canvas',
+  ({ doc, store }) => (
+    <CanvasSurface
+      doc={doc}
+      registry={demoRegistry}
+      externalDataStore={store}
+    />
+  ),
+)
 
 const withAssetMetadata = surfaceStories(
   createQuoteDocument,
@@ -177,7 +204,7 @@ export const Inspect = meta.story({
   },
 })
 
-/** Says the described forms are stale when native switches the language, and refuses edits while editing is off; without lookups it answers lookups `unsupported`. */
+/** Says the described forms are stale when native switches the language, and refuses edits while editing is off; without lookups or external data it answers lookups and refreshes `unsupported`. */
 export const LanguageAndEditing = meta.story({
   beforeEach: plain.fresh(),
   render: plain.renderLocalized,
@@ -208,6 +235,48 @@ export const LanguageAndEditing = meta.story({
         limit: 10,
       }),
     ).rejects.toMatchObject({ code: 'unsupported' })
+    await expect(
+      peer.client.request('inspector.refreshExternal', {
+        nodeId: ids.quote,
+        path: null,
+      }),
+    ).rejects.toMatchObject({ code: 'unsupported' })
+  },
+})
+
+/** Streams the external fields of the watched node and loads them again, one by its path or all of the node's. */
+export const ExternalFields = meta.story({
+  beforeEach: priced.fresh(),
+  render: priced.render,
+  play: async () => {
+    const { peer, ids } = priced.current()
+    await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+    await peer.client.emit('inspector.watch', { nodeId: ids.price })
+    await waitFor(() =>
+      expect(peer.last('inspector.external')).toEqual({
+        nodeId: ids.price,
+        inScope: true,
+        fields: [{ path: ['product'], status: 'resolved' }],
+        stale: [],
+      }),
+    )
+    const refresh = async (path: string[] | null) => {
+      products.mockClear()
+      expect(
+        await peer.client.request('inspector.refreshExternal', {
+          nodeId: ids.price,
+          path,
+        }),
+      ).toEqual({})
+      await waitFor(() =>
+        expect(products).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ refresh: true }),
+        ),
+      )
+    }
+    await refresh(['product'])
+    await refresh(null)
   },
 })
 

@@ -74,10 +74,12 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
 function EditingCanvas({
   doc,
   content,
+  externalDataStore,
   lookups,
 }: {
   doc: Doc
   content: ReactNode
+  externalDataStore: ExternalDataStore<SchemaRegistry> | undefined
   lookups: LookupTransport | undefined
 }) {
   const editingFrame = useStore(useRichtext(), (state) => state.target?.frameId)
@@ -89,7 +91,11 @@ function EditingCanvas({
       interactiveFrameId={editingFrame}
     >
       <SurfaceBridges doc={doc} />
-      <InspectorBridge doc={doc} lookups={lookups} />
+      <InspectorBridge
+        doc={doc}
+        externalDataStore={externalDataStore}
+        lookups={lookups}
+      />
     </NativeCanvas>
   )
 }
@@ -131,7 +137,12 @@ export function CanvasSurface({
         <RichtextContext value={richtext}>
           <Configured>
             <AssetMetadataBridge assetMetadataSchema={assetMetadataSchema} />
-            <EditingCanvas doc={doc} content={content} lookups={lookups} />
+            <EditingCanvas
+              doc={doc}
+              content={content}
+              externalDataStore={externalDataStore}
+              lookups={lookups}
+            />
           </Configured>
         </RichtextContext>
       </SelectionContext>

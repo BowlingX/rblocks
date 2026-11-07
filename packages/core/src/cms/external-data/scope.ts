@@ -117,6 +117,16 @@ export function externalFieldsOf(schema: ComponentSchemaInput) {
   return schemaWithExternal.externalFields ?? []
 }
 
+/** Whether some external field of `schema` applies to `props`, given the union options they chose. */
+export function anyExternalFieldInScope(
+  schema: ComponentSchemaInput,
+  props: Record<string, unknown>,
+) {
+  return externalFieldsOf(schema).some((descriptor) =>
+    isDescriptorInScope(props, descriptor),
+  )
+}
+
 export function getInputAtPath(
   props: Record<string, unknown>,
   path: string[],

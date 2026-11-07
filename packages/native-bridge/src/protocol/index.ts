@@ -46,6 +46,7 @@ export {
 } from './envelope.js'
 export type { Configure } from './handshake.js'
 export {
+  type ExternalField,
   type FormIssue,
   formIssueSchema,
   type InspectorForm,

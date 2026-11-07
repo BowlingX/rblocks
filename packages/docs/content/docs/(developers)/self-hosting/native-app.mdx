@@ -90,29 +90,57 @@ The app and the page follow the device's language and time zone. The page render
 
 ## Local development
 
-Run the backend and the site as for the web editor. The app needs plain http allowed in its developer options for a local instance.
+Run the backend and the site as for the web editor.
 
 ### Simulator
 
-The simulator reaches the Mac's `localhost`, so the local defaults work. Add the instance `http://localhost:3000` in the app and sign in with an account from `fixtures:import`.
+The simulator reaches the Mac's `localhost`, so the local defaults work. Turn on **Allow local http** in the app's connect form, add the instance `http://localhost:3000` and sign in with an account from `fixtures:import`.
 
 ### A device on the network
 
-A phone or tablet cannot reach the Mac's `localhost`. Name the Mac by its address on the network instead, for example `192.168.1.20`, on the backend:
+A phone or tablet reaches the Mac by its Bonjour name, `<name>.local` (`scutil --get LocalHostName` prints it), and signs in over https only. The `dev-device` scripts serve the backend and the site there with a certificate from [mkcert](https://github.com/FiloSottile/mkcert), a local certificate authority.
 
-| Variable          | Value                                                |
-| ----------------- | ---------------------------------------------------- |
-| `AUTH_ISSUER`     | `http://192.168.1.20:9005/api/auth`                  |
-| `AUTH_AUDIENCE`   | `http://192.168.1.20:9005`                           |
-| `ALLOWED_HOSTS`   | `["192.168.1.20","192.168.1.20:9005"]`               |
-| `TRUSTED_ORIGINS` | the existing origins plus `http://192.168.1.20:3000` |
-| `APP_URL`         | `http://192.168.1.20:3000/rblocks/editor`            |
+1. Install mkcert and its root certificate on the Mac, once:
 
-and on the site:
+   ```bash
+   brew install mkcert
+   mkcert -install
+   ```
 
-| Variable                                                                                              | Value                                                     |
-| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `BLOCKS_BASE_URL`, `BLOCKS_AUTH_ISSUER`, `BLOCKS_AUTH_URL`, `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL` | the same URLs with `192.168.1.20` in place of `localhost` |
-| `BLOCKS_SELF_URL`                                                                                     | `http://192.168.1.20:3000`                                |
+2. Create the certificate for the Mac's name, once. It lands in `packages/backend/certificates/` and also covers `localhost`, `127.0.0.1` and `::1`:
 
-Then add `http://192.168.1.20:3000` in the app. The rules of [Important ENVs](/docs/self-hosting/deployment#important-envs) still apply; images and uploads also need `S3_ENDPOINT` and `IMGPROXY_URL` on an address the device reaches. With `next dev`, list the address in `allowedDevOrigins` too.
+   ```bash
+   pnpm --filter @rblocks/backend device-cert
+   ```
+
+3. After `fixtures:import`, register the OAuth clients and resources for the device URLs:
+
+   ```bash
+   pnpm --filter @rblocks/backend fixtures:device
+   ```
+
+4. Start the backend and the site, each in its own terminal:
+
+   ```bash
+   pnpm --filter @rblocks/backend dev-device           # https://<name>.local:9005
+   pnpm --filter @rblocks/next-integration dev-device  # https://<name>.local:3000
+   ```
+
+5. Trust the root certificate on the device: send `rootCA.pem` from the folder `mkcert -CAROOT` prints, for example with AirDrop, install the downloaded profile in **Settings**, then turn on full trust for it under **Settings > General > About > Certificate Trust Settings**.
+
+6. Add the instance `https://<name>.local:3000` in the app, allow local network access when it asks, and sign in.
+
+The device must be on the Mac's network, and `DEVICE_HOST` overrides the name in every script. The scripts load `.env.device` over the usual env files, which moves these to the Mac's name:
+
+| Variable                                                                         | Value                                             |
+| -------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `AUTH_ISSUER`                                                                    | `https://<name>.local:9005/api/auth`              |
+| `AUTH_AUDIENCE`                                                                  | `https://<name>.local:9005`                       |
+| `ALLOWED_HOSTS`                                                                  | adds `<name>.local` and `<name>.local:9005`       |
+| `TRUSTED_ORIGINS`                                                                | adds `https://<name>.local:3000`                  |
+| `APP_URL`                                                                        | `https://<name>.local:3000/rblocks/editor`        |
+| `BLOCKS_BASE_URL`, `BLOCKS_AUTH_ISSUER`, `BLOCKS_AUTH_URL`, `BLOCKS_GRAPHQL_URL` | the backend's URLs on `https://<name>.local:9005` |
+| `BLOCKS_COLLAB_URL`                                                              | `wss://<name>.local:9005/api/collaboration`       |
+| `BLOCKS_SELF_URL`                                                                | `https://<name>.local:3000`                       |
+
+The backend serves https with `HTTPS_KEY_FILE` and `HTTPS_CERT_FILE`, and the site with `next dev --experimental-https`. Node ignores the system keychain, so the site trusts the mkcert root through `NODE_EXTRA_CA_CERTS`, and `next.config.ts` adds the name to `allowedDevOrigins`. `S3_ENDPOINT` and `IMGPROXY_URL` stay on http at ports 9010 and 9020. A site of your own needs the same variables; the rules of [Important ENVs](/docs/self-hosting/deployment#important-envs) still apply.

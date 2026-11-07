@@ -1,0 +1,24 @@
+{
+  "kind": "event",
+  "type": "inspector.external",
+  "payload": {
+    "nodeId": "hero",
+    "inScope": true,
+    "fields": [
+      {
+        "path": ["product"],
+        "status": "resolved"
+      },
+      {
+        "path": ["related", 0, "product"],
+        "status": "loading"
+      },
+      {
+        "path": ["weather"],
+        "status": "error",
+        "error": "The service timed out"
+      }
+    ],
+    "stale": [["product"]]
+  }
+}

@@ -710,6 +710,24 @@
       "required": ["kind", "type", "id", "error"],
       "additionalProperties": false
     },
+    "ExternalField": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/Path"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["loading", "resolved", "error"]
+        },
+        "error": {
+          "description": "Why the field failed to load; only with status error.",
+          "type": "string"
+        }
+      },
+      "required": ["path", "status"],
+      "additionalProperties": false
+    },
     "FieldRef": {
       "type": "object",
       "properties": {
@@ -964,6 +982,35 @@
       "required": ["form", "locale"],
       "additionalProperties": false
     },
+    "InspectorExternalPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inScope": {
+          "type": "boolean",
+          "description": "Some external field applies to the union options the props chose; the web form offers to refresh the node then."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExternalField"
+          },
+          "description": "The fields loaded or loading, by path."
+        },
+        "stale": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Path"
+          },
+          "description": "The fields whose input changed since they loaded, or that never loaded."
+        }
+      },
+      "required": ["nodeId", "inScope", "fields", "stale"],
+      "additionalProperties": false
+    },
     "InspectorForm": {
       "type": "object",
       "properties": {
@@ -1020,6 +1067,27 @@
         }
       },
       "required": ["lookup", "query", "limit"],
+      "additionalProperties": false
+    },
+    "InspectorRefreshExternalPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Path"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["nodeId", "path"],
       "additionalProperties": false
     },
     "InspectorResolveLookupPayload": {
@@ -2063,6 +2131,29 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "inspector.refreshExternal"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorRefreshExternalPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Loads external fields of the watched node again: the one at path, or every one in scope for a null path. Their progress arrives in inspector.external; a node that is gone is not_found."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
                   "const": "inspector.lookup"
                 },
                 "payload": {
@@ -3018,6 +3109,25 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "inspector.external"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorExternalPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The external fields of the watched node whenever they change, after inspector.watch; only for a node whose schema has external fields."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "inspector.invalidated"
                 },
                 "payload": {
@@ -3637,6 +3747,28 @@
                 },
                 "result": {
                   "$ref": "#/$defs/InspectorUpdateReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.refreshExternal"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
                 }
               },
               "required": ["kind", "type", "id", "result"],

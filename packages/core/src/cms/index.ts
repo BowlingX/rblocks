@@ -42,6 +42,7 @@ export {
 } from '#utils/request-errors.js'
 export { TokenRequestError } from '#utils/token-request.js'
 export {
+  anyExternalFieldInScope,
   composeResolveAction,
   createExternalDataStore,
   type ExternalDataStore,
