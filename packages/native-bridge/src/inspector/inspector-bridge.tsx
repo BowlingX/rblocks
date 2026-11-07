@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+import type {
+  ExternalDataStore,
+  PageDocument,
+  SchemaRegistry,
+} from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 
 import type { JsonValue, NativeMessages } from '#protocol'
@@ -10,6 +14,12 @@ import type { MessageHandlers } from '#transport'
 
 import { useBridgeHandlers, useEditHandlers, useFrameChannel } from '#bridge'
 
+import {
+  externalSchema,
+  externalStatus,
+  type NodeSchema,
+  refreshExternal,
+} from './external-fields.js'
 import { useFormLanguage, useStaleForms } from './form-language.js'
 import { createLookups } from './lookups.js'
 import { describeNode, nodeValueReader, validateNode } from './node-form.js'
@@ -17,10 +27,14 @@ import { createNodeWriter, type NodeWriter } from './node-writer.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
+type Store = ExternalDataStore<SchemaRegistry>
+
 type Handlers = MessageHandlers<NativeMessages>
 
 interface InspectorBridgeProps {
   doc: Doc
+  /** Loads the external fields; without one, native's refreshes are answered `unsupported`. */
+  externalDataStore?: Store | undefined
   /** Runs the lookups of lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
 }
@@ -35,6 +49,22 @@ interface Watch {
   /** The value the describe reply carried, when native watches the node it described last. */
   described: NodeValue | null
   seq: number
+}
+
+function useNodeInvalidation(
+  doc: Doc,
+  nodeId: string,
+  invalidate: () => void,
+  subscribe: (listener: () => void) => () => void,
+) {
+  useEffect(() => {
+    doc.tree.observeNode(nodeId, invalidate)
+    const stop = subscribe(invalidate)
+    return () => {
+      doc.tree.unobserveNode(nodeId, invalidate)
+      stop()
+    }
+  }, [doc, nodeId, invalidate, subscribe])
 }
 
 function WatchedValue({
@@ -62,15 +92,57 @@ function WatchedValue({
       ? { ...described, pending: false, updateSeq: writer.updateSeq() }
       : undefined,
   )
-  useEffect(() => {
-    doc.tree.observeNode(nodeId, invalidate)
-    const stop = writer.subscribe(invalidate)
-    return () => {
-      doc.tree.unobserveNode(nodeId, invalidate)
-      stop()
-    }
-  }, [doc, writer, nodeId, invalidate])
+  useNodeInvalidation(doc, nodeId, invalidate, writer.subscribe)
   return null
+}
+
+function WatchedExternal({
+  doc,
+  store,
+  nodeId,
+  schema,
+}: {
+  doc: Doc
+  store: Store
+  nodeId: string
+  schema: NodeSchema
+}) {
+  const invalidate = useFrameChannel('inspector.external', () =>
+    externalStatus(doc, store, nodeId, schema),
+  )
+  const subscribe = useCallback(
+    (listener: () => void) => store.subscribe(nodeId, listener),
+    [store, nodeId],
+  )
+  useNodeInvalidation(doc, nodeId, invalidate, subscribe)
+  return null
+}
+
+function WatchedNode({
+  doc,
+  writer,
+  watch,
+  externalDataStore,
+}: {
+  doc: Doc
+  writer: NodeWriter
+  watch: Watch
+  externalDataStore: Store | undefined
+}) {
+  const schema = externalSchema(doc, watch.nodeId)
+  return (
+    <>
+      <WatchedValue doc={doc} writer={writer} watch={watch} />
+      {externalDataStore && schema && (
+        <WatchedExternal
+          doc={doc}
+          store={externalDataStore}
+          nodeId={watch.nodeId}
+          schema={schema}
+        />
+      )}
+    </>
+  )
 }
 
 function useWatch(writer: NodeWriter) {
@@ -96,11 +168,16 @@ function useWatch(writer: NodeWriter) {
 
 /**
  * Answers native's inspector messages: describes a node's form in the page's
- * language, streams the props of the watched node, validates and writes
- * edited props and runs lookups. Says `inspector.invalidated` when the
- * language changes after it described a form, which is stale then.
+ * language, streams the props and the external fields of the watched node,
+ * validates and writes edited props, runs lookups and loads external fields
+ * again. Says `inspector.invalidated` when the language changes after it
+ * described a form, which is stale then.
  */
-export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
+export function InspectorBridge({
+  doc,
+  externalDataStore,
+  lookups,
+}: InspectorBridgeProps) {
   const language = useFormLanguage()
   const writer = useMemo(() => createNodeWriter(doc), [doc])
   const { watch, watchNode, described } = useWatch(writer)
@@ -123,8 +200,18 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
       }),
       'inspector.lookup': (request) => lookup.search(request),
       'inspector.resolveLookup': (request) => lookup.resolve(request),
+      'inspector.refreshExternal': ({ nodeId, path }) =>
+        refreshExternal(doc, externalDataStore, nodeId, path),
     }),
-    [doc, language, lookup, describing, described, watchNode],
+    [
+      doc,
+      language,
+      lookup,
+      describing,
+      described,
+      watchNode,
+      externalDataStore,
+    ],
   )
   useBridgeHandlers(handlers)
   const edits = useMemo<Handlers>(
@@ -135,6 +222,12 @@ export function InspectorBridge({ doc, lookups }: InspectorBridgeProps) {
   )
   useEditHandlers(edits)
   return watch ? (
-    <WatchedValue key={watch.seq} doc={doc} writer={writer} watch={watch} />
+    <WatchedNode
+      key={watch.seq}
+      doc={doc}
+      writer={writer}
+      watch={watch}
+      externalDataStore={externalDataStore}
+    />
   ) : null
 }

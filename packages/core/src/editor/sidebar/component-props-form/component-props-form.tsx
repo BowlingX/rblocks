@@ -8,6 +8,7 @@ import {
 } from 'react'
 
 import {
+  anyExternalFieldInScope,
   type ComponentRegistry,
   type ExternalDataStore,
   type NodeData,
@@ -16,7 +17,6 @@ import {
   type PageRendererProps,
   type SchemaRegistry,
   getFormSnapshot,
-  isDescriptorInScope,
   NODE_TYPE_SYMBOL_REF,
   useNode,
 } from '#cms'
@@ -168,10 +168,7 @@ function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(
   propsJson: Record<string, unknown> | undefined,
 ) {
   const schema = ownValue(registry, type)?.schema
-  if (!schema || !propsJson) return false
-  return schema.externalFields.some((descriptor) =>
-    isDescriptorInScope(propsJson, descriptor),
-  )
+  return !!schema && !!propsJson && anyExternalFieldInScope(schema, propsJson)
 }
 
 function symbolRefOf<TRegistry extends SchemaRegistry>(

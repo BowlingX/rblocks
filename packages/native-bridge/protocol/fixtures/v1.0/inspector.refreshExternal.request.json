@@ -1,0 +1,9 @@
+{
+  "kind": "request",
+  "type": "inspector.refreshExternal",
+  "id": "req-35",
+  "payload": {
+    "nodeId": "hero",
+    "path": ["related", 0, "product"]
+  }
+}
