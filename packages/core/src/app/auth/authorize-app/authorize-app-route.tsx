@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { useSession } from '#app/auth/client.jsx'
+import { useRedirecting, useSession } from '#app/auth/client.jsx'
 import { LoginScreen } from '#app/layouts/app-layout/login-screen.jsx'
 import { AppSkeleton } from '#app/ui/app-skeleton'
 
@@ -20,10 +20,24 @@ import { InvalidAuthorizeRequest } from './invalid-authorize-request.js'
 import { useClientMetadata } from './use-client-metadata.js'
 import { useConsentDecision } from './use-consent-decision.js'
 
+function useSignedInBeforeRedirect() {
+  const { data, isInitialPending } = useSession()
+  const redirecting = useRedirecting()
+  const signedIn = Boolean(data)
+  const [held, setHeld] = useState(signedIn)
+  if (!redirecting && held !== signedIn) setHeld(signedIn)
+  return {
+    signedIn: redirecting ? held : signedIn,
+    isInitialPending,
+    redirecting,
+  }
+}
+
 function AuthorizeConsent({ request }: { request: AuthorizeRequest }) {
-  const { data: session, isInitialPending } = useSession()
+  const { signedIn, isInitialPending, redirecting } =
+    useSignedInBeforeRedirect()
   const { permissions } = useCurrentUserPermissions()
-  const client = useClientMetadata(request.clientId, Boolean(session))
+  const client = useClientMetadata(request.clientId, signedIn)
   const decision = useConsentDecision(request.oauthQuery)
   const grants = useMemo(
     () => resolveScopeGrants(request.scopes, permissions),
@@ -38,7 +52,7 @@ function AuthorizeConsent({ request }: { request: AuthorizeRequest }) {
   )
 
   if (isInitialPending) return <AppSkeleton />
-  if (!session) return <LoginScreen />
+  if (!signedIn) return redirecting ? <AppSkeleton /> : <LoginScreen />
   if (!client) return <AppSkeleton />
 
   return (
