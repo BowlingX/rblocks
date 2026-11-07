@@ -1,9 +1,10 @@
 import type { PropsWithChildren } from 'react'
 
-import { renderHook } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AuthClientProvider, useAuthClient } from './client.js'
+import { recordNavigations, requestUrl } from './__tests__/navigation-mock.js'
+import { AuthClientProvider, useAuthClient, useRedirecting } from './client.js'
 
 const wrapper = ({ children }: PropsWithChildren) => (
   <AuthClientProvider baseURL="http://localhost/api/auth">
@@ -13,6 +14,7 @@ const wrapper = ({ children }: PropsWithChildren) => (
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('auth client', () => {
@@ -51,5 +53,32 @@ describe('auth client', () => {
     await result.current.reauthenticate({ password: 'secret' })
 
     expect(sessionSignal.get()).toBe(!before)
+  })
+
+  it('flags the page as redirecting once a response names a redirect', async () => {
+    const url = 'dev.example.app:/cb?code=c'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(
+          Response.json(
+            requestUrl(input).pathname.endsWith('/leave')
+              ? { redirect: true, url }
+              : { url },
+          ),
+        ),
+      ),
+    )
+    recordNavigations()
+    const { result } = renderHook(
+      () => ({ client: useAuthClient(), redirecting: useRedirecting() }),
+      { wrapper },
+    )
+
+    await result.current.client.$fetch('/stay')
+    expect(result.current.redirecting).toBe(false)
+
+    await result.current.client.$fetch('/leave')
+    await waitFor(() => expect(result.current.redirecting).toBe(true))
   })
 })

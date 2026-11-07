@@ -4,6 +4,10 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { IntlProvider } from 'react-intl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  recordNavigations,
+  requestUrl,
+} from '#app/auth/__tests__/navigation-mock.js'
 import { AuthClientProvider } from '#app/auth/client.jsx'
 
 import { useConsentDecision } from './use-consent-decision.js'
@@ -20,10 +24,6 @@ const wrapper = ({ children }: PropsWithChildren) => (
     </AuthClientProvider>
   </IntlProvider>
 )
-
-function requestUrl(input: RequestInfo | URL) {
-  return new URL(input instanceof Request ? input.url : String(input))
-}
 
 function stubBackend() {
   const consentBodies: Array<Record<string, unknown>> = []
@@ -47,20 +47,6 @@ function stubBackend() {
   return consentBodies
 }
 
-function recordNavigations() {
-  const navigations: string[] = []
-  vi.spyOn(window, 'location', 'get').mockReturnValue({
-    assign: (url: string) => navigations.push(url),
-    get href() {
-      return navigations.at(-1) ?? 'http://localhost/'
-    },
-    set href(url: string) {
-      navigations.push(url)
-    },
-  } as unknown as Location)
-  return navigations
-}
-
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -76,8 +62,7 @@ describe('useConsentDecision', () => {
 
     act(() => result.current.onAccept(['content:read', 'content:write']))
 
-    await waitFor(() => expect(navigations).toContain(CALLBACK))
-    expect(navigations.some((url) => url.includes(RESIGNED))).toBe(false)
+    await waitFor(() => expect(navigations).toEqual([CALLBACK]))
     expect(consentBodies).toEqual([
       {
         accept: true,
@@ -96,7 +81,7 @@ describe('useConsentDecision', () => {
 
     act(() => result.current.onDeny())
 
-    await waitFor(() => expect(navigations).toContain(CALLBACK))
+    await waitFor(() => expect(navigations).toEqual([CALLBACK]))
     expect(consentBodies).toEqual([{ accept: false, oauth_query: REQUESTED }])
   })
 })

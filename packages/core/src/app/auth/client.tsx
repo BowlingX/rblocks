@@ -7,13 +7,14 @@ import {
   jwtClient,
   twoFactorClient,
 } from 'better-auth/client/plugins'
-import { createAuthClient } from 'better-auth/react'
+import { createAuthClient, useStore } from 'better-auth/react'
 
 import type { Permission } from '#gql/graphql.js'
 
 import { useSettledOnce } from '#ui/shared/use-settled-once.js'
 
 import { reauthenticateClient } from './reauthenticate-client.js'
+import { redirectingClient } from './redirecting-client.js'
 
 const userFieldsSchema = {
   user: {
@@ -54,6 +55,7 @@ export type AppAuthClient = ReturnType<
       ReturnType<typeof reauthenticateClient>,
       ReturnType<typeof oauthProviderClient>,
       ReturnType<typeof jwtClient>,
+      ReturnType<typeof redirectingClient>,
     ]
   }>
 >
@@ -78,6 +80,7 @@ const createAppAuthClient = (authClientOptions: AuthClientOptions = {}) =>
       reauthenticateClient(),
       oauthProviderClient(),
       jwtClient(),
+      redirectingClient(),
     ],
   })
 
@@ -131,6 +134,9 @@ export const useListSessions = () => {
   // oxlint-disable-next-line react/hooks -- authClient is a stable context instance
   return authClient.useListSessions()
 }
+
+/** True once an auth response sends this page to another URL. */
+export const useRedirecting = () => useStore(useAuthClient().$redirecting)
 
 /** Provides one auth client per mount; its options are read once, so remount (e.g. with a `key`) to change them. */
 export const AuthClientProvider = ({
