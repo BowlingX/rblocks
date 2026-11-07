@@ -86,7 +86,6 @@ export async function openRoom(target: RoomTarget): Promise<OpenRoom> {
   const editing = createEditingPresence(provider.awareness)
   const close = () => {
     editing.dispose()
-    provider.awareness?.setLocalState(null)
     provider.destroy()
     socket.destroy()
   }

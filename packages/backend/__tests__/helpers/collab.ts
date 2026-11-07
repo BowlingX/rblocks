@@ -31,6 +31,8 @@ export async function openCollabClient(opts: {
   headers?: Record<string, string>
   room: string
   doc?: Y.Doc
+  /** Shares presence with another client of the same `doc`, as a client and its own stale connection do. */
+  awareness?: HocuspocusProvider['awareness']
 }): Promise<CollabClient> {
   const doc = opts.doc ?? new Y.Doc()
   const socket = new HocuspocusProviderWebsocket({
@@ -47,6 +49,7 @@ export async function openCollabClient(opts: {
     websocketProvider: socket,
     name: opts.room,
     document: doc,
+    awareness: opts.awareness,
     sessionAwareness: false,
   })
   provider.attach()
@@ -142,6 +145,33 @@ export async function untilDocumentsCount(
   await expect
     .poll(() => hocuspocus.getDocumentsCount(), { timeout: EVENT_DEADLINE_MS })
     .toBe(expected)
+}
+
+export async function untilConnectionsCount(
+  hocuspocus: Collaboration,
+  room: string,
+  expected: number,
+) {
+  await expect
+    .poll(() => hocuspocus.documents.get(room)?.getConnectionsCount(), {
+      timeout: EVENT_DEADLINE_MS,
+      interval: 5,
+    })
+    .toBe(expected)
+}
+
+/** Resolves once `watcher` sees the presence of `clientId` matching `state`. */
+export async function untilPresence(
+  watcher: CollabClient,
+  clientId: number,
+  state: Record<string, unknown>,
+) {
+  await expect
+    .poll(() => watcher.provider.awareness?.getStates().get(clientId), {
+      timeout: EVENT_DEADLINE_MS,
+      interval: 5,
+    })
+    .toMatchObject(state)
 }
 
 export async function resetCollaboration(hocuspocus: Collaboration) {

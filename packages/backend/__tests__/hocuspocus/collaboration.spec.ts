@@ -17,13 +17,16 @@ import { MAX_AWARENESS_CLIENTS_PER_CONNECTION } from '#hocuspocus/awareness-limi
 
 import {
   blockableUnload,
+  type CollabClient,
   docValue,
   openCollabClient,
   providerEvent,
   resetCollaboration,
   seedSymbolWithContent,
   seedVariantWithContent,
+  untilConnectionsCount,
   untilDocumentsCount,
+  untilPresence,
   withCollabExtension,
 } from '../helpers/collab.js'
 import { openOwnerClient } from '../helpers/pg-session.js'
@@ -80,6 +83,22 @@ describe('collaboration rooms', () => {
   afterEach(async () => {
     await resetCollaboration(server.hocuspocus)
   })
+
+  const seedRoom = async () => {
+    const { docId, variantId } = await seedVariantWithContent({ id: userId })
+    docIds.push(docId)
+    return variantId
+  }
+
+  const join = (
+    room: string,
+    options: Partial<Parameters<typeof openCollabClient>[0]> = {},
+  ) => openCollabClient({ port: server.port, cookie, room, ...options })
+
+  const synced = (...clients: CollabClient[]) =>
+    Promise.all(
+      clients.map(({ provider }) => providerEvent(provider, 'synced')),
+    )
 
   test('refuses a room whose name is not an existing document variant instead of syncing it empty', async () => {
     await using client = await openCollabClient({
@@ -183,36 +202,19 @@ describe('collaboration rooms', () => {
   })
 
   test('a client updating its presence many times introduces only its own client id', async () => {
-    const { docId, variantId } = await seedVariantWithContent({ id: userId })
-    docIds.push(docId)
+    const room = await seedRoom()
     using warning = vi.spyOn(logger, 'warn')
-    await using sender = await openCollabClient({
-      port: server.port,
-      cookie,
-      room: variantId,
-    })
-    await using watcher = await openCollabClient({
-      port: server.port,
-      cookie,
-      room: variantId,
-    })
-    await Promise.all([
-      providerEvent(sender.provider, 'synced'),
-      providerEvent(watcher.provider, 'synced'),
-    ])
+    await using sender = await join(room)
+    await using watcher = await join(room)
+    await synced(sender, watcher)
 
     const moves = MAX_AWARENESS_CLIENTS_PER_CONNECTION * 2
     for (let cursor = 1; cursor <= moves; cursor++) {
       sender.provider.setAwarenessField('cursor', cursor)
     }
-    const seen = watcher.provider.awareness!.getStates()
-    await vi.waitFor(
-      () => {
-        expect(seen.get(sender.doc.clientID)).toMatchObject({ cursor: moves })
-      },
-      { interval: 5 },
-    )
+    await untilPresence(watcher, sender.doc.clientID, { cursor: moves })
 
+    const seen = watcher.provider.awareness!.getStates()
     expect([...seen.keys()].toSorted()).toEqual(
       [sender.doc.clientID, watcher.doc.clientID].toSorted(),
     )
@@ -220,5 +222,68 @@ describe('collaboration rooms', () => {
       expect.anything(),
       expect.stringContaining('Dropped awareness states'),
     )
+  })
+
+  test.each([
+    ['leaves the room', (client: CollabClient) => client.provider.detach()],
+    ['drops its socket', (client: CollabClient) => client.socket.disconnect()],
+  ])(
+    'withdraws the presence of a client whose rejoined connection %s',
+    async (_ending, end) => {
+      const room = await seedRoom()
+      await using leaver = await join(room)
+      await using watcher = await join(room)
+      await synced(leaver, watcher)
+      const { clientID } = leaver.doc
+      leaver.provider.setAwarenessField('cursor', 1)
+      await untilPresence(watcher, clientID, { cursor: 1 })
+
+      leaver.provider.detach()
+      await untilConnectionsCount(server.hocuspocus, room, 1)
+      leaver.provider.attach()
+      leaver.provider.setAwarenessField('cursor', 2)
+      await untilPresence(watcher, clientID, { cursor: 2 })
+      end(leaver)
+
+      await expect
+        .poll(() => watcher.provider.awareness!.getStates().has(clientID), {
+          timeout: 5_000,
+          interval: 5,
+        })
+        .toBe(false)
+    },
+  )
+
+  test('keeps the presence of a client while its stale connection closes', async () => {
+    const room = await seedRoom()
+    await using stale = await join(room)
+    await using watcher = await join(room)
+    await synced(stale, watcher)
+    const { clientID } = stale.doc
+    stale.provider.setAwarenessField('cursor', 1)
+    await untilPresence(watcher, clientID, { cursor: 1 })
+
+    using _silenced = vi.spyOn(stale.provider, 'send').mockReturnValue()
+    await using live = await join(room, {
+      doc: stale.doc,
+      awareness: stale.provider.awareness,
+    })
+    await synced(live)
+    live.provider.setAwarenessField('cursor', 2)
+    await untilPresence(watcher, clientID, { cursor: 2 })
+    const removed: number[] = []
+    watcher.provider.awareness!.on(
+      'change',
+      (change: { removed: number[] }) => {
+        removed.push(...change.removed)
+      },
+    )
+
+    stale.socket.disconnect()
+    await untilConnectionsCount(server.hocuspocus, room, 2)
+    live.provider.setAwarenessField('cursor', 3)
+    await untilPresence(watcher, clientID, { cursor: 3 })
+
+    expect(removed).not.toContain(clientID)
   })
 })
