@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.0] - 2026-11-07
+
+### 🚀 Features
+
+- *(native-bridge)* Stream the watched node's external fields and refresh them
+
+### 🚜 Refactor
+
+- *(native-bridge)* Mount the watched node's channels in one component
 ## [0.8.0] - 2026-11-06
 
 ### 🚀 Features

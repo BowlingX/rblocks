@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.31.0] - 2026-11-07
+
+### 🚀 Features
+
+- *(native-bridge)* Stream the watched node's external fields and refresh them
 ## [0.30.1] - 2026-11-05
 
 ### 🐛 Bug Fixes

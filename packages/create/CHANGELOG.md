@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.22.7] - 2026-11-07
+
+Released because its dependency `@rblocks/core` was updated.
 ## [0.22.6] - 2026-11-06
 
 Released because its dependency `@rblocks/next` was updated (via `@rblocks/native-bridge` → `@rblocks/next`).
