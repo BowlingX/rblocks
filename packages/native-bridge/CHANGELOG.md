@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.9.1] - 2026-11-08
+
+Released because its dependency `@rblocks/core` was updated.
 ## [0.9.0] - 2026-11-07
 
 ### 🚀 Features

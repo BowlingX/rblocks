@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.26.5] - 2026-11-08
+
+### 🐛 Bug Fixes
+
+- *(backend)* Give a client's presence to its latest connection
+- *(backend)* Give a client's presence to its latest connection
 ## [0.26.4] - 2026-11-07
 
 Released because its dependency `@rblocks/core` was updated.

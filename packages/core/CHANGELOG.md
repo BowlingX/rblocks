@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.31.1] - 2026-11-08
+
+### 🐛 Bug Fixes
+
+- *(core)* Hold the authorize route while a sign-in redirects
+- *(core)* Hold the authorize route while a sign-in redirects
 ## [0.31.0] - 2026-11-07
 
 ### 🚀 Features
