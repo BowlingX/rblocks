@@ -29,6 +29,22 @@ const formats = {
   },
 }
 
+/** `minDate` and `maxDate` in the input's own format. */
+function useDateBounds(
+  format: (typeof formats)[keyof typeof formats],
+  options: Record<string, unknown>,
+) {
+  const minDate = options['minDate'] as string | undefined
+  const maxDate = options['maxDate'] as string | undefined
+  return useMemo(
+    () => ({
+      min: format.display(minDate) || undefined,
+      max: format.display(maxDate) || undefined,
+    }),
+    [format, minDate, maxDate],
+  )
+}
+
 function TemporalWidget<
   T,
   S extends StrictRJSFSchema,
@@ -66,6 +82,7 @@ function TemporalWidget<
     () => format.display(value as string | null | undefined),
     [format, value],
   )
+  const bounds = useDateBounds(format, options)
   return (
     <Input
       id={id}
@@ -77,6 +94,8 @@ function TemporalWidget<
       disabled={disabled}
       readOnly={readonly}
       placeholder={placeholder}
+      min={bounds.min}
+      max={bounds.max}
       clearable={options['clearable'] === true}
       onClear={clear}
     />

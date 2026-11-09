@@ -74,7 +74,6 @@ export {
   flattenLookupTree,
 } from './lookups.js'
 export type {
-  ImageField,
   ProseMirrorJSON,
   ProseMirrorMark,
   ProseMirrorNode,
@@ -107,6 +106,7 @@ export {
   getFieldSchemaAtPath,
   getSchemaAtPath,
 } from './schema-at-path.js'
+export { keepNumberBounds } from './json-schema.js'
 export {
   isOptionalOrNullable,
   resolveStructuralDefault,
@@ -149,10 +149,10 @@ export type {
   ExternalFieldStatus,
   ExternalRefetchMode,
   ExtractPresetValue,
-  ImageFieldMeta,
   IndexableFieldMeta,
   LookupFieldMeta,
   NumberFieldMeta,
+  SliderFieldMeta,
   ObjectFieldMeta,
   RichTextAlignItem,
   RichTextAssetsInput,

@@ -7,6 +7,7 @@ import { field } from '@rblocks/core/schema'
 import { buildPreviewProps } from '@/components/examples/preview-helper'
 import { PreviewCard } from '@/components/mdx/preview-card'
 
+import { columns, overlay } from './number-slider-snippet'
 import { opacity } from './number-snippet'
 import { width } from './number-unit-snippet'
 
@@ -21,6 +22,14 @@ export function OpacityExample() {
 export function WidthUnitExample() {
   const form = useMemo(
     () => buildPreviewProps(field.object({ value: width })),
+    [],
+  )
+  return <PreviewCard {...form} />
+}
+
+export function SliderExample() {
+  const form = useMemo(
+    () => buildPreviewProps(field.object({ overlay, columns })),
     [],
   )
   return <PreviewCard {...form} />

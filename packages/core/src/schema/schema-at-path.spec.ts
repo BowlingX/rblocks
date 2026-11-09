@@ -60,6 +60,18 @@ describe('getSchemaAtPath', () => {
     expect(getSchemaAtPath(schema, ['nested', 'value'])).toBe(inner)
   })
 
+  it('navigates into both sides of an intersection', () => {
+    const title = z.string()
+    const width = z.number()
+    const schema = z.object({
+      box: z.object({ title }).and(z.object({ width }).meta({ title: 'Size' })),
+    })
+
+    expect(getSchemaAtPath(schema, 'box.title')).toBe(title)
+    expect(getSchemaAtPath(schema, 'box.width')).toBe(width)
+    expect(getSchemaAtPath(schema, 'box.depth')).toBeNull()
+  })
+
   it('navigates through wrapped schemas', () => {
     const inner = z.string()
     const schema = z.object({ value: inner }).optional()

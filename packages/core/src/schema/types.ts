@@ -86,6 +86,20 @@ export interface NumberFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   unit?: string
 }
 
+/** `field.number` options for a slider; the bounds and step become the schema's `minimum`, `maximum` and `multipleOf`. */
+export interface SliderFieldMeta extends Omit<NumberFieldMeta, 'widget'> {
+  widget: 'slider'
+  /** The lowest value, at the start of the track. */
+  min: number
+  /** The highest value, at the end of the track. */
+  max: number
+  /** The distance between values; defaults to 1 for integers, otherwise a hundredth of the range. */
+  step?: number
+}
+
+/** The meta a slider keeps once its bounds and step are schema checks. */
+type StoredSliderFieldMeta = Omit<SliderFieldMeta, 'min' | 'max' | 'step'>
+
 export interface BooleanFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget?: 'switch'
 }
@@ -122,7 +136,9 @@ export type ColorBaseOptions = Omit<
 export interface DateFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
   widget: 'date' | 'datetime'
   clearable?: boolean
+  /** The earliest date the picker offers, as an ISO date or date-time. */
   minDate?: string
+  /** The latest date the picker offers, as an ISO date or date-time. */
   maxDate?: string
 }
 
@@ -316,12 +332,6 @@ export interface RichTextFieldMeta<
   assets?: RichTextAssetsMeta
 }
 
-export interface ImageFieldMeta extends BaseFieldMeta {
-  widget: 'image'
-  accept?: string[]
-  maxSize?: number
-}
-
 export type ObjectDescriptionVariant = 'info' | 'warning'
 
 export interface ObjectFieldMeta extends BaseFieldMeta {
@@ -414,12 +424,12 @@ export interface LookupFieldMeta extends BaseFieldMeta, IndexableFieldMeta {
 export type CMSFieldMeta =
   | TextFieldMeta
   | NumberFieldMeta
+  | StoredSliderFieldMeta
   | BooleanFieldMeta
   | EnumFieldMeta
   | ColorFieldMeta
   | DateFieldMeta
   | RichTextFieldMeta
-  | ImageFieldMeta
   | ObjectFieldMeta
   | ArrayFieldMeta
   | DiscriminatedUnionFieldMeta

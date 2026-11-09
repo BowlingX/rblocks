@@ -1,5 +1,6 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 
+import { isPlainObject } from 'es-toolkit'
 import * as z from 'zod'
 
 import type {
@@ -17,6 +18,7 @@ import {
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
 import { getEmptyValue } from './empty-value.js'
+import { intersectionSchemas } from './intersection.js'
 import {
   applyDiscriminatorMessages,
   applyFieldMessages,
@@ -47,6 +49,8 @@ export function buildUiSchema(zodSchema: z.ZodType, jsonSchema?: RJSFSchema) {
       }
     }
   }
+
+  applyIntersection(unwrapped, jsonSchema, uiSchema, buildUiSchema)
 
   return uiSchema
 }
@@ -87,8 +91,27 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
   applyArrayItems(unwrapped, meta, jsonSchema, uiSchema)
   applyRecordValues(unwrapped, jsonSchema, uiSchema)
   applyObjectShape(unwrapped, uiSchema)
+  applyIntersection(unwrapped, jsonSchema, uiSchema, buildFieldUiSchema)
 
   return uiSchema
+}
+
+/** Both sides of `.and()` describe the same value, so their field options share one level. */
+function applyIntersection(
+  unwrapped: z.ZodType,
+  jsonSchema: RJSFSchema | undefined,
+  uiSchema: UiSchema,
+  build: (side: z.ZodType, sideJson?: RJSFSchema) => UiSchema,
+) {
+  for (const [side, sideJson] of intersectionSchemas(unwrapped, jsonSchema)) {
+    for (const [key, value] of Object.entries(build(side, sideJson))) {
+      const current: unknown = uiSchema[key]
+      uiSchema[key] =
+        isPlainObject(current) && isPlainObject(value)
+          ? { ...current, ...value }
+          : value
+    }
+  }
 }
 
 function applyArrayOptions(

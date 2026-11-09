@@ -8,10 +8,7 @@ import type {
   ArrayFieldMeta,
   AssetPlacement,
   BooleanFieldMeta,
-  DateFieldMeta,
   DiscriminatedUnionFieldMeta,
-  ImageFieldMeta,
-  NumberFieldMeta,
   ObjectFieldMeta,
   RichTextAssetsInput,
   RichTextFieldMeta,
@@ -22,11 +19,13 @@ import type {
   ValidateRichTextToolbar,
 } from '../types.js'
 
-import { proseMirrorDocSchema, type ImageField } from '../prosemirror.js'
+import { proseMirrorDocSchema } from '../prosemirror.js'
 import { colorField } from './color.js'
+import { dateField, datetimeField } from './date.js'
 import { enumField } from './enum.js'
 import { externalField } from './external.js'
 import { lookupField } from './lookup.js'
+import { numberField } from './number.js'
 import {
   formatField,
   indexedField,
@@ -61,9 +60,7 @@ export const field = {
   base64url: formatField(z.base64url),
   nanoid: formatField(z.nanoid),
 
-  number: <const TIndex extends IndexFlag = undefined>(
-    meta?: WithIndex<NumberFieldMeta, TIndex>,
-  ) => indexedField(z.number(), meta),
+  number: numberField,
 
   boolean: <const TIndex extends IndexFlag = undefined>(
     meta?: WithIndex<BooleanFieldMeta, TIndex>,
@@ -126,38 +123,9 @@ export const field = {
 
   color: colorField,
 
-  // TODO: Not yet used, needs widgets and implementation examples
-  image: (meta?: Omit<ImageFieldMeta, 'widget'>) =>
-    registerField(
-      z.custom<ImageField>(() => true),
-      {
-        ...meta,
-        widget: 'image' as const,
-      },
-    ),
+  date: dateField,
 
-  // TODO: Not yet used, needs widgets and implementation examples
-  date: <const TIndex extends IndexFlag = undefined>(
-    meta?: WithIndex<Omit<DateFieldMeta, 'widget'>, TIndex>,
-  ) => {
-    const dateMeta = { ...meta, widget: 'date' as const }
-    return indexedField<z.ZodISODate, TIndex, string | Date>(
-      z.iso.date(),
-      dateMeta,
-    )
-  },
-
-  // Accept both `Z` UTC and `+HH:MM` offset forms — Postgraphile's Datetime
-  // scalar serialises `timestamptz` with an offset, not a trailing Z.
-  datetime: <const TIndex extends IndexFlag = undefined>(
-    meta?: WithIndex<Omit<DateFieldMeta, 'widget'>, TIndex>,
-  ) => {
-    const datetimeMeta = { ...meta, widget: 'datetime' as const }
-    return indexedField<z.ZodISODateTime, TIndex, string | Date>(
-      z.iso.datetime({ offset: true }),
-      datetimeMeta,
-    )
-  },
+  datetime: datetimeField,
 
   external: externalField,
 

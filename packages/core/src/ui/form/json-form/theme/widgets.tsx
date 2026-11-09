@@ -13,6 +13,7 @@ import { DateWidget, DatetimeWidget } from './widgets/datetime-widget.js'
 import { LookupWidget } from './widgets/lookup-widget.js'
 import { RadioWidget } from './widgets/radio-widget.js'
 import { SelectWidget } from './widgets/select-widget.js'
+import { SliderWidget } from './widgets/slider-widget.js'
 import { TextareaWidget } from './widgets/textarea-widget.js'
 
 export function generateWidgets<
@@ -30,6 +31,7 @@ export function generateWidgets<
     DatetimeWidget,
     DateWidget,
     LookupWidget,
+    SliderWidget,
     TextareaWidget,
   }
 }

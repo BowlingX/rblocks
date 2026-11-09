@@ -37,6 +37,8 @@ const PASSTHROUGH_OPTIONS = [
   'mono',
   'copy',
   'clearable',
+  'minDate',
+  'maxDate',
   'enumDescriptions',
 ] as const
 
@@ -84,6 +86,9 @@ export function applyWidgetMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
       return 'continue'
     case 'combobox':
       uiSchema['ui:widget'] = 'ComboboxWidget'
+      return 'continue'
+    case 'slider':
+      uiSchema['ui:widget'] = 'SliderWidget'
       return 'continue'
     case 'radio':
       uiSchema['ui:widget'] = 'RadioWidget'

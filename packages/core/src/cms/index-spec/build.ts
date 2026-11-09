@@ -10,6 +10,7 @@ import {
   referenceTarget,
 } from '#fields/reference/targets.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
+import { keepNumberBounds } from '#schema/json-schema.js'
 import { isPlainStringSchema } from '#schema/unwrap.js'
 
 import { type ClassifiedField, classifyField } from './classify.js'
@@ -273,6 +274,7 @@ function collectionSpec(collection: CollectionSchema, problems: string[]) {
     dataSchema: z.toJSONSchema(collection.fields, {
       io: 'output',
       unrepresentable: 'any',
+      override: keepNumberBounds,
     }),
   }
 }

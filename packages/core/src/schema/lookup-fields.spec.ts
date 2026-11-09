@@ -152,6 +152,19 @@ describe('collectLookupFields', () => {
     ])
   })
 
+  it('finds lookups on both sides of an intersection', () => {
+    const schema = field.object({
+      stay: field
+        .object({ hotel: field.lookup(hotels) }, { label: 'Hotel' })
+        .and(field.object({ room: field.lookup(rooms) }, { label: 'Room' })),
+    })
+
+    expect(collectLookupFields(schema)).toEqual([
+      { ...search, path: ['stay', 'hotel'] },
+      { ...tree, path: ['stay', 'room'] },
+    ])
+  })
+
   it('leaves external field collection intact', () => {
     expect(
       collectExternalFields(lookupsSchema.props).map((f) => f.path.join('.')),

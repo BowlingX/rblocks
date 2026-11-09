@@ -260,6 +260,132 @@ describe('JsonForm Widgets', () => {
     })
   })
 
+  describe('Number step', () => {
+    it('increments by multipleOf', async () => {
+      const onChange = vi.fn()
+      renderJsonForm({
+        schema: {
+          type: 'object',
+          properties: {
+            rating: { type: 'number', title: 'Rating', multipleOf: 0.5 },
+          },
+        },
+        formData: { rating: 1 },
+        onChange,
+      })
+
+      await userEvent.click(screen.getAllByRole('button')[0]!)
+
+      await waitFor(() => {
+        expect(onChange.mock.lastCall?.[0].formData.rating).toBe(1.5)
+      })
+    })
+  })
+
+  describe('Slider Widget', () => {
+    const sliderSchema: RJSFSchema = {
+      type: 'object',
+      properties: {
+        opacity: {
+          type: 'number',
+          title: 'Opacity',
+          minimum: 0,
+          maximum: 100,
+          multipleOf: 5,
+        },
+      },
+    }
+    const sliderUi: UiSchema = {
+      opacity: { 'ui:widget': 'SliderWidget', 'ui:options': { unit: '%' } },
+    }
+
+    it('shows the value with its unit on a slider between the bounds', () => {
+      renderJsonForm({
+        schema: sliderSchema,
+        uiSchema: sliderUi,
+        formData: { opacity: 40 },
+      })
+
+      const slider = screen.getByRole('slider')
+      expect(slider).toHaveAttribute('min', '0')
+      expect(slider).toHaveAttribute('max', '100')
+      expect(slider).toHaveAttribute('step', '5')
+      expect(slider).toHaveAttribute('aria-valuenow', '40')
+      expect(screen.getByText('%')).toBeInTheDocument()
+    })
+
+    it('steps by multipleOf with the arrow keys', async () => {
+      const onChange = vi.fn()
+      renderJsonForm({
+        schema: sliderSchema,
+        uiSchema: sliderUi,
+        formData: { opacity: 40 },
+        onChange,
+      })
+
+      screen.getByRole('slider').focus()
+      await userEvent.keyboard('{ArrowRight}')
+
+      await waitFor(() => {
+        expect(onChange.mock.lastCall?.[0].formData.opacity).toBe(45)
+      })
+    })
+
+    it('clears an optional value to its empty value', async () => {
+      const onChange = vi.fn()
+      renderJsonForm({
+        schema: sliderSchema,
+        uiSchema: {
+          opacity: {
+            'ui:widget': 'SliderWidget',
+            'ui:options': { emptyValue: { type: 'undefined' } },
+          },
+        },
+        formData: { opacity: 40 },
+        onChange,
+      })
+
+      await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+
+      await waitFor(() => {
+        expect(onChange.mock.lastCall?.[0].formData.opacity).toBeUndefined()
+      })
+    })
+
+    it('offers no clear button for a required value', () => {
+      renderJsonForm({
+        schema: sliderSchema,
+        uiSchema: sliderUi,
+        formData: { opacity: 40 },
+      })
+
+      expect(
+        screen.queryByRole('button', { name: 'Clear' }),
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Date Widget', () => {
+    it('limits the input to minDate and maxDate', () => {
+      const { container } = renderJsonForm({
+        schema: {
+          type: 'object',
+          properties: { starts: { type: 'string', title: 'Starts' } },
+        },
+        uiSchema: {
+          starts: {
+            'ui:widget': 'DateWidget',
+            'ui:options': { minDate: '2026-01-01', maxDate: '2026-12-31' },
+          },
+        },
+      })
+
+      const input = container.querySelector('input[type="date"]')
+      expect(input).toHaveAttribute('min', '2026-01-01')
+      expect(input).toHaveAttribute('max', '2026-12-31')
+    })
+  })
+
   describe('Checkbox/Switch Widget', () => {
     const booleanSchema: RJSFSchema = {
       type: 'object',

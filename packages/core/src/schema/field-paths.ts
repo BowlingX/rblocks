@@ -5,6 +5,7 @@ import { isPrototypeKey } from '#utils/set-path'
 
 import type { CMSFieldMeta, CMSFieldMetaWithControl } from './types.js'
 
+import { intersectionSides } from './json-schema.js'
 import { cms } from './registry.js'
 import { optionsOf } from './schema-at-path.js'
 import { literalValues, unwrapZodSchema, walkZodWrappers } from './unwrap.js'
@@ -102,6 +103,10 @@ function* walkDiscriminatedOptions<T>(
 }
 
 function* walkUnion<T>(union: z.ZodUnion, visit: Walk<T>): Generator<T> {
+  if (union instanceof z.ZodDiscriminatedUnion) {
+    yield* walkDiscriminatedOptions(union, [union.def.discriminator], visit)
+    return
+  }
   for (const option of optionsOf(union)) {
     const unwrapped = unwrapZodSchema(option)
     yield* walkFieldPaths({
@@ -154,16 +159,24 @@ function assertPlainRecordValues<T>(record: z.ZodRecord, visit: Walk<T>) {
   }
 }
 
+function* walkIntersection<T>(
+  intersection: z.ZodIntersection,
+  visit: Walk<T>,
+): Generator<T> {
+  for (const side of intersectionSides(intersection)) {
+    yield* walkChildren(unwrapZodSchema(side), visit)
+  }
+}
+
 function* walkChildren<T>(unwrapped: z.ZodType, visit: Walk<T>): Generator<T> {
   if ('shape' in unwrapped && unwrapped.shape) {
     yield* walkObject(unwrapped.shape as Record<string, z.ZodType>, visit)
-  } else if (unwrapped instanceof z.ZodDiscriminatedUnion) {
-    const keys = [unwrapped.def.discriminator]
-    yield* walkDiscriminatedOptions(unwrapped, keys, visit)
   } else if (unwrapped instanceof z.ZodUnion) {
     yield* walkUnion(unwrapped, visit)
   } else if (unwrapped instanceof z.ZodRecord) {
     assertPlainRecordValues(unwrapped, visit)
+  } else if (unwrapped instanceof z.ZodIntersection) {
+    yield* walkIntersection(unwrapped, visit)
   } else if ('element' in unwrapped && unwrapped.element) {
     yield* walkFieldPaths({
       ...visit,
