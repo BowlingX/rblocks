@@ -2,6 +2,7 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 
 import * as z from 'zod'
 
+import { keepNumberBounds } from '#schema/json-schema.js'
 import { getOrCreate } from '#utils/get-or-create.js'
 
 import { buildUiSchema } from './build-ui-schema.js'
@@ -19,6 +20,7 @@ function buildFormSchema(props: z.ZodType): FormSchemaDescription {
   const jsonSchema = z.toJSONSchema(props, {
     reused: 'ref',
     io: 'input',
+    override: keepNumberBounds,
   }) as RJSFSchema
   delete jsonSchema.$schema
 

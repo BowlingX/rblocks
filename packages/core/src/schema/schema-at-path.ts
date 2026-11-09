@@ -4,6 +4,7 @@ import { isIndexSegment } from '#utils/index-segment.js'
 import { isPrototypeKey } from '#utils/set-path'
 
 import { getFieldMeta } from './field-meta.js'
+import { intersectionSides } from './json-schema.js'
 import { getArrayElementSchema, unwrapZodSchema } from './unwrap.js'
 
 const optionsByTag = new WeakMap<z.ZodType, Map<unknown, z.ZodType>>()
@@ -89,16 +90,23 @@ function recordChild(record: z.ZodRecord, part: string) {
   return isPrototypeKey(part) ? null : (record.valueType as z.ZodType)
 }
 
+function firstChildSchema(schemas: readonly z.ZodType[], part: string) {
+  for (const schema of schemas) {
+    const child = childSchemaFor(unwrapZodSchema(schema), part)
+    if (child) return child
+  }
+  return null
+}
+
 function childSchemaFor(unwrapped: z.ZodType, part: string): z.ZodType | null {
   if ('shape' in unwrapped && unwrapped.shape) {
     return shapeChild(unwrapped, part)
   }
   if (unwrapped instanceof z.ZodUnion) {
-    for (const option of optionsOf(unwrapped)) {
-      const child = childSchemaFor(unwrapZodSchema(option), part)
-      if (child) return child
-    }
-    return null
+    return firstChildSchema(optionsOf(unwrapped), part)
+  }
+  if (unwrapped instanceof z.ZodIntersection) {
+    return firstChildSchema(intersectionSides(unwrapped), part)
   }
   if (unwrapped instanceof z.ZodRecord) return recordChild(unwrapped, part)
   return isIndexSegment(part)

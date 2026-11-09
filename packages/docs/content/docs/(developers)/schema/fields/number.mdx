@@ -5,6 +5,7 @@ description: A numeric input with optional range constraints.
 
 import {
   OpacityExample,
+  SliderExample,
   WidthUnitExample,
 } from '@/components/examples/fields/number-examples'
 
@@ -31,3 +32,21 @@ A `unit` suffix is rendered at the end of the field:
 </Tabs>
 
 <AutoTypeTable path="./src/types/schema.ts" name="NumberFieldMeta" />
+
+## Slider
+
+`widget: 'slider'` draws a track between `min` and `max`, with the value and its `unit` beside it. Both bounds are
+required; they become the schema's `minimum` and `maximum`, and `step` its `multipleOf`. Without a `step` the slider
+moves by 1 after `.int()` and by a hundredth of the range otherwise. An optional slider has a clear button.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/number-slider-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <SliderExample />
+    </Tab>
+
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="SliderFieldMeta" />

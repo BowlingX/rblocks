@@ -1,5 +1,7 @@
 import * as z from 'zod'
 
+import { keepNumberBounds } from './json-schema.js'
+
 export function walkZodWrappers<T>(
   schema: z.ZodType,
   visitor: (current: z.ZodType) => T | undefined,
@@ -108,7 +110,7 @@ export function getNumericConstraints(schema: z.ZodType | null | undefined) {
   if (!schema) return {}
   const unwrapped = unwrapZodSchema(schema)
   if (!(unwrapped instanceof z.ZodNumber)) return {}
-  const json = z.toJSONSchema(unwrapped) as {
+  const json = z.toJSONSchema(unwrapped, { override: keepNumberBounds }) as {
     minimum?: number
     maximum?: number
     multipleOf?: number

@@ -61,8 +61,3 @@ export const proseMirrorDocSchema: z.ZodType<ProseMirrorJSON, ProseMirrorJSON> =
 declare const RichTextBrand: unique symbol
 /** RichText field renders as ReactNode but stores as ProseMirrorJSON */
 export type RichTextField = ReactNode & { readonly [RichTextBrand]: true }
-
-declare const ImageBrand: unique symbol
-export type ImageField = { src: string; alt?: string } & {
-  readonly [ImageBrand]: true
-}

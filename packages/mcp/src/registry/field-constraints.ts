@@ -1,5 +1,6 @@
 import type { LookupFieldDescriptor } from '@rblocks/core/schema/meta'
 
+import { keepNumberBounds } from '@rblocks/core/schema'
 import { collectLookupFields } from '@rblocks/core/schema/meta'
 import * as z from 'zod'
 
@@ -40,7 +41,9 @@ export function projectFieldSchema(
 ) {
   const lookups = lookupConstraints(schema)
   return {
-    jsonSchema: stubSchemaDefs(z.toJSONSchema(schema, { io: 'input' })),
+    jsonSchema: stubSchemaDefs(
+      z.toJSONSchema(schema, { io: 'input', override: keepNumberBounds }),
+    ),
     externalFields: externalFields.map((field) => field.path.join('.')),
     richText: collectRichTextConstraints(schema),
     references: collectReferenceFields(schema),

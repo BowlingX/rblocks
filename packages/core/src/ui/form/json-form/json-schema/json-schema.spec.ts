@@ -1,7 +1,7 @@
 // fallow-ignore-file code-duplication
 // test intentionally mirrors the showcase schema shape
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as z from 'zod'
 
 import { defineComponent, defineResolverInput, field } from '#schema'
@@ -703,6 +703,161 @@ describe('componentSchemaToFormSchemaProps', () => {
         expect.objectContaining({
           'ui:options': expect.objectContaining({ mono: true }),
         }),
+      )
+    })
+  })
+
+  describe('slider widget', () => {
+    it('writes the bounds and step into the schema and emits SliderWidget', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          opacity: field.number({
+            label: 'Opacity',
+            widget: 'slider',
+            min: 0,
+            max: 100,
+            step: 5,
+            unit: '%',
+          }),
+          columns: field
+            .number({ label: 'Columns', widget: 'slider', min: 1, max: 6 })
+            .int(),
+        }),
+      })
+
+      const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(jsonSchema.properties?.['opacity']).toEqual(
+        expect.objectContaining({ minimum: 0, maximum: 100, multipleOf: 5 }),
+      )
+      expect(jsonSchema.properties?.['columns']).toEqual(
+        expect.objectContaining({ type: 'integer', minimum: 1, maximum: 6 }),
+      )
+      expect(uiSchema['opacity']).toEqual(
+        expect.objectContaining({
+          'ui:widget': 'SliderWidget',
+          'ui:options': expect.objectContaining({ unit: '%' }),
+        }),
+      )
+      expect(uiSchema['columns']?.['ui:widget']).toBe('SliderWidget')
+    })
+
+    it('keeps the bounds of any number that ends in .int()', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          rating: field.number({ label: 'Rating' }).min(1).max(5).int(),
+          above: field.number().gt(0).int(),
+        }),
+      })
+
+      const { jsonSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(jsonSchema.properties?.['rating']).toEqual(
+        expect.objectContaining({ type: 'integer', minimum: 1, maximum: 5 }),
+      )
+      expect(jsonSchema.properties?.['above']).toEqual(
+        expect.objectContaining({ exclusiveMinimum: 0 }),
+      )
+    })
+
+    it('rejects a slider without both bounds', () => {
+      expectTypeOf<{ widget: 'slider'; min: number }>().not.toExtend<
+        Parameters<typeof field.number>[0]
+      >()
+    })
+  })
+
+  describe('date bounds', () => {
+    it('rejects dates outside minDate and maxDate', () => {
+      const starts = field.date({
+        minDate: '2026-01-01',
+        maxDate: '2026-12-31',
+      })
+      const at = field.datetime({ minDate: '2026-01-01T00:00:00Z' })
+
+      expect(starts.safeParse('2026-06-01').success).toBe(true)
+      expect(starts.safeParse('2026-12-31').success).toBe(true)
+      expect(starts.safeParse('2025-12-31').error?.issues).toEqual([
+        expect.objectContaining({ code: 'too_small', origin: 'date' }),
+      ])
+      expect(starts.safeParse('2027-01-01').error?.issues[0]?.message).toBe(
+        'Too big: expected date to be <=2026-12-31',
+      )
+      expect(at.safeParse('2026-01-01T01:00:00+02:00').success).toBe(false)
+      expect(z.toJSONSchema(starts)).toEqual(
+        expect.objectContaining({ format: 'date' }),
+      )
+    })
+
+    it('passes minDate and maxDate into ui:options', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          starts: field.date({
+            label: 'Starts',
+            minDate: '2026-01-01',
+            maxDate: '2026-12-31',
+          }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['starts']).toEqual(
+        expect.objectContaining({
+          'ui:widget': 'DateWidget',
+          'ui:options': expect.objectContaining({
+            minDate: '2026-01-01',
+            maxDate: '2026-12-31',
+          }),
+        }),
+      )
+    })
+  })
+
+  describe('intersections', () => {
+    it('emits the field options of both sides of an intersection', () => {
+      const base = field.object(
+        { title: field.string({ label: 'Title', widget: 'textarea' }) },
+        { label: 'Base' },
+      )
+      const sizing = field.object(
+        { width: field.number({ label: 'Width', unit: 'px' }) },
+        { label: 'Sizing' },
+      )
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({ box: base.and(sizing) }),
+      })
+
+      const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(jsonSchema.properties?.['box']).toHaveProperty('allOf')
+      expect(uiSchema['box']?.['title']?.['ui:widget']).toBe('TextareaWidget')
+      expect(uiSchema['box']?.['width']?.['ui:options']).toEqual(
+        expect.objectContaining({ unit: 'px' }),
+      )
+    })
+
+    it('emits the field options of an intersection zod folds into one object', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          box: z
+            .object({ title: field.string({ label: 'Title', mono: true }) })
+            .and(z.object({ width: field.number({ unit: 'px' }) })),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['box']?.['title']?.['ui:options']).toEqual(
+        expect.objectContaining({ mono: true }),
+      )
+      expect(uiSchema['box']?.['width']?.['ui:options']).toEqual(
+        expect.objectContaining({ unit: 'px' }),
       )
     })
   })

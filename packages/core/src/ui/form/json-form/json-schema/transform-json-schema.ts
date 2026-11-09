@@ -1,5 +1,6 @@
 import type { RJSFSchema } from '@rjsf/utils'
 
+import { isPlainObject } from 'es-toolkit'
 import * as z from 'zod'
 
 import { hasCustomControl } from '#schema/field-meta.js'
@@ -10,11 +11,14 @@ import {
   hasBooleanDiscriminator,
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
+import { intersectionSchemas } from './intersection.js'
+
+type Defs = Record<string, RJSFSchema> | undefined
 
 export function transformJsonSchema(
   zodSchema: z.ZodType,
   jsonNode: RJSFSchema,
-  defs: Record<string, RJSFSchema> | undefined,
+  defs: Defs,
 ) {
   // A custom control owns its whole value. Returning before `getRefTarget`
   // also keeps a shared `$defs` entry from being rewritten in place.
@@ -32,32 +36,47 @@ export function transformJsonSchema(
     return
   }
 
-  if ('shape' in unwrapped && unwrapped.shape) {
-    const shape = unwrapped.shape as Record<string, z.ZodType>
-    for (const [key, fieldSchema] of Object.entries(shape)) {
-      const propJson = target.properties?.[key]
-      if (propJson && typeof propJson === 'object') {
-        transformJsonSchema(fieldSchema, propJson as RJSFSchema, defs)
-      }
-    }
-  }
+  transformShape(unwrapped, target, defs)
+  transformIntersection(unwrapped, target, defs)
+  transformElement(unwrapped, target, defs)
+}
 
-  if ('element' in unwrapped && unwrapped.element) {
-    const itemsJson = target.items
-    if (itemsJson && typeof itemsJson === 'object') {
-      transformJsonSchema(
-        unwrapped.element as z.ZodType,
-        itemsJson as RJSFSchema,
-        defs,
-      )
-    }
+function asSchema(node: unknown) {
+  return isPlainObject(node) ? (node as RJSFSchema) : undefined
+}
+
+function transformShape(unwrapped: z.ZodType, target: RJSFSchema, defs: Defs) {
+  if (!('shape' in unwrapped) || !unwrapped.shape) return
+  const shape = unwrapped.shape as Record<string, z.ZodType>
+  for (const [key, fieldSchema] of Object.entries(shape)) {
+    const propJson = asSchema(target.properties?.[key])
+    if (propJson) transformJsonSchema(fieldSchema, propJson, defs)
   }
 }
 
-function getRefTarget(
-  node: RJSFSchema,
-  defs: Record<string, RJSFSchema> | undefined,
+function transformIntersection(
+  unwrapped: z.ZodType,
+  target: RJSFSchema,
+  defs: Defs,
 ) {
+  for (const [side, sideJson] of intersectionSchemas(unwrapped, target)) {
+    if (sideJson) transformJsonSchema(side, sideJson, defs)
+  }
+}
+
+function transformElement(
+  unwrapped: z.ZodType,
+  target: RJSFSchema,
+  defs: Defs,
+) {
+  if (!('element' in unwrapped) || !unwrapped.element) return
+  const itemsJson = asSchema(target.items)
+  if (itemsJson) {
+    transformJsonSchema(unwrapped.element as z.ZodType, itemsJson, defs)
+  }
+}
+
+function getRefTarget(node: RJSFSchema, defs: Defs) {
   if (!node.$ref || !defs) return node
   const refKey = node.$ref.replace('#/$defs/', '')
   return defs[refKey] ?? node
@@ -66,7 +85,7 @@ function getRefTarget(
 function transformDiscriminatedUnionJsonSchema(
   union: ZodDiscriminatedUnionLike,
   target: RJSFSchema,
-  defs: Record<string, RJSFSchema> | undefined,
+  defs: Defs,
 ) {
   const { discriminator: discriminatorKey, options } = union._zod.def
 
@@ -102,25 +121,19 @@ function transformDiscriminatedUnionJsonSchema(
     [discriminatorKey]: { oneOf: branches },
   }
 
-  transformUnionBranches(options, branches, discriminatorKey, defs)
+  transformUnionBranches(options, branches, defs)
 }
 
 function transformUnionBranches(
   options: ZodDiscriminatedUnionLike['_zod']['def']['options'],
   branches: unknown[],
-  discriminatorKey: string,
-  defs: Record<string, RJSFSchema> | undefined,
+  defs: Defs,
 ) {
-  for (let i = 0; i < options.length; i++) {
-    const optionShape = options[i]!.shape as Record<string, z.ZodType>
-    const resolved = getRefTarget(branches[i] as RJSFSchema, defs)
-
-    for (const [key, fieldSchema] of Object.entries(optionShape)) {
-      if (key === discriminatorKey) continue
-      const propJson = resolved.properties?.[key]
-      if (propJson && typeof propJson === 'object') {
-        transformJsonSchema(fieldSchema, propJson as RJSFSchema, defs)
-      }
-    }
+  for (const [index, option] of options.entries()) {
+    transformShape(
+      option,
+      getRefTarget(branches[index] as RJSFSchema, defs),
+      defs,
+    )
   }
 }

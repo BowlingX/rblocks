@@ -1,5 +1,6 @@
 import type { AssetOverridesMeta } from '@rblocks/core/schema/meta'
 
+import { keepNumberBounds } from '@rblocks/core/schema'
 import * as z from 'zod'
 
 export interface OverridableConstraint {
@@ -18,7 +19,10 @@ export function overridableConstraint(
   if (!overrides) return {}
   const overridable: OverridableConstraint = {
     keys: overrides.keys,
-    schema: z.toJSONSchema(overrides.schema as z.ZodObject, { io: 'input' }),
+    schema: z.toJSONSchema(overrides.schema as z.ZodObject, {
+      io: 'input',
+      override: keepNumberBounds,
+    }),
     validate: (metadata) => overrides.schema.safeParse(metadata).success,
   }
   return { overridable }

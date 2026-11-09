@@ -1,6 +1,8 @@
+import { isPlainObject } from 'es-toolkit'
 import * as z from 'zod'
 
 import { getFieldMeta } from './field-meta.js'
+import { intersectionSides } from './json-schema.js'
 import { unwrapZodSchema } from './unwrap.js'
 
 export function isOptionalOrNullable(schema: z.ZodType) {
@@ -30,6 +32,13 @@ export function resolveStructuralDefault(fieldSchema: z.ZodType): unknown {
   }
   if (unwrapped instanceof z.ZodObject) {
     return objectDefault(unwrapped.shape as Record<string, z.ZodType>)
+  }
+  if (unwrapped instanceof z.ZodIntersection) {
+    const sides = intersectionSides(unwrapped).map((side) =>
+      resolveStructuralDefault(side),
+    )
+    if (sides.every((side) => isPlainObject(side)))
+      return Object.assign({}, ...sides)
   }
   if (unwrapped instanceof z.ZodLiteral) return unwrapped.value
 }
