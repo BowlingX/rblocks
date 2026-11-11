@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.1] - 2026-11-11
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Describe a node's external fields with its form
 ## [0.10.0] - 2026-11-11
 
 ### 🚀 Features
