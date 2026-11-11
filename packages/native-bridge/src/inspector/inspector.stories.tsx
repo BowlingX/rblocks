@@ -292,21 +292,27 @@ export const LanguageAndEditing = meta.story({
   },
 })
 
-/** Streams the external fields of the watched node and loads them again, one by its path or all of the node's. */
+/** Describes a node's external fields with its form, streams them from their state at the watch on, and loads them again, one by its path or all of the node's. */
 export const ExternalFields = meta.story({
   beforeEach: priced.fresh(),
   render: priced.render,
   play: async () => {
     const { peer, ids } = priced.current()
     await waitFor(() => expect(peer.last('overlay')).toBeDefined())
+    const resolved = {
+      nodeId: ids.price,
+      inScope: true,
+      fields: [{ path: ['product'], status: 'resolved' }],
+      stale: [],
+    }
+    await waitFor(async () =>
+      expect(
+        await peer.client.request('inspector.describe', { nodeId: ids.price }),
+      ).toMatchObject({ external: resolved }),
+    )
     await peer.client.emit('inspector.watch', { nodeId: ids.price })
     await waitFor(() =>
-      expect(peer.last('inspector.external')).toEqual({
-        nodeId: ids.price,
-        inScope: true,
-        fields: [{ path: ['product'], status: 'resolved' }],
-        stale: [],
-      }),
+      expect(peer.last('inspector.external')).toEqual(resolved),
     )
     const refresh = async (path: string[] | null) => {
       products.mockClear()

@@ -377,6 +377,12 @@ const EXCHANGES: Exchanges = {
         value: { title: 'Welcome' },
       },
       locale: 'en',
+      external: {
+        nodeId: 'hero',
+        inScope: true,
+        fields: [{ path: ['product'], status: 'resolved' }],
+        stale: [],
+      },
     },
   ],
   'inspector.validate': [

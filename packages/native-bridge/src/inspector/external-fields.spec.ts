@@ -14,6 +14,7 @@ import * as Y from 'yjs'
 import * as z from 'zod'
 
 import {
+  describedExternal,
   externalSchema,
   externalStatus,
   refreshExternal,
@@ -150,6 +151,22 @@ describe('externalStatus', () => {
     const schema = externalSchema(doc, nodeId)
     if (!schema) throw new Error('The teaser has external fields')
     expect(externalStatus(doc, store, nodeId, schema).inScope).toBe(false)
+  })
+})
+
+describe('describedExternal', () => {
+  it('is the report of a node with external fields on a page with a store', () => {
+    const { doc, store, nodeId, schema } = catalog(priced)
+    expect(describedExternal(doc, store, nodeId)).toEqual(
+      externalStatus(doc, store, nodeId, schema),
+    )
+  })
+
+  it('is undefined without a store and for a node without external fields', () => {
+    const { doc, store, nodeId } = catalog(priced)
+    expect(describedExternal(doc, undefined, nodeId)).toBeUndefined()
+    const text = doc.addNode('root', 'text', { content: 'Hi' })
+    expect(describedExternal(doc, store, text)).toBeUndefined()
   })
 })
 

@@ -15,6 +15,7 @@ import type { MessageHandlers } from '#transport'
 import { useBridgeHandlers, useEditHandlers, useFrameChannel } from '#bridge'
 
 import {
+  describedExternal,
   externalSchema,
   externalStatus,
   type NodeSchema,
@@ -197,7 +198,8 @@ export function InspectorBridge({
         describing(language.locale)
         const form = await describeNode(doc, nodeId, language)
         described(form && { nodeId, value: form.value })
-        return { form, locale: language.locale }
+        const external = describedExternal(doc, externalDataStore, nodeId)
+        return { form, locale: language.locale, ...(external && { external }) }
       },
       'inspector.watch': ({ nodeId }) => watchNode(nodeId),
       'inspector.validate': ({ nodeId, value }) => ({

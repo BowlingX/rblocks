@@ -71,6 +71,17 @@ export function externalStatus(
   }
 }
 
+/** What `inspector.external` reports of the node now; undefined for a node without external fields, and without a store. */
+export function describedExternal(
+  doc: Doc,
+  store: Store | undefined,
+  nodeId: string,
+) {
+  if (!store) return
+  const schema = externalSchema(doc, nodeId)
+  return schema ? externalStatus(doc, store, nodeId, schema) : undefined
+}
+
 /** Starts loading the node's external field at `path` again, or every one in scope for a null path. */
 export function refreshExternal(
   doc: Doc,
