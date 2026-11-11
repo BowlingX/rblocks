@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.27.0] - 2026-11-11
+
+### 🚀 Features
+
+- *(core)* Slider widget for number fields, date bounds and intersections
 ## [0.26.5] - 2026-11-08
 
 ### 🐛 Bug Fixes
