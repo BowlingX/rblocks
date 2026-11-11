@@ -29,6 +29,17 @@
         "title": "Welcome"
       }
     },
-    "locale": "en"
+    "locale": "en",
+    "external": {
+      "nodeId": "hero",
+      "inScope": true,
+      "fields": [
+        {
+          "path": ["product"],
+          "status": "resolved"
+        }
+      ],
+      "stale": []
+    }
   }
 }

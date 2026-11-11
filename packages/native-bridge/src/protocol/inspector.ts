@@ -121,6 +121,25 @@ const externalFieldSchema = named(
   }),
 )
 
+const externalReportSchema = named(
+  'InspectorExternal',
+  z.strictObject({
+    nodeId: idSchema,
+    inScope: described(
+      z.boolean(),
+      'Some external field applies to the union options the props chose; the web form offers to refresh the node then.',
+    ),
+    fields: described(
+      z.array(externalFieldSchema),
+      'The fields loaded or loading, by path.',
+    ),
+    stale: described(
+      z.array(pathSchema),
+      'The fields whose input changed since they loaded, or that never loaded.',
+    ),
+  }),
+)
+
 const lookupNameSchema = described(
   z.string().min(1),
   'The name the lookup resolver is registered under.',
@@ -142,21 +161,7 @@ export const inspectorPageMessages = defineMessages({
   ),
   'inspector.external': event(
     'The external fields of the watched node whenever they change, after inspector.watch; only for a node whose schema has external fields.',
-    z.strictObject({
-      nodeId: idSchema,
-      inScope: described(
-        z.boolean(),
-        'Some external field applies to the union options the props chose; the web form offers to refresh the node then.',
-      ),
-      fields: described(
-        z.array(externalFieldSchema),
-        'The fields loaded or loading, by path.',
-      ),
-      stale: described(
-        z.array(pathSchema),
-        'The fields whose input changed since they loaded, or that never loaded.',
-      ),
-    }),
+    externalReportSchema,
   ),
   'inspector.invalidated': event(
     'Every form described so far is stale, e.g. after the locale changed; describe again what is shown.',
@@ -173,6 +178,10 @@ export const inspectorNativeMessages = defineMessages({
       locale: described(
         languageTagSchema,
         'The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.',
+      ),
+      external: described(
+        externalReportSchema.optional(),
+        "The node's external fields as inspector.external reports them once it is watched, so a form shows them from its start; only for a node whose schema has external fields, on a page that loads them.",
       ),
     }),
   ),

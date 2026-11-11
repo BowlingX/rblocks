@@ -977,12 +977,16 @@
         "locale": {
           "description": "The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.",
           "$ref": "#/$defs/LanguageTag"
+        },
+        "external": {
+          "description": "The node's external fields as inspector.external reports them once it is watched, so a form shows them from its start; only for a node whose schema has external fields, on a page that loads them.",
+          "$ref": "#/$defs/InspectorExternal"
         }
       },
       "required": ["form", "locale"],
       "additionalProperties": false
     },
-    "InspectorExternalPayload": {
+    "InspectorExternal": {
       "type": "object",
       "properties": {
         "nodeId": {
@@ -3112,7 +3116,7 @@
                   "const": "inspector.external"
                 },
                 "payload": {
-                  "$ref": "#/$defs/InspectorExternalPayload"
+                  "$ref": "#/$defs/InspectorExternal"
                 }
               },
               "required": ["kind", "type", "payload"],
