@@ -1,6 +1,11 @@
 import { createElement, type ReactNode } from 'react'
 
-import { type ComponentRegistry, createPageDocument } from '@rblocks/core/cms'
+import {
+  type ComponentRegistry,
+  createPageDocument,
+  type PageDocument,
+  type SchemaRegistry,
+} from '@rblocks/core/cms'
 import { productsInput } from '@rblocks/core/internal/cms/__tests__/static-render-fixtures.jsx'
 import {
   bannerSchema,
@@ -134,6 +139,50 @@ export function createQuoteDocument() {
   })
   doc.undoManager.clear()
   return { doc, ids: { quote } }
+}
+
+/** The text of the first block of a richtext field. */
+export function firstText(
+  doc: Pick<PageDocument<SchemaRegistry>, 'getRichTextFragment'>,
+  nodeId: string,
+  fieldPath: string,
+) {
+  const block = doc.getRichTextFragment(nodeId, fieldPath)!.get(0)
+  return (block as Y.XmlElement).get(0) as Y.XmlText
+}
+
+const notesSchema = defineComponent({
+  type: 'notes',
+  displayLabel: 'Notes',
+  props: field.object({
+    notes: field.array(field.richtext({ label: 'Note' }), { label: 'Notes' }),
+    items: field.array(
+      field.object({
+        body: field.richtext({ label: 'Line' }),
+        tags: field.array(field.string({ label: 'Tag' }), { label: 'Tags' }),
+      }),
+      { label: 'Lines' },
+    ),
+    title: field.string({ label: 'Title' }).min(2),
+  }),
+})
+
+/** Two richtext notes without ids of their own, two lines with tags and a title of two characters or more, in a registry of its own; nothing to undo yet. */
+export function createNotesDocument() {
+  const doc = createPageDocument({
+    ydoc: new Y.Doc(),
+    registry: { notes: notesSchema },
+  })
+  const notes = doc.addNode('root', 'notes', {
+    notes: [pm.doc(pm.p('First note')), pm.doc(pm.p('Second note'))],
+    items: [
+      { body: pm.doc(pm.p('Alpha')), tags: ['a', 'b'] },
+      { body: pm.doc(pm.p('Bravo')), tags: ['c'] },
+    ],
+    title: 'Notes',
+  })
+  doc.undoManager.clear()
+  return { doc, ids: { notes } }
 }
 
 /** A list of two richtext lines; nothing to undo yet. */

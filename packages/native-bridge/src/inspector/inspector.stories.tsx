@@ -17,6 +17,7 @@ import {
   createPriceDocument,
   createQuoteDocument,
   demoRegistry,
+  firstText,
 } from '#__fixtures__/demo-document.js'
 import { type NativePeer } from '#__fixtures__/native-peer.js'
 import { CanvasSurface } from '#surfaces'
@@ -201,6 +202,53 @@ export const Inspect = meta.story({
         values: ['h2'],
       }),
     ).toEqual({ options: [{ value: 'h2', label: 'Hotel h2' }] })
+  },
+})
+
+/** Gives each richtext placeholder the start of its field's text and streams it again once typing inside the field has paused, also on a form it holds back. */
+export const TextPreviews = meta.story({
+  beforeEach: plain.fresh(),
+  render: plain.render,
+  play: async () => {
+    const { peer, ids, doc } = plain.current()
+    const form = await describeQuote(peer, ids.quote)
+    expect(form!.value).toMatchObject({
+      heading: { type: 'doc', $rt: true, text: 'Quoted heading' },
+      note: { type: 'doc', $rt: true, text: '' },
+    })
+    await peer.client.emit('inspector.watch', { nodeId: ids.quote })
+    firstText(doc, ids.quote, 'heading').insert(0, 'Misheard: ')
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { heading: { text: 'Misheard: Quoted heading' } },
+        pending: false,
+      }),
+    )
+    firstText(doc, ids.quote, 'heading').insert(0, 'Again ')
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { heading: { text: 'Again Misheard: Quoted heading' } },
+        pending: false,
+      }),
+    )
+    expect(
+      await peer.client.request('inspector.update', {
+        nodeId: ids.quote,
+        value: { ...form!.value, author: 'A' },
+        path: ['author'],
+        seq: 1,
+      }),
+    ).toMatchObject({ pending: true })
+    firstText(doc, ids.quote, 'heading').insert(0, 'Held: ')
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: {
+          author: 'A',
+          heading: { text: 'Held: Again Misheard: Quoted heading' },
+        },
+        pending: true,
+      }),
+    )
   },
 })
 

@@ -3,12 +3,18 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createDemoDocument,
   createQuoteDocument,
+  firstText,
 } from '#__fixtures__/demo-document.js'
 import { labelOf } from '#render'
 
 import type { FormLanguage } from './component-form.js'
 
-import { describeNode, nodeValue, validateNode } from './node-form.js'
+import {
+  describeNode,
+  nodeValue,
+  nodeValueReader,
+  validateNode,
+} from './node-form.js'
 
 function language(locale: string): FormLanguage {
   return { locale, resolve: () => null, label: vi.fn(labelOf) }
@@ -35,7 +41,13 @@ describe('describeNode', () => {
         },
       },
       value: {
-        body: { type: 'doc', $rt: true },
+        heading: { type: 'doc', $rt: true, text: 'Quoted heading' },
+        body: {
+          type: 'doc',
+          $rt: true,
+          text: 'Hello brave world\nSecond paragraph',
+        },
+        note: { type: 'doc', $rt: true, text: '' },
         align: 'start',
         author: 'Ada',
       },
@@ -67,6 +79,19 @@ describe('nodeValue', () => {
     const { doc, ids } = createDemoDocument()
     expect(nodeValue(doc, ids.first)).toEqual({ label: 'First card' })
     expect(nodeValue(doc, 'missing')).toEqual({})
+  })
+})
+
+describe('nodeValueReader', () => {
+  it('reads the props again once they or the text of a richtext field changed', () => {
+    const { doc, ids } = createQuoteDocument()
+    const read = nodeValueReader(doc, ids.quote)
+    const first = read()
+    expect(first).toEqual(nodeValue(doc, ids.quote))
+    expect(read()).toBe(first)
+
+    firstText(doc, ids.quote, 'heading').insert(0, 'Mis')
+    expect(read()).toMatchObject({ heading: { text: 'MisQuoted heading' } })
   })
 })
 

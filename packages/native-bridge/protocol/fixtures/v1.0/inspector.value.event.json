@@ -7,7 +7,8 @@
       "title": "Welcome",
       "body": {
         "type": "doc",
-        "$rt": true
+        "$rt": true,
+        "text": "Welcome to the hotel"
       },
       "layout": {
         "columns": 2,

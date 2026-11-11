@@ -7,6 +7,8 @@ import type { Point } from '#protocol'
 
 import type { NativePeer } from './native-peer.js'
 
+import { firstText } from './demo-document.js'
+
 function frameElement(canvasElement: HTMLElement, frameId: string) {
   const iframe = canvasElement.querySelector<HTMLIFrameElement>(
     `[data-frame-id="${frameId}"] iframe`,
@@ -151,10 +153,11 @@ export function caretIn(
   fieldPath: string,
   offset = 2,
 ) {
-  const fragment = doc.getRichTextFragment(nodeId, fieldPath)!
-  const text = (fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText
   const at = Y.relativePositionToJSON(
-    Y.createRelativePositionFromTypeIndex(text, offset),
+    Y.createRelativePositionFromTypeIndex(
+      firstText(doc, nodeId, fieldPath),
+      offset,
+    ),
   )
   return { anchor: at, head: at }
 }

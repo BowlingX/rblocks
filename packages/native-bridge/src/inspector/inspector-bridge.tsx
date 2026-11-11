@@ -24,6 +24,7 @@ import { useFormLanguage, useStaleForms } from './form-language.js'
 import { createLookups } from './lookups.js'
 import { describeNode, nodeValueReader, validateNode } from './node-form.js'
 import { createNodeWriter, type NodeWriter } from './node-writer.js'
+import { onSettledEdits, withPreviewsOf } from './richtext-preview.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -83,7 +84,7 @@ function WatchedValue({
       const edited = writer.pendingOf(nodeId) as NodeValue['value'] | null
       return {
         nodeId,
-        value: edited ?? read(),
+        value: edited ? withPreviewsOf(edited, read()) : read(),
         pending: edited !== null,
         updateSeq: writer.updateSeq(),
       }
@@ -93,6 +94,10 @@ function WatchedValue({
       : undefined,
   )
   useNodeInvalidation(doc, nodeId, invalidate, writer.subscribe)
+  useEffect(
+    () => onSettledEdits(doc, nodeId, invalidate),
+    [doc, nodeId, invalidate],
+  )
   return null
 }
 
