@@ -14,7 +14,7 @@ import { cameraOf, screenRectOf, transformOf } from './camera.js'
 import { useCanvas } from './canvas-context.js'
 import { moveFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
-import { primaryRect } from './frame-layout.js'
+import { inPrimaryFrame, primaryRect } from './frame-layout.js'
 import { nodeWorldRects } from './node-rects.js'
 import { useFrameLayoutChanges } from './use-canvas-changes.js'
 import { whenChanged } from './when-changed.js'
@@ -46,9 +46,10 @@ export function useCameraHandlers() {
       },
       'camera.reveal': ({ nodeId, camera, view }) => {
         const frame = cameraFrame(view, insets, camera)
-        const rects = nodeWorldRects(canvas, nodeId).map((rect) =>
-          screenRectOf(rect, frame.camera),
-        )
+        const rects = inPrimaryFrame(
+          canvas.frames,
+          nodeWorldRects(canvas, nodeId),
+        ).map(({ rect }) => screenRectOf(rect, frame.camera))
         const transform = revealView(frame, rects)
         return { camera: transform && cameraOf(transform) }
       },

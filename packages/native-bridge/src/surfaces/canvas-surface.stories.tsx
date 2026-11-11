@@ -107,7 +107,7 @@ export const ReadableFrames = meta.story({
   },
 })
 
-/** Lays the frames out in a world the page scrolls, whose size content past its edge leaves alone, painting nothing behind them for native's backdrop to show; measures in world coordinates, which scrolling leaves alone, and answers fit, reset and reveal for native's web view and camera. */
+/** Lays the frames out in a world the page scrolls, whose size content past its edge leaves alone, painting nothing behind them for native's backdrop to show; measures in world coordinates, which scrolling leaves alone, and answers fit, reset and reveal for native's web view and camera, revealing in the primary frame. */
 export const World = meta.story({
   beforeEach: fresh({ capabilities: SCROLLING }),
   render,
@@ -148,6 +148,23 @@ export const World = meta.story({
     })
     expect(revealed?.scale).toBe(0.3)
     expect(revealed?.x).toBeLessThan(5000)
+    const rects = peer
+      .last('overlay')!
+      .selection.find((selected) => selected.nodeId === ids.second)!.rects
+    const [desktop, mobile] = ['page-1', 'page-2'].map(
+      (frameId) => rects.find((rect) => rect.frameId === frameId)!.rect,
+    )
+    const onMobile = { x: mobile!.x - 100, y: mobile!.y - 100, scale: 1 }
+    const { camera: primary } = await peer.client.request('camera.reveal', {
+      nodeId: ids.second,
+      camera: onMobile,
+      view,
+    })
+    const shown = { x: desktop!.x - primary!.x, y: desktop!.y - primary!.y }
+    expect(shown.x).toBeGreaterThanOrEqual(0)
+    expect(shown.x).toBeLessThan(view.width)
+    expect(shown.y).toBeGreaterThanOrEqual(0)
+    expect(shown.y).toBeLessThan(view.height)
     expect(
       await peer.client.request('camera.reveal', {
         nodeId: 'nope',
