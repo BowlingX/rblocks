@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest'
 
-import { boundsOf, FRAME_GAP, initialOrigins } from './frame-layout.js'
+import {
+  boundsOf,
+  FRAME_GAP,
+  initialOrigins,
+  inPrimaryFrame,
+} from './frame-layout.js'
 
 it('places frames side by side in render order with their tops aligned', () => {
   expect(
@@ -22,4 +27,25 @@ it('bounds rects, and nothing without rects', () => {
     ]),
   ).toEqual({ x: 0, y: -20, width: 200, height: 80 })
   expect(boundsOf([])).toBeNull()
+})
+
+it('keeps the rects in the primary frame, else every rect', () => {
+  const frames = [
+    { id: 'desktop', role: 'primary' as const },
+    { id: 'mobile', role: 'secondary' as const },
+  ]
+  const desktop = {
+    frameId: 'desktop',
+    rect: { x: 0, y: 900, width: 1, height: 1 },
+  }
+  const mobile = {
+    frameId: 'mobile',
+    rect: { x: 1144, y: 10, width: 1, height: 1 },
+  }
+  expect(inPrimaryFrame(frames, [mobile, desktop])).toEqual([desktop])
+  expect(inPrimaryFrame(frames, [mobile])).toEqual([mobile])
+  expect(inPrimaryFrame([frames[1]!], [mobile, desktop])).toEqual([
+    mobile,
+    desktop,
+  ])
 })

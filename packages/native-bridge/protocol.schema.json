@@ -1775,7 +1775,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The nearest camera from camera that shows the node in a web view of view's size."
+              "description": "The nearest camera from camera that shows the node in a web view of view's size: in the primary frame, else in the nearest frame that renders it."
             },
             {
               "type": "object",

@@ -28,6 +28,16 @@ export function boundsOf(rects: readonly Rect[]): Rect | null {
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
+/** The rects in the primary frame, else every rect: a node shows in the primary frame wherever it renders there. */
+export function inPrimaryFrame<T extends { frameId: string }>(
+  frames: readonly Pick<EditorFrame, 'id' | 'role'>[],
+  rects: readonly T[],
+): readonly T[] {
+  const primary = frames.find((frame) => frame.role === 'primary')?.id
+  const inPrimary = rects.filter((rect) => rect.frameId === primary)
+  return inPrimary.length > 0 ? inPrimary : rects
+}
+
 /** The rect of the primary frame; undefined without one. */
 export function primaryRect(
   frames: readonly Pick<FrameLayout, 'role' | 'rect'>[],
