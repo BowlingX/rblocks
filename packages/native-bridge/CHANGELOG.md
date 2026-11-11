@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.0] - 2026-11-11
+
+### 🚀 Features
+
+- *(native-bridge)* Text previews in the inspector's richtext placeholders
 ## [0.9.1] - 2026-11-08
 
 Released because its dependency `@rblocks/core` was updated.

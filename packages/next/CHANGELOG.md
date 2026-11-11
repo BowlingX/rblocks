@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.24.9] - 2026-11-11
+
+Released because its dependency `@rblocks/mcp` was updated.
 ## [0.24.8] - 2026-11-08
 
 Released because its dependency `@rblocks/mcp` was updated.
