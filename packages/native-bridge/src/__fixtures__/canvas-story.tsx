@@ -152,13 +152,23 @@ export async function showFrames(peer: NativePeer) {
   await nextFrame()
 }
 
+function worldBox(root: HTMLElement) {
+  const world =
+    root.querySelector<HTMLElement>('[data-frame-id]')!.parentElement!
+  const box = world.getBoundingClientRect()
+  return { box, scale: getRenderedScale(world, box) }
+}
+
 /** A world point in the client coordinates of the canvas `root`; the world holds the frames' placements. */
 export function clientPointIn(root: HTMLElement, { x, y }: Point): Point {
-  const world =
-    root.querySelector<HTMLElement>('[data-frame-id]')!.parentElement
-  const box = world!.getBoundingClientRect()
-  const scale = getRenderedScale(world, box)
+  const { box, scale } = worldBox(root)
   return { x: box.left + x * scale, y: box.top + y * scale }
+}
+
+/** A client point of the canvas `root` in world coordinates. */
+export function worldPointIn(root: HTMLElement, { x, y }: Point): Point {
+  const { box, scale } = worldBox(root)
+  return { x: (x - box.left) / scale, y: (y - box.top) / scale }
 }
 
 /** Selects `nodeId` and waits for its rect in the primary frame. */

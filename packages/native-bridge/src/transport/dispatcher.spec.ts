@@ -5,12 +5,14 @@ import { failure, message, nativeMessages } from '#protocol'
 import { BridgeError } from './bridge-error.js'
 import { createDispatcher } from './dispatcher.js'
 
-const remove = message('node.remove', { nodeId: 'hero' }, 'req-1')
+const remove = message('node.remove', { nodeIds: ['hero'] }, 'req-1')
 const hover = message('selection.hover', { nodeId: 'hero' })
 
 it('answers a request with the validated reply', async () => {
   const dispatch = createDispatcher(nativeMessages, {
-    'node.remove': async ({ nodeId }) => ({ nextNodeId: `${nodeId}-next` }),
+    'node.remove': async ({ nodeIds }) => ({
+      nextNodeId: `${nodeIds[0]}-next`,
+    }),
   })
   await expect(dispatch(remove)).resolves.toEqual({
     kind: 'reply',

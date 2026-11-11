@@ -88,7 +88,7 @@ export const Drag = meta.story({
   render,
   play: async () => {
     const { peer, doc, ids } = current()
-    const { targets } = await peer.client.request('outline.dropTargets', {
+    const { targets } = await peer.client.request('node.dropTargets', {
       nodeIds: [ids.first],
     })
     expect(targets).toContainEqual({ targetId: ids.second, position: 'after' })
@@ -97,7 +97,7 @@ export const Drag = meta.story({
       targetId: ids.second,
       position: 'inside',
     })
-    await peer.client.request('outline.move', {
+    await peer.client.request('node.move', {
       nodeIds: [ids.first],
       target: { targetId: ids.second, position: 'after' },
     })
@@ -108,7 +108,7 @@ export const Drag = meta.story({
       ]),
     )
     await expect(
-      peer.client.request('outline.move', {
+      peer.client.request('node.move', {
         nodeIds: [ids.banner],
         target: { targetId: ids.first, position: 'inside' },
       }),
@@ -130,9 +130,9 @@ export const Commands = meta.story({
         canRedo: false,
       }),
     )
-    const { nodeId: copy } = await peer.client.request('node.duplicate', {
-      nodeId: ids.first,
-    })
+    const {
+      nodeIds: [copy],
+    } = await peer.client.request('node.duplicate', { nodeIds: [ids.first] })
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, copy, ids.second])
     await waitFor(() =>
       expect(peer.last('selection.changed')).toEqual({ nodeIds: [copy] }),
@@ -140,31 +140,31 @@ export const Commands = meta.story({
     await waitFor(() =>
       expect(peer.last('document.status')?.history.canUndo).toBe(true),
     )
-    expect(await peer.client.request('node.remove', { nodeId: copy })).toEqual({
-      nextNodeId: ids.second,
-    })
+    expect(
+      await peer.client.request('node.remove', { nodeIds: [copy!] }),
+    ).toEqual({ nextNodeId: ids.second })
     await waitFor(() =>
       expect(peer.last('selection.changed')).toEqual({ nodeIds: [ids.second] }),
     )
     expect(
       await peer.client.request('node.moveBy', {
-        nodeId: ids.second,
+        nodeIds: [ids.second],
         offset: -1,
       }),
     ).toEqual({ ran: true })
     await peer.client.request('node.move', {
-      nodeId: ids.second,
-      target: { nodeId: ids.section, position: 'inside', slotName: 'content' },
+      nodeIds: [ids.second],
+      target: { targetId: ids.slot, position: 'inside' },
     })
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
     await expect(
       peer.client.request('node.move', {
-        nodeId: ids.section,
-        target: { nodeId: ids.first, position: 'after' },
+        nodeIds: [ids.section],
+        target: { targetId: ids.first, position: 'after' },
       }),
     ).rejects.toMatchObject({ code: 'rejected' })
     await expect(
-      peer.client.request('node.remove', { nodeId: 'nope' }),
+      peer.client.request('node.remove', { nodeIds: ['nope'] }),
     ).rejects.toMatchObject({ code: 'not_found' })
     expect(await peer.client.request('history.undo', {})).toEqual({ ran: true })
     expect(doc.getChildren(ids.slot)).toEqual([ids.second, ids.first])
@@ -183,14 +183,14 @@ export const ReadOnly = meta.story({
     const { peer, ids } = current()
     await Promise.all(
       [
-        peer.client.request('node.remove', { nodeId: ids.first }),
+        peer.client.request('node.remove', { nodeIds: [ids.first] }),
         peer.client.request('outline.rename', { nodeId: ids.first, name: 'x' }),
         peer.client.request('history.undo', {}),
       ].map((request) =>
         expect(request).rejects.toMatchObject({ code: 'read_only' }),
       ),
     )
-    const { targets } = await peer.client.request('outline.dropTargets', {
+    const { targets } = await peer.client.request('node.dropTargets', {
       nodeIds: [ids.first],
     })
     expect(targets.length).toBeGreaterThan(0)

@@ -4,7 +4,6 @@ import type {
   WorkspaceKind,
 } from '@rblocks/core/app/document-session'
 import type {
-  NodeTarget as CoreNodeTarget,
   OutlineDropTarget as CoreOutlineDropTarget,
   OutlineRow as CoreOutlineRow,
   RelativePosition as CoreRelativePosition,
@@ -41,7 +40,6 @@ import {
   LOOKUP_LIMIT_MAX,
   type LookupOption,
   type NodeTarget,
-  type OutlineDropTarget,
   type OutlineRow,
   type RelativePosition,
   type RemoteUser,
@@ -112,9 +110,8 @@ it('carries outline rows and drop targets', () => {
     Mirrors<Omit<OutlineRow, 'label' | 'icon'>, CoreOutlineRow>
   >().toEqualTypeOf<true>()
   expectTypeOf<
-    Mirrors<OutlineDropTarget, CoreOutlineDropTarget>
+    Mirrors<NodeTarget, CoreOutlineDropTarget>
   >().toEqualTypeOf<true>()
-  expectTypeOf<Mirrors<NodeTarget, CoreNodeTarget>>().toEqualTypeOf<true>()
   expectTypeOf<
     Mirrors<RelativePosition, CoreRelativePosition>
   >().toEqualTypeOf<true>()

@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "inspector.describe",
-  "id": "req-20",
+  "id": "req-21",
   "payload": {
     "nodeId": "hero"
   }

@@ -11,7 +11,7 @@ import {
 import { described, named } from './registry.js'
 import { caretStateShape } from './richtext.js'
 
-const nodeRectsSchema = named(
+export const nodeRectsSchema = named(
   'NodeRects',
   z.strictObject({
     nodeId: idSchema,

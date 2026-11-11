@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "richtext.insertAsset",
-  "id": "req-32",
+  "id": "req-33",
   "payload": {
     "asset": {
       "$asset": true,

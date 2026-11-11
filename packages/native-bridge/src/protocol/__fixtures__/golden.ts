@@ -88,7 +88,7 @@ const remoteUser = {
   color: '#1e88e5',
   avatarUrl: 'https://cms.example.com/api/avatars/7a1d6a0e.webp',
 }
-const target = { nodeId: 'hero', position: 'after' } as const
+const target = { targetId: 'hero', position: 'after' } as const
 const issue = {
   code: 'too_small',
   message: 'Too small: expected string to have >=1 characters',
@@ -320,19 +320,46 @@ const EXCHANGES: Exchanges = {
     { point: { x: 240, y: 132 }, extend: false },
     { nodeIds: ['hero'] },
   ],
-  'node.remove': [{ nodeId: 'hero' }, { nextNodeId: 'footer' }],
-  'node.duplicate': [{ nodeId: 'hero' }, { nodeId: 'hero-copy' }],
-  'node.move': [
+  'node.at': [
+    { point: { x: 240, y: 132 } },
     {
-      nodeId: 'footer',
-      target: { nodeId: 'hero', position: 'inside', slotName: 'actions' },
+      node: {
+        nodeId: 'hero',
+        label: 'Hero',
+        rects: [
+          { frameId: 'page-1', rect: { x: 0, y: 0, width: 1024, height: 480 } },
+        ],
+      },
+      editsText: true,
     },
-    {},
   ],
-  'node.moveBy': [{ nodeId: 'footer', offset: -1 }, { ran: true }],
+  'node.remove': [{ nodeIds: ['hero'] }, { nextNodeId: 'footer' }],
+  'node.duplicate': [{ nodeIds: ['hero'] }, { nodeIds: ['hero-copy'] }],
+  'node.move': [{ nodeIds: ['footer'], target }, {}],
+  'node.moveBy': [{ nodeIds: ['footer'], offset: -1 }, { ran: true }],
+  'node.dropTargets': [
+    { nodeIds: ['footer'] },
+    {
+      targets: [
+        { targetId: 'hero', position: 'before' },
+        { targetId: 'hero:actions', position: 'inside' },
+      ],
+    },
+  ],
+  'node.dropTarget': [
+    { nodeIds: ['footer'], point: { x: 240, y: 132 } },
+    {
+      drop: {
+        target: { targetId: 'hero', position: 'after' },
+        frameId: 'page-1',
+        rect: { x: 0, y: 0, width: 1024, height: 480 },
+        direction: 'vertical',
+      },
+    },
+  ],
   'node.insert': [{ type: 'Teaser', target }, { nodeId: 'teaser' }],
   'node.insertOptions': [
-    { target: { nodeId: 'root', position: 'inside', slotName: null } },
+    { target: { targetId: 'root', position: 'inside' } },
     {
       options: [
         { type: 'Teaser', label: 'Teaser', category: 'Content', icon: null },
@@ -346,19 +373,6 @@ const EXCHANGES: Exchanges = {
   'node.paste': [
     { snapshot: 'AQLmA4CkAQ==', target },
     { nodeId: 'hero-pasted' },
-  ],
-  'outline.dropTargets': [
-    { nodeIds: ['footer'] },
-    {
-      targets: [
-        { targetId: 'hero', position: 'before' },
-        { targetId: 'hero:actions', position: 'inside' },
-      ],
-    },
-  ],
-  'outline.move': [
-    { nodeIds: ['footer'], target: { targetId: 'hero', position: 'before' } },
-    {},
   ],
   'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],
   'inspector.describe': [

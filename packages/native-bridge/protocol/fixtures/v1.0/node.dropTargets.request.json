@@ -1,7 +1,7 @@
 {
   "kind": "request",
-  "type": "outline.dropTargets",
-  "id": "req-17",
+  "type": "node.dropTargets",
+  "id": "req-14",
   "payload": {
     "nodeIds": ["footer"]
   }

@@ -1,8 +1,8 @@
 {
   "kind": "request",
   "type": "node.duplicate",
-  "id": "req-10",
+  "id": "req-11",
   "payload": {
-    "nodeId": "hero"
+    "nodeIds": ["hero"]
   }
 }
