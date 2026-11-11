@@ -227,7 +227,7 @@ const EVENTS: Events = {
     nodeId: 'hero',
     value: {
       title: 'Welcome',
-      body: { type: 'doc', $rt: true },
+      body: { type: 'doc', $rt: true, text: 'Welcome to the hotel' },
       layout: { columns: 2, inverted: false },
     },
     pending: false,

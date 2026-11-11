@@ -55,7 +55,14 @@ export const lookupOptionSchema = named(
 
 const richTextPlaceholderSchema = named(
   'RichTextPlaceholder',
-  z.strictObject({ type: z.literal('doc'), $rt: z.literal(true) }),
+  z.strictObject({
+    type: z.literal('doc'),
+    $rt: z.literal(true),
+    text: described(
+      z.string().optional(),
+      "The start of the field's text: a line per block with text, cut with an ellipsis when longer. Empty for a field without text, absent from a page that sends no previews. The page ignores it when it comes back.",
+    ),
+  }),
   'Stands in a form value for a richtext field, which the inspector does not edit.',
 )
 

@@ -1,6 +1,5 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
-import { getFormSnapshot } from '@rblocks/core/internal/cms/renderer/props-cache.js'
 import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
 import { zodIssuesOf } from '@rblocks/core/schema'
 
@@ -9,6 +8,7 @@ import type { FormIssue, InspectorForm, JsonValue } from '#protocol'
 import { BridgeError } from '#transport'
 
 import { describeComponentForm, type FormLanguage } from './component-form.js'
+import { previewedFormSnapshot } from './richtext-preview.js'
 import { asJson } from './ui-schema-json.js'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -39,9 +39,11 @@ export function validateNode(
   return zodIssuesOf(schema.props, value)
 }
 
-/** The props of a node as JSON, richtext fields as placeholders. */
+/** The props of a node as JSON, each richtext field as a placeholder with the start of its text. */
 export function nodeValue(doc: Doc, nodeId: string): JsonObject {
-  return asJson<JsonObject>(getFormSnapshot(doc.getNodeProps(nodeId)) ?? {})
+  return asJson<JsonObject>(
+    previewedFormSnapshot(doc.getNodeProps(nodeId)) ?? {},
+  )
 }
 
 /** Reads a node's props as {@link nodeValue} does, again only once its snapshot changed. */
@@ -49,7 +51,7 @@ export function nodeValueReader(doc: Doc, nodeId: string) {
   let snapshot: Record<string, unknown> | undefined
   let value: JsonObject = {}
   return () => {
-    const next = getFormSnapshot(doc.getNodeProps(nodeId))
+    const next = previewedFormSnapshot(doc.getNodeProps(nodeId))
     if (next !== snapshot) {
       snapshot = next
       value = asJson<JsonObject>(next ?? {})
