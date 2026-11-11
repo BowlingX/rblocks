@@ -1,13 +1,12 @@
 {
   "kind": "request",
   "type": "node.move",
-  "id": "req-11",
+  "id": "req-12",
   "payload": {
-    "nodeId": "footer",
+    "nodeIds": ["footer"],
     "target": {
-      "nodeId": "hero",
-      "position": "inside",
-      "slotName": "actions"
+      "targetId": "hero",
+      "position": "after"
     }
   }
 }

@@ -69,15 +69,11 @@ export type { RouteOpen } from './navigation.js'
 export {
   type InsertOption,
   type NodeClip,
+  type NodeDrop,
   type NodeTarget,
   nodeTargetSchema,
 } from './nodes.js'
-export {
-  type OutlineDropTarget,
-  outlineDropTargetSchema,
-  type OutlineRow,
-  outlineRowSchema,
-} from './outline.js'
+export { type OutlineRow, outlineRowSchema } from './outline.js'
 export type { Overlay } from './overlay.js'
 export {
   type PresenceUser,

@@ -8,8 +8,8 @@
     "issues": [
       {
         "code": "invalid_type",
-        "message": "Invalid input: expected string, received undefined",
-        "path": ["payload", "nodeId"]
+        "message": "Invalid input: expected array, received undefined",
+        "path": ["payload", "nodeIds"]
       }
     ]
   }

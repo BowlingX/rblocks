@@ -1,0 +1,21 @@
+{
+  "kind": "reply",
+  "type": "node.dropTarget",
+  "id": "req-15",
+  "result": {
+    "drop": {
+      "target": {
+        "targetId": "hero",
+        "position": "after"
+      },
+      "frameId": "page-1",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1024,
+        "height": 480
+      },
+      "direction": "vertical"
+    }
+  }
+}

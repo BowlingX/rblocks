@@ -1,0 +1,23 @@
+{
+  "kind": "reply",
+  "type": "node.at",
+  "id": "req-9",
+  "result": {
+    "node": {
+      "nodeId": "hero",
+      "label": "Hero",
+      "rects": [
+        {
+          "frameId": "page-1",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 480
+          }
+        }
+      ]
+    },
+    "editsText": true
+  }
+}

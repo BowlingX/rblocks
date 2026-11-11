@@ -387,7 +387,7 @@
         "input": {
           "type": "string",
           "enum": ["pointer", "touch"],
-          "description": "How the user points: with touch the page leaves selection to selection.at and hints at no field under the pointer."
+          "description": "Who selects: with touch the page leaves selection to selection.at; with pointer it selects on pointerdown. Hover and field hints follow any mouse or pen."
         },
         "insets": {
           "$ref": "#/$defs/Insets"
@@ -1813,15 +1813,38 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "node.remove"
+                  "const": "node.at"
                 },
                 "payload": {
-                  "$ref": "#/$defs/NodeRef"
+                  "$ref": "#/$defs/NodeAtPayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Deletes a node as one undo step."
+              "description": "The component under a point in world coordinates, without selecting it; editsText is true where a long press edits a richtext field in place."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.remove"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeIds"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Deletes the nodes as one undo step."
             },
             {
               "type": "object",
@@ -1839,12 +1862,12 @@
                   "const": "node.duplicate"
                 },
                 "payload": {
-                  "$ref": "#/$defs/NodeRef"
+                  "$ref": "#/$defs/NodeIds"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Places a copy right after the node as one undo step; answers with the copy."
+              "description": "Places a copy right after each node as one undo step and selects the copies; answers with them."
             },
             {
               "type": "object",
@@ -1867,7 +1890,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Moves a node to a target as one undo step."
+              "description": "Moves the nodes to a target, each after the one before, as one undo step."
             },
             {
               "type": "object",
@@ -1890,7 +1913,53 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Swaps a node with its previous (-1) or next (1) sibling as one undo step; ran is false when there is no such sibling."
+              "description": "Moves the nodes before the sibling preceding the first (-1) or after the one following the last (1) as one undo step; ran is false when there is no such sibling."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.dropTargets"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeIds"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Every target that takes all the nodes at once, outside their own subtrees; empty when one of them cannot move."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.dropTarget"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeDropTargetPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Where the nodes land when dropped at a point in world coordinates, outside their own subtrees; null where nothing takes them."
             },
             {
               "type": "object",
@@ -1983,52 +2052,6 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Inserts a copied node at a target as one undo step; answers with the new node."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "request"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "type": {
-                  "type": "string",
-                  "const": "outline.dropTargets"
-                },
-                "payload": {
-                  "$ref": "#/$defs/OutlineDropTargetsPayload"
-                }
-              },
-              "required": ["kind", "id", "type", "payload"],
-              "additionalProperties": false,
-              "description": "Every target that accepts all the nodes at once, outside their own subtrees, for native to check a drag against; empty when one of them cannot move."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "request"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "type": {
-                  "type": "string",
-                  "const": "outline.move"
-                },
-                "payload": {
-                  "$ref": "#/$defs/OutlineMovePayload"
-                }
-              },
-              "required": ["kind", "id", "type", "payload"],
-              "additionalProperties": false,
-              "description": "Moves the nodes to a target from outline.dropTargets, with undo capture."
             },
             {
               "type": "object",
@@ -2428,6 +2451,36 @@
       ],
       "description": "Everything native dispatches to the page."
     },
+    "NodeAtPayload": {
+      "type": "object",
+      "properties": {
+        "point": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": ["point"],
+      "additionalProperties": false
+    },
+    "NodeAtReply": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeRects"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "editsText": {
+          "type": "boolean"
+        }
+      },
+      "required": ["node", "editsText"],
+      "additionalProperties": false
+    },
     "NodeClip": {
       "type": "object",
       "properties": {
@@ -2457,6 +2510,94 @@
         }
       },
       "required": ["clip"],
+      "additionalProperties": false
+    },
+    "NodeDrop": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/NodeTarget"
+        },
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rect": {
+          "description": "The target in that frame in world coordinates: the node beside which the nodes land, or the node or slot they go into.",
+          "$ref": "#/$defs/Rect"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["vertical", "horizontal"],
+          "description": "How the target and its siblings line up, which says where before and after are."
+        }
+      },
+      "required": ["target", "frameId", "rect", "direction"],
+      "additionalProperties": false
+    },
+    "NodeDropTargetPayload": {
+      "type": "object",
+      "properties": {
+        "nodeIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Components in document order, none inside another."
+        },
+        "point": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": ["nodeIds", "point"],
+      "additionalProperties": false
+    },
+    "NodeDropTargetReply": {
+      "type": "object",
+      "properties": {
+        "drop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeDrop"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["drop"],
+      "additionalProperties": false
+    },
+    "NodeDropTargetsReply": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeTarget"
+          }
+        }
+      },
+      "required": ["targets"],
+      "additionalProperties": false
+    },
+    "NodeIds": {
+      "type": "object",
+      "properties": {
+        "nodeIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Components in document order, none inside another."
+        }
+      },
+      "required": ["nodeIds"],
       "additionalProperties": false
     },
     "NodeInsertOptionsPayload": {
@@ -2500,30 +2641,40 @@
     "NodeMoveByPayload": {
       "type": "object",
       "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
+        "nodeIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Components in document order, none inside another."
         },
         "offset": {
           "type": "number",
           "enum": [-1, 1]
         }
       },
-      "required": ["nodeId", "offset"],
+      "required": ["nodeIds", "offset"],
       "additionalProperties": false
     },
     "NodeMovePayload": {
       "type": "object",
       "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
+        "nodeIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Components in document order, none inside another."
         },
         "target": {
           "$ref": "#/$defs/NodeTarget"
         }
       },
-      "required": ["nodeId", "target"],
+      "required": ["nodeIds", "target"],
       "additionalProperties": false
     },
     "NodePastePayload": {
@@ -2586,7 +2737,7 @@
               "type": "null"
             }
           ],
-          "description": "The node to select next: the next sibling, else the previous one, else the parent."
+          "description": "The node to select next: the next sibling of the last node, else the previous one, else the parent."
         }
       },
       "required": ["nextNodeId"],
@@ -2609,20 +2760,17 @@
     "NodeTarget": {
       "type": "object",
       "properties": {
-        "nodeId": {
+        "targetId": {
           "type": "string",
           "minLength": 1
         },
         "position": {
           "$ref": "#/$defs/RelativePosition"
-        },
-        "slotName": {
-          "type": ["string", "null"]
         }
       },
-      "required": ["nodeId", "position"],
+      "required": ["targetId", "position"],
       "additionalProperties": false,
-      "description": "Where a node goes: beside nodeId, or inside it, into slotName or else its first slot."
+      "description": "Where nodes go: before or after targetId, or inside it; inside a slot (nodeId:slotName) puts them in that slot, inside a component in its first slot."
     },
     "NodeValue": {
       "type": "object",
@@ -2650,49 +2798,6 @@
         }
       },
       "required": ["nodeId", "value"],
-      "additionalProperties": false
-    },
-    "OutlineDropTarget": {
-      "type": "object",
-      "properties": {
-        "targetId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "position": {
-          "$ref": "#/$defs/RelativePosition"
-        }
-      },
-      "required": ["targetId", "position"],
-      "additionalProperties": false,
-      "description": "A row position; inside a component drops into its first slot."
-    },
-    "OutlineDropTargetsPayload": {
-      "type": "object",
-      "properties": {
-        "nodeIds": {
-          "minItems": 1,
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      },
-      "required": ["nodeIds"],
-      "additionalProperties": false
-    },
-    "OutlineDropTargetsReply": {
-      "type": "object",
-      "properties": {
-        "targets": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/OutlineDropTarget"
-          }
-        }
-      },
-      "required": ["targets"],
       "additionalProperties": false
     },
     "OutlineIconsPayload": {
@@ -2754,24 +2859,6 @@
         }
       ],
       "description": "A label before localization: final text, or a slot or symbol placeholder."
-    },
-    "OutlineMovePayload": {
-      "type": "object",
-      "properties": {
-        "nodeIds": {
-          "minItems": 1,
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "target": {
-          "$ref": "#/$defs/OutlineDropTarget"
-        }
-      },
-      "required": ["nodeIds", "target"],
-      "additionalProperties": false
     },
     "OutlineRenamePayload": {
       "type": "object",
@@ -3457,6 +3544,28 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "node.at"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeAtReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
                   "const": "node.remove"
                 },
                 "id": {
@@ -3486,7 +3595,7 @@
                   "minLength": 1
                 },
                 "result": {
-                  "$ref": "#/$defs/NodeRef"
+                  "$ref": "#/$defs/NodeIds"
                 }
               },
               "required": ["kind", "type", "id", "result"],
@@ -3531,6 +3640,50 @@
                 },
                 "result": {
                   "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.dropTargets"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeDropTargetsReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.dropTarget"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeDropTargetReply"
                 }
               },
               "required": ["kind", "type", "id", "result"],
@@ -3619,50 +3772,6 @@
                 },
                 "result": {
                   "$ref": "#/$defs/NodeRef"
-                }
-              },
-              "required": ["kind", "type", "id", "result"],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reply"
-                },
-                "type": {
-                  "type": "string",
-                  "const": "outline.dropTargets"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "result": {
-                  "$ref": "#/$defs/OutlineDropTargetsReply"
-                }
-              },
-              "required": ["kind", "type", "id", "result"],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reply"
-                },
-                "type": {
-                  "type": "string",
-                  "const": "outline.move"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "result": {
-                  "$ref": "#/$defs/Empty"
                 }
               },
               "required": ["kind", "type", "id", "result"],

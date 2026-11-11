@@ -11,10 +11,10 @@ import { type NativeMessages } from '#protocol'
 import { useSelection } from '#selection'
 
 import {
-  duplicateNode,
-  moveNodeBy,
+  duplicateNodes,
   moveNodes,
-  removeNode,
+  moveNodesBy,
+  removeNodes,
   stepHistory,
 } from './node-edits.js'
 
@@ -37,13 +37,14 @@ export function useCommandHandlers(doc: Doc) {
   const selection = useSelection()
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
-      'node.remove': ({ nodeId }) => removeNode(doc, selection, nodeId),
-      'node.duplicate': ({ nodeId }) => duplicateNode(doc, selection, nodeId),
-      'node.move': ({ nodeId, target }) => {
-        moveNodes(doc, [nodeId], target)
+      'node.remove': ({ nodeIds }) => removeNodes(doc, selection, nodeIds),
+      'node.duplicate': ({ nodeIds }) =>
+        duplicateNodes(doc, selection, nodeIds),
+      'node.move': ({ nodeIds, target }) => {
+        moveNodes(doc, nodeIds, target)
         return {}
       },
-      'node.moveBy': ({ nodeId, offset }) => moveNodeBy(doc, nodeId, offset),
+      'node.moveBy': ({ nodeIds, offset }) => moveNodesBy(doc, nodeIds, offset),
     }),
     [doc, selection],
   )

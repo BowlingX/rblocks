@@ -5,10 +5,10 @@ import { createSelectionStore, selectNodes } from '#selection'
 import { BridgeError } from '#transport'
 
 import {
-  duplicateNode,
-  moveNodeBy,
+  duplicateNodes,
   moveNodes,
-  removeNode,
+  moveNodesBy,
+  removeNodes,
   renameNode,
   stepHistory,
 } from './node-edits.js'
@@ -28,11 +28,11 @@ function refusal(run: () => unknown) {
   return null
 }
 
-describe('removeNode', () => {
+describe('removeNodes', () => {
   it('hands a removed selected node over to the node that follows it', () => {
     const { doc, ids, selection } = demo()
     selectNodes(selection, [ids.first])
-    expect(removeNode(doc, selection, ids.first)).toEqual({
+    expect(removeNodes(doc, selection, [ids.first])).toEqual({
       nextNodeId: ids.second,
     })
     expect(doc.getChildren(ids.slot)).toEqual([ids.second])
@@ -42,39 +42,61 @@ describe('removeNode', () => {
   it('keeps the rest of a selection and leaves other selections alone', () => {
     const { doc, ids, selection } = demo()
     selectNodes(selection, [ids.first, ids.banner])
-    removeNode(doc, selection, ids.first)
+    removeNodes(doc, selection, [ids.first])
     expect(selection.getState().nodeIds).toEqual([ids.banner])
     selectNodes(selection, [ids.banner])
-    removeNode(doc, selection, ids.second)
+    removeNodes(doc, selection, [ids.second])
     expect(selection.getState().nodeIds).toEqual([ids.banner])
+  })
+
+  it('removes several nodes as one undo step and hands over to what remains', () => {
+    const { doc, ids, selection } = demo()
+    selectNodes(selection, [ids.first, ids.second])
+    expect(removeNodes(doc, selection, [ids.first, ids.second])).toEqual({
+      nextNodeId: ids.section,
+    })
+    expect(doc.getChildren(ids.slot)).toEqual([])
+    expect(selection.getState().nodeIds).toEqual([ids.section])
+    stepHistory(doc, 'undo')
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
   })
 
   it('refuses slots and unknown nodes', () => {
     const { doc, ids, selection } = demo()
-    expect(refusal(() => removeNode(doc, selection, ids.slot))).toBe(
+    expect(refusal(() => removeNodes(doc, selection, [ids.slot]))).toBe(
       'not_found',
     )
-    expect(refusal(() => removeNode(doc, selection, 'nope'))).toBe('not_found')
+    expect(
+      refusal(() => removeNodes(doc, selection, [ids.first, 'nope'])),
+    ).toBe('not_found')
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
   })
 })
 
-it('duplicates a node right after it and selects the copy', () => {
+it('duplicates nodes right after each as one undo step and selects the copies', () => {
   const { doc, ids, selection } = demo()
-  const { nodeId } = duplicateNode(doc, selection, ids.first)
-  expect(doc.getChildren(ids.slot)).toEqual([ids.first, nodeId, ids.second])
-  expect(selection.getState().nodeIds).toEqual([nodeId])
+  const { nodeIds } = duplicateNodes(doc, selection, [ids.first, ids.second])
+  const [first, second] = nodeIds
+  expect(doc.getChildren(ids.slot)).toEqual([
+    ids.first,
+    first,
+    ids.second,
+    second,
+  ])
+  expect(selection.getState().nodeIds).toEqual(nodeIds)
+  stepHistory(doc, 'undo')
+  expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
 })
 
 describe('moveNodes', () => {
   it('moves nodes in order to a target as one undo step', () => {
     const { doc, ids } = demo()
     moveNodes(doc, [ids.second, ids.first], {
-      nodeId: ids.section,
+      targetId: ids.slot,
       position: 'inside',
-      slotName: 'content',
     })
     expect(doc.getChildren(ids.slot)).toEqual([ids.second, ids.first])
-    moveNodes(doc, [ids.first], { nodeId: ids.second, position: 'before' })
+    moveNodes(doc, [ids.first], { targetId: ids.second, position: 'before' })
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
     stepHistory(doc, 'undo')
     expect(doc.getChildren(ids.slot)).toEqual([ids.second, ids.first])
@@ -85,7 +107,7 @@ describe('moveNodes', () => {
     expect(
       refusal(() =>
         moveNodes(doc, [ids.banner], {
-          nodeId: ids.first,
+          targetId: ids.first,
           position: 'inside',
         }),
       ),
@@ -93,24 +115,27 @@ describe('moveNodes', () => {
     expect(
       refusal(() =>
         moveNodes(doc, [ids.section], {
-          nodeId: ids.first,
+          targetId: ids.first,
           position: 'after',
         }),
       ),
     ).toBe('rejected')
     expect(
       refusal(() =>
-        moveNodes(doc, ['nope'], { nodeId: ids.first, position: 'after' }),
+        moveNodes(doc, ['nope'], { targetId: ids.first, position: 'after' }),
       ),
     ).toBe('not_found')
   })
 })
 
-it('swaps a node with a neighbour, and runs nothing without one', () => {
+it('moves nodes past a neighbour, and runs nothing without one', () => {
   const { doc, ids } = demo()
-  expect(moveNodeBy(doc, ids.first, 1)).toEqual({ ran: true })
+  expect(moveNodesBy(doc, [ids.first], 1)).toEqual({ ran: true })
   expect(doc.getChildren(ids.slot)).toEqual([ids.second, ids.first])
-  expect(moveNodeBy(doc, ids.first, 1)).toEqual({ ran: false })
+  expect(moveNodesBy(doc, [ids.first], 1)).toEqual({ ran: false })
+  expect(moveNodesBy(doc, [ids.second, ids.first], -1)).toEqual({
+    ran: false,
+  })
 })
 
 it('renames a node as one undo step and steps through the history', () => {

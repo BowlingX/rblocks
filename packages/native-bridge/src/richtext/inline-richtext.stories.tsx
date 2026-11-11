@@ -12,6 +12,7 @@ import {
   clientPointIn,
   selectedRect,
   showFrames,
+  worldPointIn,
 } from '#__fixtures__/canvas-story.jsx'
 import {
   createLinesDocument,
@@ -52,6 +53,13 @@ function outside({ y, height }: Rect): Point {
 
 function editMask(canvasElement: HTMLElement) {
   return within(canvasElement).getByTestId('edit-mask')
+}
+
+async function shownBody(canvasElement: HTMLElement) {
+  const { peer, ids } = current()
+  await showFrames(peer)
+  const root = within(canvasElement).getByTestId('native-canvas')
+  return { peer, ids, root, body: fieldPoint(canvasElement, 'page-1', 'body') }
 }
 
 /** With touch, the overlay hints only at the field a long press holds; lifting once it is ready edits it with the word there selected. While a field is edited, a long press elsewhere does nothing, as the touches belong to the editor's selection; a tap outside ends editing, and a long press past a line's end edits with the caret there. */
@@ -143,10 +151,7 @@ export const TouchPressLetGo = meta.story({
   beforeEach: fresh({ input: 'touch' }),
   render,
   play: async ({ canvasElement }) => {
-    const { peer, ids } = current()
-    await showFrames(peer)
-    const root = within(canvasElement).getByTestId('native-canvas')
-    const body = fieldPoint(canvasElement, 'page-1', 'body')
+    const { peer, ids, root, body } = await shownBody(canvasElement)
     const lift = pressAt(root, body)
     await waitFor(() =>
       expect(peer.last('overlay')?.textFields).toMatchObject([
@@ -204,6 +209,31 @@ export const AnnouncedRichtext = meta.story({
       expect(peer.last('richtext.activated')?.fieldPath).toBe('heading'),
     )
     expect(peer.all('richtext.activated')).toHaveLength(1)
+  },
+})
+
+/** A press edits text over a field that takes edits in place, unless a field is edited already or the document is read-only. */
+export const EditsText = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids, root, body } = await shownBody(canvasElement)
+    const point = worldPointIn(root, body)
+    const editsText = async () =>
+      (await peer.client.request('node.at', { point })).editsText
+    expect(await peer.client.request('node.at', { point })).toMatchObject({
+      node: { nodeId: ids.quote },
+      editsText: true,
+    })
+    expect(await activateField(peer, ids.quote, 'body')).toEqual({ ran: true })
+    await waitFor(() => expect(peer.last('overlay')?.richtext).not.toBeNull())
+    expect(await editsText()).toBe(false)
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      readOnly: true,
+    })
+    await waitFor(() => expect(peer.last('overlay')?.richtext).toBeNull())
+    expect(await editsText()).toBe(false)
   },
 })
 

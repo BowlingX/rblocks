@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "inspector.lookup",
-  "id": "req-23",
+  "id": "req-24",
   "payload": {
     "lookup": "categories",
     "query": "he",

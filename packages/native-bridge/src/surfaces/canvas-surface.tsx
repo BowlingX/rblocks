@@ -22,6 +22,7 @@ import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
 import { AssetMetadataBridge, InspectorBridge } from '#inspector'
 import { useOverlayReporter } from '#measure'
+import { useNodeQueries } from '#nodes'
 import { OutlineBridge } from '#outline'
 import {
   canvasRichTextActivation,
@@ -68,6 +69,7 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
   usePointerHover(doc)
   useOverlayReporter(doc)
   useCommandHandlers(doc)
+  useNodeQueries(doc)
   return <OutlineBridge doc={doc} />
 }
 
@@ -103,7 +105,7 @@ function EditingCanvas({
 /**
  * The canvas surface of the native page: renders an open document in the
  * canvas frames and streams its overlay, selection, outline and status to
- * native, answering native's camera, selection, node, outline, richtext,
+ * native, answering native's camera, selection, node, drag, outline, richtext,
  * inspector, asset metadata and history messages. Double clicks and long presses edit richtext in place.
  * Renders inside `BridgeSession` and an intl provider; the overlay shows what
  * the users of an enclosing `RemotePresence` edit.

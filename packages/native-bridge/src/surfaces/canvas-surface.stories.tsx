@@ -1,5 +1,9 @@
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
+import { nextFrame } from '@rblocks/core/internal/ui/__fixtures__/pointer-events.js'
 import { expect, waitFor, within } from 'storybook/test'
+
+import type { NativePeer } from '#__fixtures__/native-peer.js'
+import type { Point, Rect } from '#protocol'
 
 import preview from '#.storybook/preview'
 import {
@@ -315,18 +319,141 @@ export const SymbolSelection = meta.story({
   },
 })
 
+const SECTION_PADDING = 24
+const EMPTY_SLOT = 80
+
+/** Shows the frames and reads the rects of `nodeIds` in the primary frame, leaving nothing selected. */
+async function shownRects<const T extends readonly string[]>(
+  peer: NativePeer,
+  nodeIds: T,
+) {
+  await showFrames(peer)
+  await peer.client.emit('selection.set', { nodeIds: [...nodeIds] })
+  let rects: (Rect | undefined)[] = []
+  await waitFor(() => {
+    const selected = peer.last('overlay')?.selection ?? []
+    rects = nodeIds.map(
+      (nodeId) =>
+        selected
+          .find((entry) => entry.nodeId === nodeId)
+          ?.rects.find(({ frameId }) => frameId === 'page-1')?.rect,
+    )
+    expect(rects.every((rect) => (rect?.height ?? 0) > 0)).toBe(true)
+  })
+  await peer.client.emit('selection.set', { nodeIds: [] })
+  await waitFor(() =>
+    expect(peer.last('selection.changed')).toEqual({ nodeIds: [] }),
+  )
+  return rects as { [K in keyof T]: Rect }
+}
+
+function expectNear(actual: Rect | undefined, expected: Rect) {
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(actual?.[key]).toBeCloseTo(expected[key], 0)
+  }
+}
+
+/** Names the node under a point without selecting it, and where dragged nodes land: before or after a node by the half the point is over, inside a component through its free space or an empty slot, in the frame the point is in; nowhere over a dragged node or where the rules refuse one of them. */
+export const Drag = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async () => {
+    const { peer, ids } = current()
+    const [banner, first, second] = await shownRects(peer, [
+      ids.banner,
+      ids.first,
+      ids.second,
+    ])
+    const pressed = await peer.client.request('node.at', {
+      point: centerOf(second),
+    })
+    expect(pressed).toMatchObject({
+      node: { nodeId: ids.second, label: 'Second card' },
+      editsText: false,
+    })
+    expect(pressed.node?.rects.map(({ frameId }) => frameId)).toEqual([
+      'page-1',
+      'page-2',
+    ])
+    const onMobile = pressed.node!.rects[1]!.rect
+    expect(
+      await peer.client.request('node.at', {
+        point: { x: banner.x - 20, y: banner.y - 20 },
+      }),
+    ).toEqual({ node: null, editsText: false })
+    expect(peer.last('selection.changed')).toEqual({ nodeIds: [] })
+
+    const dropAt = async (nodeIds: string[], point: Point) =>
+      (await peer.client.request('node.dropTarget', { nodeIds, point })).drop
+    const middle = second.x + second.width / 2
+    const before = await dropAt([ids.banner], { x: middle, y: second.y + 2 })
+    expect(before).toMatchObject({
+      target: { targetId: ids.second, position: 'before' },
+      frameId: 'page-1',
+      direction: 'vertical',
+    })
+    expectNear(before?.rect, second)
+    expect(
+      await dropAt([ids.first], {
+        x: middle,
+        y: second.y + second.height - 2,
+      }),
+    ).toMatchObject({ target: { targetId: ids.second, position: 'after' } })
+    expect(
+      await dropAt([ids.banner, ids.first], { x: middle, y: second.y + 2 }),
+    ).toMatchObject({ target: { targetId: ids.second, position: 'before' } })
+    expect(
+      await dropAt([ids.banner], { x: middle, y: first.y + first.height + 2 }),
+    ).toMatchObject({ target: { targetId: ids.section, position: 'inside' } })
+    expect(
+      await dropAt([ids.section], { x: middle, y: banner.y + 2 }),
+    ).toMatchObject({ target: { targetId: ids.banner, position: 'before' } })
+    const mobile = await dropAt([ids.banner], {
+      x: onMobile.x + onMobile.width / 2,
+      y: onMobile.y + 2,
+    })
+    expect(mobile).toMatchObject({
+      target: { targetId: ids.second, position: 'before' },
+      frameId: 'page-2',
+    })
+    expectNear(mobile?.rect, onMobile)
+
+    expect(await dropAt([ids.second], centerOf(second))).toBeNull()
+    expect(await dropAt([ids.banner, ids.section], centerOf(second))).toBeNull()
+    expect(
+      await dropAt([ids.banner], { x: banner.x - 20, y: banner.y - 20 }),
+    ).toBeNull()
+
+    current().doc.deleteNode(ids.first)
+    current().doc.deleteNode(ids.second)
+    const section = await selectedRect(peer, ids.section)
+    const slot = await dropAt([ids.banner], {
+      x: middle,
+      y: section.y + section.height - SECTION_PADDING - EMPTY_SLOT / 2,
+    })
+    expect(slot).toMatchObject({
+      target: { targetId: ids.slot, position: 'inside' },
+    })
+    expect(slot?.rect.height).toBeCloseTo(EMPTY_SLOT, 0)
+  },
+})
+
+async function pointerOnFirst(canvasElement: HTMLElement) {
+  const { peer, ids } = current()
+  await showFrames(peer)
+  const first = centerOf(await selectedRect(peer, ids.first))
+  await peer.client.emit('selection.set', { nodeIds: [] })
+  const root = within(canvasElement).getByTestId('native-canvas')
+  return { peer, ids, pointer: pointerAt(root, clientPointIn(root, first)) }
+}
+
 /** With pointer input the page hovers and selects the node under the pointer, until native pauses hover. */
 export const PointerInput = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
   render,
   play: async ({ canvasElement }) => {
-    const { peer, ids } = current()
-    await showFrames(peer)
-    const first = centerOf(await selectedRect(peer, ids.first))
-    await peer.client.emit('selection.set', { nodeIds: [] })
-    const root = within(canvasElement).getByTestId('native-canvas')
-    const pointer = pointerAt(root, clientPointIn(root, first))
-    pointer('pointermove')
+    const { peer, ids, pointer } = await pointerOnFirst(canvasElement)
+    pointer('pointermove', { pointerType: 'mouse' })
     await waitFor(() =>
       expect(peer.last('overlay')?.hover?.nodeId).toBe(ids.first),
     )
@@ -345,7 +472,28 @@ export const PointerInput = meta.story({
     await waitFor(() =>
       expect(peer.last('selection.changed')).toEqual({ nodeIds: [] }),
     )
-    pointer('pointerleave')
+    pointer('pointerleave', { pointerType: 'mouse' })
+    await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
+  },
+})
+
+/** With touch input a mouse or trackpad still hovers the node under it and selects nothing; touches hover nothing. */
+export const PointerOnTouch = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids, pointer } = await pointerOnFirst(canvasElement)
+    pointer('pointermove', { pointerType: 'touch' })
+    await nextFrame()
+    await nextFrame()
+    expect(peer.last('overlay')?.hover).toBeNull()
+    pointer('pointermove', { pointerType: 'mouse' })
+    pointer('pointerdown', { button: 0, pointerType: 'mouse' })
+    await waitFor(() =>
+      expect(peer.last('overlay')?.hover?.nodeId).toBe(ids.first),
+    )
+    expect(peer.last('selection.changed')).toEqual({ nodeIds: [] })
+    pointer('pointerleave', { pointerType: 'mouse' })
     await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
   },
 })

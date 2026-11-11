@@ -1,8 +1,8 @@
 {
   "kind": "reply",
   "type": "node.duplicate",
-  "id": "req-10",
+  "id": "req-11",
   "result": {
-    "nodeId": "hero-copy"
+    "nodeIds": ["hero-copy"]
   }
 }

@@ -63,11 +63,11 @@ it('builds events and requests', () => {
     type: 'selection.set',
     payload: { nodeIds: ['hero'] },
   })
-  expect(message('node.remove', { nodeId: 'hero' }, 'req-9')).toEqual({
+  expect(message('node.remove', { nodeIds: ['hero'] }, 'req-9')).toEqual({
     kind: 'request',
     type: 'node.remove',
     id: 'req-9',
-    payload: { nodeId: 'hero' },
+    payload: { nodeIds: ['hero'] },
   })
 })
 

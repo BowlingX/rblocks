@@ -18,16 +18,16 @@ function connected(handlers: MessageHandlers<NativeMessages> = {}) {
 
 it('sends requests with fresh ids and resolves their result', async () => {
   const { native, post } = connected({
-    'outline.dropTargets': ({ nodeIds }) => ({
+    'node.dropTargets': ({ nodeIds }) => ({
       targets: nodeIds.map((targetId) => ({ targetId, position: 'after' })),
     }),
   })
   const client = createBridgeClient(nativeMessages, native)
 
   await expect(
-    client.request('outline.dropTargets', { nodeIds: ['hero'] }),
+    client.request('node.dropTargets', { nodeIds: ['hero'] }),
   ).resolves.toEqual({ targets: [{ targetId: 'hero', position: 'after' }] })
-  await client.request('outline.dropTargets', { nodeIds: ['footer'] })
+  await client.request('node.dropTargets', { nodeIds: ['footer'] })
   expect(post.mock.calls.map(([envelope]) => envelope)).toMatchObject([
     { id: 'req-1' },
     { id: 'req-2' },
@@ -58,7 +58,7 @@ it('emits events', async () => {
 it('rejects with the error the other side answers', async () => {
   const { native } = connected()
   const client = createBridgeClient(nativeMessages, native)
-  const answer = client.request('node.duplicate', { nodeId: 'hero' })
+  const answer = client.request('node.duplicate', { nodeIds: ['hero'] })
   await expect(answer).rejects.toBeInstanceOf(BridgeError)
   await expect(answer).rejects.toMatchObject({ code: 'unsupported' })
 })

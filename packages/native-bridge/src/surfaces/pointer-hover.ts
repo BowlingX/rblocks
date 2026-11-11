@@ -42,13 +42,19 @@ function hoverAt(
   return hit ? hoverOf(doc, hit, hintsFields) : NOTHING
 }
 
+const HOVERING = new Set(['mouse', 'pen'])
+
 function followPointer(
   root: HTMLElement,
   onPointer: (point: Point | null) => void,
 ) {
   const { on, stop } = passiveListeners(root)
-  on('pointermove', (event) => onPointer(pointOf(event)))
-  on('pointerleave', () => onPointer(null))
+  on('pointermove', (event) => {
+    if (HOVERING.has(event.pointerType)) onPointer(pointOf(event))
+  })
+  on('pointerleave', (event) => {
+    if (HOVERING.has(event.pointerType)) onPointer(null)
+  })
   return stop
 }
 
@@ -69,24 +75,23 @@ function followMoves(
 }
 
 /**
- * With pointer input, hit tests what is under the pointer once per frame
- * after it moved, the page scrolled, the world followed native's camera or a
- * frame moved under it, or native's
- * hover switch or the edited field changed:
- * the node the selection hovers and, once native announced `richtext` for an
- * editable document, the field the overlay hints while hover is on and no
- * field is edited.
+ * Hit tests what is under a mouse or pen, whatever the configured input, once
+ * per frame after it moved, the page scrolled, the world followed native's
+ * camera or a frame moved under it, or native's hover switch or the edited
+ * field changed: the node the selection hovers and, once native announced
+ * `richtext` for an editable document, the field the overlay hints while hover
+ * is on and no field is edited.
  */
 export function usePointerHover(doc: Doc) {
   const richtext = useRichtext()
   const inPlace = useNativeCapability('richtext')
-  const { input, readOnly } = useBridge().configure
+  const { readOnly } = useBridge().configure
   const editable = inPlace && !readOnly
   const { rootRef, surface, store } = useCanvas()
   const selection = useSelection()
   useEffect(() => {
     const root = rootRef.current
-    if (input !== 'pointer' || !root) return
+    if (!root) return
     let pointer: Point | null = null
     let frame: number | null = null
     const hover = () => {
@@ -120,5 +125,5 @@ export function usePointerHover(doc: Doc) {
       setHover(selection, { pointerNodeId: null })
       setHovered(richtext, null)
     }
-  }, [input, editable, rootRef, surface, store, selection, richtext, doc])
+  }, [editable, rootRef, surface, store, selection, richtext, doc])
 }

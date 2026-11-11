@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
-import { dropTargetsForNodes } from '@rblocks/core/cms/document.js'
 import { outlineLabelText } from '@rblocks/core/internal/editor/node-label.js'
 import { useIntl } from 'react-intl'
 
@@ -12,12 +11,11 @@ import type { MessageHandlers } from '#transport'
 
 import {
   useBridge,
-  useBridgeHandlers,
   useEditHandlers,
   useFrameChannel,
   useNativeCapability,
 } from '#bridge'
-import { moveNodes, renameNode } from '#commands'
+import { renameNode } from '#commands'
 import { type NativeMessages } from '#protocol'
 
 import { observeOutline } from './observe-outline.js'
@@ -53,28 +51,13 @@ function OutlineSnapshot({ doc }: { doc: Doc }) {
 }
 
 /**
- * Answers native's outline drag and rename messages and, once native
+ * Answers native's rename and, once native
  * announced `outline`, streams the node tree as `outline.snapshot` and each
  * icon once as `outline.icons`.
  */
 export function OutlineBridge({ doc }: { doc: Doc }) {
-  const queries = useMemo<MessageHandlers<NativeMessages>>(
-    () => ({
-      'outline.dropTargets': ({ nodeIds }) => ({
-        targets: dropTargetsForNodes(doc, nodeIds),
-      }),
-    }),
-    [doc],
-  )
   const edits = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
-      'outline.move': ({ nodeIds, target }) => {
-        moveNodes(doc, nodeIds, {
-          nodeId: target.targetId,
-          position: target.position,
-        })
-        return {}
-      },
       'outline.rename': ({ nodeId, name }) => {
         renameNode(doc, nodeId, name)
         return {}
@@ -82,7 +65,6 @@ export function OutlineBridge({ doc }: { doc: Doc }) {
     }),
     [doc],
   )
-  useBridgeHandlers(queries)
   useEditHandlers(edits)
   return useNativeCapability('outline') ? <OutlineSnapshot doc={doc} /> : null
 }

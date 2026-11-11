@@ -1,0 +1,11 @@
+{
+  "kind": "request",
+  "type": "node.at",
+  "id": "req-9",
+  "payload": {
+    "point": {
+      "x": 240,
+      "y": 132
+    }
+  }
+}

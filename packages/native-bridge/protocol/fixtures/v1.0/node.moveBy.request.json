@@ -1,9 +1,9 @@
 {
   "kind": "request",
   "type": "node.moveBy",
-  "id": "req-12",
+  "id": "req-13",
   "payload": {
-    "nodeId": "footer",
+    "nodeIds": ["footer"],
     "offset": -1
   }
 }

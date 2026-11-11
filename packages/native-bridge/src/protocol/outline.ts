@@ -7,7 +7,6 @@ import {
   idSchema,
   nodeRefSchema,
   nonNegativeIntSchema,
-  relativePositionSchema,
 } from './primitives.js'
 import { described, named } from './registry.js'
 
@@ -48,14 +47,6 @@ export const outlineRowSchema = named(
   'A node below the document root.',
 )
 
-export const outlineDropTargetSchema = named(
-  'OutlineDropTarget',
-  z.strictObject({ targetId: idSchema, position: relativePositionSchema }),
-  'A row position; inside a component drops into its first slot.',
-)
-
-const nodeIdsSchema = z.array(idSchema).min(1)
-
 export const outlinePageMessages = defineMessages({
   'outline.snapshot': event(
     'Every node below the document root, depth first in document order, whenever the tree or a label changes.',
@@ -72,16 +63,6 @@ export const outlinePageMessages = defineMessages({
 })
 
 export const outlineNativeMessages = defineMessages({
-  'outline.dropTargets': request(
-    'Every target that accepts all the nodes at once, outside their own subtrees, for native to check a drag against; empty when one of them cannot move.',
-    z.strictObject({ nodeIds: nodeIdsSchema }),
-    z.strictObject({ targets: z.array(outlineDropTargetSchema) }),
-  ),
-  'outline.move': request(
-    'Moves the nodes to a target from outline.dropTargets, with undo capture.',
-    z.strictObject({ nodeIds: nodeIdsSchema, target: outlineDropTargetSchema }),
-    emptySchema,
-  ),
   'outline.rename': request(
     'Names a component node.',
     z.strictObject({ nodeId: idSchema, name: z.string() }),
@@ -90,4 +71,3 @@ export const outlineNativeMessages = defineMessages({
 })
 
 export type OutlineRow = z.infer<typeof outlineRowSchema>
-export type OutlineDropTarget = z.infer<typeof outlineDropTargetSchema>

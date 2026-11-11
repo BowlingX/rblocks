@@ -13,7 +13,7 @@ import {
 } from './envelope.js'
 import { message, nativeMessages, pageMessages } from './messages.js'
 
-const remove = message('node.remove', { nodeId: 'hero' }, 'req-1')
+const remove = message('node.remove', { nodeIds: ['hero'] }, 'req-1')
 const hover = message('selection.hover', { nodeId: null })
 
 it('readMessage reads a valid request and applies defaults', () => {
@@ -92,7 +92,7 @@ it('readMessage reports payload issues with their path', () => {
       id: 'req-1',
       error: {
         code: 'invalid_payload',
-        issues: [{ code: 'invalid_type', path: ['payload', 'nodeId'] }],
+        issues: [{ code: 'invalid_type', path: ['payload', 'nodeIds'] }],
       },
     },
   })
