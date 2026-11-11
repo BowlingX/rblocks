@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.24.10] - 2026-11-11
+
+Released because its dependency `@rblocks/native-bridge` was updated.
 ## [0.24.9] - 2026-11-11
 
 Released because its dependency `@rblocks/mcp` was updated.
