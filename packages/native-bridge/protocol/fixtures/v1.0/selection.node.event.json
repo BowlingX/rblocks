@@ -20,6 +20,19 @@
           "icon": null,
           "disabled": true
         }
+      ],
+      "knobs": [
+        {
+          "key": "paddingTop:top:inside",
+          "side": "top",
+          "placement": "inside",
+          "label": "Padding top",
+          "min": 0,
+          "max": 240,
+          "step": 4,
+          "value": 72,
+          "text": "Padding top: 72px"
+        }
       ]
     }
   }

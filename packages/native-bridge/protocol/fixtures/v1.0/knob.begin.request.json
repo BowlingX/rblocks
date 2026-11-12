@@ -1,0 +1,9 @@
+{
+  "kind": "request",
+  "type": "knob.begin",
+  "id": "req-22",
+  "payload": {
+    "nodeId": "hero",
+    "key": "paddingTop:top:inside"
+  }
+}

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-import { defineMessages, request } from './catalog.js'
+import { defineMessages, event, request } from './catalog.js'
 import { nodeRectsSchema } from './overlay.js'
 import {
   emptySchema,
@@ -27,6 +27,14 @@ const nodeIdsSchema = named(
       z.array(idSchema).min(1),
       'Components in document order, none inside another.',
     ),
+  }),
+)
+
+const knobRefSchema = named(
+  'KnobRef',
+  z.strictObject({
+    nodeId: idSchema,
+    key: described(idSchema, "The knob's key in selection.node."),
   }),
 )
 
@@ -170,6 +178,22 @@ export const nodeNativeMessages = defineMessages({
     "Runs one of the component's editor actions, its prop edits as one undo step; ran is false when the node no longer has the action or the action is disabled.",
     z.strictObject({ nodeId: idSchema, actionId: idSchema }),
     ranSchema,
+  ),
+  'knob.begin': request(
+    "Starts a drag of the component's spacing knob: its knob.set writes are one undo step until knob.end; ran is false when the node has no such knob.",
+    knobRefSchema,
+    ranSchema,
+  ),
+  'knob.set': event(
+    "Sets the spacing knob's prop to value, rounded to the knob's step and kept within its range; outside a drag each write is its own undo step.",
+    named(
+      'KnobSet',
+      z.strictObject({ ...knobRefSchema.shape, value: z.number() }),
+    ),
+  ),
+  'knob.end': event(
+    "Ends knob.begin's drag; cancel undoes its writes.",
+    z.strictObject({ cancel: z.boolean() }),
   ),
 })
 

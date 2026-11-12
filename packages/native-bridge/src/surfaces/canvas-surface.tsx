@@ -27,6 +27,7 @@ import {
   EditorApisContext,
   SelectedNodeReport,
   useNodeActions,
+  useNodeKnobs,
   useNodeQueries,
 } from '#nodes'
 import { OutlineBridge } from '#outline'
@@ -77,6 +78,7 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
   useCommandHandlers(doc)
   useNodeQueries(doc)
   useNodeActions(doc)
+  useNodeKnobs(doc)
   return (
     <>
       <SelectedNodeReport doc={doc} />

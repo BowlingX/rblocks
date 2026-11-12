@@ -23,6 +23,31 @@ const nodeActionSchema = named(
   "One of a component's editor actions, which node.runAction runs.",
 )
 
+const spacingKnobSchema = named(
+  'SpacingKnob',
+  z.strictObject({
+    key: described(idSchema, 'Names the knob in knob.begin and knob.set.'),
+    side: z.enum(['top', 'right', 'bottom', 'left']),
+    placement: described(
+      z.enum(['inside', 'outside']),
+      'Inside reads as padding and grows into the node; outside reads as margin and grows away from it.',
+    ),
+    label: z.string(),
+    min: z.number(),
+    max: z.number().nullable(),
+    step: described(
+      z.number().positive().nullable(),
+      'Values are multiples of it; null steps by whole numbers.',
+    ),
+    value: z.number(),
+    text: described(
+      z.string(),
+      "The badge text for value, as the component's schema formats it.",
+    ),
+  }),
+  "A spacing knob on one of the component's edges, bound to one of its number props.",
+)
+
 const selectedNodeSchema = named(
   'SelectedNode',
   z.strictObject({
@@ -35,6 +60,10 @@ const selectedNodeSchema = named(
       z.array(nodeActionSchema),
       "The component's editor actions in the order its schema lists them.",
     ),
+    knobs: described(
+      z.array(spacingKnobSchema),
+      "The component's spacing knobs in the order its schema lists them.",
+    ),
   }),
 )
 
@@ -44,7 +73,7 @@ export const selectionPageMessages = defineMessages({
     nodeSelectionSchema,
   ),
   'selection.node': event(
-    "The one selected component's parent and editor actions, whenever they change; null unless exactly one component is selected.",
+    "The one selected component's parent, editor actions and spacing knobs, whenever they change; null unless exactly one component is selected.",
     z.strictObject({ node: selectedNodeSchema.nullable() }),
   ),
 })
@@ -67,3 +96,4 @@ export const selectionNativeMessages = defineMessages({
 
 export type NodeAction = z.infer<typeof nodeActionSchema>
 export type SelectedNode = z.infer<typeof selectedNodeSchema>
+export type SpacingKnob = z.infer<typeof spacingKnobSchema>

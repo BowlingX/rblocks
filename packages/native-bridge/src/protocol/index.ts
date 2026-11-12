@@ -75,7 +75,7 @@ export {
 } from './nodes.js'
 export { type OutlineRow, outlineRowSchema } from './outline.js'
 export type { Overlay } from './overlay.js'
-export type { NodeAction, SelectedNode } from './selection.js'
+export type { NodeAction, SelectedNode, SpacingKnob } from './selection.js'
 export {
   type PresenceUser,
   type RemoteUser,

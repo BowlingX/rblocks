@@ -1,0 +1,7 @@
+{
+  "kind": "event",
+  "type": "knob.end",
+  "payload": {
+    "cancel": false
+  }
+}

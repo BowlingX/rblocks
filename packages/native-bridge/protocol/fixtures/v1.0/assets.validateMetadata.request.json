@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "assets.validateMetadata",
-  "id": "req-34",
+  "id": "req-35",
   "payload": {
     "value": {
       "credit": ""

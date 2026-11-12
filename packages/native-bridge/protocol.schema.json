@@ -1284,6 +1284,51 @@
         }
       ]
     },
+    "KnobEndPayload": {
+      "type": "object",
+      "properties": {
+        "cancel": {
+          "type": "boolean"
+        }
+      },
+      "required": ["cancel"],
+      "additionalProperties": false
+    },
+    "KnobRef": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The knob's key in selection.node."
+        }
+      },
+      "required": ["nodeId", "key"],
+      "additionalProperties": false
+    },
+    "KnobSet": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The knob's key in selection.node."
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": ["nodeId", "key", "value"],
+      "additionalProperties": false
+    },
     "LanguageTag": {
       "type": "string",
       "minLength": 1,
@@ -1573,6 +1618,44 @@
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "Highlights a node, e.g. under an outline row; null clears the highlight."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "knob.set"
+                },
+                "payload": {
+                  "$ref": "#/$defs/KnobSet"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Sets the spacing knob's prop to value, rounded to the knob's step and kept within its range; outside a drag each write is its own undo step."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "knob.end"
+                },
+                "payload": {
+                  "$ref": "#/$defs/KnobEndPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Ends knob.begin's drag; cancel undoes its writes."
             },
             {
               "type": "object",
@@ -2098,6 +2181,29 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Runs one of the component's editor actions, its prop edits as one undo step; ran is false when the node no longer has the action or the action is disabled."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "knob.begin"
+                },
+                "payload": {
+                  "$ref": "#/$defs/KnobRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Starts a drag of the component's spacing knob: its knob.set writes are one undo step until knob.end; ran is false when the node has no such knob."
             },
             {
               "type": "object",
@@ -3289,7 +3395,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "The one selected component's parent and editor actions, whenever they change; null unless exactly one component is selected."
+              "description": "The one selected component's parent, editor actions and spacing knobs, whenever they change; null unless exactly one component is selected."
             },
             {
               "type": "object",
@@ -3985,6 +4091,28 @@
                 "type": {
                   "type": "string",
                   "const": "node.runAction"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "knob.begin"
                 },
                 "id": {
                   "type": "string",
@@ -4923,9 +5051,16 @@
             "$ref": "#/$defs/NodeAction"
           },
           "description": "The component's editor actions in the order its schema lists them."
+        },
+        "knobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SpacingKnob"
+          },
+          "description": "The component's spacing knobs in the order its schema lists them."
         }
       },
-      "required": ["nodeId", "parentId", "actions"],
+      "required": ["nodeId", "parentId", "actions", "knobs"],
       "additionalProperties": false
     },
     "SelectionAtPayload": {
@@ -5013,6 +5148,66 @@
       },
       "required": ["width", "height"],
       "additionalProperties": false
+    },
+    "SpacingKnob": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Names the knob in knob.begin and knob.set."
+        },
+        "side": {
+          "type": "string",
+          "enum": ["top", "right", "bottom", "left"]
+        },
+        "placement": {
+          "type": "string",
+          "enum": ["inside", "outside"],
+          "description": "Inside reads as padding and grows into the node; outside reads as margin and grows away from it."
+        },
+        "label": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": ["number", "null"]
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Values are multiples of it; null steps by whole numbers."
+        },
+        "value": {
+          "type": "number"
+        },
+        "text": {
+          "type": "string",
+          "description": "The badge text for value, as the component's schema formats it."
+        }
+      },
+      "required": [
+        "key",
+        "side",
+        "placement",
+        "label",
+        "min",
+        "max",
+        "step",
+        "value",
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "A spacing knob on one of the component's edges, bound to one of its number props."
     },
     "TextFieldHint": {
       "type": "object",

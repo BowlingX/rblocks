@@ -1,0 +1,9 @@
+{
+  "kind": "event",
+  "type": "knob.set",
+  "payload": {
+    "nodeId": "hero",
+    "key": "paddingTop:top:inside",
+    "value": 80
+  }
+}

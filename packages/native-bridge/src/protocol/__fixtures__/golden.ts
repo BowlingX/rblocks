@@ -196,6 +196,19 @@ const EVENTS: Events = {
         },
         { id: 'reset', label: 'Reset title', icon: null, disabled: true },
       ],
+      knobs: [
+        {
+          key: 'paddingTop:top:inside',
+          side: 'top',
+          placement: 'inside',
+          label: 'Padding top',
+          min: 0,
+          max: 240,
+          step: 4,
+          value: 72,
+          text: 'Padding top: 72px',
+        },
+      ],
     },
   },
   'outline.snapshot': {
@@ -309,6 +322,8 @@ const EVENTS: Events = {
   'pointer.hover': { enabled: false },
   'selection.set': { nodeIds: ['hero', 'footer'] },
   'selection.hover': { nodeId: null },
+  'knob.set': { nodeId: 'hero', key: 'paddingTop:top:inside', value: 80 },
+  'knob.end': { cancel: false },
   'inspector.watch': { nodeId: 'hero' },
   'richtext.deactivate': {},
 }
@@ -396,6 +411,10 @@ const EXCHANGES: Exchanges = {
     { moveUp: false, moveDown: true, paste: true, parentId: null },
   ],
   'node.runAction': [{ nodeId: 'slider', actionId: 'next' }, { ran: true }],
+  'knob.begin': [
+    { nodeId: 'hero', key: 'paddingTop:top:inside' },
+    { ran: true },
+  ],
   'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],
   'inspector.describe': [
     { nodeId: 'hero' },

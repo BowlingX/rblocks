@@ -3,15 +3,15 @@ import type { ReactNode } from 'react'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { EditorAction, EditorApiMethods } from '@rblocks/core/schema'
 
-import { NODE_TYPE_SLOT, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
-import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
-
 import type { Graphic, NodeAction, SelectedNode } from '#protocol'
 
 import { editAsOne, selectableParentOf } from '#commands'
 import { graphicOf } from '#render'
 
 import type { EditorApis } from './editor-apis.js'
+
+import { componentSchemaOf } from './component-schema.js'
+import { knobBindingsOf, spacingKnobOf } from './node-knobs.js'
 
 type Doc = PageDocument<SchemaRegistry>
 type Props = Record<string, unknown>
@@ -21,11 +21,7 @@ const NO_ACTIONS: readonly ErasedAction[] = []
 const staticIcons = new WeakMap<ErasedAction, Promise<Graphic | null>>()
 
 function editorActionsOf(doc: Doc, nodeId: string) {
-  const type = doc.getNodeType(nodeId)
-  if (type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
-    return NO_ACTIONS
-  }
-  const actions = ownValue(doc.registry, type)?.editor?.actions as
+  const actions = componentSchemaOf(doc, nodeId)?.editor?.actions as
     | readonly ErasedAction[]
     | undefined
   return actions ?? NO_ACTIONS
@@ -59,7 +55,7 @@ async function nodeActionOf(
   }
 }
 
-/** What the toolbar of the selected component `nodeId` shows; null once the node is gone. */
+/** What the toolbar and knobs of the selected component `nodeId` show; null once the node is gone. */
 export async function selectedNodeOf(
   doc: Doc,
   apis: EditorApis,
@@ -76,6 +72,7 @@ export async function selectedNodeOf(
         nodeActionOf(action, props, api),
       ),
     ),
+    knobs: knobBindingsOf(doc, nodeId).map((knob) => spacingKnobOf(knob)),
   }
 }
 
