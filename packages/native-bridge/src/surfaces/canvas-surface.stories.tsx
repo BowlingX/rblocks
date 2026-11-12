@@ -18,6 +18,7 @@ import {
 } from '#__fixtures__/canvas-story.jsx'
 import {
   createDemoDocument,
+  createPanelDocument,
   createSymbolDocument,
 } from '#__fixtures__/demo-document.js'
 import { pointerAt } from '#__fixtures__/richtext-story.js'
@@ -32,6 +33,7 @@ const meta = preview.meta({
 
 const { current, fresh, render } = canvasStories(createDemoDocument)
 const symbols = canvasStories(createSymbolDocument)
+const panels = canvasStories(createPanelDocument)
 
 const SCROLLING = CAPABILITIES.filter((capability) => capability !== 'camera')
 
@@ -628,5 +630,82 @@ export const AnnouncedCapabilities = meta.story({
     await waitFor(() =>
       expect(peer.all('camera.changed')).toEqual([{ camera }]),
     )
+  },
+})
+
+function frameTexts(canvasElement: HTMLElement) {
+  return [
+    ...within(canvasElement)
+      .getByTestId('native-canvas')
+      .querySelectorAll('iframe'),
+  ].map((iframe) => iframe.contentDocument?.body.textContent ?? '')
+}
+
+/** Reports the selected component's parent and editor actions as its props and its api in every frame change, runs them as edits, and refuses them read-only. */
+export const NodeActions = meta.story({
+  beforeEach: panels.fresh(),
+  render: panels.render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = panels.current()
+    await showFrames(peer)
+    await peer.client.emit('selection.set', { nodeIds: [ids.panel] })
+    const node = () => peer.last('selection.node')?.node
+    await waitFor(() =>
+      expect(node()).toMatchObject({
+        nodeId: ids.panel,
+        parentId: ids.container,
+      }),
+    )
+    expect(node()?.actions.map(({ id }) => id)).toEqual([
+      'toggle',
+      'next',
+      'reset',
+    ])
+    expect(node()?.actions[0]?.icon?.svg).toContain('lucide-chevron-down')
+
+    const run = (actionId: string) =>
+      peer.client.request('node.runAction', { nodeId: ids.panel, actionId })
+    expect(await run('toggle')).toEqual({ ran: true })
+    await waitFor(() =>
+      expect(node()?.actions[0]?.icon?.svg).toContain('lucide-chevron-up'),
+    )
+    await waitFor(() =>
+      expect(frameTexts(canvasElement)).toEqual([
+        expect.stringContaining('Slide 1'),
+        expect.stringContaining('Slide 1'),
+      ]),
+    )
+    expect(await run('next')).toEqual({ ran: true })
+    await waitFor(() => expect(node()?.actions[1]?.disabled).toBe(false))
+    expect(await run('next')).toEqual({ ran: true })
+    await waitFor(() => expect(node()?.actions[1]?.disabled).toBe(true))
+    expect(await run('next')).toEqual({ ran: false })
+    expect(frameTexts(canvasElement)).toEqual([
+      expect.stringContaining('Slide 3'),
+      expect.stringContaining('Slide 3'),
+    ])
+
+    await peer.client.emit('selection.set', { nodeIds: [] })
+    await waitFor(() => expect(node()).toBeNull())
+  },
+})
+
+/** Still reports the actions read-only, and refuses running them. */
+export const NodeActionsReadOnly = meta.story({
+  beforeEach: panels.fresh({ readOnly: true }),
+  render: panels.render,
+  play: async () => {
+    const { peer, ids } = panels.current()
+    await showFrames(peer)
+    await peer.client.emit('selection.set', { nodeIds: [ids.panel] })
+    await waitFor(() =>
+      expect(peer.last('selection.node')?.node?.actions).toHaveLength(3),
+    )
+    await expect(
+      peer.client.request('node.runAction', {
+        nodeId: ids.panel,
+        actionId: 'toggle',
+      }),
+    ).rejects.toMatchObject({ code: 'read_only' })
   },
 })

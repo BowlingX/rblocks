@@ -1,4 +1,4 @@
-export { copyNode, nodeCommands } from './node-clipboard.js'
+export { copyNode, nodeCommands, selectableParentOf } from './node-clipboard.js'
 export { coreTarget, renameNode } from './node-edits.js'
 export {
   useCommandHandlers,

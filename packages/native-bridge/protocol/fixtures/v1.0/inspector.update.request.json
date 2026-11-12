@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "inspector.update",
-  "id": "req-24",
+  "id": "req-25",
   "payload": {
     "nodeId": "hero",
     "value": {

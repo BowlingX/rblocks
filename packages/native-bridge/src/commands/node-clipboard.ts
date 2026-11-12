@@ -83,12 +83,17 @@ export function nodeCommands(
   requireComponents(doc, nodeIds)
   const first = nodeIds.at(0)
   const last = nodeIds.at(-1)
-  const parentId = first ? parentNodeOf(doc, first) : null
   return {
     moveUp: edgeSibling(doc, nodeIds, -1) !== null,
     moveDown: edgeSibling(doc, nodeIds, 1) !== null,
     paste:
       snapshot !== null && pasteTarget(doc, snapshot, last ?? null) !== null,
-    parentId: parentId && isSelectableNode(doc, parentId) ? parentId : null,
+    parentId: first ? selectableParentOf(doc, first) : null,
   }
+}
+
+/** The component whose slot holds `nodeId`; null at the document root or where the canvas can't select it. */
+export function selectableParentOf(doc: Doc, nodeId: string) {
+  const parentId = parentNodeOf(doc, nodeId)
+  return parentId && isSelectableNode(doc, parentId) ? parentId : null
 }

@@ -1,0 +1,26 @@
+{
+  "kind": "event",
+  "type": "selection.node",
+  "payload": {
+    "node": {
+      "nodeId": "slider",
+      "parentId": "hero",
+      "actions": [
+        {
+          "id": "next",
+          "label": "Next slide",
+          "icon": {
+            "svg": "<svg viewBox=\"0 0 16 16\"><path d=\"M6 4l4 4-4 4\"/></svg>"
+          },
+          "disabled": false
+        },
+        {
+          "id": "reset",
+          "label": "Reset title",
+          "icon": null,
+          "disabled": true
+        }
+      ]
+    }
+  }
+}

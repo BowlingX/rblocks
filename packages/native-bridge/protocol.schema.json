@@ -2089,6 +2089,29 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "node.runAction"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRunActionPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Runs one of the component's editor actions, its prop edits as one undo step; ran is false when the node no longer has the action or the action is disabled."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
                   "const": "outline.rename"
                 },
                 "payload": {
@@ -2474,6 +2497,35 @@
       ],
       "description": "Everything native dispatches to the page."
     },
+    "NodeAction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Graphic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for an action whose icon is missing or renders anything but one svg element."
+        },
+        "disabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "label", "icon", "disabled"],
+      "additionalProperties": false,
+      "description": "One of a component's editor actions, which node.runAction runs."
+    },
     "NodeAtPayload": {
       "type": "object",
       "properties": {
@@ -2831,6 +2883,21 @@
         }
       },
       "required": ["nextNodeId"],
+      "additionalProperties": false
+    },
+    "NodeRunActionPayload": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["nodeId", "actionId"],
       "additionalProperties": false
     },
     "NodeSelection": {
@@ -3204,6 +3271,25 @@
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "The selected nodes, whenever they change."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "selection.node"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SelectionNodePayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The one selected component's parent and editor actions, whenever they change; null unless exactly one component is selected."
             },
             {
               "type": "object",
@@ -3884,6 +3970,28 @@
                 },
                 "result": {
                   "$ref": "#/$defs/NodeCommandState"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.runAction"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
                 }
               },
               "required": ["kind", "type", "id", "result"],
@@ -4790,6 +4898,36 @@
       "required": ["treeRowId", "kind", "variantId", "richtext"],
       "additionalProperties": false
     },
+    "SelectedNode": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The component whose slot holds the node, which selecting the parent selects; null at the document root."
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeAction"
+          },
+          "description": "The component's editor actions in the order its schema lists them."
+        }
+      },
+      "required": ["nodeId", "parentId", "actions"],
+      "additionalProperties": false
+    },
     "SelectionAtPayload": {
       "type": "object",
       "properties": {
@@ -4819,6 +4957,23 @@
         }
       },
       "required": ["nodeId"],
+      "additionalProperties": false
+    },
+    "SelectionNodePayload": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SelectedNode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["node"],
       "additionalProperties": false
     },
     "SessionRenewPayload": {

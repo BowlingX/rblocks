@@ -1,0 +1,65 @@
+'use client'
+
+import { useEffect, useMemo, useRef } from 'react'
+
+import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+
+import { useNode } from '@rblocks/core/cms'
+import { nudgeLayout } from '@rblocks/core/internal/frame/iframe-observer.js'
+import { useStore } from 'zustand'
+
+import type { MessageHandlers } from '#transport'
+
+import { useEditHandlers, useFrameChannel } from '#bridge'
+import { useCanvas } from '#canvas'
+import { type NativeMessages, type SelectedNode } from '#protocol'
+import { useSelection } from '#selection'
+
+import { useEditorApis } from './editor-apis.js'
+import { runNodeAction, selectedNodeOf } from './node-actions.js'
+
+type Doc = PageDocument<SchemaRegistry>
+
+function useSelectedNodeReport(doc: Doc) {
+  const apis = useEditorApis()
+  const nodeId = useStore(useSelection(), ({ nodeIds }) =>
+    nodeIds.length === 1 ? nodeIds[0]! : null,
+  )
+  const node = useNode(doc, nodeId)
+  const version = useStore(apis.versions, (state) => state.version)
+  const reported = useRef<SelectedNode | null>(null)
+  const invalidate = useFrameChannel('selection.node', () => ({
+    node: reported.current,
+  }))
+  useEffect(() => {
+    let current = true
+    const report = (selected: SelectedNode | null) => {
+      if (!current) return
+      reported.current = selected
+      invalidate()
+    }
+    if (nodeId && node) void selectedNodeOf(doc, apis, nodeId).then(report)
+    else report(null)
+    return () => {
+      current = false
+    }
+  }, [doc, apis, nodeId, node, version, invalidate])
+}
+
+/** Reports the selected component's parent and editor actions as its props and apis change, and runs its actions for native. */
+export function useNodeActions(doc: Doc) {
+  const apis = useEditorApis()
+  const canvas = useCanvas()
+  useSelectedNodeReport(doc)
+  const handlers = useMemo<MessageHandlers<NativeMessages>>(
+    () => ({
+      'node.runAction': ({ nodeId, actionId }) => {
+        const result = runNodeAction(doc, apis, nodeId, actionId)
+        if (result.ran) for (const { id } of canvas.frames) nudgeLayout(id)
+        return result
+      },
+    }),
+    [doc, apis, canvas],
+  )
+  useEditHandlers(handlers)
+}

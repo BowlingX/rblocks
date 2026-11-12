@@ -166,6 +166,11 @@ export const nodeNativeMessages = defineMessages({
     }),
     commandStateSchema,
   ),
+  'node.runAction': request(
+    "Runs one of the component's editor actions, its prop edits as one undo step; ran is false when the node no longer has the action or the action is disabled.",
+    z.strictObject({ nodeId: idSchema, actionId: idSchema }),
+    ranSchema,
+  ),
 })
 
 export type NodeTarget = z.infer<typeof nodeTargetSchema>
