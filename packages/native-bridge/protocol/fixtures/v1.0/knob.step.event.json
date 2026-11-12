@@ -1,0 +1,9 @@
+{
+  "kind": "event",
+  "type": "knob.step",
+  "payload": {
+    "nodeId": "hero",
+    "key": "paddingTop:top:inside",
+    "steps": -10
+  }
+}

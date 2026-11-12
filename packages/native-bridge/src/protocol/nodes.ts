@@ -185,10 +185,17 @@ export const nodeNativeMessages = defineMessages({
     ranSchema,
   ),
   'knob.set': event(
-    "Sets the spacing knob's prop to value, rounded to the knob's step and kept within its range; outside a drag each write is its own undo step.",
+    "Sets the dragged spacing knob's prop to value, rounded to the knob's step and kept within its range; it writes only between knob.begin and knob.end.",
     named(
       'KnobSet',
       z.strictObject({ ...knobRefSchema.shape, value: z.number() }),
+    ),
+  ),
+  'knob.step': event(
+    "Moves the spacing knob's prop from its current value by steps times the knob's step, kept within its range, as one undo step.",
+    named(
+      'KnobStep',
+      z.strictObject({ ...knobRefSchema.shape, steps: z.number().int() }),
     ),
   ),
   'knob.end': event(

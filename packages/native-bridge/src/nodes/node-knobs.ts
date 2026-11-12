@@ -1,7 +1,8 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { SpacingKnobBinding } from '@rblocks/core/internal/editor/canvas-controls/types.js'
 
-import { createKnobBinding } from '@rblocks/core/internal/editor/canvas-controls/knob-binding.js'
+import { createKnobBindings } from '@rblocks/core/internal/editor/canvas-controls/knob-binding.js'
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 
 import type { SpacingKnob } from '#protocol'
 
@@ -12,31 +13,17 @@ type Doc = PageDocument<SchemaRegistry>
 const NO_KNOBS: readonly SpacingKnobBinding[] = []
 const bindings = new WeakMap<Doc, Map<string, readonly SpacingKnobBinding[]>>()
 
-function createBindings(doc: Doc, nodeId: string) {
-  const schema = componentSchemaOf(doc, nodeId)
-  const spacing = schema?.editor?.spacing
-  if (!schema || !spacing) return NO_KNOBS
-  const defaults = schema.defaultValues?.() as
-    | Record<string, unknown>
-    | undefined
-  return spacing.map((knob) =>
-    createKnobBinding(doc, nodeId, schema, knob, defaults),
-  )
-}
-
 /** The spacing knobs of the component `nodeId`, as its schema lists them; built once per node. */
 export function knobBindingsOf(doc: Doc, nodeId: string) {
-  let byNode = bindings.get(doc)
-  if (!byNode) {
-    byNode = new Map()
-    bindings.set(doc, byNode)
-  }
-  let knobs = byNode.get(nodeId)
-  if (!knobs) {
-    knobs = createBindings(doc, nodeId)
-    byNode.set(nodeId, knobs)
-  }
-  return knobs
+  const byNode = getOrCreate(
+    bindings,
+    doc,
+    () => new Map<string, readonly SpacingKnobBinding[]>(),
+  )
+  return getOrCreate(byNode, nodeId, () => {
+    const schema = componentSchemaOf(doc, nodeId)
+    return schema ? createKnobBindings(doc, nodeId, schema) : NO_KNOBS
+  })
 }
 
 export function knobBindingOf(doc: Doc, nodeId: string, key: string) {
@@ -56,12 +43,4 @@ export function spacingKnobOf(knob: SpacingKnobBinding): SpacingKnob {
     value,
     text: knob.formatLabel(value),
   }
-}
-
-/** `value` rounded to the knob's step and kept within its range, as the web's knob drags write it. */
-export function knobValue(knob: SpacingKnobBinding, value: number) {
-  const stepped = knob.step
-    ? Math.round(value / knob.step) * knob.step
-    : Math.round(value)
-  return Math.min(Math.max(stepped, knob.min ?? 0), knob.max ?? Infinity)
 }

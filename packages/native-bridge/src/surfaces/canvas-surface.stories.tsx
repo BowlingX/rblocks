@@ -709,7 +709,7 @@ export const NodeActions = meta.story({
   },
 })
 
-/** Reports the selected component's spacing knobs as their props change; a drag writes rounded, bounded values as one undo step, and a cancelled one writes nothing. */
+/** Reports the selected component's spacing knobs as their props change; a drag writes rounded, bounded values as one undo step, a cancelled one writes nothing, and each step is its own undo step. */
 export const NodeKnobs = meta.story({
   beforeEach: panels.fresh(),
   render: panels.render,
@@ -751,7 +751,12 @@ export const NodeKnobs = meta.story({
     await waitFor(() => expect(knob()?.value).toBe(16))
 
     await set(8)
-    await waitFor(() => expect(knob()?.value).toBe(8))
+    await peer.client.emit('knob.step', { ...ref, steps: 1 })
+    await waitFor(() => expect(knob()?.value).toBe(20))
+    await peer.client.emit('knob.step', { ...ref, steps: -10 })
+    await waitFor(() => expect(knob()?.value).toBe(0))
+    await peer.client.request('history.undo', {})
+    await waitFor(() => expect(knob()?.value).toBe(20))
     expect(
       await peer.client.request('knob.begin', { ...ref, key: 'margin' }),
     ).toEqual({ ran: false })
