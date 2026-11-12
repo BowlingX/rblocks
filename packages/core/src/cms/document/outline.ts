@@ -73,6 +73,12 @@ export function isSelectableNode(
   return isComponentType(doc.getNodeType(nodeId))
 }
 
+/** The components in the subtree of `nodeId`, the node included. */
+export function countComponents(doc: Doc, nodeId: string) {
+  const descendants = doc.tree.getAllDescendants(nodeId)
+  return 1 + descendants.filter((id) => isSelectableNode(doc, id)).length
+}
+
 function firstSlotName(registry: SchemaRegistry, type: string | null) {
   return Object.keys(slotsOf(registry, type))[0] ?? null
 }

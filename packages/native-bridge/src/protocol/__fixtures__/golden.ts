@@ -371,8 +371,12 @@ const EXCHANGES: Exchanges = {
     { clip: { label: 'Hero', count: 3, snapshot: 'AQLmA4CkAQ==' } },
   ],
   'node.paste': [
-    { snapshot: 'AQLmA4CkAQ==', target },
+    { snapshot: 'AQLmA4CkAQ==', nodeId: 'hero' },
     { nodeId: 'hero-pasted' },
+  ],
+  'node.commands': [
+    { nodeIds: ['hero'], snapshot: 'AQLmA4CkAQ==' },
+    { moveUp: false, moveDown: true, paste: true, parentId: null },
   ],
   'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],
   'inspector.describe': [

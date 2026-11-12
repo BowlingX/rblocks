@@ -12,6 +12,7 @@ import {
   isSnapshotCompatible,
 } from '#cms'
 import {
+  countComponents,
   isSelectableNode,
   pasteNodeCommand,
   placementFor,
@@ -42,11 +43,6 @@ function pastePlacement(
     return null
   }
   return placementFor(doc, snapshot.rootType, nodeId, PASTE_ORDER)
-}
-
-function countComponents(doc: Doc, nodeId: string) {
-  const descendants = doc.tree.getAllDescendants(nodeId)
-  return 1 + descendants.filter((id) => isSelectableNode(doc, id)).length
 }
 
 /**

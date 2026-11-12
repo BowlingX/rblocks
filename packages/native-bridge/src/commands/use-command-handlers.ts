@@ -10,6 +10,7 @@ import { useEditHandlers } from '#bridge'
 import { type NativeMessages } from '#protocol'
 import { useSelection } from '#selection'
 
+import { pasteNode } from './node-clipboard.js'
 import {
   duplicateNodes,
   moveNodes,
@@ -45,6 +46,8 @@ export function useCommandHandlers(doc: Doc) {
         return {}
       },
       'node.moveBy': ({ nodeIds, offset }) => moveNodesBy(doc, nodeIds, offset),
+      'node.paste': ({ snapshot, nodeId }) =>
+        pasteNode(doc, selection, snapshot, nodeId),
     }),
     [doc, selection],
   )

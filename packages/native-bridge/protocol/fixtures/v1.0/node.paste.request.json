@@ -4,9 +4,6 @@
   "id": "req-19",
   "payload": {
     "snapshot": "AQLmA4CkAQ==",
-    "target": {
-      "targetId": "hero",
-      "position": "after"
-    }
+    "nodeId": "hero"
   }
 }

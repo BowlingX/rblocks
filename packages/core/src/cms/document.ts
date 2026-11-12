@@ -39,6 +39,7 @@ export {
   canDropInside,
   canDropNodes,
   canDropOnNode,
+  countComponents,
   dropTargetsFor,
   dropTargetsForNodes,
   isSelectableNode,
