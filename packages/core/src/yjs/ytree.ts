@@ -4,7 +4,10 @@ import * as Y from 'yjs'
 import { compareStrings } from '#utils/compare-strings.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
+import { defineDisposeSymbols } from './dispose-symbol.js'
 import { directChildKey, eventBranchKey } from './event-branch-key.js'
+
+defineDisposeSymbols()
 
 type TreeObserver = () => void
 type Edge = 'start' | 'end'
