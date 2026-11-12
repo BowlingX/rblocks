@@ -5,11 +5,11 @@ import {
   isSelectableNode,
   moveNodesCommand,
   type NodeTarget as CoreNodeTarget,
-  parentNodeOf,
   renameNodeCommand,
   siblingOf,
   undoableEdit,
 } from '@rblocks/core/cms/document.js'
+import { selectionAfterRemoval } from '@rblocks/core/internal/cms/document/node-relations.js'
 
 import type { NodeTarget } from '#protocol'
 import type { SelectionStore } from '#selection'
@@ -31,25 +31,7 @@ function requireComponents(doc: Doc, nodeIds: readonly string[]) {
 
 /** One undo step of several document edits. */
 function editAsOne<T>(doc: Doc, edit: () => T): T {
-  let result: T | undefined
-  undoableEdit(doc, () =>
-    doc.ydoc.transact(() => {
-      result = edit()
-    }),
-  )
-  return result as T
-}
-
-/** The nearest neighbour of `nodeId` that stays, else its parent. */
-function survivorOf(doc: Doc, nodeId: string, removed: ReadonlySet<string>) {
-  for (const offset of [1, -1] as const) {
-    let sibling = siblingOf(doc, nodeId, offset)
-    while (sibling !== null && removed.has(sibling)) {
-      sibling = siblingOf(doc, sibling, offset)
-    }
-    if (sibling !== null) return sibling
-  }
-  return parentNodeOf(doc, nodeId)
+  return undoableEdit(doc, () => doc.ydoc.transact(edit))
 }
 
 export function coreTarget({ targetId, position }: NodeTarget): CoreNodeTarget {
@@ -64,7 +46,7 @@ export function removeNodes(
 ) {
   requireComponents(doc, nodeIds)
   const removed = new Set(nodeIds)
-  const nextNodeId = survivorOf(doc, nodeIds.at(-1)!, removed)
+  const nextNodeId = selectionAfterRemoval(doc, nodeIds.at(-1)!, removed)
   const selected = selection.getState().nodeIds
   editAsOne(doc, () => {
     for (const nodeId of nodeIds) doc.deleteNode(nodeId)

@@ -31,18 +31,21 @@ import { measureRemoteTargets } from './remote-targets.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
+/** The label the overlay and native show for a node. */
+export function nodeLabel(doc: Doc, intl: IntlShape, nodeId: string) {
+  return getNodeLabel(
+    nodeId,
+    { type: doc.getNodeType(nodeId) ?? '' },
+    doc,
+    intl,
+  )
+}
+
 function labelCache(doc: Doc, intl: IntlShape) {
   const labels = new Map<string, string>()
   return {
     of: (nodeId: string) =>
-      getOrCreate(labels, nodeId, () =>
-        getNodeLabel(
-          nodeId,
-          { type: doc.getNodeType(nodeId) ?? '' },
-          doc,
-          intl,
-        ),
-      ),
+      getOrCreate(labels, nodeId, () => nodeLabel(doc, intl, nodeId)),
     forget: () => labels.clear(),
   }
 }

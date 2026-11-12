@@ -20,14 +20,15 @@ export const nodeTargetSchema = named(
   'Where nodes go: before or after targetId, or inside it; inside a slot (nodeId:slotName) puts them in that slot, inside a component in its first slot.',
 )
 
-const nodeIdsSchema = described(
-  z.array(idSchema).min(1),
-  'Components in document order, none inside another.',
+const nodeIdsSchema = named(
+  'NodeIds',
+  z.strictObject({
+    nodeIds: described(
+      z.array(idSchema).min(1),
+      'Components in document order, none inside another.',
+    ),
+  }),
 )
-
-const nodeIdsShape = { nodeIds: nodeIdsSchema }
-
-const nodeIdsPayloadSchema = named('NodeIds', z.strictObject(nodeIdsShape))
 
 const componentTypeSchema = described(z.string().min(1), 'A component type.')
 
@@ -85,7 +86,7 @@ export const nodeNativeMessages = defineMessages({
   ),
   'node.remove': request(
     'Deletes the nodes as one undo step.',
-    nodeIdsPayloadSchema,
+    nodeIdsSchema,
     z.strictObject({
       nextNodeId: described(
         idSchema.nullable(),
@@ -95,27 +96,27 @@ export const nodeNativeMessages = defineMessages({
   ),
   'node.duplicate': request(
     'Places a copy right after each node as one undo step and selects the copies; answers with them.',
-    nodeIdsPayloadSchema,
-    nodeIdsPayloadSchema,
+    nodeIdsSchema,
+    nodeIdsSchema,
   ),
   'node.move': request(
     'Moves the nodes to a target, each after the one before, as one undo step.',
-    z.strictObject({ ...nodeIdsShape, target: nodeTargetSchema }),
+    nodeIdsSchema.extend({ target: nodeTargetSchema }),
     emptySchema,
   ),
   'node.moveBy': request(
     'Moves the nodes before the sibling preceding the first (-1) or after the one following the last (1) as one undo step; ran is false when there is no such sibling.',
-    z.strictObject({ ...nodeIdsShape, offset: z.literal([-1, 1]) }),
+    nodeIdsSchema.extend({ offset: z.literal([-1, 1]) }),
     ranSchema,
   ),
   'node.dropTargets': request(
     'Every target that takes all the nodes at once, outside their own subtrees; empty when one of them cannot move.',
-    nodeIdsPayloadSchema,
+    nodeIdsSchema,
     z.strictObject({ targets: z.array(nodeTargetSchema) }),
   ),
   'node.dropTarget': request(
     'Where the nodes land when dropped at a point in world coordinates, outside their own subtrees; null where nothing takes them.',
-    z.strictObject({ ...nodeIdsShape, point: pointSchema }),
+    nodeIdsSchema.extend({ point: pointSchema }),
     z.strictObject({ drop: dropSchema.nullable() }),
   ),
   'node.insert': request(

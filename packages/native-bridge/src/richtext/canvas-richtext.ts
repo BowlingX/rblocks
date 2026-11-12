@@ -10,6 +10,7 @@ import type { Point } from '#protocol'
 
 import { useBridge, useNativeCapability } from '#bridge'
 import { type CanvasValue, useCanvas } from '#canvas'
+import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
 import { frameProjection } from '#canvas/node-rects.js'
 
 import { placeSelection, startEditing } from './canvas-placement.js'
@@ -18,7 +19,7 @@ import {
   listenForLongPresses,
   type PressSession,
 } from './edit-gestures.js'
-import { editableFieldAt, fieldEditorIn } from './frame-fields.js'
+import { editableFieldAt, fieldEditorIn, fieldToEdit } from './frame-fields.js'
 import { useRichtext } from './richtext-context.js'
 import { deactivate, type RichtextStore, setPressed } from './richtext-store.js'
 import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
@@ -37,10 +38,21 @@ function editWord(
   startEditing(store, { ...field, initialSelection }, editor)
 }
 
+/** The field a long press on `hit` edits in place; null while a field is edited. */
+export function pressedField(store: RichtextStore, hit: NodeHit | null) {
+  return hit && !store.getState().target ? fieldToEdit(hit) : null
+}
+
+/** Whether native edits richtext in place on this page: it announced `richtext` and the page is not read-only. */
+export function useEditsInPlace() {
+  const inPlace = useNativeCapability('richtext')
+  const { readOnly } = useBridge().configure
+  return inPlace && !readOnly
+}
+
 function pressToEdit(canvas: CanvasValue, doc: Doc, store: RichtextStore) {
   return (point: Point): PressSession | null => {
-    if (store.getState().target) return null
-    const hit = editableFieldAt(canvas.surface, doc, point)
+    const hit = pressedField(store, nodeHitAt(canvas.surface, doc, point))
     if (!hit) return null
     const { field } = hit
     setPressed(store, { ...field, stage: 'holding' })

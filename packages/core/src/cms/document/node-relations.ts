@@ -30,11 +30,28 @@ export function firstChildOf(doc: Doc, nodeId: string) {
   return null
 }
 
-/** Where the selection moves once `nodeId` is removed: next sibling, previous sibling, then parent. */
-export function selectionAfterRemoval(doc: Doc, nodeId: string) {
+function siblingStaying(
+  doc: Doc,
+  nodeId: string,
+  offset: -1 | 1,
+  removed: ReadonlySet<string> | undefined,
+) {
+  let sibling = siblingOf(doc, nodeId, offset)
+  while (sibling !== null && removed?.has(sibling)) {
+    sibling = siblingOf(doc, sibling, offset)
+  }
+  return sibling
+}
+
+/** Where the selection moves once `nodeId` and the siblings in `removed` are removed: next sibling, previous sibling, then parent. */
+export function selectionAfterRemoval(
+  doc: Doc,
+  nodeId: string,
+  removed?: ReadonlySet<string>,
+) {
   return (
-    siblingOf(doc, nodeId, 1) ??
-    siblingOf(doc, nodeId, -1) ??
+    siblingStaying(doc, nodeId, 1, removed) ??
+    siblingStaying(doc, nodeId, -1, removed) ??
     parentNodeOf(doc, nodeId)
   )
 }

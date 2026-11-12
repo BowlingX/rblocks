@@ -186,8 +186,3 @@ export function createNodeRectCache(canvas: MeasuredCanvas) {
 }
 
 export type NodeRectCache = ReturnType<typeof createNodeRectCache>
-
-/** The rects of `nodeId` in world coordinates by frame, read now. */
-export function nodeWorldRects(canvas: MeasuredCanvas, nodeId: string) {
-  return createNodeRectCache(canvas).of(nodeId)
-}

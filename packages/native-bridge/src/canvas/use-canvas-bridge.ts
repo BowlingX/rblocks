@@ -15,7 +15,7 @@ import { useCanvas } from './canvas-context.js'
 import { moveFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
 import { inPrimaryFrame, primaryRect } from './frame-layout.js'
-import { nodeWorldRects } from './node-rects.js'
+import { createNodeRectCache } from './node-rects.js'
 import { useFrameLayoutChanges } from './use-canvas-changes.js'
 import { whenChanged } from './when-changed.js'
 import { WORLD } from './world.js'
@@ -48,7 +48,7 @@ export function useCameraHandlers() {
         const frame = cameraFrame(view, insets, camera)
         const rects = inPrimaryFrame(
           canvas.frames,
-          nodeWorldRects(canvas, nodeId),
+          createNodeRectCache(canvas).of(nodeId),
         ).map(({ rect }) => screenRectOf(rect, frame.camera))
         const transform = revealView(frame, rects)
         return { camera: transform && cameraOf(transform) }

@@ -1,1 +1,1 @@
-export { useOverlayReporter } from './use-overlay-reporter.js'
+export { nodeLabel, useOverlayReporter } from './use-overlay-reporter.js'

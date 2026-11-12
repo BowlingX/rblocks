@@ -350,7 +350,7 @@ const EXCHANGES: Exchanges = {
     { nodeIds: ['footer'], point: { x: 240, y: 132 } },
     {
       drop: {
-        target: { targetId: 'hero', position: 'after' },
+        target,
         frameId: 'page-1',
         rect: { x: 0, y: 0, width: 1024, height: 480 },
         direction: 'vertical',

@@ -7,7 +7,7 @@ import { liveEditorIn } from '@rblocks/core/internal/tiptap/toolbar-model/live-e
 
 import type { Point, Rect } from '#protocol'
 
-import { nodeHitAt } from '#canvas/node-at-point.js'
+import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
 import { fieldElementIn } from '#canvas/node-rects.js'
 
 import type { FieldKey, PlacedField } from './richtext-store.js'
@@ -31,27 +31,11 @@ export function fieldEditorIn(
   return field && liveEditorIn(field)
 }
 
-function fieldHitAt(
-  surface: FrameSurface,
-  doc: PageDocument<SchemaRegistry>,
-  point: Point,
-) {
-  const hit = nodeHitAt(surface, doc, point)
-  if (!hit || hit.isSymbol) return null
-  const field = getRichTextAtPoint(hit.hit)
-  return field && { field, hit: hit.hit }
-}
-
-/** The richtext field to edit under a point in the page's CSS pixels, with its frame's document and the point in its frame. */
-export function editableFieldAt(
-  surface: FrameSurface,
-  doc: PageDocument<SchemaRegistry>,
-  point: Point,
-) {
-  const found = fieldHitAt(surface, doc, point)
-  const frameDocument = found?.hit.iframe.contentDocument
-  if (!found || !isEditableIn(frameDocument, found.field)) return null
-  const { field, hit } = found
+/** The richtext field to edit at a node hit, with its frame's document and the point in its frame. */
+export function fieldToEdit({ isSymbol, hit }: NodeHit) {
+  const field = isSymbol ? null : getRichTextAtPoint(hit)
+  const frameDocument = hit.iframe.contentDocument
+  if (!field || !isEditableIn(frameDocument, field)) return null
   const placed: PlacedField = {
     frameId: field.iframeId,
     nodeId: field.nodeId,
@@ -62,6 +46,16 @@ export function editableFieldAt(
     frameDocument,
     local: { x: hit.iframeX, y: hit.iframeY },
   }
+}
+
+/** The richtext field to edit under a point in the page's CSS pixels; see {@link fieldToEdit}. */
+export function editableFieldAt(
+  surface: FrameSurface,
+  doc: PageDocument<SchemaRegistry>,
+  point: Point,
+) {
+  const hit = nodeHitAt(surface, doc, point)
+  return hit && fieldToEdit(hit)
 }
 
 interface Edges {
