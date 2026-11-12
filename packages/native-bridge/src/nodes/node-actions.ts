@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react'
+
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { EditorAction, EditorApiMethods } from '@rblocks/core/schema'
 
 import { NODE_TYPE_SLOT, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
-import { undoableEdit } from '@rblocks/core/cms/document.js'
+import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
 
-import type { NodeAction, SelectedNode } from '#protocol'
+import type { Graphic, NodeAction, SelectedNode } from '#protocol'
 
-import { selectableParentOf } from '#commands'
+import { editAsOne, selectableParentOf } from '#commands'
 import { graphicOf } from '#render'
 
 import type { EditorApis } from './editor-apis.js'
@@ -16,33 +18,43 @@ type Props = Record<string, unknown>
 type ErasedAction = EditorAction<Props, EditorApiMethods>
 
 const NO_ACTIONS: readonly ErasedAction[] = []
+const staticIcons = new WeakMap<ErasedAction, Promise<Graphic | null>>()
 
-/** The editor actions of the component `nodeId`, as its schema lists them; none for slots, symbols or a missing node. */
-export function editorActionsOf(doc: Doc, nodeId: string) {
+function editorActionsOf(doc: Doc, nodeId: string) {
   const type = doc.getNodeType(nodeId)
-  if (!type || type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
+  if (type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
     return NO_ACTIONS
   }
-  const schema = Object.hasOwn(doc.registry, type)
-    ? doc.registry[type]
-    : undefined
-  return (
-    (schema?.editor?.actions as readonly ErasedAction[] | undefined) ??
-    NO_ACTIONS
-  )
+  const actions = ownValue(doc.registry, type)?.editor?.actions as
+    | readonly ErasedAction[]
+    | undefined
+  return actions ?? NO_ACTIONS
+}
+
+function graphicIn(icon: ReactNode) {
+  return icon == null ? null : graphicOf(icon)
+}
+
+function iconOf(action: ErasedAction, props: Props, api: EditorApiMethods) {
+  const { icon } = action
+  if (typeof icon === 'function') return graphicIn(icon(props, api))
+  let graphic = staticIcons.get(action)
+  if (!graphic) {
+    graphic = Promise.resolve(graphicIn(icon))
+    staticIcons.set(action, graphic)
+  }
+  return graphic
 }
 
 async function nodeActionOf(
   action: ErasedAction,
-  props: Readonly<Props>,
+  props: Props,
   api: EditorApiMethods,
 ): Promise<NodeAction> {
-  const icon =
-    typeof action.icon === 'function' ? action.icon(props, api) : action.icon
   return {
     id: action.id,
     label: action.label,
-    icon: icon == null ? null : await graphicOf(icon),
+    icon: await iconOf(action, props, api),
     disabled: action.disabled?.(props, api) ?? false,
   }
 }
@@ -78,7 +90,7 @@ export function runNodeAction(
   const props = doc.getNodeProps(nodeId) as Props | null
   const api = apis.of(nodeId)
   if (!action || !props || action.disabled?.(props, api)) return { ran: false }
-  undoableEdit(doc, () => doc.ydoc.transact(() => action.run({ props, api })))
+  editAsOne(doc, () => action.run({ props, api }))
   apis.changed()
   return { ran: true }
 }

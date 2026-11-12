@@ -25,6 +25,7 @@ import { useOverlayReporter } from '#measure'
 import {
   createEditorApis,
   EditorApisContext,
+  SelectedNodeReport,
   useNodeActions,
   useNodeQueries,
 } from '#nodes'
@@ -76,7 +77,12 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
   useCommandHandlers(doc)
   useNodeQueries(doc)
   useNodeActions(doc)
-  return <OutlineBridge doc={doc} />
+  return (
+    <>
+      <SelectedNodeReport doc={doc} />
+      <OutlineBridge doc={doc} />
+    </>
+  )
 }
 
 function EditingCanvas({
