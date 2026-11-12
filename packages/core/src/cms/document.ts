@@ -27,7 +27,9 @@ export {
 export {
   type NodeSnapshot,
   decodeNodeSnapshot,
+  decodeNodeSnapshotBase64,
   isSnapshotCompatible,
+  pastePlacement,
 } from './document/node-snapshot.js'
 export { type NodeTarget, placementFor } from './document/node-target.js'
 export {

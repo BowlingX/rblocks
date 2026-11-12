@@ -5,17 +5,15 @@ import { useCallback, useMemo } from 'react'
 import { useIntl } from 'react-intl'
 
 import {
-  type NodeSnapshot,
   type PageDocument,
   type SchemaRegistry,
   encodeUpdateBase64,
-  isSnapshotCompatible,
 } from '#cms'
 import {
   countComponents,
   isSelectableNode,
   pasteNodeCommand,
-  placementFor,
+  pastePlacement,
 } from '#cms/document.js'
 import { useOptionalToast } from '#ui/toast'
 
@@ -31,19 +29,6 @@ import {
 import { messages } from './node-clipboard.lang.js'
 
 type Doc = PageDocument<SchemaRegistry>
-
-const PASTE_ORDER = ['after', 'inside'] as const
-
-function pastePlacement(
-  doc: Doc,
-  snapshot: NodeSnapshot,
-  nodeId: string | null,
-) {
-  if (!isSnapshotCompatible(snapshot, doc.registry, doc.documentId)) {
-    return null
-  }
-  return placementFor(doc, snapshot.rootType, nodeId, PASTE_ORDER)
-}
 
 /**
  * Copy, cut and paste of nodes of `doc` through the node clipboard shared by
