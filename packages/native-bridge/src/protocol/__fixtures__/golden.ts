@@ -323,6 +323,7 @@ const EVENTS: Events = {
   'selection.set': { nodeIds: ['hero', 'footer'] },
   'selection.hover': { nodeId: null },
   'knob.set': { nodeId: 'hero', key: 'paddingTop:top:inside', value: 80 },
+  'knob.step': { nodeId: 'hero', key: 'paddingTop:top:inside', steps: -10 },
   'knob.end': { cancel: false },
   'inspector.watch': { nodeId: 'hero' },
   'richtext.deactivate': {},

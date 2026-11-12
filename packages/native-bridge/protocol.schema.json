@@ -1329,6 +1329,27 @@
       "required": ["nodeId", "key", "value"],
       "additionalProperties": false
     },
+    "KnobStep": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The knob's key in selection.node."
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["nodeId", "key", "steps"],
+      "additionalProperties": false
+    },
     "LanguageTag": {
       "type": "string",
       "minLength": 1,
@@ -1636,7 +1657,26 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Sets the spacing knob's prop to value, rounded to the knob's step and kept within its range; outside a drag each write is its own undo step."
+              "description": "Sets the dragged spacing knob's prop to value, rounded to the knob's step and kept within its range; it writes only between knob.begin and knob.end."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "knob.step"
+                },
+                "payload": {
+                  "$ref": "#/$defs/KnobStep"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Moves the spacing knob's prop from its current value by steps times the knob's step, kept within its range, as one undo step."
             },
             {
               "type": "object",

@@ -10,6 +10,7 @@ import {
   shouldAnchorToolbarLeft,
   getToolbarVertical,
   shouldShowKnobs,
+  snapKnobValue,
   stepKnobValue,
 } from './knob-geometry.js'
 
@@ -68,6 +69,17 @@ describe('knobValueFromPointer', () => {
   it('snaps to the configured step', () => {
     expect(drag({ side: 'top', client: { x: 0, y: -41 }, step: 4 })).toBe(52)
     expect(drag({ side: 'top', client: { x: 0, y: -41.4 } })).toBe(51)
+  })
+})
+
+describe('snapKnobValue', () => {
+  it('rounds to the step, or a whole number, and keeps the value within the bounds', () => {
+    expect(snapKnobValue(30, { step: 4, max: 64 })).toBe(32)
+    expect(snapKnobValue(29.9, { step: 4 })).toBe(28)
+    expect(snapKnobValue(-8, { step: 4 })).toBe(0)
+    expect(snapKnobValue(100, { max: 64 })).toBe(64)
+    expect(snapKnobValue(12.4, {})).toBe(12)
+    expect(snapKnobValue(-2.5, { min: -20 })).toBe(-2)
   })
 })
 

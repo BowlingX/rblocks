@@ -54,3 +54,19 @@ export function createKnobBinding(
     beginDragSession: () => beginDragUndoSession(doc.undoManager),
   }
 }
+
+/** The knobs `schema.editor.spacing` lists for the component `nodeId`, reading defaults from the schema. */
+export function createKnobBindings(
+  doc: PageDocument<SchemaRegistry>,
+  nodeId: string,
+  schema: ComponentSchemaInput,
+): SpacingKnobBinding[] {
+  const spacing = schema.editor?.spacing
+  if (!spacing) return []
+  const defaults = schema.defaultValues?.() as
+    | Record<string, unknown>
+    | undefined
+  return spacing.map((knob) =>
+    createKnobBinding(doc, nodeId, schema, knob, defaults),
+  )
+}

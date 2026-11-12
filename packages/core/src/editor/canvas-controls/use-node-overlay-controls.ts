@@ -27,7 +27,7 @@ import type {
 } from './types.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
-import { createKnobBinding } from './knob-binding.js'
+import { createKnobBindings } from './knob-binding.js'
 import { useCopyRenderErrorAction } from './use-copy-render-error-action.js'
 
 type ErasedAction = EditorAction<Record<string, unknown>, EditorApiMethods>
@@ -88,21 +88,6 @@ function withDynamicIcons(
       ? { ...action, icon: icon(props, api) }
       : action
   })
-}
-
-function buildKnobBindings(
-  doc: PageDocument<SchemaRegistry>,
-  nodeId: string,
-  schema: ComponentSchemaInput,
-): SpacingKnobBinding[] {
-  const spacing = schema.editor?.spacing
-  if (!spacing) return []
-  const defaults = schema.defaultValues?.() as
-    | Record<string, unknown>
-    | undefined
-  return spacing.map((knob) =>
-    createKnobBinding(doc, nodeId, schema, knob, defaults),
-  )
 }
 
 const NO_ACTIONS: readonly ErasedAction[] = []
@@ -183,7 +168,7 @@ export function useNodeOverlayControls(
 
   const knobs = useMemo<SpacingKnobBinding[]>(
     () =>
-      doc && nodeId && schema ? buildKnobBindings(doc, nodeId, schema) : [],
+      doc && nodeId && schema ? createKnobBindings(doc, nodeId, schema) : [],
     [doc, nodeId, schema],
   )
 

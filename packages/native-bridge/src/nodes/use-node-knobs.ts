@@ -5,7 +5,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { DragUndoSession } from '@rblocks/core/internal/editor/canvas-controls/drag-undo-session.js'
 
-import { nudgeLayout } from '@rblocks/core/internal/frame/iframe-observer.js'
+import { commitFramesWrite } from '@rblocks/core/internal/editor/canvas-controls/commit-canvas-write.js'
+import {
+  snapKnobValue,
+  stepKnobValue,
+} from '@rblocks/core/internal/editor/overlays/selection-overlay/knob-geometry.js'
 
 import type { MessageHandlers } from '#transport'
 
@@ -14,26 +18,30 @@ import { useCanvas } from '#canvas'
 import { editAsOne } from '#commands'
 import { type NativeMessages } from '#protocol'
 
-import { knobBindingOf, knobValue } from './node-knobs.js'
+import { knobBindingOf } from './node-knobs.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** Moves the selected component's spacing knobs for native; a drag between knob.begin and knob.end is one undo step. */
+/**
+ * Moves the selected component's spacing knobs for native: a drag between knob.begin and knob.end is one undo step,
+ * each knob.step its own. Writes reach the frames' layout before the next paint, so the overlay measures them at once.
+ */
 export function useNodeKnobs(doc: Doc) {
   const canvas = useCanvas()
   const { readOnly } = useBridge().configure
   const drag = useRef<DragUndoSession | null>(null)
   const handlers = useMemo<MessageHandlers<NativeMessages>>(() => {
-    const relayout = () => {
-      for (const { id } of canvas.frames) nudgeLayout(id)
-    }
+    const commit = (write: () => void) =>
+      commitFramesWrite(
+        canvas.frames.map(({ id }) => id),
+        write,
+      )
     const end = (cancel: boolean) => {
       const session = drag.current
       drag.current = null
       if (!session) return
-      if (cancel) session.cancel()
+      if (cancel) commit(() => session.cancel())
       else session.end()
-      relayout()
     }
     return {
       'knob.begin': ({ nodeId, key }) => {
@@ -45,11 +53,17 @@ export function useNodeKnobs(doc: Doc) {
       },
       'knob.set': ({ nodeId, key, value }) => {
         const knob = knobBindingOf(doc, nodeId, key)
-        if (!knob) return
-        const write = () => knob.write(knobValue(knob, value))
-        if (drag.current) write()
-        else editAsOne(doc, write)
-        relayout()
+        if (knob && drag.current)
+          commit(() => knob.write(snapKnobValue(value, knob)))
+      },
+      'knob.step': ({ nodeId, key, steps }) => {
+        const knob = knobBindingOf(doc, nodeId, key)
+        if (!knob || steps === 0) return
+        const value = stepKnobValue(knob.read(), steps > 0 ? 1 : -1, {
+          ...knob,
+          multiplier: Math.abs(steps),
+        })
+        commit(() => editAsOne(doc, () => knob.write(value)))
       },
       'knob.end': ({ cancel }) => end(cancel),
     }

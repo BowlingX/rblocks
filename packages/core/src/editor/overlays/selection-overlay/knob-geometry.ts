@@ -97,10 +97,17 @@ export function knobValueFromPointer(args: {
     : args.client.x - args.startClient.x
   const outwardSign = args.side === 'top' || args.side === 'left' ? -1 : 1
   const sign = args.placement === 'outside' ? outwardSign : -outwardSign
-  const raw = args.startValue + (sign * axisDelta) / args.scale
+  return snapKnobValue(args.startValue + (sign * axisDelta) / args.scale, args)
+}
+
+/** `value` rounded to `step`, or a whole number, and kept within `min`, else 0, and `max`. */
+export function snapKnobValue(
+  value: number,
+  args: { min?: number; max?: number; step?: number },
+) {
   const stepped = args.step
-    ? Math.round(raw / args.step) * args.step
-    : Math.round(raw)
+    ? Math.round(value / args.step) * args.step
+    : Math.round(value)
   return clamp(stepped, args.min ?? 0, args.max ?? Infinity)
 }
 
