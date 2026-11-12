@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "session.renew",
-  "id": "req-32",
+  "id": "req-31",
   "payload": {
     "reason": "graphql"
   }

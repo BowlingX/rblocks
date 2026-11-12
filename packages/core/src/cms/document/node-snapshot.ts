@@ -99,7 +99,6 @@ export function decodeNodeSnapshotBase64(encoded: string) {
   }
 }
 
-/** The clipboard's paste order: after the node, else into its first slot that takes the copy. */
 const PASTE_ORDER = ['after', 'inside'] as const
 
 /**

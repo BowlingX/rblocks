@@ -322,6 +322,7 @@ const EVENTS: Events = {
   'pointer.hover': { enabled: false },
   'selection.set': { nodeIds: ['hero', 'footer'] },
   'selection.hover': { nodeId: null },
+  'knob.begin': { nodeId: 'hero', key: 'paddingTop:top:inside' },
   'knob.set': { nodeId: 'hero', key: 'paddingTop:top:inside', value: 80 },
   'knob.step': { nodeId: 'hero', key: 'paddingTop:top:inside', steps: -10 },
   'knob.end': { cancel: false },
@@ -412,10 +413,6 @@ const EXCHANGES: Exchanges = {
     { moveUp: false, moveDown: true, paste: true, parentId: null },
   ],
   'node.runAction': [{ nodeId: 'slider', actionId: 'next' }, { ran: true }],
-  'knob.begin': [
-    { nodeId: 'hero', key: 'paddingTop:top:inside' },
-    { ran: true },
-  ],
   'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],
   'inspector.describe': [
     { nodeId: 'hero' },

@@ -6,10 +6,10 @@ import {
   moveNodesCommand,
   type NodeTarget as CoreNodeTarget,
   renameNodeCommand,
+  selectionAfterRemoval,
   siblingOf,
   undoableEdit,
 } from '@rblocks/core/cms/document.js'
-import { selectionAfterRemoval } from '@rblocks/core/internal/cms/document/node-relations.js'
 
 import type { NodeTarget } from '#protocol'
 import type { SelectionStore } from '#selection'
@@ -39,28 +39,45 @@ export function coreTarget({ targetId, position }: NodeTarget): CoreNodeTarget {
   return { nodeId: targetId, position }
 }
 
-/** Deletes components as one undo step; when the selection loses them, it goes to the remaining selected nodes, else to the node that follows the last. */
+function insideAnyOf(doc: Doc, nodeId: string, ids: ReadonlySet<string>) {
+  for (
+    let id: string | null | undefined = doc.tree.getNodeParentFromKey(nodeId);
+    id;
+    id = doc.tree.getNodeParentFromKey(id)
+  ) {
+    if (ids.has(id)) return true
+  }
+  return false
+}
+
+/** `nodeIds` without the nodes inside another of them. */
+export function rootsOf(doc: Doc, nodeIds: readonly string[]) {
+  const ids = new Set(nodeIds)
+  return nodeIds.filter((nodeId) => !insideAnyOf(doc, nodeId, ids))
+}
+
+/** Deletes components and what they hold as one undo step; when the selection loses nodes, it goes to the remaining selected nodes, else to the node that follows the last. */
 export function removeNodes(
   doc: Doc,
   selection: SelectionStore,
   nodeIds: readonly string[],
 ) {
   requireComponents(doc, nodeIds)
-  const removed = new Set(nodeIds)
-  const nextNodeId = selectionAfterRemoval(doc, nodeIds.at(-1)!, removed)
+  const roots = rootsOf(doc, nodeIds)
+  const nextNodeId = selectionAfterRemoval(doc, roots.at(-1)!, new Set(roots))
   const selected = selection.getState().nodeIds
   editAsOne(doc, () => {
-    for (const nodeId of nodeIds) doc.deleteNode(nodeId)
+    for (const nodeId of roots) doc.deleteNode(nodeId)
   })
-  if (selected.some((nodeId) => removed.has(nodeId))) {
-    const remaining = selected.filter((nodeId) => isSelectableNode(doc, nodeId))
+  const remaining = selected.filter((nodeId) => isSelectableNode(doc, nodeId))
+  if (remaining.length < selected.length) {
     const handOver = remaining.length === 0 && nextNodeId
     selectNodes(selection, handOver ? [nextNodeId] : remaining)
   }
   return { nextNodeId }
 }
 
-/** Places a copy after each component as one undo step and selects the copies. */
+/** Places a copy after each component outside the others as one undo step and selects the copies. */
 export function duplicateNodes(
   doc: Doc,
   selection: SelectionStore,
@@ -68,7 +85,7 @@ export function duplicateNodes(
 ) {
   requireComponents(doc, nodeIds)
   const copies = editAsOne(doc, () =>
-    nodeIds.map((nodeId) => doc.duplicateNode(nodeId)),
+    rootsOf(doc, nodeIds).map((nodeId) => doc.duplicateNode(nodeId)),
   )
   selectNodes(selection, copies)
   return { nodeIds: copies }
@@ -91,27 +108,44 @@ export function moveNodes(
   moveNodesCommand(doc, nodeIds, placement)
 }
 
-/** The sibling before the first of `nodeIds` or after the last, which a move by `offset` passes; null without one. */
-export function edgeSibling(
-  doc: Doc,
-  nodeIds: readonly string[],
-  offset: -1 | 1,
-) {
-  const edge = offset < 0 ? nodeIds.at(0) : nodeIds.at(-1)
-  return edge ? siblingOf(doc, edge, offset) : null
+function inOneSlot(doc: Doc, nodeIds: readonly string[]) {
+  const [first] = nodeIds
+  const slot = first && doc.tree.getNodeParentFromKey(first)
+  if (
+    !slot ||
+    nodeIds.some((nodeId) => doc.tree.getNodeParentFromKey(nodeId) !== slot)
+  ) {
+    return null
+  }
+  const order = doc.getChildren(slot)
+  return nodeIds.toSorted((a, b) => order.indexOf(a) - order.indexOf(b))
 }
 
-/** Moves components past the sibling before the first or after the last as one undo step; false without one. */
+/** The move by `offset` past the sibling before the first or after the last of `nodeIds`, in their slot's order; null unless they share a slot and the drop rules let them past it. */
+export function edgeMove(doc: Doc, nodeIds: readonly string[], offset: -1 | 1) {
+  const ordered = inOneSlot(doc, nodeIds)
+  const edge = offset < 0 ? ordered?.at(0) : ordered?.at(-1)
+  const sibling = edge ? siblingOf(doc, edge, offset) : null
+  if (!ordered || !sibling) return null
+  const target: CoreNodeTarget = {
+    nodeId: sibling,
+    position: offset < 0 ? 'before' : 'after',
+  }
+  return canDropNodes(doc, ordered, target)
+    ? { nodeIds: ordered, target }
+    : null
+}
+
+/** Moves components past the sibling before the first or after the last as one undo step; false unless {@link edgeMove} finds the move. */
 export function moveNodesBy(
   doc: Doc,
   nodeIds: readonly string[],
   offset: -1 | 1,
 ) {
   requireComponents(doc, nodeIds)
-  const sibling = edgeSibling(doc, nodeIds, offset)
-  if (!sibling) return { ran: false }
-  const position = offset < 0 ? 'before' : 'after'
-  moveNodesCommand(doc, nodeIds, { nodeId: sibling, position })
+  const move = edgeMove(doc, nodeIds, offset)
+  if (!move) return { ran: false }
+  moveNodesCommand(doc, move.nodeIds, move.target)
   return { ran: true }
 }
 

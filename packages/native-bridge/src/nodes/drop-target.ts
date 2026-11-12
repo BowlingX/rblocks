@@ -4,14 +4,13 @@ import type { OverlayRect } from '@rblocks/core/internal/editor/store.js'
 import { canDropNodes } from '@rblocks/core/cms/document.js'
 import { calculateElementRect } from '@rblocks/core/internal/editor/selection.js'
 import {
-  getCanvasPointTransform,
   getDropInfo,
   iterateNodeElements,
 } from '@rblocks/core/internal/editor/utils.js'
 
 import type { NodeDrop, NodeTarget, Point, Rect } from '#protocol'
 
-import { type CanvasValue, clientPointOf } from '#canvas'
+import { type CanvasValue, clientPointOf, worldPointOf } from '#canvas'
 import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
 import { coreTarget } from '#commands'
 
@@ -34,9 +33,11 @@ function targetOf(
 }
 
 function worldRectOf(canvas: CanvasValue, rect: OverlayRect): Rect {
-  const { toLocal } = getCanvasPointTransform(canvas.surface)
-  const start = toLocal(rect.left, rect.top)
-  const end = toLocal(rect.left + rect.width, rect.top + rect.height)
+  const start = worldPointOf(canvas, { x: rect.left, y: rect.top })
+  const end = worldPointOf(canvas, {
+    x: rect.left + rect.width,
+    y: rect.top + rect.height,
+  })
   return {
     x: start.x,
     y: start.y,

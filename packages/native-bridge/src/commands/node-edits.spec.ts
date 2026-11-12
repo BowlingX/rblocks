@@ -61,6 +61,18 @@ describe('removeNodes', () => {
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
   })
 
+  it('removes only the outermost of nested nodes and hands over past them', () => {
+    const { doc, ids, selection } = demo()
+    selectNodes(selection, [ids.first, ids.section, ids.banner])
+    expect(removeNodes(doc, selection, [ids.first, ids.section])).toEqual({
+      nextNodeId: ids.banner,
+    })
+    expect(doc.getChildren('root')).toEqual([ids.banner])
+    expect(selection.getState().nodeIds).toEqual([ids.banner])
+    stepHistory(doc, 'undo')
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
+  })
+
   it('refuses slots and unknown nodes', () => {
     const { doc, ids, selection } = demo()
     expect(refusal(() => removeNodes(doc, selection, [ids.slot]))).toBe(
@@ -85,6 +97,14 @@ it('duplicates nodes right after each as one undo step and selects the copies', 
   ])
   expect(selection.getState().nodeIds).toEqual(nodeIds)
   stepHistory(doc, 'undo')
+  expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
+})
+
+it('duplicates only the outermost of nested nodes', () => {
+  const { doc, ids, selection } = demo()
+  const { nodeIds } = duplicateNodes(doc, selection, [ids.first, ids.section])
+  expect(nodeIds).toHaveLength(1)
+  expect(doc.getChildren('root')).toEqual([ids.banner, ids.section, nodeIds[0]])
   expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
 })
 
@@ -136,6 +156,19 @@ it('moves nodes past a neighbour, and runs nothing without one', () => {
   expect(moveNodesBy(doc, [ids.second, ids.first], -1)).toEqual({
     ran: false,
   })
+})
+
+it('moves nodes past a neighbour in their slot order, and runs nothing across slots', () => {
+  const { doc, ids } = demo()
+  const card = doc.addNode(ids.slot, 'card', { label: 'Third card' })
+  expect(moveNodesBy(doc, [card, ids.first], 1)).toEqual({ ran: false })
+  expect(moveNodesBy(doc, [ids.second, ids.first], 1)).toEqual({ ran: true })
+  expect(doc.getChildren(ids.slot)).toEqual([card, ids.first, ids.second])
+  expect(moveNodesBy(doc, [ids.banner, ids.first], -1)).toEqual({
+    ran: false,
+  })
+  expect(doc.getChildren('root')).toEqual([ids.banner, ids.section])
+  expect(doc.getChildren(ids.slot)).toEqual([card, ids.first, ids.second])
 })
 
 it('renames a node as one undo step and steps through the history', () => {

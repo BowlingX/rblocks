@@ -1649,6 +1649,25 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "knob.begin"
+                },
+                "payload": {
+                  "$ref": "#/$defs/KnobRef"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Starts a drag of the component's spacing knob: knob.set writes for that knob are one undo step until knob.end, or until the selection leaves its node; a node without the knob starts none."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "knob.set"
                 },
                 "payload": {
@@ -1657,7 +1676,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Sets the dragged spacing knob's prop to value, rounded to the knob's step and kept within its range; it writes only between knob.begin and knob.end."
+              "description": "Sets the dragged spacing knob's prop to value, rounded to the knob's step and kept within its range; it writes only for the knob knob.begin started, until its drag ends."
             },
             {
               "type": "object",
@@ -1676,7 +1695,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Moves the spacing knob's prop from its current value by steps times the knob's step, kept within its range, as one undo step."
+              "description": "Moves the spacing knob's prop from its current value by steps times the knob's step, kept within its range, as one undo step; ignored while a knob drags."
             },
             {
               "type": "object",
@@ -2036,7 +2055,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Moves the nodes before the sibling preceding the first (-1) or after the one following the last (1) as one undo step; ran is false when there is no such sibling."
+              "description": "Moves the nodes, which share a slot, before the sibling preceding the first (-1) or after the one following the last (1) as one undo step; ran is false when they span slots or there is no such sibling to pass."
             },
             {
               "type": "object",
@@ -2221,29 +2240,6 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Runs one of the component's editor actions, its prop edits as one undo step; ran is false when the node no longer has the action or the action is disabled."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "request"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "type": {
-                  "type": "string",
-                  "const": "knob.begin"
-                },
-                "payload": {
-                  "$ref": "#/$defs/KnobRef"
-                }
-              },
-              "required": ["kind", "id", "type", "payload"],
-              "additionalProperties": false,
-              "description": "Starts a drag of the component's spacing knob: its knob.set writes are one undo step until knob.end; ran is false when the node has no such knob."
             },
             {
               "type": "object",
@@ -2756,11 +2752,11 @@
       "properties": {
         "moveUp": {
           "type": "boolean",
-          "description": "A sibling precedes the first node."
+          "description": "The nodes share a slot and the sibling before the first takes them before it."
         },
         "moveDown": {
           "type": "boolean",
-          "description": "A sibling follows the last node."
+          "description": "The nodes share a slot and the sibling after the last takes them after it."
         },
         "paste": {
           "type": "boolean",
@@ -4131,28 +4127,6 @@
                 "type": {
                   "type": "string",
                   "const": "node.runAction"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "result": {
-                  "$ref": "#/$defs/Ran"
-                }
-              },
-              "required": ["kind", "type", "id", "result"],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reply"
-                },
-                "type": {
-                  "type": "string",
-                  "const": "knob.begin"
                 },
                 "id": {
                   "type": "string",

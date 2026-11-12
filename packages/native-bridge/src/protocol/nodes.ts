@@ -60,8 +60,14 @@ const clipSchema = named(
 const commandStateSchema = named(
   'NodeCommandState',
   z.strictObject({
-    moveUp: described(z.boolean(), 'A sibling precedes the first node.'),
-    moveDown: described(z.boolean(), 'A sibling follows the last node.'),
+    moveUp: described(
+      z.boolean(),
+      'The nodes share a slot and the sibling before the first takes them before it.',
+    ),
+    moveDown: described(
+      z.boolean(),
+      'The nodes share a slot and the sibling after the last takes them after it.',
+    ),
     paste: described(z.boolean(), 'node.paste takes the snapshot.'),
     parentId: described(
       idSchema.nullable(),
@@ -126,7 +132,7 @@ export const nodeNativeMessages = defineMessages({
     emptySchema,
   ),
   'node.moveBy': request(
-    'Moves the nodes before the sibling preceding the first (-1) or after the one following the last (1) as one undo step; ran is false when there is no such sibling.',
+    'Moves the nodes, which share a slot, before the sibling preceding the first (-1) or after the one following the last (1) as one undo step; ran is false when they span slots or there is no such sibling to pass.',
     nodeIdsSchema.extend({ offset: z.literal([-1, 1]) }),
     ranSchema,
   ),
@@ -179,20 +185,19 @@ export const nodeNativeMessages = defineMessages({
     z.strictObject({ nodeId: idSchema, actionId: idSchema }),
     ranSchema,
   ),
-  'knob.begin': request(
-    "Starts a drag of the component's spacing knob: its knob.set writes are one undo step until knob.end; ran is false when the node has no such knob.",
+  'knob.begin': event(
+    "Starts a drag of the component's spacing knob: knob.set writes for that knob are one undo step until knob.end, or until the selection leaves its node; a node without the knob starts none.",
     knobRefSchema,
-    ranSchema,
   ),
   'knob.set': event(
-    "Sets the dragged spacing knob's prop to value, rounded to the knob's step and kept within its range; it writes only between knob.begin and knob.end.",
+    "Sets the dragged spacing knob's prop to value, rounded to the knob's step and kept within its range; it writes only for the knob knob.begin started, until its drag ends.",
     named(
       'KnobSet',
       z.strictObject({ ...knobRefSchema.shape, value: z.number() }),
     ),
   ),
   'knob.step': event(
-    "Moves the spacing knob's prop from its current value by steps times the knob's step, kept within its range, as one undo step.",
+    "Moves the spacing knob's prop from its current value by steps times the knob's step, kept within its range, as one undo step; ignored while a knob drags.",
     named(
       'KnobStep',
       z.strictObject({ ...knobRefSchema.shape, steps: z.number().int() }),
@@ -208,4 +213,3 @@ export type NodeTarget = z.infer<typeof nodeTargetSchema>
 export type NodeClip = z.infer<typeof clipSchema>
 export type InsertOption = z.infer<typeof insertOptionSchema>
 export type NodeDrop = z.infer<typeof dropSchema>
-export type NodeCommandState = z.infer<typeof commandStateSchema>

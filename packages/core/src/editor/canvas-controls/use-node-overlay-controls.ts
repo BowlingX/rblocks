@@ -9,8 +9,6 @@ import type {
 } from '#schema'
 
 import {
-  NODE_TYPE_SLOT,
-  NODE_TYPE_SYMBOL_REF,
   type NodeData,
   type PageDocument,
   type SchemaRegistry,
@@ -18,7 +16,6 @@ import {
 } from '#cms'
 import { undoableEdit } from '#cms/document.js'
 import { nudgeLayout } from '#frame/iframe-observer.js'
-import { ownValue } from '#utils/own-value.js'
 
 import type {
   NodeOverlayAction,
@@ -27,6 +24,7 @@ import type {
 } from './types.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
+import { componentSchemaFor } from './component-schema.js'
 import { createKnobBindings } from './knob-binding.js'
 import { useCopyRenderErrorAction } from './use-copy-render-error-action.js'
 
@@ -36,14 +34,7 @@ function resolveSchema(
   doc: PageDocument<SchemaRegistry> | null | undefined,
   node: NodeData | null,
 ): ComponentSchemaInput | undefined {
-  if (
-    !node ||
-    node.type === NODE_TYPE_SLOT ||
-    node.type === NODE_TYPE_SYMBOL_REF
-  ) {
-    return undefined
-  }
-  return ownValue(doc?.registry, node.type)
+  return componentSchemaFor(doc?.registry, node?.type)
 }
 
 function disabledSignatureFor(

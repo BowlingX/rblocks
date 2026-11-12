@@ -14,6 +14,14 @@ describe('knobBindingsOf', () => {
     expect(knobBindingsOf(doc, `${ids.container}:items`)).toEqual([])
     expect(knobBindingOf(doc, ids.panel, 'margin')).toBeUndefined()
   })
+
+  it('binds a node that comes back after it was missing', () => {
+    const { doc, ids } = createPanelDocument()
+    doc.deleteNode(ids.panel)
+    expect(knobBindingsOf(doc, ids.panel)).toEqual([])
+    doc.undoManager.undo()
+    expect(knobBindingsOf(doc, ids.panel)).toHaveLength(1)
+  })
 })
 
 describe('spacingKnobOf', () => {

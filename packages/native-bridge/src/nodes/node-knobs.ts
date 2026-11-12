@@ -13,17 +13,18 @@ type Doc = PageDocument<SchemaRegistry>
 const NO_KNOBS: readonly SpacingKnobBinding[] = []
 const bindings = new WeakMap<Doc, Map<string, readonly SpacingKnobBinding[]>>()
 
-/** The spacing knobs of the component `nodeId`, as its schema lists them; built once per node. */
+/** The spacing knobs of the component `nodeId`, as its schema lists them; built once per node while it exists. */
 export function knobBindingsOf(doc: Doc, nodeId: string) {
+  const schema = componentSchemaOf(doc, nodeId)
+  if (!schema) return NO_KNOBS
   const byNode = getOrCreate(
     bindings,
     doc,
     () => new Map<string, readonly SpacingKnobBinding[]>(),
   )
-  return getOrCreate(byNode, nodeId, () => {
-    const schema = componentSchemaOf(doc, nodeId)
-    return schema ? createKnobBindings(doc, nodeId, schema) : NO_KNOBS
-  })
+  return getOrCreate(byNode, nodeId, () =>
+    createKnobBindings(doc, nodeId, schema),
+  )
 }
 
 export function knobBindingOf(doc: Doc, nodeId: string, key: string) {
