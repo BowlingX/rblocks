@@ -20,7 +20,8 @@ import { runNodeAction, selectedNodeOf } from './node-actions.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-function useSelectedNodeReport(doc: Doc) {
+/** Reports the selected component's parent and editor actions as its props and apis change. */
+export function SelectedNodeReport({ doc }: { doc: Doc }) {
   const apis = useEditorApis()
   const nodeId = useStore(useSelection(), ({ nodeIds }) =>
     nodeIds.length === 1 ? nodeIds[0]! : null,
@@ -44,13 +45,13 @@ function useSelectedNodeReport(doc: Doc) {
       current = false
     }
   }, [doc, apis, nodeId, node, version, invalidate])
+  return null
 }
 
-/** Reports the selected component's parent and editor actions as its props and apis change, and runs its actions for native. */
+/** Runs the selected component's editor actions for native. */
 export function useNodeActions(doc: Doc) {
   const apis = useEditorApis()
   const canvas = useCanvas()
-  useSelectedNodeReport(doc)
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
       'node.runAction': ({ nodeId, actionId }) => {

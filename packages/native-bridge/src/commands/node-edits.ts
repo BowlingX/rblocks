@@ -31,7 +31,7 @@ export function requireComponents(doc: Doc, nodeIds: readonly string[]) {
 }
 
 /** One undo step of several document edits. */
-function editAsOne<T>(doc: Doc, edit: () => T): T {
+export function editAsOne<T>(doc: Doc, edit: () => T): T {
   return undoableEdit(doc, () => doc.ydoc.transact(edit))
 }
 
