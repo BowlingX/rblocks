@@ -22,7 +22,12 @@ import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
 import { AssetMetadataBridge, InspectorBridge } from '#inspector'
 import { useOverlayReporter } from '#measure'
-import { useNodeQueries } from '#nodes'
+import {
+  createEditorApis,
+  EditorApisContext,
+  useNodeActions,
+  useNodeQueries,
+} from '#nodes'
 import { OutlineBridge } from '#outline'
 import {
   canvasRichTextActivation,
@@ -70,6 +75,7 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
   useOverlayReporter(doc)
   useCommandHandlers(doc)
   useNodeQueries(doc)
+  useNodeActions(doc)
   return <OutlineBridge doc={doc} />
 }
 
@@ -120,6 +126,7 @@ export function CanvasSurface({
 }: CanvasSurfaceProps) {
   const [selection] = useState(createSelectionStore)
   const [richtext] = useState(() => createRichtextStore())
+  const [apis] = useState(createEditorApis)
   const content = useMemo(
     () => (
       <PageRenderer
@@ -128,24 +135,27 @@ export function CanvasSurface({
         externalDataStore={externalDataStore}
         editorMode
         richTextActivation={canvasRichTextActivation}
+        registerEditorApi={apis.register}
       />
     ),
-    [doc, registry, externalDataStore],
+    [doc, registry, externalDataStore, apis],
   )
   return (
     <UndoManagerProvider undoManager={doc.undoManager}>
       <HistoryStatus session={session} />
       <SelectionContext value={selection}>
         <RichtextContext value={richtext}>
-          <Configured>
-            <AssetMetadataBridge assetMetadataSchema={assetMetadataSchema} />
-            <EditingCanvas
-              doc={doc}
-              content={content}
-              externalDataStore={externalDataStore}
-              lookups={lookups}
-            />
-          </Configured>
+          <EditorApisContext value={apis}>
+            <Configured>
+              <AssetMetadataBridge assetMetadataSchema={assetMetadataSchema} />
+              <EditingCanvas
+                doc={doc}
+                content={content}
+                externalDataStore={externalDataStore}
+                lookups={lookups}
+              />
+            </Configured>
+          </EditorApisContext>
         </RichtextContext>
       </SelectionContext>
     </UndoManagerProvider>

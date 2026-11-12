@@ -181,6 +181,23 @@ const EVENTS: Events = {
     },
   },
   'selection.changed': { nodeIds: ['hero'] },
+  'selection.node': {
+    node: {
+      nodeId: 'slider',
+      parentId: 'hero',
+      actions: [
+        {
+          id: 'next',
+          label: 'Next slide',
+          icon: {
+            svg: '<svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>',
+          },
+          disabled: false,
+        },
+        { id: 'reset', label: 'Reset title', icon: null, disabled: true },
+      ],
+    },
+  },
   'outline.snapshot': {
     rows: [
       {
@@ -378,6 +395,7 @@ const EXCHANGES: Exchanges = {
     { nodeIds: ['hero'], snapshot: 'AQLmA4CkAQ==' },
     { moveUp: false, moveDown: true, paste: true, parentId: null },
   ],
+  'node.runAction': [{ nodeId: 'slider', actionId: 'next' }, { ran: true }],
   'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],
   'inspector.describe': [
     { nodeId: 'hero' },

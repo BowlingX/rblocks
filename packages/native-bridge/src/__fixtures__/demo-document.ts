@@ -1,4 +1,10 @@
-import { createElement, type ReactNode } from 'react'
+import {
+  createElement,
+  type ReactNode,
+  type Ref,
+  useImperativeHandle,
+  useState,
+} from 'react'
 
 import {
   type ComponentRegistry,
@@ -13,8 +19,15 @@ import {
   storyRegistry,
 } from '@rblocks/core/internal/editor/stories/dnd.story-fixtures.jsx'
 import { pm } from '@rblocks/core/internal/tiptap/__fixtures__/pm-builder.js'
-import { defineComponent, field } from '@rblocks/core/schema'
-import { AlignCenter, AlignLeft, Megaphone } from 'lucide-react'
+import { defineComponent, editorApi, field } from '@rblocks/core/schema'
+import {
+  AlignCenter,
+  AlignLeft,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Megaphone,
+} from 'lucide-react'
 import * as Y from 'yjs'
 
 const iconBannerSchema = { ...bannerSchema, treeIcon: createElement(Megaphone) }
@@ -64,6 +77,69 @@ const priceSchema = defineComponent({
   }),
 })
 
+type PanelApi = {
+  nextSlide(): void
+  slide(): number
+}
+
+const panelSchema = defineComponent({
+  type: 'panel',
+  displayLabel: 'Panel',
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+    open: field.boolean({ label: 'Open' }),
+  }),
+  editor: {
+    api: editorApi<PanelApi>(),
+    actions: [
+      {
+        id: 'toggle',
+        label: 'Toggle panel',
+        icon: ({ open }) => createElement(open ? ChevronUp : ChevronDown),
+        run: ({ props }) => {
+          props.open = !props.open
+        },
+      },
+      {
+        id: 'next',
+        label: 'Next slide',
+        icon: createElement(ChevronRight),
+        run: ({ api }) => api.nextSlide(),
+        disabled: (_, api) => api.slide() >= 2,
+      },
+      {
+        id: 'reset',
+        label: 'Reset title',
+        run: ({ props }) => {
+          props.title = 'Panel'
+        },
+        disabled: ({ title }) => title === 'Panel',
+      },
+    ],
+  },
+})
+
+interface PanelProps {
+  title: string
+  open: boolean
+  editorApiRef?: Ref<PanelApi>
+}
+
+function Panel({ title, open, editorApiRef }: PanelProps) {
+  const [slide, setSlide] = useState(0)
+  useImperativeHandle(
+    editorApiRef,
+    () => ({ nextSlide: () => setSlide((at) => at + 1), slide: () => slide }),
+    [slide],
+  )
+  return createElement(
+    'section',
+    { style: { padding: 16 } },
+    createElement('h3', null, title),
+    open ? createElement('p', null, `Slide ${slide + 1}`) : null,
+  )
+}
+
 interface QuoteProps {
   heading: ReactNode
   body: ReactNode
@@ -96,13 +172,14 @@ function Price({ product }: { product: unknown }) {
   return createElement('p', null, typeof product === 'string' ? product : '')
 }
 
-/** The editor's story schemas, the banner with its own tree icon, a quote with richtext fields, a list of richtext lines and a price loaded from `products`. */
+/** The editor's story schemas, the banner with its own tree icon, a quote with richtext fields, a list of richtext lines, a price loaded from `products` and a panel with editor actions and an editor api. */
 export const demoSchemas = {
   ...storyRegistry,
   banner: iconBannerSchema,
   quote: quoteSchema,
   lines: linesSchema,
   price: priceSchema,
+  panel: panelSchema,
 }
 
 export const demoRegistry: ComponentRegistry<typeof demoSchemas> = {
@@ -111,6 +188,7 @@ export const demoRegistry: ComponentRegistry<typeof demoSchemas> = {
   quote: { schema: quoteSchema, component: Quote },
   lines: { schema: linesSchema, component: Lines },
   price: { schema: priceSchema, component: Price },
+  panel: { schema: panelSchema, component: Panel },
 }
 
 /** A banner, then a section holding two named cards; nothing to undo yet. */
@@ -214,4 +292,16 @@ export function createPriceDocument() {
   const price = doc.addNode('root', 'price', { product: { sku: 'A' } })
   doc.undoManager.clear()
   return { doc, ids: { price } }
+}
+
+/** A closed panel titled Offers in a container; nothing to undo yet. */
+export function createPanelDocument() {
+  const doc = createPageDocument({ ydoc: new Y.Doc(), registry: demoSchemas })
+  const container = doc.addNode('root', 'container', { title: 'Panels' })
+  const panel = doc.addNode(`${container}:items`, 'panel', {
+    title: 'Offers',
+    open: false,
+  })
+  doc.undoManager.clear()
+  return { doc, ids: { container, panel } }
 }

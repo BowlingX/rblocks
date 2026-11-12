@@ -1,0 +1,9 @@
+{
+  "kind": "request",
+  "type": "node.runAction",
+  "id": "req-21",
+  "payload": {
+    "nodeId": "slider",
+    "actionId": "next"
+  }
+}
