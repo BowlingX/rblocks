@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "session.renew",
-  "id": "req-31",
+  "id": "req-32",
   "result": {
     "renewed": true
   }

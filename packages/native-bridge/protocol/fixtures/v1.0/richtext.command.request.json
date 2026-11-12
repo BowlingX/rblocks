@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "richtext.command",
-  "id": "req-29",
+  "id": "req-30",
   "payload": {
     "command": {
       "type": "link",

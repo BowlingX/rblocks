@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "inspector.resolveLookup",
-  "id": "req-27",
+  "id": "req-28",
   "payload": {
     "lookup": "categories",
     "values": ["help"]

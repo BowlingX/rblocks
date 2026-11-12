@@ -88,9 +88,15 @@ const panelSchema = defineComponent({
   props: field.object({
     title: field.string({ label: 'Title' }),
     open: field.boolean({ label: 'Open' }),
+    paddingTop: field
+      .number({ label: 'Padding top', unit: 'px' })
+      .min(0)
+      .max(64)
+      .multipleOf(4),
   }),
   editor: {
     api: editorApi<PanelApi>(),
+    spacing: [{ field: 'paddingTop', side: 'top' }],
     actions: [
       {
         id: 'toggle',
@@ -122,10 +128,11 @@ const panelSchema = defineComponent({
 interface PanelProps {
   title: string
   open: boolean
+  paddingTop: number
   editorApiRef?: Ref<PanelApi>
 }
 
-function Panel({ title, open, editorApiRef }: PanelProps) {
+function Panel({ title, open, paddingTop, editorApiRef }: PanelProps) {
   const [slide, setSlide] = useState(0)
   useImperativeHandle(
     editorApiRef,
@@ -134,7 +141,7 @@ function Panel({ title, open, editorApiRef }: PanelProps) {
   )
   return createElement(
     'section',
-    { style: { padding: 16 } },
+    { style: { padding: 16, paddingTop } },
     createElement('h3', null, title),
     open ? createElement('p', null, `Slide ${slide + 1}`) : null,
   )
@@ -172,7 +179,7 @@ function Price({ product }: { product: unknown }) {
   return createElement('p', null, typeof product === 'string' ? product : '')
 }
 
-/** The editor's story schemas, the banner with its own tree icon, a quote with richtext fields, a list of richtext lines, a price loaded from `products` and a panel with editor actions and an editor api. */
+/** The editor's story schemas, the banner with its own tree icon, a quote with richtext fields, a list of richtext lines, a price loaded from `products` and a panel with editor actions, an editor api and a spacing knob. */
 export const demoSchemas = {
   ...storyRegistry,
   banner: iconBannerSchema,
@@ -294,13 +301,14 @@ export function createPriceDocument() {
   return { doc, ids: { price } }
 }
 
-/** A closed panel titled Offers in a container; nothing to undo yet. */
+/** A closed panel titled Offers with a top padding of 16 in a container; nothing to undo yet. */
 export function createPanelDocument() {
   const doc = createPageDocument({ ydoc: new Y.Doc(), registry: demoSchemas })
   const container = doc.addNode('root', 'container', { title: 'Panels' })
   const panel = doc.addNode(`${container}:items`, 'panel', {
     title: 'Offers',
     open: false,
+    paddingTop: 16,
   })
   doc.undoManager.clear()
   return { doc, ids: { container, panel } }

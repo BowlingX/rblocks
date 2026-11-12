@@ -633,12 +633,34 @@ export const AnnouncedCapabilities = meta.story({
   },
 })
 
-function frameTexts(canvasElement: HTMLElement) {
+function canvasFrames(canvasElement: HTMLElement) {
   return [
     ...within(canvasElement)
       .getByTestId('native-canvas')
       .querySelectorAll('iframe'),
-  ].map((iframe) => iframe.contentDocument?.body.textContent ?? '')
+  ]
+}
+
+function frameTexts(canvasElement: HTMLElement) {
+  return canvasFrames(canvasElement).map(
+    (iframe) => iframe.contentDocument?.body.textContent ?? '',
+  )
+}
+
+function panelPaddings(canvasElement: HTMLElement) {
+  return canvasFrames(canvasElement).map(
+    (iframe) =>
+      iframe.contentDocument?.querySelector('h3')?.parentElement?.style
+        .paddingTop,
+  )
+}
+
+/** Shows the frames and selects the panel; `node` reads the last selection.node report. */
+async function selectPanel() {
+  const { peer, ids } = panels.current()
+  await showFrames(peer)
+  await peer.client.emit('selection.set', { nodeIds: [ids.panel] })
+  return { peer, ids, node: () => peer.last('selection.node')?.node }
 }
 
 /** Reports the selected component's parent and editor actions as its props and its api in every frame change, runs them as edits, and refuses them read-only. */
@@ -646,10 +668,7 @@ export const NodeActions = meta.story({
   beforeEach: panels.fresh(),
   render: panels.render,
   play: async ({ canvasElement }) => {
-    const { peer, ids } = panels.current()
-    await showFrames(peer)
-    await peer.client.emit('selection.set', { nodeIds: [ids.panel] })
-    const node = () => peer.last('selection.node')?.node
+    const { peer, ids, node } = await selectPanel()
     await waitFor(() =>
       expect(node()).toMatchObject({
         nodeId: ids.panel,
@@ -690,21 +709,73 @@ export const NodeActions = meta.story({
   },
 })
 
-/** Still reports the actions read-only, and refuses running them. */
+/** Reports the selected component's spacing knobs as their props change; a drag writes rounded, bounded values as one undo step, and a cancelled one writes nothing. */
+export const NodeKnobs = meta.story({
+  beforeEach: panels.fresh(),
+  render: panels.render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids, node } = await selectPanel()
+    const knob = () => node()?.knobs[0]
+    await waitFor(() =>
+      expect(knob()).toEqual({
+        key: 'paddingTop:top:inside',
+        side: 'top',
+        placement: 'inside',
+        label: 'Padding top',
+        min: 0,
+        max: 64,
+        step: 4,
+        value: 16,
+        text: 'Padding top: 16px',
+      }),
+    )
+    const ref = { nodeId: ids.panel, key: 'paddingTop:top:inside' }
+    const set = (value: number) =>
+      peer.client.emit('knob.set', { ...ref, value })
+
+    expect(await peer.client.request('knob.begin', ref)).toEqual({ ran: true })
+    await set(30)
+    await waitFor(() => expect(knob()?.value).toBe(32))
+    await set(100)
+    await waitFor(() => expect(knob()?.text).toBe('Padding top: 64px'))
+    expect(panelPaddings(canvasElement)).toEqual(['64px', '64px'])
+    await peer.client.emit('knob.end', { cancel: true })
+    await waitFor(() => expect(knob()?.value).toBe(16))
+
+    expect(await peer.client.request('knob.begin', ref)).toEqual({ ran: true })
+    await set(20)
+    await set(24)
+    await peer.client.emit('knob.end', { cancel: false })
+    await waitFor(() => expect(knob()?.value).toBe(24))
+    await peer.client.request('history.undo', {})
+    await waitFor(() => expect(knob()?.value).toBe(16))
+
+    await set(8)
+    await waitFor(() => expect(knob()?.value).toBe(8))
+    expect(
+      await peer.client.request('knob.begin', { ...ref, key: 'margin' }),
+    ).toEqual({ ran: false })
+  },
+})
+
+/** Still reports the actions and knobs read-only, and refuses running or moving them. */
 export const NodeActionsReadOnly = meta.story({
   beforeEach: panels.fresh({ readOnly: true }),
   render: panels.render,
   play: async () => {
-    const { peer, ids } = panels.current()
-    await showFrames(peer)
-    await peer.client.emit('selection.set', { nodeIds: [ids.panel] })
-    await waitFor(() =>
-      expect(peer.last('selection.node')?.node?.actions).toHaveLength(3),
-    )
+    const { peer, ids, node } = await selectPanel()
+    await waitFor(() => expect(node()?.actions).toHaveLength(3))
+    expect(node()?.knobs).toHaveLength(1)
     await expect(
       peer.client.request('node.runAction', {
         nodeId: ids.panel,
         actionId: 'toggle',
+      }),
+    ).rejects.toMatchObject({ code: 'read_only' })
+    await expect(
+      peer.client.request('knob.begin', {
+        nodeId: ids.panel,
+        key: 'paddingTop:top:inside',
       }),
     ).rejects.toMatchObject({ code: 'read_only' })
   },
