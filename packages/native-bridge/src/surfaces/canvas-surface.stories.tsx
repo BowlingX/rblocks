@@ -12,6 +12,7 @@ import {
   centerOf,
   clientPointIn,
   selectedRect,
+  selectedRects,
   showFrames,
   withNativeBackdrop,
 } from '#__fixtures__/canvas-story.jsx'
@@ -328,23 +329,12 @@ async function shownRects<const T extends readonly string[]>(
   nodeIds: T,
 ) {
   await showFrames(peer)
-  await peer.client.emit('selection.set', { nodeIds: [...nodeIds] })
-  let rects: (Rect | undefined)[] = []
-  await waitFor(() => {
-    const selected = peer.last('overlay')?.selection ?? []
-    rects = nodeIds.map(
-      (nodeId) =>
-        selected
-          .find((entry) => entry.nodeId === nodeId)
-          ?.rects.find(({ frameId }) => frameId === 'page-1')?.rect,
-    )
-    expect(rects.every((rect) => (rect?.height ?? 0) > 0)).toBe(true)
-  })
+  const rects = await selectedRects(peer, nodeIds)
   await peer.client.emit('selection.set', { nodeIds: [] })
   await waitFor(() =>
     expect(peer.last('selection.changed')).toEqual({ nodeIds: [] }),
   )
-  return rects as { [K in keyof T]: Rect }
+  return rects
 }
 
 function expectNear(actual: Rect | undefined, expected: Rect) {

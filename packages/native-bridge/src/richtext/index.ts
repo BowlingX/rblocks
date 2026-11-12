@@ -1,4 +1,8 @@
-export { useCanvasRichtext } from './canvas-richtext.js'
+export {
+  pressedField,
+  useCanvasRichtext,
+  useEditsInPlace,
+} from './canvas-richtext.js'
 export { EditMask } from './edit-mask.js'
 export { useFullScreenRichtext } from './full-screen-richtext.js'
 export {

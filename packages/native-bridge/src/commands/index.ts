@@ -1,4 +1,4 @@
-export { moveNodes, renameNode } from './node-edits.js'
+export { coreTarget, renameNode } from './node-edits.js'
 export {
   useCommandHandlers,
   useHistoryHandlers,

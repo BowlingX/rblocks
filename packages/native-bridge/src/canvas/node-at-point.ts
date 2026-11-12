@@ -13,3 +13,6 @@ export function nodeHitAt(
 ) {
   return getElementAtPoint(surface, x, y, doc.ydoc.guid)
 }
+
+/** A rendered node of a page under a point, as {@link nodeHitAt} finds it. */
+export type NodeHit = NonNullable<ReturnType<typeof nodeHitAt>>

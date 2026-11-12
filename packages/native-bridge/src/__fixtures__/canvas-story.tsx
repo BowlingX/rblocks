@@ -171,18 +171,30 @@ export function worldPointIn(root: HTMLElement, { x, y }: Point): Point {
   return { x: (x - box.left) / scale, y: (y - box.top) / scale }
 }
 
+/** Selects `nodeIds` and waits for their rects in the primary frame. */
+export async function selectedRects<const T extends readonly string[]>(
+  peer: NativePeer,
+  nodeIds: T,
+) {
+  await peer.client.emit('selection.set', { nodeIds: [...nodeIds] })
+  let rects: (Rect | undefined)[] = []
+  await waitFor(() => {
+    const selected = peer.last('overlay')?.selection ?? []
+    rects = nodeIds.map(
+      (nodeId) =>
+        selected
+          .find((entry) => entry.nodeId === nodeId)
+          ?.rects.find(({ frameId }) => frameId === 'page-1')?.rect,
+    )
+    expect(rects.every((rect) => (rect?.height ?? 0) > 0)).toBe(true)
+  })
+  return rects as { [K in keyof T]: Rect }
+}
+
 /** Selects `nodeId` and waits for its rect in the primary frame. */
 export async function selectedRect(peer: NativePeer, nodeId: string) {
-  await peer.client.emit('selection.set', { nodeIds: [nodeId] })
-  let rect: Rect | undefined
-  await waitFor(() => {
-    const entry = peer
-      .last('overlay')
-      ?.selection.find((selected) => selected.nodeId === nodeId)
-    rect = entry?.rects.find(({ frameId }) => frameId === 'page-1')?.rect
-    expect(rect?.height).toBeGreaterThan(0)
-  })
-  return rect!
+  const [rect] = await selectedRects(peer, [nodeId])
+  return rect
 }
 
 export function centerOf({ x, y, width, height }: Rect): Point {

@@ -37,6 +37,7 @@ describe('node relations', () => {
     const { doc, columns, right, second } = columnsWithTexts()
     expect(selectionAfterRemoval(doc, right)).toBe(second)
     expect(selectionAfterRemoval(doc, second)).toBe(right)
+    expect(selectionAfterRemoval(doc, right, new Set([second]))).toBe(columns)
     doc.deleteNode(second)
     expect(selectionAfterRemoval(doc, right)).toBe(columns)
   })

@@ -5,26 +5,28 @@ import { useEffect } from 'react'
 import type { FrameSurface } from '@rblocks/core/internal/editor/frame-surface.js'
 
 import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
-import { isSelectableNode } from '@rblocks/core/cms/document.js'
 
 import type { Point } from '#protocol'
 
-import { useBridge, useNativeCapability } from '#bridge'
 import { useCanvas, whenChanged } from '#canvas'
-import { nodeHitAt } from '#canvas/node-at-point.js'
+import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
 import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
-import { editableFieldOf, setHovered, useRichtext } from '#richtext'
+import {
+  editableFieldOf,
+  setHovered,
+  useEditsInPlace,
+  useRichtext,
+} from '#richtext'
 import { setHover, useSelection } from '#selection'
+import { componentOf } from '#selection/hit-test.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
 const NOTHING = { nodeId: null, field: null }
 
-type NodeHit = NonNullable<ReturnType<typeof nodeHitAt>>
-
 function hoverOf(doc: Doc, hit: NodeHit, hintsFields: boolean) {
   return {
-    nodeId: isSelectableNode(doc, hit.nodeId) ? hit.nodeId : null,
+    nodeId: componentOf(doc, hit),
     field:
       hintsFields && !hit.isSymbol
         ? editableFieldOf(hit.hit.target, hit.iframeId)
@@ -84,9 +86,7 @@ function followMoves(
  */
 export function usePointerHover(doc: Doc) {
   const richtext = useRichtext()
-  const inPlace = useNativeCapability('richtext')
-  const { readOnly } = useBridge().configure
-  const editable = inPlace && !readOnly
+  const editable = useEditsInPlace()
   const { rootRef, surface, store } = useCanvas()
   const selection = useSelection()
   useEffect(() => {
