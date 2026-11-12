@@ -663,7 +663,7 @@ async function selectPanel() {
   return { peer, ids, node: () => peer.last('selection.node')?.node }
 }
 
-/** Reports the selected component's parent and editor actions as its props and its api in every frame change, runs them as edits, and refuses them read-only. */
+/** Reports the selected component's parent and editor actions as its props, its api in every frame and its place change, runs them as edits, and refuses them read-only. */
 export const NodeActions = meta.story({
   beforeEach: panels.fresh(),
   render: panels.render,
@@ -704,12 +704,18 @@ export const NodeActions = meta.story({
       expect.stringContaining('Slide 3'),
     ])
 
+    await peer.client.request('node.move', {
+      nodeIds: [ids.panel],
+      target: { targetId: ids.container, position: 'after' },
+    })
+    await waitFor(() => expect(node()?.parentId).toBeNull())
+
     await peer.client.emit('selection.set', { nodeIds: [] })
     await waitFor(() => expect(node()).toBeNull())
   },
 })
 
-/** Reports the selected component's spacing knobs as their props change; a drag writes rounded, bounded values as one undo step, a cancelled one writes nothing, and each step is its own undo step. */
+/** Reports the selected component's spacing knobs as their props change; a drag writes rounded, bounded values of its own knob as one undo step and ignores steps, a cancelled one writes nothing, and each step outside a drag is its own undo step. */
 export const NodeKnobs = meta.story({
   beforeEach: panels.fresh(),
   render: panels.render,
@@ -733,7 +739,7 @@ export const NodeKnobs = meta.story({
     const set = (value: number) =>
       peer.client.emit('knob.set', { ...ref, value })
 
-    expect(await peer.client.request('knob.begin', ref)).toEqual({ ran: true })
+    await peer.client.emit('knob.begin', ref)
     await set(30)
     await waitFor(() => expect(knob()?.value).toBe(32))
     await set(100)
@@ -742,11 +748,12 @@ export const NodeKnobs = meta.story({
     await peer.client.emit('knob.end', { cancel: true })
     await waitFor(() => expect(knob()?.value).toBe(16))
 
-    expect(await peer.client.request('knob.begin', ref)).toEqual({ ran: true })
+    await peer.client.emit('knob.begin', ref)
+    await set(12)
     await set(20)
-    await set(24)
+    await peer.client.emit('knob.step', { ...ref, steps: 1 })
     await peer.client.emit('knob.end', { cancel: false })
-    await waitFor(() => expect(knob()?.value).toBe(24))
+    await waitFor(() => expect(knob()?.value).toBe(20))
     await peer.client.request('history.undo', {})
     await waitFor(() => expect(knob()?.value).toBe(16))
 
@@ -757,9 +764,10 @@ export const NodeKnobs = meta.story({
     await waitFor(() => expect(knob()?.value).toBe(0))
     await peer.client.request('history.undo', {})
     await waitFor(() => expect(knob()?.value).toBe(20))
-    expect(
-      await peer.client.request('knob.begin', { ...ref, key: 'margin' }),
-    ).toEqual({ ran: false })
+    await peer.client.emit('knob.begin', { ...ref, key: 'margin' })
+    await set(40)
+    await peer.client.emit('knob.step', { ...ref, steps: 1 })
+    await waitFor(() => expect(knob()?.value).toBe(24))
   },
 })
 
@@ -778,7 +786,7 @@ export const NodeActionsReadOnly = meta.story({
       }),
     ).rejects.toMatchObject({ code: 'read_only' })
     await expect(
-      peer.client.request('knob.begin', {
+      peer.client.emit('knob.begin', {
         nodeId: ids.panel,
         key: 'paddingTop:top:inside',
       }),

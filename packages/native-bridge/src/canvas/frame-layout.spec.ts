@@ -49,3 +49,20 @@ it('keeps the rects in the primary frame, else every rect', () => {
     desktop,
   ])
 })
+
+it('passes over a primary rect without an area, where the node is hidden', () => {
+  const frames = [
+    { id: 'desktop', role: 'primary' as const },
+    { id: 'mobile', role: 'secondary' as const },
+  ]
+  const hidden = {
+    frameId: 'desktop',
+    rect: { x: 0, y: 0, width: 0, height: 0 },
+  }
+  const mobile = {
+    frameId: 'mobile',
+    rect: { x: 1144, y: 10, width: 300, height: 40 },
+  }
+  expect(inPrimaryFrame(frames, [hidden, mobile])).toEqual([mobile])
+  expect(inPrimaryFrame(frames, [hidden])).toEqual([hidden])
+})

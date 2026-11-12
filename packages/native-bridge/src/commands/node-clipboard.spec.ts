@@ -97,6 +97,18 @@ describe('nodeCommands', () => {
     expect(nodeCommands(doc, [ids.banner], card).parentId).toBeNull()
   })
 
+  it('moves nodes up or down only within one slot', () => {
+    const { doc, ids } = demo()
+    expect(nodeCommands(doc, [ids.second, ids.section], null)).toMatchObject({
+      moveUp: false,
+      moveDown: false,
+    })
+    expect(nodeCommands(doc, [ids.second, ids.banner], null)).toMatchObject({
+      moveUp: false,
+      moveDown: false,
+    })
+  })
+
   it('pastes at the root without nodes, and refuses unknown nodes', () => {
     const { doc, ids } = demo()
     const section = copyNode(doc, intl, ids.section).clip.snapshot

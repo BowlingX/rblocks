@@ -21,11 +21,10 @@ import { nodeLabel } from '#measure'
 import { selectNodes } from '#selection'
 import { BridgeError } from '#transport'
 
-import { edgeSibling, requireComponents } from './node-edits.js'
+import { edgeMove, requireComponents } from './node-edits.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** The last copy decoded; menus ask about the same one each time they open. */
 let decoded: { encoded: string; snapshot: NodeSnapshot | null } | null = null
 
 function decodeSnapshot(encoded: string) {
@@ -84,8 +83,8 @@ export function nodeCommands(
   const first = nodeIds.at(0)
   const last = nodeIds.at(-1)
   return {
-    moveUp: edgeSibling(doc, nodeIds, -1) !== null,
-    moveDown: edgeSibling(doc, nodeIds, 1) !== null,
+    moveUp: edgeMove(doc, nodeIds, -1) !== null,
+    moveDown: edgeMove(doc, nodeIds, 1) !== null,
     paste:
       snapshot !== null && pasteTarget(doc, snapshot, last ?? null) !== null,
     parentId: first ? selectableParentOf(doc, first) : null,

@@ -22,6 +22,7 @@ export {
 export {
   firstChildOf,
   parentNodeOf,
+  selectionAfterRemoval,
   siblingOf,
 } from './document/node-relations.js'
 export {

@@ -1,6 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
@@ -12,6 +18,7 @@ import type { MessageHandlers } from '#transport'
 
 import { useEditHandlers, useFrameChannel } from '#bridge'
 import { useCanvas } from '#canvas'
+import { selectableParentOf } from '#commands'
 import { type NativeMessages, type SelectedNode } from '#protocol'
 import { useSelection } from '#selection'
 
@@ -20,13 +27,27 @@ import { runNodeAction, selectedNodeOf } from './node-actions.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** Reports the selected component's parent and editor actions as its props and apis change. */
+function useParentOf(doc: Doc, nodeId: string | null) {
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      doc.tree.observe(changed)
+      return () => doc.tree.unobserve(changed)
+    },
+    [doc],
+  )
+  return useSyncExternalStore(subscribe, () =>
+    nodeId ? selectableParentOf(doc, nodeId) : null,
+  )
+}
+
+/** Reports the selected component's parent and editor actions as its props, its place and apis change. */
 export function SelectedNodeReport({ doc }: { doc: Doc }) {
   const apis = useEditorApis()
   const nodeId = useStore(useSelection(), ({ nodeIds }) =>
     nodeIds.length === 1 ? nodeIds[0]! : null,
   )
   const node = useNode(doc, nodeId)
+  const parentId = useParentOf(doc, nodeId)
   const version = useStore(apis.versions, (state) => state.version)
   const reported = useRef<SelectedNode | null>(null)
   const invalidate = useFrameChannel('selection.node', () => ({
@@ -39,12 +60,15 @@ export function SelectedNodeReport({ doc }: { doc: Doc }) {
       reported.current = selected
       invalidate()
     }
-    if (nodeId && node) void selectedNodeOf(doc, apis, nodeId).then(report)
-    else report(null)
+    if (nodeId && node) {
+      void selectedNodeOf(doc, apis, nodeId).then(report, () => report(null))
+    } else {
+      report(null)
+    }
     return () => {
       current = false
     }
-  }, [doc, apis, nodeId, node, version, invalidate])
+  }, [doc, apis, nodeId, node, parentId, version, invalidate])
   return null
 }
 

@@ -38,6 +38,7 @@ function iconOf(action: ErasedAction, props: Props, api: EditorApiMethods) {
   if (!graphic) {
     graphic = Promise.resolve(graphicIn(icon))
     staticIcons.set(action, graphic)
+    graphic.catch(() => staticIcons.delete(action))
   }
   return graphic
 }
@@ -47,15 +48,20 @@ async function nodeActionOf(
   props: Props,
   api: EditorApiMethods,
 ): Promise<NodeAction> {
-  return {
-    id: action.id,
-    label: action.label,
-    icon: await iconOf(action, props, api),
-    disabled: action.disabled?.(props, api) ?? false,
+  const { id, label } = action
+  try {
+    return {
+      id,
+      label,
+      icon: await iconOf(action, props, api),
+      disabled: action.disabled?.(props, api) ?? false,
+    }
+  } catch {
+    return { id, label, icon: null, disabled: true }
   }
 }
 
-/** What the toolbar and knobs of the selected component `nodeId` show; null once the node is gone. */
+/** What the toolbar and knobs of the selected component `nodeId` show, with an action whose state fails disabled; null once the node is gone. */
 export async function selectedNodeOf(
   doc: Doc,
   apis: EditorApis,
