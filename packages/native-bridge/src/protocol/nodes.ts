@@ -49,6 +49,19 @@ const clipSchema = named(
   }),
 )
 
+const commandStateSchema = named(
+  'NodeCommandState',
+  z.strictObject({
+    moveUp: described(z.boolean(), 'A sibling precedes the first node.'),
+    moveDown: described(z.boolean(), 'A sibling follows the last node.'),
+    paste: described(z.boolean(), 'node.paste takes the snapshot.'),
+    parentId: described(
+      idSchema.nullable(),
+      'The component whose slot holds the first node; null at the document root.',
+    ),
+  }),
+)
+
 const dropSchema = named(
   'NodeDrop',
   z.strictObject({
@@ -130,14 +143,28 @@ export const nodeNativeMessages = defineMessages({
     z.strictObject({ options: z.array(insertOptionSchema) }),
   ),
   'node.copy': request(
-    'Copies a node for node.paste.',
+    'Copies a component and its descendants for node.paste.',
     nodeRefSchema,
     z.strictObject({ clip: clipSchema }),
   ),
   'node.paste': request(
-    'Inserts a copied node at a target as one undo step; answers with the new node.',
-    z.strictObject({ snapshot: snapshotSchema, target: nodeTargetSchema }),
+    'Inserts a copy as one undo step after nodeId, else into the first slot of nodeId that takes it, or at the document root without nodeId; selects the new node and answers with it.',
+    z.strictObject({
+      snapshot: snapshotSchema,
+      nodeId: idSchema.nullable(),
+    }),
     nodeRefSchema,
+  ),
+  'node.commands': request(
+    'Which node commands run for the nodes, none of them inside another; paste goes to the last node, or the document root without nodes.',
+    z.strictObject({
+      nodeIds: described(z.array(idSchema), 'Components in document order.'),
+      snapshot: described(
+        snapshotSchema.nullable(),
+        'The copy that paste would insert.',
+      ),
+    }),
+    commandStateSchema,
   ),
 })
 
@@ -145,3 +172,4 @@ export type NodeTarget = z.infer<typeof nodeTargetSchema>
 export type NodeClip = z.infer<typeof clipSchema>
 export type InsertOption = z.infer<typeof insertOptionSchema>
 export type NodeDrop = z.infer<typeof dropSchema>
+export type NodeCommandState = z.infer<typeof commandStateSchema>

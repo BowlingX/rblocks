@@ -17,6 +17,7 @@ import {
   useCanvas,
 } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
+import { copyNode, nodeCommands } from '#commands'
 import { nodeLabel } from '#measure'
 import { type NativeMessages } from '#protocol'
 import { pressedField, useEditsInPlace, useRichtext } from '#richtext'
@@ -39,7 +40,7 @@ function nodeRects(
   }
 }
 
-/** Answers native's questions about nodes: the one under a point, where a drag can drop, and where it lands at a point. */
+/** Answers native's questions about nodes: the one under a point, where a drag can drop and lands, which commands run, and their copies. */
 export function useNodeQueries(doc: Doc) {
   const canvas = useCanvas()
   const richtext = useRichtext()
@@ -61,6 +62,9 @@ export function useNodeQueries(doc: Doc) {
       'node.dropTarget': ({ nodeIds, point }) => ({
         drop: dropAt(canvas, doc, point, nodeIds),
       }),
+      'node.commands': ({ nodeIds, snapshot }) =>
+        nodeCommands(doc, nodeIds, snapshot),
+      'node.copy': ({ nodeId }) => copyNode(doc, intl, nodeId),
     }),
     [canvas, doc, intl, richtext, editable],
   )

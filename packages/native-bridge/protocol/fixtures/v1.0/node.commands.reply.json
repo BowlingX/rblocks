@@ -1,0 +1,11 @@
+{
+  "kind": "reply",
+  "type": "node.commands",
+  "id": "req-20",
+  "result": {
+    "moveUp": false,
+    "moveDown": true,
+    "paste": true,
+    "parentId": null
+  }
+}

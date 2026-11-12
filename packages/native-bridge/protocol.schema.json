@@ -2028,7 +2028,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Copies a node for node.paste."
+              "description": "Copies a component and its descendants for node.paste."
             },
             {
               "type": "object",
@@ -2051,7 +2051,30 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Inserts a copied node at a target as one undo step; answers with the new node."
+              "description": "Inserts a copy as one undo step after nodeId, else into the first slot of nodeId that takes it, or at the document root without nodeId; selects the new node and answers with it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.commands"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeCommandsPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Which node commands run for the nodes, none of them inside another; paste goes to the last node, or the document root without nodes."
             },
             {
               "type": "object",
@@ -2502,6 +2525,65 @@
       "required": ["label", "count", "snapshot"],
       "additionalProperties": false
     },
+    "NodeCommandsPayload": {
+      "type": "object",
+      "properties": {
+        "nodeIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Components in document order."
+        },
+        "snapshot": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "A copied node and its descendants, base64 encoded."
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The copy that paste would insert."
+        }
+      },
+      "required": ["nodeIds", "snapshot"],
+      "additionalProperties": false
+    },
+    "NodeCommandState": {
+      "type": "object",
+      "properties": {
+        "moveUp": {
+          "type": "boolean",
+          "description": "A sibling precedes the first node."
+        },
+        "moveDown": {
+          "type": "boolean",
+          "description": "A sibling follows the last node."
+        },
+        "paste": {
+          "type": "boolean",
+          "description": "node.paste takes the snapshot."
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The component whose slot holds the first node; null at the document root."
+        }
+      },
+      "required": ["moveUp", "moveDown", "paste", "parentId"],
+      "additionalProperties": false
+    },
     "NodeCopyReply": {
       "type": "object",
       "properties": {
@@ -2685,11 +2767,19 @@
           "minLength": 1,
           "description": "A copied node and its descendants, base64 encoded."
         },
-        "target": {
-          "$ref": "#/$defs/NodeTarget"
+        "nodeId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
-      "required": ["snapshot", "target"],
+      "required": ["snapshot", "nodeId"],
       "additionalProperties": false
     },
     "NodeRects": {
@@ -3772,6 +3862,28 @@
                 },
                 "result": {
                   "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.commands"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeCommandState"
                 }
               },
               "required": ["kind", "type", "id", "result"],

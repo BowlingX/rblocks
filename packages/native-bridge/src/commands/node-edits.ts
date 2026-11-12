@@ -19,7 +19,8 @@ import { BridgeError } from '#transport'
 
 type Doc = PageDocument<SchemaRegistry>
 
-function requireComponents(doc: Doc, nodeIds: readonly string[]) {
+/** Throws `not_found` unless every id names a component of the document. */
+export function requireComponents(doc: Doc, nodeIds: readonly string[]) {
   const missing = nodeIds.find((nodeId) => !isSelectableNode(doc, nodeId))
   if (missing !== undefined) {
     throw new BridgeError({
