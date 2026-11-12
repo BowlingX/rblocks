@@ -1,18 +1,17 @@
-import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-
-import {
-  decodeNodeSnapshot,
-  decodeUpdateBase64,
-  encodeUpdateBase64,
-  isSnapshotCompatible,
+import type {
+  NodeSnapshot,
+  PageDocument,
+  SchemaRegistry,
 } from '@rblocks/core/cms'
+
+import { encodeUpdateBase64 } from '@rblocks/core/cms'
 import {
   countComponents,
+  decodeNodeSnapshotBase64,
   isSelectableNode,
   parentNodeOf,
   pasteNodeCommand,
-  placementFor,
-  siblingOf,
+  pastePlacement,
 } from '@rblocks/core/cms/document.js'
 import { type IntlShape } from 'react-intl'
 
@@ -22,31 +21,24 @@ import { nodeLabel } from '#measure'
 import { selectNodes } from '#selection'
 import { BridgeError } from '#transport'
 
-import { requireComponents } from './node-edits.js'
+import { edgeSibling, requireComponents } from './node-edits.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** Mirrors the web clipboard's paste order: after the node, else into its first slot that takes the copy. */
-const PASTE_ORDER = ['after', 'inside'] as const
+/** The last copy decoded; menus ask about the same one each time they open. */
+let decoded: { encoded: string; snapshot: NodeSnapshot | null } | null = null
 
 function decodeSnapshot(encoded: string) {
-  try {
-    return decodeNodeSnapshot(decodeUpdateBase64(encoded))
-  } catch {
-    return null
+  if (decoded?.encoded !== encoded) {
+    decoded = { encoded, snapshot: decodeNodeSnapshotBase64(encoded) }
   }
+  return decoded.snapshot
 }
 
 /** The copy and where it lands for `nodeId`, or at the document root without one; null when nothing takes it. */
 function pasteTarget(doc: Doc, encoded: string, nodeId: string | null) {
   const snapshot = decodeSnapshot(encoded)
-  if (
-    !snapshot ||
-    !isSnapshotCompatible(snapshot, doc.registry, doc.documentId)
-  ) {
-    return null
-  }
-  const placement = placementFor(doc, snapshot.rootType, nodeId, PASTE_ORDER)
+  const placement = snapshot && pastePlacement(doc, snapshot, nodeId)
   return placement && { snapshot, placement }
 }
 
@@ -93,8 +85,8 @@ export function nodeCommands(
   const last = nodeIds.at(-1)
   const parentId = first ? parentNodeOf(doc, first) : null
   return {
-    moveUp: first !== undefined && siblingOf(doc, first, -1) !== null,
-    moveDown: last !== undefined && siblingOf(doc, last, 1) !== null,
+    moveUp: edgeSibling(doc, nodeIds, -1) !== null,
+    moveDown: edgeSibling(doc, nodeIds, 1) !== null,
     paste:
       snapshot !== null && pasteTarget(doc, snapshot, last ?? null) !== null,
     parentId: parentId && isSelectableNode(doc, parentId) ? parentId : null,

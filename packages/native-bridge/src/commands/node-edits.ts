@@ -91,6 +91,16 @@ export function moveNodes(
   moveNodesCommand(doc, nodeIds, placement)
 }
 
+/** The sibling before the first of `nodeIds` or after the last, which a move by `offset` passes; null without one. */
+export function edgeSibling(
+  doc: Doc,
+  nodeIds: readonly string[],
+  offset: -1 | 1,
+) {
+  const edge = offset < 0 ? nodeIds.at(0) : nodeIds.at(-1)
+  return edge ? siblingOf(doc, edge, offset) : null
+}
+
 /** Moves components past the sibling before the first or after the last as one undo step; false without one. */
 export function moveNodesBy(
   doc: Doc,
@@ -98,8 +108,7 @@ export function moveNodesBy(
   offset: -1 | 1,
 ) {
   requireComponents(doc, nodeIds)
-  const edge = offset < 0 ? nodeIds[0] : nodeIds.at(-1)
-  const sibling = edge ? siblingOf(doc, edge, offset) : null
+  const sibling = edgeSibling(doc, nodeIds, offset)
   if (!sibling) return { ran: false }
   const position = offset < 0 ? 'before' : 'after'
   moveNodesCommand(doc, nodeIds, { nodeId: sibling, position })

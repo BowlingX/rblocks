@@ -3,6 +3,9 @@ import * as Y from 'yjs'
 import { ownValue } from '#utils/own-value.js'
 import { makeYDoc } from '#yjs'
 
+import type { PageDocument } from './create-page-document.js'
+
+import { decodeUpdateBase64 } from '../encode-doc.js'
 import {
   type NodeMap,
   type NodeTree,
@@ -11,6 +14,7 @@ import {
   nodeMapType,
   symbolRefId,
 } from './node-map.js'
+import { type NodeTarget, placementFor } from './node-target.js'
 import { openNodeTree, writeSubtreeDoc } from './remap-subtree.js'
 import { slotsOf } from './slot-rules.js'
 import {
@@ -84,4 +88,31 @@ export function isSnapshotCompatible(
     if (symbolRefId(node) === documentId) return false
   }
   return true
+}
+
+/** Reads a base64 {@link encodeNodeSnapshot} update, as clipboards carry it; null when it is unreadable. */
+export function decodeNodeSnapshotBase64(encoded: string) {
+  try {
+    return decodeNodeSnapshot(decodeUpdateBase64(encoded))
+  } catch {
+    return null
+  }
+}
+
+/** The clipboard's paste order: after the node, else into its first slot that takes the copy. */
+const PASTE_ORDER = ['after', 'inside'] as const
+
+/**
+ * Where `snapshot` pastes for `nodeId`, or at the document root without one;
+ * null when it no longer fits the document or nothing takes it.
+ */
+export function pastePlacement(
+  doc: PageDocument<SchemaRegistry>,
+  snapshot: NodeSnapshot,
+  nodeId: string | null,
+): NodeTarget | null {
+  if (!isSnapshotCompatible(snapshot, doc.registry, doc.documentId)) {
+    return null
+  }
+  return placementFor(doc, snapshot.rootType, nodeId, PASTE_ORDER)
 }

@@ -2,7 +2,8 @@
 
 import { create } from 'zustand'
 
-import { type NodeSnapshot, decodeNodeSnapshot, decodeUpdateBase64 } from '#cms'
+import { type NodeSnapshot } from '#cms'
+import { decodeNodeSnapshotBase64 } from '#cms/document.js'
 
 /** Channel name and session storage key of the node clipboard. */
 export const NODE_CLIPBOARD_CHANNEL = 'rblocks:node-clipboard'
@@ -110,16 +111,10 @@ if (typeof window !== 'undefined') {
 
 const snapshots = new WeakMap<ClipboardEntry, NodeSnapshot | null>()
 
-function decode(entry: ClipboardEntry) {
-  try {
-    return decodeNodeSnapshot(decodeUpdateBase64(entry.snapshot))
-  } catch {
-    return null
-  }
-}
-
 /** The entry's decoded snapshot, cached per entry; null when it is unreadable. */
 export function clipboardSnapshot(entry: ClipboardEntry) {
-  if (!snapshots.has(entry)) snapshots.set(entry, decode(entry))
+  if (!snapshots.has(entry)) {
+    snapshots.set(entry, decodeNodeSnapshotBase64(entry.snapshot))
+  }
   return snapshots.get(entry) ?? null
 }
