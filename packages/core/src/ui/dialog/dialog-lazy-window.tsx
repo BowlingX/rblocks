@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps, ReactNode } from 'react'
-import { Suspense, useState, useLayoutEffect } from 'react'
+import { Suspense } from 'react'
 
 import { X } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -38,7 +38,7 @@ export interface LazyWindowProps {
 /**
  * Controlled dialog window for lazily loaded content: a titled header with a
  * close button and a body that mounts `children` behind a loading fallback
- * only once the dialog first opens.
+ * only while the dialog is open.
  */
 export function LazyWindow({
   open,
@@ -53,11 +53,6 @@ export function LazyWindow({
   children,
 }: LazyWindowProps) {
   const intl = useIntl()
-  const [hasOpened, setHasOpened] = useState(false)
-
-  useLayoutEffect(() => {
-    if (open) setHasOpened(true)
-  }, [open])
 
   return (
     <Root open={open} onOpenChange={onOpenChange}>
@@ -80,9 +75,7 @@ export function LazyWindow({
         />
         {banner}
         <Body className={bodyClassName} fill={fill}>
-          <Suspense fallback={fallback ?? <Loading />}>
-            {hasOpened ? children : null}
-          </Suspense>
+          <Suspense fallback={fallback ?? <Loading />}>{children}</Suspense>
         </Body>
       </Window>
     </Root>

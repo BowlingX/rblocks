@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState, useLayoutEffect } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
@@ -67,24 +67,19 @@ interface PasskeyWizardProps {
   invitation?: string
 }
 
+type PasskeyWizardStepsProps = Omit<PasskeyWizardProps, 'open'>
+
 function usePasskeyWizard({
-  open,
   onOpenChange,
   onAdded,
   invitation,
-}: PasskeyWizardProps) {
+}: PasskeyWizardStepsProps) {
   const intl = useIntl()
   const authClient = useAuthClient()
   const toast = useToast()
   const [step, setStep] = useState<PasskeyStep>({ id: 'name' })
-  const { reset, ...form } = useJsonFormState(INITIAL_DATA)
+  const form = useJsonFormState(INITIAL_DATA)
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
-
-  useLayoutEffect(() => {
-    if (!open) return
-    setStep({ id: 'name' })
-    reset()
-  }, [open, reset])
 
   const register = useCallback(
     async (name: string | undefined) => {
@@ -123,7 +118,7 @@ function usePasskeyWizard({
   return { step, form, close, handleSubmit, backToName }
 }
 
-export function PasskeyWizard(props: PasskeyWizardProps) {
+function PasskeyWizardSteps(props: PasskeyWizardStepsProps) {
   const intl = useIntl()
   const passkeyNameSchemaProps = useFormSchemaProps(createPasskeyNameDefinition)
   const { step, form, close, handleSubmit, backToName } =
@@ -131,44 +126,55 @@ export function PasskeyWizard(props: PasskeyWizardProps) {
   const title = intl.formatMessage(messages.addPasskey)
 
   return (
-    <Dialog.Root open={props.open} onOpenChange={props.onOpenChange}>
-      <Dialog.Window size="sm" aria-label={title} className={framelessPanels}>
-        {step.id === 'name' && (
-          <JsonForm<PasskeyNameFormData>
-            key={form.formKey}
-            title={title}
-            aria-label={title}
-            schema={passkeyNameSchemaProps.jsonSchema}
-            uiSchema={passkeyNameSchemaProps.uiSchema}
-            validator={passkeyNameSchemaProps.validator}
-            formData={form.formData}
-            onChange={form.handleChange}
-            onSubmit={handleSubmit}
-          >
-            <FormActions
-              label={intl.formatMessage(messages.continueLabel)}
-              panel
-              onCancel={close}
-            />
-          </JsonForm>
-        )}
-        {step.id !== 'name' && <Dialog.Header title={title} />}
-        {step.id === 'registering' && (
-          <Dialog.Body>
-            <Dialog.Loading>
-              <FormattedMessage defaultMessage="Follow your browser’s prompt to create the passkey…" />
-            </Dialog.Loading>
-          </Dialog.Body>
-        )}
-        {step.id === 'error' && (
-          <Dialog.StepFailure
-            variant={step.variant}
-            onRetry={backToName}
+    <>
+      {step.id === 'name' && (
+        <JsonForm<PasskeyNameFormData>
+          key={form.formKey}
+          title={title}
+          aria-label={title}
+          schema={passkeyNameSchemaProps.jsonSchema}
+          uiSchema={passkeyNameSchemaProps.uiSchema}
+          validator={passkeyNameSchemaProps.validator}
+          formData={form.formData}
+          onChange={form.handleChange}
+          onSubmit={handleSubmit}
+        >
+          <FormActions
+            label={intl.formatMessage(messages.continueLabel)}
+            panel
             onCancel={close}
-          >
-            {step.message}
-          </Dialog.StepFailure>
-        )}
+          />
+        </JsonForm>
+      )}
+      {step.id !== 'name' && <Dialog.Header title={title} />}
+      {step.id === 'registering' && (
+        <Dialog.Body>
+          <Dialog.Loading>
+            <FormattedMessage defaultMessage="Follow your browser’s prompt to create the passkey…" />
+          </Dialog.Loading>
+        </Dialog.Body>
+      )}
+      {step.id === 'error' && (
+        <Dialog.StepFailure
+          variant={step.variant}
+          onRetry={backToName}
+          onCancel={close}
+        >
+          {step.message}
+        </Dialog.StepFailure>
+      )}
+    </>
+  )
+}
+
+export function PasskeyWizard({ open, ...props }: PasskeyWizardProps) {
+  const intl = useIntl()
+  const title = intl.formatMessage(messages.addPasskey)
+
+  return (
+    <Dialog.Root open={open} onOpenChange={props.onOpenChange}>
+      <Dialog.Window size="sm" aria-label={title} className={framelessPanels}>
+        <PasskeyWizardSteps {...props} />
       </Dialog.Window>
     </Dialog.Root>
   )
