@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.33.0] - 2026-11-13
+
+### 🚀 Features
+
+- *(native-bridge)* Node copy, paste and command state
+
+### 🐛 Bug Fixes
+
+- *(core)* Define the dispose symbols where WebKit lacks them
+
+### 🚜 Refactor
+
+- *(native-bridge)* Reuse core's paste placement and snapshot decoding
+- *(native-bridge)* One hit test per node query and shared drop rules
+
+### ⚙️ Miscellaneous Tasks
+
+- Fixed lint errors, bumped react-doctor
 ## [0.32.0] - 2026-11-11
 
 ### 🚀 Features
