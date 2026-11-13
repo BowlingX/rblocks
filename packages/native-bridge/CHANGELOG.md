@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.11.0] - 2026-11-13
+
+### 🚀 Features
+
+- *(native-bridge)* The selected component's editor actions for native
+- *(native-bridge)* Node copy, paste and command state
+- *(native-bridge)* Multi-node commands and canvas drop queries
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Reveal a node in the primary frame
+
+### 🚜 Refactor
+
+- *(native-bridge)* Reuse core's paste placement and snapshot decoding
+- *(native-bridge)* One hit test per node query and shared drop rules
+
+### ⚙️ Miscellaneous Tasks
+
+- Fixed lint errors, bumped react-doctor
 ## [0.10.1] - 2026-11-11
 
 ### 🐛 Bug Fixes
