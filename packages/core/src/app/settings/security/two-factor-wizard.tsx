@@ -164,15 +164,14 @@ interface TwoFactorWizardProps {
   onEnabled?: () => void
 }
 
-export function TwoFactorWizard({
-  open,
+function TwoFactorWizardSteps({
   onOpenChange,
   withPassword,
   onEnabled,
-}: TwoFactorWizardProps) {
+}: Omit<TwoFactorWizardProps, 'open'>) {
   const intl = useIntl()
   const toast = useToast()
-  const { step, finish, ...enrollment } = useTotpEnrollment(open, withPassword)
+  const { step, finish, ...enrollment } = useTotpEnrollment(withPassword)
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const verified = useCallback(() => {
@@ -184,17 +183,31 @@ export function TwoFactorWizard({
     finish()
   }, [finish, intl, onEnabled, toast])
 
-  const title = intl.formatMessage(STEP_TITLES[step.id])
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Window size="sm" aria-label={title} className={framelessPanels}>
-        {step.id !== 'password' && <Dialog.Header title={title} />}
-        <TwoFactorStepContent
-          step={step}
-          enrollment={enrollment}
-          onVerified={verified}
-          onClose={close}
-        />
+    <>
+      {step.id !== 'password' && (
+        <Dialog.Header title={intl.formatMessage(STEP_TITLES[step.id])} />
+      )}
+      <TwoFactorStepContent
+        step={step}
+        enrollment={enrollment}
+        onVerified={verified}
+        onClose={close}
+      />
+    </>
+  )
+}
+
+export function TwoFactorWizard({ open, ...props }: TwoFactorWizardProps) {
+  const intl = useIntl()
+  return (
+    <Dialog.Root open={open} onOpenChange={props.onOpenChange}>
+      <Dialog.Window
+        size="sm"
+        aria-label={intl.formatMessage(STEP_TITLES.password)}
+        className={framelessPanels}
+      >
+        <TwoFactorWizardSteps {...props} />
       </Dialog.Window>
     </Dialog.Root>
   )
