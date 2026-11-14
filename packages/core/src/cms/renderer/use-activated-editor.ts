@@ -53,12 +53,10 @@ interface Rendered {
   isActive: boolean
 }
 
-// Microtask: tiptap commands flushSync, which React forbids inside an effect.
 // A new editor waits for `create`, whose plugin reconfigure drops a published caret.
 function focusSoon(editor: Editor, selection: RichTextInitialSelection) {
-  const focus = () => focusEditorAt(editor, selection)
-  if (editor.isInitialized) queueMicrotask(focus)
-  else editor.once('create', focus)
+  if (editor.isInitialized) focusEditorAt(editor, selection)
+  else editor.once('create', () => focusEditorAt(editor, selection))
 }
 
 function turnedActive(prev: Rendered, editor: Editor, isActive: boolean) {
@@ -112,7 +110,7 @@ export function useActivatedEditor(
     if (focuses(prev, editor, isActive, focusesOnMount())) {
       focusSoon(editor, currentSelection())
     } else if (prev && turnedInactive(prev, editor, isActive)) {
-      queueMicrotask(() => releaseSelection(editor))
+      releaseSelection(editor)
     }
   }, [editor, isActive])
 

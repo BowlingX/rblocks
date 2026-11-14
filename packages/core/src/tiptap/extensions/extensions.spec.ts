@@ -101,6 +101,26 @@ describe('buildExtensions', () => {
     })
   })
 
+  it('renders only the known alignments a collaborator stored', () => {
+    const paragraph = (textAlign: string) => ({
+      type: 'paragraph',
+      attrs: { textAlign },
+      content: [{ type: 'text', text: textAlign }],
+    })
+    using editor = new DisposableEditor({
+      extensions: buildExtensions(),
+      content: {
+        type: 'doc',
+        content: [paragraph('center'), paragraph('center; color: red')],
+      },
+    })
+
+    expect(editor.view.dom.innerHTML).toContain(
+      '<p style="text-align: center;">center</p>',
+    )
+    expect(editor.view.dom.innerHTML).toContain('<p>center; color: red</p>')
+  })
+
   it('registers no node views without a node view extension', () => {
     using editor = new DisposableEditor({ extensions: buildExtensions() })
 

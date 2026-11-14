@@ -26,13 +26,14 @@ import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
 
 interface FieldEditorOptions {
-  awareness?: ReturnType<typeof fakeAwareness>
+  awareness?: unknown
   assets?: RichTextAssetsMeta
+  element?: HTMLElement
 }
 
 function createFieldEditor(
   fragment: Y.XmlFragment,
-  { awareness, assets }: FieldEditorOptions = {},
+  { awareness, assets, element }: FieldEditorOptions = {},
 ) {
   const wrapper = awareness ? roomWrapper(awareness) : undefined
   const { result } = renderHook(
@@ -47,8 +48,47 @@ function createFieldEditor(
   const editor = new DisposableEditor({
     extensions: result.current,
     editable: false,
+    ...(element && { element }),
   })
   return editor
+}
+
+/** An awareness with only the local client, enough for y-tiptap's cursor plugin. */
+function localAwareness(ydoc: Y.Doc) {
+  let local: Record<string, unknown> | null = {}
+  const listeners = new Set<(change: unknown, origin: unknown) => void>()
+  const emit = () => {
+    const change = { added: [], updated: [ydoc.clientID], removed: [] }
+    for (const listener of listeners) listener(change, 'local')
+  }
+  return {
+    clientID: ydoc.clientID,
+    doc: ydoc,
+    getLocalState: () => local,
+    setLocalState(state: Record<string, unknown> | null) {
+      local = state
+      emit()
+    },
+    setLocalStateField(field: string, value: unknown) {
+      local = { ...local, [field]: value }
+      emit()
+    },
+    getStates: () => new Map(local ? [[ydoc.clientID, local]] : []),
+    on: (
+      _event: string,
+      listener: (change: unknown, origin: unknown) => void,
+    ) => listeners.add(listener),
+    off: (
+      _event: string,
+      listener: (change: unknown, origin: unknown) => void,
+    ) => listeners.delete(listener),
+  }
+}
+
+function mountedElement() {
+  const element = document.createElement('div')
+  document.body.append(element)
+  return element
 }
 
 function hasAssetNodeView(
@@ -59,11 +99,11 @@ function hasAssetNodeView(
   return ASSET_NODE_NAME in extensionManager.nodeViews
 }
 
-function afterTransactionHandlerCount(ydoc: Y.Doc) {
+function afterTransactionHandlers(ydoc: Y.Doc) {
   const observers = (
     ydoc as unknown as { _observers: Map<string, Set<unknown>> }
   )._observers
-  return observers.get('afterTransaction')?.size ?? 0
+  return observers.get('afterTransaction') ?? new Set()
 }
 
 function stopCapturing(editor: Editor) {
@@ -102,25 +142,27 @@ describe('field editor extensions', () => {
 
   it('attaches the undo manager only while the field is active', () => {
     const { ydoc, fragment } = createRichTextFragment()
-    const handlersBefore = afterTransactionHandlerCount(ydoc)
     using editor = createFieldEditor(fragment)
+    const handlersBefore = afterTransactionHandlers(ydoc).size
 
     expect(ySyncPluginKey.getState(editor.state)).toBeDefined()
     expect(yUndoPluginKey.getState(editor.state)).toBeUndefined()
-    expect(afterTransactionHandlerCount(ydoc)).toBe(handlersBefore)
 
     editor.setEditable(true)
     const attached = yUndoPluginKey.getState(editor.state)
+    const undoHandler = attached?.undoManager.afterTransactionHandler
 
     expect(attached).toBeDefined()
-    expect(afterTransactionHandlerCount(ydoc)).toBeGreaterThan(handlersBefore)
+    expect(afterTransactionHandlers(ydoc).has(undoHandler)).toBe(true)
+    expect(afterTransactionHandlers(ydoc).size).toBeGreaterThan(handlersBefore)
 
     expect(yUndoPluginKey.getState(editor.state)).toBe(attached)
 
     editor.setEditable(false)
 
     expect(yUndoPluginKey.getState(editor.state)).toBeUndefined()
-    expect(afterTransactionHandlerCount(ydoc)).toBe(handlersBefore)
+    expect(afterTransactionHandlers(ydoc).has(undoHandler)).toBe(false)
+    expect(afterTransactionHandlers(ydoc).size).toBe(handlersBefore)
   })
 
   it('reports no undo while the undo manager is detached', () => {
@@ -219,6 +261,29 @@ describe('field editor extensions', () => {
     })
 
     expect(editor.getText()).toContain('from remote')
+  })
+
+  it("keeps the focused editor's caret while another editor of the field updates", () => {
+    const { ydoc, fragment } = createRichTextFragment()
+    const awareness = localAwareness(ydoc)
+    using focused = createFieldEditor(fragment, {
+      awareness,
+      element: mountedElement(),
+    })
+    using other = createFieldEditor(fragment, {
+      awareness,
+      element: mountedElement(),
+    })
+    focused.setEditable(true)
+    focused.view.focus()
+    focused.commands.setTextSelection(3)
+    const caret = awareness.getLocalState()?.['cursor']
+
+    expect(caret).toBeTruthy()
+
+    other.view.dispatch(other.state.tr.setMeta('probe', true))
+
+    expect(awareness.getLocalState()?.['cursor']).toBe(caret)
   })
 
   it('renders remote carets in an inactive editor', () => {

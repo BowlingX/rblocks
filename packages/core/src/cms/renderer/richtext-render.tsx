@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import type * as z from 'zod'
 
+import { getFieldTitle } from '#schema/unwrap.js'
 import { isRichText } from '#yjs'
 
 import { getRichTextMetaFromSchema } from '../richtext.js'
@@ -44,6 +45,7 @@ export function renderYjsRichText(
       singleBlock={singleBlock}
       features={features}
       assets={assets}
+      label={fieldSchema && getFieldTitle(fieldSchema)}
     />
   )
 }
