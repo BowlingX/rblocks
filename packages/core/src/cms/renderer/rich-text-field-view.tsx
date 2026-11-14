@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentType, memo } from 'react'
+import { type ComponentType, memo, useMemo } from 'react'
 
 import type * as Y from 'yjs'
 
@@ -26,6 +26,8 @@ interface RichTextFieldViewProps extends RichTextFieldRef {
   fragment: Y.XmlFragment
   nodeClasses?: RichTextNodeClasses | null
   features?: RichTextFieldMeta['features']
+  /** The field's label, the accessible name of the editor's textbox. */
+  label?: string | undefined
 }
 
 const wrapperStyleInactive = { display: 'contents' } as const
@@ -33,12 +35,11 @@ const wrapperStyleActive = {
   display: 'contents',
   pointerEvents: 'auto',
 } as const
-const editorProps = {
-  attributes: {
-    class: editorResetStyles['editor']!,
-    style: 'outline: none;',
-  },
+const editorAttributes = {
+  class: editorResetStyles['editor']!,
+  style: 'outline: none;',
 }
+const editorProps = { attributes: editorAttributes }
 
 const READ_ONLY: RichTextActivationState = { active: false }
 
@@ -59,9 +60,23 @@ function RichTextFieldEditor({
   state,
   Chrome,
 }: RichTextFieldEditorProps) {
-  const { fragment, fieldPath, nodeClasses, singleBlock, features, assets } =
-    field
+  const {
+    fragment,
+    fieldPath,
+    nodeClasses,
+    singleBlock,
+    features,
+    assets,
+    label,
+  } = field
   const { doc } = useRendererContext()
+  const labelledProps = useMemo(
+    () =>
+      label
+        ? { attributes: { ...editorAttributes, 'aria-label': label } }
+        : editorProps,
+    [label],
+  )
   const extensions = useTiptapExtensions({
     nodeClasses,
     singleBlock,
@@ -72,7 +87,7 @@ function RichTextFieldEditor({
   })
   const editor = useActivatedEditor(
     extensions,
-    editorProps,
+    labelledProps,
     state.active,
     state.initialSelection,
     state.focusOnMount,

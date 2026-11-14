@@ -31,13 +31,15 @@ export interface AwarenessChange {
 
 type AwarenessChangeHandler = (change: AwarenessChange, origin: unknown) => void
 
-const CURSOR_FIELD = 'cursor'
-
 function showsCaretOf(awareness: AwarenessLike) {
-  return (currentClientId: number, userClientId: number, state: unknown) =>
+  return (
+    currentClientId: number,
+    userClientId: number,
+    state: Record<string, unknown>,
+  ) =>
     defaultAwarenessStateFilter(currentClientId, userClientId, state) &&
     !ownClients(awareness)(userClientId, state) &&
-    parseAwarenessUser((state as { user?: unknown } | null)?.user) !== null
+    parseAwarenessUser(state['user']) !== null
 }
 
 type CursorAnchor = Y.AbstractType<unknown> | 'none' | 'unresolved'
@@ -114,35 +116,17 @@ function updateCaret(
 }
 
 /**
- * Wraps a Y.Awareness so `setLocalStateField('cursor', null)` only passes
- * through when this wrapper wrote the current cursor value; everything else
- * passes through unchanged.
- *
- * Several Tiptap editors here (canvas iframes, form panel, previews) share
- * one Y.XmlFragment under one awareness, which trips two unfixed
- * y-prosemirror bugs in `yCursorPlugin`:
- *
- * - Every non-focused editor clears the local `cursor` field whenever the
- *   position resolves in its fragment, so every keystroke ping-pongs O(N)
- *   awareness updates. https://github.com/yjs/y-prosemirror/issues/85
- * - `cursorStateField` (per-editor namespacing) is half-implemented —
- *   decorations and dedup still read the hardcoded `cursor` field, so using
- *   it makes carets invisible and breaks dedup.
- *   https://github.com/yjs/y-prosemirror/issues/86
- *
- * Last-writer ownership here fixes the ping-pong without forking
- * y-prosemirror.
- *
- * The wrapper also drops local-only `change` events (decorations render
- * remote clients only) and remote events whose changed clients kept an
- * identical `{user, cursor}` projection, so high-frequency presence fields
- * like mouse pointers never dispatch editor transactions.
+ * Wraps a Y.Awareness for the cursor plugin of one of the editors that share a
+ * field (canvas frames, form panel, previews). `change` events reach the plugin
+ * only for remote clients whose `{user, cursor}` projection changed and whose
+ * caret is or was in this editor's fragment, so local writes and
+ * high-frequency presence fields like mouse pointers never dispatch editor
+ * transactions.
  */
 export function createScopedAwareness(
   awareness: AwarenessLike,
   fragment?: Y.XmlFragment | null,
 ) {
-  let didWriteCursor = false
   const wrappedChangeHandlers = new WeakMap<
     AwarenessChangeHandler,
     AwarenessChangeHandler
@@ -180,15 +164,6 @@ export function createScopedAwareness(
 
   return new Proxy(awareness, {
     get(target, prop, receiver) {
-      if (prop === 'setLocalStateField') {
-        return (field: string, value: unknown) => {
-          if (field === CURSOR_FIELD) {
-            if (value == null && !didWriteCursor) return
-            didWriteCursor = value != null
-          }
-          target.setLocalStateField(field, value)
-        }
-      }
       if (prop === 'on' || prop === 'off') {
         const method = Reflect.get(target, prop, receiver) as (
           event: string,

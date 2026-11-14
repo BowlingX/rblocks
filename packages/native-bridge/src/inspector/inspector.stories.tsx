@@ -87,7 +87,7 @@ async function describeQuote(peer: NativePeer, nodeId: string) {
   return form
 }
 
-/** Describes a node's form, streams its props while native watches it without repeating the describe reply, each value with the seq of the last update it took, validates and writes edits as undo steps, streams an invalid value held back as pending until native watches again, and runs lookups. */
+/** Describes a node's form, streams its props while native watches it without repeating the describe reply, each value with the seq of the last update it took, validates and writes edits as undo steps, streams an invalid value held back as pending until native watches again, runs lookups and resolves colors. */
 export const Inspect = meta.story({
   beforeEach: withLookups.fresh({ input: 'touch' }),
   render: withLookups.render,
@@ -202,8 +202,56 @@ export const Inspect = meta.story({
         values: ['h2'],
       }),
     ).toEqual({ options: [{ value: 'h2', label: 'Hotel h2' }] })
+    await expectThemeColors(peer)
   },
 })
+
+/** Resolves color values against the page's theme variables, values that follow the element they are used on as null, and reports a variable's change. */
+async function expectThemeColors(peer: NativePeer) {
+  const root = document.documentElement.style
+  root.setProperty('--brand', '#4f46e5')
+  root.setProperty('--veil', 'rgb(0 0 0 / 25%)')
+  try {
+    expect(
+      await peer.client.request('inspector.resolveColors', {
+        values: [
+          'var(--brand)',
+          'var(--veil)',
+          'red',
+          'oklch(70% 0.1 200)',
+          'var(--missing, #ff0000)',
+          'var(--missing)',
+          'currentColor',
+          'inherit',
+          'nonsense',
+        ],
+      }),
+    ).toEqual({
+      colors: [
+        'rgb(79, 70, 229)',
+        'rgba(0, 0, 0, 0.25)',
+        'rgb(255, 0, 0)',
+        'rgb(64, 177, 183)',
+        'rgb(255, 0, 0)',
+        null,
+        null,
+        null,
+        null,
+      ],
+    })
+    expect(document.querySelector('rblocks-color-probe')).toBeNull()
+    root.setProperty('--brand', '#818cf8')
+    await waitFor(() =>
+      expect(peer.last('inspector.colorsChanged')).toEqual({
+        values: ['var(--brand)'],
+        colors: ['rgb(129, 140, 248)'],
+      }),
+    )
+  } finally {
+    root.removeProperty('--brand')
+    root.removeProperty('--veil')
+  }
+}
 
 /** Gives each richtext placeholder the start of its field's text and streams it again once typing inside the field has paused, also on a form it holds back. */
 export const TextPreviews = meta.story({

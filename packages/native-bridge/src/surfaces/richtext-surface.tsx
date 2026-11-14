@@ -17,9 +17,10 @@ import type * as z from 'zod'
 
 import { RendererContext } from '@rblocks/core/internal/cms/renderer/context.js'
 import { RichTextFieldView } from '@rblocks/core/internal/cms/renderer/rich-text-field-view.jsx'
-import { getRichTextMetaFromFieldMeta } from '@rblocks/core/internal/cms/richtext/schema-meta.js'
+import { getRichTextMetaFromSchema } from '@rblocks/core/internal/cms/richtext/schema-meta.js'
 import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { UndoManagerProvider } from '@rblocks/core/internal/editor/undo-context.jsx'
+import { getFieldTitle } from '@rblocks/core/internal/schema/unwrap.js'
 
 import type { Insets } from '#protocol'
 
@@ -89,10 +90,11 @@ function FieldView(field: EditedField) {
   const fragment = useFragment(field)
   const { insets } = useBridge().configure
   const style = useMemo(() => insetStyle(insets), [insets])
-  const meta = useMemo(
-    () => getRichTextMetaFromFieldMeta(doc.getNodeFieldMeta(nodeId, fieldPath)),
+  const schema = useMemo(
+    () => doc.getNodeFieldSchema(nodeId, fieldPath) ?? undefined,
     [doc, nodeId, fieldPath],
   )
+  const meta = useMemo(() => getRichTextMetaFromSchema(schema), [schema])
   useHistoryHandlers(doc)
   useFullScreenRichtext(doc)
   if (!fragment) return null
@@ -104,6 +106,7 @@ function FieldView(field: EditedField) {
         fieldPath={domPath}
         {...meta}
         nodeClasses={null}
+        label={schema && getFieldTitle(schema)}
       />
     </div>
   )

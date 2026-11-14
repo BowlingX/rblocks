@@ -17,7 +17,7 @@ import type {
 } from '#schema'
 
 import { isCodeLanguage } from '../renderers/code-language.js'
-import { isTextAlignment, TEXT_ALIGNMENTS } from '../renderers/text-align.js'
+import { TEXT_ALIGNMENTS } from '../renderers/text-align.js'
 import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNode } from './asset-node.js'
 import { LinkMark } from './link-mark.js'
@@ -38,22 +38,6 @@ const CheckedCodeBlock = CodeBlock.extend({
       ...props,
       node: node.type.create(attrs, node.content, node.marks),
     })
-  },
-})
-
-const CheckedTextAlign = TextAlign.extend({
-  addGlobalAttributes() {
-    const globals = this.parent?.() ?? []
-    for (const global of globals) {
-      global.attributes['textAlign'] = {
-        ...global.attributes['textAlign'],
-        renderHTML: ({ textAlign }) =>
-          isTextAlignment(textAlign)
-            ? { style: `text-align: ${textAlign}` }
-            : {},
-      }
-    }
-    return globals
   },
 })
 
@@ -251,7 +235,7 @@ function buildOptionalExtensions(
   }
   if (features.textAlign) {
     exts.push(
-      CheckedTextAlign.configure({
+      TextAlign.configure({
         types: features.heading ? ['heading', 'paragraph'] : ['paragraph'],
         alignments: [...TEXT_ALIGNMENTS],
       }),

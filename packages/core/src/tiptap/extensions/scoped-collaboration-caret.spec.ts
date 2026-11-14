@@ -45,39 +45,7 @@ describe('createScopedAwareness', () => {
     expect(setLocalStateField).toHaveBeenCalledExactlyOnceWith('cursor', cursor)
   })
 
-  it('suppresses null cursor writes when this wrapper has not written', () => {
-    const { awareness, setLocalStateField } = makeFakeAwareness()
-    const scoped = createScopedAwareness(awareness)
-
-    scoped.setLocalStateField('cursor', null)
-    scoped.setLocalStateField('cursor', undefined)
-
-    expect(setLocalStateField).not.toHaveBeenCalled()
-  })
-
-  it('allows null cursor writes after a non-null write', () => {
-    const { awareness, setLocalStateField } = makeFakeAwareness()
-    const scoped = createScopedAwareness(awareness)
-
-    scoped.setLocalStateField('cursor', { anchor: 1, head: 2 })
-    scoped.setLocalStateField('cursor', null)
-
-    expect(setLocalStateField).toHaveBeenCalledTimes(2)
-    expect(setLocalStateField).toHaveBeenNthCalledWith(2, 'cursor', null)
-  })
-
-  it('suppresses subsequent null writes after ownership has been released', () => {
-    const { awareness, setLocalStateField } = makeFakeAwareness()
-    const scoped = createScopedAwareness(awareness)
-
-    scoped.setLocalStateField('cursor', { anchor: 1, head: 2 })
-    scoped.setLocalStateField('cursor', null)
-    scoped.setLocalStateField('cursor', null)
-
-    expect(setLocalStateField).toHaveBeenCalledTimes(2)
-  })
-
-  it('isolates ownership per wrapper instance', () => {
+  it('passes cursor clears through, which the cursor plugin makes only for its own caret', () => {
     const { awareness, setLocalStateField } = makeFakeAwareness()
     const writer = createScopedAwareness(awareness)
     const observer = createScopedAwareness(awareness)
@@ -85,10 +53,8 @@ describe('createScopedAwareness', () => {
     writer.setLocalStateField('cursor', { anchor: 1, head: 2 })
     observer.setLocalStateField('cursor', null)
 
-    expect(setLocalStateField).toHaveBeenCalledExactlyOnceWith('cursor', {
-      anchor: 1,
-      head: 2,
-    })
+    expect(setLocalStateField).toHaveBeenCalledTimes(2)
+    expect(setLocalStateField).toHaveBeenNthCalledWith(2, 'cursor', null)
   })
 
   it('forwards non-change subscriptions with the original handler', () => {
