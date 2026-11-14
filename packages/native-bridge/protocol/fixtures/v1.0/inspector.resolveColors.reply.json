@@ -1,0 +1,8 @@
+{
+  "kind": "reply",
+  "type": "inspector.resolveColors",
+  "id": "req-39",
+  "result": {
+    "colors": ["rgb(79, 70, 229)", "rgb(64, 177, 183)", null]
+  }
+}

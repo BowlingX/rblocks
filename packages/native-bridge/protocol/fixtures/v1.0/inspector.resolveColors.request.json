@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "inspector.resolveColors",
+  "id": "req-39",
+  "payload": {
+    "values": ["var(--brand)", "oklch(70% 0.1 200)", "currentColor"]
+  }
+}

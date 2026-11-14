@@ -12,8 +12,14 @@ import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type { JsonValue, NativeMessages } from '#protocol'
 import type { MessageHandlers } from '#transport'
 
-import { useBridgeHandlers, useEditHandlers, useFrameChannel } from '#bridge'
+import {
+  useBridge,
+  useBridgeHandlers,
+  useEditHandlers,
+  useFrameChannel,
+} from '#bridge'
 
+import { createColorWatch } from './colors.js'
 import {
   describedExternal,
   externalSchema,
@@ -175,9 +181,11 @@ function useWatch(writer: NodeWriter) {
 /**
  * Answers native's inspector messages: describes a node's form in the page's
  * language, streams the props and the external fields of the watched node,
- * validates and writes edited props, runs lookups and loads external fields
- * again. Says `inspector.invalidated` when the language changes after it
- * described a form, which is stale then.
+ * validates and writes edited props, runs lookups, loads external fields
+ * again and resolves color values such as `var(--brand)`. Says
+ * `inspector.invalidated` when the language changes after it described a form,
+ * which is stale then, and `inspector.colorsChanged` when colors it resolved
+ * draw differently.
  */
 export function InspectorBridge({
   doc,
@@ -191,6 +199,14 @@ export function InspectorBridge({
   const lookup = useMemo(
     () => createLookups(lookups, doc.registry),
     [lookups, doc.registry],
+  )
+  const { runtime } = useBridge()
+  const colors = useMemo(
+    () =>
+      createColorWatch((changes) =>
+        runtime.emit('inspector.colorsChanged', changes),
+      ),
+    [runtime],
   )
   const handlers = useMemo<Handlers>(
     () => ({
@@ -207,6 +223,9 @@ export function InspectorBridge({
       }),
       'inspector.lookup': (request) => lookup.search(request),
       'inspector.resolveLookup': (request) => lookup.resolve(request),
+      'inspector.resolveColors': ({ values }) => ({
+        colors: colors.resolve(values),
+      }),
       'inspector.refreshExternal': ({ nodeId, path }) =>
         refreshExternal(doc, externalDataStore, nodeId, path),
     }),
@@ -214,6 +233,7 @@ export function InspectorBridge({
       doc,
       language,
       lookup,
+      colors,
       describing,
       described,
       watchNode,
@@ -221,6 +241,7 @@ export function InspectorBridge({
     ],
   )
   useBridgeHandlers(handlers)
+  useEffect(() => colors.watch(), [colors])
   const edits = useMemo<Handlers>(
     () => ({
       'inspector.update': (update) => writer.update(update),
