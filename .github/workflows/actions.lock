@@ -10,7 +10,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'davelosert/vitest-coverage-report-action@v2.13.1'
         - 'dorny/test-reporter@v3.2.0'
-        - 'fallow-rs/fallow@v3.43.0'
+        - 'fallow-rs/fallow@v3.42.0'
         - 'hadolint/hadolint-action@v3.5.0'
         - 'peaceiris/actions-gh-pages@v4.1.0'
         - 'pnpm/action-setup@v6.1.0'
@@ -171,17 +171,17 @@ dependencies:
         commit: 'sha1-d1b5dff021aa968b288b02285a8bf47471c5928a'
         owner_id: 1588572
         repo_id: 300422142
-    'fallow-rs/fallow@v3.43.0':
-        ref: 'v3.43.0'
-        commit: 'sha1-65ff0b9feec74cacd8c3bbbfc13731394bb8ef25'
+    'fallow-rs/fallow@v3.42.0':
+        ref: 'v3.42.0'
+        commit: 'sha1-ab762fb12b040889025f7d52902d86c3a26911c0'
         owner_id: 269229952
         repo_id: 1184090452
         uses:
             - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-            - 'github/codeql-action@1fc58d04a4d4374f921bdac573c3811c240f9c26'
-    'github/codeql-action@1fc58d04a4d4374f921bdac573c3811c240f9c26':
-        ref: 'v4.39.2'
-        commit: 'sha1-1fc58d04a4d4374f921bdac573c3811c240f9c26'
+            - 'github/codeql-action@9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
+    'github/codeql-action@9b3254085494b55a0f7c4c2b3d2d52cc712ce370':
+        ref: 'v4.39.1'
+        commit: 'sha1-9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
         owner_id: 9919
         repo_id: 259445878
     'hadolint/hadolint-action@v3.5.0':
