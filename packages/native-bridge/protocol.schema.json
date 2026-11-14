@@ -1094,6 +1094,33 @@
       "required": ["nodeId", "path"],
       "additionalProperties": false
     },
+    "InspectorResolveColorsPayload": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["values"],
+      "additionalProperties": false
+    },
+    "InspectorResolveColorsReply": {
+      "type": "object",
+      "properties": {
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": ["string", "null"]
+          },
+          "description": "Each value's color as rgb() or rgba(), in order; null where it depends on the element it is used on (currentColor, inherit, an undefined variable) or is no color."
+        }
+      },
+      "required": ["colors"],
+      "additionalProperties": false
+    },
     "InspectorResolveLookupPayload": {
       "type": "object",
       "properties": {
@@ -2415,6 +2442,29 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "inspector.resolveColors"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorResolveColorsPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The colors stored color values draw as on the page, such as var(--brand), for native to show them; the page reports later changes as inspector.colorsChanged."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
                   "const": "richtext.activate"
                 },
                 "payload": {
@@ -3556,6 +3606,25 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "inspector.colorsChanged"
+                },
+                "payload": {
+                  "$ref": "#/$defs/ResolvedColors"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Colors inspector.resolveColors answered that draw differently now, e.g. after the color scheme or a stylesheet changed."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "richtext.activated"
                 },
                 "payload": {
@@ -4302,6 +4371,28 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "inspector.resolveColors"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/InspectorResolveColorsReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
                   "const": "richtext.activate"
                 },
                 "id": {
@@ -4715,6 +4806,26 @@
         }
       },
       "required": ["nodeId", "label", "rects", "fieldPath", "user", "parallel"],
+      "additionalProperties": false
+    },
+    "ResolvedColors": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": ["string", "null"]
+          },
+          "description": "Each value's color as rgb() or rgba(), in order; null where it depends on the element it is used on (currentColor, inherit, an undefined variable) or is no color."
+        }
+      },
+      "required": ["values", "colors"],
       "additionalProperties": false
     },
     "RichtextActivatedPayload": {

@@ -1,0 +1,8 @@
+{
+  "kind": "event",
+  "type": "inspector.colorsChanged",
+  "payload": {
+    "values": ["var(--brand)"],
+    "colors": ["rgb(129, 140, 248)"]
+  }
+}

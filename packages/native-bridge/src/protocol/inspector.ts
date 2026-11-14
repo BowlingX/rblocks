@@ -104,6 +104,18 @@ const updateSeqSchema = named(
   'Orders inspector.update requests; the page reports the last one it took in inspector.value.',
 )
 
+const colorValuesSchema = z.array(z.string())
+
+const colorsSchema = described(
+  z.array(z.string().nullable()),
+  "Each value's color as rgb() or rgba(), in order; null where it depends on the element it is used on (currentColor, inherit, an undefined variable) or is no color.",
+)
+
+const resolvedColorsSchema = named(
+  'ResolvedColors',
+  z.strictObject({ values: colorValuesSchema, colors: colorsSchema }),
+)
+
 const lookupOptionsSchema = named(
   'LookupOptions',
   z.strictObject({ options: z.array(lookupOptionSchema) }),
@@ -167,6 +179,10 @@ export const inspectorPageMessages = defineMessages({
     'Every form described so far is stale, e.g. after the locale changed; describe again what is shown.',
     emptySchema,
   ),
+  'inspector.colorsChanged': event(
+    'Colors inspector.resolveColors answered that draw differently now, e.g. after the color scheme or a stylesheet changed.',
+    resolvedColorsSchema,
+  ),
 })
 
 export const inspectorNativeMessages = defineMessages({
@@ -229,6 +245,11 @@ export const inspectorNativeMessages = defineMessages({
       values: z.array(jsonValueSchema),
     }),
     lookupOptionsSchema,
+  ),
+  'inspector.resolveColors': request(
+    'The colors stored color values draw as on the page, such as var(--brand), for native to show them; the page reports later changes as inspector.colorsChanged.',
+    z.strictObject({ values: colorValuesSchema }),
+    z.strictObject({ colors: colorsSchema }),
   ),
 })
 

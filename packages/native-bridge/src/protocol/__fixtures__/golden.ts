@@ -274,6 +274,10 @@ const EVENTS: Events = {
     stale: [['product']],
   },
   'inspector.invalidated': {},
+  'inspector.colorsChanged': {
+    values: ['var(--brand)'],
+    colors: ['rgb(129, 140, 248)'],
+  },
   'richtext.activated': {
     ...heading,
     layout: [
@@ -529,6 +533,10 @@ const EXCHANGES: Exchanges = {
   'inspector.refreshExternal': [
     { nodeId: 'hero', path: ['related', 0, 'product'] },
     {},
+  ],
+  'inspector.resolveColors': [
+    { values: ['var(--brand)', 'oklch(70% 0.1 200)', 'currentColor'] },
+    { colors: ['rgb(79, 70, 229)', 'rgb(64, 177, 183)', null] },
   ],
 }
 
