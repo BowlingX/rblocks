@@ -46,11 +46,9 @@ import { focusSelectedCaption } from './use-asset-caption-edit.js'
 
 const AssetNodeWithView = AssetNode.extend({
   addNodeView() {
-    // Without position tracking an edit above the node leaves `currentPos`
-    // stale, and Tiptap's deferred selection sync then clears the selection
-    // outline off the node the user just clicked.
+    // A text selection across the node selects it too, so it shows its outline and caption.
     return ReactNodeViewRenderer(AssetNodeView, {
-      trackNodeViewPosition: true,
+      selectedOnTextSelection: true,
     })
   },
   addKeyboardShortcuts() {

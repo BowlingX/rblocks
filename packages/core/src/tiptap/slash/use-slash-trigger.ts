@@ -23,8 +23,8 @@ interface UseSlashTriggerParams {
 }
 
 /**
- * Adds or removes the trigger plugin. Tiptap's `unregisterPlugin` does nothing while the view is
- * unmounted, and a remount rebuilds the plugins without it, so it is installed per mounted view.
+ * Adds or removes the trigger plugin. A remount rebuilds the plugins from the extensions, dropping
+ * one `registerPlugin` added, so it is installed per mounted view.
  */
 function installTrigger(editor: Editor, plugin: Plugin, installed: boolean) {
   const others = editor.state.plugins.filter((existing) => existing !== plugin)
