@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.25.0] - 2026-11-14
+
+### 🚀 Features
+
+- *(native-bridge)* Resolve colors for native color fields
+
+### 🐛 Bug Fixes
+
+- Require zod 4.6.7
+- *(core)* Update Tiptap to 3.34 and y-tiptap to 3.3
+
+### ⚙️ Miscellaneous Tasks
+
+- Run fallow 3.42 until the action verifies 3.43 on glibc
+- Lock actions in actions.lock and update fallow to 3.43
 ## [0.24.11] - 2026-11-13
 
 Released because its dependency `@rblocks/native-bridge` was updated.
