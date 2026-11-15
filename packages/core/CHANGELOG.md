@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.35.1] - 2026-11-15
+
+### 🐛 Bug Fixes
+
+- Create skill dirs by default, pass down `loading` to tree within lookups
 ## [0.35.0] - 2026-11-15
 
 ### 🚀 Features
