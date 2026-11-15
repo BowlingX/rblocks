@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.23.2] - 2026-11-15
+
+### 🐛 Bug Fixes
+
+- Allow skills from core, adjusted workspace generation
 ## [0.23.1] - 2026-11-15
 
 Released because its dependency `@rblocks/core` was updated.
