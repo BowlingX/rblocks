@@ -26,6 +26,7 @@ const FeatureManifest = z.object({
   name: z.string().min(1),
   label: z.string().min(1),
   packageJson: z.record(z.string(), z.unknown()).default({}),
+  pnpmWorkspace: z.record(z.string(), z.unknown()).default({}),
   gitignore: z.array(z.string()).default([]),
   env: Strings.default({}),
   inputs: z.array(FeatureInput).default([]),

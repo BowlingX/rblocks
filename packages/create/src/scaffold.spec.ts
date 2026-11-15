@@ -146,6 +146,26 @@ test('scaffold applies the service worker overlay', () => {
   expect(read(dir, 'public/rblocks/editor/manifest.webmanifest')).toContain(
     'my-site Editor',
   )
+  expect(existsSync(path.join(dir, 'pnpm-workspace.yaml'))).toBe(false)
+})
+
+test('scaffold allows the feature builds and the rblocks skills for pnpm', () => {
+  const dir = scaffoldInto(feature('service-worker'), 'my-site', {
+    packageManager: 'pnpm',
+    packageManagerVersion: '12.15.0',
+  })
+  expect(read(dir, 'pnpm-workspace.yaml')).toBe(
+    [
+      'minimumReleaseAgeExclude:',
+      '  - "@rblocks/*"',
+      'permissions:',
+      '  "@rblocks/core":',
+      '    skills: true',
+      'allowBuilds:',
+      '  esbuild: true',
+      '',
+    ].join('\n'),
+  )
 })
 
 test('scaffold refuses a non-empty directory', () => {
@@ -222,7 +242,7 @@ test('scaffold leaves pnpm settings to older pnpm and to an enclosing workspace'
   expect(existsSync(path.join(old, 'pnpm-workspace.yaml'))).toBe(false)
   const root = mkdtempSync(path.join(tmpdir(), 'workspace-'))
   writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'packages: [apps/*]\n')
-  const dir = scaffoldInto([], 'my-site', {
+  const dir = scaffoldInto(feature('service-worker'), 'my-site', {
     dir: path.join(root, 'apps', 'my-site'),
     packageManager: 'pnpm',
     packageManagerVersion: '10.33.4',

@@ -35,7 +35,12 @@ const RENAMES: Record<string, string> = {
   'env.example': '.env.example',
 }
 
-const PNPM_WORKSPACE = 'minimumReleaseAgeExclude:\n  - "@rblocks/*"\n'
+const PNPM_WORKSPACE = {
+  minimumReleaseAgeExclude: ['@rblocks/*'],
+  permissions: { '@rblocks/core': { skills: true } },
+}
+
+const PLAIN_YAML_KEY = /^[A-Za-z][\w-]*$/u
 
 const Manifest = z.looseObject({
   name: z.string(),
@@ -107,6 +112,30 @@ function deepMerge(base: unknown, extra: unknown): unknown {
   return extra
 }
 
+function withFeatures(
+  base: unknown,
+  features: Feature[],
+  part: 'packageJson' | 'pnpmWorkspace',
+) {
+  return features.reduce(
+    (merged, feature) => deepMerge(merged, feature[part]),
+    base,
+  )
+}
+
+function toYaml(value: unknown, indent = ''): string {
+  if (Array.isArray(value)) {
+    return value.map((item) => `\n${indent}- ${JSON.stringify(item)}`).join('')
+  }
+  if (!isRecord(value)) return ` ${JSON.stringify(value)}`
+  return Object.entries(value)
+    .map(([key, item]) => {
+      const name = PLAIN_YAML_KEY.test(key) ? key : JSON.stringify(key)
+      return `\n${indent}${name}:${toYaml(item, `${indent}  `)}`
+    })
+    .join('')
+}
+
 function sorted(record: Record<string, string>) {
   return Object.fromEntries(
     Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b)),
@@ -115,11 +144,13 @@ function sorted(record: Record<string, string>) {
 
 function writeManifest(dir: string, options: ScaffoldOptions) {
   const file = path.join(dir, 'package.json')
-  const merged = options.features.reduce<unknown>(
-    (manifest, feature) => deepMerge(manifest, feature.packageJson),
-    JSON.parse(readFileSync(file, 'utf8')),
+  const manifest = Manifest.parse(
+    withFeatures(
+      JSON.parse(readFileSync(file, 'utf8')),
+      options.features,
+      'packageJson',
+    ),
   )
-  const manifest = Manifest.parse(merged)
   manifest.name = options.appName
   manifest.devDependencies = sorted(manifest.devDependencies)
   if (options.packageManagerVersion) {
@@ -144,7 +175,15 @@ function writePnpmWorkspace(dir: string, options: ScaffoldOptions) {
     supportsReleaseAge(options.packageManagerVersion) &&
     !insidePnpmWorkspace(path.resolve(dir))
   ) {
-    writeFileSync(path.join(dir, 'pnpm-workspace.yaml'), PNPM_WORKSPACE)
+    const settings = withFeatures(
+      PNPM_WORKSPACE,
+      options.features,
+      'pnpmWorkspace',
+    )
+    writeFileSync(
+      path.join(dir, 'pnpm-workspace.yaml'),
+      `${toYaml(settings).trimStart()}\n`,
+    )
   }
 }
 

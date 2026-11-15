@@ -12,6 +12,11 @@
       "serwist": "^9.5.12"
     }
   },
+  "pnpmWorkspace": {
+    "allowBuilds": {
+      "esbuild": true
+    }
+  },
   "gitignore": ["public/sw.js", "public/sw.js.map"],
   "env": {
     "BLOCKS_EDITOR_SW": "production"
