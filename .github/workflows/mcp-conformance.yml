@@ -38,7 +38,7 @@ jobs:
 
       - run: for image in "$RUNNER_TEMP"/images/*.tar; do docker load -i "$image"; done
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7.1.0
         with:

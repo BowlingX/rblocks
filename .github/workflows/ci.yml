@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7.1.0
         with:
@@ -62,7 +62,7 @@ jobs:
           - 6380:6379
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7.1.0
         with:
@@ -108,42 +108,42 @@ jobs:
           echo "found=$found" >> "$GITHUB_OUTPUT"
       - name: Coverage report (core)
         if: github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@v2.13.1
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           name: core
           working-directory: packages/core
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/core/coverage/coverage-summary.json' || '' }}
       - name: Coverage report (mcp)
         if: github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@v2.13.1
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           name: mcp
           working-directory: packages/mcp
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/mcp/coverage/coverage-summary.json' || '' }}
       - name: Coverage report (next)
         if: github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@v2.13.1
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           name: next
           working-directory: packages/next
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/next/coverage/coverage-summary.json' || '' }}
       - name: Coverage report (next-integration)
         if: github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@v2.13.1
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           name: next-integration
           working-directory: packages/next-integration
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/next-integration/coverage/coverage-summary.json' || '' }}
       - name: Coverage report (create)
         if: github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@v2.13.1
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           name: create
           working-directory: packages/create
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/create/coverage/coverage-summary.json' || '' }}
       - name: Coverage report (native-bridge)
         if: github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@v2.13.1
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           name: native-bridge
           working-directory: packages/native-bridge
@@ -166,7 +166,7 @@ jobs:
       artifact-metadata: write
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 26
@@ -226,7 +226,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7.1.0
         with:
@@ -274,7 +274,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 26
@@ -339,7 +339,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7.1.0
         with:
@@ -398,7 +398,7 @@ jobs:
           echo "found=$found" >> "$GITHUB_OUTPUT"
       - name: Coverage report (backend)
         if: github.event_name == 'pull_request'
-        uses: davelosert/vitest-coverage-report-action@v2.13.1
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           name: backend
           working-directory: packages/backend
