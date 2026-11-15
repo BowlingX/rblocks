@@ -176,6 +176,7 @@ function LookupTreeSelect({
     getNodeIcon,
     getMissingNodeLabel,
     isNodeSelectable: isLookupNodeSelectable,
+    loading,
   }
 
   return multiple ? (

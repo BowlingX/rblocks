@@ -29,7 +29,7 @@ Every prompt has a flag and an environment variable, so the command also runs un
 | `--skip-git`         | `RBLOCKS_SKIP_GIT=1`             | Do not create a git repository                                             |
 | `--no-interaction`   | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error              |
 
-Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with. With pnpm 10.16 or newer, a project outside a pnpm workspace gets a `pnpm-workspace.yaml` that exempts `@rblocks/*` from pnpm's `minimumReleaseAge`, so a fresh release installs on its first day. It also allows the build scripts the chosen features depend on (`esbuild` for the service worker) and approves the agent skills of `@rblocks/core`, so the first install needs no `pnpm approve`.
+Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with. With pnpm 10.16 or newer, a project outside a pnpm workspace gets a `pnpm-workspace.yaml` that exempts `@rblocks/*` from pnpm's `minimumReleaseAge`, so a fresh release installs on its first day. It also allows the build scripts the chosen features depend on (`esbuild` for the service worker) and approves the agent skills of `@rblocks/core`, linked into `.agents/skills` and `.claude/skills`, so the first install needs no `pnpm approve`.
 
 `package.json` records the package manager and version that installed the dependencies in `packageManager`, so Corepack and Docker builds install the lockfile with the same one.
 

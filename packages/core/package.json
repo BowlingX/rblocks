@@ -279,9 +279,9 @@
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-react-swc": "^4.3.3",
-    "@vitest/browser": "^5.0.5",
-    "@vitest/browser-playwright": "^5.0.5",
-    "@vitest/coverage-v8": "^5.0.5",
+    "@vitest/browser": "^5.1.0",
+    "@vitest/browser-playwright": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.0",
     "concurrently": "^10.0.4",
     "css.escape": "1.5.1",
     "jsdom": "^27.4.0",
@@ -294,8 +294,8 @@
     "storybook": "10.6.3",
     "storybook-addon-rtl": "^3.0.2",
     "typescript": "^7.0.2",
-    "vite": "^8.2.2",
-    "vitest": "^5.0.5"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
   },
   "peerDependencies": {
     "pino-pretty": "^13.2.0",

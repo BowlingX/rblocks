@@ -38,6 +38,7 @@ const RENAMES: Record<string, string> = {
 const PNPM_WORKSPACE = {
   minimumReleaseAgeExclude: ['@rblocks/*'],
   permissions: { '@rblocks/core': { skills: true } },
+  skills: { dirs: ['.agents/skills', '.claude/skills'] },
 }
 
 const PLAIN_YAML_KEY = /^[A-Za-z][\w-]*$/u

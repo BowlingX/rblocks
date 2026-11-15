@@ -12,7 +12,7 @@
     "@apollo/client": "^4.2.8",
     "@rblocks/core": "{{CORE_VERSION}}",
     "@rblocks/next": "{{RBLOCKS_NEXT_VERSION}}",
-    "next": "^16.4.2",
+    "next": "^16.4.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

@@ -133,7 +133,10 @@ const transport = fn(
         },
       }),
       defineLookupResolver(rooms, {
-        list: async () => flattenLookupTree(roomTree),
+        list: async ({ signal }) => {
+          await delay(150, { signal })
+          return flattenLookupTree(roomTree)
+        },
       }),
       defineLookupResolver(perks, {
         list: async () =>
