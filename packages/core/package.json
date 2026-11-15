@@ -13,7 +13,8 @@
     "dist",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE.md"
+    "LICENSE.md",
+    "skills"
   ],
   "type": "module",
   "sideEffects": [
