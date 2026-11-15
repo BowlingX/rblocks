@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.35.0] - 2026-11-15
+
+### 🚀 Features
+
+- Expose installable `SKILL.md` for agentic usage
 ## [0.34.0] - 2026-11-14
 
 ### 🚀 Features
