@@ -18,6 +18,8 @@ interface ErrorsContextValue {
   setSchema: (schema: RJSFSchema) => void
   /** Marks the first submit attempt, after which fields show their errors before they are touched. */
   markSubmitted: () => void
+  /** Whether the form-level error summary shows: always for forms that apply changes as they happen, after the first submit attempt otherwise. */
+  summaryVisible: boolean
 }
 
 const ErrorsContext = createContext<ErrorsContextValue | null>(null)
@@ -25,10 +27,15 @@ const ErrorsContext = createContext<ErrorsContextValue | null>(null)
 const SubmittedContext = createContext(false)
 
 interface ErrorsProviderProps {
+  /** Hides the error summary until the first submit attempt, for forms with a submit button. */
+  summaryAfterSubmit?: boolean
   children: ReactNode
 }
 
-export function ErrorsProvider({ children }: ErrorsProviderProps) {
+export function ErrorsProvider({
+  summaryAfterSubmit = false,
+  children,
+}: ErrorsProviderProps) {
   const [errors, setErrorsState] = useState<RJSFValidationError[]>([])
   const [idPrefix, setIdPrefixState] = useState('root')
   const [schema, setSchemaState] = useState<RJSFSchema | null>(null)
@@ -68,6 +75,7 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
       schema,
       setSchema,
       markSubmitted,
+      summaryVisible: !summaryAfterSubmit || submitted,
     }),
     [
       errors,
@@ -77,6 +85,8 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
       schema,
       setSchema,
       markSubmitted,
+      summaryAfterSubmit,
+      submitted,
     ],
   )
 

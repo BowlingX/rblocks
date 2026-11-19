@@ -96,7 +96,7 @@ function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
 export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
   return (
     <NestedFormBoundary>
-      <ErrorsProvider>
+      <ErrorsProvider summaryAfterSubmit={!!props.onSubmit}>
         <FormNavigationProvider>
           <JsonFormInner<T> {...props} />
         </FormNavigationProvider>

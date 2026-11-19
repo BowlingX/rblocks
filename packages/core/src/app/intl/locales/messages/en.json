@@ -1753,12 +1753,6 @@
       "value": "Login"
     }
   ],
-  "B/LAGU": [
-    {
-      "type": 0,
-      "value": "The app trades its access token for a session in the web views it opens, as the native editor does."
-    }
-  ],
   "B0mdT+": [
     {
       "type": 0,
@@ -3382,6 +3376,12 @@
     {
       "type": 0,
       "value": "TOTP QR code"
+    }
+  ],
+  "Mfx0+7": [
+    {
+      "type": 0,
+      "value": "Allows to trade an access token to a native web session"
     }
   ],
   "Mgc+TB": [
@@ -7477,12 +7477,6 @@
     {
       "type": 0,
       "value": "Every placement of this asset stays empty until someone picks a replacement."
-    }
-  ],
-  "o/spiX": [
-    {
-      "type": 0,
-      "value": "Sign the app in to its web views"
     }
   ],
   "o1ZNnE": [

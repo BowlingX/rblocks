@@ -1,4 +1,4 @@
-import type { IntlShape } from 'react-intl'
+import type { IntlShape, MessageDescriptor } from 'react-intl'
 
 import * as z from 'zod'
 
@@ -120,14 +120,19 @@ export function scopesField(intl: IntlShape, app: boolean) {
   })
 }
 
-export function switchField(
-  intl: IntlShape,
-  name: 'confidential' | 'skipConsent' | 'sessionHandoff',
-) {
+type SwitchName = 'confidential' | 'skipConsent' | 'sessionHandoff'
+
+const SWITCH_PLACEHOLDERS: Partial<Record<SwitchName, MessageDescriptor>> = {
+  confidential: messages.confidentialPlaceholder,
+  skipConsent: messages.skipConsentPlaceholder,
+}
+
+export function switchField(intl: IntlShape, name: SwitchName) {
+  const placeholder = SWITCH_PLACEHOLDERS[name]
   return field.boolean({
     widget: 'switch',
     label: intl.formatMessage(messages[`${name}Label` as const]),
-    placeholder: intl.formatMessage(messages[`${name}Placeholder` as const]),
+    ...(placeholder && { placeholder: intl.formatMessage(placeholder) }),
     description: intl.formatMessage(messages[`${name}Description` as const]),
   })
 }

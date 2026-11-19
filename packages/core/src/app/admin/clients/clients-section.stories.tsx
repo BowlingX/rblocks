@@ -121,7 +121,7 @@ async function chooseAppBranch(
   )
 }
 
-const SESSION_HANDOFF = 'Sign the app in to its web views'
+const SESSION_HANDOFF = 'Session handoff'
 
 async function openApplication(
   body: ReturnType<typeof within>,

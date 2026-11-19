@@ -23,6 +23,17 @@ const singleFieldSchema = componentSchemaToFormSchemaProps(
   }),
 )
 
+async function expectErrorList(errorsTrigger: HTMLElement, message: RegExp) {
+  await userEvent.click(errorsTrigger)
+  await waitFor(() => {
+    const popoverList = document.body.querySelector(
+      '[aria-label="Form errors"]',
+    )
+    expect(popoverList).toBeTruthy()
+    expect(popoverList!.textContent ?? '').toMatch(message)
+  })
+}
+
 const meta = preview.meta({
   title: 'UI/Form/JSONForm/SubmitValidation',
   component: JsonForm,
@@ -91,14 +102,7 @@ export const SubmitValidatesAndFocuses = meta.story({
     )
 
     // 5. Clicking the panel-header trigger opens the full error list.
-    await userEvent.click(errorsTrigger)
-    await waitFor(() => {
-      const popoverList = document.body.querySelector(
-        '[aria-label="Form errors"]',
-      )
-      expect(popoverList).toBeTruthy()
-      expect(popoverList!.textContent ?? '').toMatch(/too small|min/iu)
-    })
+    await expectErrorList(errorsTrigger, /too small|min/iu)
   },
 })
 
@@ -163,11 +167,7 @@ export const ExtraErrorsFocusField = meta.story({
   },
 })
 
-/**
- * `extraErrors` lets callers inject server-side / cross-field errors that
- * surface in the same place as schema validation — no `customValidate`
- * function required.
- */
+/** Injected `extraErrors` surface in the error summary, which a form with a submit button shows only after the first submit attempt. */
 export const ExtraErrorsRendered = meta.story({
   args: {
     title: 'Extra errors',
@@ -190,18 +190,12 @@ export const ExtraErrorsRendered = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
 
-    // The errors-popover trigger appears immediately from extraErrors, even
-    // without a submit attempt.
-    const errorsTrigger = await waitFor(() =>
-      canvas.getByRole('button', { name: /errors/iu }),
-    )
-    await userEvent.click(errorsTrigger)
-    await waitFor(() => {
-      const popoverList = document.body.querySelector(
-        '[aria-label="Form errors"]',
-      )
-      expect(popoverList).toBeTruthy()
-      expect(popoverList!.textContent ?? '').toMatch(/reserved/u)
+    await canvas.findByRole('textbox', { name: 'Title' })
+    expect(canvas.queryByRole('button', { name: /errors/iu })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    const errorsTrigger = await canvas.findByRole('button', {
+      name: /errors/iu,
     })
+    await expectErrorList(errorsTrigger, /reserved/u)
   },
 })

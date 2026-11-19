@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import preview from '#.storybook/preview'
 import { defineComponent, defineResolverInput, field } from '#schema'
+import { Button } from '#ui/button'
 import { ExternalDataProvider } from '#ui/form/json-form'
 import { componentSchemaToFormSchemaProps } from '#ui/form/json-form/json-schema'
 
@@ -731,10 +732,7 @@ export const UnionInactiveBranchKeepsVariantClosed = meta.story({
   },
 })
 
-/**
- * Union with validation errors — errors should render on the selector.
- * Uses `extraErrors` to inject an error on the union field.
- */
+/** A server error on a union renders on its selector once the form was submitted. */
 export const UnionWithErrors = meta.story({
   args: {
     schema: objectUnionForm.jsonSchema,
@@ -745,6 +743,7 @@ export const UnionWithErrors = meta.story({
       block: { __errors: ['Must select a valid block type'] },
     } as Record<string, { __errors: string[] }>,
     onChange: fn(),
+    children: <Button type="submit">Save</Button>,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -752,6 +751,7 @@ export const UnionWithErrors = meta.story({
     await waitFor(() => {
       expect(canvas.getByText('Block')).toBeInTheDocument()
     })
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
       const errorIcon = canvas.getByRole('button', {

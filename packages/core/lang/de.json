@@ -3774,10 +3774,7 @@
   "LIEOm5": {
     "defaultMessage": "Sitzungsübergabe"
   },
-  "o/spiX": {
-    "defaultMessage": "Die App in ihren Web-Ansichten anmelden"
-  },
-  "B/LAGU": {
-    "defaultMessage": "Die App tauscht ihr Zugriffstoken gegen eine Sitzung in den Web-Ansichten, die sie öffnet, wie es der native Editor tut."
+  "Mfx0+7": {
+    "defaultMessage": "Erlaubt, ein Zugriffstoken gegen eine native Web-Sitzung zu tauschen"
   }
 }

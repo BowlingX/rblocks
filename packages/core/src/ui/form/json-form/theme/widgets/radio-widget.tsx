@@ -36,7 +36,6 @@ export function RadioWidget<
   disabled,
   readonly,
   label,
-  rawErrors,
   schema,
   name,
 }: WidgetProps<T, S, F>) {
@@ -57,17 +56,18 @@ export function RadioWidget<
     onBlur,
   )
   const labelProps = useMemo(() => ({ id, htmlFor: undefined }), [id])
-  const { suffix, labelPosition } = useFieldHeader()
+  const { rawErrors, onBlur: onLeave, suffix, labelPosition } = useFieldHeader()
 
   return (
     <Field
       helperText={schema.description}
       labelProps={labelProps}
-      error={rawErrors?.[0] ?? null}
+      error={rawErrors[0] ?? null}
       label={label}
       name={name}
       suffix={suffix}
       labelPosition={labelPosition}
+      onBlur={onLeave}
     >
       <RadioSegmentButtons
         renderLabelElement={FIELD_ITEM_LABEL_ELEMENT}

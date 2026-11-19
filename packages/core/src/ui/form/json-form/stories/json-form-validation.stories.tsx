@@ -47,16 +47,7 @@ const unionSchema = defineComponent({
 const { jsonSchema, uiSchema, validator } =
   componentSchemaToFormSchemaProps(unionSchema)
 
-/**
- * Validates that error indicators clear immediately when rawErrors changes,
- * without requiring a blur event on the errored field.
- *
- * 1. Select "Text Block" — causes Title and Body to become required
- * 2. Click Title, then tab away without typing — error appears on Title
- * 3. Type in Title — Title error clears immediately (rawErrors cleared by RJSF)
- * 4. Fill in Body
- * 5. Assert: no error indicators remain
- */
+/** A field shows its error once it was changed and left; focusing it and typing elsewhere does not, and a valid value clears it at once. */
 export const DiscriminatedUnionValidation = meta.story({
   args: {
     schema: jsonSchema,
@@ -68,40 +59,30 @@ export const DiscriminatedUnionValidation = meta.story({
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
 
-    await waitFor(() => {
-      expect(canvas.getByText('Type')).toBeInTheDocument()
-    })
-
-    const typeSelect = canvas.getByRole('combobox')
-    await userEvent.click(typeSelect)
-    const textBlockOption = await body.findByRole('option', {
-      name: 'Text Block',
-    })
-    await userEvent.click(textBlockOption)
+    await userEvent.click(await canvas.findByRole('combobox'))
+    await userEvent.click(
+      await body.findByRole('option', { name: 'Text Block' }),
+    )
 
     const titleInput = await canvas.findByRole('textbox', { name: 'Title' })
-
-    await userEvent.click(titleInput)
-    await userEvent.tab()
-
+    const bodyInput = canvas.getByRole('textbox', { name: 'Body' })
     const getTitleLabel = () => canvas.getByText('Title').closest('label')
 
+    await userEvent.click(titleInput)
+    await userEvent.type(bodyInput, 'World')
+    await expect(getTitleLabel()).not.toHaveAttribute('data-invalid')
+
+    await userEvent.type(titleInput, 'x')
+    await userEvent.clear(titleInput)
+    await userEvent.tab()
     await waitFor(() => {
       expect(getTitleLabel()).toHaveAttribute('data-invalid')
     })
 
-    await userEvent.click(titleInput)
     await userEvent.type(titleInput, 'Hello')
-
     await waitFor(() => {
       expect(getTitleLabel()).not.toHaveAttribute('data-invalid')
     })
-
-    const bodyInput = canvas.getByRole('textbox', { name: 'Body' })
-    await userEvent.click(bodyInput)
-    await userEvent.type(bodyInput, 'World')
-    await userEvent.tab()
-
     await waitFor(() => {
       expect(
         canvasElement.querySelector('[aria-label="Error message"]'),
