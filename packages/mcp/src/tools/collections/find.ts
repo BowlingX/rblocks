@@ -44,7 +44,8 @@ const DESCRIPTION = [
   '`within`. A plain value means `eq`, `null` an empty single value. `$or` (2',
   'to 8 objects) and `$not` combine conditions one level deep, at most 16 in',
   'all. `orderBy` takes a `sortKeys` entry; a `search` without it ranks by',
-  'relevance and returns one page. Stored references read',
+  'relevance and returns one page. An `orderIndex` is an opaque key compared',
+  'by byte. Stored references read',
   '`{ "$item": true, "collection", "id" }`; write them as the id, and page',
   'links as the page row id from find_documents.',
 ].join(' ')

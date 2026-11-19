@@ -31,7 +31,11 @@ const StoredItemSchema = z.object({
     ),
   status: z.enum(['draft', 'published', 'changed']),
   data: z.record(z.string(), z.unknown()),
-  orderIndex: z.string().nullable().optional(),
+  orderIndex: z
+    .string()
+    .nullable()
+    .optional()
+    .describe('Opaque sibling-order key, compared by byte.'),
   createdAt: z.string(),
   updatedAt: z.string(),
   publishedAt: z.string().nullable(),

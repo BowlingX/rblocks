@@ -1,6 +1,7 @@
 import { FORBIDDEN_MESSAGE } from '@rblocks/core/auth-actions'
 import {
   GraphQLRequestError,
+  hasErrorCode,
   isForbiddenError,
   isTransientRequestError,
   isUnauthenticatedError,
@@ -28,6 +29,12 @@ export function maskedBackendMessage(error: unknown) {
     )
     .join(' ')
 }
+
+/** For `.catch`: a refusal with `code` becomes a tool error reading `message`. */
+export const refusalAs =
+  (code: string, message: string) => (error: unknown) => {
+    throw hasErrorCode(error, code) ? new ToolError(message) : error
+  }
 
 /** The text is model-facing prose; the code is what the preview app localizes for a human. */
 export function toolFailure(toolName: string, error: unknown) {

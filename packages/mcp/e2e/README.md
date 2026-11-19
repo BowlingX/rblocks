@@ -13,7 +13,9 @@ and reporting what it could not do.
 
 1. Connect the agent to the MCP endpoint and make sure the token carries
    `content:read`, `content:write`, `asset:read` and `asset:write`. Without the
-   write scopes most of the run is skipped rather than failed.
+   write scopes most of the run is skipped rather than failed. The account and
+   audit phase also needs an admin with `user:manage` and `audit:read`; without
+   them the run records those tools as not offered.
 2. Start a **new** session, paste the whole of `hotel-site.prompt.md`, and let it
    run. It expects to work unattended.
 3. Read the report it prints at the end, then open the editor and check the
@@ -22,12 +24,14 @@ and reporting what it could not do.
 ## What it will leave behind
 
 Roughly ten documents, one symbol, one template, a handful of folders in both the
-page and asset trees, and about eight uploaded assets. Nothing is published,
-since the tools cannot publish, so the live site is untouched; the draft publish
-queue will hold the tree operations the run generated.
+page and asset trees, about eight uploaded assets and about a dozen collection
+items. Nothing is published, since no tool submits a publish, so the live site
+is untouched; the draft publish queue will hold the tree operations and item
+writes the run generated.
 
 Point it at a scratch instance. The last phase deletes what it made, but a run
-that fails midway will not get there.
+that fails midway will not get there, and the collection items it deletes stay
+in the trash, which no tool empties.
 
 ## Fixtures
 

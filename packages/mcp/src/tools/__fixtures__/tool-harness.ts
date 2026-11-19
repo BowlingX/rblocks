@@ -2,6 +2,7 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 import type { McpServer, ServerContext } from '@modelcontextprotocol/server'
 import type { ZodType } from 'zod'
 
+import { GraphQLRequestError } from '@rblocks/core/cms'
 import { print } from 'graphql'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -29,6 +30,15 @@ export interface QueuedAnswer<TData = unknown> {
 /** The request rejects with `error`, as the client does on a GraphQL failure. */
 export function failure(error: unknown): QueuedAnswer {
   return { data: undefined, error }
+}
+
+/** A refusal the backend answers with an error code. */
+export function refused(code: string, extensions: object = {}) {
+  return failure(
+    new GraphQLRequestError('refused', 200, [
+      { message: `Refused (${code}).`, code, ...extensions },
+    ]),
+  )
 }
 
 /** Pairs a fixture with its document so it is checked against that operation's result type. */
