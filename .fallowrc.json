@@ -8,8 +8,6 @@
     "packages/create/templates/features/*/files/**"
   ],
   "entry": [
-    "packages/backend/src/server-entry.ts",
-    "packages/backend/src/cli-entry.ts",
     "packages/backend/src/scripts/load-sso-fixtures.ts",
     "packages/backend/src/emails/preview/*.tsx"
   ],
