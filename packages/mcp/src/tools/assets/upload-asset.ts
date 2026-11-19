@@ -44,7 +44,7 @@ const DESCRIPTION = [
   'running when this returns, finish_asset_upload waits for it.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   sourceUrl: z
     .string()
     .optional()

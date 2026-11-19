@@ -60,7 +60,7 @@ const DESCRIPTION = [
   'a time window; page with the returned cursor.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   actorUserId: z
     .string()
     .optional()

@@ -54,7 +54,7 @@ function queueTool(tool: keyof typeof QUEUES) {
       destructiveHint: destructive,
       openWorldHint: false,
     },
-    input: (collection) => z.object({ collection, id: ID_INPUT }),
+    input: (collection) => z.strictObject({ collection, id: ID_INPUT }),
     output: OutputSchema,
     applies: (descriptor) => descriptor.publishable,
     handle:

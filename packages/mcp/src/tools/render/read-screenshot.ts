@@ -14,7 +14,7 @@ const WAIT_MS = 20_000
 
 const seconds = (ms: number) => Math.round(ms / 1000)
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   captureId: z.string().describe('`capture.id` from screenshot_preview.'),
 })
 

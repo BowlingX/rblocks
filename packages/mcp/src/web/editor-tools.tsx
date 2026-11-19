@@ -93,7 +93,7 @@ const OPEN_DOCUMENT_NODES_DESCRIPTION = nodesDescription(
   'get_open_document',
 )
 
-const OpenDocumentNodesInput = z.object({ nodes: NodeIdsSchema })
+const OpenDocumentNodesInput = z.strictObject({ nodes: NodeIdsSchema })
 
 interface OpenDocument {
   target: WorkspaceTarget

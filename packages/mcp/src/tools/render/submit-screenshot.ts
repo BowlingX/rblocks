@@ -10,7 +10,7 @@ import { MAX_CAPTURE_ERROR } from './image-limit.js'
 import { CapturedImageSchema } from './target.js'
 import { registerAppOnlyTool } from './ui-meta.js'
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   captureId: z.string(),
   image: CapturedImageSchema.optional(),
   error: z.string().max(MAX_CAPTURE_ERROR).optional(),

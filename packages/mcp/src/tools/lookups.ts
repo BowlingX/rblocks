@@ -54,7 +54,7 @@ export function searchLookupInput(
   )
   if (first === undefined) return null
   return z
-    .object({
+    .strictObject({
       lookup: z.enum([first, ...rest]).describe('Name from a `lookups` entry.'),
       query: z
         .string()

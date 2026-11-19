@@ -29,7 +29,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 function deleteInput(name: z.ZodType<string>) {
-  return z.object({
+  return z.strictObject({
     collection: name,
     id: ID_INPUT,
     revision: REVISION_INPUT,

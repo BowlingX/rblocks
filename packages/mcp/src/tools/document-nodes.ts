@@ -14,7 +14,7 @@ import { resolveVariantTarget, variantTargetShape } from './variants/resolve.js'
 
 const DESCRIPTION = nodesDescription('a document', 'get_document')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   ...variantTargetShape('read'),
   nodes: NodeIdsSchema,
 })

@@ -25,7 +25,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 const InputSchema = scheduleWindowRule(
-  z.object({
+  z.strictObject({
     rowId: z.string().describe('Tree row id, as returned by find_documents.'),
     kind: z
       .enum(['page', 'symbol'])

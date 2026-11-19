@@ -22,7 +22,7 @@ const DESCRIPTION = [
   'were never sent and free its slot.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   assetId: z.string().describe('Asset id reported by upload_asset.'),
   cancel: z
     .boolean()

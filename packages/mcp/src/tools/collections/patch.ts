@@ -27,7 +27,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 function patchInput(name: z.ZodType<string>) {
-  return z.object({
+  return z.strictObject({
     collection: name,
     id: ID_INPUT,
     revision: REVISION_INPUT,

@@ -17,6 +17,7 @@ import {
   defineLookupResolver,
   field,
 } from '@rblocks/core/schema'
+import { isEmptyObject, isPlainObject } from 'es-toolkit'
 import { expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
@@ -571,6 +572,36 @@ it('tools: exposes the full tool surface', async () => {
   await client.close()
 })
 
+function openObjects(schema: unknown, path = ''): string[] {
+  if (Array.isArray(schema)) {
+    return schema.flatMap((item, index) =>
+      openObjects(item, `${path}/${index}`),
+    )
+  }
+  if (!isPlainObject(schema)) return []
+  const { properties, additionalProperties } = schema
+  const declares = isPlainObject(properties) && !isEmptyObject(properties)
+  return [
+    ...(declares && additionalProperties !== false ? [path || '/'] : []),
+    ...Object.entries(schema).flatMap(([key, value]) =>
+      openObjects(value, `${path}/${key}`),
+    ),
+  ]
+}
+
+async function openInputs(client: Client) {
+  const { tools } = await client.listTools()
+  await client.close()
+  return tools.flatMap((tool) =>
+    openObjects(tool.inputSchema).map((path) => `${tool.name}${path}`),
+  )
+}
+
+it('tools: every input schema refuses the keys it does not declare', async () => {
+  expect(await openInputs(await connect(VALID, { app: APP }))).toEqual([])
+  expect(await openInputs(await connect(ADMIN))).toEqual([])
+})
+
 it('tools: lists the collection tools before the app defines a collection, and refuses their calls', async () => {
   const client = await connect(VALID, { collections: {} })
   const { tools } = await client.listTools()
@@ -670,7 +701,7 @@ it.each<{
       options: [{ value: 'cal', label: 'Hotel cal' }],
       complete: false,
     })
-    await client.close()
+    expect(await openInputs(client)).toEqual([])
   },
 )
 

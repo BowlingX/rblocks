@@ -50,7 +50,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 function findInput(name: z.ZodType<string>) {
-  return z.object({
+  return z.strictObject({
     collection: name,
     where: z
       .record(z.string(), z.unknown())

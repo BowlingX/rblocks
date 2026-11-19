@@ -20,7 +20,7 @@ const DESCRIPTION = [
   'the returned cursor.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   query: z
     .string()
     .optional()

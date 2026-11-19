@@ -57,7 +57,7 @@ const DescribeOutputSchema = z.object({
     .describe('Rich-text examples several `richText` entries share.'),
 })
 
-export const DescribeInputSchema = z.object({
+export const DescribeInputSchema = z.strictObject({
   types: z
     .array(z.string())
     .min(1)

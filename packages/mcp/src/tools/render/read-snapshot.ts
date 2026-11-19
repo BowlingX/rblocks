@@ -14,7 +14,7 @@ import {
 } from './target.js'
 import { registerAppOnlyTool } from './ui-meta.js'
 
-const InputSchema = z.object({ target: SnapshotArgsSchema })
+const InputSchema = z.strictObject({ target: SnapshotArgsSchema })
 
 async function readSnapshot(
   ctx: SnapshotDeps,
