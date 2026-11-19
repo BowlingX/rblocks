@@ -1,4 +1,5 @@
 import { UsageError } from '@rblocks/cli-kit'
+import { NATIVE_APP_CLIENT_ID } from '@rblocks/core/auth-actions'
 import { describe, expect, test } from 'vitest'
 
 import { parseAuthSettingsArgs } from '#cli/auth-settings.js'
@@ -45,6 +46,7 @@ describe('parseProvisionArgs', () => {
     expect(parseProvisionArgs([], {})).toEqual({
       superuserUrl: undefined,
       allowSchemaReset: false,
+      nativeAppClientId: NATIVE_APP_CLIENT_ID,
       nativeAppSkipConsent: false,
       skipCors: false,
       admin: undefined,
@@ -69,6 +71,7 @@ describe('parseProvisionArgs', () => {
     ).toEqual({
       superuserUrl: 'postgres://postgres@db/postgres',
       allowSchemaReset: true,
+      nativeAppClientId: NATIVE_APP_CLIENT_ID,
       nativeAppSkipConsent: true,
       skipCors: true,
       admin: { email: 'admin@example.com', password: 'admin-secret' },
@@ -82,6 +85,16 @@ describe('parseProvisionArgs', () => {
       parseProvisionArgs(['--native-app-skip-consent'], {})
         .nativeAppSkipConsent,
     ).toBe(true)
+  })
+
+  test('reads the native app client from the environment', () => {
+    const env = { BLOCKS_NATIVE_CLIENT_ID: 'com.example.app' }
+    expect(parseProvisionArgs([], env).nativeAppClientId).toBe(
+      'com.example.app',
+    )
+    expect(() =>
+      parseProvisionArgs(['--native-app-skip-consent'], env),
+    ).toThrow(UsageError)
   })
 
   test('rejects half of a credential pair as a usage error', () => {

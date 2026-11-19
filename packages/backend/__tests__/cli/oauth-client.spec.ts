@@ -101,6 +101,24 @@ describe('create flags', () => {
     })
   })
 
+  test('takes session handoff for app clients only', () => {
+    const native = [
+      '--kind',
+      'app',
+      '--application-type',
+      'native',
+      '--redirect-uri',
+      'com.example.app:/oauth/callback',
+    ]
+    expect(parseCreateArgs([...native, '--session-handoff'])).toMatchObject({
+      sessionHandoff: true,
+    })
+    expect(parseCreateArgs(native)).toMatchObject({ sessionHandoff: false })
+    expect(() => parseCreateArgs(['--session-handoff'])).toThrow(
+      '--session-handoff are for --kind app only',
+    )
+  })
+
   test('takes resources for resource servers only, and no scopes', () => {
     const resource = ['--resource', 'https://app.example/api/mcp']
     const server = ['--kind', 'resource-server']
@@ -129,10 +147,16 @@ describe('parseUpdateArgs', () => {
         'content:read, asset:read',
         '--skip-consent',
         'off',
+        '--session-handoff',
+        'on',
       ]),
     ).toEqual({
       clientId: 'importer',
-      update: { scopes: ['content:read', 'asset:read'], skipConsent: false },
+      update: {
+        scopes: ['content:read', 'asset:read'],
+        skipConsent: false,
+        sessionHandoff: true,
+      },
     })
   })
 

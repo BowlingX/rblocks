@@ -19,7 +19,11 @@ import { hashClientSecret } from '../oauth-secret.js'
 import { type Actor, withActor } from '../pg-actor.js'
 import { pgErrorField } from '../pg-error.js'
 import { clientKeysOf, hasClientKeys } from './client-keys.js'
-import { ClientFieldError, clientIdTaken } from './errors.js'
+import {
+  ClientFieldError,
+  clientIdTaken,
+  sessionHandoffRefused,
+} from './errors.js'
 import { PROVISIONED_METADATA } from './schema.js'
 import { assertValidScopes } from './scopes.js'
 
@@ -74,7 +78,7 @@ export interface ClientRow {
   applicationType: string | null
   requirePkce: boolean | null
   skipConsent: boolean | null
-  metadata?: Record<string, unknown>
+  metadata: Record<string, unknown>
 }
 
 /** A client as it will be stored, with the plain secret only its creator sees. */
@@ -125,7 +129,7 @@ export function insertClient(
         row.applicationType,
         row.requirePkce,
         row.skipConsent,
-        JSON.stringify(row.metadata ?? PROVISIONED_METADATA),
+        JSON.stringify(row.metadata),
         row.jwks,
         row.jwksUri,
       ],
@@ -172,6 +176,7 @@ function machineClientRow(
     applicationType: null,
     requirePkce: null,
     skipConsent: null,
+    metadata: PROVISIONED_METADATA,
   }
 }
 
@@ -223,6 +228,9 @@ export async function authorizationCodeClient(
   const scopes = [...(input.scopes ?? IDENTITY_SCOPES)]
   assertValidScopes(scopes, APP_CLIENT_SCOPES)
   validateRedirectUris(input.redirectUris, applicationType)
+  if (input.sessionHandoff && applicationType !== 'native') {
+    throw sessionHandoffRefused()
+  }
 
   const confidential = input.confidential ?? true
   const clientId = input.clientId ?? generateClientId()
@@ -243,6 +251,10 @@ export async function authorizationCodeClient(
     applicationType,
     requirePkce: true,
     skipConsent: input.skipConsent ?? false,
+    metadata: {
+      ...PROVISIONED_METADATA,
+      ...(input.sessionHandoff && { sessionHandoff: true }),
+    },
   }
   return { row, clientSecret }
 }

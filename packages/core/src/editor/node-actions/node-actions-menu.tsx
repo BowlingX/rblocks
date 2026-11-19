@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback } from 'react'
+import { memo } from 'react'
 
 import { FormattedMessage } from 'react-intl'
 
@@ -28,51 +28,69 @@ interface NodeActionsMenuItemsProps {
   onAction?: () => void
 }
 
+const afterAction =
+  (onAction: (() => void) | undefined) => (action: () => void) => () => {
+    action()
+    onAction?.()
+  }
+
+function symbolRefActions(
+  doc: PageDocument<SchemaRegistry>,
+  nodeId: string,
+  trashed: boolean,
+) {
+  return {
+    symbolId: trashed ? null : doc.getSymbolRefId(nodeId),
+    canUnlink: !trashed && doc.canUnlinkSymbol(nodeId),
+  }
+}
+
+function NodeSymbolItems({ doc, nodeId, onAction }: NodeActionsMenuItemsProps) {
+  const navigation = useDocumentNavigation()
+  const isTrashedSymbolRef = useIsTrashedSymbolRef()
+  const openCreateSymbolDialog = useCreateSymbolDialog((s) => s.openFor)
+  const run = afterAction(onAction)
+
+  if (doc.getNodeType(nodeId) !== NODE_TYPE_SYMBOL_REF) {
+    return (
+      <Menu.Item
+        onClick={run(() => openCreateSymbolDialog(nodeId))}
+        disabled={!doc.canCreateSymbolFromNode(nodeId)}
+      >
+        <FormattedMessage defaultMessage="Create Symbol" />
+      </Menu.Item>
+    )
+  }
+  const { symbolId, canUnlink } = symbolRefActions(
+    doc,
+    nodeId,
+    isTrashedSymbolRef(doc, nodeId),
+  )
+  return (
+    <>
+      {navigation && symbolId && (
+        <Menu.Item onClick={run(() => navigation.pushSymbol(symbolId))}>
+          <FormattedMessage defaultMessage="Edit Symbol" />
+        </Menu.Item>
+      )}
+      <Menu.Item
+        onClick={run(() => doc.unlinkSymbol(nodeId))}
+        disabled={!canUnlink}
+      >
+        <FormattedMessage defaultMessage="Unlink Symbol" />
+      </Menu.Item>
+    </>
+  )
+}
+
 export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
   doc,
   nodeId,
   onAction,
 }: NodeActionsMenuItemsProps) {
-  const navigation = useDocumentNavigation()
-  const isTrashedSymbolRef = useIsTrashedSymbolRef()
-
-  const nodeType = doc.getNodeType(nodeId)
-  const isSlot = nodeType === NODE_TYPE_SLOT
-  const isSymbolRef = nodeType === NODE_TYPE_SYMBOL_REF
-  const isTrashed = isSymbolRef && isTrashedSymbolRef(doc, nodeId)
-
   const removeNode = useRemoveNode(doc)
-  const handleDelete = useCallback(() => {
-    removeNode(nodeId)
-    onAction?.()
-  }, [removeNode, nodeId, onAction])
-
-  const handleDuplicate = useCallback(() => {
-    duplicateNodeCommand(doc, nodeId)
-    onAction?.()
-  }, [doc, nodeId, onAction])
-
-  const openCreateSymbolDialog = useCreateSymbolDialog((s) => s.openFor)
-  const handleCreateSymbol = useCallback(() => {
-    openCreateSymbolDialog(nodeId)
-    onAction?.()
-  }, [openCreateSymbolDialog, nodeId, onAction])
-
-  const handleUnlinkSymbol = useCallback(() => {
-    doc.unlinkSymbol(nodeId)
-    onAction?.()
-  }, [doc, nodeId, onAction])
-
-  const handleEditSymbol = useCallback(() => {
-    if (!navigation) return
-    const symbolId = doc.getSymbolRefId(nodeId)
-    if (symbolId) {
-      navigation.pushSymbol(symbolId)
-    }
-    onAction?.()
-  }, [doc, nodeId, navigation, onAction])
-
-  if (isSlot) return null
+  if (doc.getNodeType(nodeId) === NODE_TYPE_SLOT) return null
+  const run = afterAction(onAction)
 
   return (
     <>
@@ -81,36 +99,15 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
       <NodeInsertSubmenu doc={doc} nodeId={nodeId} onAction={onAction} />
       <NodeMoveItems doc={doc} nodeId={nodeId} onAction={onAction} />
       <Menu.Separator />
-      <Menu.Item onClick={handleDuplicate}>
+      <Menu.Item onClick={run(() => duplicateNodeCommand(doc, nodeId))}>
         <FormattedMessage defaultMessage="Duplicate" />
       </Menu.Item>
       <Menu.ShortcutItem
         shortcut={shortcuts.deleteNode}
-        onClick={handleDelete}
+        onClick={run(() => removeNode(nodeId))}
       />
       <Menu.Separator />
-      {isSymbolRef ? (
-        <>
-          {navigation && !isTrashed && (
-            <Menu.Item onClick={handleEditSymbol}>
-              <FormattedMessage defaultMessage="Edit Symbol" />
-            </Menu.Item>
-          )}
-          <Menu.Item
-            onClick={handleUnlinkSymbol}
-            disabled={isTrashed || !doc.canUnlinkSymbol(nodeId)}
-          >
-            <FormattedMessage defaultMessage="Unlink Symbol" />
-          </Menu.Item>
-        </>
-      ) : (
-        <Menu.Item
-          onClick={handleCreateSymbol}
-          disabled={!doc.canCreateSymbolFromNode(nodeId)}
-        >
-          <FormattedMessage defaultMessage="Create Symbol" />
-        </Menu.Item>
-      )}
+      <NodeSymbolItems doc={doc} nodeId={nodeId} onAction={onAction} />
     </>
   )
 })

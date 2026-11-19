@@ -3242,6 +3242,12 @@
       "value": "Dieser Dateityp wird nicht akzeptiert."
     }
   ],
+  "LIEOm5": [
+    {
+      "type": 0,
+      "value": "Sitzungsübergabe"
+    }
+  ],
   "Lanilk": [
     {
       "type": 0,
@@ -3378,6 +3384,12 @@
     {
       "type": 0,
       "value": "TOTP-QR-Code"
+    }
+  ],
+  "Mfx0+7": [
+    {
+      "type": 0,
+      "value": "Erlaubt, ein Zugriffstoken gegen eine native Web-Sitzung zu tauschen"
     }
   ],
   "Mgc+TB": [

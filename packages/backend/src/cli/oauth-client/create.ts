@@ -55,6 +55,7 @@ Options:
   --jwks-file <path>    Machine clients: public JWK Set to sign private_key_jwt assertions with, instead of a secret
   --jwks-uri <url>      Machine clients: https URL serving that JWK Set instead; its origin must be in TRUSTED_ORIGINS
   --skip-consent        App clients: skip the consent screen (first-party apps)
+  --session-handoff     Native app clients: let the app trade its access token for a session in its web views
   --resource <url>      Resource servers: an MCP_RESOURCES entry whose tokens it exchanges, repeatable (default: whatever MCP_RESOURCES lists)
   --exists-ok           Exit successfully if the client id exists; nothing changes and no secret is printed
   --replace             Overwrite an existing client's configuration and rotate its secret
@@ -158,6 +159,7 @@ function parseValues(argv: string[]) {
       'application-type': { type: 'string' },
       public: { type: 'boolean' },
       'skip-consent': { type: 'boolean' },
+      'session-handoff': { type: 'boolean' },
       resource: { type: 'string', multiple: true },
       ...KEY_FLAG_OPTIONS,
       'exists-ok': { type: 'boolean' },
@@ -179,6 +181,7 @@ interface ClientRequest {
   applicationType: ApplicationType
   confidential: boolean
   skipConsent: boolean
+  sessionHandoff: boolean
   jwks: unknown
   jwksUri: string | undefined
   existsOk: boolean
@@ -191,6 +194,7 @@ const APP_ONLY_FLAGS = [
   'application-type',
   'public',
   'skip-consent',
+  'session-handoff',
 ] as const
 
 function assertNoAppFlags(values: Values, kind: ClientKind) {
@@ -255,6 +259,7 @@ function readRequest(values: Values): ClientRequest {
     applicationType: resolveApplicationType(values['application-type']),
     confidential: values.public !== true,
     skipConsent: values['skip-consent'] === true,
+    sessionHandoff: values['session-handoff'] === true,
     ...readMachineKeys(values, kind),
     existsOk: values['exists-ok'] === true,
     replace: values.replace === true,
@@ -301,6 +306,7 @@ async function createClient(
       applicationType: request.applicationType,
       confidential: request.confidential,
       skipConsent: request.skipConsent,
+      sessionHandoff: request.sessionHandoff,
     })
   }
   return createMachineClient(authPool, {

@@ -46,6 +46,10 @@ export const discoveryDocumentSchema = named(
         'The audience to request tokens for.',
       ),
       clientId: z.string().min(1),
+      redirectUri: described(
+        z.string().min(1),
+        'Where the app receives its authorization code; the first redirect URI the client registered.',
+      ),
       scopes: z.array(z.string().min(1)),
     }),
   }),

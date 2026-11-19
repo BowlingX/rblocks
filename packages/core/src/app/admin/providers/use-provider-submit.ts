@@ -9,7 +9,6 @@ import { useIntl } from 'react-intl'
 
 import type { IdentityProviderRowFragment } from '#gql/graphql.js'
 
-import { compactNodes } from '#cms/restore/use-compact-nodes.js'
 import { fieldErrorSchema, useErrorSchema } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
@@ -19,28 +18,9 @@ import {
   CreateIdentityProviderMutation,
   UpdateIdentityProviderMutation,
 } from '../operations.js'
-import { EMPTY_PROVIDER } from './provider-schema.js'
 import { messages } from './providers.lang.js'
-import { roleMappingFromJson, roleMappingToJson } from './role-mapping.js'
+import { roleMappingToJson } from './role-mapping.js'
 import { PROVIDER_REFETCH } from './use-provider-actions.js'
-
-export function providerFormData(
-  provider: IdentityProviderRowFragment | null | undefined,
-): ProviderFormData {
-  if (!provider) return EMPTY_PROVIDER
-  return {
-    displayName: provider.displayName ?? '',
-    providerId: provider.providerId ?? '',
-    issuer: provider.issuer ?? '',
-    clientId: provider.clientId ?? '',
-    clientSecret: '',
-    scopes: compactNodes(provider.scopes),
-    allowedDomains: compactNodes(provider.allowedDomains),
-    roleMapping: roleMappingFromJson(provider.roleMapping),
-    pkce: provider.pkce ?? true,
-    enabled: provider.enabled ?? true,
-  }
-}
 
 function hasRulesWithoutClaim(mapping: ProviderFormData['roleMapping']) {
   return Boolean(

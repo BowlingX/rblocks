@@ -193,6 +193,7 @@ function TestPropsForm({ exposeYdoc, onChange }: TestPropsFormProps) {
   return (
     <YjsFormProvider proxy={proxy}>
       <JsonForm<unknown>
+        popoverPosition="left"
         schema={jsonSchema}
         uiSchema={uiSchema}
         validator={validator}
@@ -439,6 +440,7 @@ export const PendingStatePreservation = meta.story({
         </button>
         <YjsFormProvider proxy={proxy}>
           <JsonForm
+            popoverPosition="left"
             schema={jsonSchema}
             uiSchema={uiSchema}
             validator={validator}

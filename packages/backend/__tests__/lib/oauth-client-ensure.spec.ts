@@ -93,4 +93,25 @@ describe('ensureResourceServerClient', () => {
       ensureResourceServerClient(getAuthPool(), input),
     ).resolves.toBe(false)
   })
+
+  test('keeps the resources an operator restricted it to', async () => {
+    const input = {
+      clientId: uniqueId('ensure-mcp'),
+      clientSecret: 'mcp-from-the-environment',
+      name: 'Ensured MCP',
+    }
+    await ensureResourceServerClient(getAuthPool(), input)
+    const restricted = {
+      provisioned: true,
+      subjectResources: ['https://a.test'],
+    }
+    await getAuthPool().query(
+      `update "oauthClient" set metadata = $2 where "clientId" = $1`,
+      [input.clientId, JSON.stringify(restricted)],
+    )
+
+    await expect(
+      ensureResourceServerClient(getAuthPool(), input),
+    ).resolves.toBe(false)
+  })
 })

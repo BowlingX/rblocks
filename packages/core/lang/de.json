@@ -3770,5 +3770,11 @@
   },
   "cFnS+6": {
     "defaultMessage": "Ressourcenserver"
+  },
+  "LIEOm5": {
+    "defaultMessage": "Sitzungsübergabe"
+  },
+  "Mfx0+7": {
+    "defaultMessage": "Erlaubt, ein Zugriffstoken gegen eine native Web-Sitzung zu tauschen"
   }
 }

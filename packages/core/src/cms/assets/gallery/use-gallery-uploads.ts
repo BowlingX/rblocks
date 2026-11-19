@@ -6,6 +6,7 @@ import type { IntlShape } from 'react-intl'
 
 import { useApolloClient } from '@apollo/client/react'
 import { useUppyState } from '@uppy/react'
+import { compact } from 'es-toolkit'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -121,72 +122,28 @@ export interface GalleryUploadsResult {
   retryUpload: (row: GalleryUploadRow) => void
 }
 
-export function useGalleryUploads({
+function fileProcessing(
+  file: AssetUppyFile,
+  processingStates: ReadonlyMap<string, AssetProcessingEntry>,
+  listedAssets: ReadonlyMap<string, ListedAsset>,
+) {
+  const assetId = file.meta.assetId
+  if (!assetId) return
+  return (
+    processingStates.get(assetId) ??
+    (file.progress?.uploadComplete
+      ? listedProcessingEntry(listedAssets.get(assetId))
+      : undefined)
+  )
+}
+
+function useUploadRetry({
   uppy,
   processingStates,
   resetProcessing,
-  items,
-}: UseGalleryUploadsOptions): GalleryUploadsResult {
-  const intl = useIntl()
-  const files = useUppyState(uppy, (state) => state.files)
+}: UseGalleryUploadsOptions) {
   const client = useApolloClient()
-
-  const assetRefs = useMemo(
-    () => items.map((item) => item.asset).filter((asset) => asset != null),
-    [items],
-  )
-  const assets = useFragment(AssetGalleryAssetFragment, assetRefs)
-  const listedAssets = useMemo(
-    () => new Map(assets.map((asset) => [asset.rowId, asset])),
-    [assets],
-  )
-
-  useEffect(() => {
-    for (const file of Object.values(files)) {
-      if (isSwappedOut(file, listedAssets)) {
-        uppy.removeFile(file.id)
-      }
-    }
-  }, [files, listedAssets, uppy])
-
-  const rows = useMemo<GalleryUploadRow[]>(
-    () =>
-      Object.values(files)
-        .filter((file) => !isSwappedOut(file, listedAssets))
-        .map((file) => {
-          const assetId = file.meta.assetId
-          const processing = assetId
-            ? (processingStates.get(assetId) ??
-              (file.progress?.uploadComplete
-                ? listedProcessingEntry(listedAssets.get(assetId))
-                : undefined))
-            : undefined
-          return toUploadRow(intl, file, processing)
-        }),
-    [files, intl, listedAssets, processingStates],
-  )
-
-  const uploadAssetIds = useMemo(() => {
-    const ids = new Set<string>()
-    for (const row of rows) {
-      if (row.assetId) ids.add(row.assetId)
-    }
-    return ids
-  }, [rows])
-
-  const visibleItems = useMemo(
-    () => withoutUploadedAssets(items, assets, uploadAssetIds),
-    [items, assets, uploadAssetIds],
-  )
-
-  const cancelUpload = useCallback(
-    (row: GalleryUploadRow) => {
-      uppy.removeFile(row.fileId)
-    },
-    [uppy],
-  )
-
-  const retryUpload = useCallback(
+  return useCallback(
     (row: GalleryUploadRow) => {
       const file = uppy.getFile(row.fileId)
       if (!file) return
@@ -211,6 +168,65 @@ export function useGalleryUploads({
     },
     [client, processingStates, resetProcessing, uppy],
   )
+}
+
+export function useGalleryUploads(
+  options: UseGalleryUploadsOptions,
+): GalleryUploadsResult {
+  const { uppy, processingStates, items } = options
+  const intl = useIntl()
+  const files = useUppyState(uppy, (state) => state.files)
+
+  const assetRefs = useMemo(
+    () => items.map((item) => item.asset).filter((asset) => asset != null),
+    [items],
+  )
+  const assets = useFragment(AssetGalleryAssetFragment, assetRefs)
+  const listedAssets = useMemo(
+    () => new Map(assets.map((asset) => [asset.rowId, asset])),
+    [assets],
+  )
+
+  useEffect(() => {
+    for (const file of Object.values(files)) {
+      if (isSwappedOut(file, listedAssets)) {
+        uppy.removeFile(file.id)
+      }
+    }
+  }, [files, listedAssets, uppy])
+
+  const rows = useMemo<GalleryUploadRow[]>(
+    () =>
+      Object.values(files)
+        .filter((file) => !isSwappedOut(file, listedAssets))
+        .map((file) =>
+          toUploadRow(
+            intl,
+            file,
+            fileProcessing(file, processingStates, listedAssets),
+          ),
+        ),
+    [files, intl, listedAssets, processingStates],
+  )
+
+  const visibleItems = useMemo(
+    () =>
+      withoutUploadedAssets(
+        items,
+        assets,
+        new Set(compact(rows.map((row) => row.assetId))),
+      ),
+    [items, assets, rows],
+  )
+
+  const cancelUpload = useCallback(
+    (row: GalleryUploadRow) => {
+      uppy.removeFile(row.fileId)
+    },
+    [uppy],
+  )
+
+  const retryUpload = useUploadRetry(options)
 
   return { rows, visibleItems, cancelUpload, retryUpload }
 }

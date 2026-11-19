@@ -18,6 +18,8 @@ interface ErrorsContextValue {
   setSchema: (schema: RJSFSchema) => void
   /** Marks the first submit attempt, after which fields show their errors before they are touched. */
   markSubmitted: () => void
+  /** Whether the form-level error summary shows: always for forms that apply changes as they happen, after the first submit attempt otherwise. */
+  summaryVisible: boolean
 }
 
 const ErrorsContext = createContext<ErrorsContextValue | null>(null)
@@ -25,38 +27,33 @@ const ErrorsContext = createContext<ErrorsContextValue | null>(null)
 const SubmittedContext = createContext(false)
 
 interface ErrorsProviderProps {
+  /** Hides the error summary until the first submit attempt, for forms with a submit button. */
+  summaryAfterSubmit?: boolean
   children: ReactNode
 }
 
-export function ErrorsProvider({ children }: ErrorsProviderProps) {
+function sameErrors(prev: RJSFValidationError[], next: RJSFValidationError[]) {
+  return (
+    prev.length === next.length &&
+    prev.every(
+      (error, i) =>
+        error.stack === next[i]!.stack && error.property === next[i]!.property,
+    )
+  )
+}
+
+export function ErrorsProvider({
+  summaryAfterSubmit = false,
+  children,
+}: ErrorsProviderProps) {
   const [errors, setErrorsState] = useState<RJSFValidationError[]>([])
-  const [idPrefix, setIdPrefixState] = useState('root')
-  const [schema, setSchemaState] = useState<RJSFSchema | null>(null)
+  const [idPrefix, setIdPrefix] = useState('root')
+  const [schema, setSchema] = useState<RJSFSchema | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
-  const setErrors = useCallback((newErrors: RJSFValidationError[]) => {
-    setErrorsState((prev) => {
-      if (prev.length === 0 && newErrors.length === 0) return prev
-      if (
-        prev.length === newErrors.length &&
-        prev.every((e, i) => {
-          const next = newErrors[i]!
-          return e.stack === next.stack && e.property === next.property
-        })
-      )
-        return prev
-      return newErrors
-    })
+  const setErrors = useCallback((next: RJSFValidationError[]) => {
+    setErrorsState((prev) => (sameErrors(prev, next) ? prev : next))
   }, [])
-
-  const setIdPrefix = useCallback((prefix: string) => {
-    setIdPrefixState((prev) => (prev === prefix ? prev : prefix))
-  }, [])
-
-  const setSchema = useCallback((newSchema: RJSFSchema) => {
-    setSchemaState((prev) => (prev === newSchema ? prev : newSchema))
-  }, [])
-
   const markSubmitted = useCallback(() => setSubmitted(true), [])
 
   const value = useMemo(
@@ -68,15 +65,16 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
       schema,
       setSchema,
       markSubmitted,
+      summaryVisible: !summaryAfterSubmit || submitted,
     }),
     [
       errors,
       setErrors,
       idPrefix,
-      setIdPrefix,
       schema,
-      setSchema,
       markSubmitted,
+      summaryAfterSubmit,
+      submitted,
     ],
   )
 

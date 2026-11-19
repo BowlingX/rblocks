@@ -2,14 +2,13 @@
 
 import { useMemo } from 'react'
 
-import type { ApolloCache, ApolloClient } from '@apollo/client'
+import type { ApolloCache } from '@apollo/client'
 
 import { useApolloClient } from '@apollo/client/react'
 
 import type { CollectionSchema } from '#schema/collection.js'
 import type { RowReorder } from '#ui/data-grid'
 
-import { orderIndexBetween } from '#cms/tree-order'
 import {
   type RestorePlace,
   restoreVariables,
@@ -17,11 +16,8 @@ import {
 import {
   ContentCollectionItemDraftFragment,
   ContentCollectionItemFragment,
-  ContentCollectionItemsQuery,
-  ContentCollectionPageItemFragment,
   ContentCreateCollectionItemMutation,
   ContentDeleteCollectionItemMutation,
-  ContentMoveCollectionItemMutation,
   ContentPublishCollectionItemMutation,
   ContentRestoreCollectionItemMutation,
   ContentUnpublishCollectionItemMutation,
@@ -34,6 +30,7 @@ import {
 
 import type { CollectionRow } from './collection-row.js'
 
+import { itemCacheId, moveCollectionItem } from './move-collection-item.js'
 import { PurgeCollectionItemMutation } from './operations.js'
 
 type WriteResult = {
@@ -54,35 +51,6 @@ const savedItem = (data: WriteResult | null | undefined) => {
     : null
 }
 
-async function followingOrderIndex(
-  client: ApolloClient,
-  collection: string,
-  rowId: string,
-) {
-  const { data } = await client.query({
-    query: ContentCollectionItemsQuery,
-    variables: {
-      collection,
-      published: false,
-      sort: '$order',
-      desc: false,
-      after: rowId,
-      first: 1,
-    },
-    fetchPolicy: 'no-cache',
-  })
-  const following = data?.collectionItemsList?.[0]
-  return following
-    ? (unmask(
-        ContentCollectionItemFragment,
-        unmask(ContentCollectionPageItemFragment, following),
-      ).orderIndex ?? null)
-    : null
-}
-
-const itemCacheId = (cache: ApolloCache, rowId: string) =>
-  cache.identify({ __typename: 'CollectionItem', rowId })
-
 const evicting = (row: ItemRef) => ({
   variables: { id: row.rowId, revision: row.revision },
   update(cache: ApolloCache) {
@@ -98,33 +66,6 @@ const restoring = (row: ItemRef, data: unknown, place?: RestorePlace) => ({
     ...restoreVariables(place),
   },
 })
-
-async function moveItem(
-  client: ApolloClient,
-  collection: string,
-  { row, previous, next }: RowReorder<CollectionRow>,
-  hasNextPage: boolean,
-) {
-  const upper =
-    next === null && previous !== null && hasNextPage
-      ? await followingOrderIndex(client, collection, previous.rowId)
-      : (next?.orderIndex ?? null)
-  const orderIndex = orderIndexBetween(previous?.orderIndex ?? null, upper)
-  const id = itemCacheId(client.cache, row.rowId)
-  client.cache.modify({ id, fields: { orderIndex: () => orderIndex } })
-  try {
-    await client.mutate({
-      mutation: ContentMoveCollectionItemMutation,
-      variables: { id: row.rowId, orderIndex },
-    })
-  } catch (error) {
-    client.cache.modify({
-      id,
-      fields: { orderIndex: () => row.orderIndex },
-    })
-    throw error
-  }
-}
 
 /** Writes to one collection's items, keeping the cached lists in step; `onListChanged` runs after a create, delete or restore. */
 export function useCollectionMutations(
@@ -193,7 +134,7 @@ export function useCollectionMutations(
           variables: { id: row.rowId },
         }),
       move: (reorder: RowReorder<CollectionRow>, hasNextPage: boolean) =>
-        moveItem(client, name, reorder, hasNextPage),
+        moveCollectionItem(client, name, reorder, hasNextPage),
     }
   }, [client, collection, onListChanged])
 }

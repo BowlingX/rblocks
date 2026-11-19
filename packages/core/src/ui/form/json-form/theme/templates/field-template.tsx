@@ -14,6 +14,7 @@ import {
   isCustomWidget,
 } from '@rjsf/utils'
 import { cx } from 'cva'
+import { isEqual } from 'es-toolkit'
 
 import { Field } from '#ui/form/field'
 import { useFormSubmitted } from '#ui/form/json-form/theme/errors-context.jsx'
@@ -50,11 +51,23 @@ function rendersOwnLabel<
   return structural && !isCustomWidget(uiSchema)
 }
 
-function useFieldErrorVisibility() {
-  const [touched, setTouched] = useState(false)
-  const onBlur = useCallback(() => setTouched(true), [])
+function useChanged(value: unknown) {
+  const [initial] = useState(value)
+  const [changed, setChanged] = useState(false)
+  if (!changed && value !== initial && !isEqual(value, initial)) {
+    setChanged(true)
+  }
+  return changed
+}
+
+function useFieldErrorVisibility(value: unknown) {
+  const changed = useChanged(value)
+  const [left, setLeft] = useState(false)
+  const onBlur = useCallback(() => {
+    if (changed) setLeft(true)
+  }, [changed])
   const submitted = useFormSubmitted()
-  return { showErrors: touched || submitted, onBlur }
+  return { showErrors: left || submitted, onBlur }
 }
 
 function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
@@ -84,13 +97,14 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
       : uiOptions.labelPosition
   const header = useMemo(
     () => ({
-      rawErrors,
+      rawErrors: showErrors ? rawErrors : EMPTY_ERRORS,
+      onBlur,
       suffix: external ? (
         <ExternalFieldSuffix fieldPath={fieldPath} />
       ) : undefined,
       labelPosition,
     }),
-    [rawErrors, external, fieldPath, labelPosition],
+    [showErrors, rawErrors, onBlur, external, fieldPath, labelPosition],
   )
   if (rendersOwnLabel(schema, uiSchema)) {
     return <FieldHeaderContext value={header}>{children}</FieldHeaderContext>
@@ -145,7 +159,7 @@ export function FieldTemplate<
     uiSchema,
     registry,
   } = props
-  const errorVisibility = useFieldErrorVisibility()
+  const errorVisibility = useFieldErrorVisibility(props.formData)
   useRegisteredFieldPath(props.fieldPathId)
   const uiOptions = getUiOptions(uiSchema)
   const WrapIfAdditionalTemplate = getTemplate(

@@ -1,5 +1,6 @@
 'use client'
 
+import * as z from 'zod'
 import { create } from 'zustand'
 
 import { type NodeSnapshot } from '#cms'
@@ -28,22 +29,26 @@ type ClipboardMessage =
   | { type: 'request'; at: number }
   | ({ type: 'change' } & ClipboardChange)
 
-function isChange(value: unknown): value is ClipboardChange {
-  const change = value as Partial<ClipboardChange> | null
-  const entry = change?.entry
-  return (
-    typeof change?.at === 'number' &&
-    (entry === null ||
-      (typeof entry?.label === 'string' && typeof entry.snapshot === 'string'))
-  )
-}
+const clipboardChange = z.object({
+  entry: z
+    .object({
+      label: z.string(),
+      count: z.number(),
+      cut: z.boolean(),
+      snapshot: z.string(),
+    })
+    .nullable(),
+  at: z.number(),
+}) satisfies z.ZodType<ClipboardChange>
+
+const isChange = (value: unknown): value is ClipboardChange =>
+  clipboardChange.safeParse(value).success
 
 function readChange() {
   try {
-    const stored: unknown = JSON.parse(
-      sessionStorage.getItem(NODE_CLIPBOARD_CHANNEL) ?? 'null',
+    return clipboardChange.parse(
+      JSON.parse(sessionStorage.getItem(NODE_CLIPBOARD_CHANNEL) ?? 'null'),
     )
-    return isChange(stored) ? stored : null
   } catch {
     return null
   }

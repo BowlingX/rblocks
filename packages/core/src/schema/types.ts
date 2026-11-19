@@ -365,6 +365,7 @@ export interface DiscriminatedUnionFieldMeta<
   widget?: Extract<ObjectFieldMeta['widget'], 'plain' | 'collapsed'>
   discriminatorKey: string
   discriminatorLabel?: string
+  discriminatorDescription?: string
   /** Control for the discriminator. Defaults to a select; ignored for a boolean discriminator. */
   discriminatorWidget?: EnumFieldMeta['widget']
   optionLabels?: Partial<Record<TOptionKey, string>>

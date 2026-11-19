@@ -12,30 +12,15 @@ import type { LinkControlOptions } from '../link/helpers.js'
 import type { LinkFieldValue } from '../link/types.js'
 
 import { messages } from './link.lang.js'
-import { useLinkTree } from './use-link-tree.js'
+import { missingLinkLabel, useLinkTree } from './use-link-tree.js'
 
-export function LinkControl({
-  value,
-  onChange,
-  id,
-  disabled,
-  readOnly,
-  placeholder,
-  onFocus,
-  onBlur,
-  options,
-}: CustomControlProps<LinkFieldValue | null, LinkControlOptions>) {
+export function LinkControl(
+  props: CustomControlProps<LinkFieldValue | null, LinkControlOptions>,
+) {
+  const { value, onChange, placeholder } = props
   const intl = useIntl()
-  const {
-    dataSource,
-    pending,
-    getNodeLabel,
-    getNodeIcon,
-    rowIdByDocumentId,
-    defaultExpandedIds,
-    isNodeSelectable,
-    toLinkValue,
-  } = useLinkTree(options)
+  const { selectProps, pending, rowIdByDocumentId, toLinkValue } =
+    useLinkTree(props)
 
   const selectedRowId = useMemo(() => {
     if (!value) return null
@@ -54,32 +39,20 @@ export function LinkControl({
     [onChange, toLinkValue],
   )
 
-  const getMissingNodeLabel = useCallback(() => {
-    if (!value) return ''
-    return pending
-      ? value.slugPath
-      : intl.formatMessage(messages.missing, { path: value.slugPath })
-  }, [value, pending, intl])
+  const getMissingNodeLabel = useCallback(
+    () => (value ? missingLinkLabel(intl, value, pending) : ''),
+    [value, intl, pending],
+  )
 
   return (
     <TreeSelect
-      id={id}
-      dataSource={dataSource}
-      getNodeLabel={getNodeLabel}
-      getNodeIcon={getNodeIcon}
-      isNodeSelectable={isNodeSelectable}
+      {...selectProps}
       getMissingNodeLabel={getMissingNodeLabel}
-      defaultExpandedIds={defaultExpandedIds}
       value={selectedRowId}
       onValueChange={handleValueChange}
       placeholder={
         placeholder ?? intl.formatMessage(messages.placeholderSingle)
       }
-      disabled={disabled || pending}
-      readOnly={readOnly}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      clearable
     />
   )
 }

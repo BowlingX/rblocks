@@ -141,14 +141,12 @@ describe('dedupeErrors', () => {
     stack: `${property} ${message}`,
   })
 
-  it('drops errors sharing property, name and message', () => {
-    const slug = makeError(
-      '.slug',
-      'A document with slug "home" already exists.',
-    )
-    const result = dedupeErrors([slug, { ...slug }])
+  it('drops errors sharing property and message, whichever rule raised them', () => {
+    const required = makeError('.name', 'Please enter a name.')
+    const tooShort = { ...required, name: 'minLength' }
+    const result = dedupeErrors([required, tooShort])
 
-    expect(result).toEqual([slug])
+    expect(result).toEqual([required])
   })
 
   it('keeps distinct messages on the same property', () => {
