@@ -82,7 +82,7 @@
     "@apollo/client",
     "railway"
   ],
-  "ignoreBinaries": ["(test", "auth@*", "mkcert"],
+  "ignoreBinaries": ["auth@*", "mkcert"],
   "health": {
     "thresholdOverrides": [
       {

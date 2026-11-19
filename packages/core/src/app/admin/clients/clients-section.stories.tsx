@@ -445,9 +445,11 @@ export const EditAppClient = meta.story({
           name: 'Intranet',
           redirectUris: ['https://intranet.example.com/callback'],
           skipConsent: true,
-          sessionHandoff: null,
         }),
       }),
+    )
+    await expect(updateSpy.mock.calls[0]?.[0].input).not.toHaveProperty(
+      'sessionHandoff',
     )
   },
 })

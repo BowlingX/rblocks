@@ -229,6 +229,37 @@ const HANDOFF_PATHS = new Set([
   NATIVE_HANDOFF_REDEEM_PATH,
 ])
 
+const nativeAppClient = createAuthEndpoint(
+  NATIVE_APP_CLIENT_PATH,
+  {
+    method: 'GET',
+    query: z.object({ client_id: z.string() }),
+    metadata: {
+      openapi: {
+        summary: 'Native app client for discovery',
+        description:
+          'The redirect URI and scopes of a native app client with session handoff, which a site advertises to its native app. 404 for any other client.',
+      },
+    },
+  },
+  async (ctx) => {
+    const client = advertisedClient.safeParse(
+      await storedOAuthClient(ctx.context, ctx.query.client_id),
+    )
+    if (!client.success) {
+      throw new APIError('NOT_FOUND', {
+        message: 'No native app client with session handoff has this id.',
+      })
+    }
+    const {
+      redirectUris: [redirectUri],
+      scopes,
+    } = client.data
+    ctx.setHeader('cache-control', 'public, max-age=300')
+    return ctx.json({ redirectUri, scopes })
+  },
+)
+
 /**
  * Lets a native app with session handoff sign its web views in: it trades its access token for a
  * single-use code, which a web view redeems for a session cookie. That session holds
@@ -280,36 +311,7 @@ export function nativeHandoff(pool: Pool) {
           })
         },
       ),
-      nativeAppClient: createAuthEndpoint(
-        NATIVE_APP_CLIENT_PATH,
-        {
-          method: 'GET',
-          query: z.object({ client_id: z.string() }),
-          metadata: {
-            openapi: {
-              summary: 'Native app client for discovery',
-              description:
-                'The redirect URI and scopes of a native app client with session handoff, which a site advertises to its native app. 404 for any other client.',
-            },
-          },
-        },
-        async (ctx) => {
-          const client = advertisedClient.safeParse(
-            await storedOAuthClient(ctx.context, ctx.query.client_id),
-          )
-          if (!client.success) {
-            throw new APIError('NOT_FOUND', {
-              message: 'No native app client with session handoff has this id.',
-            })
-          }
-          const {
-            redirectUris: [redirectUri],
-            scopes,
-          } = client.data
-          ctx.setHeader('cache-control', 'public, max-age=300')
-          return ctx.json({ redirectUri, scopes })
-        },
-      ),
+      nativeAppClient,
     },
     rateLimit: [
       {

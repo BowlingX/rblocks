@@ -32,38 +32,28 @@ interface ErrorsProviderProps {
   children: ReactNode
 }
 
+function sameErrors(prev: RJSFValidationError[], next: RJSFValidationError[]) {
+  return (
+    prev.length === next.length &&
+    prev.every(
+      (error, i) =>
+        error.stack === next[i]!.stack && error.property === next[i]!.property,
+    )
+  )
+}
+
 export function ErrorsProvider({
   summaryAfterSubmit = false,
   children,
 }: ErrorsProviderProps) {
   const [errors, setErrorsState] = useState<RJSFValidationError[]>([])
-  const [idPrefix, setIdPrefixState] = useState('root')
-  const [schema, setSchemaState] = useState<RJSFSchema | null>(null)
+  const [idPrefix, setIdPrefix] = useState('root')
+  const [schema, setSchema] = useState<RJSFSchema | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
-  const setErrors = useCallback((newErrors: RJSFValidationError[]) => {
-    setErrorsState((prev) => {
-      if (prev.length === 0 && newErrors.length === 0) return prev
-      if (
-        prev.length === newErrors.length &&
-        prev.every((e, i) => {
-          const next = newErrors[i]!
-          return e.stack === next.stack && e.property === next.property
-        })
-      )
-        return prev
-      return newErrors
-    })
+  const setErrors = useCallback((next: RJSFValidationError[]) => {
+    setErrorsState((prev) => (sameErrors(prev, next) ? prev : next))
   }, [])
-
-  const setIdPrefix = useCallback((prefix: string) => {
-    setIdPrefixState((prev) => (prev === prefix ? prev : prefix))
-  }, [])
-
-  const setSchema = useCallback((newSchema: RJSFSchema) => {
-    setSchemaState((prev) => (prev === newSchema ? prev : newSchema))
-  }, [])
-
   const markSubmitted = useCallback(() => setSubmitted(true), [])
 
   const value = useMemo(
@@ -81,9 +71,7 @@ export function ErrorsProvider({
       errors,
       setErrors,
       idPrefix,
-      setIdPrefix,
       schema,
-      setSchema,
       markSubmitted,
       summaryAfterSubmit,
       submitted,

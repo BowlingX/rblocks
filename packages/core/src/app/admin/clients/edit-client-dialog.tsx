@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react'
 import type { IChangeEvent } from '@rjsf/core'
 
 import { useApolloClient } from '@apollo/client/react'
-import { isEqual } from 'es-toolkit'
+import { isEqual, pick } from 'es-toolkit'
 import { type IntlShape, useIntl } from 'react-intl'
 
 import type { OauthClientRowFragment } from '#gql/graphql.js'
@@ -133,6 +133,24 @@ function initialValues(
   }
 }
 
+function updateInput(
+  data: ClientEditFormData,
+  initialKeys: ClientEditFormData['keys'],
+) {
+  return {
+    ...pick(data, [
+      'name',
+      'scopes',
+      'redirectUris',
+      'skipConsent',
+      'sessionHandoff',
+    ]),
+    ...(data.keys && !isEqual(data.keys, initialKeys)
+      ? keyInput(data.keys)
+      : {}),
+  }
+}
+
 interface EditClientFormProps {
   client: OauthClientRowFragment
   title: string
@@ -170,16 +188,7 @@ function EditClientForm({ client, title, onClose }: EditClientFormProps) {
           mutation: UpdateOauthClientMutation,
           variables: {
             clientId: client.clientId,
-            input: {
-              name: data.name,
-              scopes: data.scopes,
-              redirectUris: data.redirectUris ?? null,
-              skipConsent: data.skipConsent ?? null,
-              sessionHandoff: data.sessionHandoff ?? null,
-              ...(data.keys && !isEqual(data.keys, initial.keys)
-                ? keyInput(data.keys)
-                : {}),
-            },
+            input: updateInput(data, initial.keys),
           },
         }),
       )
