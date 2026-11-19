@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.13.0] - 2026-11-19
+
+### 🚀 Features
+
+- Per-client session handoff and configurable native client
+
+### ⚙️ Miscellaneous Tasks
+
+- Update fallow to 3.44, keep branch functions under the size limit
+- Bump @rjsf to 6.11.1, drop --native-app-client-id
+- Bumped better-auth to latest
 ## [0.12.2] - 2026-11-15
 
 ### 🐛 Bug Fixes

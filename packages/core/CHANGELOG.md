@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.36.0] - 2026-11-19
+
+### 🚀 Features
+
+- Per-client session handoff and configurable native client
+
+### 🐛 Bug Fixes
+
+- *(core)* Show form errors for edited fields, error summary after submit
+
+### 🚜 Refactor
+
+- *(core)* Spec untested helpers, split the longest functions
+
+### ⚙️ Miscellaneous Tasks
+
+- Update fallow to 3.44, keep branch functions under the size limit
+- Bump @rjsf to 6.11.1, drop --native-app-client-id
+- Bumped better-auth to latest
 ## [0.35.1] - 2026-11-15
 
 ### 🐛 Bug Fixes
