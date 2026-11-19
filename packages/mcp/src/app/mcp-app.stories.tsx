@@ -101,6 +101,7 @@ function hostOptions(
       if (name === 'refresh_render_target') {
         return refreshAnswer(args.refreshedName)
       }
+      if (name !== 'read_render_snapshot') return { content: [] }
       reads += 1
       return snapshotFails(reads, args)
         ? errorResult('The snapshot could not be read.', args.failureCode)
@@ -194,6 +195,29 @@ export const CapturesScreenshot = meta.story({
     })
     const bitmap = await decodePng(image.data)
     expect([bitmap.width, bitmap.height]).toEqual([375, image.height])
+    const first = host.toolCalls.find((name) =>
+      ['claim_preview_screenshot', 'read_render_snapshot'].includes(name),
+    )
+    expect(first).toBe('claim_preview_screenshot')
+  },
+})
+
+/** A capture whose preview cannot render reports why, which ends the screenshot reader's wait. */
+export const ReportsFailedCapture = meta.story({
+  args: { failSnapshots: 1 },
+  play: async ({ loaded }) => {
+    const host = await readyHost(loaded)
+    await host.sendToolResult(
+      targetResult(
+        componentTarget({ capture: { id: 'c2', viewport: 'desktop' } }),
+      ),
+    )
+    await waitFor(() =>
+      expect(host.toolArguments.get('submit_preview_screenshot')).toEqual({
+        captureId: 'c2',
+        error: 'The snapshot could not be read.',
+      }),
+    )
   },
 })
 

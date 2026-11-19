@@ -2,7 +2,11 @@
 
 import { useEffect, useRef } from 'react'
 
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
+
 import type { Capture } from '#tools/render/target.js'
+
+import { MAX_CAPTURE_ERROR } from '#tools/render/image-limit.js'
 
 import type { HostBridge } from '../bridge/host-bridge.js'
 
@@ -12,52 +16,81 @@ import { textOfToolResult } from '../bridge/tool-result-target.js'
 
 const SUBMIT_TIMEOUT_MS = 30_000
 
-const submitted = new Set<string>()
+const sent = new WeakMap<HostBridge, Set<string>>()
+
+function once(bridge: HostBridge, key: string, send: () => unknown) {
+  const keys = getOrCreate(sent, bridge, () => new Set<string>())
+  if (keys.has(key)) return
+  keys.add(key)
+  void send()
+}
 
 const loadCaptureDom = () => import('#app/capture/capture-dom.js')
+
+const call = (
+  bridge: HostBridge,
+  name: string,
+  args: Record<string, unknown>,
+) => callToolSafely(bridge, name, args, SUBMIT_TIMEOUT_MS)
+
+const submitError = (bridge: HostBridge, captureId: string, error: string) =>
+  call(bridge, 'submit_preview_screenshot', {
+    captureId,
+    error: error.slice(0, MAX_CAPTURE_ERROR),
+  })
 
 async function captureAndSubmit(
   bridge: HostBridge,
   captureId: string,
   node: HTMLElement,
 ) {
-  const submit = (args: Record<string, unknown>) =>
-    callToolSafely(bridge, 'submit_preview_screenshot', args, SUBMIT_TIMEOUT_MS)
   const outcome = await loadCaptureDom()
     .then(({ captureNode }) => captureNode(node))
     .then(
-      (image) => submit({ captureId, image }),
-      (error: unknown) => submit({ captureId, error: messageOf(error) }),
+      (image) =>
+        call(bridge, 'submit_preview_screenshot', { captureId, image }),
+      (error: unknown) => submitError(bridge, captureId, messageOf(error)),
     )
   if (outcome.isError) {
-    await submit({
+    await submitError(
+      bridge,
       captureId,
-      error: textOfToolResult(outcome) ?? 'The screenshot was not accepted.',
-    })
+      textOfToolResult(outcome) ?? 'The screenshot was not accepted.',
+    )
   }
 }
 
 function submitOnce(
-  bridge: HostBridge | null,
+  bridge: HostBridge,
   captureId: string,
+  failure: string | null,
   node: HTMLElement | null,
 ) {
-  if (!bridge || !node || submitted.has(captureId)) return
-  submitted.add(captureId)
-  void captureAndSubmit(bridge, captureId, node)
+  const key = `submit:${captureId}`
+  if (failure) once(bridge, key, () => submitError(bridge, captureId, failure))
+  else if (node)
+    once(bridge, key, () => captureAndSubmit(bridge, captureId, node))
 }
 
-/** Captures the rendered page once per screenshot_preview call; returns the ref for the page root. */
+/**
+ * Captures the rendered page once per screenshot_preview call; returns the ref for the page root.
+ * The claim tells the reader a view holds the capture; `failure` is why the page will never render, which ends its wait at once.
+ */
 export function usePreviewCapture(
   capture: Capture | undefined,
   ready: boolean,
+  failure: string | null,
 ) {
   const { bridge } = useHostLink()
   const nodeRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!capture) return
+    if (!capture || !bridge) return
+    const captureId = capture.id
+    once(bridge, `claim:${captureId}`, () =>
+      call(bridge, 'claim_preview_screenshot', { captureId }),
+    )
     void loadCaptureDom()
-    if (ready) submitOnce(bridge, capture.id, nodeRef.current)
-  }, [bridge, capture, ready])
+    submitOnce(bridge, captureId, failure, ready ? nodeRef.current : null)
+  }, [bridge, capture, ready, failure])
   return nodeRef
 }

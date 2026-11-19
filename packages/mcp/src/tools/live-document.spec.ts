@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { heroRegistry } from '#edit/__fixtures__/registry.js'
+import { metadataRevision, nodeRevision } from '#edit/node-revision.js'
 
-import { readLiveFields } from './live-document.js'
+import { editContext } from './__fixtures__/edit-context.js'
+import { readLiveFields, readLiveNodes } from './live-document.js'
 
 function makeDoc() {
   return createPageDocument({ ydoc: new Y.Doc(), registry: heroRegistry })
@@ -31,5 +33,50 @@ describe('readLiveFields', () => {
       title: 'Discover Greece',
       noIndex: false,
     })
+  })
+
+  it('reports a `metadataRevision` only where the document has a type', () => {
+    const typed = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: heroRegistry,
+      type: 'page',
+    })
+
+    expect(readLiveFields(typed).metadataRevision).toBe(metadataRevision(typed))
+    expect(readLiveFields(makeDoc())).not.toHaveProperty('metadataRevision')
+  })
+})
+
+it('readLiveNodes adds parent and names once per id, and the revision of every component', () => {
+  const doc = createPageDocument({
+    ydoc: new Y.Doc(),
+    registry: editContext().ctx.schemaRegistry,
+  })
+  const slider = doc.addNode('root', 'slider', {})
+  const slides = `${slider}:slides`
+  const [lead] = doc.getChildren(slides)
+  doc.setNodeName(lead!, 'Lead')
+
+  const read = readLiveNodes(doc, [slider, slider, lead!, slides])
+
+  expect(read).toEqual({
+    nodes: [
+      expect.objectContaining({
+        id: slider,
+        parent: null,
+        revision: nodeRevision(doc, slider),
+      }),
+      expect.objectContaining({
+        id: lead,
+        parent: slides,
+        revision: nodeRevision(doc, lead!),
+      }),
+      expect.not.objectContaining({ revision: expect.anything() }),
+    ],
+    names: { [lead!]: 'Lead' },
+  })
+  expect(read.nodes[2]!.children[0]).toMatchObject({
+    id: lead,
+    revision: nodeRevision(doc, lead!),
   })
 })

@@ -8,6 +8,7 @@ import { withDocumentRoom } from '#collab/pool.js'
 import { staticOpProblems } from '#edit/static-checks.js'
 
 import type { ToolServer } from './guard.js'
+import type { RowTarget } from './resolve-row.js'
 
 import {
   applyBatch,
@@ -21,28 +22,17 @@ import {
   problemReport,
   resolveEditInputs,
 } from './edit-core.js'
-import {
-  folderRowText,
-  type RowTarget,
-  resolveTreeRow,
-  targetOf,
-  unknownRowText,
-} from './resolve-row.js'
-import { jsonResult, ToolError } from './result.js'
-import { type TreeKind, TreeKindSchema } from './tree-kind.js'
-import { selectVariant, variantsOf } from './variants/resolve.js'
+import { jsonResult } from './result.js'
+import { resolveVariantTarget, variantTargetShape } from './variants/resolve.js'
 
-const DESCRIPTION = editDescription('one document', 'get_document')
+const DESCRIPTION = editDescription(
+  'one document',
+  'get_document',
+  'get_document_nodes',
+)
 
 const InputSchema = z.object({
-  rowId: z.string().describe('Tree row id, as returned by find_documents.'),
-  kind: TreeKindSchema.optional(),
-  variant: z
-    .string()
-    .optional()
-    .describe(
-      'Variant id to edit, from the `variants` get_document reports. Omit for the variant the editor opens.',
-    ),
+  ...variantTargetShape('edit'),
   ops: EditOpsSchema,
 })
 
@@ -57,23 +47,6 @@ const OutputSchema = z.object({
 export interface EditDocumentDeps extends EditContext {
   collabUrl: string
   credential: () => Promise<BackendCredential>
-}
-
-async function resolveTarget(
-  deps: EditDocumentDeps,
-  rowId: string,
-  kind: TreeKind,
-  variant: string | undefined,
-) {
-  const node = await resolveTreeRow(deps.gql, rowId, kind)
-  if (!node) throw new ToolError(unknownRowText(kind, rowId))
-  const target = targetOf(node)
-  if (!target) throw new ToolError(folderRowText(rowId))
-  if (!variant) return target
-  return {
-    ...target,
-    variantId: selectVariant(variantsOf(node), variant, target.variantId),
-  }
 }
 
 export async function editInRoom(
@@ -109,11 +82,10 @@ async function runEdit(deps: EditDocumentDeps, input: EditInput) {
   const staticProblems = staticOpProblems(input.ops, deps.components)
   if (staticProblems.length > 0) return problemReport(staticProblems)
 
-  const kind = input.kind ?? 'page'
   // Both land before the room opens: an unreadable symbol reference would otherwise fabricate an empty subdoc.
   const [inputs, target] = await Promise.all([
     resolveEditInputs(deps, input.ops),
-    resolveTarget(deps, input.rowId, kind, input.variant),
+    resolveVariantTarget(deps.gql, input),
   ])
   if (inputs.problems.length > 0) return problemReport(inputs.problems)
 

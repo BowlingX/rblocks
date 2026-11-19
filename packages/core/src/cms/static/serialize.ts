@@ -129,52 +129,51 @@ export function serializeMetaFields<TRegistry extends SchemaRegistry>(
   >
 }
 
+/** A node with its subtree; null for an id the document does not hold. */
+export function serializeNode<TRegistry extends SchemaRegistry>(
+  doc: PageDocument<TRegistry>,
+  nodeId: string,
+): StaticNode | null {
+  const node = doc.getNode(nodeId)
+  if (!node) return null
+
+  if (node.type === NODE_TYPE_SLOT) {
+    return {
+      id: nodeId,
+      type: NODE_TYPE_SLOT,
+      props: {},
+      slotName: node.slotName,
+      children: serializeChildren(doc, nodeId),
+    }
+  }
+
+  const props = node.props
+    ? (serializeWithFragments(node.props) as Record<string, unknown>)
+    : {}
+
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    return {
+      id: nodeId,
+      type: NODE_TYPE_SYMBOL_REF,
+      props,
+      symbolId: node.symbolId,
+      children: [],
+    }
+  }
+
+  return {
+    id: nodeId,
+    type: node.type,
+    props,
+    children: serializeChildren(doc, nodeId),
+  }
+}
+
 function serializeChildren<TRegistry extends SchemaRegistry>(
   doc: PageDocument<TRegistry>,
   parentId: string,
 ): StaticNode[] {
-  const childIds = doc.getChildren(parentId)
-  const nodes: StaticNode[] = []
-
-  for (const childId of childIds) {
-    const node = doc.getNode(childId)
-    if (!node) continue
-
-    if (node.type === NODE_TYPE_SLOT) {
-      nodes.push({
-        id: childId,
-        type: NODE_TYPE_SLOT,
-        props: {},
-        slotName: node.slotName,
-        children: serializeChildren(doc, childId),
-      })
-      continue
-    }
-
-    if (node.type === NODE_TYPE_SYMBOL_REF) {
-      nodes.push({
-        id: childId,
-        type: NODE_TYPE_SYMBOL_REF,
-        props: node.props
-          ? (serializeWithFragments(node.props) as Record<string, unknown>)
-          : {},
-        symbolId: node.symbolId,
-        children: [],
-      })
-      continue
-    }
-
-    const rawProps = node.props
-      ? (serializeWithFragments(node.props) as Record<string, unknown>)
-      : {}
-
-    nodes.push({
-      id: childId,
-      type: node.type,
-      props: rawProps,
-      children: serializeChildren(doc, childId),
-    })
-  }
-
-  return nodes
+  return doc
+    .getChildren(parentId)
+    .flatMap((childId) => serializeNode(doc, childId) ?? [])
 }

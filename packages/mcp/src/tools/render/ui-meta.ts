@@ -1,14 +1,16 @@
 import type {
+  AuthInfo,
   ClientCapabilities,
-  ServerContext,
   StandardSchemaWithJSON,
 } from '@modelcontextprotocol/server'
 
-import { CLIENT_CAPABILITIES_META_KEY } from '@modelcontextprotocol/server'
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  isJSONRPCRequest,
+} from '@modelcontextprotocol/server'
+import { isPlainObject } from 'es-toolkit'
 
 import type { ToolConfig, ToolHandler, ToolServer } from '#tools/guard.js'
-
-import { errorResult } from '#tools/result.js'
 
 export const PREVIEW_RESOURCE_URI = 'ui://rblocks/preview'
 
@@ -21,23 +23,32 @@ export function uiToolMeta(visibility: UiVisibility[]) {
   return { ui: { resourceUri: PREVIEW_RESOURCE_URI, visibility } }
 }
 
-function clientCapabilitiesOf(ctx: Partial<ServerContext> | undefined) {
-  const envelope = ctx?.mcpReq?.envelope as Record<string, unknown> | undefined
-  return envelope?.[CLIENT_CAPABILITIES_META_KEY] as
-    | ClientCapabilities
-    | undefined
-}
+const NO_UI = 'declaresNoUi'
 
-/** Null when the client declared MCP Apps, or sent no capabilities envelope at all (2025 era). */
-function uiClientOnly(ctx: Partial<ServerContext> | undefined) {
-  const capabilities = clientCapabilitiesOf(ctx)
-  if (!capabilities || capabilities.extensions?.[UI_EXTENSION_ID]) return null
-  return errorResult(
-    'This tool serves the preview app; the client did not declare MCP Apps support.',
+function declaresNoUi(message: unknown) {
+  const meta = isJSONRPCRequest(message) ? message.params?._meta : undefined
+  const capabilities = (meta as Record<string, unknown> | undefined)?.[
+    CLIENT_CAPABILITIES_META_KEY
+  ]
+  return (
+    isPlainObject(capabilities) &&
+    !(capabilities as ClientCapabilities).extensions?.[UI_EXTENSION_ID]
   )
 }
 
-/** Declares the tool app-only and refuses clients that cannot host the app; the server passes its context last. */
+/**
+ * Marks a caller that declares its capabilities without MCP Apps, for the server factory, which sees the caller alone.
+ * A 2025-era request declares none, so its support stays unknown; a malformed declaration is the SDK's to refuse.
+ */
+export function withUiDeclaration(authInfo: AuthInfo, messages: unknown[]) {
+  if (!messages.some((message) => declaresNoUi(message))) return authInfo
+  return { ...authInfo, extra: { ...authInfo.extra, [NO_UI]: true } }
+}
+
+export const isWithoutUi = (authInfo: AuthInfo) =>
+  authInfo.extra?.[NO_UI] === true
+
+/** Declares the tool app-only; `registerRenderTools` leaves these out for a caller without MCP Apps. */
 export function registerAppOnlyTool<
   Output extends StandardSchemaWithJSON = StandardSchemaWithJSON,
   Input extends StandardSchemaWithJSON | undefined = undefined,
@@ -47,12 +58,5 @@ export function registerAppOnlyTool<
   config: Omit<ToolConfig<Output>, '_meta'> & { inputSchema?: Input },
   cb: ToolHandler<Input, Output>,
 ) {
-  const guarded = (...args: unknown[]) =>
-    uiClientOnly(args.at(-1) as Partial<ServerContext>) ??
-    Reflect.apply(cb, undefined, args)
-  server.registerTool(
-    name,
-    { ...config, _meta: uiToolMeta(['app']) },
-    guarded as ToolHandler<Input, Output>,
-  )
+  server.registerTool(name, { ...config, _meta: uiToolMeta(['app']) }, cb)
 }

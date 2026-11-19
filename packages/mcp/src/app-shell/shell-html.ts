@@ -9,7 +9,7 @@ export interface ShellConfig {
   watchdogMs?: number
 }
 
-const DEFAULT_WATCHDOG_MS = 15_000
+export const DEFAULT_WATCHDOG_MS = 15_000
 
 const STYLE = [
   'html,body{margin:0;background:transparent}',

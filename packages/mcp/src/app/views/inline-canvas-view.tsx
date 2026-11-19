@@ -33,6 +33,7 @@ import {
   DeletedBadge,
   PreviewBody,
   RefreshControl,
+  usePreviewProblem,
 } from './preview-controls.js'
 import { useInlineCanvas } from './use-inline-canvas.js'
 import styles from './views.module.css'
@@ -163,7 +164,11 @@ export function InlineCanvasView({ preview, capture }: InlineCanvasViewProps) {
     ready,
     setReady,
   } = useInlineCanvas(canvasRef, pageWidth, viewportHeight)
-  const captureRef = usePreviewCapture(capture, ready)
+  const captureRef = usePreviewCapture(
+    capture,
+    ready,
+    usePreviewProblem(preview),
+  )
   const pageRef = useMemo(
     () => mergeRefs<HTMLDivElement | null>(contentRef, captureRef),
     [contentRef, captureRef],

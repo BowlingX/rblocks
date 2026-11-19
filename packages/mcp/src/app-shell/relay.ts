@@ -159,11 +159,28 @@ function createBlockedMode({
     return true
   }
 
+  function refuseCapture(params: RpcMessage['params']) {
+    const target = params?.['structuredContent'] as
+      | { capture?: { id?: unknown } }
+      | undefined
+    const captureId = target?.capture?.id
+    if (typeof captureId !== 'string') return
+    rpc.request(methods.callTool, {
+      name: 'submit_preview_screenshot',
+      arguments: {
+        captureId,
+        error:
+          'This host blocks the embedded preview frame, so it cannot capture screenshots. Calling again will not help.',
+      },
+    })
+  }
+
   function handleBlocked(message: RpcMessage) {
     if (takeInitializeReply(message)) return
     if (message.method === methods.toolResult) {
       const card = cardOf(message.params)
       if (card) renderCard(card)
+      refuseCapture(message.params)
       return
     }
     const answers =

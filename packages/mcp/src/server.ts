@@ -61,6 +61,7 @@ import {
   registerRenderTools,
 } from './tools/render/register.js'
 import { snapshotScopeOf } from './tools/render/snapshot-memo.js'
+import { isWithoutUi } from './tools/render/ui-meta.js'
 import { registerManageTreeTool } from './tools/trees/manage-tree.js'
 import { registerUserTools } from './tools/users/register.js'
 import { registerCreateVariantTool } from './tools/variants/create-variant.js'
@@ -138,15 +139,18 @@ function registerReadTools(
 ) {
   registerContentReadTools(tools, {
     gql,
-    readLive: async (target) =>
-      await readLiveDocument({
-        collabUrl: options.collabUrl,
-        credential: await credential(),
-        variantId: target.variantId,
-        documentId: target.documentId,
-        user: () => agentIdentity(gql),
-        registry: options.schemaRegistry,
-      }),
+    readLive: async (target, read) =>
+      await readLiveDocument(
+        {
+          collabUrl: options.collabUrl,
+          credential: await credential(),
+          variantId: target.variantId,
+          documentId: target.documentId,
+          user: () => agentIdentity(gql),
+          registry: options.schemaRegistry,
+        },
+        read,
+      ),
   })
   registerAssetTools(tools, gql)
   registerFindUsagesTool(tools, gql)
@@ -161,6 +165,7 @@ function registerReadTools(
       snapshotScope: snapshotScopeOf(auth.token),
       captures: options.captures,
       captureOwner: captureOwnerOf(auth),
+      withoutUi: isWithoutUi(auth),
     })
   }
 }

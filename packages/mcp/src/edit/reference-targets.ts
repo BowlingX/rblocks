@@ -1,4 +1,9 @@
-import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
+import {
+  AUTHORED_ASSET_KEYS,
+  isAssetValue,
+  isItemReference,
+  isLinkValue,
+} from '@rblocks/core/fields'
 import { isIndexSegment } from '@rblocks/core/internal/utils/index-segment.js'
 import { setPath } from '@rblocks/core/utils/set-path'
 import { serializeWithFragments } from '@rblocks/core/yjs'
@@ -39,6 +44,19 @@ const AUTHORED_SUBPATHS: Record<ReferenceFieldConstraint['kind'], string[]> = {
   link: [],
   item: [],
 }
+
+const MARKER_CHECKS: Record<
+  ReferenceFieldConstraint['kind'],
+  (value: unknown) => boolean
+> = {
+  asset: isAssetValue,
+  link: isLinkValue,
+  item: isItemReference,
+}
+
+/** True for a stored reference of any kind, as opposed to an authored object. */
+export const isReferenceMarker = (value: unknown) =>
+  Object.values(MARKER_CHECKS).some((isMarker) => isMarker(value))
 
 function insideWrites(
   constraints: readonly ReferenceFieldConstraint[],

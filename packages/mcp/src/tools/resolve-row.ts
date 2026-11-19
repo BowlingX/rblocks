@@ -8,6 +8,8 @@ import {
 
 import type { TreeKind } from './tree-kind.js'
 
+import { ToolError, ToolErrorCode } from './result.js'
+
 /** A row id is only meaningful alongside the tree it came from; each has its own root field. */
 export async function resolveTreeRow(
   gql: GraphQLClient,
@@ -55,10 +57,39 @@ export interface RowTarget {
 }
 
 /** Null for folder rows, which carry no document. */
-export function targetOf(
-  row: ResolvedTreeRow | null | undefined,
-): RowTarget | null {
+function targetOf(row: ResolvedTreeRow | null | undefined): RowTarget | null {
   const variantId = defaultVariantIdOf(row)
   const documentId = documentIdOf(row)
   return variantId && documentId ? { variantId, documentId } : null
+}
+
+export interface DocumentRow extends RowTarget {
+  node: ResolvedTreeRow
+}
+
+/** Separates a folder row from a missing one; the two deserve different answers. */
+export async function lookupDocumentRow(
+  gql: GraphQLClient,
+  rowId: string,
+  kind: TreeKind,
+) {
+  const node = await resolveTreeRow(gql, rowId, kind)
+  const target = targetOf(node)
+  return {
+    found: node != null,
+    row: node && target ? { node, ...target } : null,
+  }
+}
+
+export async function resolveDocumentRow(
+  gql: GraphQLClient,
+  rowId: string,
+  kind: TreeKind,
+): Promise<DocumentRow> {
+  const { found, row } = await lookupDocumentRow(gql, rowId, kind)
+  if (!found) {
+    throw new ToolError(unknownRowText(kind, rowId), ToolErrorCode.RowMissing)
+  }
+  if (!row) throw new ToolError(folderRowText(rowId), ToolErrorCode.RowIsFolder)
+  return row
 }

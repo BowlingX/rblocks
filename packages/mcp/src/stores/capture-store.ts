@@ -9,6 +9,7 @@ export const CAPTURES_PER_OWNER = 8
 const OWNERS = 64
 
 export const CAPTURE_PENDING = 'pending'
+export const CAPTURE_UNCLAIMED = 'unclaimed'
 
 export const DROPPED_CAPTURE: CaptureResult = {
   error: 'newer captures took its place; call screenshot_preview again',
@@ -30,12 +31,19 @@ export interface CaptureStore {
     id: string,
     result: CaptureResult,
   ): Promise<boolean>
-  /** Null for an unknown, expired or foreign id; `CAPTURE_PENDING` when nothing arrived in `timeoutMs`. */
+  /** Marks the capture as picked up by an app view; false for an unknown, expired or foreign id. */
+  claim(owner: CaptureOwner, id: string): Promise<boolean>
+  /**
+   * Null for an unknown, expired or foreign id. When nothing arrived in `timeoutMs`:
+   * `CAPTURE_PENDING` once a view claimed the capture, `CAPTURE_UNCLAIMED` while none has.
+   */
   wait(
     owner: CaptureOwner,
     id: string,
     timeoutMs: number,
-  ): Promise<CaptureResult | typeof CAPTURE_PENDING | null>
+  ): Promise<
+    CaptureResult | typeof CAPTURE_PENDING | typeof CAPTURE_UNCLAIMED | null
+  >
 }
 
 export async function pendingAfter<T>(result: Promise<T>, timeoutMs: number) {
@@ -55,6 +63,7 @@ export async function pendingAfter<T>(result: Promise<T>, timeoutMs: number) {
 interface Slot {
   owner: string
   expiresAt: number
+  claimed: boolean
   result: Promise<CaptureResult>
   resolve: (result: CaptureResult) => void
 }
@@ -92,6 +101,7 @@ export function createMemoryCaptureStore(
       bucket.set(id, {
         owner: owner.id,
         expiresAt: now() + CAPTURE_TTL_MS,
+        claimed: false,
         result: promise,
         resolve,
       })
@@ -103,11 +113,19 @@ export function createMemoryCaptureStore(
       slot?.resolve(result)
       return Promise.resolve(slot !== null)
     },
+    claim(owner, id) {
+      const slot = slotOf(owner, id)
+      if (slot) slot.claimed = true
+      return Promise.resolve(slot !== null)
+    },
     async wait(owner, id, timeoutMs) {
       const slot = slotOf(owner, id)
       if (!slot) return null
       const result = await pendingAfter(slot.result, timeoutMs)
-      if (result !== CAPTURE_PENDING) forget(owner, id)
+      if (result === CAPTURE_PENDING) {
+        return slot.claimed ? CAPTURE_PENDING : CAPTURE_UNCLAIMED
+      }
+      forget(owner, id)
       return result
     },
   }

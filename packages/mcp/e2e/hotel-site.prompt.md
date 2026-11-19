@@ -327,6 +327,22 @@ you just rewrote, passing the **old** `expect` text, the one that was true
 before your edit. **Expect a refusal**, record it, and `get_document` to confirm
 the block still holds what your successful edit put there.
 
+Do the same for props. `get_document_nodes` one block and one slot id plus an id
+that does not exist: the block should come back with a `revision`, the slot
+without one, and the unknown id under `missing`. `set_props` the block with that
+`revision` and note the new one under `revisions`. Then `set_props` it again
+with the **first** `revision`. **Expect a refusal**, and read the node to
+confirm nothing changed.
+
+If the block holds a list, read it, send the list back with its items reordered
+and their `__id`s kept, and confirm each item kept its `__id`. Then send the
+same list with every `__id` removed: the edit should apply and report the
+replaced list under `notes`.
+
+Guard the metadata the same way: `set_document_meta` with the
+`metadataRevision` `get_document` reports, note the next one in the result, then
+repeat the write with the **first** one. **Expect a refusal**.
+
 ## Phase 7: Variants
 
 On the **home** page:
@@ -404,10 +420,10 @@ Finish with:
 A row per tool, with what you called it for and whether it worked:
 
 `list_components`, `describe_component`, `list_document_types`,
-`describe_asset_metadata`, `find_documents`, `get_document`, `find_assets`,
-`find_usages`, `create_document`, `edit_document`, `create_variant`,
-`update_variant`, `manage_tree`, `upload_asset`, `finish_asset_upload`,
-`update_asset`.
+`describe_asset_metadata`, `find_documents`, `get_document`,
+`get_document_nodes`, `find_assets`, `find_usages`, `create_document`,
+`edit_document`, `create_variant`, `update_variant`, `manage_tree`,
+`upload_asset`, `finish_asset_upload`, `update_asset`.
 
 Mark anything you never managed to call, and why. If the server exposes a tool
 this list does not name, say so; the list is meant to be exhaustive and a gap
@@ -455,6 +471,11 @@ Which of `add_component`, `set_props`, `edit_richtext`, `set_node_name`, `move`,
 | 31  | A template created with a `type` passed that type to its page                 |        |
 | 32  | `get_document` read the symbol with `kind: "symbol"`, and refused it without  |        |
 | 33  | Every pre-existing row from Phase 0 survived the run unrenamed and undeleted  |        |
+| 34  | `get_document_nodes` read a block, a slot and reported an unknown id missing  |        |
+| 35  | `set_props` with a stale `revision` was refused and changed nothing           |        |
+| 36  | A list written back reordered kept each item's `__id`                         |        |
+| 37  | A list written without `__id`s applied and was reported under `notes`         |        |
+| 38  | `set_document_meta` with a stale `revision` was refused                       |        |
 
 ### Problems
 

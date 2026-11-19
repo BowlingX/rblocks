@@ -48,7 +48,7 @@ See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/au
 
 | Scope                         | Tools                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `find_usages`, `describe_asset_metadata`¹, `search_lookup`, `list_collections`², `describe_collections`², `find_collection_items`², `get_collection_item`²                                            |
+| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `get_document_nodes`, `find_assets`, `find_usages`, `describe_asset_metadata`¹, `search_lookup`, `list_collections`², `describe_collections`², `find_collection_items`², `get_collection_item`²                      |
 | `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates, `create_collection_items`², `patch_collection_item`², `delete_collection_item`², `restore_collection_item`², `move_collection_item`², `publish_collection_item`², `unpublish_collection_item`² |
 | `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                                                                                                                                                                                                        |
 | `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                                                                                                                                                                                                   |
@@ -61,6 +61,16 @@ When the tools change, as after a schema change in development, clients listenin
 
 Changes follow the editor's [publish flow](/docs/architecture/publish-flow).
 MCP tools never submit a publish.
+
+## Editing a shared draft
+
+Agents edit the same live draft as people in the editor, so what an agent read can be out of date by the time its edit lands:
+
+- `get_document_nodes` re-reads single nodes with their subtree, which costs far less than `get_document`. Every component in the answer carries a `revision` that changes whenever its props do.
+- `set_props` and `edit_richtext` take that `revision` and refuse the whole batch when the node changed since. `edit_document` returns the next `revisions` of the nodes an op passed a `revision` for, so a follow-up edit needs no re-read. A node written without a `revision` gets none back, since the write may sit on changes its author never read.
+- Document metadata works the same way: `get_document` reports a `metadataRevision`, `set_document_meta` takes it as `revision`, and the result returns the next one.
+- `set_props` writes only the paths it names, such as `items.0.title`. A list written whole keeps every item whose `__id` it carries; an item without one is new. An item written by index with its `__id` is refused once another item holds that index.
+- A list written without any `__id` replaces every item it held. The edit still applies, and its result says so under `notes`.
 
 ## Collections
 
@@ -110,6 +120,7 @@ A client registered with public keys uses `PrivateKeyJwtProvider` with its priva
 | --------------------------------------- | ----------------------------------------------------------------- |
 | `get_editor_context`                    | Read the current route, open document, sync state and selection.  |
 | `get_open_document`                     | Read the live document while it is open.                          |
+| `get_open_document_nodes`               | Re-read single nodes of the open document before an edit.         |
 | `list_components`, `describe_component` | Discover available components and their schemas.                  |
 | `search_lookup`                         | Find valid values for [lookup](/docs/schema/fields/lookup) props. |
 | `edit_open_document`                    | Apply edits as one undo step. Requires `content:write`.           |
@@ -133,3 +144,5 @@ Tools run as the signed-in user and need a browser with WebMCP support.
   [here](https://github.com/anthropics/claude-ai-mcp/issues/40) for a related
   Claude issue.
 </Callout>
+
+A screenshot needs a host that renders MCP Apps views together with the frame embedded in them. Terminal and API clients, Claude Code among them, render no views and never capture. `read_preview_screenshot` tells the model so after one wait of 35 seconds (20 plus the shell's watchdog) instead of asking to be called again, and a host that blocks the embedded frame reports that as soon as it shows the fallback card. Clients on the 2026-07-28 protocol that declare their capabilities without MCP Apps are offered `render_document` and `preview_component` for the editor link only: the screenshot tools and the tools the preview app calls are left out of their tool list.
