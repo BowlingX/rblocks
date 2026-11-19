@@ -84,9 +84,7 @@ function readRequest(body: unknown) {
 
 /** The MCP resources a provisioned resource server exchanges tokens for: its own list, or every configured one. */
 function subjectResourcesOf({ metadata }: { metadata?: unknown }) {
-  const parsed = exchangerMetadata.safeParse(
-    typeof metadata === 'string' ? JSON.parse(metadata) : metadata,
-  )
+  const parsed = exchangerMetadata.safeParse(metadata)
   if (!parsed.success) {
     throw exchangeError(
       'unauthorized_client',

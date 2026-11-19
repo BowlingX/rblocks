@@ -8,7 +8,7 @@ alter table app_auth."session"
   );
 
 comment on column app_auth."session"."grantClientId" is 'The application whose grant this session was handed off from; the session ends with that grant. Null for a session someone signed in to directly.';
-comment on column app_auth."session"."grantSessionId" is 'The sign-in behind that grant, which its tokens carry as `sid`. Null for a session someone signed in to directly.';
+comment on column app_auth."session"."grantSessionId" is 'The sign-in behind that grant, which native app tokens carry as `grant_sid`. Null for a session someone signed in to directly.';
 comment on column app_auth."session"."grantScope" is 'The scopes of the access token the session was handed off from; its permissions never exceed them. Null for a session someone signed in to directly.';
 
 create index session_grant_session_idx on app_auth."session" ("grantSessionId") where "grantSessionId" is not null;

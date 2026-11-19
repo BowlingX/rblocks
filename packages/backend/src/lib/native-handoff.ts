@@ -3,6 +3,12 @@ import type { BetterAuthPlugin } from 'better-auth'
 import type { Pool } from 'pg'
 
 import {
+  getOAuthProviderApi,
+  type OAuthClaimExtensionInput,
+  type OAuthProviderExtension,
+  type OAuthRefreshToken,
+} from '@better-auth/oauth-provider'
+import {
   NATIVE_APP_CLIENT_ID,
   NATIVE_HANDOFF_CODE_HEADER,
   NATIVE_HANDOFF_MINT_PATH,
@@ -16,6 +22,8 @@ import * as z from 'zod'
 import { type AccessTokenAuth, verifiedAccessClaims } from '#pg/access-token.js'
 import { activeBearerIdentity, readClaim } from '#pg/bearer-identity.js'
 
+import type { TokenRequestBody } from './oauth-clients/narrow-scope.js'
+
 import { AccessTokenError } from './access-token-error.js'
 import { pgErrorField } from './pg-error.js'
 import { trustedOriginOf } from './trusted-origin.js'
@@ -24,6 +32,7 @@ const HANDOFF_TTL_SECONDS = 60
 const HANDOFF_IDENTIFIER_PREFIX = 'native-handoff:'
 const GRANT_ENDED = 'GRANT_ENDED'
 const GRANT_LIVE_CONSTRAINT = 'session_grant_live'
+const GRANT_SESSION_CLAIM = 'grant_sid'
 
 const handoffSchema = z.object({
   userId: z.string(),
@@ -81,7 +90,7 @@ async function handoffGrant(
     })
   }
   const identity = await activeBearerIdentity(claims, pool)
-  const grantSessionId = readClaim(claims, 'sid')
+  const grantSessionId = readClaim(claims, GRANT_SESSION_CLAIM)
   if (identity?.kind !== 'user' || !grantSessionId) {
     throw unauthorized('This access token can no longer be handed off.')
   }
@@ -158,6 +167,38 @@ async function createHandedOffSession(
     }
     throw error
   }
+}
+
+async function refreshedGrantSessionId({
+  ctx,
+  opts,
+}: OAuthClaimExtensionInput) {
+  const { refresh_token: presented }: TokenRequestBody = ctx.body ?? {}
+  if (typeof presented !== 'string') return
+  const token = await getOAuthProviderApi(ctx, opts).hashToken(
+    presented,
+    'refresh_token',
+  )
+  const refreshToken = await ctx.context.adapter.findOne<OAuthRefreshToken>({
+    model: 'oauthRefreshToken',
+    where: [{ field: 'token', value: token }],
+  })
+  return refreshToken?.sessionId
+}
+
+/**
+ * Names the sign-in behind the native app's grant in its access tokens, which a
+ * handoff continues; `sid` stops naming it once that sign-in ends.
+ */
+export const nativeGrantClaim: OAuthProviderExtension = {
+  claims: {
+    accessToken: async (input) => {
+      if (input.client.clientId !== NATIVE_APP_CLIENT_ID) return {}
+      const grantSessionId =
+        input.sessionId ?? (await refreshedGrantSessionId(input))
+      return grantSessionId ? { [GRANT_SESSION_CLAIM]: grantSessionId } : {}
+    },
+  },
 }
 
 const HANDOFF_PATHS = new Set([

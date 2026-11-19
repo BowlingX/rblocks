@@ -22,6 +22,7 @@ export interface TokenRequestBody {
   scope?: unknown
   client_id?: unknown
   client_assertion?: unknown
+  refresh_token?: unknown
 }
 
 function basicClientId(authorization: string) {
