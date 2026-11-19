@@ -81,7 +81,7 @@ Agents read and write [collection](/docs/schema/collections) items with the same
 - `describe_collections` returns each collection's fields as JSON Schema, its `defaultValues`, and the keys `find_collection_items` filters and sorts by.
 - `create_collection_items` adds up to 100 items at once, all or none. With `upsertKey`, a [unique](/docs/schema/collections) field, an item whose key value already exists updates that item instead.
 - `patch_collection_item` replaces only the top-level fields it names; `null` removes a field. Reference fields take ids, which the tools check before writing.
-- `delete_collection_item` reports what it would delete until it is called with `confirm`; `restore_collection_item` brings items back from the trash.
+- `delete_collection_item` reports what it would delete until it is called with `confirm`; `restore_collection_item` brings items back from the trash; references that were dropped when they were deleted stay dropped.
 - In a publishable collection every write lands in the draft publish. `publish_collection_item` and `unpublish_collection_item` only queue an item; it goes live when someone submits the draft publish in the editor.
 
 ## Sender-constrained tokens

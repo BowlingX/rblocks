@@ -25,7 +25,7 @@ const DESCRIPTION = [
   'Bring an item back from the trash with the items deleted along with it.',
   '`data` replaces its stored data, e.g. when another item took one of its',
   'unique values meanwhile. In a tree whose parent of the item is gone, pass',
-  '`parent`.',
+  '`parent`. References that were dropped when it was deleted stay dropped.',
 ].join(' ')
 
 function restoreInput(name: z.ZodType<string>) {

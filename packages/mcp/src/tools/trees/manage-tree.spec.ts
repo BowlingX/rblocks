@@ -92,6 +92,7 @@ it('manage_tree list: reports folders, which no search returns', async () => {
     expect.objectContaining({ nodeId: 'folder', isFolder: true }),
     expect.objectContaining({ nodeId: 'page', isFolder: false }),
   ])
+  expect(result.content[0]?.text).not.toContain('orderIndex')
 })
 
 it('manage_tree move: appends into the destination when no sibling is named', async () => {
