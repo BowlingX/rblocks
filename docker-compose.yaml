@@ -43,7 +43,7 @@ services:
     volumes:
       - rustfs-data:/data
   rustfs-init:
-    image: amazon/aws-cli:2.39.2@sha256:ed0f6b551cd77b6f34e240488739e4cb90b7534409d404a0c9a2be05c4690ca1
+    image: amazon/aws-cli:2.40.1@sha256:4ade0fe3e60e0b9e1fb0910f86c6d992baf4e12d3172c25a3c8c11f6c81cee08
     depends_on:
       - rustfs
     environment:
