@@ -1,9 +1,7 @@
 import 'server-only'
-import {
-  NATIVE_APP_CLIENT_ID,
-  NATIVE_APP_SCOPES,
-} from '@rblocks/core/auth-actions'
+import { NATIVE_APP_CLIENT_PATH } from '@rblocks/core/auth-actions'
 import { resolveBackendUrls } from '@rblocks/core/internal/app/backend-urls.js'
+import { logger } from '@rblocks/core/logger'
 import { CORE_VERSION } from '@rblocks/core/version'
 import {
   type DiscoveryDocument,
@@ -14,12 +12,49 @@ import {
   NATIVE_PAGE,
   pageDescriptor,
 } from '@rblocks/native-bridge/version'
+import { cacheLife } from 'next/cache'
+import * as z from 'zod'
 
 import type { App } from '#define.js'
 
-const CACHE_CONTROL = 'public, max-age=300'
+import { appById } from '#apps.js'
+import { CACHE_LIFE } from '#cache-life.js'
 
-function discoveryDocument({ env, paths }: App): DiscoveryDocument {
+const BACKEND_TIMEOUT_MS = 5_000
+
+const { redirectUri, scopes } = discoveryDocumentSchema.shape.auth.shape
+const nativeClientSchema = z.object({ redirectUri, scopes })
+
+async function cachedDiscoveryDocument(appId: string) {
+  'use cache'
+  const app = appById(appId)
+  const { env } = app
+  const query = new URLSearchParams({ client_id: env.BLOCKS_NATIVE_CLIENT_ID })
+  const response = await fetch(
+    `${env.BLOCKS_AUTH_URL}${NATIVE_APP_CLIENT_PATH}?${query.toString()}`,
+    { signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS) },
+  )
+  if (response.status === 404) {
+    cacheLife('cms-absent')
+    logger.warn(
+      { clientId: env.BLOCKS_NATIVE_CLIENT_ID, component: 'discovery' },
+      'No native app client with session handoff; discovery answers 503',
+    )
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(
+      `The backend answered ${response.status} for native app client ${env.BLOCKS_NATIVE_CLIENT_ID}`,
+    )
+  }
+  cacheLife('native-client')
+  return discoveryDocument(app, nativeClientSchema.parse(await response.json()))
+}
+
+function discoveryDocument(
+  { env, paths }: App,
+  client: z.infer<typeof nativeClientSchema>,
+): DiscoveryDocument {
   const { protocol, capabilities, presets, locales } =
     pageDescriptor(NATIVE_PAGE)
   return discoveryDocumentSchema.parse({
@@ -35,22 +70,33 @@ function discoveryDocument({ env, paths }: App): DiscoveryDocument {
     auth: {
       issuer: env.BLOCKS_AUTH_ISSUER,
       resource: env.BLOCKS_BASE_URL,
-      clientId: NATIVE_APP_CLIENT_ID,
-      scopes: [...NATIVE_APP_SCOPES],
+      clientId: env.BLOCKS_NATIVE_CLIENT_ID,
+      redirectUri: client.redirectUri,
+      scopes: client.scopes,
     },
   })
 }
 
-/** Serves the document the native app reads at `/.well-known/rblocks` before it signs in. */
+const unavailable = () =>
+  new Response(null, { status: 503, headers: { 'cache-control': 'no-store' } })
+
+/** Serves the document the native app reads at `/.well-known/rblocks` before it signs in; 503 while the backend has no native app client to name. */
 export function createDiscoveryRoute(app: App) {
-  let body: string | null = null
-  return () => {
-    body ??= JSON.stringify(discoveryDocument(app))
-    return new Response(body, {
-      headers: {
-        'content-type': 'application/json',
-        'cache-control': CACHE_CONTROL,
-      },
-    })
+  return async () => {
+    try {
+      const document = await cachedDiscoveryDocument(app.id)
+      if (!document) return unavailable()
+      return Response.json(document, {
+        headers: {
+          'cache-control': `public, max-age=${CACHE_LIFE['native-client'].revalidate}`,
+        },
+      })
+    } catch (error) {
+      logger.error(
+        { err: error, component: 'discovery' },
+        'Discovery document unavailable; answering 503',
+      )
+      return unavailable()
+    }
   }
 }

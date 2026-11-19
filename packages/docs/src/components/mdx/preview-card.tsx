@@ -15,8 +15,6 @@ import { IntlProvider } from 'react-intl'
 
 import { useResolvedScheme } from '../use-resolved-scheme'
 
-const formContext = { popoverPosition: 'bottom' } as const
-
 let cachedMessages: LocaleModule['messages'] | undefined
 let messagesPromise: Promise<LocaleModule> | undefined
 
@@ -86,7 +84,6 @@ export function PreviewForm({
 
   return (
     <JsonForm<Record<string, unknown>>
-      formContext={formContext}
       schema={jsonSchema}
       uiSchema={uiSchema}
       validator={validator}

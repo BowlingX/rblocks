@@ -202,6 +202,7 @@ export function CollectionItemEditor({
             <JsonForm
               key={form.formKey}
               id={formId}
+              popoverPosition="left"
               aria-label={intl.formatMessage(messages.formLabel)}
               title={title}
               titleSuffix={

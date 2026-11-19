@@ -65,6 +65,10 @@ export const adminTypeDefs = gql`
     """
     skipConsent: Boolean
     """
+    Native app clients only. Lets the app trade its access token for a session in its web views.
+    """
+    sessionHandoff: Boolean
+    """
     Machine clients only. Public JWK Set (or single JWK) for \`private_key_jwt\` assertions; the client then gets no secret.
     """
     jwks: JSON
@@ -82,6 +86,10 @@ export const adminTypeDefs = gql`
     scopes: [String!]
     redirectUris: [String!]
     skipConsent: Boolean
+    """
+    Provisioned native app clients only. Lets the app trade its access token for a session in its web views.
+    """
+    sessionHandoff: Boolean
     """
     Replaces the public keys of a \`private_key_jwt\` client; include the old key while clients switch over.
     """

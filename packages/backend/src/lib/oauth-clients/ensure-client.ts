@@ -14,6 +14,7 @@ import {
   linkConfiguredResources,
   resourceServerClient,
 } from './create-client.js'
+import { PROVISIONED_METADATA, sessionHandoffClient } from './schema.js'
 
 interface EnsureClientInput {
   clientId: string
@@ -52,17 +53,18 @@ function sameMembers(left: readonly string[], right: readonly string[]) {
 }
 
 async function holdsRow(pool: Pool, row: ClientRow) {
-  const { rows } = await pool.query<StoredClient>(
+  const { rows } = await pool.query<StoredClient & { holdsMetadata: boolean }>(
     `select "clientSecret" as "hashedSecret", name, "tokenEndpointAuthMethod",
        "grantTypes", scopes, "clientCredentialsScopes", "redirectUris",
-       "applicationType", "requirePKCE" as "requirePkce", "skipConsent"
+       "applicationType", "requirePKCE" as "requirePkce", "skipConsent",
+       metadata @> $2::jsonb as "holdsMetadata"
      from app_auth."oauthClient"
      where "clientId" = $1`,
-    [row.clientId],
+    [row.clientId, JSON.stringify(row.metadata ?? PROVISIONED_METADATA)],
   )
   const stored = rows[0]
   return (
-    stored !== undefined &&
+    stored?.holdsMetadata === true &&
     SCALAR_FIELDS.every((field) => stored[field] === row[field]) &&
     LIST_FIELDS.every((field) => sameMembers(stored[field] ?? [], row[field]))
   )
@@ -99,7 +101,7 @@ export async function ensureResourceServerClient(
 
 const NATIVE_APP_NAME = 'rblocks Editor'
 
-/** The native editor's public PKCE client; `skipConsent` signs people in without the consent screen. */
+/** The native editor's public PKCE client, which hands off its session; `skipConsent` signs people in without the consent screen. */
 export async function ensureNativeAppClient(
   pool: Pool,
   { skipConsent = false } = {},
@@ -110,8 +112,33 @@ export async function ensureNativeAppClient(
     applicationType: 'native',
     confidential: false,
     skipConsent,
+    sessionHandoff: true,
     scopes: [...NATIVE_APP_SCOPES],
     redirectUris: [NATIVE_APP_REDIRECT_URI],
   })
   return ensureClient(pool, row)
+}
+
+const HANDOFF_PROBLEMS: Record<
+  keyof typeof sessionHandoffClient.shape,
+  string
+> = {
+  applicationType: 'is no native app client',
+  disabled: 'is disabled',
+  metadata: 'has no Session handoff',
+}
+
+/** Why `clientId` cannot sign the native app in and hand off its session; null when it can. */
+export async function nativeClientProblem(pool: Pool, clientId: string) {
+  const { rows } = await pool.query(
+    `select "applicationType", disabled, metadata
+     from app_auth."oauthClient"
+     where "clientId" = $1`,
+    [clientId],
+  )
+  if (!rows[0]) return 'does not exist'
+  const { error } = sessionHandoffClient.safeParse(rows[0])
+  if (!error) return null
+  const field = error.issues[0]?.path[0] as keyof typeof HANDOFF_PROBLEMS
+  return HANDOFF_PROBLEMS[field]
 }

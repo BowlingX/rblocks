@@ -9,7 +9,7 @@ import {
   type OAuthRefreshToken,
 } from '@better-auth/oauth-provider'
 import {
-  NATIVE_APP_CLIENT_ID,
+  NATIVE_APP_CLIENT_PATH,
   NATIVE_HANDOFF_CODE_HEADER,
   NATIVE_HANDOFF_MINT_PATH,
   NATIVE_HANDOFF_REDEEM_PATH,
@@ -25,6 +25,8 @@ import { activeBearerIdentity, readClaim } from '#pg/bearer-identity.js'
 import type { TokenRequestBody } from './oauth-clients/narrow-scope.js'
 
 import { AccessTokenError } from './access-token-error.js'
+import { sessionHandoffClient } from './oauth-clients/schema.js'
+import { storedOAuthClient } from './oauth-clients/stored-client.js'
 import { pgErrorField } from './pg-error.js'
 import { trustedOriginOf } from './trusted-origin.js'
 
@@ -36,12 +38,33 @@ const GRANT_SESSION_CLAIM = 'grant_sid'
 
 const handoffSchema = z.object({
   userId: z.string(),
+  grantClientId: z.string(),
   grantSessionId: z.string(),
   grantScope: z.string(),
   site: z.string(),
 })
 
 type Handoff = z.infer<typeof handoffSchema>
+
+const advertisedClient = sessionHandoffClient.extend({
+  redirectUris: z.array(z.string()).nonempty(),
+  scopes: z.array(z.string()),
+})
+
+async function assertHandsOffSessions(
+  ctx: GenericEndpointContext,
+  clientId: string | null,
+) {
+  const client = sessionHandoffClient.safeParse(
+    await storedOAuthClient(ctx.context, clientId),
+  )
+  if (!clientId || !client.success) {
+    throw new APIError('FORBIDDEN', {
+      message: 'This application cannot hand off its session.',
+    })
+  }
+  return clientId
+}
 
 function handoffIdentifier(code: string) {
   const digest = createHash('sha256').update(code).digest('base64url')
@@ -84,18 +107,17 @@ async function handoffGrant(
   pool: Pool,
 ) {
   const claims = await bearerClaims(ctx, keys)
-  if (readClaim(claims, 'azp') !== NATIVE_APP_CLIENT_ID) {
-    throw new APIError('FORBIDDEN', {
-      message: 'Only the native editor can hand off its session.',
-    })
-  }
-  const identity = await activeBearerIdentity(claims, pool)
+  const [grantClientId, identity] = await Promise.all([
+    assertHandsOffSessions(ctx, readClaim(claims, 'azp')),
+    activeBearerIdentity(claims, pool),
+  ])
   const grantSessionId = readClaim(claims, GRANT_SESSION_CLAIM)
   if (identity?.kind !== 'user' || !grantSessionId) {
     throw unauthorized('This access token can no longer be handed off.')
   }
   return {
     userId: identity.userId,
+    grantClientId,
     grantSessionId,
     grantScope: readClaim(claims, 'scope') ?? '',
   }
@@ -150,7 +172,7 @@ function assertOnSite(redirect: string, { site }: Handoff) {
 
 async function createHandedOffSession(
   ctx: GenericEndpointContext,
-  { userId, grantSessionId, grantScope }: Handoff,
+  { userId, grantClientId, grantSessionId, grantScope }: Handoff,
 ) {
   const user = await ctx.context.internalAdapter.findUserById(userId)
   if (!user) throw unauthorized('This account no longer exists.', GRANT_ENDED)
@@ -158,7 +180,7 @@ async function createHandedOffSession(
     const session = await ctx.context.internalAdapter.createSession(
       userId,
       false,
-      { grantClientId: NATIVE_APP_CLIENT_ID, grantSessionId, grantScope },
+      { grantClientId, grantSessionId, grantScope },
     )
     return { session, user }
   } catch (error) {
@@ -187,13 +209,14 @@ async function refreshedGrantSessionId({
 }
 
 /**
- * Names the sign-in behind the native app's grant in its access tokens, which a
+ * Names the sign-in behind a handoff client's grant in its access tokens, which a
  * handoff continues; `sid` stops naming it once that sign-in ends.
  */
 export const nativeGrantClaim: OAuthProviderExtension = {
   claims: {
     accessToken: async (input) => {
-      if (input.client.clientId !== NATIVE_APP_CLIENT_ID) return {}
+      const client = { ...input.client, metadata: input.metadata }
+      if (!sessionHandoffClient.safeParse(client).success) return {}
       const grantSessionId =
         input.sessionId ?? (await refreshedGrantSessionId(input))
       return grantSessionId ? { [GRANT_SESSION_CLAIM]: grantSessionId } : {}
@@ -207,7 +230,7 @@ const HANDOFF_PATHS = new Set([
 ])
 
 /**
- * Lets the native editor sign its web views in: it trades its access token for a
+ * Lets a native app with session handoff sign its web views in: it trades its access token for a
  * single-use code, which a web view redeems for a session cookie. That session holds
  * at most the token's scopes and ends with the app's grant.
  */
@@ -255,6 +278,36 @@ export function nativeHandoff(pool: Pool) {
           throw new APIError('SEE_OTHER', undefined, {
             location: ctx.query.redirect,
           })
+        },
+      ),
+      nativeAppClient: createAuthEndpoint(
+        NATIVE_APP_CLIENT_PATH,
+        {
+          method: 'GET',
+          query: z.object({ client_id: z.string() }),
+          metadata: {
+            openapi: {
+              summary: 'Native app client for discovery',
+              description:
+                'The redirect URI and scopes of a native app client with session handoff, which a site advertises to its native app. 404 for any other client.',
+            },
+          },
+        },
+        async (ctx) => {
+          const client = advertisedClient.safeParse(
+            await storedOAuthClient(ctx.context, ctx.query.client_id),
+          )
+          if (!client.success) {
+            throw new APIError('NOT_FOUND', {
+              message: 'No native app client with session handoff has this id.',
+            })
+          }
+          const {
+            redirectUris: [redirectUri],
+            scopes,
+          } = client.data
+          ctx.setHeader('cache-control', 'public, max-age=300')
+          return ctx.json({ redirectUri, scopes })
         },
       ),
     },

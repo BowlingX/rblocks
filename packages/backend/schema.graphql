@@ -2777,6 +2777,11 @@ type ManagedOauthClient implements Node {
   """
   skipConsent: Boolean
 
+  """
+  Whether the client may trade its access token for a session in its web views. Null for clients that cannot: everything but provisioned native app clients.
+  """
+  sessionHandoff: Boolean
+
   """Whether the client holds a secret that can be rotated."""
   hasSecret: Boolean
 
@@ -4247,6 +4252,9 @@ input ManagedOauthClientCondition {
   """Checks for equality with the object’s `skipConsent` field."""
   skipConsent: Boolean
 
+  """Checks for equality with the object’s `sessionHandoff` field."""
+  sessionHandoff: Boolean
+
   """Checks for equality with the object’s `hasSecret` field."""
   hasSecret: Boolean
 
@@ -4284,6 +4292,8 @@ enum ManagedOauthClientOrderBy {
   APPLICATION_TYPE_DESC
   SKIP_CONSENT_ASC
   SKIP_CONSENT_DESC
+  SESSION_HANDOFF_ASC
+  SESSION_HANDOFF_DESC
   HAS_SECRET_ASC
   HAS_SECRET_DESC
   OWNER_USER_ID_ASC
@@ -10676,6 +10686,11 @@ input OauthClientInput {
   skipConsent: Boolean
 
   """
+  Native app clients only. Lets the app trade its access token for a session in its web views.
+  """
+  sessionHandoff: Boolean
+
+  """
   Machine clients only. Public JWK Set (or single JWK) for `private_key_jwt` assertions; the client then gets no secret.
   """
   jwks: JSON
@@ -10694,6 +10709,11 @@ input OauthClientUpdateInput {
   scopes: [String!]
   redirectUris: [String!]
   skipConsent: Boolean
+
+  """
+  Provisioned native app clients only. Lets the app trade its access token for a session in its web views.
+  """
+  sessionHandoff: Boolean
 
   """
   Replaces the public keys of a `private_key_jwt` client; include the old key while clients switch over.

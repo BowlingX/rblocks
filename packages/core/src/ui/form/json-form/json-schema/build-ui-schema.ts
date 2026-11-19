@@ -312,8 +312,12 @@ function applyDiscriminatorLabels(
   uiSchema: UiSchema,
 ) {
   const discriminatorKey = def.discriminator
-  const { discriminatorLabel, discriminatorWidget, optionLabels } = (meta ??
-    {}) as DiscriminatedUnionFieldMeta
+  const {
+    discriminatorLabel,
+    discriminatorDescription,
+    discriminatorWidget,
+    optionLabels,
+  } = (meta ?? {}) as DiscriminatedUnionFieldMeta
 
   const discUi: UiSchema = { ...uiSchema[discriminatorKey] }
   applyDiscriminatorMessages(
@@ -331,6 +335,10 @@ function applyDiscriminatorLabels(
 
   if (discriminatorLabel) {
     discUi['ui:title'] = discriminatorLabel
+  }
+
+  if (discriminatorDescription) {
+    discUi['ui:description'] = discriminatorDescription
   }
 
   if (optionLabels) {

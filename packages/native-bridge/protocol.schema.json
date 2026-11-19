@@ -524,6 +524,11 @@
               "type": "string",
               "minLength": 1
             },
+            "redirectUri": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Where the app receives its authorization code; the first redirect URI the client registered."
+            },
             "scopes": {
               "type": "array",
               "items": {
@@ -532,7 +537,13 @@
               }
             }
           },
-          "required": ["issuer", "resource", "clientId", "scopes"],
+          "required": [
+            "issuer",
+            "resource",
+            "clientId",
+            "redirectUri",
+            "scopes"
+          ],
           "additionalProperties": false
         }
       },

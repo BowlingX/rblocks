@@ -8,6 +8,7 @@ import {
   ADMIN_SESSION,
   sessionHandler,
 } from '#app/auth/__fixtures__/auth-story-mocks.jsx'
+import { NATIVE_APP_CLIENT_ID } from '#auth-actions'
 import {
   mockCreateOauthClientMutationBlocks,
   mockRotateClientSecretMutationBlocks,
@@ -120,8 +121,44 @@ async function chooseAppBranch(
   )
 }
 
+const SESSION_HANDOFF = 'Sign the app in to its web views'
+
+async function openApplication(
+  body: ReturnType<typeof within>,
+  form: ReturnType<typeof within>,
+) {
+  await userEvent.click(form.getByRole('button', { name: 'Application' }))
+  return within(await body.findByRole('dialog', { name: 'Application' }))
+}
+
+async function chooseApplicationType(
+  body: ReturnType<typeof within>,
+  application: ReturnType<typeof within>,
+  type: string,
+) {
+  await userEvent.click(
+    application.getByRole('combobox', { name: /^Application/u }),
+  )
+  await userEvent.click(await body.findByRole('option', { name: type }))
+}
+
 const submitCreate = (form: ReturnType<typeof within>) =>
   userEvent.click(form.getByRole('button', { name: 'Create client' }))
+
+async function submitSignInClient(
+  form: ReturnType<typeof within>,
+  expected: Record<string, unknown>,
+) {
+  await userEvent.click(
+    form.getByRole('checkbox', { name: /Confirm who you are/u }),
+  )
+  await submitCreate(form)
+  await waitFor(() =>
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'app', scopes: ['openid'], ...expected }),
+    ),
+  )
+}
 
 const PUBLIC_JWK = {
   kty: 'EC',
@@ -287,27 +324,60 @@ export const RotateConfirm = meta.story({
   },
 })
 
-/** The app branch asks for redirect URIs and hands identity scopes to the client. */
+/** The app branch asks for redirect URIs; Session handoff is dropped once the app is a web app again. */
 export const CreateAppClient = meta.story({
   play: async ({ canvasElement }) => {
     const redirect = 'https://intranet.example.com/callback'
     const { body, form } = await openCreateDialog(canvasElement, 'Intranet')
     await chooseAppBranch(body, form, redirect)
+    const application = await openApplication(body, form)
+    await expect(
+      application.getByRole('switch', { name: 'Issue a client secret' }),
+    ).toBeChecked()
+    await chooseApplicationType(body, application, 'Native or desktop')
     await userEvent.click(
-      form.getByRole('checkbox', { name: /Confirm who you are/u }),
+      await application.findByRole('switch', { name: SESSION_HANDOFF }),
     )
-    await submitCreate(form)
+    await chooseApplicationType(body, application, 'Web')
+    await expect(
+      application.queryByRole('switch', { name: SESSION_HANDOFF }),
+    ).toBeNull()
+    await submitSignInClient(form, {
+      name: 'Intranet',
+      redirectUris: [redirect],
+      applicationType: 'web',
+      confidential: true,
+    })
+    await expect(createSpy.mock.calls[0]?.[0]).not.toHaveProperty(
+      'sessionHandoff',
+    )
+  },
+})
 
-    await waitFor(() =>
-      expect(createSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'app',
-          name: 'Intranet',
-          redirectUris: [redirect],
-          scopes: ['openid'],
-        }),
-      ),
+/** Session handoff shows once the application is native or desktop, and the popover reopens with every switch. */
+export const CreateNativeAppClient = meta.story({
+  play: async ({ canvasElement }) => {
+    const redirect = 'com.example.app:/oauth/callback'
+    const { body, form } = await openCreateDialog(canvasElement, 'Desktop')
+    await chooseAppBranch(body, form, redirect)
+    const application = await openApplication(body, form)
+    await chooseApplicationType(body, application, 'Native or desktop')
+    await userEvent.click(
+      await application.findByRole('switch', { name: SESSION_HANDOFF }),
     )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(body.queryByRole('dialog', { name: 'Application' })).toBeNull(),
+    )
+    const reopened = await openApplication(body, form)
+    await expect(
+      reopened.getByRole('switch', { name: 'Issue a client secret' }),
+    ).toBeChecked()
+    await submitSignInClient(form, {
+      redirectUris: [redirect],
+      applicationType: 'native',
+      sessionHandoff: true,
+    })
   },
 })
 
@@ -364,6 +434,9 @@ async function openEditDialog(canvasElement: HTMLElement, name: string) {
 export const EditAppClient = meta.story({
   play: async ({ canvasElement }) => {
     const form = await openEditDialog(canvasElement, 'Intranet')
+    await expect(
+      form.queryByRole('switch', { name: SESSION_HANDOFF }),
+    ).toBeNull()
     await userEvent.click(form.getByRole('button', { name: 'Save client' }))
     await waitFor(() =>
       expect(updateSpy).toHaveBeenCalledWith({
@@ -372,7 +445,25 @@ export const EditAppClient = meta.story({
           name: 'Intranet',
           redirectUris: ['https://intranet.example.com/callback'],
           skipConsent: true,
+          sessionHandoff: null,
         }),
+      }),
+    )
+  },
+})
+
+/** A native app client edits its session handoff. */
+export const EditNativeAppClient = meta.story({
+  play: async ({ canvasElement }) => {
+    const form = await openEditDialog(canvasElement, 'rblocks Editor')
+    const handoff = form.getByRole('switch', { name: SESSION_HANDOFF })
+    await expect(handoff).toBeChecked()
+    await userEvent.click(handoff)
+    await userEvent.click(form.getByRole('button', { name: 'Save client' }))
+    await waitFor(() =>
+      expect(updateSpy).toHaveBeenCalledWith({
+        clientId: NATIVE_APP_CLIENT_ID,
+        input: expect.objectContaining({ sessionHandoff: false }),
       }),
     )
   },

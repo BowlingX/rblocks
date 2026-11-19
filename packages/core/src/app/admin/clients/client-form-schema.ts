@@ -10,8 +10,6 @@ import { type PropsOf, defineComponent, field } from '#schema'
 import { messages } from './clients.lang.js'
 import { clientCustomField } from './scope-checklist.js'
 
-const APPLICATION_TYPES = ['web', 'native'] as const
-
 /**
  * Only the type-agnostic half of the rule, so a typo is caught as it is typed;
  * the https and loopback rules belong to the application type and are enforced
@@ -78,13 +76,19 @@ export function jwksUriBranch(intl: IntlShape) {
   })
 }
 
-function radioUnionMeta(label: string, optionLabels: Record<string, string>) {
+function unionMeta(label: string, optionLabels: Record<string, string>) {
   return {
     widget: 'plain',
     label,
     discriminatorLabel: label,
-    discriminatorWidget: 'radio',
     optionLabels,
+  } as const
+}
+
+function radioUnionMeta(label: string, optionLabels: Record<string, string>) {
+  return {
+    ...unionMeta(label, optionLabels),
+    discriminatorWidget: 'radio',
   } as const
 }
 
@@ -118,7 +122,7 @@ export function scopesField(intl: IntlShape, app: boolean) {
 
 export function switchField(
   intl: IntlShape,
-  name: 'confidential' | 'skipConsent',
+  name: 'confidential' | 'skipConsent' | 'sessionHandoff',
 ) {
   return field.boolean({
     widget: 'switch',
@@ -144,6 +148,35 @@ function machineBranch(intl: IntlShape) {
   })
 }
 
+function applicationUnion(intl: IntlShape) {
+  const confidential = () => switchField(intl, 'confidential').default(true)
+  return field
+    .discriminatedUnion(
+      'applicationType',
+      [
+        z.object({
+          applicationType: z.literal('web'),
+          confidential: confidential(),
+        }),
+        z.object({
+          applicationType: z.literal('native'),
+          confidential: confidential(),
+          sessionHandoff: switchField(intl, 'sessionHandoff').default(false),
+        }),
+      ],
+      {
+        ...unionMeta(intl.formatMessage(messages.applicationTypeLabel), {
+          web: intl.formatMessage(messages.typeWeb),
+          native: intl.formatMessage(messages.typeNative),
+        }),
+        discriminatorDescription: intl.formatMessage(
+          messages.applicationTypeDescription,
+        ),
+      },
+    )
+    .default({ applicationType: 'web', confidential: true })
+}
+
 /**
  * Both branches would share one ui-schema entry under the same property name,
  * so the app branch names its scopes apart from the machine one.
@@ -152,19 +185,7 @@ function appBranch(intl: IntlShape) {
   return z.object({
     kind: z.literal('app'),
     redirectUris: redirectUrisField(intl),
-    applicationType: field
-      .enum({
-        label: intl.formatMessage(messages.applicationTypeLabel),
-        description: intl.formatMessage(messages.applicationTypeDescription),
-        options: APPLICATION_TYPES.map((value) => ({
-          value,
-          label: intl.formatMessage(
-            value === 'web' ? messages.typeWeb : messages.typeNative,
-          ),
-        })),
-      })
-      .default('web'),
-    confidential: switchField(intl, 'confidential').default(true),
+    application: applicationUnion(intl),
     appScopes: scopesField(intl, true),
     skipConsent: switchField(intl, 'skipConsent').default(false),
   })
@@ -228,8 +249,9 @@ function machineFieldPath(path: string) {
 const APP_FIELD_PATHS: Record<string, string> = {
   scopes: 'config.appScopes',
   redirectUris: 'config.redirectUris',
-  applicationType: 'config.applicationType',
-  confidential: 'config.confidential',
+  applicationType: 'config.application.applicationType',
+  confidential: 'config.application.confidential',
+  sessionHandoff: 'config.application.sessionHandoff',
   skipConsent: 'config.skipConsent',
 }
 
@@ -247,20 +269,17 @@ export function clientInput(data: ClientFormData): OauthClientInput {
     const { scopes, keys } = data.config
     return { ...common, kind: 'machine', scopes, ...keyInput(keys) }
   }
-  const {
-    redirectUris,
-    applicationType,
-    confidential,
-    appScopes,
-    skipConsent,
-  } = data.config
+  const { redirectUris, application, appScopes, skipConsent } = data.config
   return {
     ...common,
     kind: 'app',
     scopes: appScopes,
     redirectUris,
-    applicationType,
-    confidential,
     skipConsent,
+    applicationType: application.applicationType,
+    confidential: application.confidential,
+    ...(application.applicationType === 'native' && {
+      sessionHandoff: application.sessionHandoff,
+    }),
   }
 }

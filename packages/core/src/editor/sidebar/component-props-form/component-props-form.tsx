@@ -224,6 +224,7 @@ function NodePropsForm<TRegistry extends SchemaRegistry>({
         >
           <JsonForm
             idPrefix="root"
+            popoverPosition="left"
             formData={formData}
             schema={formSchema.jsonSchema}
             uiSchema={formSchema.uiSchema}

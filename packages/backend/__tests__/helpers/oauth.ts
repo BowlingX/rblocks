@@ -163,7 +163,7 @@ export interface DelegatedToken {
   clientId: string
 }
 
-async function registerAgentClient(
+export async function registerAgentClient(
   app: Hono,
   grantableScopes: readonly string[],
   clientName?: string,

@@ -8,10 +8,15 @@ import { decodeJwt } from 'jose'
 import { beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
-import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
+import { createAuthorizationCodeClient } from '#lib/oauth-clients/create-client.js'
+import {
+  ensureNativeAppClient,
+  nativeClientProblem,
+} from '#lib/oauth-clients/ensure-client.js'
 
 import {
   authorizationLocation,
+  disableOAuthClient,
   NATIVE_AUTHORIZATION,
   nativeAppSignIn,
 } from '../helpers/oauth.js'
@@ -48,7 +53,7 @@ describe('ensureNativeAppClient', () => {
     const { rows } = await getAuthPool().query(
       `select "clientSecret", "tokenEndpointAuthMethod", "requirePKCE",
               "applicationType", "redirectUris", scopes, "grantTypes",
-              "clientCredentialsScopes", "skipConsent"
+              "clientCredentialsScopes", "skipConsent", metadata
          from "oauthClient" where "clientId" = $1`,
       [NATIVE_APP_CLIENT_ID],
     )
@@ -62,7 +67,61 @@ describe('ensureNativeAppClient', () => {
       grantTypes: ['authorization_code', 'refresh_token'],
       clientCredentialsScopes: [],
       skipConsent: false,
+      metadata: { provisioned: true, sessionHandoff: true },
     })
+  })
+
+  test('turns session handoff back on for a client stored without it', async () => {
+    await ensureNativeAppClient(getAuthPool())
+    await getAuthPool().query(
+      `update "oauthClient" set metadata = '{"provisioned": true}' where "clientId" = $1`,
+      [NATIVE_APP_CLIENT_ID],
+    )
+    await expect(ensureNativeAppClient(getAuthPool())).resolves.toBe(true)
+    const { rows } = await getAuthPool().query<{ metadata: unknown }>(
+      `select metadata from "oauthClient" where "clientId" = $1`,
+      [NATIVE_APP_CLIENT_ID],
+    )
+    expect(rows[0]?.metadata).toEqual({
+      provisioned: true,
+      sessionHandoff: true,
+    })
+  })
+})
+
+describe('nativeClientProblem', () => {
+  const appClient = (
+    applicationType: 'web' | 'native',
+    sessionHandoff = false,
+  ) =>
+    createAuthorizationCodeClient(getAuthPool(), {
+      applicationType,
+      confidential: false,
+      sessionHandoff,
+      redirectUris: [
+        applicationType === 'native'
+          ? 'com.example.app:/oauth/callback'
+          : 'https://app.example.com/callback',
+      ],
+    }).then(({ clientId }) => clientId)
+
+  test('names what keeps a client from serving the native app', async () => {
+    const pool = getAuthPool()
+    expect(await nativeClientProblem(pool, 'missing.client')).toBe(
+      'does not exist',
+    )
+    expect(await nativeClientProblem(pool, await appClient('web'))).toBe(
+      'is no native app client',
+    )
+    expect(await nativeClientProblem(pool, await appClient('native'))).toBe(
+      'has no Session handoff',
+    )
+    const disabled = await appClient('native', true)
+    await disableOAuthClient(disabled)
+    expect(await nativeClientProblem(pool, disabled)).toBe('is disabled')
+    expect(
+      await nativeClientProblem(pool, await appClient('native', true)),
+    ).toBeNull()
   })
 })
 

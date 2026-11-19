@@ -761,6 +761,9 @@
   "AyGauy": {
     "defaultMessage": "Login"
   },
+  "B/LAGU": {
+    "defaultMessage": "The app trades its access token for a session in the web views it opens, as the native editor does."
+  },
   "B0mdT+": {
     "defaultMessage": "Active from"
   },
@@ -1379,6 +1382,9 @@
   },
   "LDtvDj": {
     "defaultMessage": "This file type is not accepted."
+  },
+  "LIEOm5": {
+    "defaultMessage": "Session handoff"
   },
   "Lanilk": {
     "defaultMessage": "A publish could not be applied and was not retried. Make a change to start a new draft."
@@ -3074,6 +3080,9 @@
   },
   "nyKsM6": {
     "defaultMessage": "Every placement of this asset stays empty until someone picks a replacement."
+  },
+  "o/spiX": {
+    "defaultMessage": "Sign the app in to its web views"
   },
   "o1ZNnE": {
     "defaultMessage": "Could not reorder the folder. Please try again."

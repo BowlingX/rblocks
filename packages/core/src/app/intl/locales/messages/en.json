@@ -1753,6 +1753,12 @@
       "value": "Login"
     }
   ],
+  "B/LAGU": [
+    {
+      "type": 0,
+      "value": "The app trades its access token for a session in the web views it opens, as the native editor does."
+    }
+  ],
   "B0mdT+": [
     {
       "type": 0,
@@ -3232,6 +3238,12 @@
     {
       "type": 0,
       "value": "This file type is not accepted."
+    }
+  ],
+  "LIEOm5": [
+    {
+      "type": 0,
+      "value": "Session handoff"
     }
   ],
   "Lanilk": [
@@ -7465,6 +7477,12 @@
     {
       "type": 0,
       "value": "Every placement of this asset stays empty until someone picks a replacement."
+    }
+  ],
+  "o/spiX": [
+    {
+      "type": 0,
+      "value": "Sign the app in to its web views"
     }
   ],
   "o1ZNnE": [

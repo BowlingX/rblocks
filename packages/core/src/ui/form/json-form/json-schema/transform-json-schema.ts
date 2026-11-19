@@ -106,15 +106,20 @@ function transformDiscriminatedUnionJsonSchema(
   )
 
   const branches = target.oneOf
+  const unionDefault: unknown = target.default
   delete target.oneOf
   delete target.additionalProperties
+  delete target.default
   target.type = 'object'
   target.properties = {
     ...target.properties,
     // TODO: What other fields could we support?
-    [discriminatorKey]: isBooleanDiscriminator
-      ? { type: 'boolean' }
-      : { enum: enumValues },
+    [discriminatorKey]: {
+      ...(isBooleanDiscriminator ? { type: 'boolean' } : { enum: enumValues }),
+      ...(isPlainObject(unionDefault) && {
+        default: unionDefault[discriminatorKey],
+      }),
+    },
   }
   target.required = [discriminatorKey]
   target.dependencies = {

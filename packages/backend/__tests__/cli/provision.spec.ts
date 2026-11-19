@@ -33,6 +33,15 @@ function urlFor(role: string, password: string) {
   return url.toString()
 }
 
+function captureStatus() {
+  const lines: string[] = []
+  vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+    lines.push(String(chunk).trim())
+    return true
+  })
+  return lines
+}
+
 const layoutWith = (clientPassword: string) =>
   databaseLayout({
     ownerUrl: urlFor(names.owner, 'owner-secret'),
@@ -154,11 +163,7 @@ describe('rblocks provision', () => {
       BLOCKS_MCP_CLIENT_SECRET: 'mcp-from-the-environment',
     }
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value)
-    const lines: string[] = []
-    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
-      lines.push(String(chunk).trim())
-      return true
-    })
+    const lines = captureStatus()
 
     for (let deploy = 0; deploy < 2; deploy++) {
       vi.resetModules()
@@ -198,12 +203,22 @@ describe('rblocks provision', () => {
     ])
   })
 
+  test('only checks a native app client named in the environment', async () => {
+    const clientId = uniqueId('white-label')
+    vi.stubEnv('BLOCKS_NATIVE_CLIENT_ID', clientId)
+    const lines = captureStatus()
+
+    vi.resetModules()
+    await run(['--skip-cors'])
+
+    expect(lines).toContain(
+      `Native app client ${clientId} does not exist; create it in Administration > OAuth clients as a Native or desktop app with Session handoff`,
+    )
+    expect(lines).not.toContain(`Provisioned OAuth client ${clientId}`)
+  })
+
   test('lets the native editor skip consent only when asked to', async () => {
-    const lines: string[] = []
-    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
-      lines.push(String(chunk).trim())
-      return true
-    })
+    const lines = captureStatus()
 
     vi.resetModules()
     await run(['--skip-cors', '--native-app-skip-consent'])

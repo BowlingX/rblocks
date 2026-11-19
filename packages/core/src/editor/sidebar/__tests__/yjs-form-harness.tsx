@@ -48,6 +48,7 @@ export function YjsFormHarness<T extends Record<string, unknown>>({
           registerFieldPath={registerFieldPath}
         >
           <JsonForm
+            popoverPosition="left"
             formData={pendingFormData ?? formData}
             schema={formProps.jsonSchema}
             uiSchema={formProps.uiSchema}

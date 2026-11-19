@@ -122,6 +122,7 @@ Creating one asks for:
 
 - **Redirect URIs.** Where the flow returns to. They are matched exactly, apart from the port of a loopback URI, and none of them may carry a fragment or credentials.
 - **Application.** `Web` requires `https` on a non-loopback host. `Native or desktop` allows `http://localhost`, `http://127.0.0.1`, `http://[::1]` or a reverse-domain private-use scheme such as `com.example.app:/callback`, and refuses `file:`, `javascript:` and `data:`.
+- **Session handoff.** Native or desktop apps only. Lets the app trade its access token for a session in the web views it opens, as the [native editor](/docs/self-hosting/native-app#the-web-views-session) does.
 - **Client secret.** On issues one and the client authenticates with it. Off makes a public client that authenticates with PKCE alone, which is what a single-page or mobile app needs; a public client has no secret to rotate.
 - **Scopes.** The identity scopes below, any permission scope a person can hold (every one but `schema:sync`, which belongs to machine clients), and `offline_access` for a refresh token. A client that asks for more, as MCP clients do, is granted only these.
 - **Consent.** Skipping the consent screen signs people in without asking what the app may read. Only do that for apps you run yourself.
@@ -132,7 +133,7 @@ docker compose run --rm -T backend create-oauth-client \
   --redirect-uri https://intranet.example.com/callback
 ```
 
-Add `--application-type native`, `--public` or `--skip-consent` for the cases above; `--scopes` defaults to `openid,profile,email`.
+Add `--application-type native`, `--public`, `--session-handoff` or `--skip-consent` for the cases above; `--scopes` defaults to `openid,profile,email`.
 
 ### Resource servers
 

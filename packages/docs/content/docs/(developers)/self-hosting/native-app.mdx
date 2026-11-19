@@ -8,7 +8,7 @@ The native rblocks editor for iPhone, iPad and Mac edits an instance's documents
 ## What the app needs
 
 - **The native page** at `/rblocks/native`. The app loads it in its web view to render and edit a document; in a normal browser it renders nothing. The [native bridge](/docs/architecture/native-bridge) describes what it speaks.
-- **The discovery document** at `/.well-known/rblocks`. The app reads it before it signs in: the versions and protocol range, the page's capabilities, frame presets and languages, the backend's URLs, and the issuer, resource, client id and scopes to sign in with. It is cached for five minutes. Its issuer is `BLOCKS_AUTH_ISSUER`, which must match the backend's `AUTH_ISSUER` exactly.
+- **The discovery document** at `/.well-known/rblocks`. The app reads it before it signs in: the versions and protocol range, the page's capabilities, frame presets and languages, the backend's URLs, and the issuer, resource, client id, redirect URI and scopes to sign in with. It is cached for five minutes. Its issuer is `BLOCKS_AUTH_ISSUER`, which must match the backend's `AUTH_ISSUER` exactly.
 
 Sites built on `@rblocks/next` serve both: `createNextConfig` rewrites `/.well-known/rblocks` to the API route, and the `[[...rblocks]]` page mounts the native page next to the editor and the MCP app. Each of the three loads only when its route renders it.
 
@@ -48,7 +48,7 @@ export default function Page({ params }: PageProps<'/rblocks/[[...rblocks]]'>) {
 
 ## Signing in
 
-The app signs in with the authorization code flow and PKCE, through a built-in public client:
+The app signs in with the authorization code flow and PKCE, through the public client the discovery document names. By default that is the built-in client:
 
 | Setting   | Value                                                                                            |
 | --------- | ------------------------------------------------------------------------------------------------ |
@@ -57,6 +57,8 @@ The app signs in with the authorization code flow and PKCE, through a built-in p
 | Scopes    | `content:read content:write document:publish publish:read asset:read asset:write offline_access` |
 
 [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) creates the client on every deploy, and `fixtures:import` does it locally. The scopes cover editing, publishing and assets only; the app never gets `user:manage`, `audit:read` or `schema:sync`, so administration stays in the web editor. Access tokens last five minutes, and each refresh token lasts 30 days from its last use.
+
+An app built under its own name signs in through its own client. Create it under **Administration › OAuth clients** as a **Native or desktop** app with **Session handoff**, or with `create-oauth-client --kind app --application-type native --public --session-handoff`, and set `BLOCKS_NATIVE_CLIENT_ID` to its id on the app and the backend. The discovery document then names that client with its first redirect URI and its scopes, and `rblocks provision` only checks that the client exists. Until the backend has such a client, `/.well-known/rblocks` answers 503.
 
 The client asks for consent by default. `rblocks provision --native-app-skip-consent` (or `PROVISION_NATIVE_APP_SKIP_CONSENT=true`) signs people in without it. That is only safe once the app uses a claimed HTTPS callback; the [CLI reference](/docs/self-hosting/cli#rblocks-provision) explains why.
 
@@ -67,7 +69,7 @@ The client asks for consent by default. `rblocks provision --native-app-skip-con
 
 ## The web view's session
 
-The web view signs in without a second login. The app trades its access token for a single-use code that is valid for 60 seconds, and the web view redeems it for a normal session cookie. That session:
+The web view signs in without a second login. The app trades its access token for a single-use code that is valid for 60 seconds, and the web view redeems it for a normal session cookie. Only a native app client with **Session handoff** switched on may do this; `rblocks provision` turns it on for the built-in client. That session:
 
 - holds no more than the token's scopes, even for an admin, and cannot reach the account routes;
 - ends with the app's grant: when the app signs out, when its refresh token is revoked, replayed or expires, and when the user revokes the app's access.

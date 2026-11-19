@@ -18,6 +18,7 @@ import type {
   AuditPublishDetailQuery,
 } from '#cms/static/__mocks__/msw.js'
 
+import { NATIVE_APP_CLIENT_ID, NATIVE_APP_REDIRECT_URI } from '#auth-actions'
 import {
   mockAdminAuditEventsCountQueryBlocks,
   mockAdminAuditEventsQueryBlocks,
@@ -170,6 +171,7 @@ export function storyClient(
     redirectUris: [],
     applicationType: null,
     skipConsent: false,
+    sessionHandoff: null,
     tokenEndpointAuthMethod: 'client_secret_basic',
     jwks: null,
     jwksUri: null,
@@ -189,6 +191,17 @@ export const SAMPLE_CLIENTS: StoryClient[] = [
     redirectUris: ['https://intranet.example.com/callback'],
     applicationType: 'web',
     skipConsent: true,
+  }),
+  storyClient({
+    clientId: NATIVE_APP_CLIENT_ID,
+    name: 'rblocks Editor',
+    kind: 'app',
+    hasSecret: false,
+    tokenEndpointAuthMethod: 'none',
+    scopes: ['content:read', 'content:write', 'offline_access'],
+    redirectUris: [NATIVE_APP_REDIRECT_URI],
+    applicationType: 'native',
+    sessionHandoff: true,
   }),
   storyClient({
     clientId: 'claude-desktop',

@@ -1753,6 +1753,12 @@
       "value": "Anmelden"
     }
   ],
+  "B/LAGU": [
+    {
+      "type": 0,
+      "value": "Die App tauscht ihr Zugriffstoken gegen eine Sitzung in den Web-Ansichten, die sie öffnet, wie es der native Editor tut."
+    }
+  ],
   "B0mdT+": [
     {
       "type": 0,
@@ -3240,6 +3246,12 @@
     {
       "type": 0,
       "value": "Dieser Dateityp wird nicht akzeptiert."
+    }
+  ],
+  "LIEOm5": [
+    {
+      "type": 0,
+      "value": "Sitzungsübergabe"
     }
   ],
   "Lanilk": [
@@ -7437,6 +7449,12 @@
     {
       "type": 0,
       "value": "Jede Platzierung dieses Assets bleibt leer, bis jemand einen Ersatz auswählt."
+    }
+  ],
+  "o/spiX": [
+    {
+      "type": 0,
+      "value": "Die App in ihren Web-Ansichten anmelden"
     }
   ],
   "o1ZNnE": [

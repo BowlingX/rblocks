@@ -479,6 +479,7 @@ function FullEditor<T>({
       </EditorLayout.Main>
       <ClosableSidebar position="right" {...propertiesWidth} title="Properties">
         <JsonForm
+          popoverPosition="left"
           schema={form.jsonSchema}
           uiSchema={form.uiSchema}
           validator={form.validator}

@@ -22,6 +22,8 @@ import {
   SECOND_FACTOR_REQUIRED_MESSAGE,
 } from '#pg/bearer-identity.js'
 
+import { storedOAuthClient } from './oauth-clients/stored-client.js'
+
 /** Scopes an exchanged token never carries: it gets no refresh or ID token. */
 const UNEXCHANGED_SCOPES = new Set(['openid', 'offline_access'])
 
@@ -127,17 +129,11 @@ type AgentClient = NonNullable<
   Awaited<ReturnType<OAuthProviderApi['getClient']>>
 >
 
-/** The stored agent; `getClient` would also re-run client discovery, fetching a CIMD document on every exchange. */
 async function activeAgent(
   { ctx }: OAuthExtensionGrantHandlerInput,
   clientId: string | null,
 ) {
-  const agent = clientId
-    ? await ctx.context.adapter.findOne<AgentClient>({
-        model: 'oauthClient',
-        where: [{ field: 'clientId', value: clientId }],
-      })
-    : null
+  const agent = await storedOAuthClient<AgentClient>(ctx.context, clientId)
   if (!agent || agent.disabled) throw subjectCannotAct()
   return agent
 }
