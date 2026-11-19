@@ -75,6 +75,7 @@ const API_REACHABLE = [
   'move_tree_node_impl',
   'move_tree_node_relative_impl',
   'oauth_client_kind',
+  'oauth_client_session_handoff',
   'own_session_user_id',
   'password_sign_in_blockers',
   'pending_collection_op',
