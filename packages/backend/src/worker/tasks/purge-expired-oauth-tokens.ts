@@ -24,14 +24,6 @@ export const purgeExpiredOauthTokens: Task<'purgeExpiredOauthTokens'> = async (
     [retentionDays],
   )
 
-  // The provider reads a rotation's stored response only within the reuse interval.
-  await helpers.query(
-    `update app_auth."oauthRefreshToken"
-        set "rotationReplayResponse" = null
-      where "rotationReplayResponse" is not null
-        and "rotationReplayExpiresAt" < now()`,
-  )
-
   if (accessRows || refreshRows) {
     helpers.logger.info(
       `purgeExpiredOauthTokens: purged ${accessRows ?? 0} access and ${refreshRows ?? 0} refresh token(s)`,

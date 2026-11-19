@@ -68,8 +68,6 @@ function oauthProviderPlugin(pool: Pool) {
     // Pinned because the consent screen states this window; every refresh
     // opens a fresh one, so it bounds inactivity, not an active grant's lifetime.
     refreshTokenExpiresIn: 2_592_000,
-    // A refresh retried after a lost response gets the same tokens back.
-    refreshTokenReuseInterval: 60,
     grantTypes: ['client_credentials', 'authorization_code', 'refresh_token'],
     allowDynamicClientRegistration: true,
     allowUnauthenticatedClientRegistration: true,
