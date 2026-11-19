@@ -547,14 +547,14 @@ importers:
         specifier: 1.4.2
         version: 1.4.2(@shikijs/themes@4.5.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@rjsf/core':
-        specifier: ^6.11.0
-        version: 6.11.0(@rjsf/utils@6.11.0(react@19.3.0))(react@19.3.0)
+        specifier: ^6.11.1
+        version: 6.11.1(@rjsf/utils@6.11.1(react@19.3.0))(react@19.3.0)
       '@rjsf/utils':
-        specifier: ^6.11.0
-        version: 6.11.0(react@19.3.0)
+        specifier: ^6.11.1
+        version: 6.11.1(react@19.3.0)
       '@rjsf/validator-ajv8':
-        specifier: ^6.11.0
-        version: 6.11.0(@rjsf/utils@6.11.0(react@19.3.0))
+        specifier: ^6.11.1
+        version: 6.11.1(@rjsf/utils@6.11.1(react@19.3.0))
       '@serwist/window':
         specifier: ^9.5.12
         version: 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
@@ -973,8 +973,8 @@ importers:
         version: 3.6.0
     devDependencies:
       '@rjsf/core':
-        specifier: ^6.11.0
-        version: 6.11.0(@rjsf/utils@6.11.0(react@19.3.0))(react@19.3.0)
+        specifier: ^6.11.1
+        version: 6.11.1(@rjsf/utils@6.11.1(react@19.3.0))(react@19.3.0)
       '@tailwindcss/postcss':
         specifier: ^4.3.1
         version: 4.3.1
@@ -5287,24 +5287,24 @@ packages:
   '@repeaterjs/repeater@3.0.6':
     resolution: {integrity: sha512-Javneu5lsuhwNCryN+pXH93VPQ8g0dBX7wItHFgYiwQmzE1sVdg5tWHiOgHywzL2W21XQopa7IwIEnNbmeUJYA==}
 
-  '@rjsf/core@6.11.0':
-    resolution: {integrity: sha512-8Hp3nd2RysjfmxHKy3/1GJtdAaDBt9VkU/c+pSXrs332BvliJM/Tp/QXTTnHYKYUSi1klFTygnvq1ujSefpcug==}
+  '@rjsf/core@6.11.1':
+    resolution: {integrity: sha512-2kH39lspUUQf552l+vSTj9vnwdv1gSOyDKqSDmFuTo16+92zbJ381knrQpk3KKowjp/sbxu4qPiBptgXH6i4UQ==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@rjsf/utils': ^6.11.0
+      '@rjsf/utils': ^6.11.1
       react: 19.3.0
 
-  '@rjsf/utils@6.11.0':
-    resolution: {integrity: sha512-jWYFXmPR5OVehb66Z2RDJFEgI7b7YSXe0FIco5kb7noqaDmjMOMFu4MnDKXPJLLdOW6YRd3MYZCbIPWvJeua4g==}
+  '@rjsf/utils@6.11.1':
+    resolution: {integrity: sha512-rHQ4jNkhws3YUjvM/6RyW78l0mVfnt6w2j3/giUcS5F0cendCLYykFuSnE2fQxBwmknv4ANMOugwXOgcIbfvnA==}
     engines: {node: '>=20'}
     peerDependencies:
       react: 19.3.0
 
-  '@rjsf/validator-ajv8@6.11.0':
-    resolution: {integrity: sha512-pTzuYODewEE3qkTC5UwGvVvG0eetq72/h+rP9PsjPhF1lp2KZ5WrR44a29ipSnMTP2vorO80AvC/O9AXvBfVYw==}
+  '@rjsf/validator-ajv8@6.11.1':
+    resolution: {integrity: sha512-LV7ibrep/kaRzkwzhLAmJY9SHOIZuX9fQO+0VCfm0FOGXneGU9xQEJvHft7R84uqtDTTQZqRq40HcQjqY0rsyw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@rjsf/utils': ^6.11.0
+      '@rjsf/utils': ^6.11.1
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
@@ -8312,8 +8312,8 @@ packages:
     resolution: {integrity: sha512-jt2DW/aNFNwke7AUd+Z+e6pz39KO5rzdbbFCg2sGafS4mk13MI7Z8O5z9cADNn5lhGODIgLwug6TZO2ctf7kcw==}
     engines: {node: '>=6.0.0'}
 
-  fast-equals@6.0.0:
-    resolution: {integrity: sha512-PFhhIGgdM79r5Uztdj9Zb6Tt1zKafqVfdMGwVca1z5z6fbX7DmsySSuJd8HiP6I1j505DCS83cLxo5rmSNeVEA==}
+  fast-equals@6.2.2:
+    resolution: {integrity: sha512-n+XqoarWCgcar0O3om3DeNYx6xTuLWGTUF1bRZ9iuO00tsPepzP1L4V7rqtxxZ4PEya34UCESReimFvxmEVwIA==}
     engines: {node: '>=6.0.0'}
 
   fast-glob@3.3.3:
@@ -8341,8 +8341,8 @@ packages:
   fast-uri@3.1.2:
     resolution: {integrity: sha512-rVjf7ArG3LTk+FS6Yw81V1DLuZl1bRbNrev6Tmd/9RaroeeRRJhAt7jg/6YFxbvAQXUCavSoZhPPj6oOx+5KjQ==}
 
-  fast-uri@4.1.4:
-    resolution: {integrity: sha512-dODXrIxlS9JSdgAnhIUKOosKV1oMtU2VtVw87QRaHzyl5jxO290Ii5tEZfCfzfWNHi3jKWwBSdQj0qIyshdZdQ==}
+  fast-uri@4.2.3:
+    resolution: {integrity: sha512-I1PXwP5eAhlNlcdpjt9CgB59op2ZvZfxw+BkqGFVIUOgNpCVTcTqp3HhTX7brxj5vsip+nSY4nTvff+eIA76hg==}
 
   fast-wrap-ansi@0.2.2:
     resolution: {integrity: sha512-7F2Fl+TjRSenLqlU3UjSH0iyqopqoZIu7eZVpEirP2g1GtWa2G/ecEmBdgz31+Mxr+ELclgg6sokpSFIQiZ02Q==}
@@ -9660,8 +9660,8 @@ packages:
   markdown-table@3.0.4:
     resolution: {integrity: sha512-wiYz4+JrLyb/DqW2hkFJxP7Vd7JuTDm77fvbM8VfEQdmSMqcImWeeRbHwZjBjIFki/VaMK2BhFi7oUUZeM5bqw==}
 
-  markdown-to-jsx@9.10.2:
-    resolution: {integrity: sha512-iR9GadlIox0q1uXnpqdxpF02Vb1WDmZ/QIXWjBR5htzjUEEhyIWbM65LuVKavdwJaVo4q95C/F2OOyNjWe91ig==}
+  markdown-to-jsx@9.10.6:
+    resolution: {integrity: sha512-vvd4cMAAK6RDCzklzRYykG8Tos1Wyid8IoxenyiSAnGb1JIX2fTzn6MuU5QBu9Kb4BdjOCnKlbs84NQRVsaaVA==}
     engines: {node: '>= 18'}
     peerDependencies:
       react: 19.3.0
@@ -15643,28 +15643,28 @@ snapshots:
 
   '@repeaterjs/repeater@3.0.6': {}
 
-  '@rjsf/core@6.11.0(@rjsf/utils@6.11.0(react@19.3.0))(react@19.3.0)':
+  '@rjsf/core@6.11.1(@rjsf/utils@6.11.1(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@rjsf/utils': 6.11.0(react@19.3.0)
-      markdown-to-jsx: 9.10.2(react@19.3.0)
+      '@rjsf/utils': 6.11.1(react@19.3.0)
+      markdown-to-jsx: 9.10.6(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-native
       - solid-js
       - vue
 
-  '@rjsf/utils@6.11.0(react@19.3.0)':
+  '@rjsf/utils@6.11.1(react@19.3.0)':
     dependencies:
       '@x0k/json-schema-merge': 1.1.0
-      fast-equals: 6.0.0
-      fast-uri: 4.1.4
+      fast-equals: 6.2.2
+      fast-uri: 4.2.3
       jsonpointer: 5.0.1
       react: 19.3.0
       react-is: 18.3.1
 
-  '@rjsf/validator-ajv8@6.11.0(@rjsf/utils@6.11.0(react@19.3.0))':
+  '@rjsf/validator-ajv8@6.11.1(@rjsf/utils@6.11.1(react@19.3.0))':
     dependencies:
-      '@rjsf/utils': 6.11.0(react@19.3.0)
+      '@rjsf/utils': 6.11.1(react@19.3.0)
       ajv: 8.20.0
       ajv-formats: 2.1.1
 
@@ -18723,7 +18723,7 @@ snapshots:
 
   fast-equals@5.4.0: {}
 
-  fast-equals@6.0.0: {}
+  fast-equals@6.2.2: {}
 
   fast-glob@3.3.3:
     dependencies:
@@ -18749,7 +18749,7 @@ snapshots:
 
   fast-uri@3.1.2: {}
 
-  fast-uri@4.1.4: {}
+  fast-uri@4.2.3: {}
 
   fast-wrap-ansi@0.2.2:
     dependencies:
@@ -20087,7 +20087,7 @@ snapshots:
 
   markdown-table@3.0.4: {}
 
-  markdown-to-jsx@9.10.2(react@19.3.0):
+  markdown-to-jsx@9.10.6(react@19.3.0):
     optionalDependencies:
       react: 19.3.0
 

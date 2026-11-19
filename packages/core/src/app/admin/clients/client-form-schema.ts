@@ -149,18 +149,18 @@ function machineBranch(intl: IntlShape) {
 }
 
 function applicationUnion(intl: IntlShape) {
-  const confidential = () => switchField(intl, 'confidential').default(true)
+  const confidential = switchField(intl, 'confidential').default(true)
   return field
     .discriminatedUnion(
       'applicationType',
       [
         z.object({
           applicationType: z.literal('web'),
-          confidential: confidential(),
+          confidential,
         }),
         z.object({
           applicationType: z.literal('native'),
-          confidential: confidential(),
+          confidential,
           sessionHandoff: switchField(intl, 'sessionHandoff').default(false),
         }),
       ],

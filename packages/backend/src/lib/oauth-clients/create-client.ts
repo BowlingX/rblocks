@@ -78,7 +78,7 @@ export interface ClientRow {
   applicationType: string | null
   requirePkce: boolean | null
   skipConsent: boolean | null
-  metadata?: Record<string, unknown>
+  metadata: Record<string, unknown>
 }
 
 /** A client as it will be stored, with the plain secret only its creator sees. */
@@ -129,7 +129,7 @@ export function insertClient(
         row.applicationType,
         row.requirePkce,
         row.skipConsent,
-        JSON.stringify(row.metadata ?? PROVISIONED_METADATA),
+        JSON.stringify(row.metadata),
         row.jwks,
         row.jwksUri,
       ],
@@ -176,6 +176,7 @@ function machineClientRow(
     applicationType: null,
     requirePkce: null,
     skipConsent: null,
+    metadata: PROVISIONED_METADATA,
   }
 }
 
@@ -250,9 +251,10 @@ export async function authorizationCodeClient(
     applicationType,
     requirePkce: true,
     skipConsent: input.skipConsent ?? false,
-    metadata: input.sessionHandoff
-      ? { ...PROVISIONED_METADATA, sessionHandoff: true }
-      : PROVISIONED_METADATA,
+    metadata: {
+      ...PROVISIONED_METADATA,
+      ...(input.sessionHandoff && { sessionHandoff: true }),
+    },
   }
   return { row, clientSecret }
 }

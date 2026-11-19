@@ -14,7 +14,7 @@ import {
   linkConfiguredResources,
   resourceServerClient,
 } from './create-client.js'
-import { PROVISIONED_METADATA, sessionHandoffClient } from './schema.js'
+import { sessionHandoffClient } from './schema.js'
 
 interface EnsureClientInput {
   clientId: string
@@ -60,7 +60,7 @@ async function holdsRow(pool: Pool, row: ClientRow) {
        metadata @> $2::jsonb as "holdsMetadata"
      from app_auth."oauthClient"
      where "clientId" = $1`,
-    [row.clientId, JSON.stringify(row.metadata ?? PROVISIONED_METADATA)],
+    [row.clientId, JSON.stringify(row.metadata)],
   )
   const stored = rows[0]
   return (

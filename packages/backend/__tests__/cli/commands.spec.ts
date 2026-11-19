@@ -87,15 +87,11 @@ describe('parseProvisionArgs', () => {
     ).toBe(true)
   })
 
-  test('reads the native app client from the flag or the environment', () => {
+  test('reads the native app client from the environment', () => {
     const env = { BLOCKS_NATIVE_CLIENT_ID: 'com.example.app' }
     expect(parseProvisionArgs([], env).nativeAppClientId).toBe(
       'com.example.app',
     )
-    expect(
-      parseProvisionArgs(['--native-app-client-id', 'com.example.other'], env)
-        .nativeAppClientId,
-    ).toBe('com.example.other')
     expect(() =>
       parseProvisionArgs(['--native-app-skip-consent'], env),
     ).toThrow(UsageError)

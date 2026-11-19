@@ -44,9 +44,6 @@ Options:
   --allow-schema-reset  Run a changed current migration anyway, deleting all
                         content, users and OAuth clients
                         (or PROVISION_ALLOW_SCHEMA_RESET=true)
-  --native-app-client-id <id>
-                        The native app's client (or BLOCKS_NATIVE_CLIENT_ID;
-                        default: ${NATIVE_APP_CLIENT_ID})
   --native-app-skip-consent
                         Sign people in to the built-in native client without the
                         consent screen; only safe once it uses a claimed HTTPS
@@ -99,16 +96,13 @@ export function parseProvisionArgs(
     args: argv,
     options: {
       'allow-schema-reset': { type: 'boolean' },
-      'native-app-client-id': { type: 'string' },
       'native-app-skip-consent': { type: 'boolean' },
       'skip-cors': { type: 'boolean' },
     },
   })
   const admin = pair(env, 'PROVISION_ADMIN_EMAIL', 'PROVISION_ADMIN_PASSWORD')
   const nativeAppClientId =
-    values['native-app-client-id'] ||
-    env['BLOCKS_NATIVE_CLIENT_ID'] ||
-    NATIVE_APP_CLIENT_ID
+    env['BLOCKS_NATIVE_CLIENT_ID'] || NATIVE_APP_CLIENT_ID
   const nativeAppSkipConsent =
     values['native-app-skip-consent'] === true ||
     env['PROVISION_NATIVE_APP_SKIP_CONSENT'] === 'true'
