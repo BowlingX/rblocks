@@ -22,6 +22,7 @@ import { purgeExpiredSessions } from '#worker/tasks/purge-expired-sessions.js'
 import {
   authorizeWithPkce,
   bearerHeaders,
+  endRefreshReuseInterval,
   fetchDelegatedToken,
   NATIVE_AUTHORIZATION,
   nativeAppSignIn,
@@ -479,6 +480,7 @@ describe('a handed-off session', () => {
     const { userId, tokens } = await nativeSignIn()
     const cookie = await handedOffCookie(tokens.access_token)
     expect((await refresh(tokens.refresh_token!)).status).toBe(200)
+    await endRefreshReuseInterval('userId', userId)
 
     expect((await refresh(tokens.refresh_token!)).status).toBe(400)
     expect(await handedOffSessions(userId)).toEqual([])
