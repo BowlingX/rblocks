@@ -206,19 +206,6 @@ export function postOAuthForm(
   })
 }
 
-/** Puts rotated refresh tokens past their reuse interval, so presenting one again is a replay. */
-export function endRefreshReuseInterval(
-  column: 'clientId' | 'userId',
-  value: string,
-) {
-  return getCtx().authPool.query(
-    `update "oauthRefreshToken"
-        set "rotationReplayExpiresAt" = now() - interval '1 second'
-      where "${column}" = $1 and "rotatedAt" is not null`,
-    [value],
-  )
-}
-
 export function refreshTokens(
   app: Hono,
   clientId: string,
