@@ -2,6 +2,7 @@ import type { BetterAuthRateLimitStorage } from '@better-auth/core'
 import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
 import type { Pool } from 'pg'
 
+import { fetchClientMetadataResource } from '@better-auth/cimd/node'
 import { logger } from '@rblocks/core/logger'
 import { betterAuth, type BetterAuthPlugin } from 'better-auth'
 
@@ -18,7 +19,6 @@ import {
   createDatabaseHooks,
 } from './auth-hooks.js'
 import { createAuthPlugins } from './auth-plugins.js'
-import { fetchClientMetadataResource } from './cimd-fetch.js'
 import { FORWARDED_FOR_HEADER } from './client-ip.js'
 
 const COOKIE_PREFIX = 'rblocks'

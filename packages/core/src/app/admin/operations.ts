@@ -206,6 +206,7 @@ export const OauthClientRowFragment = graphql(`
     redirectUris
     applicationType
     skipConsent
+    sessionHandoff
     tokenEndpointAuthMethod
     jwks
     jwksUri

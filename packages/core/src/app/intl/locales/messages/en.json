@@ -3234,6 +3234,12 @@
       "value": "This file type is not accepted."
     }
   ],
+  "LIEOm5": [
+    {
+      "type": 0,
+      "value": "Session handoff"
+    }
+  ],
   "Lanilk": [
     {
       "type": 0,
@@ -3370,6 +3376,12 @@
     {
       "type": 0,
       "value": "TOTP QR code"
+    }
+  ],
+  "Mfx0+7": [
+    {
+      "type": 0,
+      "value": "Allows to trade an access token to a native web session"
     }
   ],
   "Mgc+TB": [

@@ -4535,6 +4535,8 @@ export type ManagedOauthClient = Node & {
   redirectUris?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   /** Scopes the client may request; delegated grants are further limited by the consenting user's role. */
   scopes?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Whether the client may trade its access token for a session in its web views. Null for clients that cannot: everything but provisioned native app clients. */
+  sessionHandoff?: Maybe<Scalars['Boolean']['output']>;
   /** Whether the client is trusted to sign people in without showing the consent screen. */
   skipConsent?: Maybe<Scalars['Boolean']['output']>;
   /** How the client authenticates at the token endpoint; `none` for public clients, `private_key_jwt` for clients that sign assertions. */
@@ -4567,6 +4569,8 @@ export type ManagedOauthClientCondition = {
   name?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `ownerUserId` field. */
   ownerUserId?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `sessionHandoff` field. */
+  sessionHandoff?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `skipConsent` field. */
   skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
   /** Checks for equality with the object’s `tokenEndpointAuthMethod` field. */
@@ -4622,6 +4626,8 @@ export type ManagedOauthClientOrderBy =
   | 'OWNER_USER_ID_DESC'
   | 'PRIMARY_KEY_ASC'
   | 'PRIMARY_KEY_DESC'
+  | 'SESSION_HANDOFF_ASC'
+  | 'SESSION_HANDOFF_DESC'
   | 'SKIP_CONSENT_ASC'
   | 'SKIP_CONSENT_DESC'
   | 'TOKEN_ENDPOINT_AUTH_METHOD_ASC'
@@ -6008,6 +6014,8 @@ export type OauthClientInput = {
   /** App clients only. Matched exactly at sign-in, apart from the port of a loopback URI. */
   redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Native app clients only. Lets the app trade its access token for a session in its web views. */
+  sessionHandoff?: InputMaybe<Scalars['Boolean']['input']>;
   /** App clients only. Skips the consent screen; for first-party apps. */
   skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
 };
@@ -6053,6 +6061,8 @@ export type OauthClientUpdateInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Provisioned native app clients only. Lets the app trade its access token for a session in its web views. */
+  sessionHandoff?: InputMaybe<Scalars['Boolean']['input']>;
   skipConsent?: InputMaybe<Scalars['Boolean']['input']>;
 };
 

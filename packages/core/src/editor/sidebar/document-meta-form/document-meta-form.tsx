@@ -102,6 +102,7 @@ export const DocumentMetaForm = memo(function DocumentMetaForm() {
         registerFieldPath={registerFieldPath}
       >
         <JsonForm
+          popoverPosition="left"
           formData={selectFormData(pendingFormData, currentJson)}
           schema={convertedSchema.jsonSchema}
           uiSchema={convertedSchema.uiSchema}

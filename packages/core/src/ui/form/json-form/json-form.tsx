@@ -84,6 +84,8 @@ interface JsonFormProps<T = unknown> extends Omit<
   titleSuffix?: ReactNode
   /** Folds the root panel on its header, starting closed; the form's children fold away with it. */
   collapsed?: boolean
+  /** Where nested object popovers open: under their field (default), or `left` beside the form for side panels such as the inspector. */
+  popoverPosition?: FormContextType['popoverPosition']
 }
 
 function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
@@ -94,7 +96,7 @@ function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
 export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
   return (
     <NestedFormBoundary>
-      <ErrorsProvider>
+      <ErrorsProvider summaryAfterSubmit={!!props.onSubmit}>
         <FormNavigationProvider>
           <JsonFormInner<T> {...props} />
         </FormNavigationProvider>
@@ -134,6 +136,7 @@ type RootChromeProps = Pick<
   | 'titleSuffix'
   | 'collapsed'
   | 'children'
+  | 'popoverPosition'
 >
 
 function useRootFormContext<T>({
@@ -143,6 +146,7 @@ function useRootFormContext<T>({
   titleSuffix,
   collapsed,
   children,
+  popoverPosition,
 }: RootChromeProps) {
   const formRef = useRef<FormInstance<T>>(null)
   const setFieldValue = useCallback((path: FieldPathList, value: unknown) => {
@@ -158,6 +162,7 @@ function useRootFormContext<T>({
       ...(titlePrefix != null && { rootHeaderPrefix: titlePrefix }),
       ...(titleSuffix != null && { rootHeaderSuffix: titleSuffix }),
       ...(collapsed && { rootCollapsed: true, rootChildren: children }),
+      ...(popoverPosition && { popoverPosition }),
     }
   }, [
     inherited,
@@ -167,6 +172,7 @@ function useRootFormContext<T>({
     titleSuffix,
     collapsed,
     children,
+    popoverPosition,
     setFieldValue,
   ])
   return { formRef, mergedFormContext }
@@ -205,6 +211,7 @@ function JsonFormInner<T>({
   collapsed,
   children,
   formContext,
+  popoverPosition,
   ...rest
 }: JsonFormProps<T>) {
   const resolveLabel = useLabelSourceResolver()
@@ -219,6 +226,7 @@ function JsonFormInner<T>({
     titleSuffix,
     collapsed,
     children,
+    popoverPosition,
   })
 
   return (

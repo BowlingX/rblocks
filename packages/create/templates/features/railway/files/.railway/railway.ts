@@ -364,6 +364,8 @@ export default defineRailway(async (ctx, project) => {
       BLOCKS_OAUTH_CLIENT_SECRET: secret('BLOCKS_OAUTH_CLIENT_SECRET'),
       BLOCKS_MCP_CLIENT_ID: MCP_CLIENT_ID,
       BLOCKS_MCP_CLIENT_SECRET: secret('BLOCKS_MCP_CLIENT_SECRET'),
+      BLOCKS_NATIVE_CLIENT_ID:
+        configured('BLOCKS_NATIVE_CLIENT_ID') || preserve(),
       ...telemetry,
       RBLOCKS_CLI_LOG_FORMAT: telemetry.LOG_FORMAT,
     },
@@ -392,6 +394,7 @@ export default defineRailway(async (ctx, project) => {
       BLOCKS_OAUTH_CLIENT_SECRET: backend.env.BLOCKS_OAUTH_CLIENT_SECRET,
       BLOCKS_MCP_CLIENT_ID: backend.env.BLOCKS_MCP_CLIENT_ID,
       BLOCKS_MCP_CLIENT_SECRET: backend.env.BLOCKS_MCP_CLIENT_SECRET,
+      BLOCKS_NATIVE_CLIENT_ID: backend.env.BLOCKS_NATIVE_CLIENT_ID,
       BLOCKS_MCP_APP_SECRET: secret('BLOCKS_MCP_APP_SECRET'),
       BLOCKS_REVALIDATE_SECRET: secret('BLOCKS_REVALIDATE_SECRET'),
       BLOCKS_PREVIEW_SECRET: secret('BLOCKS_PREVIEW_SECRET'),

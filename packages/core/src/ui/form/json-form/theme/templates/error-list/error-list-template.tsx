@@ -229,7 +229,7 @@ export function ErrorsPopoverTrigger<
     () => (errorsContext?.errors ?? []).filter((error) => !isRootError(error)),
     [errorsContext?.errors],
   )
-  if (!errorsContext || errors.length === 0) return null
+  if (!errorsContext?.summaryVisible || errors.length === 0) return null
   const { idPrefix, schema } = errorsContext
 
   return (

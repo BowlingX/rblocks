@@ -37,17 +37,19 @@ export function roleMappingFromJson(value: unknown): RoleMappingForm {
   }
 }
 
-export function roleMappingToJson(
-  form: RoleMappingForm | undefined,
-): RoleMappingJson | null {
-  const claim = form?.claim?.trim() ?? ''
-  const rules = (form?.rules ?? []).filter((rule) => rule.value.trim())
-  if (!claim || (rules.length === 0 && !form?.default)) return null
+/** The API's mapping; null without a claim, or without rules and a default role. Blank rules are dropped. */
+export function roleMappingToJson({
+  claim = '',
+  rules = [],
+  default: fallback,
+}: RoleMappingForm = EMPTY_MAPPING) {
+  const mapped = rules.filter((rule) => rule.value.trim())
+  if (!claim.trim() || (mapped.length === 0 && !fallback)) return null
   return {
-    claim,
+    claim: claim.trim(),
     map: Object.fromEntries(
-      rules.map((rule) => [rule.value.trim(), rule.role]),
+      mapped.map((rule) => [rule.value.trim(), rule.role]),
     ),
-    ...(form?.default ? { default: form.default } : {}),
+    ...(fallback && { default: fallback }),
   }
 }

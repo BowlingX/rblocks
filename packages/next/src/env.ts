@@ -1,4 +1,5 @@
 import 'server-only'
+import { NATIVE_APP_CLIENT_ID } from '@rblocks/core/auth-actions'
 import { observabilityEnvSchema } from '@rblocks/core/observability/env'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { parseEnv as parseEnvWith, type Schemas } from 'znv'
@@ -46,6 +47,7 @@ export const envSchema = {
   BLOCKS_REDIS_URL: z.url({ protocol: /^rediss?$/u }).optional(),
   BLOCKS_MCP_CLIENT_ID: secret('blocks-local-mcp', 1),
   BLOCKS_MCP_CLIENT_SECRET: secret('local-dev-only-rotate-in-prod-mcp'),
+  BLOCKS_NATIVE_CLIENT_ID: z.string().min(1).default(NATIVE_APP_CLIENT_ID),
   BLOCKS_MCP_APP_SECRET: secret('thisisnotsuchagoodsecretreplaceme'),
   BLOCKS_REVALIDATE_SECRET: secret('thisisnotsuchagoodsecretplacereplaceme'),
   BLOCKS_EDITOR_SW: z.enum(['off', 'on', 'production']).default('off'),

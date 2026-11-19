@@ -1,6 +1,8 @@
 import {
   ALL_OAUTH_SCOPES,
   NATIVE_APP_CLIENT_ID,
+  NATIVE_APP_CLIENT_PATH,
+  NATIVE_APP_SCOPES,
   NATIVE_HANDOFF_CODE_HEADER,
   NATIVE_HANDOFF_MINT_PATH,
   NATIVE_HANDOFF_REDEEM_PATH,
@@ -12,12 +14,16 @@ import { afterEach, beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { updateAuthSettings } from '#lib/auth-settings.js'
+import { createAuthorizationCodeClient } from '#lib/oauth-clients/create-client.js'
 import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
+import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 import { purgeExpiredSessions } from '#worker/tasks/purge-expired-sessions.js'
 
 import {
+  authorizeWithPkce,
   bearerHeaders,
   fetchDelegatedToken,
+  NATIVE_AUTHORIZATION,
   nativeAppSignIn,
   postOAuthForm,
   refreshTokens,
@@ -217,6 +223,77 @@ describe('minting a handoff code', () => {
       await updateAuthSettings(getAuthPool(), { secondFactorRequired: true })
       expect((await mint(bearerHeaders(tokens.access_token))).status).toBe(401)
     })
+  })
+})
+
+describe('session handoff per client', () => {
+  const REDIRECT_URI = 'com.example.white-label:/oauth/callback'
+
+  async function nativeClient(sessionHandoff: boolean) {
+    const { clientId } = await createAuthorizationCodeClient(getAuthPool(), {
+      applicationType: 'native',
+      confidential: false,
+      skipConsent: true,
+      sessionHandoff,
+      scopes: [...NATIVE_APP_SCOPES],
+      redirectUris: [REDIRECT_URI],
+    })
+    return clientId
+  }
+
+  async function signInTo(clientId: string) {
+    const { userId, headers } = await signedInUser('handoff')
+    const tokens = await authorizeWithPkce(getTestApp(), headers, {
+      ...NATIVE_AUTHORIZATION,
+      clientId,
+      redirectUri: REDIRECT_URI,
+    })
+    return { userId, tokens }
+  }
+
+  test('hands off the session of any native app that has it switched on', async () => {
+    const clientId = await nativeClient(true)
+    const { userId, tokens } = await signInTo(clientId)
+    const cookie = await handedOffCookie(tokens.access_token)
+
+    expect(await currentUserId({ cookie })).toBe(userId)
+    expect(await handedOffSessions(userId)).toEqual([
+      expect.objectContaining({ grantClientId: clientId }),
+    ])
+  })
+
+  test('is refused to a native app without it', async () => {
+    const { tokens } = await signInTo(await nativeClient(false))
+    expect((await mint(bearerHeaders(tokens.access_token))).status).toBe(403)
+  })
+
+  test('is refused once it is switched off', async () => {
+    const clientId = await nativeClient(true)
+    const { tokens } = await signInTo(clientId)
+    await updateOauthClient(getAuthPool(), clientId, { sessionHandoff: false })
+    expect((await mint(bearerHeaders(tokens.access_token))).status).toBe(403)
+  })
+
+  function advertised(clientId: string) {
+    const query = new URLSearchParams({ client_id: clientId })
+    return getTestApp().request(
+      `${AUTH_PATH}${NATIVE_APP_CLIENT_PATH}?${query.toString()}`,
+    )
+  }
+
+  test('advertises the redirect URI and scopes of a client that has it', async () => {
+    const response = await advertised(await nativeClient(true))
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('public, max-age=300')
+    expect(await response.json()).toEqual({
+      redirectUri: REDIRECT_URI,
+      scopes: [...NATIVE_APP_SCOPES],
+    })
+  })
+
+  test('advertises no client without it', async () => {
+    expect((await advertised(await nativeClient(false))).status).toBe(404)
+    expect((await advertised('unknown.client')).status).toBe(404)
   })
 })
 

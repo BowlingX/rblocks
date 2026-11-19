@@ -1,8 +1,9 @@
+import { SCOPE_BY_PERMISSION } from '@rblocks/core/auth-actions'
 import { beforeAll, describe, expect, test } from 'vitest'
 
 import { graphql } from '#gql/gql.js'
 
-import { requestClientToken } from '../helpers/oauth.js'
+import { registerAgentClient, requestClientToken } from '../helpers/oauth.js'
 import {
   createTestUser,
   getAuthPool,
@@ -15,6 +16,14 @@ import {
 } from '../helpers/utils.js'
 
 setup()
+
+const NATIVE_APP_INPUT = {
+  kind: 'app' as const,
+  name: 'Desktop',
+  applicationType: 'native',
+  confidential: false,
+  redirectUris: ['http://127.0.0.1:1234/callback'],
+}
 
 function invalidField(result: { errors?: readonly unknown[] }) {
   expect(result.errors).toHaveLength(1)
@@ -38,6 +47,7 @@ const CreateClient = graphql(`
         disabled
         redirectUris
         tokenEndpointAuthMethod
+        sessionHandoff
       }
     }
   }
@@ -53,6 +63,7 @@ const UpdateClient = graphql(`
         name
         scopes
         redirectUris
+        sessionHandoff
       }
     }
   }
@@ -252,6 +263,7 @@ describe('OAuth client administration', () => {
       redirectUris: ['https://intranet.example.com/callback'],
       tokenEndpointAuthMethod: 'client_secret_basic',
       hasSecret: true,
+      sessionHandoff: null,
     })
     expect(
       await tokenStatus(payload!.client!.clientId, payload!.clientSecret!),
@@ -263,13 +275,7 @@ describe('OAuth client administration', () => {
       CreateClient,
       adminHeaders,
       {
-        input: {
-          kind: 'app',
-          name: 'Desktop',
-          applicationType: 'native',
-          confidential: false,
-          redirectUris: ['http://127.0.0.1:1234/callback'],
-        },
+        input: NATIVE_APP_INPUT,
       },
     )
     expect(result.data?.createOauthClient?.clientSecret).toBeNull()
@@ -278,6 +284,68 @@ describe('OAuth client administration', () => {
       hasSecret: false,
       tokenEndpointAuthMethod: 'none',
     })
+  })
+
+  test('a native app client can hand off its session', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      CreateClient,
+      adminHeaders,
+      { input: { ...NATIVE_APP_INPUT, sessionHandoff: true } },
+    )
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.createOauthClient?.client?.sessionHandoff).toBe(true)
+  })
+
+  test.each([
+    {
+      kind: 'app' as const,
+      name: 'Web handoff',
+      redirectUris: ['https://web.example.com/callback'],
+    },
+    { kind: 'machine' as const, name: 'Machine handoff' },
+  ])(
+    'refuses session handoff for a $kind client that is no native app',
+    async (input) => {
+      const result = await runAuthenticatedGraphQLQuery(
+        CreateClient,
+        adminHeaders,
+        { input: { ...input, sessionHandoff: true } },
+      )
+      expect(invalidField(result)).toBe('sessionHandoff')
+    },
+  )
+
+  test('editing switches session handoff of a native app client', async () => {
+    const created = await runAuthenticatedGraphQLQuery(
+      CreateClient,
+      adminHeaders,
+      { input: NATIVE_APP_INPUT },
+    )
+    const { clientId, sessionHandoff } =
+      created.data!.createOauthClient!.client!
+    expect(sessionHandoff).toBe(false)
+
+    const switched = async (value: boolean) =>
+      (
+        await runAuthenticatedGraphQLQuery(UpdateClient, adminHeaders, {
+          clientId,
+          input: { sessionHandoff: value },
+        })
+      ).data?.updateOauthClient?.client?.sessionHandoff
+    expect(await switched(true)).toBe(true)
+    expect(await switched(false)).toBe(false)
+  })
+
+  test('refuses session handoff for a self-registered client', async () => {
+    const clientId = await registerAgentClient(getTestApp(), [
+      SCOPE_BY_PERMISSION.content_read,
+    ])
+    const result = await runAuthenticatedGraphQLQuery(
+      UpdateClient,
+      adminHeaders,
+      { clientId, input: { sessionHandoff: true } },
+    )
+    expect(invalidField(result)).toBe('sessionHandoff')
   })
 
   test('refuses a redirect URI the sign-in endpoint would reject', async () => {

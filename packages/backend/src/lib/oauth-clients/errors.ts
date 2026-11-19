@@ -12,6 +12,13 @@ export class ClientFieldError extends Error {
   }
 }
 
+export const SESSION_HANDOFF_REFUSAL =
+  'Only provisioned native app clients hand off sessions'
+
+export function sessionHandoffRefused() {
+  return new ClientFieldError('sessionHandoff', SESSION_HANDOFF_REFUSAL)
+}
+
 export function clientIdTaken(clientId: string) {
   return new ClientFieldError(
     'clientId',

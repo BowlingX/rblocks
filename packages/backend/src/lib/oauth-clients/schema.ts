@@ -1,8 +1,20 @@
 import { validateRedirectUris } from '@rblocks/core/auth-actions'
 import * as z from 'zod'
 
+import { SESSION_HANDOFF_REFUSAL } from './errors.js'
+
 /** 1.7 stamps nothing that separates a provisioned client from a self-registered one. */
 export const PROVISIONED_METADATA = { provisioned: true } as const
+
+/** An enabled native app client an admin let trade its access tokens for web view sessions. */
+export const sessionHandoffClient = z.object({
+  applicationType: z.literal('native'),
+  disabled: z.literal(false).nullish(),
+  metadata: z.object({
+    provisioned: z.literal(true),
+    sessionHandoff: z.literal(true),
+  }),
+})
 
 /** Lower case, so a client id cannot differ from its service identity's email only by case. */
 export const CLIENT_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,62}$/u
@@ -17,13 +29,14 @@ const noKeys = z
   .null({ error: 'Only machine clients sign with keys' })
   .optional()
 
-export const appClientSchema = z
+const appClientSchema = z
   .object({
     ...clientBase,
     kind: z.literal('app'),
     applicationType: z.enum(['web', 'native']).nullish(),
     confidential: z.boolean().nullish(),
     skipConsent: z.boolean().nullish(),
+    sessionHandoff: z.boolean().nullish(),
     redirectUris: z.array(z.string().trim().min(1)).min(1),
     jwks: noKeys,
     jwksUri: noKeys,
@@ -46,10 +59,11 @@ const clientKeyFields = {
   jwksUri: z.string().trim().min(1).nullish(),
 }
 
-export const machineClientSchema = z.object({
+const machineClientSchema = z.object({
   ...clientBase,
   ...clientKeyFields,
   kind: z.literal('machine'),
+  sessionHandoff: z.null({ error: SESSION_HANDOFF_REFUSAL }).optional(),
 })
 
 export const oauthClientSchema = z.discriminatedUnion('kind', [
@@ -62,6 +76,7 @@ export const clientUpdateSchema = z.object({
   scopes: z.array(z.string().trim().min(1)).nullish(),
   redirectUris: z.array(z.string().trim().min(1)).nullish(),
   skipConsent: z.boolean().nullish(),
+  sessionHandoff: z.boolean().nullish(),
   ...clientKeyFields,
 })
 

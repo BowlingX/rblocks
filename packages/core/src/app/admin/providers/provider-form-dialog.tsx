@@ -25,6 +25,7 @@ import { ProviderEndpoints } from './provider-endpoints.js'
 import {
   type ProviderFormData,
   createProviderDefinition,
+  providerFormData,
 } from './provider-schema.js'
 import {
   DEFAULT_SCOPES,
@@ -32,7 +33,7 @@ import {
   type ProviderTemplate,
 } from './provider-templates.js'
 import { messages } from './providers.lang.js'
-import { providerFormData, useProviderSubmit } from './use-provider-submit.js'
+import { useProviderSubmit } from './use-provider-submit.js'
 
 interface TemplateSelect {
   onSelect: (template: ProviderTemplate) => void

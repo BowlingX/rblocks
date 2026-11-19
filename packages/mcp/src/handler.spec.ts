@@ -440,12 +440,15 @@ it('CORS: makes the challenge readable cross-origin', async () => {
   const response = await post(createHandler())
   expect(response.status).toBe(401)
   expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  expect(
+    response.headers.get('access-control-expose-headers')?.split(','),
+  ).toContain('www-authenticate')
 })
 
 it('CORS: exposes session and tracing headers to browser clients', async () => {
   const response = await post(createHandler(), VALID)
   expect(response.headers.get('access-control-expose-headers')).toBe(
-    'mcp-session-id,x-trace-id,x-span-id',
+    'mcp-session-id,www-authenticate,x-trace-id,x-span-id',
   )
 })
 

@@ -5,12 +5,42 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as z from 'zod'
 
 import { defineComponent, defineResolverInput, field } from '#schema'
+import { withFormDefaults } from '#ui/form/json-form/form-defaults.js'
 
 import { describeFormSchema } from './describe-form-schema.js'
 import { componentSchemaToFormSchemaProps } from './index.js'
 
 describe('componentSchemaToFormSchemaProps', () => {
   describe('discriminated unions', () => {
+    it('seeds a defaulted union through its discriminator, so the picked branch fills its own defaults', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          app: field
+            .discriminatedUnion('type', [
+              z.object({
+                type: z.literal('web'),
+                secret: field.boolean({ label: 'Secret' }).default(true),
+              }),
+              z.object({
+                type: z.literal('native'),
+                handoff: field.boolean({ label: 'Handoff' }).default(false),
+              }),
+            ])
+            .default({ type: 'web', secret: true }),
+        }),
+      })
+
+      const props = componentSchemaToFormSchemaProps(schema)
+
+      expect(withFormDefaults(props, {})).toEqual({
+        app: { type: 'web', secret: true },
+      })
+      expect(withFormDefaults(props, { app: { type: 'native' } })).toEqual({
+        app: { type: 'native', handoff: false },
+      })
+    })
+
     it('converts a simple discriminated union to RJSF dependencies format', () => {
       const schema = defineComponent({
         type: 'test',

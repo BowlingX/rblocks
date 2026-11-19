@@ -57,7 +57,7 @@ services:
 
   rustfs-init:
     labels: *target-labels
-    image: amazon/aws-cli:2.39.2@sha256:ed0f6b551cd77b6f34e240488739e4cb90b7534409d404a0c9a2be05c4690ca1
+    image: amazon/aws-cli:2.39.5@sha256:0cea63506f28774b70b1a3dd1934f49bc202d9784dee23370acc81438e8d0292
     depends_on:
       - rustfs
     environment:
@@ -74,7 +74,7 @@ services:
 
   imgproxy:
     labels: *target-labels
-    image: darthsim/imgproxy:v4.0.20@sha256:f5db62d528ab08e7b12f14e759fd7d62c09aeabf2e629d0e2a3963da692d0130
+    image: darthsim/imgproxy:v4.0.22@sha256:b2953f6a7417be7e8a88819da9d3428270ca942cff280f8e143406fb5f962ed0
     network_mode: service:pod
     depends_on:
       - rustfs
@@ -133,6 +133,7 @@ services:
       AUTH_AUDIENCE: ${BLOCKS_BASE_URL}
       APP_URL: ${BLOCKS_SELF_URL}/rblocks/editor
       MCP_RESOURCES: '["${BLOCKS_MCP_RESOURCE}"]'
+      BLOCKS_NATIVE_CLIENT_ID: ${BLOCKS_NATIVE_CLIENT_ID:-}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_SECRETS: ${BETTER_AUTH_SECRETS:-}
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-false}

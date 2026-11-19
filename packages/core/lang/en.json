@@ -1380,6 +1380,9 @@
   "LDtvDj": {
     "defaultMessage": "This file type is not accepted."
   },
+  "LIEOm5": {
+    "defaultMessage": "Session handoff"
+  },
   "Lanilk": {
     "defaultMessage": "A publish could not be applied and was not retried. Make a change to start a new draft."
   },
@@ -1427,6 +1430,9 @@
   },
   "Mfgs+g": {
     "defaultMessage": "TOTP QR code"
+  },
+  "Mfx0+7": {
+    "defaultMessage": "Allows to trade an access token to a native web session"
   },
   "Mgc+TB": {
     "defaultMessage": "e.g. MacBook Touch ID"

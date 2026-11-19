@@ -61,6 +61,124 @@ function mergeRows<TRow extends TreeRowLike>(
   return [...byId.values()]
 }
 
+type MergeRows<TRow> = (existing: TRow[], rows: TRow[]) => TRow[]
+
+interface FetchOutcome {
+  fetched: () => void
+  failed: (rootId: string | null) => void
+}
+
+/** Runs subtree fetches one after another, so an older response never lands after a newer one, and replays changes applied while a fetch was in flight. */
+class SubtreeFetches<
+  TOps extends TreeOperations,
+  TRow extends TreeRowLike,
+  TNode extends TreeNode,
+> {
+  readonly #descriptor: TreeDescriptor<TOps, TRow, TNode>
+  readonly #client: ApolloClient
+  readonly #outcome: FetchOutcome
+  #replay: TreeChange<TRow>[] | null = null
+  #generation = 0
+  #chain = Promise.resolve()
+
+  constructor(
+    descriptor: TreeDescriptor<TOps, TRow, TNode>,
+    client: ApolloClient,
+    outcome: FetchOutcome,
+  ) {
+    this.#descriptor = descriptor
+    this.#client = client
+    this.#outcome = outcome
+  }
+
+  apply(changes: TreeChange<TRow>[]) {
+    this.#replay?.push(...changes)
+    this.#write((existing) => applyTreeChanges(existing, changes))
+  }
+
+  fetch(rootId: string | null, merge: MergeRows<TRow> = mergeRows) {
+    const started = this.#generation
+    this.#chain = this.#chain
+      .then(() => this.#fetchOnce(rootId, merge, started))
+      .catch(() => {})
+  }
+
+  /** Refetches the whole tree and drops subtree fetches queued before it. */
+  refetchAll() {
+    this.#generation += 1
+    this.fetch(ROOT_SUBTREE_VARS.rootId, (_, rows) => rows)
+  }
+
+  #write(apply: (existing: TRow[]) => TRow[] | null) {
+    updateSubtreeRows(
+      this.#client.cache,
+      this.#descriptor,
+      ROOT_SUBTREE_VARS,
+      apply,
+    )
+  }
+
+  async #rows(rootId: string | null) {
+    const { data } = await this.#client.query({
+      query: this.#descriptor.operations.fetchSubtree,
+      variables: { rootId },
+      fetchPolicy: 'no-cache',
+      context: { queryDeduplication: false },
+    })
+    return this.#descriptor.readSubtreeRows(data) ?? []
+  }
+
+  async #fetchOnce(
+    rootId: string | null,
+    merge: MergeRows<TRow>,
+    started: number,
+  ) {
+    if (started !== this.#generation) return
+    const appliedDuringFetch: TreeChange<TRow>[] = []
+    this.#replay = appliedDuringFetch
+    try {
+      const rows = await this.#rows(rootId).catch(() => null)
+      if (started !== this.#generation) return
+      if (!rows) {
+        this.#outcome.failed(rootId)
+        return
+      }
+      this.#outcome.fetched()
+      this.#write((existing) => {
+        const merged = merge(existing, rows)
+        return applyTreeChanges(merged, appliedDuringFetch) ?? merged
+      })
+    } finally {
+      this.#replay = null
+    }
+  }
+}
+
+/** Retries with growing delays; after the last one it waits for the next event. */
+function retryBackoff(retry: () => void) {
+  let failures = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return {
+    succeeded: () => {
+      failures = 0
+    },
+    failed: () => {
+      const delay = RETRY_DELAYS_MS[failures]
+      failures += 1
+      if (delay === undefined) return
+      clearTimeout(timer)
+      timer = setTimeout(retry, delay)
+    },
+    cancel: () => clearTimeout(timer),
+  }
+}
+
+const emptyQueue = <TRow>() => ({
+  changes: [] as TreeChange<TRow>[],
+  subtreeRoots: new Set<string>(),
+  refresh: false,
+})
+
 /**
  * Applies tree-change events in batches. Single-row events merge in one pass
  * after a short quiet period; a `subtree` event (a statement that rewrote a
@@ -72,95 +190,26 @@ export function treeChangeBatch<
   TRow extends TreeRowLike,
   TNode extends TreeNode,
 >(descriptor: TreeDescriptor<TOps, TRow, TNode>, client: ApolloClient) {
-  const query = descriptor.operations.fetchSubtree
-  const emptyQueue = () => ({
-    changes: [] as TreeChange<TRow>[],
-    subtreeRoots: new Set<string>(),
-    refresh: false,
+  let queue = emptyQueue<TRow>()
+  const backoff = retryBackoff(() => scheduler.schedule())
+  const fetches = new SubtreeFetches(descriptor, client, {
+    fetched: backoff.succeeded,
+    failed: (rootId) => {
+      if (rootId === null) queue.refresh = true
+      else queue.subtreeRoots.add(rootId)
+      backoff.failed()
+    },
   })
-  let queue = emptyQueue()
-
-  const writeRows = (apply: (existing: TRow[]) => TRow[] | null) =>
-    updateSubtreeRows(client.cache, descriptor, ROOT_SUBTREE_VARS, apply)
-
-  const fetchRows = async (rootId: string | null) => {
-    const { data } = await client.query({
-      query,
-      variables: { rootId },
-      fetchPolicy: 'no-cache',
-      context: { queryDeduplication: false },
-    })
-    return descriptor.readSubtreeRows(data) ?? []
-  }
-
-  let replay: TreeChange<TRow>[] | null = null
-  let refreshes = 0
-  let failures = 0
-  let retry: ReturnType<typeof setTimeout> | undefined
-  let chain = Promise.resolve()
-
-  const applyChanges = (changes: TreeChange<TRow>[]) => {
-    replay?.push(...changes)
-    writeRows((existing) => applyTreeChanges(existing, changes))
-  }
-
-  /** A failed fetch stays queued and retries with backoff; after the last delay the next event flushes it. */
-  const requeue = (rootId: string | null) => {
-    if (rootId === null) queue.refresh = true
-    else queue.subtreeRoots.add(rootId)
-    const delay = RETRY_DELAYS_MS[failures]
-    failures += 1
-    if (delay === undefined) return
-    clearTimeout(retry)
-    retry = setTimeout(scheduler.schedule, delay)
-  }
-
-  const fetchOnce = async (
-    rootId: string | null,
-    merge: (existing: TRow[], rows: TRow[]) => TRow[],
-    generation: number,
-  ) => {
-    if (generation !== refreshes) return
-    const appliedDuringFetch: TreeChange<TRow>[] = []
-    replay = appliedDuringFetch
-    try {
-      const rows = await fetchRows(rootId).catch(() => null)
-      if (generation !== refreshes) return
-      if (!rows) {
-        requeue(rootId)
-        return
-      }
-      failures = 0
-      writeRows((existing) => {
-        const merged = merge(existing, rows)
-        return applyTreeChanges(merged, appliedDuringFetch) ?? merged
-      })
-    } finally {
-      replay = null
-    }
-  }
-
-  /** Fetches run one after another, so an older response never lands after a newer one. */
-  const fetchAndWrite = (
-    rootId: string | null,
-    merge: (existing: TRow[], rows: TRow[]) => TRow[],
-  ) => {
-    const generation = refreshes
-    chain = chain
-      .then(() => fetchOnce(rootId, merge, generation))
-      .catch(() => {})
-  }
 
   const flush = () => {
     const { changes, subtreeRoots, refresh } = queue
     queue = emptyQueue()
     if (refresh) {
-      refreshes += 1
-      fetchAndWrite(ROOT_SUBTREE_VARS.rootId, (_, rows) => rows)
+      fetches.refetchAll()
       return
     }
-    if (changes.length > 0) applyChanges(changes)
-    for (const rootId of subtreeRoots) fetchAndWrite(rootId, mergeRows)
+    if (changes.length > 0) fetches.apply(changes)
+    for (const rootId of subtreeRoots) fetches.fetch(rootId)
   }
 
   const scheduler = createBurstScheduler(flush, { quietMs: 50, maxWaitMs: 250 })
@@ -175,15 +224,15 @@ export function treeChangeBatch<
     scheduler.schedule()
   }
 
-  const refresh = () => {
-    queue.refresh = true
-    scheduler.schedule()
+  return {
+    enqueue,
+    refresh: () => {
+      queue.refresh = true
+      scheduler.schedule()
+    },
+    cancel: () => {
+      scheduler.cancel()
+      backoff.cancel()
+    },
   }
-
-  const cancel = () => {
-    scheduler.cancel()
-    clearTimeout(retry)
-  }
-
-  return { enqueue, refresh, cancel }
 }

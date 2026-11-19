@@ -22,6 +22,8 @@ import {
   SECOND_FACTOR_REQUIRED_MESSAGE,
 } from '#pg/bearer-identity.js'
 
+import { storedOAuthClient } from './oauth-clients/stored-client.js'
+
 /** Scopes an exchanged token never carries: it gets no refresh or ID token. */
 const UNEXCHANGED_SCOPES = new Set(['openid', 'offline_access'])
 
@@ -84,9 +86,7 @@ function readRequest(body: unknown) {
 
 /** The MCP resources a provisioned resource server exchanges tokens for: its own list, or every configured one. */
 function subjectResourcesOf({ metadata }: { metadata?: unknown }) {
-  const parsed = exchangerMetadata.safeParse(
-    typeof metadata === 'string' ? JSON.parse(metadata) : metadata,
-  )
+  const parsed = exchangerMetadata.safeParse(metadata)
   if (!parsed.success) {
     throw exchangeError(
       'unauthorized_client',
@@ -129,17 +129,11 @@ type AgentClient = NonNullable<
   Awaited<ReturnType<OAuthProviderApi['getClient']>>
 >
 
-/** The stored agent; `getClient` would also re-run client discovery, fetching a CIMD document on every exchange. */
 async function activeAgent(
   { ctx }: OAuthExtensionGrantHandlerInput,
   clientId: string | null,
 ) {
-  const agent = clientId
-    ? await ctx.context.adapter.findOne<AgentClient>({
-        model: 'oauthClient',
-        where: [{ field: 'clientId', value: clientId }],
-      })
-    : null
+  const agent = await storedOAuthClient<AgentClient>(ctx.context, clientId)
   if (!agent || agent.disabled) throw subjectCannotAct()
   return agent
 }

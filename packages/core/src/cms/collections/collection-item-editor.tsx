@@ -83,15 +83,11 @@ const LABELS = {
 function ItemFormActions({
   formId,
   creating,
-  dirty,
-  submitting,
-  onReset,
+  form,
 }: {
   formId: string
   creating: boolean
-  dirty: boolean
-  submitting: boolean
-  onReset: () => void
+  form: { dirty: boolean; submitting: boolean; handleReset: () => void }
 }) {
   const intl = useIntl()
   const labels = creating ? LABELS.create : LABELS.save
@@ -101,11 +97,11 @@ function ItemFormActions({
       form={formId}
       label={intl.formatMessage(labels.label)}
       submittingLabel={intl.formatMessage(labels.submitting)}
-      submitting={submitting}
-      disabled={!creating && !dirty}
+      submitting={form.submitting}
+      disabled={!creating && !form.dirty}
       cancelLabel={intl.formatMessage(messages.reset)}
-      cancelDisabled={!dirty}
-      onCancel={onReset}
+      cancelDisabled={!form.dirty}
+      onCancel={form.handleReset}
     />
   )
 }
@@ -202,6 +198,7 @@ export function CollectionItemEditor({
             <JsonForm
               key={form.formKey}
               id={formId}
+              popoverPosition="left"
               aria-label={intl.formatMessage(messages.formLabel)}
               title={title}
               titleSuffix={
@@ -228,13 +225,7 @@ export function CollectionItemEditor({
         <SaveErrorAlert error={form.error} onReload={onReload} />
       </FormPane.Body>
       {readOnly ? null : (
-        <ItemFormActions
-          formId={formId}
-          creating={item === null}
-          dirty={form.dirty}
-          submitting={form.submitting}
-          onReset={form.handleReset}
-        />
+        <ItemFormActions formId={formId} creating={item === null} form={form} />
       )}
     </FormPane.Root>
   )

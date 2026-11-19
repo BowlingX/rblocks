@@ -1,4 +1,4 @@
-FROM ghcr.io/pnpm/pnpm:12.18.0-alpine@sha256:937d5b248145cd59aaf3d78dd0fd45f95e65b942585c370a0a11d53ab937ed98 AS pnpm
+FROM ghcr.io/pnpm/pnpm:12.22.0-alpine@sha256:54164442d1219cc54b6d16af9d52d15a6fa710e7e724024956487b7fc84416eb AS pnpm
 
 FROM node:26.12.1-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS base
 ENV CI=TRUE

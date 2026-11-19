@@ -12,13 +12,14 @@ import type { OauthClientUpdate } from './schema.js'
 
 import { type Actor, type Queryable, withActor } from '../pg-actor.js'
 import { clientKeysOf, hasClientKeys } from './client-keys.js'
-import { ClientFieldError } from './errors.js'
+import { ClientFieldError, sessionHandoffRefused } from './errors.js'
 import { assertValidScopes } from './scopes.js'
 
 interface ClientRow {
   grant_types: string[] | null
   application_type: string | null
   auth_method: string | null
+  can_hand_off: boolean
 }
 
 /** Changes the fields an admin may edit; the secret, id and grants stay as they are. Audited as `actor`, null for the ops CLI. */
@@ -54,6 +55,12 @@ function assertOnlyName(input: OauthClientUpdate) {
   }
 }
 
+function assertHandoffAllowed(existing: ClientRow, input: OauthClientUpdate) {
+  if (input.sessionHandoff != null && !existing.can_hand_off) {
+    throw sessionHandoffRefused()
+  }
+}
+
 function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
   const grants = existing.grant_types ?? []
   if (grants.includes(TOKEN_EXCHANGE_GRANT)) assertOnlyName(input)
@@ -65,6 +72,7 @@ function checkedChanges(existing: ClientRow, input: OauthClientUpdate) {
     )
   }
   if (isMachine) assertNoAppFields(input)
+  assertHandoffAllowed(existing, input)
   if (input.redirectUris) {
     validateRedirectUris(
       input.redirectUris,
@@ -98,7 +106,8 @@ async function updateClientRow(
     `select
        array(select jsonb_array_elements_text("grantTypes"))::text[] as grant_types,
        "applicationType" as application_type,
-       "tokenEndpointAuthMethod" as auth_method
+       "tokenEndpointAuthMethod" as auth_method,
+       app_private.oauth_client_session_handoff(metadata, "grantTypes", "applicationType") is not null as can_hand_off
      from app_auth."oauthClient" where "clientId" = $1
      for no key update`,
     [clientId],
@@ -118,6 +127,7 @@ async function updateClientRow(
          "skipConsent" = coalesce($6, "skipConsent"),
          jwks = case when $7 then $8 else jwks end,
          "jwksUri" = case when $7 then $9 else "jwksUri" end,
+         metadata = metadata || jsonb_strip_nulls(jsonb_build_object('sessionHandoff', $10::boolean)),
          "updatedAt" = now()
      where "clientId" = $1`,
     [
@@ -130,6 +140,7 @@ async function updateClientRow(
       keys !== null,
       keys?.jwks ?? null,
       keys?.jwksUri ?? null,
+      input.sessionHandoff ?? null,
     ],
   )
   await db.query(

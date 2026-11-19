@@ -20,7 +20,7 @@ import {
 } from './auth-fields.js'
 import { secondFactorState } from './auth-settings.js'
 import { clientScopes } from './client-scopes.js'
-import { nativeHandoff } from './native-handoff.js'
+import { nativeGrantClaim, nativeHandoff } from './native-handoff.js'
 import {
   OAUTH_RESOURCE_IDENTIFIERS,
   OAUTH_RESOURCES,
@@ -82,7 +82,7 @@ function oauthProviderPlugin(pool: Pool) {
       scopes.includes('profile') || requestedClaims.includes('picture')
         ? { picture: avatarUrl(user.image) ?? undefined }
         : {},
-    extensions: [tokenExchangeExtension(pool)],
+    extensions: [tokenExchangeExtension(pool), nativeGrantClaim],
   })
 }
 

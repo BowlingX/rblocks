@@ -21,13 +21,14 @@ Change an existing OAuth client. Only the values you name change; the secret,
 the client id and the kind stay as they are.
 
 Options:
-  --client-id <id>         Client to change (required)
-  --name <name>            Display name
-  --scopes <scopes>        Comma-separated scopes, replacing the current ones
-  --redirect-uri <uri>     App clients: redirect URI, repeatable; replaces the current ones
-  --skip-consent <on|off>  App clients: skip the consent screen
-  --jwks-file <path>       Private key JWT clients: replace the public keys (keep the old key in the set while clients switch)
-  --jwks-uri <url>         Private key JWT clients: fetch the public keys from this https URL instead
+  --client-id <id>            Client to change (required)
+  --name <name>               Display name
+  --scopes <scopes>           Comma-separated scopes, replacing the current ones
+  --redirect-uri <uri>        App clients: redirect URI, repeatable; replaces the current ones
+  --skip-consent <on|off>     App clients: skip the consent screen
+  --session-handoff <on|off>  Native app clients: let the app trade its access token for a session in its web views
+  --jwks-file <path>          Private key JWT clients: replace the public keys (keep the old key in the set while clients switch)
+  --jwks-uri <url>            Private key JWT clients: fetch the public keys from this https URL instead
 
 Examples:
   ${cmd} --client-id importer --name "Nightly importer"
@@ -42,6 +43,7 @@ const UPDATE_OPTIONS = {
   scopes: { type: 'string' },
   'redirect-uri': { type: 'string', multiple: true },
   'skip-consent': { type: 'string' },
+  'session-handoff': { type: 'string' },
   ...KEY_FLAG_OPTIONS,
 } as const
 
@@ -59,6 +61,7 @@ export function parseUpdateArgs(argv: string[]) {
     scopes: values.scopes === undefined ? undefined : splitList(values.scopes),
     redirectUris: values['redirect-uri'],
     skipConsent: parseSwitch('skip-consent', values['skip-consent']),
+    sessionHandoff: parseSwitch('session-handoff', values['session-handoff']),
     ...readKeyFlags(values),
   })
   if (Object.keys(changes).length === 0) {

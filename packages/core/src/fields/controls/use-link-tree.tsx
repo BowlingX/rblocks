@@ -2,6 +2,13 @@
 
 import { useCallback, useMemo } from 'react'
 
+import type { IntlShape } from 'react-intl'
+
+import { compact } from 'es-toolkit'
+
+import type { DocumentTreeRowFragment } from '#gql/graphql.js'
+import type { CustomControlProps } from '#ui/form/json-form'
+
 import { documentTreeDescriptor, useDocumentNodeIcon } from '#cms/document-tree'
 import {
   type DocumentTreeNode,
@@ -17,8 +24,45 @@ import {
   type LinkControlOptions,
   linkMarker,
 } from '../link/helpers.js'
+import { messages } from './link.lang.js'
 
-export function useLinkTree(options: LinkControlOptions | undefined) {
+type LinkTreeProps = Pick<
+  CustomControlProps<unknown, LinkControlOptions>,
+  'options' | 'id' | 'disabled' | 'readOnly' | 'onFocus' | 'onBlur'
+>
+
+const documentRowIds = (rows: readonly DocumentTreeRowFragment[]) =>
+  new Map(
+    rows.flatMap((row) =>
+      row.__typename === 'PageNode' && row.documentId
+        ? [[row.documentId, row.rowId] as const]
+        : [],
+    ),
+  )
+
+const parentIds = (rows: readonly DocumentTreeRowFragment[]) => [
+  ...new Set(compact(rows.map((row) => row.parentId))),
+]
+
+/** A stored link's label while its page is not in the tree; the plain path while the tree loads. */
+export const missingLinkLabel = (
+  intl: IntlShape,
+  link: LinkFieldValue,
+  pending: boolean,
+) =>
+  pending
+    ? link.slugPath
+    : intl.formatMessage(messages.missing, { path: link.slugPath })
+
+/** The page tree behind the link controls, with the TreeSelect props they share. */
+export function useLinkTree({
+  options,
+  id,
+  disabled,
+  readOnly,
+  onFocus,
+  onBlur,
+}: LinkTreeProps) {
   const { dataSource, rows, allNodes, loading, error } = useTreeData(
     documentTreeDescriptor,
     'cache-first',
@@ -31,24 +75,8 @@ export function useLinkTree(options: LinkControlOptions | undefined) {
   )
   const getNodeLabel = useTreeNodeLabel()
   const getNodeIcon = useDocumentNodeIcon()
-
-  const rowIdByDocumentId = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const node of allNodes) {
-      if (node.__typename === 'PageNode' && node.documentId) {
-        map.set(node.documentId, node.rowId)
-      }
-    }
-    return map
-  }, [allNodes])
-
-  const defaultExpandedIds = useMemo(() => {
-    const parents = new Set<string>()
-    for (const node of allNodes) {
-      if (node.parentId) parents.add(node.parentId)
-    }
-    return [...parents]
-  }, [allNodes])
+  const rowIdByDocumentId = useMemo(() => documentRowIds(allNodes), [allNodes])
+  const defaultExpandedIds = useMemo(() => parentIds(allNodes), [allNodes])
 
   const isNodeSelectable = useCallback(
     (node: DocumentTreeNode) =>
@@ -66,13 +94,21 @@ export function useLinkTree(options: LinkControlOptions | undefined) {
   )
 
   return {
-    dataSource: resolvedDataSource,
+    selectProps: {
+      dataSource: resolvedDataSource,
+      getNodeLabel,
+      getNodeIcon,
+      isNodeSelectable,
+      defaultExpandedIds,
+      id,
+      disabled: disabled || pending,
+      readOnly,
+      onFocus,
+      onBlur,
+      clearable: true,
+    },
     pending,
-    getNodeLabel,
-    getNodeIcon,
     rowIdByDocumentId,
-    defaultExpandedIds,
-    isNodeSelectable,
     toLinkValue,
   }
 }

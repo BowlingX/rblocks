@@ -19,6 +19,7 @@ create view app_public.managed_oauth_client as
     c."jwksUri" as jwks_uri,
     c."applicationType" as application_type,
     coalesce(c."skipConsent", false) as skip_consent,
+    app_private.oauth_client_session_handoff(c.metadata, c."grantTypes", c."applicationType") as session_handoff,
     c."clientSecret" is not null as has_secret,
     c."userId" as owner_user_id,
     c.uri,
@@ -37,6 +38,7 @@ comment on column app_public.managed_oauth_client.jwks is 'The public JWK Set a 
 comment on column app_public.managed_oauth_client.jwks_uri is 'The https URL a `private_key_jwt` client''s public JWK Set is fetched from. Null when the set is stored in `jwks`, and for every other client.';
 comment on column app_public.managed_oauth_client.application_type is 'Whether the client redirects to a `web` or a `native` target. Null for clients that never redirect.';
 comment on column app_public.managed_oauth_client.skip_consent is 'Whether the client is trusted to sign people in without showing the consent screen.';
+comment on column app_public.managed_oauth_client.session_handoff is 'Whether the client may trade its access token for a session in its web views. Null for clients that cannot: everything but provisioned native app clients.';
 comment on column app_public.managed_oauth_client.has_secret is 'Whether the client holds a secret that can be rotated.';
 comment on column app_public.managed_oauth_client.owner_user_id is 'User who registered the client. Null for provisioned clients.';
 comment on column app_public.managed_oauth_client.uri is 'Homepage declared by the client. Null when not declared.';

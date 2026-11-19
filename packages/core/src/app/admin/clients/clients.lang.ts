@@ -49,6 +49,10 @@ export const messages = {
       defaultMessage:
         'Off for apps that cannot keep a secret, such as single-page or mobile apps. They authenticate with PKCE alone.',
     },
+    sessionHandoffLabel: { defaultMessage: 'Session handoff' },
+    sessionHandoffDescription: {
+      defaultMessage: 'Allows to trade an access token to a native web session',
+    },
     skipConsentLabel: { defaultMessage: 'Consent' },
     skipConsentPlaceholder: { defaultMessage: 'Skip the consent screen' },
     skipConsentDescription: {

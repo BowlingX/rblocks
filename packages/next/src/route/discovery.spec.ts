@@ -1,21 +1,41 @@
 import {
   NATIVE_APP_CLIENT_ID,
+  NATIVE_APP_REDIRECT_URI,
   NATIVE_APP_SCOPES,
 } from '@rblocks/core/auth-actions'
+import { logger } from '@rblocks/core/logger'
 import { CORE_VERSION } from '@rblocks/core/version'
 import {
   discoveryDocumentSchema,
   PROTOCOL_VERSION,
 } from '@rblocks/native-bridge/protocol'
 import { NATIVE_BRIDGE_VERSION } from '@rblocks/native-bridge/version'
-import { expect, it, vi } from 'vitest'
+import { cacheLife } from 'next/cache'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { defineTestApp } from '../__fixtures__/app.js'
 import { createRouteHandler } from './index.js'
 
-vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), revalidateTag: vi.fn() }))
 
-const handlers = createRouteHandler(defineTestApp())
+const NATIVE_CLIENT = {
+  redirectUri: NATIVE_APP_REDIRECT_URI,
+  scopes: [...NATIVE_APP_SCOPES],
+}
+
+const backend = vi.fn<typeof fetch>()
+let handlers: ReturnType<typeof createRouteHandler>
+
+beforeEach(() => {
+  vi.mocked(cacheLife).mockClear()
+  backend.mockImplementation(async () => Response.json(NATIVE_CLIENT))
+  vi.spyOn(globalThis, 'fetch').mockImplementation(backend)
+  handlers = createRouteHandler(defineTestApp())
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 function discover(
   path = '/.well-known/rblocks',
@@ -66,8 +86,11 @@ it('names the versions, the protocol range, the page, its presets and locales', 
   ).toEqual(['desktop', 'tablet', 'mobile'])
 })
 
-it('points the app at the public backend and the built-in native client', async () => {
+it('points the app at the public backend and the native client the backend registered', async () => {
   const document = await (await discover('/api/rblocks/discovery')).json()
+  expect(String(backend.mock.calls[0]?.[0])).toBe(
+    `http://localhost:9005/api/auth/native-app/client?client_id=${NATIVE_APP_CLIENT_ID}`,
+  )
   expect(document.backend).toEqual({
     graphqlUrl: 'http://localhost:9005/api/graphql',
     collaborationUrl: 'ws://localhost:9005/api/collaboration',
@@ -78,8 +101,32 @@ it('points the app at the public backend and the built-in native client', async 
     issuer: 'http://localhost:9005/api/auth',
     resource: 'http://localhost:9005',
     clientId: NATIVE_APP_CLIENT_ID,
+    redirectUri: NATIVE_APP_REDIRECT_URI,
     scopes: [...NATIVE_APP_SCOPES],
   })
+})
+
+it('caches the native client for five minutes', async () => {
+  await discover()
+  expect(cacheLife).toHaveBeenCalledExactlyOnceWith('native-client')
+})
+
+it('answers 503 while the backend names no native app client, and asks again after a minute', async () => {
+  const warned = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+  backend.mockResolvedValueOnce(new Response(null, { status: 404 }))
+  const response = await discover()
+  expect(response.status).toBe(503)
+  expect(response.headers.get('cache-control')).toBe('no-store')
+  expect(cacheLife).toHaveBeenCalledExactlyOnceWith('cms-absent')
+  expect(warned).toHaveBeenCalledOnce()
+})
+
+it('answers 503 without caching while the backend is unreachable, so a cached document stays in use', async () => {
+  const logged = vi.spyOn(logger, 'error').mockImplementation(() => {})
+  backend.mockRejectedValueOnce(new TypeError('fetch failed'))
+  expect((await discover()).status).toBe(503)
+  expect(cacheLife).not.toHaveBeenCalled()
+  expect(logged).toHaveBeenCalledOnce()
 })
 
 it('answers only GET', async () => {

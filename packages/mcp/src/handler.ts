@@ -153,7 +153,11 @@ const corsPolicy = cors({
     'traceparent',
     'tracestate',
   ],
-  exposeHeaders: ['mcp-session-id', ...TRACE_RESPONSE_HEADERS],
+  exposeHeaders: [
+    'mcp-session-id',
+    'www-authenticate',
+    ...TRACE_RESPONSE_HEADERS,
+  ],
 })
 
 function accessGate(options: WithStores, resourceMetadataUrl: string) {
