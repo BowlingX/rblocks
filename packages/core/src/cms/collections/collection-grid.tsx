@@ -12,12 +12,8 @@ import {
 } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
-import type { LinkFieldValue } from '#fields/link/types.js'
 import type { CollectionSchema } from '#schema/collection.js'
 
-import { documentLocation } from '#cms/references/group-usages.js'
-import { isLinkValue } from '#fields/link/helpers.js'
-import { isItemReference } from '#fields/reference/helpers.js'
 import { Badge } from '#ui/badge'
 import {
   type CellContext,
@@ -38,6 +34,11 @@ import type { CollectionRow } from './collection-row.js'
 import type { useCollectionItems } from './use-collection-items.js'
 
 import { AssetCell } from './asset-cell.js'
+import {
+  fieldValue,
+  formatField,
+  referenceLabel,
+} from './collection-cell-values.js'
 import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { messages } from './collection-grid.lang.js'
@@ -48,7 +49,6 @@ import {
 import { type CollectionTree, subRowsOf } from './collection-tree.js'
 import { messages as historyMessages } from './item-history.lang.js'
 import { ITEM_STATUS_LABELS, badgeStatus, publishKind } from './item-status.js'
-import { referencedItemLabel } from './item-title.js'
 
 const NO_IDS: ReadonlySet<string> = new Set()
 const STATUS_BADGE = {
@@ -68,9 +68,6 @@ export interface CollectionRowActions {
   onUnpublish?: (row: CollectionRow) => void
 }
 
-const fieldValue = (row: CollectionRow, key: string) =>
-  (row.draftData as Record<string, unknown> | null)?.[key]
-
 function StatusCell({ row }: CellContext<CollectionRow, unknown>) {
   const intl = useIntl()
   const badge = STATUS_BADGE[badgeStatus(row.original)]
@@ -79,50 +76,6 @@ function StatusCell({ row }: CellContext<CollectionRow, unknown>) {
       {intl.formatMessage(badge.label)}
     </Badge>
   )
-}
-
-function formatField(intl: IntlShape, field: CollectionField, value: unknown) {
-  if (value === undefined || value === null || value === '') return null
-  if (field.kind === 'number') return intl.formatNumber(Number(value))
-  if (field.kind === 'boolean') {
-    return value ? intl.formatMessage(messages.yes) : null
-  }
-  return String(value)
-}
-
-function referencedTitle(row: CollectionRow, id: string) {
-  const item = row.references?.nodes
-    .map((node) => (node && 'item' in node ? node.item : null))
-    .find((candidate) => candidate?.rowId === id && !candidate.deletedAt)
-  return item ? (item.draftTitle ?? null) : undefined
-}
-
-function linkedPath(row: CollectionRow, link: LinkFieldValue) {
-  const location = row.references?.nodes
-    .map((node) =>
-      node && 'document' in node ? documentLocation(node.document) : null,
-    )
-    .find((candidate) => candidate?.documentId === link.id)
-  return location?.slugPath ?? link.slugPath
-}
-
-function referenceLabel(
-  intl: IntlShape,
-  field: CollectionField,
-  row: CollectionRow,
-) {
-  const markers = [fieldValue(row, field.key)].flat()
-  const labels =
-    field.kind === 'link'
-      ? markers
-          .filter((marker) => isLinkValue(marker))
-          .map((marker) => linkedPath(row, marker))
-      : markers
-          .filter((marker) => isItemReference(marker))
-          .map((marker) =>
-            referencedItemLabel(intl, referencedTitle(row, marker.id)),
-          )
-  return labels.join(', ') || null
 }
 
 function AssetValueCell({ getValue }: CellContext<CollectionRow, unknown>) {

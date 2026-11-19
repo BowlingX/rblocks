@@ -166,6 +166,54 @@ function rowActions(
 
 const rowId = (event: AuditEventRowFragment) => event.rowId
 
+function auditColumns(
+  intl: IntlShape,
+  onShowChanges: (event: AuditEventRowFragment) => void,
+) {
+  return createDataGridColumns<AuditEventRowFragment>([
+    createDateColumn<AuditEventRowFragment>({
+      id: 'occurred_at',
+      accessorFn: (event) => event.occurredAt,
+      sortDescFirst: true,
+      header: intl.formatMessage(messages.colWhen),
+      withTime: true,
+    }),
+    createUserColumn<AuditEventRowFragment>({
+      id: 'actor',
+      header: intl.formatMessage(messages.colActor),
+      user: (event) => event.actor ?? null,
+      fallbackLabel: () => intl.formatMessage(messages.system),
+      via: (event) =>
+        event.viaClientId ? event.viaClient?.name || event.viaClientId : null,
+      accessorFn: (event) => event.actor?.name,
+    }),
+    {
+      id: 'target_kind',
+      accessorFn: (event) => event.targetKind,
+      header: intl.formatMessage(messages.colKind),
+      size: 140,
+      cell: KindCell,
+    },
+    {
+      id: 'action',
+      accessorFn: (event) => event.action,
+      header: intl.formatMessage(messages.colAction),
+      size: 160,
+      cell: ActionCell,
+    },
+    {
+      id: 'target',
+      enableSorting: false,
+      header: intl.formatMessage(messages.colTarget),
+      minSize: 200,
+      cell: TargetCell,
+    },
+    createActionsColumn<AuditEventRowFragment>((event) =>
+      rowActions(event, onShowChanges, intl),
+    ),
+  ])
+}
+
 export function AuditGrid({
   events,
   loading,
@@ -181,51 +229,7 @@ export function AuditGrid({
   const intl = useIntl()
 
   const columns = useMemo(
-    () =>
-      createDataGridColumns<AuditEventRowFragment>([
-        createDateColumn<AuditEventRowFragment>({
-          id: 'occurred_at',
-          accessorFn: (event) => event.occurredAt,
-          sortDescFirst: true,
-          header: intl.formatMessage(messages.colWhen),
-          withTime: true,
-        }),
-        createUserColumn<AuditEventRowFragment>({
-          id: 'actor',
-          header: intl.formatMessage(messages.colActor),
-          user: (event) => event.actor ?? null,
-          fallbackLabel: () => intl.formatMessage(messages.system),
-          via: (event) =>
-            event.viaClientId
-              ? event.viaClient?.name || event.viaClientId
-              : null,
-          accessorFn: (event) => event.actor?.name,
-        }),
-        {
-          id: 'target_kind',
-          accessorFn: (event) => event.targetKind,
-          header: intl.formatMessage(messages.colKind),
-          size: 140,
-          cell: KindCell,
-        },
-        {
-          id: 'action',
-          accessorFn: (event) => event.action,
-          header: intl.formatMessage(messages.colAction),
-          size: 160,
-          cell: ActionCell,
-        },
-        {
-          id: 'target',
-          enableSorting: false,
-          header: intl.formatMessage(messages.colTarget),
-          minSize: 200,
-          cell: TargetCell,
-        },
-        createActionsColumn<AuditEventRowFragment>((event) =>
-          rowActions(event, onShowChanges, intl),
-        ),
-      ]),
+    () => auditColumns(intl, onShowChanges),
     [intl, onShowChanges],
   )
 

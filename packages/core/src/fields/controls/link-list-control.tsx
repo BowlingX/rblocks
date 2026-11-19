@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 
+import { compact } from 'es-toolkit'
 import { useIntl } from 'react-intl'
 
 import type { CustomControlProps } from '#ui/form/json-form'
@@ -12,32 +13,17 @@ import type { LinkControlOptions } from '../link/helpers.js'
 import type { LinkFieldValue } from '../link/types.js'
 
 import { messages } from './link.lang.js'
-import { useLinkTree } from './use-link-tree.js'
+import { missingLinkLabel, useLinkTree } from './use-link-tree.js'
 
 const NO_ITEMS: LinkFieldValue[] = []
 
-export function LinkListControl({
-  value,
-  onChange,
-  id,
-  disabled,
-  readOnly,
-  placeholder,
-  onFocus,
-  onBlur,
-  options,
-}: CustomControlProps<LinkFieldValue[], LinkControlOptions>) {
+export function LinkListControl(
+  props: CustomControlProps<LinkFieldValue[], LinkControlOptions>,
+) {
+  const { value, onChange, placeholder } = props
   const intl = useIntl()
-  const {
-    dataSource,
-    pending,
-    getNodeLabel,
-    getNodeIcon,
-    rowIdByDocumentId,
-    defaultExpandedIds,
-    isNodeSelectable,
-    toLinkValue,
-  } = useLinkTree(options)
+  const { selectProps, pending, rowIdByDocumentId, toLinkValue } =
+    useLinkTree(props)
   const items = value ?? NO_ITEMS
 
   const itemByDocumentId = useMemo(
@@ -50,57 +36,41 @@ export function LinkListControl({
     [items, rowIdByDocumentId],
   )
 
+  const { dataSource } = selectProps
   const handleValueChange = useCallback(
-    (rowIds: string[]) => {
-      const next: LinkFieldValue[] = []
-      for (const rowId of rowIds) {
-        const node = dataSource.getNode(rowId)
-        const documentId = node?.documentId ?? rowId
-        const existing = itemByDocumentId.get(documentId)
-        if (existing) {
-          next.push(existing)
-          continue
-        }
-        const fresh = toLinkValue(rowId)
-        if (fresh) next.push(fresh)
-      }
-      onChange(next)
-    },
+    (rowIds: string[]) =>
+      onChange(
+        compact(
+          rowIds.map(
+            (rowId) =>
+              itemByDocumentId.get(
+                dataSource.getNode(rowId)?.documentId ?? rowId,
+              ) ?? toLinkValue(rowId),
+          ),
+        ),
+      ),
     [dataSource, itemByDocumentId, toLinkValue, onChange],
   )
 
   const getMissingNodeLabel = useCallback(
     (nodeId: string) => {
       const item = itemByDocumentId.get(nodeId)
-      if (!item) return nodeId
-      return pending
-        ? item.slugPath
-        : intl.formatMessage(messages.missing, { path: item.slugPath })
+      return item ? missingLinkLabel(intl, item, pending) : nodeId
     },
-    [itemByDocumentId, pending, intl],
+    [itemByDocumentId, intl, pending],
   )
 
   return (
     <TreeSelect
       multiple
       selectionMode="independent"
-      id={id}
-      dataSource={dataSource}
-      getNodeLabel={getNodeLabel}
-      getNodeIcon={getNodeIcon}
-      isNodeSelectable={isNodeSelectable}
+      {...selectProps}
       getMissingNodeLabel={getMissingNodeLabel}
-      defaultExpandedIds={defaultExpandedIds}
       value={selectedRowIds}
       onValueChange={handleValueChange}
       placeholder={
         placeholder ?? intl.formatMessage(messages.placeholderMultiple)
       }
-      disabled={disabled || pending}
-      readOnly={readOnly}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      clearable
     />
   )
 }

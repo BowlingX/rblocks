@@ -8,53 +8,22 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import type {
-  RichTextEditingStore,
-  RichTextEditingStoreApi,
-} from '../richtext/richtext-store.js'
-import type { EditorStore, EditorStoreApi } from '../store.js'
+import type { RichTextEditingStoreApi } from '../richtext/richtext-store.js'
+import type { EditorStoreApi } from '../store.js'
 
-import {
-  type DocumentNavigationContextValue,
-  useDocumentNavigation,
-} from '../document-navigation.js'
+import { useDocumentNavigation } from '../document-navigation.js'
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import {
   useRichTextEditingStore,
   useRichTextEditingStoreApi,
 } from '../richtext/richtext-store-context.js'
-import { getSelectionInfo } from '../selection.js'
 import { getElementAtPoint } from '../utils.js'
+import { editAtPoint, selectAtPoint } from './canvas-click.js'
 import cssStyles from './editor-event-layer.module.css'
-import { isOutsideCanvas } from './hit-test.js'
-import { resolveRichTextEditTarget } from './richtext-detection.js'
 import { useOverlayRecalculation } from './use-overlay-recalculation.js'
 
 interface EditorEventLayerProps {
   doc?: PageDocument<SchemaRegistry> | null
-}
-
-function ignoresCanvasClick(state: EditorStore, e: MouseEvent) {
-  return (
-    isOutsideCanvas(e.target, state.canvasElement) ||
-    state.isDragging ||
-    state.isCanvasTransforming
-  )
-}
-
-function selectAtPoint(state: EditorStore, e: MouseEvent, docId?: string) {
-  if (ignoresCanvasClick(state, e) || !state.transformedElementRef) return
-  const result = getElementAtPoint(state, e.clientX, e.clientY, docId)
-
-  // Toggle off on re-click, but allow selecting the same node in a different iframe.
-  if (
-    state.selectedNodeId === result?.nodeId &&
-    state.selectedIframeId === result?.iframeId
-  ) {
-    return state.setSelected(null)
-  }
-  const info = result && getSelectionInfo(state, result.iframeId, result.nodeId)
-  state.setSelected(info ?? null)
 }
 
 function useWindowPointerTracking(store: EditorStoreApi) {
@@ -67,31 +36,6 @@ function useWindowPointerTracking(store: EditorStoreApi) {
     window.addEventListener('dragover', track, { signal: controller.signal })
     return () => controller.abort()
   }, [store])
-}
-
-function editAtPoint(
-  state: EditorStore,
-  richText: RichTextEditingStore,
-  doc: PageDocument<SchemaRegistry> | null | undefined,
-  navigation: DocumentNavigationContextValue | null,
-  e: MouseEvent,
-) {
-  if (!doc || richText.isEditing || ignoresCanvasClick(state, e)) return
-  const result = getElementAtPoint(state, e.clientX, e.clientY, doc.ydoc.guid)
-  if (!result) return
-
-  if (result.isSymbol && result.symbolRefId && navigation) {
-    navigation.pushSymbol(result.symbolRefId)
-    state.setSelected(null)
-    state.setHovered(null)
-    return
-  }
-
-  const target = resolveRichTextEditTarget(doc, result.hit)
-  if (!target) return
-  state.setSelected(null)
-  state.setHovered(null)
-  richText.startEditing(target)
 }
 
 function useWindowClickHandlers(

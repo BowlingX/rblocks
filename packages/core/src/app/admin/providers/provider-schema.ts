@@ -1,12 +1,15 @@
 import type { IntlShape } from 'react-intl'
 
+import type { IdentityProviderRowFragment } from '#gql/graphql.js'
+
+import { compactNodes } from '#cms/restore/use-compact-nodes.js'
 import { type PropsOf, defineComponent, field } from '#schema'
 
 import { roleOptions } from '../users/user-status.js'
 import { providerCustomField } from './provider-controls.js'
 import { DEFAULT_SCOPES } from './provider-templates.js'
 import { messages } from './providers.lang.js'
-import { EMPTY_MAPPING } from './role-mapping.js'
+import { EMPTY_MAPPING, roleMappingFromJson } from './role-mapping.js'
 
 const PROVIDER_ID_RE = /^[a-z0-9][a-z0-9-]{1,62}$/u
 
@@ -127,4 +130,23 @@ export const EMPTY_PROVIDER: ProviderFormData = {
   roleMapping: EMPTY_MAPPING,
   pkce: true,
   enabled: true,
+}
+
+/** The form's values for a stored provider; defaults for a new one. The secret stays empty. */
+export function providerFormData(
+  provider: IdentityProviderRowFragment | null | undefined,
+): ProviderFormData {
+  if (!provider) return EMPTY_PROVIDER
+  return {
+    displayName: provider.displayName ?? '',
+    providerId: provider.providerId ?? '',
+    issuer: provider.issuer ?? '',
+    clientId: provider.clientId ?? '',
+    clientSecret: '',
+    scopes: compactNodes(provider.scopes),
+    allowedDomains: compactNodes(provider.allowedDomains),
+    roleMapping: roleMappingFromJson(provider.roleMapping),
+    pkce: provider.pkce ?? true,
+    enabled: provider.enabled ?? true,
+  }
 }

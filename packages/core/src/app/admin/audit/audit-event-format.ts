@@ -99,13 +99,11 @@ export function targetDetailOf(
 ) {
   const node = treeNodeOf(event)
   if (node) return node.slugPath ?? null
-  const summary = event.summary as {
+  const { email = null, collection } = (event.summary ?? {}) as {
     email?: string
     collection?: string
-  } | null
-  if (summary?.collection)
-    return collectionLabel(collections, summary.collection)
-  return summary?.email ?? null
+  }
+  return collection ? collectionLabel(collections, collection) : email
 }
 
 function publishIdOf(event: AuditEventRowFragment) {
