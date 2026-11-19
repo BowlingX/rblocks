@@ -30,7 +30,7 @@ export const EDIT_OPEN_DOCUMENT_DESCRIPTION = editDescription(
   'get_open_document_nodes',
 )
 
-export const EditOpenDocumentInput = z.object({ ops: EditOpsSchema })
+export const EditOpenDocumentInput = z.strictObject({ ops: EditOpsSchema })
 
 interface OpenTarget {
   doc: PageDocument<SchemaRegistry>

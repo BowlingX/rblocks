@@ -30,7 +30,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 function moveInput(name: z.ZodType<string>) {
-  return z.object({
+  return z.strictObject({
     collection: name,
     id: ID_INPUT,
     before: ID_INPUT.optional().describe('Place it just before this item.'),

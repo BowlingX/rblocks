@@ -24,7 +24,7 @@ const DESCRIPTION = [
   'get_document narrows the preview to that node. Nothing is modified.',
 ].join(' ')
 
-export const RenderDocumentInputSchema = z.object({
+export const RenderDocumentInputSchema = z.strictObject({
   ...variantTargetShape('render'),
   source: RenderSourceSchema.optional().describe(
     'Defaults to draft. Templates never publish; `published` shows their draft with published symbols.',

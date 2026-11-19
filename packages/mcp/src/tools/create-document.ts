@@ -49,7 +49,7 @@ export function createDocumentInputSchema(
   const type = (typed ? z.enum(typeNames) : z.never().optional()).describe(
     'Document type from list_document_types.',
   )
-  const advertised = z.object({
+  const advertised = z.strictObject({
     kind: KindSchema,
     ...placement,
     slug: pageSlugSchema.describe(

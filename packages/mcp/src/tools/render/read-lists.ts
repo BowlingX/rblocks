@@ -31,13 +31,13 @@ const PAGING = {
 
 const ExpandSchema = z.union([
   z.string(),
-  z.object({ path: z.string(), fields: z.array(z.string()).nullish() }),
+  z.strictObject({ path: z.string(), fields: z.array(z.string()).nullish() }),
 ])
 
-const InputSchema = z.object({
+export const ReadListsInputSchema = z.strictObject({
   drafts: z.boolean().describe('False reads what is published.'),
   context: z
-    .object({
+    .strictObject({
       at: z.string().nullish(),
       variants: z.array(z.string()).max(100).optional(),
     })
@@ -45,7 +45,7 @@ const InputSchema = z.object({
     .describe('The variant each page shows; documents only.'),
   collections: z
     .array(
-      z.object({
+      z.strictObject({
         collection: z.string(),
         ...PAGING,
         search: z.string().optional(),
@@ -56,7 +56,7 @@ const InputSchema = z.object({
     .default([]),
   documents: z
     .array(
-      z.object({
+      z.strictObject({
         ...PAGING,
         expand: z.array(z.literal('$ancestors')).optional(),
       }),
@@ -88,7 +88,7 @@ export function registerReadListsTool(server: ToolServer, deps: ReadListsDeps) {
       title: 'Read render lists',
       description:
         'Used by the preview app: reads the collection items and pages that collection and document fields of a preview show. Not for the model.',
-      inputSchema: InputSchema,
+      inputSchema: ReadListsInputSchema,
       outputSchema: ListPagesSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

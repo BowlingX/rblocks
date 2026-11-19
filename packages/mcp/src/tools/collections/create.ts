@@ -35,7 +35,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 function createInput(name: z.ZodType<string>) {
-  return z.object({
+  return z.strictObject({
     collection: name,
     items: z.array(DATA_INPUT).min(1).max(MAX_ITEMS),
     upsertKey: z

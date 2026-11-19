@@ -36,7 +36,7 @@ const DESCRIPTION = [
   STAMP_NOTE,
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   tree: z.enum(TREE_KINDS).describe('Which tree to act on.'),
   action: z
     .enum([

@@ -99,7 +99,7 @@ async function searchPages(gql: GraphQLClient, args: FindDocumentsInput) {
 
 export type FindDocumentsInput = z.infer<typeof FindInputSchema>
 
-const FindInputSchema = z.object({
+const FindInputSchema = z.strictObject({
   query: z
     .string()
     .min(1)
@@ -143,7 +143,7 @@ const GetOutputSchema = DocumentRowSchema.extend({
 
 type GetOutput = z.infer<typeof GetOutputSchema>
 
-const GetInputSchema = z.object({
+const GetInputSchema = z.strictObject({
   ...variantTargetShape('read'),
   assembled: z
     .boolean()

@@ -31,7 +31,7 @@ const DESCRIPTION = editDescription(
   'get_document_nodes',
 )
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   ...variantTargetShape('edit'),
   ops: EditOpsSchema,
 })

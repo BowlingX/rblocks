@@ -14,6 +14,7 @@ import { describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
 import { componentTarget, documentTarget } from '#app/__fixtures__/targets.js'
+import { ReadListsInputSchema } from '#tools/render/read-lists.js'
 
 import type { CallToolResult, HostBridge } from '../bridge/host-bridge.js'
 
@@ -52,8 +53,10 @@ const homepage = { id: 'd1', type: 'page', name: 'Homepage', data: {} }
 
 function bridgeAnswering(answer: (args: Record<string, unknown>) => unknown) {
   const callTool = vi.fn(
-    async (_name: string, args: Record<string, unknown>) =>
-      answer(args) as CallToolResult,
+    async (_name: string, args: Record<string, unknown>) => {
+      ReadListsInputSchema.parse(args)
+      return answer(args) as CallToolResult
+    },
   )
   return { bridge: { callTool } as unknown as HostBridge, callTool }
 }

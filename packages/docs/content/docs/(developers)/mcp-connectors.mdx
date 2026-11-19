@@ -59,6 +59,8 @@ See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/au
 
 When the tools change, as after a schema change in development, clients listening on the 2026-07-28 protocol receive `notifications/tools/list_changed`.
 
+Tool inputs are strict: a call carrying a key the tool does not declare is refused, naming the key.
+
 Changes follow the editor's [publish flow](/docs/architecture/publish-flow).
 MCP tools never submit a publish.
 

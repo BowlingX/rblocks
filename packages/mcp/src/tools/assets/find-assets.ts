@@ -38,7 +38,7 @@ const CategorySchema = z
   .enum(ASSET_CATEGORIES)
   .describe('Restrict the result to one media category.')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   query: z
     .string()
     .optional()

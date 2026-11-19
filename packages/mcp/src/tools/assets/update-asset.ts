@@ -27,7 +27,7 @@ const DESCRIPTION = [
   "through `name`, which find_assets reports as the entry's `name`.",
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   assetId: z
     .string()
     .describe('Asset id, as `assetId` from find_assets, not `nodeRowId`.'),

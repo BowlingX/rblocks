@@ -15,7 +15,7 @@ import {
 import { RefreshRenderSchema, RenderOriginSchema } from './target.js'
 import { registerAppOnlyTool } from './ui-meta.js'
 
-const InputSchema = z.object({ origin: RenderOriginSchema })
+const InputSchema = z.strictObject({ origin: RenderOriginSchema })
 
 const GONE = 'That row no longer exists; the preview keeps its current target.'
 

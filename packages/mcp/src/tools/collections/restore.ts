@@ -29,7 +29,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 function restoreInput(name: z.ZodType<string>) {
-  return z.object({
+  return z.strictObject({
     collection: name,
     id: ID_INPUT.describe(
       'An item id from find_collection_items with `deleted`.',

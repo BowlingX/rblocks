@@ -25,7 +25,7 @@ const DESCRIPTION = [
   'Claude currently blocks that frame.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   document: RenderDocumentInputSchema.optional(),
   component: PreviewComponentInputSchema.optional(),
   viewport: ViewportSchema.optional().describe(
