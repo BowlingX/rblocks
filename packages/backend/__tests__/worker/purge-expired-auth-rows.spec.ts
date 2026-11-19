@@ -70,15 +70,22 @@ async function seedAccessToken(
 async function seedRefreshToken(
   clientId: string,
   userId: string,
-  options: { expiresInSeconds: number; revokedSecondsAgo?: number },
+  options: {
+    expiresInSeconds: number
+    revokedSecondsAgo?: number
+    replayEndsInSeconds?: number
+  },
 ) {
   const id = randomUUID()
   await using owner = await openOwnerClient()
   await owner.client.query(
     `insert into app_auth."oauthRefreshToken"
-       ("id", "token", "clientId", "userId", "expiresAt", "revoked", "scopes")
+       ("id", "token", "clientId", "userId", "expiresAt", "revoked",
+        "rotationReplayResponse", "rotationReplayExpiresAt", "scopes")
      values ($1, $2, $3, $4, now() + make_interval(secs => $5),
        case when $6::int is null then null else now() - make_interval(secs => $6::int) end,
+       case when $7::int is null then null else 'response' end,
+       now() + make_interval(secs => $7::int),
        '["content:read"]'::jsonb)`,
     [
       id,
@@ -87,9 +94,20 @@ async function seedRefreshToken(
       userId,
       options.expiresInSeconds,
       options.revokedSecondsAgo ?? null,
+      options.replayEndsInSeconds ?? null,
     ],
   )
   return id
+}
+
+async function storedReplay(id: string) {
+  await using owner = await openOwnerClient()
+  const { rows } = await owner.client.query<{ response: string | null }>(
+    `select "rotationReplayResponse" as response
+       from app_auth."oauthRefreshToken" where "id" = $1`,
+    [id],
+  )
+  return rows[0]?.response
 }
 
 async function exists(table: string, id: string) {
@@ -189,5 +207,25 @@ describe('expired auth row sweeps', () => {
     expect(await exists('oauthRefreshToken', rotatedRefresh)).toBe(true)
     expect(await exists('oauthRefreshToken', recentlyRevoked)).toBe(true)
     expect(await exists('oauthRefreshToken', liveRefresh)).toBe(true)
+  })
+
+  test('a stored refresh response goes once its reuse interval passed', async () => {
+    const [userId, clientId] = await Promise.all([seedUser(), seedClient()])
+    const rotated = { expiresInSeconds: 20 * DAY, revokedSecondsAgo: 90 }
+    const [passed, open] = await Promise.all([
+      seedRefreshToken(clientId, userId, {
+        ...rotated,
+        replayEndsInSeconds: -30,
+      }),
+      seedRefreshToken(clientId, userId, {
+        ...rotated,
+        replayEndsInSeconds: 30,
+      }),
+    ])
+
+    await purgeExpiredOauthTokens({}, buildPoolHelpers(getDbPool()))
+
+    expect(await storedReplay(passed)).toBeNull()
+    expect(await storedReplay(open)).toBe('response')
   })
 })

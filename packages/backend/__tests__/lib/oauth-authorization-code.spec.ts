@@ -11,7 +11,11 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { config } from '#config.js'
 import { SELF_REGISTERED_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 
-import { refreshTokens, requestClientToken } from '../helpers/oauth.js'
+import {
+  endRefreshReuseInterval,
+  refreshTokens,
+  requestClientToken,
+} from '../helpers/oauth.js'
 import {
   createTestUser,
   getTestApp,
@@ -541,10 +545,24 @@ describe('refresh tokens', () => {
     expect(refreshed.refresh_token).not.toBe(token.refresh_token)
   })
 
-  test('a rotated refresh token cannot be reused', async () => {
+  test('a refresh retried within the reuse interval gets the same tokens', async () => {
+    const { clientId, token } = await grant(OFFLINE_REQUEST)
+    const first = await refresh(clientId, token.refresh_token!)
+    const rotated = (await first.json()) as TokenResponse
+
+    const retried = await refresh(clientId, token.refresh_token!)
+    expect(retried.status).toBe(200)
+    expect(await retried.json()).toMatchObject({
+      access_token: rotated.access_token,
+      refresh_token: rotated.refresh_token,
+    })
+  })
+
+  test('a rotated refresh token cannot be reused after the reuse interval', async () => {
     const { clientId, token } = await grant(OFFLINE_REQUEST)
     const first = token.refresh_token!
     expect((await refresh(clientId, first)).status).toBe(200)
+    await endRefreshReuseInterval('clientId', clientId)
 
     const replay = await refresh(clientId, first)
     expect(replay.status).toBe(400)
