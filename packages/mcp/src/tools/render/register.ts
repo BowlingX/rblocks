@@ -15,7 +15,10 @@ import { registerReadSnapshotTool } from './read-snapshot.js'
 import { registerRefreshTargetTool } from './refresh-target.js'
 import { registerRenderDocumentTool } from './render-document.js'
 import { registerScreenshotPreviewTool } from './screenshot-preview.js'
-import { registerSubmitScreenshotTool } from './submit-screenshot.js'
+import {
+  registerClaimScreenshotTool,
+  registerSubmitScreenshotTool,
+} from './submit-screenshot.js'
 
 export interface PreviewApp {
   app: McpAppOptions
@@ -39,19 +42,30 @@ export function preparePreviewApp(app: McpAppOptions): PreviewApp {
 
 interface RenderDeps extends SnapshotDeps, ReadListsDeps, CaptureAccess {
   preview: PreviewApp
+  /** The caller declared its capabilities without MCP Apps, so it renders no view. */
+  withoutUi: boolean
+}
+
+function registerViewTools(server: ToolServer, deps: RenderDeps) {
+  const { app, appOrigin } = deps.preview
+  const renderDeps = { gql: deps.gql, editorUrl: app.editorUrl }
+  registerRefreshTargetTool(server, renderDeps)
+  registerReadSnapshotTool(server, deps)
+  registerReadListsTool(server, deps)
+  registerPreviewNonceTool(server, app.secret, appOrigin, app.verifyPath)
+  registerScreenshotPreviewTool(server, { ...deps, ...renderDeps })
+  registerClaimScreenshotTool(server, deps)
+  registerSubmitScreenshotTool(server, deps)
+  registerReadScreenshotTool(server, deps, app.watchdogMs)
 }
 
 export function registerRenderTools(server: ToolServer, deps: RenderDeps) {
   const { app, shellHtml, appOrigin } = deps.preview
   registerPreviewResource(server, shellHtml, appOrigin)
-  const renderDeps = { gql: deps.gql, editorUrl: app.editorUrl }
-  registerRenderDocumentTool(server, renderDeps)
-  registerRefreshTargetTool(server, renderDeps)
+  registerRenderDocumentTool(server, {
+    gql: deps.gql,
+    editorUrl: app.editorUrl,
+  })
   registerPreviewComponentTool(server, deps, app.editorUrl)
-  registerReadSnapshotTool(server, deps)
-  registerReadListsTool(server, deps)
-  registerPreviewNonceTool(server, app.secret, appOrigin, app.verifyPath)
-  registerScreenshotPreviewTool(server, { ...deps, ...renderDeps })
-  registerSubmitScreenshotTool(server, deps)
-  registerReadScreenshotTool(server, deps)
+  if (!deps.withoutUi) registerViewTools(server, deps)
 }

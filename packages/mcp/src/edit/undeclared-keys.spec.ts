@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import { droppedKeyPaths, patchProblems } from './undeclared-keys.js'
+import { carryItemIds } from './item-ids.js'
+import {
+  droppedKeyPaths,
+  patchProblems,
+  withUnionNote,
+} from './undeclared-keys.js'
 
 describe('droppedKeyPaths', () => {
   it('reports a key the parse removed, at its full path', () => {
@@ -64,6 +69,65 @@ describe('patchProblems', () => {
 
     expect(message).toContain('"block.image" is undeclared.')
     expect(message).toContain('an earlier option matched this value first')
+  })
+
+  it('keeps the `__id` of list items only for a write that carries them', () => {
+    const rows = z.array(
+      z.object({
+        title: z.string().trim(),
+        cells: z.array(z.object({ n: z.number() })),
+      }),
+    )
+    const check = (carry?: typeof carryItemIds) =>
+      patchProblems(
+        {
+          rows: [
+            { __id: 'row', title: ' a ', cells: [{ __id: 'cell', n: 1 }] },
+          ],
+        },
+        () => rows,
+        (path) => path,
+        [],
+        carry,
+      )
+
+    expect(check(carryItemIds)).toEqual({
+      messages: [],
+      parsed: {
+        rows: [{ __id: 'row', title: 'a', cells: [{ __id: 'cell', n: 1 }] }],
+      },
+    })
+    expect(check().messages).toEqual([
+      withUnionNote('rows.0.__id'),
+      withUnionNote('rows.0.cells.0.__id'),
+    ])
+  })
+
+  it('carries no `__id` into a list the parse resized, nor into an object outside a list', () => {
+    const shape: Record<string, z.ZodType> = {
+      rows: z
+        .array(z.object({ title: z.string() }))
+        .transform((items) => items.filter((item) => item.title)),
+      card: z.object({ title: z.string() }),
+    }
+    const { messages } = patchProblems(
+      {
+        rows: [
+          { __id: 'a', title: '' },
+          { __id: 'b', title: 'kept' },
+        ],
+        card: { __id: 'c', title: 'card' },
+      },
+      (key) => shape[key],
+      (path) => path,
+      [],
+      carryItemIds,
+    )
+
+    expect(messages).toEqual([
+      withUnionNote('rows.0.__id'),
+      withUnionNote('card.__id'),
+    ])
   })
 
   it('refuses "" where the field clears to null', () => {

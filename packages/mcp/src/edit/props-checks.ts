@@ -19,6 +19,7 @@ import { blankStringProblems } from './blank-strings.js'
 import { problems } from './check-context.js'
 import { indexBoundProblems } from './index-bounds.js'
 import { issueLines } from './issue-lines.js'
+import { carryItemIds, movedItemProblems } from './item-ids.js'
 import { newIssueProblems } from './new-issues.js'
 import { propsFrom } from './reference-targets.js'
 import {
@@ -77,8 +78,13 @@ export function propProblems(
   if (typeof resolved === 'string') return problems(index, op.op, resolved)
   const { type, schema, descriptor } = resolved
   const current = doc.getNodeProps(op.node)
-  const bounds = indexBoundProblems(current, Object.keys(op.patch))
-  if (bounds.length > 0) return problems(index, op.op, ...bounds)
+  const misaddressed = [
+    ...indexBoundProblems(current, Object.keys(op.patch)),
+    ...movedItemProblems(op.patch, current),
+  ]
+  if (misaddressed.length > 0) {
+    return problems(index, op.op, ...misaddressed)
+  }
   const props = propsFrom(op.patch, current)
   const bag = resolvedBagProblems(op.patch, descriptor, ctx, props)
 
@@ -87,6 +93,7 @@ export function propProblems(
     (path) => getSchemaAtPath(schema.props, path, props) ?? undefined,
     (path) => notAPropOf(path, type, PATH_HINT),
     bag.refused,
+    carryItemIds,
   )
   Object.assign(op.patch, patch.parsed)
   const messages = [...bag.messages, ...patch.messages]
@@ -149,6 +156,7 @@ export function createPropsProblems(
   if (schema) {
     const parsed = validateNodeProps(schema, op.type, props)
     if (parsed.success) {
+      carryItemIds(props, parsed.parsedProps)
       for (const dropped of droppedKeyPaths(props, parsed.parsedProps)) {
         messages.push(creationKeyProblem(dropped, props, op.type))
       }

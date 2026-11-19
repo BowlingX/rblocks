@@ -78,23 +78,27 @@ export function HostGate({
   return message ? <Failed message={message} /> : children
 }
 
+/** A descriptor for the app's own failures; tool errors arrive as text from the server. */
+export function useProblemText(problem: MessageDescriptor | string | null) {
+  const intl = useIntl()
+  return problem === null || typeof problem === 'string'
+    ? problem
+    : intl.formatMessage(problem)
+}
+
 export function Failed({
   message,
   onRetry,
   error,
 }: {
-  /** A descriptor for the app's own failures; tool errors arrive as text from the server. */
   message: MessageDescriptor | string
   onRetry?: () => void
   /** A caught render error, shown as a copyable stack trace. */
   error?: unknown
 }) {
-  const intl = useIntl()
   return (
     <StateBox role="alert">
-      <Text variant="secondary">
-        {typeof message === 'string' ? message : intl.formatMessage(message)}
-      </Text>
+      <Text variant="secondary">{useProblemText(message)}</Text>
       {onRetry && (
         <Button size="sm" onClick={onRetry}>
           <FormattedMessage {...messages.retry} />

@@ -458,9 +458,12 @@ it('server identity: advertises the brand icons to a connected client', async ()
   ])
 })
 
-const envelope = (protocolVersion: string) => ({
+const envelope = (
+  protocolVersion: string,
+  capabilities: Record<string, unknown> | null = {},
+) => ({
   [PROTOCOL_VERSION_META_KEY]: protocolVersion,
-  [CLIENT_CAPABILITIES_META_KEY]: {},
+  [CLIENT_CAPABILITIES_META_KEY]: capabilities,
   [CLIENT_INFO_META_KEY]: { name: 'spec', version: '0.0.0' },
 })
 
@@ -491,12 +494,16 @@ function postRpc(
   )
 }
 
-async function toolsList(protocolVersion?: string) {
+async function toolsList(
+  protocolVersion?: string,
+  capabilities?: Record<string, unknown> | null,
+  options?: ConnectOptions,
+) {
   const modern = protocolVersion !== undefined
   const response = await postRpc(
-    createHandler(),
+    createHandler(options),
     'tools/list',
-    modern ? { _meta: envelope(protocolVersion) } : undefined,
+    modern ? { _meta: envelope(protocolVersion, capabilities) } : undefined,
     modern
       ? { 'mcp-method': 'tools/list', 'mcp-protocol-version': protocolVersion }
       : undefined,
@@ -542,6 +549,7 @@ const FULL_TOOL_SURFACE = [
   'finish_asset_upload',
   'get_collection_item',
   'get_document',
+  'get_document_nodes',
   'list_collections',
   'list_components',
   'list_document_types',
@@ -855,40 +863,38 @@ it('MCP Apps: binds the render tools to the preview resource', async () => {
   await client.close()
 })
 
-async function callModern(name: string, capabilities: Record<string, unknown>) {
-  const response = await postRpc(
-    createHandler({ app: APP }),
-    'tools/call',
-    {
-      name,
-      arguments: {},
-      _meta: {
-        ...envelope('2026-07-28'),
-        [CLIENT_CAPABILITIES_META_KEY]: capabilities,
-      },
-    },
-    {
-      'mcp-method': 'tools/call',
-      'mcp-name': name,
-      'mcp-protocol-version': '2026-07-28',
-    },
+const WITH_UI = { extensions: { [UI_EXTENSION_ID]: {} } }
+
+const LINK_TOOLS = ['render_document', 'preview_component']
+const VIEW_TOOLS = [
+  'refresh_render_target',
+  'read_render_snapshot',
+  'read_render_lists',
+  'preview_nonce',
+  'screenshot_preview',
+  'read_preview_screenshot',
+  'claim_preview_screenshot',
+  'submit_preview_screenshot',
+]
+
+async function previewTools(capabilities?: Record<string, unknown>) {
+  const { body } = await toolsList(capabilities && '2026-07-28', capabilities, {
+    app: APP,
+  })
+  return [...LINK_TOOLS, ...VIEW_TOOLS].filter((name) =>
+    body.includes(`"name":"${name}"`),
   )
-  const body = (await response.json()) as {
-    result: { isError?: boolean; content: { text?: string }[] }
-  }
-  return body.result
 }
 
-it('MCP Apps: serves the app-only tools to clients that declare MCP Apps', async () => {
-  const refused = await callModern('preview_nonce', { roots: {} })
-  expect(refused.isError).toBe(true)
-  expect(refused.content[0]?.text).toContain('MCP Apps')
+it('MCP Apps: lists the tools a view needs unless the client declares capabilities without MCP Apps', async () => {
+  const all = [...LINK_TOOLS, ...VIEW_TOOLS]
+  expect(await previewTools({ roots: {} })).toEqual(LINK_TOOLS)
+  expect(await previewTools(WITH_UI)).toEqual(all)
+  expect(await previewTools()).toEqual(all)
+})
 
-  const allowed = await callModern('preview_nonce', {
-    extensions: { [UI_EXTENSION_ID]: {} },
-  })
-  expect(allowed.isError).toBeUndefined()
-  expect(allowed.content[0]?.text).toBe('Nonce issued.')
+it('MCP Apps: leaves a malformed capabilities declaration to the SDK', async () => {
+  expect((await toolsList('2026-07-28', null)).status).toBe(400)
 })
 
 it('MCP Apps: issues nonces the verify handler accepts', async () => {

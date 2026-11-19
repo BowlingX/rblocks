@@ -26,6 +26,7 @@ import {
   EDITING_ROOT_DOC,
   type EditingPresence,
 } from '@rblocks/core/sync/awareness'
+import * as z from 'zod'
 
 import type { ComponentDescriptor } from '#registry/project-schema.js'
 import type { EditContext } from '#tools/edit-core.js'
@@ -41,10 +42,13 @@ import {
   listComponents,
 } from '#tools/components.js'
 import {
+  ITEM_ID_NOTE,
   LIVE_CONTENT_NOTE,
-  liveFieldsOf,
   METADATA_NOTE,
+  NodeIdsSchema,
+  nodesDescription,
   readLiveFields,
+  readLiveNodes,
 } from '#tools/live-document.js'
 import {
   SEARCH_LOOKUP_DESCRIPTION,
@@ -78,9 +82,18 @@ const OPEN_DOCUMENT_DESCRIPTION = [
   LIVE_CONTENT_NOTE,
   'When the editor is drilled into a symbol, `symbolId` is set and the content',
   "is the symbol's own document.",
+  ITEM_ID_NOTE,
   METADATA_NOTE,
   '`names` are editor-facing node labels by node id.',
+  'get_open_document_nodes re-reads single nodes afterwards.',
 ].join(' ')
+
+const OPEN_DOCUMENT_NODES_DESCRIPTION = nodesDescription(
+  'the document open in the editor',
+  'get_open_document',
+)
+
+const OpenDocumentNodesInput = z.object({ nodes: NodeIdsSchema })
 
 interface OpenDocument {
   target: WorkspaceTarget
@@ -188,9 +201,25 @@ function OpenDocumentTool(open: OpenDocument) {
     execute: guarded('get_open_document', () =>
       jsonResult({
         ...openDocumentIdentity(open),
-        ...liveFieldsOf(readLiveFields(open.nav.currentDoc)),
+        ...readLiveFields(open.nav.currentDoc),
       }),
     ),
+  })
+
+  useWebMCP({
+    name: 'get_open_document_nodes',
+    description: OPEN_DOCUMENT_NODES_DESCRIPTION,
+    inputSchema: OpenDocumentNodesInput,
+    annotations: { title: 'Open document nodes', ...READ_ONLY },
+    execute: guarded('get_open_document_nodes', (input) => {
+      const parsed = OpenDocumentNodesInput.safeParse(input)
+      return parsed.success
+        ? jsonResult({
+            ...openDocumentIdentity(open),
+            ...readLiveNodes(open.nav.currentDoc, parsed.data.nodes),
+          })
+        : invalidArguments(parsed.error)
+    }),
   })
   return null
 }

@@ -27,7 +27,7 @@ import {
   type ExchangeState,
 } from './auth/backend-token.js'
 import { grantableScopesLoader } from './auth/grantable-scopes.js'
-import { stepUpGate, type StepUpEnv } from './auth/step-up.js'
+import { messagesOf, stepUpGate, type StepUpEnv } from './auth/step-up.js'
 import { createJwksVerifier } from './auth/verifier.js'
 import { type McpAssetMetadataSchema } from './registry/asset-metadata.js'
 import { projectCollectionRegistry } from './registry/collections.js'
@@ -45,6 +45,7 @@ import {
   type McpAppOptions,
   validateAppOptions,
 } from './tools/render/app-options.js'
+import { withUiDeclaration } from './tools/render/ui-meta.js'
 
 /** What the MCP server exposes and where it is reachable, shared by both mounts. */
 export interface McpServerOptions<
@@ -234,12 +235,13 @@ export function createMcpRouteHandler<
   )
   app.use('*', gate)
   app.use('*', stepUp)
-  app.all('*', (c) =>
-    mcp.fetch(c.req.raw, {
-      authInfo: c.get('authInfo'),
-      parsedBody: c.get('parsedBody'),
-    }),
-  )
+  app.all('*', (c) => {
+    const parsedBody = c.get('parsedBody')
+    return mcp.fetch(c.req.raw, {
+      authInfo: withUiDeclaration(c.get('authInfo'), messagesOf(parsedBody)),
+      parsedBody,
+    })
+  })
 
   return (request) => Promise.resolve(app.fetch(request))
 }

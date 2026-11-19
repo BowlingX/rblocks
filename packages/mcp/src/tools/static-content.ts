@@ -21,17 +21,18 @@ export function findStaticNode(
   return null
 }
 
+export const staticNodeFields = {
+  id: z
+    .string()
+    .describe('The id edit_document addresses; a slot is `id:slotName`.'),
+  type: z.string(),
+  props: z.record(z.string(), z.unknown()),
+  slotName: z.string().optional(),
+  symbolId: z.string().optional(),
+}
+
 export const StaticNodeSchema: z.ZodType<StaticNode, StaticNode> = z.lazy(() =>
-  z.object({
-    id: z
-      .string()
-      .describe('The id edit_document addresses; a slot is `id:slotName`.'),
-    type: z.string(),
-    props: z.record(z.string(), z.unknown()),
-    slotName: z.string().optional(),
-    symbolId: z.string().optional(),
-    children: z.array(StaticNodeSchema),
-  }),
+  z.object({ ...staticNodeFields, children: z.array(StaticNodeSchema) }),
 )
 
 export const StaticDocumentSchema = z.object({

@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { OnceStore } from '../once-store.js'
 
-import { CAPTURE_PENDING, type CaptureStore } from '../capture-store.js'
+import {
+  CAPTURE_PENDING,
+  CAPTURE_UNCLAIMED,
+  type CaptureStore,
+} from '../capture-store.js'
 
 export const image = {
   data: 'iVBORw0KGgo=',
@@ -48,9 +52,11 @@ export function describeCaptureStore(name: string, store: CaptureStore) {
       await expect(store.wait(owner, id, 5_000)).resolves.toEqual({ image })
     })
 
-    it('reports pending until the view submits', async () => {
+    it('reports unclaimed until a view picks the capture up, then pending', async () => {
       const owner = newOwner()
       const id = await store.open(owner)
+      await expect(store.wait(owner, id, 1)).resolves.toBe(CAPTURE_UNCLAIMED)
+      await expect(store.claim(owner, id)).resolves.toBe(true)
       await expect(store.wait(owner, id, 1)).resolves.toBe(CAPTURE_PENDING)
     })
 
@@ -59,6 +65,7 @@ export function describeCaptureStore(name: string, store: CaptureStore) {
       const other = { id: `other:${owner.quota}`, quota: owner.quota }
       const id = await store.open(owner)
       await expect(store.fulfil(other, id, { image })).resolves.toBe(false)
+      await expect(store.claim(other, id)).resolves.toBe(false)
       await expect(store.wait(other, id, 1)).resolves.toBeNull()
     })
 

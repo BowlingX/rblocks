@@ -41,13 +41,21 @@ const AddComponentOp = z.object({
     ),
 })
 
+const Revision = z
+  .string()
+  .optional()
+  .describe(
+    "The `revision` a node read reported; the batch is refused when the node's props changed since, and the result reports the next one. Leave out to write over any change.",
+  )
+
 const SetPropsOp = z.object({
   op: z.literal('set_props'),
   node: NodeId,
+  revision: Revision,
   patch: z
     .record(z.string(), z.unknown())
     .describe(
-      'Dot-separated prop paths to values, array items by index (`items.0.title`), each checked against its field schema and the merged prop. Richtext paths take ProseMirror JSON. An asset or link path takes the whole prop as an id or null; a path into one (`image.id`) is refused.',
+      'Dot-separated prop paths to values, array items by index (`items.0.title`), each checked against its field schema and the merged prop. Only the paths named are written, so name the narrowest one; write a whole list only to add, remove or reorder items, keeping the `__id` of each item that stays. Richtext paths take ProseMirror JSON. An asset or link path takes the whole prop as an id or null; a path into one (`image.id`) is refused.',
     ),
 })
 
@@ -95,6 +103,7 @@ const RichTextEdit = z.object({
 const EditRichTextOp = z.object({
   op: z.literal('edit_richtext'),
   node: NodeId,
+  revision: Revision,
   path: z
     .string()
     .min(1)
@@ -159,6 +168,12 @@ const AddSymbolRefOp = z.object({
 
 const SetDocumentMetaOp = z.object({
   op: z.literal('set_document_meta'),
+  revision: z
+    .string()
+    .optional()
+    .describe(
+      'The `metadataRevision` a document read reported; the batch is refused when the metadata changed since, and the result reports the next one. Leave out to write over any change.',
+    ),
   patch: z
     .record(z.string(), z.unknown())
     .describe(

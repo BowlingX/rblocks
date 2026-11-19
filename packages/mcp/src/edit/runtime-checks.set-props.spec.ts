@@ -1,3 +1,4 @@
+import { serializeWithFragments } from '@rblocks/core/yjs'
 import { expect, it } from 'vitest'
 
 import { linkedDoc } from './__fixtures__/pm.js'
@@ -281,6 +282,28 @@ it('stores the parsed value of a write', () => {
   }
   expect(check(doc, op)).toEqual([])
   expect(op.patch.label).toBe('padded')
+})
+
+it('writes a list item back by index with its `__id` only while it holds that index', () => {
+  const doc = makeDoc()
+  const range = doc.addNode('root', 'range', {
+    tags: [{ title: 'a' }, { title: 'b' }],
+  })
+  const { tags } = serializeWithFragments(doc.getNodeProps(range)) as {
+    tags: object[]
+  }
+  const writeAt = (index: number, title = 'a') =>
+    check(doc, {
+      op: 'set_props',
+      node: range,
+      patch: { [`tags.${index}`]: { ...tags[0], title } },
+    })
+
+  expect(writeAt(0)).toEqual([])
+  expect(writeAt(2, 'c')).toEqual([])
+  expect(writeAt(1)).toMatchObject([
+    { message: expect.stringContaining('now holds another item') },
+  ])
 })
 
 it('ignores damage the patch does not touch', () => {

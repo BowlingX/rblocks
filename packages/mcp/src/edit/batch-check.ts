@@ -11,6 +11,7 @@ import type { RichTextEditTarget } from './richtext-edit.js'
 
 import { type ApplyContext, applyOp } from './apply.js'
 import { problems } from './check-context.js'
+import { staleRevisionProblem } from './node-revision.js'
 import { nodeFields, withRefs } from './refs.js'
 import { opRuntimeProblems } from './runtime-checks.js'
 
@@ -64,6 +65,8 @@ export function checkBatch(
         `"${removed}" is removed by an earlier op in this batch`,
       )
     }
+    const stale = staleRevisionProblem(doc, op)
+    if (stale) return problems(index, op.op, stale)
     return opRuntimeProblems(copy, op, index, ctx, targets)
   }
   const apply = (op: EditOp, index: number) => {

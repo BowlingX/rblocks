@@ -9,6 +9,7 @@ import type { EditOp, OpProblem } from './ops.js'
 
 import { resolvedBagProblems } from './bag-checks.js'
 import { problems } from './check-context.js'
+import { carryItemIds } from './item-ids.js'
 import { newIssueProblems } from './new-issues.js'
 import { patchProblems } from './undeclared-keys.js'
 
@@ -46,6 +47,7 @@ export function metaProblems(
     (path) =>
       `"${path}" is not a metadata field of document type "${docType}". Call list_document_types for the schema.`,
     bag.refused,
+    carryItemIds,
   )
   Object.assign(op.patch, patch.parsed)
   const messages = [...bag.messages, ...patch.messages]

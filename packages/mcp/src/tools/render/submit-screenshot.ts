@@ -6,25 +6,58 @@ import { errorResult, jsonResult } from '#tools/result.js'
 
 import type { CaptureAccess } from './capture-store.js'
 
+import { MAX_CAPTURE_ERROR } from './image-limit.js'
 import { CapturedImageSchema } from './target.js'
 import { registerAppOnlyTool } from './ui-meta.js'
 
 const InputSchema = z.object({
   captureId: z.string(),
   image: CapturedImageSchema.optional(),
-  error: z.string().max(500).optional(),
+  error: z.string().max(MAX_CAPTURE_ERROR).optional(),
 })
 
 type SubmitInput = z.infer<typeof InputSchema>
+
+const answer = (captureId: string, held: boolean, text: string) =>
+  held
+    ? jsonResult({ captureId }, text)
+    : errorResult('Unknown or expired captureId.')
 
 async function submit(
   { captures, captureOwner }: CaptureAccess,
   { captureId, image, error }: SubmitInput,
 ) {
   const result = image ? { image } : { error: error ?? 'No image was sent.' }
-  return (await captures.fulfil(captureOwner, captureId, result))
-    ? jsonResult({ captureId }, 'Screenshot delivered.')
-    : errorResult('Unknown or expired captureId.')
+  const held = await captures.fulfil(captureOwner, captureId, result)
+  return answer(captureId, held, 'Screenshot delivered.')
+}
+
+const ClaimInputSchema = InputSchema.pick({ captureId: true })
+
+async function claim(
+  { captures, captureOwner }: CaptureAccess,
+  captureId: string,
+) {
+  const held = await captures.claim(captureOwner, captureId)
+  return answer(captureId, held, 'Capture claimed.')
+}
+
+export function registerClaimScreenshotTool(
+  server: ToolServer,
+  access: CaptureAccess,
+) {
+  registerAppOnlyTool(
+    server,
+    'claim_preview_screenshot',
+    {
+      title: 'Claim preview screenshot',
+      description:
+        'Used by the preview app to report that a view picked up the capture screenshot_preview asked for. Not for the model.',
+      inputSchema: ClaimInputSchema,
+      annotations: { readOnlyHint: false, openWorldHint: false },
+    },
+    (args) => claim(access, args.captureId),
+  )
 }
 
 export function registerSubmitScreenshotTool(

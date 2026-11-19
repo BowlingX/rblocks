@@ -14,6 +14,7 @@ import type { McpStores } from './index.js'
 import {
   CAPTURE_PENDING,
   CAPTURE_TTL_MS,
+  CAPTURE_UNCLAIMED,
   CAPTURES_PER_OWNER,
   type CaptureOwner,
   type CaptureStore,
@@ -27,6 +28,7 @@ const CAPTURES_CHANNEL = `${PREFIX}captures`
 
 const slotKey = (id: string) => `${PREFIX}capture:${id}`
 const resultKey = (id: string) => `${PREFIX}capture:${id}:result`
+const claimedKey = (id: string) => `${PREFIX}capture:${id}:claimed`
 const quotaKey = (quota: string) => `${PREFIX}captures:${quota}`
 
 type Listen = (id: string, onSettled: () => void) => Promise<() => void>
@@ -126,7 +128,10 @@ async function take({ commands }: Connection, owner: CaptureOwner, id: string) {
   const raw = await commands.getdel(resultKey(id))
   if (raw === null) return null
   await run(
-    commands.multi().del(slotKey(id)).lrem(quotaKey(owner.quota), 0, id),
+    commands
+      .multi()
+      .del(slotKey(id), claimedKey(id))
+      .lrem(quotaKey(owner.quota), 0, id),
   )
   return JSON.parse(raw) as CaptureResult
 }
@@ -162,7 +167,10 @@ function redisCaptureStore(
       if (stale.length > 0) {
         const transaction = live.commands.multi()
         for (const old of stale) {
-          settle(transaction, old, DROPPED_CAPTURE).del(slotKey(old))
+          settle(transaction, old, DROPPED_CAPTURE).del(
+            slotKey(old),
+            claimedKey(old),
+          )
         }
         await run(transaction)
       }
@@ -174,6 +182,12 @@ function redisCaptureStore(
       await run(settle(live.commands.multi(), id, result))
       return true
     },
+    async claim(owner, id) {
+      const live = await connection()
+      if (!(await holds(live, owner, id))) return false
+      await live.commands.set(claimedKey(id), '1', 'PX', CAPTURE_TTL_MS)
+      return true
+    },
     async wait(owner, id, timeoutMs) {
       const live = await connection()
       if (!(await holds(live, owner, id))) return null
@@ -183,7 +197,10 @@ function redisCaptureStore(
         const ready = await take(live, owner, id)
         if (ready) return ready
         await pendingAfter(promise, timeoutMs)
-        return (await take(live, owner, id)) ?? CAPTURE_PENDING
+        const late = await take(live, owner, id)
+        if (late) return late
+        const claimed = await live.commands.exists(claimedKey(id))
+        return claimed ? CAPTURE_PENDING : CAPTURE_UNCLAIMED
       } finally {
         stop()
       }

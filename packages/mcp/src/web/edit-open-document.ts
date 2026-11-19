@@ -27,6 +27,7 @@ const AGENT_VIA = 'WebMCP'
 export const EDIT_OPEN_DOCUMENT_DESCRIPTION = editDescription(
   'the document open in the editor',
   'get_open_document',
+  'get_open_document_nodes',
 )
 
 export const EditOpenDocumentInput = z.object({ ops: EditOpsSchema })
