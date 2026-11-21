@@ -99,6 +99,13 @@ const productSchema = defineComponent({
   }),
 })
 
+const clearableSchema = defineComponent({
+  type: 'clearable',
+  props: field.object({
+    details: field.external(productsInput).nullable(),
+  }),
+})
+
 const cardSchema = defineComponent({
   type: 'card',
   props: field.object({
@@ -319,6 +326,7 @@ const testRegistry = {
   text: textSchema,
   offer: offerSchema,
   product: productSchema,
+  clearable: clearableSchema,
   card: cardSchema,
   catalog: catalogSchema,
   multiLevel: multiLevelSchema,
@@ -2396,6 +2404,55 @@ describe('ExternalDataStore', () => {
 
       await flush()
       expect(store.getFieldData(nodeId, 'details')?.data).toBe('selected:ok')
+    })
+  })
+
+  describe('cleared inputs', () => {
+    function clearable(products: ExternalResolver) {
+      const { doc, store } = setup({ products })
+      store.observe({ debounceMs: 0 })
+      const nodeId = doc.addNode('root', 'clearable', {
+        details: { sku: 'V1' },
+      })
+      return { doc, store, nodeId }
+    }
+
+    it('drops a failed entry once its input is cleared', async () => {
+      const { doc, store, nodeId } = clearable(async () => {
+        throw new Error('down')
+      })
+      await flush()
+      expect(store.getFieldData(nodeId, 'details')?.status).toBe('error')
+
+      doc.updateNode(nodeId, { details: null })
+
+      expect(store.getNodeExternalData(nodeId)).toBeUndefined()
+      expect(store.getStaleFields(nodeId)).toEqual([])
+    })
+
+    it('drops a response that lands after its input was cleared', async () => {
+      const { promise, reject } = Promise.withResolvers<unknown[]>()
+      const { doc, store, nodeId } = clearable(() => promise)
+      await flush()
+      expect(store.getFieldData(nodeId, 'details')?.status).toBe('loading')
+
+      doc.updateNode(nodeId, { details: null })
+      reject(new Error('down'))
+      await flush()
+
+      expect(store.getNodeExternalData(nodeId)).toBeUndefined()
+    })
+
+    it('loads again once the input is set again', async () => {
+      const { doc, store, nodeId } = clearable(async (inputs) =>
+        inputs.map((input) => `price-for-${(input as { sku: string }).sku}`),
+      )
+      await flush()
+      doc.updateNode(nodeId, { details: null })
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      await flush()
+
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V2')
     })
   })
 

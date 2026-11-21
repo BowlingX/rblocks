@@ -5,7 +5,7 @@ import { allDocsOf } from '#cms/document/create-page-document.js'
 import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
 import { ownEntry, resolveOne, toPlainInput } from '../entry.js'
-import { getInputAtPath, scopedFieldPaths } from '../scope.js'
+import { getInputAtPath, loadableFieldPaths } from '../scope.js'
 import {
   type Batches,
   DEFAULT_OBSERVE_DEBOUNCE_MS,
@@ -33,7 +33,7 @@ function needsFetch(
   props: Record<string, unknown>,
   nodeData: NodeExternalData | undefined,
 ) {
-  for (const { descriptor, fieldPath } of scopedFieldPaths(
+  for (const { descriptor, fieldPath } of loadableFieldPaths(
     props,
     externalFields,
   )) {
@@ -97,7 +97,7 @@ async function resolveBatches(
   const updates = ctx.pipeline.resolveItems(batches, refresh)
   for await (const { nodeId, fieldPath, entry } of updates) {
     if (ctx.disposed) return
-    const found = ctx.index.findFieldDescriptor(nodeId, fieldPath)
+    const found = ctx.index.findLoadableField(nodeId, fieldPath)
     if (!found || !ownEntry(entry, found.descriptor)) continue
     ctx.data.set(nodeId, { ...ctx.data.get(nodeId), [fieldPath]: entry })
     ctx.staleTracker.update(nodeId)
@@ -216,14 +216,13 @@ function fieldRefreshes(ctx: StoreContext, resolve: ResolveAction) {
     ): Promise<unknown> {
       if (ctx.disposed) return undefined
 
-      const found = index.findFieldDescriptor(nodeId, fieldPath)
+      const found = index.findLoadableField(nodeId, fieldPath)
       if (!found) return undefined
       const { ext, path, descriptor } = found
 
       const input =
         toPlainInput(inputOverride) ??
         getInputAtPath(ext.props, path, descriptor.inputSchema)
-      if (input == null) return undefined
 
       const batches = new Map([
         [descriptor.resolver, [{ descriptor, nodeId, path, input }]],
@@ -242,8 +241,8 @@ function onNodeValueEvent(
   const ext = ctx.index.getNodeExternalFields(nodeId)
   if (!ext) return
 
-  const droppedOrphans = ctx.staleTracker.dropOutOfScopeEntries(nodeId)
-  if (ctx.staleTracker.update(nodeId) || droppedOrphans) notify(ctx, nodeId)
+  const dropped = ctx.staleTracker.dropUnloadableEntries(nodeId)
+  if (ctx.staleTracker.update(nodeId) || dropped) notify(ctx, nodeId)
 
   if (needsFetch(ext.fields, ext.props, ctx.data.get(nodeId))) {
     scheduleFetch(nodeId)

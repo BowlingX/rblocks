@@ -6,6 +6,7 @@ import { Input } from '#ui/form/input'
 import { NumberField } from '#ui/form/number-field'
 import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
 import { Select } from '#ui/form/select'
+import { Slider } from '#ui/form/slider'
 import { Switch } from '#ui/form/switch'
 import { Textarea } from '#ui/form/textarea'
 import { TreeSelect } from '#ui/form/tree-select'
@@ -54,6 +55,15 @@ const treeDataSource = createStaticDataSource([
 
 const getTreeNodeLabel = (node: StaticDataSourceNode) => node.label
 
+const sliderProps = {
+  value: 40,
+  min: 0,
+  max: 100,
+  step: 5,
+  unit: '%',
+  onValueChange: () => {},
+}
+
 const fieldStyle = {
   display: 'flex',
   flexDirection: 'column' as const,
@@ -84,6 +94,10 @@ function LockedControls({ state }: { state: 'disabled' | 'readOnly' }) {
 
       <Field name="number" label="Number Field" style={fieldStyle}>
         <NumberField defaultValue={42} {...lock} />
+      </Field>
+
+      <Field name="slider" label="Slider" style={fieldStyle}>
+        <Slider {...sliderProps} {...lock} />
       </Field>
 
       <Field name="select" label="Select" style={fieldStyle}>
@@ -190,6 +204,10 @@ export const AllErrors = meta.story({
         error="Must be between 0 and 100"
       >
         <NumberField defaultValue={150} />
+      </Field>
+
+      <Field name="slider" label="Slider" error="Must stay below 30">
+        <Slider {...sliderProps} />
       </Field>
 
       <Field name="select" label="Select" error="Please select a valid option">

@@ -39,7 +39,8 @@
           "status": "resolved"
         }
       ],
-      "stale": []
+      "stale": [],
+      "items": []
     }
   }
 }

@@ -7,8 +7,8 @@ import type { ResolveAction } from '#cms/external-data/types.js'
 
 import { wrapResolverInput } from '#cms/external-data/entry.js'
 import {
+  loadableFieldPaths,
   type ScopedFieldPath,
-  scopedFieldPaths,
 } from '#cms/external-data/scope.js'
 import { type ExternalField, type ExternalFieldDescriptor } from '#schema'
 import { failureMessage } from '#utils/failure-message.js'
@@ -62,9 +62,8 @@ export function externalFieldRequests(
   externalFields: ExternalFieldDescriptor[],
 ): ExternalFieldRequest[] {
   const requests: ExternalFieldRequest[] = []
-  for (const scoped of scopedFieldPaths(props, externalFields)) {
+  for (const scoped of loadableFieldPaths(props, externalFields)) {
     const value: unknown = get(props, scoped.path)
-    if (value == null) continue
     requests.push({
       ...scoped,
       value,
