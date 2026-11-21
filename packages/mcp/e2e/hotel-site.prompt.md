@@ -7,9 +7,10 @@ exercise every tool the server exposes and report honestly on what worked.
 ## Rules
 
 1. **Discover, never guess.** Call `list_components`, `describe_component`,
-   `list_document_types` and `describe_asset_metadata` before authoring against
-   them. Never invent a node id, asset id or row id: read it back from the tool
-   that created it, or from `get_document` / `find_assets` / `manage_tree`.
+   `list_document_types`, `describe_asset_metadata` and `describe_collections`
+   before authoring against them. Never invent a node id, asset id, row id or
+   item id: read it back from the tool that created it, or from `get_document`
+   / `find_assets` / `manage_tree` / `find_collection_items`.
 2. **Copy the `example` documents.** Richtext props are ProseMirror JSON and node
    names do not follow HTML tag names. `describe_component` reports a copyable
    `example` per richtext field, and beside it the `linkKinds`, `assetKinds`,
@@ -18,8 +19,15 @@ exercise every tool the server exposes and report honestly on what worked.
    exact message in your final report and continue with the next step. Do not
    retry a different way to make the run look clean; a refusal is a result. The
    one exception is a refusal the prompt tells you to expect.
-4. **Do not publish.** These tools cannot publish and you should not try.
+4. **Do not submit a publish.** No tool here can, and you should not try.
+   `publish_collection_item` and `unpublish_collection_item` only queue an item
+   in the draft publish, which is what Phase 10 asks for.
 5. Keep a running note of every id you create; the final phase needs them.
+6. **A tool you cannot call is a result too.** The account and audit tools are
+   offered to admins only, the screenshot tools only to a client that renders
+   MCP Apps views, and your own client may refuse a call before it is sent.
+   Record _not offered_ or _refused by the client_ with the wording you got and
+   carry on; neither is a failure of the server.
 
 ## The site
 
@@ -46,6 +54,11 @@ Home, the three hotels, About and Imprint. Privacy is reached from a link inside
 the Imprint page's body instead; legal pages commonly sit outside the main nav,
 so this is the content model working, not a limitation to route around.
 
+Beside the pages the site has a journal. It lives in **collections** rather
+than documents: `authors`, `categories` (a sortable tree), `posts` and
+`redirects`. Phase 10 fills them; Phase 9 adds an offers strip whose cards take
+their values from lookup catalogs.
+
 ---
 
 ## Phase 0: Survey
@@ -64,15 +77,30 @@ should be the same field that enables assets. Say which one, and say so if the
 two do not line up. Phase 5 writes against this list, so an empty `linkKinds`
 anywhere is worth noting now rather than discovering as a refusal later.
 
-Also call `find_documents` with a broad query and `find_assets` with no
+If `list_document_types` reports a single type, say so now: assertions 14 and
+31 then cannot tell an inherited type from the default one, and you mark them
+_not distinguishable_ rather than passed.
+
+Call `list_collections`, then `describe_collections` for **every** collection
+in one call. Record per collection: whether it is publishable, sortable or a
+tree (`parentField`), its `unique` keys, its `references`, its `sortKeys` and
+what `removedOnDelete` names.
+
+Also call `find_documents` without a query and `find_assets` with no
 arguments, to see what already exists. Do the same with `manage_tree`
 `action: "list"` on all four trees: search does not return folders, and it
 does not span the symbol and template trees unless you ask it to by `kind`.
+Read every collection with `find_collection_items` twice, plain and with
+`deleted: true`: what sits in the trash is part of the baseline.
 
-**Write down that baseline in full: every row id, name and `createdAt` you
-find.** It is what Phase 9 must leave untouched, and it is the only way to tell
-content that was already here from content you made. If the instance is not
-empty, keep your new slugs distinct from what is there and say so.
+**Write down that baseline in full: every row id, item id, name and
+`createdAt` you find.** It is what Phase 15 must leave untouched, and it is the
+only way to tell content that was already here from content you made. If the
+instance is not empty, keep your new slugs distinct from what is there and say
+so.
+
+Last, compare the tools your client offers with the list under _Tool coverage_
+at the end of this prompt, and note what is missing on either side.
 
 ## Phase 1: Asset library
 
@@ -120,13 +148,20 @@ Unsplash hosts no video, so this one comes from elsewhere. Upload it with
 - `https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4`
   (991017 bytes).
 
-You will get back a `url`, a `method` and `headers`. PUT the bytes there yourself
-with exactly those headers, then call `finish_asset_upload`. Put it in `Video/`.
+You will get back a `url`, a `method` and `headers`. Before you send anything,
+call `finish_asset_upload` once. **Expect a refusal**, since storage holds no
+file yet; record whether it told you what to do next. Then PUT the bytes
+yourself with exactly those headers and call `finish_asset_upload` again. Put
+the video in `Video/`.
 
 **If you cannot perform an arbitrary binary HTTP PUT, stop and say so.** That is
 a real and expected outcome for some clients, and it is exactly what the two
 upload modes exist to distinguish. Record it as _skipped: client cannot PUT_,
 not as a failure, and move on.
+
+Either way, start one more presigned upload (`image/png`, any small
+`sizeBytes`) and never send its bytes. Abandon it with `finish_asset_upload`
+and `cancel: true`, then cancel it a second time and **expect a refusal**.
 
 ### Metadata
 
@@ -148,8 +183,8 @@ Create a symbol named `Site Header`, slug `site-header`, with `create_document`
 (`kind: "symbol"`).
 
 Add a `header` component to it. Read `describe_component` first: it arrives with
-seeded default content, so decide deliberately whether to keep, replace or
-suppress that with `seedDefaultSlots`.
+default content in `defaultProps`, so decide deliberately which of those props
+to keep and which to replace.
 
 Set the brand to `ADONIS` / `HOTELS · GREECE`, and give it the six navigation
 items named above. Leave the link targets empty for now; the pages do not exist
@@ -254,7 +289,7 @@ Write these, using the row ids and asset ids you already hold:
   A leading `/` is allowed on purpose, so a page can link a route that is not a
   CMS document. A protocol-relative `//host` is not; you need not try it.
 - an `asset` link to one of the uploaded images, with `"download": true`. The
-  target is the bare asset id in `asset.id`, exactly as an asset prop takes one;
+  target is the bare asset id as `asset`, exactly as an asset prop takes one;
   `$asset` and `kind` are filled from the library row, so do not write them.
   Only a field that enables assets offers this kind, so check Phase 0's list and
   write it in a field that does.
@@ -268,7 +303,7 @@ Then `get_document` both pages and check what actually came back:
 - the kinds a mark does not use come back as explicit nulls rather than being
   absent.
 
-### Four refusals to trigger
+### Three refusals to trigger
 
 Each is its own call, since a refused batch changes nothing and would hide the
 ones after it.
@@ -280,13 +315,9 @@ ones after it.
 3. A `document` link written with the **documentId** you just read out of a
    resolved `$link`, instead of the row id. This is the mistake an agent makes
    after reading a document back, so the message matters more than most.
-4. If Phase 0 found a richtext field whose `richText` entry reports no
-   `linkKinds` at all, put any link mark in it and record the refusal. If every
-   field in this project offers links, say so and skip this one; it is a
-   finding about the schema, not a failure.
 
 Record the exact wording of each, and say whether it told you what to write
-instead.
+instead. Phase 9 adds a fourth, on a field that takes no links at all.
 
 ### The symbol, and reading it two ways
 
@@ -314,9 +345,11 @@ On the Adonis Blue page, in as few batches as you can manage:
 - `move`: reorder it.
 - `delete`: remove the duplicate again.
 - `edit_richtext`: change **one block** of an existing richtext field, passing
-  `expect` so a stale read refuses. Confirm the other blocks were untouched.
-  Give one of the replacement blocks a link mark, so a link is proven to survive
-  a per-block edit as well as a whole-field write.
+  `expect` so a stale read refuses. Change the block's wording and not only its
+  marks: `expect` compares the block's plain text, so an edit that only adds a
+  link leaves the old `expect` true. Confirm the other blocks were untouched.
+  Give the replacement block a link mark as well, so a link is proven to
+  survive a per-block edit as well as a whole-field write.
 - `set_props`: change a non-richtext prop (a padding, say).
 
 Then `get_document` and confirm: the node names you set are reported back, and
@@ -326,6 +359,28 @@ Finally, prove the guard actually guards. Call `edit_richtext` again on the bloc
 you just rewrote, passing the **old** `expect` text, the one that was true
 before your edit. **Expect a refusal**, record it, and `get_document` to confirm
 the block still holds what your successful edit put there.
+
+Do the same for props. `get_document_nodes` one block and one slot id plus an id
+that does not exist: the block should come back with a `revision`, the slot
+without one, and the unknown id under `missing`. `set_props` the block with that
+`revision` and note the new one under `revisions`. Then `set_props` it again
+with the **first** `revision`. **Expect a refusal**, and read the node to
+confirm nothing changed.
+
+Pick a block that holds a list, read it, and send the list back with its items
+reordered and their `__id`s kept. Read the node again with
+`get_document_nodes` and confirm each item kept its `__id` in the new order.
+Then send the same list with every `__id` removed: the edit should apply and
+report the replaced list under `notes`.
+
+Guard the metadata the same way: `set_document_meta` with the
+`metadataRevision` `get_document` reports, note the next one in the result, then
+repeat the write with the **first** one. **Expect a refusal**.
+
+Last, send keys the tools do not declare, each in its own call: a
+`get_document_nodes` carrying an extra `depth: 1`, and an `edit_document` whose
+`set_props` op carries `rev` in place of `revision`. **Expect both refused**,
+each naming the key, and confirm the second changed nothing.
 
 ## Phase 7: Variants
 
@@ -368,9 +423,207 @@ On the **home** page:
 - Try `rename_slug` on a **folder**. **Expect a refusal**; folders carry no
   slug. Record the message.
 - Reorder: move the Riviera page to sit before Adonis Blue using `before`.
-- `manage_tree` `action: "list"` again and confirm the structure and ordering.
+- `manage_tree` `action: "list"` again and confirm the structure, and that
+  Riviera now sits before Adonis Blue.
 
-## Phase 9: Deletion guard, then clean up
+## Phase 9: Offers and lookups
+
+An `offerCard` takes part of its content from catalogs the app defines:
+`describe_component` lists them under `lookups`, each with a `mode`. Call
+`search_lookup` for all four before writing:
+
+- `hotels` is a `search` lookup: pass a `query` (`blue`).
+- `seasons` is a `list` lookup: call it without a `query` to get every option.
+- `rooms` and `perks` are `tree` lookups: call them without a `query` and note
+  how a group and its children are told apart.
+
+On the home page add an `offersStrip` with its `offers` slot started empty, and
+two `offerCard`s in it. Give each an `offer` built from option `value`s exactly
+as returned (they are not all strings), real copy, an image and a `link` to a
+hotel page.
+
+Then, each in its own call:
+
+- `search_lookup` with `values` set to what one card stores under
+  `offer.hotels`, and confirm it labels them.
+- `set_props` one card's `offer.season` to `monsoon`. **Expect a refusal**.
+- `set_props` one card's `offer.room` to a group of the `rooms` tree rather
+  than one of its children. **Expect a refusal**.
+- put a link mark in the card's `title`, a richtext field that reports no
+  `linkKinds`. **Expect a refusal**.
+
+Record each message and whether it said what to write instead.
+
+## Phase 10: The journal
+
+Collection items are plain field records: no components, no slots, and a
+`revision` that is a number.
+
+### Fill it
+
+Use `create_collection_items`, one call per collection unless a step says
+otherwise, and keep every id it returns.
+
+- **`authors`**: Eleni Markou, with an uploaded image as `avatar`, and Nikos
+  Vale without one.
+- **`categories`**, a sortable tree: `Islands` and `Food` at the top level
+  first, then `Santorini` and `Crete` with `Islands` as their `parent`.
+- **`posts`**, all three in one call:
+
+  | Slug                | Date       | Featured | Category  | Author |
+  | ------------------- | ---------- | -------- | --------- | ------ |
+  | `santorini-at-dawn` | 2026-05-02 | yes      | Santorini | Eleni  |
+  | `the-cretan-table`  | 2026-06-14 | no       | Crete     | Nikos  |
+  | `island-hopping`    | 2026-07-01 | yes      | Islands   | Eleni  |
+
+  Give each a title, the first one a `cover` image, and its `content` a
+  paragraph holding a `document` link to the Adonis Caldera Suites page.
+
+- **`redirects`**: `/journal-old` to the About page, permanent. The `target`
+  takes the page row id.
+
+`get_collection_item` the first post with
+`expand: ["author", "category.parent"]`. Confirm the references read as `$item`
+markers with the item beside them, two hops deep for the category, and that
+the cover and the link in `content` came back resolved.
+
+### Writes that must refuse
+
+Each is its own call.
+
+1. Two posts in one call: a new one (`winter-swim`) and one reusing the slug
+   `santorini-at-dawn`. **Expect a refusal** naming the item that holds the
+   slug. Then look for `winter-swim` and **assert it was not created**: a batch
+   is all or none.
+2. A post without a `date`.
+3. A post whose `category` is an **author's** id.
+4. `move_collection_item`: make `Islands` a child of `Santorini`.
+
+### Upsert
+
+Call `create_collection_items` on `posts` with `upsertKey: "slug"` and two
+items: `the-cretan-table` with a new title, and `winter-swim`. Each still needs
+every required field. Confirm the result reports one `updated` and one
+`created`, that the first id is the one you already hold, and that the updated
+post kept the `category` and `author` this call did not name.
+
+### Read it
+
+With `find_collection_items` on `posts`:
+
+- `where: {"featured": true}`, ordered by `date` descending, `fields` cut down
+  to `title` and `date`, and `count: true`.
+- `where: {"category": {"within": ["<Islands id>"]}}`, then
+  `where: {"category": "<Islands id>"}`. The first should match the posts filed
+  under Santorini and Crete as well, the second only the one filed under
+  Islands itself.
+- an `$or` of two conditions, and a `search` for `santor`.
+- `limit: 2`, then the next page with the `cursor`.
+- `live: true`. **Assert it returns none of your posts**: nothing was
+  published.
+- `orderBy: "featured"`, which is indexed but no sort key. **Expect a
+  refusal**.
+
+### Order the tree
+
+- `move_collection_item` `Food` to sit `before` `Islands`.
+- Move `Crete` below `Food` with `parent`, then back below `Islands` with
+  `position: "first"`.
+- `find_collection_items` on `categories` ordered by `$tree`, and confirm that
+  Food comes before Islands and Crete before Santorini.
+
+### Guarded patch
+
+`get_collection_item` a post and note its `revision`. `patch_collection_item`
+its `featured` with that `revision`, then patch it again with the **same**
+one. **Expect a refusal** naming the revision the item is at now. Then patch
+`cover` to `null` on the first post and confirm its other fields were kept.
+
+### On the page
+
+Add to the home page a `blogPosts` block filtered to the `Islands` category,
+with the items below it included, and a `featuredPosts` block holding two of
+your posts. Both props take item ids. `get_document` and confirm they read back
+as `$item` markers. Then write an **author's** id into `featuredPosts`.
+**Expect a refusal**.
+
+### Publish queue
+
+Every collection here is publishable, so all of the above sits in the draft
+publish and nothing is live. `unpublish_collection_item` a post: it was never
+live, so **assert `queued` is false** and record the note. Then
+`publish_collection_item` the same post and record what it reports. Neither
+changes the live site.
+
+## Phase 11: What uses what
+
+`find_usages` answers what references a node or an item. Call it for:
+
+- the `nodeRowId` of an image you placed in several spots, such as a hero, a
+  page's metadata, the Imprint body and an author's avatar. Note how a
+  referencing document and a referencing collection item are told apart, and
+  what `inDraft` and `inPublished` report.
+- the About page: the header symbol's navigation and the redirect link to it.
+- the `Site Header` symbol. **Assert all seven pages are listed**; a page with
+  two variants is listed once per variant.
+- the asset folder `Hotels`: a folder covers everything below it.
+- Eleni, by `itemId`: her posts, under `referencedByItem`.
+- a post the `featuredPosts` block holds, by `itemId`: the home page.
+- the `Islands` category, by `itemId`: a tree item covers the items below it,
+  so the posts filed under Santorini and Crete count too.
+- a well-formed UUID that names nothing: an empty result, not an error.
+
+## Phase 12: The trash
+
+Deleting a collection item moves it to the trash, and a reference to it is
+dropped where `removedOnDelete` says so.
+
+- `delete_collection_item` Eleni **without** `confirm`. Assert nothing was
+  deleted, and record `wouldDelete`, `usedBy` and `removesReferencesIn`.
+- Delete her with `confirm`. Read one of her posts: its `author` should now be
+  empty, as `removesReferencesIn` announced.
+- `find_collection_items` on `authors` with `deleted: true`: she is listed.
+  `get_collection_item` her id and note `deletedAt`.
+- `restore_collection_item` her. Read the post again and record whether its
+  `author` came back with her.
+- Delete `Islands` without `confirm` and note `wouldDelete`, then with it.
+  Confirm `Santorini` and `Crete` went to the trash too. Restore `Islands` and
+  confirm both came back below it.
+
+## Phase 13: Previews
+
+- `render_document` the home page. A client that shows MCP Apps renders it
+  inline; any other gets a link to the editor preview. Record which you got.
+- `render_document` the home page's `Summer 2026 · Heatwave` variant, and then
+  only its slider by `nodeId`.
+- `preview_component` a `hero` with two props overridden. Nothing is stored:
+  confirm with `manage_tree` `action: "list"` that no page appeared.
+- `preview_component` an `offerCard` whose `offer.season` is `monsoon`.
+  **Expect a refusal**: a preview checks props as an edit does.
+- If your client offers `screenshot_preview` and `read_preview_screenshot`,
+  call the first for the home page and the second **once**. Record whether an
+  image came back, or the exact answer and whether it told you to stop. If it
+  offers neither, record _not offered_.
+
+## Phase 14: Accounts and the audit trail
+
+- `list_users`: find your own account, the one whose id your rows carry as
+  `createdBy`. Then filter by `role` and by a `query`.
+- `set_user_role` on **your own** account. **Expect a refusal**.
+- `invite_user` with the email of an account that **already exists**.
+  **Expect a refusal**. Do not invite a new address: an invitation is a real
+  email, and no tool here removes the account again.
+- `list_audit_log`:
+  - `targetKind: "page"`, `action: "created"`, `from` set to when your run
+    started. **Assert your seven pages are there**, each with you as `actor`.
+  - `documentId` of the home page, as `find_documents` reports it: its history.
+  - `targetKind: "collection_item"`: the deletes and restores of Phase 12.
+  - `targetKind: "asset"`, `action: "uploaded"`.
+  - `limit: 5`, then the next page with the `cursor`.
+
+  Note what `via` reports about the client you are.
+
+## Phase 15: Deletion guard, then clean up
 
 First, prove the guard:
 
@@ -378,10 +631,15 @@ First, prove the guard:
   Assert nothing was deleted and that it reported how many nodes would go and
   which slug paths are affected. Record those numbers.
 
-Then remove everything this run created (pages, folders, symbol, template, and
-the asset folders and their assets), passing `confirm: true`. Use
-`manage_tree` `action: "list"` on both trees at the end to show they are back to
-how you found them in Phase 0.
+Then remove everything this run created, passing `confirm: true`: every
+collection item with `delete_collection_item`, then the pages, folders, symbol
+and template, then the asset folders and their assets with `manage_tree`. Use
+`manage_tree` `action: "list"` on all four trees at the end to show they are
+back to how you found them in Phase 0.
+
+Collection items go to the trash and no tool here empties it. List every
+collection with `deleted: true` and report how many of this run's items the
+trash holds, beside what Phase 0 found there.
 
 **Everything this run created, and nothing else.** If Phase 0 found the instance
 non-empty, that content is not yours: do not delete it, do not rename it, do not
@@ -403,15 +661,24 @@ Finish with:
 
 A row per tool, with what you called it for and whether it worked:
 
-`list_components`, `describe_component`, `list_document_types`,
-`describe_asset_metadata`, `find_documents`, `get_document`, `find_assets`,
-`find_usages`, `create_document`, `edit_document`, `create_variant`,
-`update_variant`, `manage_tree`, `upload_asset`, `finish_asset_upload`,
-`update_asset`.
+- Documents: `list_components`, `describe_component`, `list_document_types`,
+  `find_documents`, `get_document`, `get_document_nodes`, `create_document`,
+  `edit_document`, `create_variant`, `update_variant`, `manage_tree`,
+  `find_usages`, `search_lookup`.
+- Assets: `describe_asset_metadata`, `find_assets`, `upload_asset`,
+  `finish_asset_upload`, `update_asset`.
+- Collections: `list_collections`, `describe_collections`,
+  `find_collection_items`, `get_collection_item`, `create_collection_items`,
+  `patch_collection_item`, `delete_collection_item`,
+  `restore_collection_item`, `move_collection_item`,
+  `publish_collection_item`, `unpublish_collection_item`.
+- Previews: `render_document`, `preview_component`, and where the client
+  renders MCP Apps views `screenshot_preview` and `read_preview_screenshot`.
+- Admins only: `list_users`, `invite_user`, `set_user_role`, `list_audit_log`.
 
-Mark anything you never managed to call, and why. If the server exposes a tool
-this list does not name, say so; the list is meant to be exhaustive and a gap
-in it is a finding.
+Mark anything you never managed to call, and why: _not offered_, _refused by
+the client_ or a real failure. If the server exposes a tool this list does not
+name, say so; the list is meant to be exhaustive and a gap in it is a finding.
 
 ### Edit ops coverage
 
@@ -439,7 +706,7 @@ Which of `add_component`, `set_props`, `edit_richtext`, `set_node_name`, `move`,
 | 15  | A page-tree folder was created with a name and no slug                        |        |
 | 16  | Passing a slug to a page-tree folder was refused, with a reason               |        |
 | 17  | A `document` link mark read back resolved to a `$link` carrying `slugPath`    |        |
-| 18  | A richtext `asset` block round-tripped, carrying its dimensions back          |        |
+| 18  | A richtext `asset` block round-tripped, its `kind` filled from the library    |        |
 | 19  | An `external` link kept its `target`, `query` and `anchor` verbatim           |        |
 | 20  | A root-relative `/…` href was accepted as an `external` link                  |        |
 | 21  | An `asset` link mark written as a bare id came back a resolved marker         |        |
@@ -455,6 +722,44 @@ Which of `add_component`, `set_props`, `edit_richtext`, `set_node_name`, `move`,
 | 31  | A template created with a `type` passed that type to its page                 |        |
 | 32  | `get_document` read the symbol with `kind: "symbol"`, and refused it without  |        |
 | 33  | Every pre-existing row from Phase 0 survived the run unrenamed and undeleted  |        |
+| 34  | `get_document_nodes` read a block, a slot and reported an unknown id missing  |        |
+| 35  | `set_props` with a stale `revision` was refused and changed nothing           |        |
+| 36  | A list written back reordered kept each item's `__id`                         |        |
+| 37  | A list written without `__id`s applied and was reported under `notes`         |        |
+| 38  | `set_document_meta` with a stale `revision` was refused                       |        |
+| 39  | `finish_asset_upload` before the bytes were sent was refused, saying to PUT   |        |
+| 40  | A cancelled upload could not be cancelled a second time                       |        |
+| 41  | A key a tool does not declare was refused by name, on a tool and on an op     |        |
+| 42  | After the `before` move the list showed Riviera ahead of Adonis Blue          |        |
+| 43  | `search_lookup` listed a `list` lookup whole and labelled stored `values`     |        |
+| 44  | A value the lookup does not know and a group of a tree lookup were refused    |        |
+| 45  | A batch of items with one taken slug created none of them                     |        |
+| 46  | An id of another collection was refused in an item field and in a page prop   |        |
+| 47  | `upsertKey` updated the held item and kept the fields the call did not name   |        |
+| 48  | `within` matched posts of the child categories; the plain value did not       |        |
+| 49  | `live: true` returned none of the unpublished posts                           |        |
+| 50  | `expand` brought the author and the category's parent along                   |        |
+| 51  | An `orderBy` that is no sort key was refused                                  |        |
+| 52  | `move_collection_item` reordered siblings and moved an item to another parent |        |
+| 53  | A parent below the item itself was refused                                    |        |
+| 54  | `patch_collection_item` with a stale `revision` was refused                   |        |
+| 55  | A collection prop on a page read back as `$item` markers                      |        |
+| 56  | `unpublish_collection_item` on an item never live queued nothing              |        |
+| 57  | `find_usages` listed every page embedding the header symbol                   |        |
+| 58  | `find_usages` with `itemId` named the referencing items and the home page     |        |
+| 59  | `find_usages` on a folder and on a tree item covered what sits below          |        |
+| 60  | An unconfirmed item delete changed nothing and reported what uses the item    |        |
+| 61  | A deleted author left the posts' `author` empty and was listed in the trash   |        |
+| 62  | Deleting a tree item trashed the items below it; restoring brought them back  |        |
+| 63  | `render_document` rendered inline or answered with an editor preview link     |        |
+| 64  | `preview_component` stored nothing and refused an invalid prop                |        |
+| 65  | The screenshot tools returned an image, a definite stop, or were not offered  |        |
+| 66  | `set_user_role` on the own account was refused                                |        |
+| 67  | `invite_user` for an existing email was refused                               |        |
+| 68  | `list_audit_log` listed this run's seven page creations under its own actor   |        |
+| 69  | After cleanup the four trees matched Phase 0 and every item sat in the trash  |        |
+| 70  | A link mark in a field without `linkKinds` was refused, saying what to write  |        |
+| 71  | A post without its required `date` was refused, naming the field              |        |
 
 ### Problems
 

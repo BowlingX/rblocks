@@ -1,6 +1,5 @@
 import type { StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 
-import { GraphQLRequestError } from '@rblocks/core/cms'
 import { reference } from '@rblocks/core/fields'
 import { defineCollection, field } from '@rblocks/core/schema'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -9,8 +8,8 @@ import * as z from 'zod'
 import { projectCollectionRegistry } from '#registry/collections.js'
 import {
   callTool,
-  failure,
   recordingClient,
+  refused,
 } from '#tools/__fixtures__/tool-harness.js'
 
 import { collectionContext, itemState } from './__fixtures__/items.js'
@@ -67,13 +66,6 @@ const found = (...rowIds: string[]) => ({
     collectionItemsBatch: [{ items: rowIds.map((rowId) => ({ rowId })) }],
   },
 })
-
-const refused = (code: string, extensions: object = {}) =>
-  failure(
-    new GraphQLRequestError('refused', 200, [
-      { message: `Refused (${code}).`, code, ...extensions },
-    ]),
-  )
 
 let client = recordingClient()
 
@@ -505,7 +497,7 @@ describe('move_collection_item', () => {
           },
         },
       )
-      const result = await move({ collection: 'topics', id: TOPIC, ...args })
+      await move({ collection: 'topics', id: TOPIC, ...args })
       const list = client.sent.at(-2)?.variables
       expect(list).toMatchObject({
         filter: { parent: null },
@@ -517,7 +509,6 @@ describe('move_collection_item', () => {
         id: TOPIC,
         orderIndex: key,
       })
-      expect(result.structuredContent).toMatchObject({ orderIndex: key })
     },
   )
 
@@ -582,9 +573,10 @@ describe('move_collection_item', () => {
       desc: true,
     })
     expect(client.lastCall().variables).toEqual({ id: TOPIC, orderIndex: 'a5' })
-    expect(result.structuredContent).toMatchObject({
+    expect(result.structuredContent).toEqual({
+      id: TOPIC,
       parent: null,
-      orderIndex: 'a5V',
+      note: expect.any(String),
     })
   })
 

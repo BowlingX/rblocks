@@ -739,6 +739,22 @@
       "required": ["path", "status"],
       "additionalProperties": false
     },
+    "ExternalItem": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The list item's path, ending in its index.",
+          "$ref": "#/$defs/Path"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The item's __id."
+        }
+      },
+      "required": ["path", "id"],
+      "additionalProperties": false
+    },
     "FieldRef": {
       "type": "object",
       "properties": {
@@ -1006,7 +1022,7 @@
         },
         "inScope": {
           "type": "boolean",
-          "description": "Some external field applies to the union options the props chose; the web form offers to refresh the node then."
+          "description": "Some external field has an input under the union options the props chose, so refreshing the node loads something; the web form offers the node refresh then."
         },
         "fields": {
           "type": "array",
@@ -1021,9 +1037,16 @@
             "$ref": "#/$defs/Path"
           },
           "description": "The fields whose input changed since they loaded, or that never loaded."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExternalItem"
+          },
+          "description": "The list items the paths of fields and stale pass through, each with its __id. The paths name items by their index as the page read the props; native finds an item it moved since by its __id."
         }
       },
-      "required": ["nodeId", "inScope", "fields", "stale"],
+      "required": ["nodeId", "inScope", "fields", "stale", "items"],
       "additionalProperties": false
     },
     "InspectorForm": {

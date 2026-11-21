@@ -2,15 +2,15 @@ import * as z from 'zod'
 
 import type { ToolServer } from '#tools/guard.js'
 
+import { resolveDocumentRow } from '#tools/resolve-row.js'
 import { jsonResult, ToolError } from '#tools/result.js'
-import { TreeKindSchema } from '#tools/tree-kind.js'
+import { variantTargetShape } from '#tools/variants/resolve.js'
 
 import type { RenderDocumentTarget, RenderOrigin } from './target.js'
 
 import {
   type RenderDocumentDeps,
   buildRenderTarget,
-  renderRow,
 } from './document-target.js'
 import { DocumentTargetSchema, RenderSourceSchema } from './target.js'
 import { uiToolMeta } from './ui-meta.js'
@@ -24,15 +24,8 @@ const DESCRIPTION = [
   'get_document narrows the preview to that node. Nothing is modified.',
 ].join(' ')
 
-export const RenderDocumentInputSchema = z.object({
-  rowId: z.string().describe('Tree row id, as returned by find_documents.'),
-  kind: TreeKindSchema.optional(),
-  variant: z
-    .string()
-    .optional()
-    .describe(
-      'Variant id to render, from the `variants` get_document reports. Omit for the variant the editor opens.',
-    ),
+export const RenderDocumentInputSchema = z.strictObject({
+  ...variantTargetShape('render'),
   source: RenderSourceSchema.optional().describe(
     'Defaults to draft. Templates never publish; `published` shows their draft with published symbols.',
   ),
@@ -71,7 +64,7 @@ export async function documentTarget(
   if (args.at && origin.source === 'draft') {
     throw new ToolError('`at` applies to `source: "published"` only.')
   }
-  const row = await renderRow(deps.gql, origin.rowId, origin.tree)
+  const row = await resolveDocumentRow(deps.gql, origin.rowId, origin.tree)
   return buildRenderTarget(deps, origin, row)
 }
 

@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest'
 
 import { RenderSnapshotQuery, ResolvePageQuery } from '#graphql/operations.js'
-import { createMemoryCaptureStore } from '#stores/capture-store.js'
+import {
+  CAPTURE_PENDING,
+  CAPTURE_UNCLAIMED,
+  type CaptureStore,
+  createMemoryCaptureStore,
+} from '#stores/capture-store.js'
 import { editContext } from '#tools/__fixtures__/edit-context.js'
 import { aboutPageRow, noPageRow } from '#tools/__fixtures__/rows.js'
 import { STAMPS } from '#tools/__fixtures__/stamps.js'
@@ -17,7 +22,10 @@ import { registerReadSnapshotTool } from './read-snapshot.js'
 import { registerRefreshTargetTool } from './refresh-target.js'
 import { registerRenderDocumentTool } from './render-document.js'
 import { registerScreenshotPreviewTool } from './screenshot-preview.js'
-import { registerSubmitScreenshotTool } from './submit-screenshot.js'
+import {
+  registerClaimScreenshotTool,
+  registerSubmitScreenshotTool,
+} from './submit-screenshot.js'
 
 const editorUrl = 'https://app.example.com/editor'
 
@@ -270,6 +278,44 @@ it('screenshot_preview: opens a capture that read_preview_screenshot returns as 
     { type: 'image', data: image.data, mimeType: 'image/png' },
     { type: 'text', text: '1024×4096 px, cropped at the bottom.' },
   ])
+})
+
+it('read_preview_screenshot: waits once more for a view to show up before giving the capture up', async () => {
+  const read = async (
+    ...waits: Awaited<ReturnType<CaptureStore['wait']>>[]
+  ) => {
+    const captures = {
+      ...access.captures,
+      wait: async () => waits.shift() ?? null,
+    }
+    const result = await callTool(
+      (server) => registerReadScreenshotTool(server, { ...access, captures }),
+      { captureId: 'c1' },
+    )
+    return result.content[0]?.text
+  }
+
+  expect(await read(CAPTURE_UNCLAIMED, CAPTURE_UNCLAIMED)).toContain(
+    'Calling again will not help',
+  )
+  expect(await read(CAPTURE_UNCLAIMED, CAPTURE_PENDING)).toContain(
+    'call again to keep waiting',
+  )
+  expect(await read(CAPTURE_PENDING)).toContain('call again to keep waiting')
+})
+
+it('claim_preview_screenshot: marks the capture as picked up by a view', async () => {
+  const captureId = await access.captures.open(access.captureOwner)
+  const claim = (id: string) =>
+    callTool((server) => registerClaimScreenshotTool(server, access), {
+      captureId: id,
+    })
+
+  expect((await claim(captureId)).isError).toBeUndefined()
+  expect((await claim('unknown')).isError).toBe(true)
+  await expect(
+    access.captures.wait(access.captureOwner, captureId, 1),
+  ).resolves.toBe(CAPTURE_PENDING)
 })
 
 it('screenshot_preview: refuses a call naming both targets', async () => {

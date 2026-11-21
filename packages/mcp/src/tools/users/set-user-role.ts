@@ -17,7 +17,7 @@ const DESCRIPTION = [
   'account and the last active admin are refused.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   userId: z.string().describe('Account id, as returned by list_users.'),
   role: UserRoleSchema.describe('The new role.'),
 })

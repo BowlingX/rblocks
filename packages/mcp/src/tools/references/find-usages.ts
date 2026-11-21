@@ -25,7 +25,7 @@ const DESCRIPTION = [
   'the same subtree are left out. Empty for an unknown or unused node.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   nodeRowId: z
     .string()
     .uuid()

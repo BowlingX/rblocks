@@ -18,7 +18,7 @@ const DESCRIPTION = [
   'empty slots are visible.',
 ].join(' ')
 
-const ScreenshotInput = z.object({
+const ScreenshotInput = z.strictObject({
   scope: z
     .enum(['document', 'selection'])
     .optional()

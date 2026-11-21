@@ -47,6 +47,7 @@ export {
 export type { Configure } from './handshake.js'
 export {
   type ExternalField,
+  type ExternalItem,
   type FormIssue,
   formIssueSchema,
   type InspectorForm,

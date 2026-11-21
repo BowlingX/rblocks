@@ -1,5 +1,5 @@
 import { getFieldMeta } from '@rblocks/core/schema/meta'
-import { isPlainObject } from 'es-toolkit'
+import { isPlainObject, noop } from 'es-toolkit'
 import * as z from 'zod'
 
 import { blankStringProblems } from './blank-strings.js'
@@ -66,12 +66,14 @@ export function unrefusedIssues(
  * `lookup` is what differs between schema kinds: a flat shape for document meta
  * and asset metadata, a dot path for component props. `parsed` holds the parsed
  * output of every accepted value, as creation stores it; rich text stays as written.
+ * `carry` puts back what a write keeps although its schema does not declare it.
  */
 export function patchProblems(
   patch: Record<string, unknown>,
   lookup: (key: string) => z.ZodType | undefined,
   undeclared: (path: string) => string,
   refused: readonly string[] = [],
+  carry: (written: unknown, parsed: unknown, key: string) => void = noop,
 ) {
   const messages: string[] = []
   const parsed: Record<string, unknown> = {}
@@ -92,6 +94,7 @@ export function patchProblems(
       )
       continue
     }
+    carry(value, result.data, key)
     for (const dropped of droppedKeyPaths(value, result.data, key)) {
       messages.push(withUnionNote(undeclared(dropped)))
     }

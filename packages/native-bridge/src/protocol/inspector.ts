@@ -133,13 +133,21 @@ const externalFieldSchema = named(
   }),
 )
 
+const externalItemSchema = named(
+  'ExternalItem',
+  z.strictObject({
+    path: described(pathSchema, "The list item's path, ending in its index."),
+    id: described(idSchema, "The item's __id."),
+  }),
+)
+
 const externalReportSchema = named(
   'InspectorExternal',
   z.strictObject({
     nodeId: idSchema,
     inScope: described(
       z.boolean(),
-      'Some external field applies to the union options the props chose; the web form offers to refresh the node then.',
+      'Some external field has an input under the union options the props chose, so refreshing the node loads something; the web form offers the node refresh then.',
     ),
     fields: described(
       z.array(externalFieldSchema),
@@ -148,6 +156,10 @@ const externalReportSchema = named(
     stale: described(
       z.array(pathSchema),
       'The fields whose input changed since they loaded, or that never loaded.',
+    ),
+    items: described(
+      z.array(externalItemSchema),
+      'The list items the paths of fields and stale pass through, each with its __id. The paths name items by their index as the page read the props; native finds an item it moved since by its __id.',
     ),
   }),
 )
@@ -257,3 +269,4 @@ export type FormIssue = z.infer<typeof formIssueSchema>
 export type LookupOption = z.infer<typeof lookupOptionSchema>
 export type InspectorForm = z.infer<typeof formSchema>
 export type ExternalField = z.infer<typeof externalFieldSchema>
+export type ExternalItem = z.infer<typeof externalItemSchema>

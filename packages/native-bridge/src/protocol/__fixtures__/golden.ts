@@ -272,6 +272,7 @@ const EVENTS: Events = {
       { path: ['weather'], status: 'error', error: 'The service timed out' },
     ],
     stale: [['product']],
+    items: [{ path: ['related', 0], id: 'item-1' }],
   },
   'inspector.invalidated': {},
   'inspector.colorsChanged': {
@@ -439,6 +440,7 @@ const EXCHANGES: Exchanges = {
         inScope: true,
         fields: [{ path: ['product'], status: 'resolved' }],
         stale: [],
+        items: [],
       },
     },
   ],

@@ -3,10 +3,16 @@ import type { ResultOf } from '@graphql-typed-document-node/core'
 import * as z from 'zod'
 
 import type { DocumentStatus } from '#gql/graphql.js'
-import type { ResolvedTreeRow } from '#tools/resolve-row.js'
+import type { GraphQLClient } from '#graphql/client.js'
 
 import { VariantRowFragment } from '#graphql/operations.js'
+import {
+  type DocumentRow,
+  type ResolvedTreeRow,
+  resolveDocumentRow,
+} from '#tools/resolve-row.js'
 import { ToolError } from '#tools/result.js'
+import { TreeKindSchema } from '#tools/tree-kind.js'
 
 export type VariantRow = ResultOf<typeof VariantRowFragment>
 
@@ -87,4 +93,32 @@ export function selectVariant(
   throw new ToolError(
     `Variant "${requested}" does not belong to this document. Its variants are: ${known || '(none)'}.`,
   )
+}
+
+export const variantTargetShape = (verb: 'read' | 'edit' | 'render') => ({
+  rowId: z.string().describe('Tree row id, as returned by find_documents.'),
+  kind: TreeKindSchema.optional(),
+  variant: z
+    .string()
+    .optional()
+    .describe(
+      `Variant id to ${verb}, from the \`variants\` get_document reports. Omit for the variant the editor opens.`,
+    ),
+})
+
+type VariantTargetInput = z.infer<
+  z.ZodObject<ReturnType<typeof variantTargetShape>>
+>
+
+/** The variant asked for, or the one the editor opens. */
+export const variantIdOf = (row: DocumentRow, requested: string | undefined) =>
+  selectVariant(variantsOf(row.node), requested, row.variantId)
+
+/** The room a row's document lives in. */
+export async function resolveVariantTarget(
+  gql: GraphQLClient,
+  { rowId, kind = 'page', variant }: VariantTargetInput,
+) {
+  const row = await resolveDocumentRow(gql, rowId, kind)
+  return { documentId: row.documentId, variantId: variantIdOf(row, variant) }
 }

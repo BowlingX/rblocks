@@ -23,15 +23,11 @@ function collectBatches(
 ) {
   const batches: Batches = new Map()
   for (const nodeId of nodeIds) {
-    for (const {
-      descriptor,
-      path,
-      fieldPath,
-      props,
-    } of index.inScopeFieldPaths(nodeId)) {
+    for (const { descriptor, path, fieldPath, props } of index.loadableFields(
+      nodeId,
+    )) {
       if (!include(descriptor)) continue
       const input = getInputAtPath(props, path, descriptor.inputSchema)
-      if (input == null) continue
       const existing = ownEntry(data.get(nodeId)?.[fieldPath], descriptor)
       if (shouldSkip(existing, input, descriptor)) continue
       appendBatchItem(batches, { descriptor, nodeId, path, input })

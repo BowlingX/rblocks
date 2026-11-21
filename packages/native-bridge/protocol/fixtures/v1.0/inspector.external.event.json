@@ -19,6 +19,12 @@
         "error": "The service timed out"
       }
     ],
-    "stale": [["product"]]
+    "stale": [["product"]],
+    "items": [
+      {
+        "path": ["related", 0],
+        "id": "item-1"
+      }
+    ]
   }
 }

@@ -22,7 +22,7 @@ const DESCRIPTION = [
   '`startAt` or `endAt`. Published variants are refused here.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   variantId: z
     .string()
     .describe('Variant id, as returned by create_variant or get_document.'),

@@ -58,6 +58,7 @@ export {
   type ResolveRequest,
   type ResolveResponse,
   type ScopedFieldPath,
+  loadableFieldPaths,
   scopedFieldPaths,
   wrapResolverInput,
 } from './external-data/index.js'

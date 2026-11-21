@@ -21,8 +21,8 @@ import {
 const FIND_ASSETS_DESCRIPTION = [
   'Find assets in the media library. Without `query` it lists every asset and',
   'names the folders under `folders`, so `folder` can narrow a follow-up to one',
-  'subtree; a `query` matches filename, alt text, tags and folder names across',
-  'the whole tree.',
+  'subtree; a `query` matches name, filename, alt text and tags across the',
+  'whole tree.',
   'Reference an asset by its `assetId` (not `nodeRowId`, the library entry),',
   'and only in state `ready`. Dimensions and thumbhash are reported but need',
   'not be passed; edit_document stores them from the row.',
@@ -38,7 +38,7 @@ const CategorySchema = z
   .enum(ASSET_CATEGORIES)
   .describe('Restrict the result to one media category.')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   query: z
     .string()
     .optional()

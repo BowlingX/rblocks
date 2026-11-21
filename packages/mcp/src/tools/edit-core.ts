@@ -17,18 +17,27 @@ import { checkBatch, opRunner } from '#edit/batch-check.js'
 import { editingTargetsOf } from '#edit/editing-targets.js'
 import { resolveFieldWrites } from '#edit/field-resolutions.js'
 import { indented } from '#edit/issue-lines.js'
+import { replacedListNotes } from '#edit/item-ids.js'
+import { nextRevisions } from '#edit/node-revision.js'
 import { EditOp, writtenValuesOf } from '#edit/ops.js'
 import { fieldWritesOf } from '#edit/reference-ids.js'
 import { resolveSymbolRefs } from '#edit/resolve-symbols.js'
 
 import { errorResult } from './result.js'
 
-export function editDescription(target: string, readTool: string) {
+export function editDescription(
+  target: string,
+  readTool: string,
+  nodeTool: string,
+) {
   return [
     `Apply a batch of edits to ${target} as one live change. Every op is`,
     'validated first, so a refused batch changes nothing; richtext is checked',
     "against its field's schema.",
     `Node and slot ids come from ${readTool}; a slot is \`\${nodeId}:\${slotName}\`.`,
+    `People edit the same draft: re-read the nodes you change with ${nodeTool}`,
+    'right before, and pass the `revision` it reports on set_props and',
+    'edit_richtext so a node that changed since refuses the batch.',
     'The result lists `created` node ids in op order with the `ref` each was',
     'given. Within a batch, `"ref": "<alias>"` on the add_component that',
     'creates a parent lets later ops write `parent: "@<alias>:<slotName>"`; the',
@@ -77,6 +86,22 @@ export const EditOutcomeShape = {
   applied: z.number().describe('Number of ops applied, all or nothing.'),
   created: z.array(CreatedNodeSchema).optional(),
   richtext: z.array(EditedRichTextSchema).optional(),
+  revisions: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe(
+      'The next `revision` of each node an op passed a `revision` for, by node id; pass it on the next edit of that node. A node written without one has none here: read it first.',
+    ),
+  metadataRevision: z
+    .string()
+    .optional()
+    .describe(
+      'The next `metadataRevision`, when set_document_meta passed a `revision`.',
+    ),
+  notes: z
+    .array(z.string())
+    .optional()
+    .describe('What the batch did that its author may not have meant.'),
 }
 
 export type EditResolutions = FieldResolutions &
@@ -92,6 +117,9 @@ export interface BatchOutcome {
   problems: OpProblem[]
   created: CreatedNode[]
   richtext: EditedRichText[]
+  revisions: Record<string, string>
+  metadataRevision?: string | undefined
+  notes: string[]
 }
 
 /** Refuses a whole write, one line per problem. */
@@ -99,12 +127,11 @@ export function problemSummary(lines: readonly string[]) {
   return `Nothing was changed. ${lines.length} problem(s):\n${indented(lines)}`
 }
 
+const opLine = ({ index, op, message }: OpProblem) =>
+  `ops[${index}] (${op}): ${message}`
+
 export function problemText(problems: OpProblem[]) {
-  return problemSummary(
-    problems.map(
-      (problem) => `ops[${problem.index}] (${problem.op}): ${problem.message}`,
-    ),
-  )
+  return problemSummary(problems.map((problem) => opLine(problem)))
 }
 
 export function problemReport(problems: OpProblem[]) {
@@ -145,8 +172,15 @@ export function applyBatch(
   }
   const checked = checkBatch(doc, ops, checkCtx)
   if (checked.problems.length > 0) {
-    return { problems: checked.problems, created: [], richtext: [] }
+    return {
+      problems: checked.problems,
+      created: [],
+      richtext: [],
+      revisions: {},
+      notes: [],
+    }
   }
+  const notes = replacedListNotes(doc, ops).map((note) => opLine(note))
 
   const runner = opRunner(doc, {
     symbols: resolutions.symbols,
@@ -155,12 +189,10 @@ export function applyBatch(
   const created = doc.ydoc.transact(() =>
     ops.flatMap((op, index) => runner.run(op, index)),
   )
+  const resolved = ops.map((op) => runner.resolve(op))
   const richtext: EditedRichText[] = [...checked.targets].map(
     ([index, written]) => {
-      const op = runner.resolve(ops[index]!) as Extract<
-        EditOp,
-        { op: 'edit_richtext' }
-      >
+      const op = resolved[index] as Extract<EditOp, { op: 'edit_richtext' }>
       return {
         index,
         node: op.node,
@@ -170,7 +202,13 @@ export function applyBatch(
       }
     },
   )
-  return { problems: [], created, richtext }
+  return {
+    problems: [],
+    created,
+    richtext,
+    notes,
+    ...nextRevisions(doc, resolved),
+  }
 }
 
 const asIs = (target: EditingTarget) => target
@@ -202,5 +240,12 @@ export function outcomeFields(ops: EditOp[], outcome: BatchOutcome) {
     applied: ops.length,
     ...(outcome.created.length > 0 ? { created: outcome.created } : {}),
     ...(outcome.richtext.length > 0 ? { richtext: outcome.richtext } : {}),
+    ...(Object.keys(outcome.revisions).length > 0
+      ? { revisions: outcome.revisions }
+      : {}),
+    ...(outcome.metadataRevision
+      ? { metadataRevision: outcome.metadataRevision }
+      : {}),
+    ...(outcome.notes.length > 0 ? { notes: outcome.notes } : {}),
   }
 }

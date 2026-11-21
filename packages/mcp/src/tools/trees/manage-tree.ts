@@ -1,5 +1,6 @@
 import { TREE_ICON_KEYS } from '@rblocks/core/internal/cms/tree-core/tree-icon-keys.js'
 import { isUuid } from '@rblocks/core/utils/uuid'
+import { omit } from 'es-toolkit'
 import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -19,7 +20,8 @@ import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
 
 const DESCRIPTION = [
   'Read and restructure the page, symbol, template and asset trees. `list`',
-  'reports a tree and is the only way to discover folder ids; the rest move,',
+  'reports a tree in its order and is the only way to discover folder ids;',
+  'the rest move,',
   'rename, re-slug, set icons, duplicate, delete and create folders, addressing',
   'a node by row id or slug path (`/` is the homepage). `move` takes a `parent`',
   '(omit to keep, null for the root) and optionally `before` or `after` a sibling.',
@@ -36,7 +38,7 @@ const DESCRIPTION = [
   STAMP_NOTE,
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   tree: z.enum(TREE_KINDS).describe('Which tree to act on.'),
   action: z
     .enum([
@@ -105,7 +107,10 @@ const DeletedSchema = ActedOnSchema.extend({
 })
 
 const OutputSchema = z.union([
-  z.object({ tree: TreeSchema, nodes: z.array(TreeRowSchema) }),
+  z.object({
+    tree: TreeSchema,
+    nodes: z.array(TreeRowSchema.omit({ orderIndex: true })),
+  }),
   ActedOnSchema.extend({
     action: z.literal('move'),
     parentId: z.string().nullable(),
@@ -219,7 +224,7 @@ async function runList(
   input: ManageTreeInput,
 ): Promise<ManageTreeOutput> {
   const rows = projectRows(await TREES[tree].subtree(gql, input.parent ?? null))
-  return { tree, nodes: rows }
+  return { tree, nodes: rows.map((row) => omit(row, ['orderIndex'])) }
 }
 
 async function runMove(

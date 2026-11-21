@@ -27,7 +27,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 function getInput(name: z.ZodType<string>) {
-  return z.object({
+  return z.strictObject({
     collection: name,
     id: z.string().describe('An item id from find_collection_items.'),
     fields: FIELDS_INPUT,

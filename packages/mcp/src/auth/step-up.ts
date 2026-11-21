@@ -27,6 +27,9 @@ async function bodyOf(request: Request): Promise<unknown> {
     .catch(() => {})
 }
 
+export const messagesOf = (body: unknown): unknown[] =>
+  Array.isArray(body) ? body : [body]
+
 function callScopes(messages: unknown[]) {
   return messages.flatMap((message) =>
     isSpecType.CallToolRequest(message)
@@ -47,7 +50,7 @@ export function stepUpGate(options: {
 }) {
   return createMiddleware<StepUpEnv>(async (c, next) => {
     const body = await bodyOf(c.req.raw)
-    const messages: unknown[] = Array.isArray(body) ? body : [body]
+    const messages = messagesOf(body)
     const authInfo = c.get('authInfo')
     const required = callScopes(messages)
     const granted = new Set(authInfo.scopes)

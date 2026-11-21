@@ -18,7 +18,7 @@ const DESCRIPTION = [
   'symbol references are not supported here. Nothing is stored.',
 ].join(' ')
 
-export const PreviewComponentInputSchema = z.object({
+export const PreviewComponentInputSchema = z.strictObject({
   type: z.string().min(1).describe('Component type from list_components.'),
   props: z
     .record(z.string(), z.unknown())

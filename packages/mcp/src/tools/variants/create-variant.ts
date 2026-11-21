@@ -1,12 +1,11 @@
-import { hasErrorCode } from '@rblocks/core/cms'
 import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
-import type { McpCreateDocumentVariantMutationVariables } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
 import { CreateDocumentVariantMutation } from '#graphql/operations.js'
+import { refusalAs } from '#tools/failure-text.js'
 import {
   documentIdOf,
   folderRowText,
@@ -25,7 +24,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 const InputSchema = scheduleWindowRule(
-  z.object({
+  z.strictObject({
     rowId: z.string().describe('Tree row id, as returned by find_documents.'),
     kind: z
       .enum(['page', 'symbol'])
@@ -78,20 +77,6 @@ async function resolveDocumentId(
 const VARIANT_LIMIT_TEXT =
   'This document holds 100 variants, the most it can. Rename or reschedule a draft one with update_variant, or delete one in the editor.'
 
-async function createDocumentVariant(
-  gql: GraphQLClient,
-  variables: McpCreateDocumentVariantMutationVariables,
-) {
-  try {
-    return await gql(CreateDocumentVariantMutation, variables)
-  } catch (error) {
-    if (hasErrorCode(error, ErrorCode.VariantLimit)) {
-      throw new ToolError(VARIANT_LIMIT_TEXT)
-    }
-    throw error
-  }
-}
-
 export function registerCreateVariantTool(
   server: ToolServer,
   gql: GraphQLClient,
@@ -108,13 +93,13 @@ export function registerCreateVariantTool(
     async (input) => {
       const documentId = await resolveDocumentId(gql, input)
 
-      const data = await createDocumentVariant(gql, {
+      const data = await gql(CreateDocumentVariantMutation, {
         documentId,
         variantId: crypto.randomUUID(),
         displayName: input.displayName,
         startAt: input.startAt ?? null,
         endAt: input.endAt ?? null,
-      })
+      }).catch(refusalAs(ErrorCode.VariantLimit, VARIANT_LIMIT_TEXT))
       const created = data.createDocumentVariant?.result
       if (!created) {
         return errorResult('The variant was not created; nothing changed.')

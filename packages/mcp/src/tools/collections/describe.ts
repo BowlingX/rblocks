@@ -168,7 +168,7 @@ export function registerDescribeCollectionsTool(
     {
       title: 'Describe collections',
       description: DESCRIBE_DESCRIPTION,
-      inputSchema: z.object({
+      inputSchema: z.strictObject({
         names: z
           .array(collectionNameInput(collections))
           .min(1)

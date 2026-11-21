@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import * as Y from 'yjs'
 
 import { NODE_TYPE_SYMBOL_REF } from '#cms'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
-import { inlineSymbols } from './serialize.js'
+import { testRegistry } from '../__tests__/fixtures.js'
+import { createPageDocument } from '../document.js'
+import { inlineSymbols, serializeDocument, serializeNode } from './serialize.js'
 
 function ref(id: string, symbolId: string) {
   return { id, type: NODE_TYPE_SYMBOL_REF, props: {}, symbolId, children: [] }
@@ -74,5 +77,22 @@ describe('inlineSymbols', () => {
     ])
 
     expect(() => inlineSymbols([ref('root', 'many')], map)).toThrow(/bytes/u)
+  })
+})
+
+describe('serializeNode', () => {
+  it('nests one node as the document read does, and misses an unknown id', () => {
+    const doc = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: testRegistry,
+    })
+    const stack = doc.addNode('root', 'stack', { gap: 4 })
+    const slot = `${stack}:children`
+    doc.addNode(slot, 'text', { content: 'inner' })
+    const [whole] = serializeDocument(doc).root
+
+    expect(serializeNode(doc, stack)).toEqual(whole)
+    expect(serializeNode(doc, slot)).toEqual(whole!.children[0])
+    expect(serializeNode(doc, 'node-gone')).toBeNull()
   })
 })

@@ -27,7 +27,7 @@ const Ref = z
     'Alias for the node this op creates; later ops in the batch address it as `@<ref>` and its slots as `@<ref>:<slotName>`. Echoed back under `created`.',
   )
 
-const AddComponentOp = z.object({
+const AddComponentOp = z.strictObject({
   op: z.literal('add_component'),
   parent: ParentId,
   type: z.string().min(1).describe('Component type from list_components.'),
@@ -41,13 +41,21 @@ const AddComponentOp = z.object({
     ),
 })
 
-const SetPropsOp = z.object({
+const Revision = z
+  .string()
+  .optional()
+  .describe(
+    "The `revision` a node read reported; the batch is refused when the node's props changed since, and the result reports the next one. Leave out to write over any change.",
+  )
+
+const SetPropsOp = z.strictObject({
   op: z.literal('set_props'),
   node: NodeId,
+  revision: Revision,
   patch: z
     .record(z.string(), z.unknown())
     .describe(
-      'Dot-separated prop paths to values, array items by index (`items.0.title`), each checked against its field schema and the merged prop. Richtext paths take ProseMirror JSON. An asset or link path takes the whole prop as an id or null; a path into one (`image.id`) is refused.',
+      'Dot-separated prop paths to values, array items by index (`items.0.title`), each checked against its field schema and the merged prop. Only the paths named are written, so name the narrowest one; write a whole list only to add, remove or reorder items, keeping the `__id` of each item that stays. Richtext paths take ProseMirror JSON. An asset or link path takes the whole prop as an id or null; a path into one (`image.id`) is refused.',
     ),
 })
 
@@ -62,7 +70,7 @@ const RichTextBlock = z
     "One top-level block node (paragraph, heading, bulletList, asset, …), never a `doc` wrapper or bare text; copy the field's `example`.",
   )
 
-const RichTextEdit = z.object({
+const RichTextEdit = z.strictObject({
   action: z
     .enum(['replace', 'insert_before', 'insert_after', 'delete', 'append'])
     .describe(
@@ -92,9 +100,10 @@ const RichTextEdit = z.object({
     .describe('Block(s) to write; required except for delete.'),
 })
 
-const EditRichTextOp = z.object({
+const EditRichTextOp = z.strictObject({
   op: z.literal('edit_richtext'),
   node: NodeId,
+  revision: Revision,
   path: z
     .string()
     .min(1)
@@ -110,7 +119,7 @@ const EditRichTextOp = z.object({
     ),
 })
 
-const SetNodeNameOp = z.object({
+const SetNodeNameOp = z.strictObject({
   op: z.literal('set_node_name'),
   node: NodeId,
   name: z
@@ -120,7 +129,7 @@ const SetNodeNameOp = z.object({
     ),
 })
 
-const MoveOp = z.object({
+const MoveOp = z.strictObject({
   op: z.literal('move'),
   node: NodeId,
   target: NodeId,
@@ -131,18 +140,18 @@ const MoveOp = z.object({
     .describe('Slot name, when moving inside a component that has several.'),
 })
 
-const DeleteOp = z.object({
+const DeleteOp = z.strictObject({
   op: z.literal('delete'),
   node: NodeId,
 })
 
-const DuplicateOp = z.object({
+const DuplicateOp = z.strictObject({
   op: z.literal('duplicate'),
   node: NodeId,
   ref: Ref.optional(),
 })
 
-const AddSymbolRefOp = z.object({
+const AddSymbolRefOp = z.strictObject({
   op: z.literal('add_symbol_ref'),
   parent: ParentId,
   symbol: z
@@ -157,8 +166,14 @@ const AddSymbolRefOp = z.object({
     .describe('Label for this reference in the layer tree. Cosmetic.'),
 })
 
-const SetDocumentMetaOp = z.object({
+const SetDocumentMetaOp = z.strictObject({
   op: z.literal('set_document_meta'),
+  revision: z
+    .string()
+    .optional()
+    .describe(
+      'The `metadataRevision` a document read reported; the batch is refused when the metadata changed since, and the result reports the next one. Leave out to write over any change.',
+    ),
   patch: z
     .record(z.string(), z.unknown())
     .describe(

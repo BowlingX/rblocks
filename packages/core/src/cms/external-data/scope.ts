@@ -110,6 +110,18 @@ export function* scopedFieldPaths(
   }
 }
 
+export const hasInputAt = (props: Record<string, unknown>, path: string[]) =>
+  get(props, path) != null
+
+export function* loadableFieldPaths(
+  props: Record<string, unknown>,
+  descriptors: readonly ExternalFieldDescriptor[],
+) {
+  for (const scoped of scopedFieldPaths(props, descriptors)) {
+    if (hasInputAt(props, scoped.path)) yield scoped
+  }
+}
+
 export function externalFieldsOf(schema: ComponentSchemaInput) {
   const schemaWithExternal = schema as ComponentSchemaInput & {
     externalFields?: ExternalFieldDescriptor[]
@@ -117,14 +129,12 @@ export function externalFieldsOf(schema: ComponentSchemaInput) {
   return schemaWithExternal.externalFields ?? []
 }
 
-/** Whether some external field of `schema` applies to `props`, given the union options they chose. */
+/** Whether some external field of `schema` has an input in `props`, under the union options they chose; a node refresh loads nothing otherwise. */
 export function anyExternalFieldInScope(
   schema: ComponentSchemaInput,
   props: Record<string, unknown>,
 ) {
-  return externalFieldsOf(schema).some((descriptor) =>
-    isDescriptorInScope(props, descriptor),
-  )
+  return !loadableFieldPaths(props, externalFieldsOf(schema)).next().done
 }
 
 export function getInputAtPath(

@@ -11,19 +11,22 @@ import {
 } from '#graphql/operations.js'
 
 import type { ToolServer } from './guard.js'
+import type { LiveReader } from './read-live.js'
 
+import { registerGetDocumentNodesTool } from './document-nodes.js'
 import {
+  ITEM_ID_NOTE,
   LIVE_CONTENT_NOTE,
   LiveFieldsSchema,
-  type LiveReadResult,
-  liveFieldsOf,
   METADATA_NOTE,
+  readLiveFields,
 } from './live-document.js'
 import {
   defaultVariantIdOf,
   documentIdOf,
   type ResolvedTreeRow,
   resolveTreeRow,
+  type RowTarget,
   unknownRowText,
 } from './resolve-row.js'
 import { errorResult, jsonResult } from './result.js'
@@ -34,6 +37,7 @@ import {
   selectVariant,
   VariantSummarySchema,
   variantsOf,
+  variantTargetShape,
 } from './variants/resolve.js'
 
 const KindSchema = TreeKindSchema.describe(
@@ -52,9 +56,11 @@ const FIND_DESCRIPTION = [
 const GET_DESCRIPTION = [
   "Read a document's content live from the editing session,",
   LIVE_CONTENT_NOTE,
+  'get_document_nodes re-reads single nodes afterwards.',
   'Pass the same `kind` find_documents searched (pages by default). A',
   '`$symbol-ref` node places a symbol whose content lives in its own document:',
   'read it with `kind: "symbol"`.',
+  ITEM_ID_NOTE,
   METADATA_NOTE,
   "A stored `$link` carries the document's own id, not the row id writes take.",
   '`assembled: true` returns the page as a reader meets it, symbols expanded,',
@@ -93,7 +99,7 @@ async function searchPages(gql: GraphQLClient, args: FindDocumentsInput) {
 
 export type FindDocumentsInput = z.infer<typeof FindInputSchema>
 
-const FindInputSchema = z.object({
+const FindInputSchema = z.strictObject({
   query: z
     .string()
     .min(1)
@@ -137,20 +143,13 @@ const GetOutputSchema = DocumentRowSchema.extend({
 
 type GetOutput = z.infer<typeof GetOutputSchema>
 
-const GetInputSchema = z.object({
-  rowId: z.string().describe('Tree row id, as returned by find_documents.'),
-  kind: TreeKindSchema.optional(),
+const GetInputSchema = z.strictObject({
+  ...variantTargetShape('read'),
   assembled: z
     .boolean()
     .optional()
     .describe(
       'Read the saved copy with symbols expanded; for review, not editing.',
-    ),
-  variant: z
-    .string()
-    .optional()
-    .describe(
-      'Variant id to read, from the `variants` this tool reports. Omit for the variant the editor opens.',
     ),
 })
 
@@ -249,7 +248,7 @@ async function variantFields(
     ...(args.assembled
       ? await draftOf(deps.gql, args, variantId)
       : {
-          ...liveFieldsOf(await deps.readLive({ variantId, documentId })),
+          ...(await deps.readLive({ variantId, documentId }, readLiveFields)),
           inlinedSymbolIds: [],
         }),
   }
@@ -286,10 +285,10 @@ function registerGet(server: ToolServer, deps: ContentReadDeps) {
 export interface ContentReadDeps {
   gql: GraphQLClient
   /** Reads the document's live room state, which the database copy trails. */
-  readLive: (target: {
-    variantId: string
-    documentId: string
-  }) => Promise<LiveReadResult>
+  readLive: <Result>(
+    target: RowTarget,
+    read: LiveReader<Result>,
+  ) => Promise<Result>
 }
 
 export function registerContentReadTools(
@@ -298,4 +297,5 @@ export function registerContentReadTools(
 ) {
   registerFind(server, deps)
   registerGet(server, deps)
+  registerGetDocumentNodesTool(server, deps)
 }

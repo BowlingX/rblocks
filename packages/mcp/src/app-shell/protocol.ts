@@ -14,6 +14,7 @@ export const UI_METHODS = {
   requestDisplayMode: 'ui/request-display-mode',
   openLink: 'ui/open-link',
   teardown: 'ui/resource-teardown',
+  callTool: 'tools/call',
   ping: 'ping',
 } as const
 

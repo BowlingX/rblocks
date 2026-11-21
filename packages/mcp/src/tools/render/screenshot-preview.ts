@@ -20,10 +20,12 @@ const DESCRIPTION = [
   'Check how a page, symbol, template or component looks: the app view renders',
   'it and captures an image. Pass `document` as for render_document or',
   '`component` as for preview_component, then call read_preview_screenshot with',
-  'the returned `capture.id`. Only hosts that show MCP Apps can capture.',
+  'the returned `capture.id`. Only a host that renders MCP Apps views with',
+  'their embedded frame can capture: a terminal or API client never does, and',
+  'Claude currently blocks that frame.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   document: RenderDocumentInputSchema.optional(),
   component: PreviewComponentInputSchema.optional(),
   viewport: ViewportSchema.optional().describe(

@@ -4,6 +4,7 @@ import * as Y from 'yjs'
 
 import { stubCredential } from '#auth/__fixtures__/credential.js'
 
+import { readLiveFields } from './live-document.js'
 import { readLiveDocument } from './read-live.js'
 
 const roomFake = vi.hoisted(() => ({ ydoc: null as unknown }))
@@ -26,11 +27,11 @@ it('leaves no observers on the pooled document between reads', async () => {
   const ydoc = new Y.Doc()
   roomFake.ydoc = ydoc
 
-  const first = await readLiveDocument(options)
+  const first = await readLiveDocument(options, readLiveFields)
   expect(first.content).toBeDefined()
   expect(deepObserverCount(ydoc.getMap('structure'))).toBe(0)
 
-  await readLiveDocument(options)
+  await readLiveDocument(options, readLiveFields)
 
   expect(deepObserverCount(ydoc.getMap('structure'))).toBe(0)
   expect(deepObserverCount(ydoc.getMap('values'))).toBe(0)

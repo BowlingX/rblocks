@@ -10,10 +10,10 @@ export const RenderSourceSchema = z.enum(['draft', 'published'])
 
 export type RenderSource = z.infer<typeof RenderSourceSchema>
 
-const DocumentSnapshotSchema = z.object({
+const DocumentSnapshotSchema = z.strictObject({
   kind: z.literal('document'),
   documentId: z.string(),
-  context: z.object({
+  context: z.strictObject({
     at: z.string().nullish(),
     variants: z.array(z.string().nullish()).nullish(),
   }),
@@ -24,7 +24,7 @@ const DocumentSnapshotSchema = z.object({
 
 export type DocumentSnapshotArgs = z.infer<typeof DocumentSnapshotSchema>
 
-const ComponentSnapshotSchema = z.object({
+const ComponentSnapshotSchema = z.strictObject({
   kind: z.literal('component'),
   type: z.string(),
   props: z.record(z.string(), z.unknown()),
@@ -40,7 +40,7 @@ export const SnapshotArgsSchema = z.discriminatedUnion('kind', [
 
 export type SnapshotArgs = z.infer<typeof SnapshotArgsSchema>
 
-export const RenderOriginSchema = z.object({
+export const RenderOriginSchema = z.strictObject({
   rowId: z.string(),
   tree: TreeKindSchema,
   variant: z.string().optional(),
@@ -122,7 +122,7 @@ export const RefreshRenderSchema = z.object({
     .describe('Null once the row is gone; the app keeps the target it holds.'),
 })
 
-export const CapturedImageSchema = z.object({
+export const CapturedImageSchema = z.strictObject({
   data: z.base64().max(MAX_IMAGE_BASE64),
   mimeType: z.literal('image/png'),
   width: z.int().positive(),

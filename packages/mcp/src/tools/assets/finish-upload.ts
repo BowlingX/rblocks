@@ -1,8 +1,10 @@
+import { ErrorCode } from '@rblocks/core/errors'
 import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
 import type { ToolServer } from '#tools/guard.js'
 
+import { refusalAs } from '#tools/failure-text.js'
 import { jsonResult, ToolError } from '#tools/result.js'
 
 import { AbortAssetUploadMutation } from './operations.js'
@@ -22,7 +24,7 @@ const DESCRIPTION = [
   'were never sent and free its slot.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   assetId: z.string().describe('Asset id reported by upload_asset.'),
   cancel: z
     .boolean()
@@ -34,6 +36,16 @@ const OutputSchema = z.union([
   AssetStateResultSchema,
   z.object({ assetId: z.string(), cancelled: z.literal(true) }),
 ])
+
+const NOT_PENDING =
+  'This upload is not pending: it was finalized, cancelled or has expired, so there is nothing to cancel.'
+
+const NO_BYTES =
+  'Storage holds no complete file for this upload. PUT the bytes to the `url` upload_asset returned, with exactly its `headers`, then call this again; or pass `cancel`.'
+
+/** The backend answers a missing file and a settled upload with one code and one text. */
+const uploadStateAs = (message: string) =>
+  refusalAs(ErrorCode.AssetUploadState, message)
 
 export function registerFinishUploadTool(
   server: ToolServer,
@@ -52,11 +64,9 @@ export function registerFinishUploadTool(
       if (input.cancel) {
         const data = await gql(AbortAssetUploadMutation, {
           assetId: input.assetId,
-        })
+        }).catch(uploadStateAs(NOT_PENDING))
         if (data.abortAssetUpload?.asset?.state !== 'expired') {
-          throw new ToolError(
-            'The upload was already finalized, so it was not cancelled.',
-          )
+          throw new ToolError(NOT_PENDING)
         }
         return jsonResult({ assetId: input.assetId, cancelled: true })
       }
@@ -70,7 +80,9 @@ export function registerFinishUploadTool(
           'The upload expired or was cancelled; start a new upload_asset.',
         )
       }
-      if (current.state === 'pending') await finalize(gql, input.assetId)
+      if (current.state === 'pending') {
+        await finalize(gql, input.assetId).catch(uploadStateAs(NO_BYTES))
+      }
 
       const state = await waitForReady(gql, input.assetId, report)
       return jsonResult({

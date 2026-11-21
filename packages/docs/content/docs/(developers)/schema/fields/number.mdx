@@ -35,9 +35,7 @@ A `unit` suffix is rendered at the end of the field:
 
 ## Slider
 
-`widget: 'slider'` draws a track between `min` and `max`, with the value and its `unit` beside it. Both bounds are
-required; they become the schema's `minimum` and `maximum`, and `step` its `multipleOf`. Without a `step` the slider
-moves by 1 after `.int()` and by a hundredth of the range otherwise. An optional slider has a clear button.
+Using `widget: 'slider'` will draw a track between `min` and `max`.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">

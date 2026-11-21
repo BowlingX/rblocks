@@ -18,7 +18,7 @@ const DESCRIPTION = [
   'Fails when an account with that email already exists.',
 ].join(' ')
 
-const InputSchema = z.object({
+const InputSchema = z.strictObject({
   email: z.email().describe('Address the invitation is sent to.'),
   name: z
     .string()

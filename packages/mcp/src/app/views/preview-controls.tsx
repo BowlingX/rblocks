@@ -12,7 +12,7 @@ import type { PreviewState } from '../snapshot/use-preview.js'
 
 import { messages } from '../app.lang.js'
 import { PreviewSkeleton } from './preview-skeleton.js'
-import { Empty, Failed } from './states.js'
+import { Empty, Failed, useProblemText } from './states.js'
 
 export function RefreshControl({ refresh, loading }: PreviewState) {
   const intl = useIntl()
@@ -33,6 +33,12 @@ export function DeletedBadge({ content }: PreviewState) {
       <FormattedMessage {...messages.deleted} />
     </Badge>
   )
+}
+
+/** What `PreviewBody` shows in place of the page, as the text a capture reports. */
+export function usePreviewProblem({ content, error }: PreviewState) {
+  const empty = content?.document.root.length === 0
+  return useProblemText(error || (empty ? messages.empty : null))
 }
 
 export function PreviewBody({

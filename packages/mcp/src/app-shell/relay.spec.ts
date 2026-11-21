@@ -231,6 +231,30 @@ it('shows the tool error when the host delivers a failed result', () => {
   expect(card.query('open')).toBeUndefined()
 })
 
+it('ends a screenshot capture with an error when framing is blocked', () => {
+  const { env } = boot()
+  block(env)
+  fromHost(
+    env,
+    rpc({
+      method: UI_METHODS.toolResult,
+      params: {
+        structuredContent: { name: 'Home', capture: { id: 'c1' } },
+      },
+    }),
+  )
+  expect(env.parent.posted.at(-1)?.data).toMatchObject({
+    method: UI_METHODS.callTool,
+    params: {
+      name: 'submit_preview_screenshot',
+      arguments: {
+        captureId: 'c1',
+        error: expect.stringContaining('blocks the embedded preview frame'),
+      },
+    },
+  })
+})
+
 it('shows a static card when the host refuses the handshake', () => {
   const { env } = boot()
   block(env)

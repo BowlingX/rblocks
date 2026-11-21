@@ -50,7 +50,7 @@ function alignProblem(attrs: Record<string, unknown>) {
 }
 
 const NO_ASSETS =
-  'this field does not enable assets, so it cannot hold asset nodes or asset links'
+  'this field does not enable assets, so it cannot hold asset nodes or asset links; a field that takes them reports `assetKinds` in its `richText` entry'
 
 /** The ProseMirror schema treats these as opaque, so nothing else checks them. */
 function assetProblem(
@@ -74,7 +74,7 @@ function linkProblem(
   constraint: RichTextSchemaConstraint,
 ) {
   if (!linksEnabled(constraint.features)) {
-    return 'this field does not enable links, so it cannot hold link marks'
+    return 'this field does not enable links, so write its text without link marks; a field that takes them reports `linkKinds` in its `richText` entry'
   }
   if (attrs['kind'] === 'asset' && !constraint.assetKinds) return NO_ASSETS
   const parsed = linkMarkAttrsSchema.safeParse(attrs)

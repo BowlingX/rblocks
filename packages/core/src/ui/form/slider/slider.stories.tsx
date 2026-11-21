@@ -3,17 +3,18 @@ import { useState } from 'react'
 import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { Field } from '#ui/form/field'
+import { Field, type FieldProps } from '#ui/form/field'
 
 import { Slider, type SliderProps } from './slider.js'
 
-type HostProps = Omit<SliderProps, 'onValueChange' | 'onClear'>
+type HostProps = Omit<SliderProps, 'onValueChange' | 'onClear'> &
+  Pick<FieldProps, 'error'>
 
-function Host(props: HostProps) {
+function Host({ error, ...props }: HostProps) {
   const [value, setValue] = useState(props.value)
   return (
     <div style={{ width: 320 }}>
-      <Field label="Opacity">
+      <Field label="Opacity" error={error}>
         <Slider
           {...props}
           value={value}
@@ -63,4 +64,18 @@ export const ReadOnly = meta.story({
 
 export const Disabled = meta.story({
   render: () => <Host value={3} min={1} max={6} step={1} disabled />,
+})
+
+/** Inside a `Field` with an error, the error icon follows the value. */
+export const Invalid = meta.story({
+  render: () => (
+    <Host
+      value={250}
+      min={0}
+      max={500}
+      step={5}
+      unit="px"
+      error="Must stay below 200"
+    />
+  ),
 })
