@@ -8,6 +8,7 @@ import {
   productsInput,
   textSchema,
 } from '@rblocks/core/internal/cms/__tests__/static-render-fixtures.jsx'
+import { getFormSnapshot } from '@rblocks/core/internal/cms/renderer/props-cache.js'
 import { defineComponent, field } from '@rblocks/core/schema'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
@@ -24,7 +25,7 @@ const registry = {
   catalog: defineComponent({
     type: 'catalog',
     props: field.object({
-      featured: field.external(productsInput),
+      featured: field.external(productsInput).nullable(),
       items: field.array(
         field.object({ product: field.external(productsInput) }),
       ),
@@ -117,7 +118,23 @@ describe('externalStatus', () => {
         { path: ['items', 0, 'product'], status: 'resolved' },
       ],
       stale: [['featured']],
+      items: [{ path: ['items', 0], id: expect.any(String) }],
     })
+  })
+
+  it('names each list item on a reported path by its __id', async () => {
+    const { doc, store, nodeId, schema } = catalog(priced)
+    doc.updateNode(nodeId, {
+      items: [{ product: { sku: 'B' } }, { product: { sku: 'C' } }],
+    })
+    store.fetchAll([nodeId])
+    await flush()
+    const items = getFormSnapshot(doc.getNodeProps(nodeId))?.['items'] as {
+      __id: string
+    }[]
+    expect(externalStatus(doc, store, nodeId, schema).items).toEqual(
+      items.map(({ __id }, i) => ({ path: ['items', i], id: __id })),
+    )
   })
 
   it('leaves out an array item removed since it loaded', async () => {
@@ -140,6 +157,35 @@ describe('externalStatus', () => {
       path: ['featured'],
       status: 'error',
       error: 'The service timed out',
+    })
+  })
+
+  it('drops a failed field once its input is cleared', async () => {
+    const { doc, store, nodeId, schema } = catalog(async () => {
+      throw new Error('The service timed out')
+    })
+    store.observe({ debounceMs: 0 })
+    store.fetchAll([nodeId])
+    await flush()
+    doc.updateNode(nodeId, { featured: null })
+    expect(externalStatus(doc, store, nodeId, schema).fields).toEqual([
+      {
+        path: ['items', 0, 'product'],
+        status: 'error',
+        error: 'The service timed out',
+      },
+    ])
+  })
+
+  it('is out of scope while no field has an input', () => {
+    const { doc, store, nodeId, schema } = catalog(priced)
+    doc.updateNode(nodeId, { featured: null, items: [] })
+    expect(externalStatus(doc, store, nodeId, schema)).toEqual({
+      nodeId,
+      inScope: false,
+      fields: [],
+      stale: [],
+      items: [],
     })
   })
 

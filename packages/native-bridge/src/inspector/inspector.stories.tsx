@@ -352,6 +352,7 @@ export const ExternalFields = meta.story({
       inScope: true,
       fields: [{ path: ['product'], status: 'resolved' }],
       stale: [],
+      items: [],
     }
     await waitFor(async () =>
       expect(

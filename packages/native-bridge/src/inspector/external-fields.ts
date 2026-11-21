@@ -1,15 +1,16 @@
 import {
-  anyExternalFieldInScope,
   type ExternalDataStore,
+  loadableFieldPaths,
   type PageDocument,
   type SchemaRegistry,
-  scopedFieldPaths,
 } from '@rblocks/core/cms'
 import { getFormSnapshot } from '@rblocks/core/internal/cms/renderer/props-cache.js'
 import { failureMessage } from '@rblocks/core/internal/utils/failure-message.js'
 import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
+import { itemIdOf } from '@rblocks/core/internal/yjs/proxy/utils.js'
+import { get } from 'es-toolkit/compat'
 
-import type { ExternalField } from '#protocol'
+import type { ExternalField, ExternalItem } from '#protocol'
 
 import { BridgeError } from '#transport'
 
@@ -24,7 +25,7 @@ export type NodeSchema = SchemaRegistry[string]
 function protocolPaths(props: Record<string, unknown>, schema: NodeSchema) {
   return new Map(
     Array.from(
-      scopedFieldPaths(props, schema.externalFields),
+      loadableFieldPaths(props, schema.externalFields),
       ({ descriptor, path, fieldPath }) => [
         fieldPath,
         path.map((segment, i): Path[number] =>
@@ -35,13 +36,28 @@ function protocolPaths(props: Record<string, unknown>, schema: NodeSchema) {
   )
 }
 
+const itemPathsOn = (path: Path) =>
+  path.flatMap((segment, i) =>
+    typeof segment === 'number' ? [path.slice(0, i + 1)] : [],
+  )
+
+/** The list items `paths` pass through that have an `__id`, once each. */
+function itemsOn(props: Record<string, unknown>, paths: Path[]) {
+  const items = new Map<string, ExternalItem>()
+  for (const path of paths.flatMap((reported) => itemPathsOn(reported))) {
+    const id = itemIdOf(get(props, path))
+    if (id !== undefined) items.set(path.join('.'), { path, id })
+  }
+  return [...items.values()]
+}
+
 /** The schema of a node that has external fields; null for any other. */
 export function externalSchema(doc: Doc, nodeId: string): NodeSchema | null {
   const schema = ownValue(doc.registry, doc.getNodeType(nodeId))
   return schema?.externalFields.length ? schema : null
 }
 
-/** What `inspector.external` reports of a node with `schema`, leaving out what the store keeps of fields out of scope. */
+/** What `inspector.external` reports of a node with `schema`: its fields that have an input, under the union options the props chose. */
 export function externalStatus(
   doc: Doc,
   store: Store,
@@ -60,14 +76,16 @@ export function externalStatus(
     if (status === 'error') field.error = failureMessage(error)
     fields.push(field)
   }
+  const stale = store
+    .getStaleFields(nodeId)
+    .map((fieldPath) => paths.get(fieldPath))
+    .filter((path) => path !== undefined)
   return {
     nodeId,
-    inScope: anyExternalFieldInScope(schema, props),
+    inScope: paths.size > 0,
     fields,
-    stale: store
-      .getStaleFields(nodeId)
-      .map((fieldPath) => paths.get(fieldPath))
-      .filter((path) => path !== undefined),
+    stale,
+    items: itemsOn(props, [...fields.map((field) => field.path), ...stale]),
   }
 }
 
