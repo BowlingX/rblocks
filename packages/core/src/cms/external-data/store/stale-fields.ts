@@ -24,7 +24,6 @@ function differsFromLiveInput(
   entry: ExternalFieldEntry | undefined,
   liveInput: unknown,
 ) {
-  if (liveInput == null) return false
   if (!entry) return true
   return (
     entry.status === 'resolved' && inputCacheKey(liveInput) !== entry.inputKey
@@ -49,7 +48,7 @@ function fieldIsStale(
 function computeStaleFields({ data, index }: TrackerDeps, nodeId: string) {
   const nodeData = data.get(nodeId)
   const stale: string[] = []
-  for (const scoped of index.inScopeFieldPaths(nodeId)) {
+  for (const scoped of index.loadableFields(nodeId)) {
     if (fieldIsStale(nodeData, scoped)) stale.push(scoped.fieldPath)
   }
   return stale.length > 0 ? stale : emptyStaleFields
@@ -62,7 +61,7 @@ function isFieldStale(
 ) {
   const entry = data.get(nodeId)?.[fieldPath]
   if (entry?.status !== 'resolved') return false
-  const found = index.findFieldDescriptor(nodeId, fieldPath)
+  const found = index.findLoadableField(nodeId, fieldPath)
   if (!found) return false
   const { ext, path, descriptor } = found
   return differsFromLiveInput(
@@ -71,17 +70,17 @@ function isFieldStale(
   )
 }
 
-function dropOutOfScopeEntries({ data, index }: TrackerDeps, nodeId: string) {
+function dropUnloadableEntries({ data, index }: TrackerDeps, nodeId: string) {
   const nodeData = data.get(nodeId)
   if (!nodeData) return false
-  const inScope = new Map<string, ExternalFieldDescriptor>()
-  for (const { fieldPath, descriptor } of index.inScopeFieldPaths(nodeId)) {
-    inScope.set(fieldPath, descriptor)
+  const loadable = new Map<string, ExternalFieldDescriptor>()
+  for (const { fieldPath, descriptor } of index.loadableFields(nodeId)) {
+    loadable.set(fieldPath, descriptor)
   }
   let changed = false
   const next: NodeExternalData = {}
   for (const [path, entry] of Object.entries(nodeData)) {
-    const owner = inScope.get(path)
+    const owner = loadable.get(path)
     if (owner && ownEntry(entry, owner)) next[path] = entry
     else changed = true
   }
@@ -114,8 +113,8 @@ export function createStaleTracker(deps: TrackerDeps) {
     get,
     isFieldStale: (nodeId: string, fieldPath: string) =>
       isFieldStale(deps, nodeId, fieldPath),
-    dropOutOfScopeEntries: (nodeId: string) =>
-      dropOutOfScopeEntries(deps, nodeId),
+    dropUnloadableEntries: (nodeId: string) =>
+      dropUnloadableEntries(deps, nodeId),
     clear: () => staleFieldsCache.clear(),
   }
 }

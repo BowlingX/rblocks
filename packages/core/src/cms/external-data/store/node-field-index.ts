@@ -10,8 +10,9 @@ import {
   type ScopedFieldPath as ScopedFieldPathBase,
   descriptorAt,
   externalFieldsOf,
+  hasInputAt,
+  loadableFieldPaths,
   refetchDescriptorAt,
-  scopedFieldPaths,
 } from '#cms/external-data/scope.js'
 import { ownValue } from '#utils/own-value.js'
 
@@ -70,21 +71,21 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
     return { fields, props: node.props as Record<string, unknown> }
   }
 
-  function* inScopeFieldPaths(nodeId: string): Generator<ScopedFieldPath> {
+  function* loadableFields(nodeId: string): Generator<ScopedFieldPath> {
     const ext = getNodeExternalFields(nodeId)
     if (!ext) return
-    for (const scoped of scopedFieldPaths(ext.props, ext.fields)) {
+    for (const scoped of loadableFieldPaths(ext.props, ext.fields)) {
       yield { ...scoped, props: ext.props }
     }
   }
 
-  function findFieldDescriptor(nodeId: string, fieldPath: string) {
+  function findLoadableField(nodeId: string, fieldPath: string) {
     const ext = getNodeExternalFields(nodeId)
     if (!ext) return null
 
     const path = fieldPath.split('.')
     const descriptor = descriptorAt(ext.props, ext.fields, path)
-    if (!descriptor) return null
+    if (!descriptor || !hasInputAt(ext.props, path)) return null
 
     return { ext, path, descriptor }
   }
@@ -98,8 +99,8 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
   return {
     invalidateDocCache: docs.invalidate,
     getNodeExternalFields,
-    inScopeFieldPaths,
-    findFieldDescriptor,
+    loadableFields,
+    findLoadableField,
     findRefetchDescriptor,
   }
 }

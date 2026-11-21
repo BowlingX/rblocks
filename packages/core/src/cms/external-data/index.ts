@@ -5,6 +5,7 @@ export {
   externalFieldsOf,
   isDescriptorInScope,
   type ScopedFieldPath,
+  loadableFieldPaths,
   scopedFieldPaths,
 } from './scope.js'
 export { createExternalDataStore, type ExternalDataStore } from './store.js'
