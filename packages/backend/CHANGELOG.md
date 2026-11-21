@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.28.1] - 2026-11-21
+
+### 🐛 Bug Fixes
+
+- *(backend)* A refresh retried within 60 seconds gets the same tokens
+
+### ◀️ Revert
+
+- Refresh token reuse interval
 ## [0.28.0] - 2026-11-19
 
 ### 🚀 Features
