@@ -55,6 +55,15 @@ const treeDataSource = createStaticDataSource([
 
 const getTreeNodeLabel = (node: StaticDataSourceNode) => node.label
 
+const sliderProps = {
+  value: 40,
+  min: 0,
+  max: 100,
+  step: 5,
+  unit: '%',
+  onValueChange: () => {},
+}
+
 const fieldStyle = {
   display: 'flex',
   flexDirection: 'column' as const,
@@ -88,15 +97,7 @@ function LockedControls({ state }: { state: 'disabled' | 'readOnly' }) {
       </Field>
 
       <Field name="slider" label="Slider" style={fieldStyle}>
-        <Slider
-          value={40}
-          min={0}
-          max={100}
-          step={5}
-          unit="%"
-          {...lock}
-          onValueChange={() => {}}
-        />
+        <Slider {...sliderProps} {...lock} />
       </Field>
 
       <Field name="select" label="Select" style={fieldStyle}>
@@ -206,14 +207,7 @@ export const AllErrors = meta.story({
       </Field>
 
       <Field name="slider" label="Slider" error="Must stay below 30">
-        <Slider
-          value={40}
-          min={0}
-          max={100}
-          step={5}
-          unit="%"
-          onValueChange={() => {}}
-        />
+        <Slider {...sliderProps} />
       </Field>
 
       <Field name="select" label="Select" error="Please select a valid option">
