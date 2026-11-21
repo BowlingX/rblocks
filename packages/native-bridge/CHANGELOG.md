@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.14.0] - 2026-11-21
+
+### 🚀 Features
+
+- *(native-bridge)* Inspector.external names list items by id
 ## [0.13.0] - 2026-11-19
 
 ### 🚀 Features

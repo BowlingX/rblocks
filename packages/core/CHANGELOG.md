@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.37.0] - 2026-11-21
+
+### 🚀 Features
+
+- *(mcp)* Node reads, stale-edit guard, `__id` round trip, definite screenshot answers
+
+### 🐛 Bug Fixes
+
+- *(core)* External fields without an input offer no refresh and keep no failure
+- Added error slider example states, adjusted styles
 ## [0.36.0] - 2026-11-19
 
 ### 🚀 Features

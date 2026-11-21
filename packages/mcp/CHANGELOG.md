@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.30.0] - 2026-11-21
+
+### 🚀 Features
+
+- *(mcp)* Refuse keys a tool input does not declare
+- *(mcp)* Node reads, stale-edit guard, `__id` round trip, definite screenshot answers
+
+### 🐛 Bug Fixes
+
+- *(mcp)* Find_assets no longer claims a query matches folder names
+- *(mcp)* Definite upload answers, tree order without keys, wider e2e spec
 ## [0.29.0] - 2026-11-19
 
 ### 🚀 Features
