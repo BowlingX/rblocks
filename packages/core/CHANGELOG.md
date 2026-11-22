@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.37.1] - 2026-11-22
+
+### 🐛 Bug Fixes
+
+- Fixed anonymous layout and made it scrollable again
 ## [0.37.0] - 2026-11-21
 
 ### 🚀 Features
