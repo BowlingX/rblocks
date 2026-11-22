@@ -2,9 +2,12 @@
   .root {
     position: fixed;
     inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    grid-template-rows: 1fr auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: var(--blocks-spacing-md);
+    overflow-y: auto;
     background-color: var(--blocks-muted);
     padding: var(--blocks-spacing-md);
   }
@@ -12,14 +15,15 @@
   .centered {
     display: flex;
     flex-direction: column;
+    grid-row: 2;
     gap: var(--blocks-spacing-md);
     width: 100%;
     max-width: 360px;
   }
 
   .languageSwitcher {
-    position: absolute;
-    top: var(--blocks-spacing-md);
-    inset-inline-end: var(--blocks-spacing-md);
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
   }
 }
