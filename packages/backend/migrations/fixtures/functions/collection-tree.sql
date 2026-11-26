@@ -14,6 +14,17 @@ $$;
 comment on function app_private.collection_parent_id(jsonb, text) is 'The id the parent reference `p_field` points at; null without one.';
 
 
+create or replace function app_private.collection_parent_ref(p_collection text, p_id uuid) returns jsonb
+language sql immutable as $$
+  select case
+    when p_id is null then 'null'::jsonb
+    else jsonb_build_object('$item', true, 'collection', p_collection, 'id', p_id)
+  end
+$$;
+
+comment on function app_private.collection_parent_ref(text, uuid) is 'The parent field value pointing at item `p_id` of collection `p_collection`; JSON null for a null id.';
+
+
 create or replace function app_private.lock_collection_tree(p_collection_id uuid) returns void
 language sql volatile as $$
   select pg_advisory_xact_lock(hashtext('app_private.collection_tree'), hashtext(p_collection_id::text))

@@ -14,6 +14,7 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  mutation MoveCollectionItemRelative(\n    $id: UUID!\n    $targetId: UUID\n    $position: TreePosition!\n    $revision: Int\n  ) {\n    moveCollectionItemRelative(\n      input: {\n        pId: $id\n        pTargetId: $targetId\n        pPosition: $position\n        pRevision: $revision\n      }\n    ) {\n      result {\n        rowId\n        revision\n        createdByUser {\n          rowId\n        }\n        updatedByUser {\n          rowId\n        }\n      }\n    }\n  }\n": typeof types.MoveCollectionItemRelativeDocument,
     "\n  mutation RelativeMoveAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n        orderIndex\n      }\n    }\n  }\n": typeof types.RelativeMoveAddFolderDocument,
     "\n  mutation RelativeMoveTreeNode(\n    $nodeId: UUID!\n    $targetId: UUID\n    $position: TreePosition!\n  ) {\n    moveTreeNodeRelative(\n      input: { pNodeId: $nodeId, pTargetId: $targetId, pPosition: $position }\n    ) {\n      result {\n        rowId\n        parentId\n        orderIndex\n      }\n    }\n  }\n": typeof types.RelativeMoveTreeNodeDocument,
     "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n": typeof types.AdminCreateProviderDocument,
@@ -174,6 +175,7 @@ type Documents = {
     "\n  mutation CreateCollectionItem($collection: String!, $data: JSON!) {\n    createCollectionItem(input: { pCollection: $collection, pData: $data }) {\n      result {\n        rowId\n        revision\n      }\n    }\n  }\n": typeof types.CreateCollectionItemDocument,
 };
 const documents: Documents = {
+    "\n  mutation MoveCollectionItemRelative(\n    $id: UUID!\n    $targetId: UUID\n    $position: TreePosition!\n    $revision: Int\n  ) {\n    moveCollectionItemRelative(\n      input: {\n        pId: $id\n        pTargetId: $targetId\n        pPosition: $position\n        pRevision: $revision\n      }\n    ) {\n      result {\n        rowId\n        revision\n        createdByUser {\n          rowId\n        }\n        updatedByUser {\n          rowId\n        }\n      }\n    }\n  }\n": types.MoveCollectionItemRelativeDocument,
     "\n  mutation RelativeMoveAddFolder($name: String!) {\n    addTreeNode(input: { pName: $name, pNodeType: folder }) {\n      result {\n        rowId\n        orderIndex\n      }\n    }\n  }\n": types.RelativeMoveAddFolderDocument,
     "\n  mutation RelativeMoveTreeNode(\n    $nodeId: UUID!\n    $targetId: UUID\n    $position: TreePosition!\n  ) {\n    moveTreeNodeRelative(\n      input: { pNodeId: $nodeId, pTargetId: $targetId, pPosition: $position }\n    ) {\n      result {\n        rowId\n        parentId\n        orderIndex\n      }\n    }\n  }\n": types.RelativeMoveTreeNodeDocument,
     "\n  mutation AdminCreateProvider($input: IdentityProviderConfigInput!) {\n    createIdentityProvider(input: $input) {\n      identityProvider {\n        rowId\n        providerId\n        displayName\n        issuer\n        clientId\n        hasClientSecret\n        scopes\n        pkce\n        discoveryEndpoint\n        allowedDomains\n        enabled\n        callbackUrl\n      }\n    }\n  }\n": types.AdminCreateProviderDocument,
@@ -348,6 +350,10 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MoveCollectionItemRelative(\n    $id: UUID!\n    $targetId: UUID\n    $position: TreePosition!\n    $revision: Int\n  ) {\n    moveCollectionItemRelative(\n      input: {\n        pId: $id\n        pTargetId: $targetId\n        pPosition: $position\n        pRevision: $revision\n      }\n    ) {\n      result {\n        rowId\n        revision\n        createdByUser {\n          rowId\n        }\n        updatedByUser {\n          rowId\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation MoveCollectionItemRelative(\n    $id: UUID!\n    $targetId: UUID\n    $position: TreePosition!\n    $revision: Int\n  ) {\n    moveCollectionItemRelative(\n      input: {\n        pId: $id\n        pTargetId: $targetId\n        pPosition: $position\n        pRevision: $revision\n      }\n    ) {\n      result {\n        rowId\n        revision\n        createdByUser {\n          rowId\n        }\n        updatedByUser {\n          rowId\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

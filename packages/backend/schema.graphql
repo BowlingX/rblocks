@@ -6734,6 +6734,40 @@ input BanUserInput {
   pExpiresAt: Datetime
 }
 
+"""The output of our `moveCollectionItemRelative` mutation."""
+type MoveCollectionItemRelativePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CollectionItem
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `CollectionItem`. May be used by Relay 1."""
+  collectionItemEdge(
+    """The method to use when ordering `CollectionItem`."""
+    orderBy: [CollectionItemOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): CollectionItemEdge
+}
+
+"""All input for the `moveCollectionItemRelative` mutation."""
+input MoveCollectionItemRelativeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pId: UUID
+  pTargetId: UUID
+  pPosition: TreePosition
+  pRevision: Int
+}
+
 """The output of our `revertPublishOperation` mutation."""
 type RevertPublishOperationPayload {
   """
@@ -10475,6 +10509,16 @@ type Mutation {
     """
     input: BanUserInput!
   ): BanUserPayload
+
+  """
+  Moves an item relative to another item of its collection and computes its order key on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the item to the end of the top level. In a tree a new parent must lie outside the item's subtree, at most 64 levels deep (`BL017`); trees that keep no manual order take only `inside`, and flat ones refuse moves (`BL013`). Fails with `BL011` once the item moved on from `pRevision`; a null revision skips that check. Needs `content_write`.
+  """
+  moveCollectionItemRelative(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveCollectionItemRelativeInput!
+  ): MoveCollectionItemRelativePayload
 
   """
   Reverts an applied document-tree move / rename_slug / update_metadata operation, queuing the inverse operation into the draft.

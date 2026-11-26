@@ -236,11 +236,9 @@ begin
     v_data := coalesce(p_data, v_item.data);
     v_ids := array[p_id];
     if v_tree.id is not null then
-      if p_restore_to_root then
-        v_data := jsonb_set(v_data, array[v_tree.parent_field], 'null');
-      elsif p_target_parent_id is not null then
-        v_data := jsonb_set(v_data, array[v_tree.parent_field], jsonb_build_object(
-          '$item', true, 'collection', v_tree.name, 'id', p_target_parent_id
+      if p_restore_to_root or p_target_parent_id is not null then
+        v_data := jsonb_set(v_data, array[v_tree.parent_field], app_private.collection_parent_ref(
+          v_tree.name, case when not p_restore_to_root then p_target_parent_id end
         ));
       else
         v_parent := app_private.collection_parent_id(v_data, v_tree.parent_field);
