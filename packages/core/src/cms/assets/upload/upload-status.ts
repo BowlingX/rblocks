@@ -37,6 +37,24 @@ export function deriveUploadStatus(
   return 'queued'
 }
 
+/** What an upload shows: its status, the percent sent while `uploading` and its error once `failed`. */
+export function describeUpload(
+  intl: IntlShape,
+  file: AssetUppyFile,
+  processing?: AssetProcessingEntry,
+) {
+  const status: UploadFileStatus = deriveUploadStatus(file, processing)
+  return {
+    status,
+    progress:
+      status === 'uploading' ? (file.progress?.percentage ?? null) : null,
+    errorMessage:
+      status === 'failed'
+        ? deriveUploadError(intl, file, processing)
+        : undefined,
+  }
+}
+
 /** Whether an asset event can concern one of the uploads; while a live upload waits for its asset id, every event counts. */
 export function concernsUploads(
   files: readonly AssetUppyFile[],
@@ -104,6 +122,5 @@ export function uploadFileProps(file: AssetUppyFile) {
     sizeBytes: file.size ?? undefined,
     previewUrl: file.preview,
     mimeType: file.type,
-    progress: file.progress?.percentage ?? undefined,
   }
 }

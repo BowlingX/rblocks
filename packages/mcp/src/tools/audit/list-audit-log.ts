@@ -50,6 +50,7 @@ const ACTIONS = [
   'consent_revoked',
   'restored',
   'purged',
+  'replaced',
 ] as const satisfies readonly AuditEventAction[]
 
 const DESCRIPTION = [

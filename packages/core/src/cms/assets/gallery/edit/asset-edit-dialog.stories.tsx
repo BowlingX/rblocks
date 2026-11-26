@@ -1,11 +1,7 @@
-import { useState } from 'react'
-
 import { http, HttpResponse } from 'msw/http'
 import { delay } from 'msw/utils/delay'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import * as z from 'zod'
-
-import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
 import preview from '#.storybook/preview'
 import {
@@ -13,15 +9,21 @@ import {
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
 import {
+  AssetEditDialogHost as DialogHost,
+  type DialogBody,
+  PREVIEW_URL,
+  awaitAssetDialog,
+  baseAsset,
+  openTab,
+} from '#cms/assets/gallery/__fixtures__/asset-edit-story-fixtures.jsx'
+import {
   mockAssetWatermarkConfigQueryBlocks,
   mockReloadAssetGalleryAssetQueryBlocks,
   mockRenameAssetNodeMutationBlocks,
   mockUpdateAssetMetadataMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
 import { anchor } from '#fields/asset/anchor.js'
-import { makeFragmentData } from '#gql'
 import { createCustomField, field } from '#schema'
-import { Button } from '#ui/button'
 import { expectFooterPinned } from '#ui/form/form-pane/form-pane.story-fixtures.js'
 import { Input } from '#ui/form/input'
 import {
@@ -29,61 +31,10 @@ import {
   defineCustomControls,
 } from '#ui/form/json-form'
 
-import { SAMPLE_THUMBHASH } from '../__fixtures__/gallery-story-mocks.js'
 import { GalleryStoryProviders } from '../__fixtures__/gallery-story-providers.jsx'
-import { AssetGalleryAssetFragment } from '../operations.js'
 import { AssetEditDialog } from './asset-edit-dialog.js'
 
-const PREVIEW_URL = '/previews/sunset.jpg'
 const WATERMARKED_PREVIEW_URL = '/previews/sunset-watermarked.jpg'
-
-const baseAsset = {
-  __typename: 'ImageAsset' as const,
-  rowId: 'asset-1',
-  state: 'ready' as const,
-  classificationStatus: 'completed' as const,
-  revision: 1,
-  category: 'image' as const,
-  contentType: 'image/jpeg',
-  originalFilename: 'sunset.jpg',
-  sizeBytes: String(2 * 1024 * 1024),
-  altText: null,
-  tags: ['sunset'],
-  customMetadata: { credit: 'Jane' },
-  caption: null,
-  watermark: false,
-  watermarkPosition: null,
-  exif: {
-    camera: 'FUJIFILM X-T5',
-    lens: 'XF23mmF1.4 R',
-    aperture: 'f/1.4',
-    exposure: '1/250 s',
-    iso: '320',
-    focalLength: '23 mm',
-    capturedAt: '2026-05-04T10:30:00',
-  },
-  createdAt: '2026-06-01T10:00:00Z',
-  updatedAt: '2026-06-02T10:00:00Z',
-  thumbnailUrl: null,
-  previewUrl: PREVIEW_URL,
-  downloadUrl: '/downloads/sunset.jpg',
-  width: 1600,
-  height: 900,
-  thumbhash: SAMPLE_THUMBHASH,
-}
-
-const item: AssetGalleryItemFragment = {
-  __typename: 'AssetNode',
-  rowId: 'node-1',
-  parentId: null,
-  slug: 'sunset-jpg',
-  name: 'sunset.jpg',
-  orderIndex: 'a0',
-  asset: makeFragmentData(
-    baseAsset,
-    AssetGalleryAssetFragment,
-  ) as AssetGalleryItemFragment['asset'],
-}
 
 const updateSpy = fn()
 const renameSpy = fn()
@@ -171,21 +122,6 @@ const workspaceConfig: WorkspaceConfigValue = {
   componentRegistry: {},
 }
 
-function DialogHost({ readOnly }: { readOnly?: boolean }) {
-  const [open, setOpen] = useState(true)
-  return (
-    <>
-      <Button onClick={() => setOpen(true)}>Open edit dialog</Button>
-      <AssetEditDialog
-        item={item}
-        open={open}
-        onOpenChange={setOpen}
-        readOnly={readOnly}
-      />
-    </>
-  )
-}
-
 /**
  * Tabbed editing for a single asset against mocked `renameAssetNodeName` and
  * `updateAssetMetadata` resolvers: the asset tab (preview over its thumbhash,
@@ -212,7 +148,7 @@ const meta = preview.meta({
   ],
 })
 
-type Body = ReturnType<typeof within>
+type Body = DialogBody
 
 async function awaitSaved(body: Body, save: HTMLElement) {
   await waitFor(() => {
@@ -223,22 +159,8 @@ async function awaitSaved(body: Body, save: HTMLElement) {
   })
 }
 
-async function awaitDialog(canvasElement: HTMLElement) {
-  const body = within(canvasElement.ownerDocument.body)
-  await waitFor(
-    () =>
-      expect(body.getByRole('tab', { name: 'Settings' })).toBeInTheDocument(),
-    { timeout: 10000 },
-  )
-  return body
-}
-
-async function openTab(body: Body, name: string) {
-  await userEvent.click(body.getByRole('tab', { name }))
-}
-
 async function awaitForm(canvasElement: HTMLElement) {
-  const body = await awaitDialog(canvasElement)
+  const body = await awaitAssetDialog(canvasElement)
   await openTab(body, 'Settings')
   await waitFor(
     () =>
@@ -258,7 +180,7 @@ async function awaitForm(canvasElement: HTMLElement) {
 export const Default = meta.story({
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
-    const body = await awaitDialog(canvasElement)
+    const body = await awaitAssetDialog(canvasElement)
 
     const previewImage = canvasElement.ownerDocument.querySelector<HTMLElement>(
       `img[src="${PREVIEW_URL}"]`,
@@ -506,7 +428,7 @@ export const ConfigLoading = meta.story({
     msw.use(mockAssetWatermarkConfigQueryBlocks(() => delay('infinite')))
   },
   play: async ({ canvasElement }) => {
-    const body = await awaitDialog(canvasElement)
+    const body = await awaitAssetDialog(canvasElement)
     await openTab(body, 'Settings')
 
     await expect(await body.findByLabelText('Loading form')).toBeVisible()
@@ -572,6 +494,16 @@ async function awaitSaveForm(canvasElement: HTMLElement) {
   renameSpy.mockClear()
   const body = await awaitForm(canvasElement)
   return { body, save: body.getByRole('button', { name: 'Save' }) }
+}
+
+async function saveAltText(canvasElement: HTMLElement, text: string) {
+  const form = await awaitSaveForm(canvasElement)
+  await userEvent.type(
+    form.body.getByRole('textbox', { name: 'Alternative text' }),
+    text,
+  )
+  await userEvent.click(form.save)
+  return form
 }
 
 async function typeName(body: Body, name: string) {
@@ -697,13 +629,7 @@ export const SaveFailure = meta.story({
     )
   },
   play: async ({ canvasElement }) => {
-    const { body, save } = await awaitSaveForm(canvasElement)
-
-    await userEvent.type(
-      body.getByRole('textbox', { name: 'Alternative text' }),
-      'Golden hour',
-    )
-    await userEvent.click(save)
+    const { body, save } = await saveAltText(canvasElement, 'Golden hour')
 
     await body.findByText('Saving the asset metadata failed.')
     await expect(save).toBeEnabled()
@@ -730,7 +656,18 @@ export const ConflictReload = meta.story({
           data: {
             assets: {
               __typename: 'AssetConnection' as const,
-              nodes: [{ ...baseAsset, altText: 'Their alt', revision: 2 }],
+              nodes: [
+                {
+                  ...baseAsset,
+                  altText: 'Their alt',
+                  revision: 2,
+                  replacementUpload: null,
+                  versions: {
+                    __typename: 'AssetVersionConnection' as const,
+                    nodes: [],
+                  },
+                },
+              ],
             },
           },
         }),
@@ -738,13 +675,7 @@ export const ConflictReload = meta.story({
     )
   },
   play: async ({ canvasElement }) => {
-    const { body, save } = await awaitSaveForm(canvasElement)
-
-    await userEvent.type(
-      body.getByRole('textbox', { name: 'Alternative text' }),
-      'My alt',
-    )
-    await userEvent.click(save)
+    const { body } = await saveAltText(canvasElement, 'My alt')
     await userEvent.click(await body.findByRole('button', { name: 'Reload' }))
 
     await waitFor(() =>

@@ -5,6 +5,8 @@
       --gallery-tree-bleed-end,
       var(--blocks-spacing-lg)
     );
+    --tree-search-padding: 0 0 var(--blocks-spacing-sm);
+    --tree-search-border: none;
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-sm);

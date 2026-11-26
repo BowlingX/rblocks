@@ -40,12 +40,15 @@ export function RestoreGridDialog<Row extends RowData>({
   messages,
   countMessage,
   children,
+  actions,
   ...grid
 }: RestoreGridDialogProps &
   DataGridProps<Row> & {
     messages: Record<'title' | 'gridLabel' | 'empty', MessageDescriptor>
     countMessage: MessageDescriptor
     loadedCount: number
+    /** Rendered at the start of the dialog footer. */
+    actions?: ReactNode
   }) {
   const intl = useIntl()
   const count = useDataGridCount(countMessage, totalCount, loadedCount)
@@ -56,6 +59,7 @@ export function RestoreGridDialog<Row extends RowData>({
       onOpenChange={onOpenChange}
       onOpenChangeComplete={onOpenChangeComplete}
       title={intl.formatMessage(messages.title)}
+      actions={actions}
     >
       <DataGrid.Root<Row>
         aria-label={intl.formatMessage(messages.gridLabel)}

@@ -16,7 +16,18 @@ import { STAMP_NOTE } from '#tools/stamps.js'
 
 import type { TreeName, TreeRow } from './descriptors.js'
 
-import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
+import {
+  descendantsOf,
+  DRY_RUN_SHAPE,
+  dryRunOf,
+  projectRows,
+  rowsMatching,
+  TREE_KINDS,
+  TREES,
+  TreeRowSchema,
+  TreeSchema,
+} from './descriptors.js'
+import { listTrash, purgeTrash, TRASH_OUTPUTS } from './trash.js'
 
 const DESCRIPTION = [
   'Read and restructure the page, symbol, template and asset trees. `list`',
@@ -32,9 +43,12 @@ const DESCRIPTION = [
   "folders take a `name` but no `slug` and leave a page's path single-segment;",
   'folders in the other trees take a slug that is part of the path; renaming',
   'an asset folder also re-derives its slug from the new name.',
-  '`delete` removes a node and everything under it; without `confirm` it only',
-  'reports what would go. Structural changes queue a publish operation, as the',
-  'editor does.',
+  '`delete` moves a node and everything under it to the trash; without',
+  '`confirm` it only reports what would go. `trash` lists what was deleted.',
+  'On the asset tree `purge` deletes one trash entry for good, with everything',
+  'trashed below it, and `empty_trash` the whole trash; both only report until',
+  '`confirm` is set, and the files cannot be restored afterwards. Structural',
+  'changes queue a publish operation, as the editor does.',
   STAMP_NOTE,
 ].join(' ')
 
@@ -50,13 +64,16 @@ const InputSchema = z.strictObject({
       'duplicate',
       'delete',
       'create_folder',
+      'trash',
+      'purge',
+      'empty_trash',
     ])
     .describe('What to do. Each uses a different subset of the fields below.'),
   node: z
     .string()
     .optional()
     .describe(
-      'Row id or slug path of the node to act on. Required except for `list` and `create_folder`.',
+      'Row id or slug path of the node to act on; for `purge` a trash entry. Required except for `list`, `create_folder`, `trash` and `empty_trash`.',
     ),
   parent: z
     .string()
@@ -92,12 +109,12 @@ const InputSchema = z.strictObject({
   confirm: z
     .boolean()
     .optional()
-    .describe('Required to actually perform a `delete`.'),
+    .describe(
+      'Required to actually perform a `delete`, `purge` or `empty_trash`.',
+    ),
 })
 
 export type ManageTreeInput = z.infer<typeof InputSchema>
-
-const TreeSchema = z.enum(TREE_KINDS)
 
 const ActedOnSchema = z.object({ tree: TreeSchema, nodeId: z.string() })
 
@@ -137,12 +154,9 @@ const OutputSchema = z.union([
     name: z.string(),
     parentId: z.string().nullable(),
   }),
-  DeletedSchema.extend({
-    wouldDelete: z.number().describe('Set when nothing was deleted yet.'),
-    slugPaths: z.array(z.string()),
-    hint: z.string(),
-  }),
+  DeletedSchema.extend(DRY_RUN_SHAPE),
   DeletedSchema.extend({ deleted: z.number() }),
+  ...TRASH_OUTPUTS,
 ])
 
 type ManageTreeOutput = z.infer<typeof OutputSchema>
@@ -166,10 +180,7 @@ const noNode = (reference: string) =>
   )
 
 function findRow(rows: readonly TreeRow[], reference: string): TreeRow {
-  const slugPath = reference.replaceAll(/^\/+|\/+$/gu, '')
-  const match =
-    rows.find((row) => row.nodeId === reference) ??
-    rows.find((row) => row.slugPath === slugPath)
+  const [match] = rowsMatching(rows, reference)
   if (match) return match
   throw noNode(reference)
 }
@@ -202,20 +213,6 @@ function pivotOf(
   }
   const position = input.before === undefined ? 'after' : 'before'
   return { row, position, reference } as const
-}
-
-function descendantsOf(rows: readonly TreeRow[], rootId: string): TreeRow[] {
-  const collected: TreeRow[] = []
-  const frontier = [rootId]
-  while (frontier.length > 0) {
-    const current = frontier.pop()!
-    for (const row of rows) {
-      if (row.parentId !== current) continue
-      collected.push(row)
-      frontier.push(row.nodeId)
-    }
-  }
-  return collected
 }
 
 async function runList(
@@ -278,13 +275,11 @@ async function runDelete(
     return {
       tree,
       action: 'delete',
-      confirmed: false,
       nodeId: target.nodeId,
-      wouldDelete: affected.length,
-      slugPaths: affected.flatMap((row) =>
-        row.slugPath == null ? [] : [row.slugPath],
+      ...dryRunOf(
+        affected,
+        'Nothing was changed. Call again with "confirm": true to delete these.',
       ),
-      hint: 'Nothing was changed. Call again with "confirm": true to delete these.',
     }
   }
 
@@ -460,6 +455,10 @@ const ROW_ACTIONS: Record<
   duplicate: runDuplicate,
   rename_slug: runReslug,
   rename: runRename,
+  trash: listTrash,
+  purge: (gql, tree, input) =>
+    purgeTrash(gql, tree, requireField(input, 'node'), input.confirm),
+  empty_trash: (gql, tree, input) => purgeTrash(gql, tree, null, input.confirm),
 }
 
 function run(gql: GraphQLClient, input: ManageTreeInput) {

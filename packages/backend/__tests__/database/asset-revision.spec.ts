@@ -40,6 +40,10 @@ describe('asset revision', () => {
         )
 
       expect((await classify()).rows[0]?.revision).toBe(2)
+      await client.query(
+        `update app_public.asset set classification_status = 'pending' where id = $1`,
+        [id],
+      )
       expect((await classify()).rows[0]?.revision).toBe(2)
     }))
 })

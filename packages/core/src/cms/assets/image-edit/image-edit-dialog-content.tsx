@@ -35,6 +35,8 @@ export interface ImageEditDialogContentProps extends ImageEditFeatures {
   /** Absent hides the crop canvas, which cannot work without it. */
   intrinsicSize: PixelSize | null
   thumbhash?: string | null
+  /** Changes with the asset, so the canvas never shows a cached earlier file. */
+  version?: string
   value: ImageEditValue
   onApply: (value: ImageEditValue) => void
   onOpenChange: (open: boolean) => void
@@ -45,6 +47,7 @@ interface ImageEditCanvasProps {
   assetId: string
   intrinsicSize: PixelSize
   thumbhash?: string | null
+  version?: string
   alt: string | null
   value: ImageTransform
   onValueCommit: (value: ImageTransform) => void
@@ -55,6 +58,7 @@ function ImageEditCanvas({
   assetId,
   intrinsicSize,
   thumbhash,
+  version,
   alt,
   value,
   onValueCommit,
@@ -70,6 +74,7 @@ function ImageEditCanvas({
       className={styles['canvas']}
       src={assetProxyUrl(assetId, ASSET_EDITOR_PREVIEW_OPTIONS, base, {
         clean: true,
+        version,
       })}
       alt={alt ?? undefined}
       placeholderSrc={placeholderSrc}
@@ -85,6 +90,7 @@ export function ImageEditDialogContent({
   assetId,
   intrinsicSize,
   thumbhash,
+  version,
   value,
   onApply,
   onOpenChange,
@@ -103,6 +109,7 @@ export function ImageEditDialogContent({
           assetId={assetId}
           intrinsicSize={intrinsicSize}
           thumbhash={thumbhash}
+          version={version}
           alt={draft.alt}
           value={draft.transform}
           onValueCommit={edit.setTransform}

@@ -1,3 +1,5 @@
+import { saveUrl } from '#utils/save-url.js'
+
 const CSV_TYPE = 'text/csv;charset=utf-8'
 
 const MB = 1024 * 1024
@@ -80,10 +82,7 @@ export async function bufferCsv(
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
+  saveUrl(url, filename)
   setTimeout(() => URL.revokeObjectURL(url))
 }
 

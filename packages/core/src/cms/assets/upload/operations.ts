@@ -58,6 +58,66 @@ export const CreateAssetMultipartUploadMutation = graphql(`
   }
 `)
 
+export const CreateAssetReplacementUploadMutation = graphql(`
+  mutation CreateAssetReplacementUpload(
+    $input: CreateAssetReplacementUploadInput!
+  ) {
+    createAssetReplacementUpload(input: $input) {
+      asset {
+        rowId
+        ...AssetUploadAsset
+      }
+      method
+      url
+      headers
+      expiresAt
+    }
+  }
+`)
+
+export const CreateAssetReplacementMultipartUploadMutation = graphql(`
+  mutation CreateAssetReplacementMultipartUpload(
+    $input: CreateAssetReplacementUploadInput!
+  ) {
+    createAssetReplacementMultipartUpload(input: $input) {
+      asset {
+        rowId
+        ...AssetUploadAsset
+      }
+      uploadId
+      key
+    }
+  }
+`)
+
+/** The upload that is on its way to replace the file of an asset, whoever started it. */
+export const AssetPendingReplacementQuery = graphql(`
+  query AssetPendingReplacement($assetId: UUID!) {
+    assets(condition: { rowId: $assetId }, first: 1) {
+      nodes {
+        rowId
+        replacementUpload {
+          rowId
+          state
+        }
+      }
+    }
+  }
+`)
+
+/** The upload row of a replacement; gone once its file was applied to the asset. */
+export const AssetReplacementUploadQuery = graphql(`
+  query AssetReplacementUpload($uploadId: UUID!) {
+    assets(condition: { rowId: $uploadId }, first: 1) {
+      nodes {
+        rowId
+        state
+        errorReason
+      }
+    }
+  }
+`)
+
 export const SignAssetPartMutation = graphql(`
   mutation SignAssetPart(
     $assetId: UUID!
@@ -136,6 +196,7 @@ export const AssetChangedSubscription = graphql(`
         state
         errorReason
         classificationStatus
+        replacesAssetId
       }
     }
   }

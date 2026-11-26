@@ -6,6 +6,7 @@ create or replace function app_private.asset_delivery(
   state app_public.asset_state,
   content_type text,
   storage_key text,
+  etag text,
   width int,
   height int,
   thumbhash text,
@@ -15,7 +16,7 @@ create or replace function app_private.asset_delivery(
   watermark_position app_public.asset_anchor,
   custom_metadata jsonb
 ) as $$
-  select a.id, a.category, a.state, a.content_type, a.storage_key,
+  select a.id, a.category, a.state, a.content_type, a.storage_key, a.etag,
          a.width, a.height, a.thumbhash, a.alt_text, a.caption,
          a.watermark, a.watermark_position, a.custom_metadata
   from app_public.asset a
@@ -23,7 +24,7 @@ create or replace function app_private.asset_delivery(
     and a.deleted_at is null;
 $$ language sql stable security definer;
 
-comment on function app_private.asset_delivery(uuid[]) is 'Delivery lookup backing the signed static-render batch query: the storage key plus layout and mutable-metadata columns for every non-deleted asset among the given ids (unknown/deleted ids are simply absent). The caller builds the imgproxy-signed URLs server-side and gates them on `state = ''ready'' and category = ''image''`. No permission check — signed delivery URLs are public and the storage key never leaves the server.';
+comment on function app_private.asset_delivery(uuid[]) is 'Delivery lookup backing the signed static-render batch query: the storage key and ETag plus layout and mutable-metadata columns for every non-deleted asset among the given ids (unknown/deleted ids are simply absent). The caller builds the imgproxy-signed URLs server-side and gates them on `state = ''ready'' and category = ''image''`. No permission check; signed delivery URLs are public and the storage key never leaves the server.';
 
 grant execute on function app_private.asset_delivery(uuid[]) to ":DB_ROLE_USER";
 

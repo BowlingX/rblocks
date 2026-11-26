@@ -12,8 +12,8 @@ create or replace view app_private.tree_deletion_audit as
   where l.entity_type = 'asset' and l.action = 'ASSET_DELETED';
 
 
--- Deletion rows of nodes still absent from their tree are what the trash
--- restores from, so they survive the retention window.
+-- Deletion rows the trash can still restore from survive the retention window:
+-- the node is absent from its tree, was not purged, and an asset leaf still has its asset.
 create or replace function app_private.prune_audit_log(p_days int) returns int
 language sql volatile as $$
   with pruned as (
@@ -23,13 +23,24 @@ language sql volatile as $$
         select a.audit_id from app_private.tree_deletion_audit a
         where not exists (select 1 from app_public.template_tree t where a.tree = 'template' and t.id = a.entity_id)
           and not exists (select 1 from app_public.asset_tree t where a.tree = 'asset' and t.id = a.entity_id)
+          and not exists (select 1 from app_private.purged_tree_node p where p.tree = a.tree and p.node_id = a.entity_id)
+          and (
+            a.tree <> 'asset'
+            or a.node_type = 'folder'
+            or exists (select 1 from app_public.asset x where x.id = a.ref_id)
+          )
       )
     returning 1
+  ), forgotten as (
+    -- A purged node's deletion rows are older than its purge, so they are gone by now.
+    delete from app_private.purged_tree_node
+    where tree in ('template', 'asset')
+      and purged_at < now() - make_interval(days => p_days)
   )
   select count(*)::int from pruned
 $$;
 
-comment on function app_private.prune_audit_log(int) is 'Worker-only: deletes audit rows older than the given number of days, keeping the deletion rows the trash still restores from. Returns the number of rows removed.';
+comment on function app_private.prune_audit_log(int) is 'Worker-only: deletes audit rows older than the given number of days, keeping the deletion rows the trash still restores from, and forgets purged trash entries of the same age. Returns the number of audit rows removed.';
 
 create or replace function app_private.restore_sources(
   p_tree app_public.tree_kind
@@ -58,6 +69,10 @@ begin
         'delete'::text, a.audit_id, a.user_id, a.created_at
       from app_private.tree_deletion_audit a
       where a.tree = p_tree
+        and not exists (
+          select 1 from app_private.purged_tree_node p
+          where p.tree = p_tree and p.node_id = a.entity_id
+        )
       order by a.entity_id, a.created_at desc, a.audit_id desc;
     return;
   end if;
@@ -74,6 +89,10 @@ begin
     where po.tree = p_tree::text::app_public.publish_tree_kind
       and po.operation in ('delete', 'add')
       and coalesce(po.expected_prior_state, po.payload) ? 'slug'
+      and not exists (
+        select 1 from app_private.purged_tree_node p
+        where p.tree = p_tree and p.node_id = po.target_id
+      )
     -- Newest publish wins; within one publish a delete op is the truth unless
     -- a restore skipped it, then the add op carries the folded final state.
     order by po.target_id, po.publish_id desc,

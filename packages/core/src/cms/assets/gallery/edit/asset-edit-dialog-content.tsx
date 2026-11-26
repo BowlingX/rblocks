@@ -1,7 +1,7 @@
 'use client'
 
 import { useFragment as useCachedFragment } from '@apollo/client/react'
-import { Settings2 } from 'lucide-react'
+import { History, Settings2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment as AssetGalleryItem } from '#gql/graphql.js'
@@ -18,6 +18,8 @@ import {
 import { messages } from './asset-edit-dialog.lang.js'
 import { AssetEditForm } from './asset-edit-form.js'
 import { AssetPanel } from './asset-panel.js'
+import { AssetReplaceScope } from './asset-replace.js'
+import { AssetVersions } from './asset-versions.js'
 
 export interface AssetEditDialogContentProps {
   item: AssetGalleryItem
@@ -54,27 +56,46 @@ export function AssetEditDialogContent({
   if (!asset) return null
 
   return (
-    <Tabs.Root orientation="vertical" defaultValue="asset">
-      <Tabs.Item
-        value="asset"
-        label={intl.formatMessage(messages.tabAsset)}
-        icon={<AssetCategoryIcon category={asset.category} />}
-        padded
-      >
-        <AssetPanel asset={asset} />
-      </Tabs.Item>
-      <Tabs.Item
-        value="settings"
-        label={intl.formatMessage(messages.tabSettings)}
-        icon={<Settings2 />}
-      >
-        <AssetEditForm
-          nodeId={item.rowId}
-          name={name}
-          asset={asset}
-          readOnly={readOnly}
-        />
-      </Tabs.Item>
-    </Tabs.Root>
+    <AssetReplaceScope
+      assetId={asset.rowId}
+      category={asset.category}
+      readOnly={readOnly}
+    >
+      <Tabs.Root orientation="vertical" defaultValue="asset">
+        <Tabs.Item
+          value="asset"
+          label={intl.formatMessage(messages.tabAsset)}
+          icon={<AssetCategoryIcon category={asset.category} />}
+          padded
+        >
+          <AssetPanel asset={asset} />
+        </Tabs.Item>
+        <Tabs.Item
+          value="settings"
+          label={intl.formatMessage(messages.tabSettings)}
+          icon={<Settings2 />}
+        >
+          <AssetEditForm
+            nodeId={item.rowId}
+            name={name}
+            asset={asset}
+            readOnly={readOnly}
+          />
+        </Tabs.Item>
+        <Tabs.Item
+          value="versions"
+          label={intl.formatMessage(messages.tabVersions)}
+          icon={<History />}
+          padded
+          fill
+        >
+          <AssetVersions
+            assetId={asset.rowId}
+            category={asset.category}
+            readOnly={readOnly}
+          />
+        </Tabs.Item>
+      </Tabs.Root>
+    </AssetReplaceScope>
   )
 }

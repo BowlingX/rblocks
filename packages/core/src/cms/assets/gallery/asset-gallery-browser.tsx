@@ -49,8 +49,10 @@ export interface AssetGalleryBrowserProps {
   onShowAssetUsage?: (item: AssetGalleryItemFragment) => void
   /** Called when a row is clicked, e.g. to open the asset or pick it. */
   onActivateAsset?: (item: AssetGalleryItemFragment) => void
-  /** Picker selection wiring; enables checkbox selection (multi) and disables non-matching rows. */
+  /** Picker selection wiring; enables checkbox selection (multi) and dims rows that cannot be picked. */
   selection?: AssetGridSelection
+  /** Called after a folder and the assets below it moved to the trash. */
+  onFolderDeleted?: () => void
   /** Hides all management affordances (folder actions, row actions, dragging). */
   readOnly?: boolean
   /** Trailing toolbar slot, e.g. the upload button. */
@@ -70,6 +72,7 @@ export function AssetGalleryBrowser({
   onSelectFolder,
   onSearchChange,
   onDropAsset,
+  onFolderDeleted,
   readOnly,
   toolbarActions,
   upload,
@@ -85,6 +88,7 @@ export function AssetGalleryBrowser({
         selectedFolderId={state.folderId}
         onSelectFolder={onSelectFolder}
         onDropAsset={onDropAsset}
+        onFolderDeleted={onFolderDeleted}
         readOnly={readOnly}
         dimmed={uploading}
       />

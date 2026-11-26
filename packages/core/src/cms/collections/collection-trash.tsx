@@ -9,7 +9,7 @@ import type { CollectionSchema } from '#schema/collection.js'
 import type { RowAction, RowSelectionState } from '#ui/data-grid'
 
 import { UsageConfirm } from '#cms/references'
-import { restoreRowAction } from '#editor/restore'
+import { purgeRowAction, restoreRowAction } from '#editor/restore'
 import { useFailureToast } from '#errors/use-failure-toast.js'
 import { Badge } from '#ui/badge'
 import { Button } from '#ui/button'
@@ -132,17 +132,7 @@ function trashRowActions(
       ? []
       : [
           restoreRowAction(intl, () => onRestore(row)),
-          ...(isLive(row)
-            ? []
-            : [
-                {
-                  id: 'purge',
-                  label: intl.formatMessage(messages.deletePermanently),
-                  icon: <Trash2 />,
-                  tone: 'destructive' as const,
-                  onSelect: () => onPurge([row]),
-                },
-              ]),
+          ...(isLive(row) ? [] : [purgeRowAction(intl, () => onPurge([row]))]),
         ]
 }
 

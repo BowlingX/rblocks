@@ -5,9 +5,12 @@ import type {
   FetchAssetFolderSubtreeQuery,
 } from '#cms/static/__mocks__/msw.js'
 
+import { assetUploadConfigFixture } from '#cms/assets/upload'
 import {
   mockAssetFolderNodesQueryBlocks,
   mockAssetSearchNodesQueryBlocks,
+  mockAssetUploadConfigQueryBlocks,
+  mockDeleteAssetNodeMutationBlocks,
   mockFetchAssetFolderSubtreeQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
 
@@ -16,6 +19,30 @@ type GalleryNodes = NonNullable<
 >['nodes']
 
 export const SAMPLE_THUMBHASH = '1QcSHQRnh493V4dIh4eXh1h4kJUI'
+
+export function uploadConfigHandler() {
+  return mockAssetUploadConfigQueryBlocks(() =>
+    HttpResponse.json({
+      data: { assetUploadConfig: assetUploadConfigFixture },
+    }),
+  )
+}
+
+export function deleteAssetNodeHandler(
+  onDelete: (variables: { nodeId: string }) => void,
+) {
+  return mockDeleteAssetNodeMutationBlocks(({ variables }) => {
+    onDelete(variables)
+    return HttpResponse.json({
+      data: {
+        deleteAssetNode: {
+          __typename: 'DeleteAssetNodePayload' as const,
+          result: variables.nodeId,
+        },
+      },
+    })
+  })
+}
 
 /** The folder subtree listing every gallery story needs. */
 export function folderSubtreeHandler(

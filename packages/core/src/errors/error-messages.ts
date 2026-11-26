@@ -121,6 +121,14 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'This asset changed since you opened it. Reload it and apply your edit again.',
   },
+  ASSET_REPLACE_KIND: {
+    defaultMessage:
+      'The new file must be the same kind as the one it replaces: an image for an image, a video for a video, any other file for a file.',
+  },
+  ASSET_REPLACE_IN_FLIGHT: {
+    defaultMessage:
+      'A new file for this asset is still uploading. Wait for it to finish or cancel it.',
+  },
   VARIANT_LIMIT: {
     defaultMessage:
       'A document holds at most 100 variants. Delete one before adding another.',

@@ -22,6 +22,8 @@ interface GridWindowProps {
   title: string
   /** Rendered between header and body, usually a `Dialog.Banner`. */
   banner?: ReactNode
+  /** Rendered at the start of the footer, opposite the close button. */
+  actions?: ReactNode
   /** A `DataGrid.Root` with `fill`, plus any dialogs it opens. */
   children: ReactNode
 }
@@ -33,6 +35,7 @@ export function GridWindow({
   onOpenChangeComplete,
   title,
   banner,
+  actions,
   children,
 }: GridWindowProps) {
   const intl = useIntl()
@@ -47,6 +50,9 @@ export function GridWindow({
         {banner}
         <Body className={styles['gridBody']}>{children}</Body>
         <Footer>
+          {actions ? (
+            <div className={styles['footerStart']}>{actions}</div>
+          ) : null}
           <Close
             render={
               <Button variant="ghost" size="sm">

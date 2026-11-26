@@ -36,9 +36,11 @@ const TREE_WRITE_SCOPES = {
   asset: ASSET_WRITE_SCOPE,
 }
 
+const TREE_READ_ACTIONS = new Set<unknown>(['list', 'trash'])
+
 function manageTreeScopes(args: Record<string, unknown> | undefined) {
   const tree = TREE_KINDS.find((kind) => kind === args?.['tree'])
-  if (!tree || args?.['action'] === 'list') return []
+  if (!tree || TREE_READ_ACTIONS.has(args?.['action'])) return []
   return [TREE_WRITE_SCOPES[TREES[tree].scope]]
 }
 
@@ -52,7 +54,7 @@ export function requiredScopes(
     : (TOOL_SCOPES[name] ?? [])
 }
 
-/** Whether `scopes` reach the tool; `manage_tree` lists read-only and asks per tree when it writes. */
+/** Whether `scopes` reach the tool; `manage_tree` reads a tree and its trash without more and asks per tree when it writes. */
 export function coversTool(name: string, scopes: ReadonlySet<string>) {
   return (TOOL_SCOPES[name] ?? []).every((scope) => scopes.has(scope))
 }

@@ -10,7 +10,7 @@ create type app_public.audit_event_action as enum (
   'published', 'unpublished', 'publish_applied', 'publish_failed',
   'invited', 'invite_resent', 'invite_revoked', 'role_changed',
   'banned', 'unbanned', 'sessions_revoked', 'secret_rotated',
-  'consent_granted', 'consent_revoked', 'restored', 'purged'
+  'consent_granted', 'consent_revoked', 'restored', 'purged', 'replaced'
 );
 
 comment on type app_public.audit_event_action is 'What happened, normalised across target kinds so one filter covers the whole timeline.';

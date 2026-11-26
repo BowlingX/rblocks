@@ -8,11 +8,11 @@ import type { AssetTreeChangedSubscription } from '#cms/static/__mocks__/msw.js'
 import preview from '#.storybook/preview'
 import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.jsx'
 import { openSubscriptions } from '#cms/apollo/apollo.story-fixtures.js'
+import { deleteAssetNodeHandler } from '#cms/assets/gallery/__fixtures__/gallery-story-mocks.js'
 import { nodeUsagesHandler } from '#cms/references/references.story-fixtures.jsx'
 import {
   mockAddAssetFolderMutationBlocks,
   mockAssetTreeChangedSubscriptionBlocks,
-  mockDeleteAssetNodeMutationBlocks,
   mockFetchAssetFolderSubtreeQueryBlocks,
   mockRenameAssetNodeMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
@@ -119,17 +119,7 @@ const handlers = [
       },
     })
   }),
-  mockDeleteAssetNodeMutationBlocks(({ variables }) => {
-    deleteSpy(variables)
-    return HttpResponse.json({
-      data: {
-        deleteAssetNode: {
-          __typename: 'DeleteAssetNodePayload' as const,
-          result: String(variables.nodeId),
-        },
-      },
-    })
-  }),
+  deleteAssetNodeHandler(deleteSpy),
   mockAssetTreeChangedSubscriptionBlocks(treeChanges.resolver),
 ]
 
@@ -257,6 +247,25 @@ export const SelectFolder = meta.story({
     )
     await userEvent.click(canvas.getByText('Uncategorized'))
     await waitFor(() => expect(selectSpy).toHaveBeenLastCalledWith(null))
+  },
+})
+
+/** The search box narrows the tree and reveals a nested match under its parent. */
+export const SearchFolders = meta.story({
+  render: () => <TreePanelHost />,
+  play: async ({ canvasElement }) => {
+    const canvas = await awaitTree(canvasElement)
+    await userEvent.type(
+      canvas.getByRole('combobox', { name: 'Search tree' }),
+      'logo',
+    )
+    await canvas.findByRole('treeitem', { name: 'Logos' })
+    await expect(
+      canvas.getByRole('treeitem', { name: 'Marketing' }),
+    ).toBeInTheDocument()
+    await expect(
+      canvas.queryByRole('treeitem', { name: 'Products' }),
+    ).not.toBeInTheDocument()
   },
 })
 

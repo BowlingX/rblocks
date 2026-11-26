@@ -108,6 +108,10 @@
     height: min(22rem, calc(100vh - 14rem));
   }
 
+  .footerStart {
+    margin-inline-end: auto;
+  }
+
   .bodyFill {
     padding: 0;
     min-block-size: 0;

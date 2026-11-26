@@ -1,10 +1,19 @@
 import { useCallback, useState } from 'react'
 
+import { HttpResponse } from 'msw/http'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
+import type { TreeKind } from '#gql/graphql.js'
 
 import preview from '#.storybook/preview'
+import {
+  mockEmptyAssetTrashMutationBlocks,
+  mockOrphanedDocumentsQueryBlocks,
+  mockPurgeDeletedAssetNodeMutationBlocks,
+  type OrphanedDocumentsQuery,
+} from '#cms/static/__mocks__/msw.js'
+import { withGalleryProviders } from '#tiptap/__fixtures__/asset-gallery-story-fixtures.jsx'
 import { Dialog, useConfirmAction } from '#ui/dialog'
 
 import {
@@ -12,6 +21,7 @@ import {
   RestoreConflictDialog,
 } from './restore-conflict-dialog.js'
 import { RestoreDeletedDialogView } from './restore-deleted-dialog-view.js'
+import { RestoreDeletedDialog } from './restore-deleted-dialog.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import { restoreConfirmCopy } from './restore-row-action.js'
 
@@ -173,9 +183,7 @@ export const Empty = meta.story({
   args: { rows: [] },
   play: async () => {
     await waitFor(() =>
-      expect(
-        screen.getByText('No deleted items to restore.'),
-      ).toBeInTheDocument(),
+      expect(screen.getByText('The trash is empty.')).toBeInTheDocument(),
     )
   },
 })
@@ -265,7 +273,7 @@ export const ConfirmThenConflict = meta.story({
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     const slugField = await screen.findByPlaceholderText('unique-slug')
     const gridDialog = screen.getByRole('dialog', {
-      name: 'Restore deleted items',
+      name: 'Trash',
       hidden: true,
     })
     await waitFor(() =>
@@ -278,5 +286,102 @@ export const ConfirmThenConflict = meta.story({
     await waitFor(() =>
       expect(gridDialog).not.toHaveAttribute('data-nested-dialog-open'),
     )
+  },
+})
+
+const deletedAsset = (name: string) =>
+  orphan({
+    nodeId: name,
+    documentId: null,
+    parentNodeId: null,
+    deletedByUser: null,
+    tree: 'asset',
+    nodeType: 'asset',
+    lastKnownName: name,
+    lastKnownSlugPath: `images/${name}`,
+    wasPublished: false,
+  })
+
+/** Only rows of a tree with permanent deletion offer it beside Restore; the footer empties the whole trash. */
+export const PurgeActions = meta.story({
+  args: {
+    rows: [deletedAsset('hero.png'), orphan({ lastKnownName: 'Old Page' })],
+    totalCount: 2,
+    onPurge: fn(),
+    onEmptyTrash: fn(),
+  },
+  play: async () => {
+    const pageRow = (await screen.findByText('Old Page')).closest('tr')!
+    await userEvent.click(
+      within(pageRow).getByRole('button', { name: 'Actions' }),
+    )
+    await screen.findByRole('menuitem', { name: 'Restore' })
+    expect(
+      screen.queryByRole('menuitem', { name: 'Delete permanently' }),
+    ).toBeNull()
+  },
+})
+
+const ASSET_TREES: TreeKind[] = ['asset']
+
+let trashed: OrphanedDocumentRow[] = []
+
+const trashHandlers = [
+  mockOrphanedDocumentsQueryBlocks(() =>
+    HttpResponse.json({
+      data: {
+        orphanedDocuments: {
+          nodes: trashed,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          totalCount: trashed.length,
+        },
+      } as OrphanedDocumentsQuery,
+    }),
+  ),
+  mockPurgeDeletedAssetNodeMutationBlocks(({ variables }) => {
+    trashed = trashed.filter((row) => row.nodeId !== variables.nodeId)
+    return HttpResponse.json({
+      data: { purgeDeletedAssetNode: { result: 1 } },
+    })
+  }),
+  mockEmptyAssetTrashMutationBlocks(() => {
+    trashed = []
+    return HttpResponse.json({ data: { emptyAssetTrash: { result: 1 } } })
+  }),
+]
+
+async function confirmPurge(title: string) {
+  const confirm = await screen.findByRole('alertdialog', { name: title })
+  await userEvent.click(
+    within(confirm).getByRole('button', { name: 'Delete permanently' }),
+  )
+}
+
+/** A confirmed permanent delete takes the entry out of the trash; emptying the trash clears the rest. */
+export const PurgesFromTrash = meta.story({
+  decorators: [withGalleryProviders],
+  beforeEach({ msw }) {
+    trashed = [deletedAsset('hero.png'), deletedAsset('logo.svg')]
+    msw.use(...trashHandlers)
+  },
+  render: () => (
+    <RestoreDeletedDialog open onOpenChange={fn()} trees={ASSET_TREES} />
+  ),
+  play: async () => {
+    const row = (await screen.findByText('hero.png')).closest('tr')!
+    await userEvent.click(within(row).getByRole('button', { name: 'Actions' }))
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Delete permanently' }),
+    )
+    await confirmPurge('Delete hero.png permanently?')
+    await waitFor(() => expect(screen.queryByText('hero.png')).toBeNull())
+    expect(screen.getByText('logo.svg')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Empty trash' }))
+    await confirmPurge('Empty the trash?')
+    await waitFor(() =>
+      expect(screen.getByText('The trash is empty.')).toBeInTheDocument(),
+    )
+    expect(screen.queryByRole('button', { name: 'Empty trash' })).toBeNull()
   },
 })

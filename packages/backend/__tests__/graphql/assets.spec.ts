@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
+import { processAsset } from '#worker/tasks/process-asset.js'
 
 import {
   becomeUser,
@@ -13,16 +14,19 @@ import {
   ensureTestBucket,
   fixtureBytes,
   seedAssetRow,
+  seedUploadedAsset,
 } from '../helpers/storage.js'
 import {
   createTestUser,
   errorCode,
+  firstAssetNode,
   loginTestUser,
   runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
   runGraphQLQuery,
 } from '../helpers/utils.js'
 import { setup } from '../helpers/utils.js'
+import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 setup()
 
@@ -235,6 +239,77 @@ const FetchAssetSubtreeQuery = graphql(`
           nodeType
           assetId
         }
+      }
+    }
+  }
+`)
+
+const CreateAssetReplacementUploadMutation = graphql(`
+  mutation CreateAssetReplacementUpload(
+    $input: CreateAssetReplacementUploadInput!
+  ) {
+    createAssetReplacementUpload(input: $input) {
+      asset {
+        rowId
+        state
+        replacesAssetId
+      }
+      url
+      headers
+    }
+  }
+`)
+
+const CreateAssetReplacementMultipartUploadMutation = graphql(`
+  mutation CreateAssetReplacementMultipartUpload(
+    $input: CreateAssetReplacementUploadInput!
+  ) {
+    createAssetReplacementMultipartUpload(input: $input) {
+      asset {
+        rowId
+        replacesAssetId
+      }
+      uploadId
+    }
+  }
+`)
+
+const AssetVersionsQuery = graphql(`
+  query AssetVersions($assetId: UUID!) {
+    assets(condition: { rowId: $assetId }) {
+      nodes {
+        rowId
+        contentType
+        originalFilename
+        downloadUrl
+        replacementUpload {
+          rowId
+        }
+        versions {
+          nodes {
+            rowId
+            version
+            originalFilename
+            replacedAt
+            downloadUrl
+            thumbnailUrl
+            uploadedByUser {
+              rowId
+            }
+          }
+        }
+      }
+    }
+  }
+`)
+
+const RestoreAssetVersionMutation = graphql(`
+  mutation RestoreAssetVersion($versionId: UUID!) {
+    restoreAssetVersion(input: { pVersionId: $versionId }) {
+      result {
+        rowId
+        contentType
+        originalFilename
       }
     }
   }
@@ -753,5 +828,160 @@ describe('asset upload GraphQL API', () => {
     }
     expect(results.slice(0, 20).every((code) => code == null)).toBe(true)
     expect(results[20]).toBe('ASSET_PENDING_LIMIT')
+  })
+
+  describe('replacing the file of an asset', () => {
+    let userId: string
+    let headers: Headers
+
+    beforeAll(async () => {
+      const user = await createTestUser('assets-replace@test.com')
+      userId = user.id
+      headers = (await loginTestUser(user.id)).headers
+    })
+
+    const seedReadyImage = () =>
+      seedUploadedAsset('tiny.png', 'image/png', 'png', 'ready')
+
+    function replacementInput(assetId: string, bytes: Uint8Array) {
+      return {
+        assetId,
+        filename: 'new.jpg',
+        contentType: 'image/jpeg',
+        sizeBytes: String(bytes.length),
+      }
+    }
+
+    test('lifecycle: presign, PUT, finalize, process, then versions and restore', async () => {
+      const assetId = await seedReadyImage()
+      const bytes = await fixtureBytes('tiny.jpg')
+      const input = replacementInput(assetId, bytes)
+
+      const created = await runAuthenticatedGraphQLQuery(
+        CreateAssetReplacementUploadMutation,
+        headers,
+        { input },
+      )
+      expect(created.errors).toBeUndefined()
+      const payload = created.data!.createAssetReplacementUpload!
+      expect(payload.asset).toMatchObject({
+        state: 'pending',
+        replacesAssetId: assetId,
+      })
+      const uploadId = payload.asset!.rowId
+
+      const second = await runAuthenticatedGraphQLQuery(
+        CreateAssetReplacementMultipartUploadMutation,
+        headers,
+        { input },
+      )
+      expect(errorCode(second.errors)).toBe('ASSET_REPLACE_IN_FLIGHT')
+      const uploading = await runAuthenticatedGraphQLQuery(
+        AssetVersionsQuery,
+        headers,
+        { assetId },
+      )
+      expect(firstAssetNode(uploading).replacementUpload?.rowId).toBe(uploadId)
+
+      const put = await putBytes(
+        payload.url,
+        payload.headers as Record<string, string>,
+        bytes,
+      )
+      expect(put.ok).toBe(true)
+      const finalized = await runAuthenticatedGraphQLQuery(
+        FinalizeAssetUploadMutation,
+        headers,
+        { assetId: uploadId },
+      )
+      expect(finalized.data?.finalizeAssetUpload?.asset?.state).toBe('uploaded')
+      await processAsset({ assetId: uploadId }, buildPoolHelpers(getDbPool()))
+
+      const repeated = await runAuthenticatedGraphQLQuery(
+        FinalizeAssetUploadMutation,
+        headers,
+        { assetId: uploadId },
+      )
+      expect(repeated.data?.finalizeAssetUpload?.asset?.rowId).toBe(assetId)
+
+      const replaced = await runAuthenticatedGraphQLQuery(
+        AssetVersionsQuery,
+        headers,
+        { assetId },
+      )
+      const asset = firstAssetNode(replaced)
+      expect(asset.replacementUpload).toBeNull()
+      expect(asset).toMatchObject({
+        contentType: 'image/jpeg',
+        originalFilename: 'new.jpg',
+      })
+      expect(asset.downloadUrl).toMatch(
+        new RegExp(`/api/assets/${assetId}/download\\?v=[0-9a-f-]+$`, 'u'),
+      )
+      const [first, current] = asset.versions.nodes.toSorted(
+        (a, b) => a!.version - b!.version,
+      )
+      expect(first).toMatchObject({
+        version: 1,
+        originalFilename: `fixture-${assetId}`,
+        replacedAt: expect.any(String),
+        uploadedByUser: null,
+      })
+      expect(first!.downloadUrl).toMatch(
+        new RegExp(
+          `/api/assets/${assetId}/versions/${first!.rowId}/download$`,
+          'u',
+        ),
+      )
+      expect(first!.thumbnailUrl).toContain('/rs:fit:')
+      expect(current).toMatchObject({
+        version: 2,
+        originalFilename: 'new.jpg',
+        replacedAt: null,
+        uploadedByUser: { rowId: userId },
+      })
+
+      const restored = await runAuthenticatedGraphQLQuery(
+        RestoreAssetVersionMutation,
+        headers,
+        { versionId: first!.rowId },
+      )
+      expect(restored.errors).toBeUndefined()
+      expect(restored.data?.restoreAssetVersion?.result).toMatchObject({
+        rowId: assetId,
+        contentType: 'image/png',
+        originalFilename: `fixture-${assetId}`,
+      })
+    })
+
+    test('multipart replacement registers an upload for the asset', async () => {
+      const assetId = await seedReadyImage()
+      const created = await runAuthenticatedGraphQLQuery(
+        CreateAssetReplacementMultipartUploadMutation,
+        headers,
+        { input: replacementInput(assetId, await fixtureBytes('tiny.jpg')) },
+      )
+      expect(created.errors).toBeUndefined()
+      const payload = created.data!.createAssetReplacementMultipartUpload!
+      expect(payload.asset?.replacesAssetId).toBe(assetId)
+      expect(payload.uploadId).toBeTruthy()
+    })
+
+    test('a file of another kind is refused', async () => {
+      const assetId = await seedReadyImage()
+      const result = await runAuthenticatedGraphQLQuery(
+        CreateAssetReplacementUploadMutation,
+        headers,
+        {
+          input: {
+            assetId,
+            filename: 'clip.mp4',
+            contentType: 'video/mp4',
+            sizeBytes: '1000',
+          },
+        },
+      )
+      expect(errorCode(result.errors)).toBe('ASSET_REPLACE_KIND')
+    })
   })
 })

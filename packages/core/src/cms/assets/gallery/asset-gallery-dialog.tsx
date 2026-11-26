@@ -29,13 +29,9 @@ export interface AssetGalleryDialogProps {
    * environments without a websocket (e.g. stories).
    */
   subscribeToChanges?: boolean
-  /** Hides all management affordances (upload, folder actions, edit, delete, drag & drop). */
+  /** Hides upload, folder actions, edit, delete and drag & drop. Left out, it follows the user's `asset_write` permission. */
   readOnly?: boolean
-  /**
-   * Turns the gallery into a picker: management is disabled, rows become
-   * selectable and confirming resolves the chosen assets. The dialog closes
-   * itself on confirm or cancel.
-   */
+  /** Turns the gallery into a picker: a row click picks the asset (single) or rows get checkboxes and a confirm bar (multi). The dialog closes itself on confirm or cancel. */
   picker?: AssetGalleryPickerConfig
   /** Focus target when the dialog closes; defaults to the previously focused element. */
   finalFocus?: ComponentProps<typeof Dialog.LazyWindow>['finalFocus']
@@ -51,7 +47,7 @@ export function AssetGalleryDialog({
   open,
   onOpenChange,
   subscribeToChanges = true,
-  readOnly = false,
+  readOnly,
   picker,
   finalFocus,
 }: AssetGalleryDialogProps) {

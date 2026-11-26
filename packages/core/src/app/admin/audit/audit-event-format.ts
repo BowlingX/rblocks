@@ -53,6 +53,7 @@ export const actionMessages: Record<AuditEventAction, TypedMessageDescriptor> =
     consent_revoked: messages.actionConsentRevoked,
     restored: messages.actionRestored,
     purged: messages.actionPurged,
+    replaced: messages.actionReplaced,
   }
 
 const ACTION_VARIANTS: Partial<
@@ -179,7 +180,7 @@ const ACTIONS_BY_KIND: Record<AuditTargetKind, readonly AuditEventAction[]> = {
   ],
   variant: ['created', 'updated', 'deleted'],
   template: TREE_ACTIONS,
-  asset: [...TREE_ACTIONS, 'uploaded'],
+  asset: [...TREE_ACTIONS, 'uploaded', 'replaced', 'restored', 'purged'],
   publish: ['publish_applied', 'publish_failed'],
   user: [
     'created',

@@ -64,10 +64,17 @@ export function applyAssetState(
   ])
 }
 
-export interface AssetProcessingResult {
-  states: ReadonlyMap<string, AssetProcessingEntry>
-  /** Required before a retry: tracking is monotonic, so the restarted lifecycle would otherwise be ignored. */
-  reset: (assetId: string) => void
+interface ObservedAsset {
+  rowId: string
+  state: AssetState
+  errorReason?: AssetErrorReason | null
+  classificationStatus?: AssetClassificationStatus | null
+}
+
+function deletedIdOf(
+  changed: { event?: string | null; id?: string | null } | null | undefined,
+) {
+  return changed?.event === 'delete' ? changed.id : null
 }
 
 // Monotonic on purpose: an event for an earlier lifecycle stage never
@@ -75,34 +82,29 @@ export interface AssetProcessingResult {
 export function useAssetProcessing({
   skip = false,
   tracks,
+  onGone,
 }: {
   skip?: boolean
   /** Whether an event for this asset can matter to the caller; the subscription covers every asset, so the rest are dropped. */
   tracks: (assetId: string) => boolean
+  /** Called when the row of a tracked asset was deleted. */
+  onGone?: (assetId: string) => void
 }) {
   const [states, setStates] = useState<
     ReadonlyMap<string, AssetProcessingEntry>
   >(() => new Map())
 
-  const apply = useCallback(
-    (
-      assetId: string,
-      state: AssetState,
-      errorReason: AssetErrorReason | null,
-      classificationStatus: AssetClassificationStatus | null,
-    ) => {
-      setStates((previous) =>
-        applyAssetState(
-          previous,
-          assetId,
-          state,
-          errorReason,
-          classificationStatus,
-        ),
-      )
-    },
-    [],
-  )
+  const record = useCallback((asset: ObservedAsset) => {
+    setStates((previous) =>
+      applyAssetState(
+        previous,
+        asset.rowId,
+        asset.state,
+        asset.errorReason ?? null,
+        asset.classificationStatus ?? null,
+      ),
+    )
+  }, [])
 
   const reset = useCallback((assetId: string) => {
     setStates((previous) => {
@@ -118,18 +120,23 @@ export function useAssetProcessing({
     ignoreResults: true,
     onData({ data }) {
       const changed = data.data?.assetChanged
+      const deletedId = deletedIdOf(changed)
+      if (deletedId && tracks(deletedId)) {
+        onGone?.(deletedId)
+        return
+      }
       const asset = changed?.asset
-      if (!asset || !tracks(asset.rowId)) return
-      apply(
-        asset.rowId,
-        asset.state,
-        asset.errorReason ?? null,
-        asset.classificationStatus ?? null,
-      )
+      if (asset && tracks(asset.rowId)) record(asset)
     },
   })
 
-  return { states, reset }
+  return {
+    states,
+    /** Required before a retry: tracking is monotonic, so the restarted lifecycle would otherwise be ignored. */
+    reset,
+    /** Feeds in a state read outside the subscription, e.g. after a reconnect. */
+    record,
+  }
 }
 
 export { STATE_RANK as ASSET_STATE_RANK }

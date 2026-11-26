@@ -1,12 +1,16 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useMemo } from 'react'
+
+import type { ApolloClient } from '@apollo/client'
 
 import { useApolloClient } from '@apollo/client/react'
 
 import type { TreeKind } from '#gql/graphql.js'
 
 import {
+  EmptyAssetTrashMutation,
+  PurgeDeletedAssetNodeMutation,
   RestoreDeletedAssetNodeMutation,
   RestoreDeletedSymbolNodeMutation,
   RestoreDeletedTemplateNodeMutation,
@@ -37,18 +41,34 @@ const RESTORE_DELETED = {
   asset: RestoreDeletedAssetNodeMutation,
 } satisfies Record<TreeKind, unknown>
 
-export function useRestoreActions() {
-  const client = useApolloClient()
+const PURGE_DELETED = {
+  asset: {
+    node: PurgeDeletedAssetNodeMutation,
+    all: EmptyAssetTrashMutation,
+  },
+} satisfies Partial<Record<TreeKind, unknown>>
 
-  const restoreDeletedNode = useCallback(
-    async ({
+type PurgeableTree = keyof typeof PURGE_DELETED
+
+/** Whether deleted items of this tree can be deleted permanently. */
+export function canPurgeTree(
+  tree: TreeKind | null | undefined,
+): tree is PurgeableTree {
+  return tree != null && tree in PURGE_DELETED
+}
+
+const TRASH_QUERIES = ['OrphanedDocuments']
+
+function restoreActions(client: ApolloClient) {
+  return {
+    async restoreDeletedNode({
       tree,
       nodeId,
       targetParentId,
       newSlug,
       restoreToRoot,
       newName,
-    }: RestoreDeletedInput) => {
+    }: RestoreDeletedInput) {
       await client.mutate({
         mutation: RESTORE_DELETED[tree],
         variables: {
@@ -61,18 +81,31 @@ export function useRestoreActions() {
         refetchQueries: REFETCH_AFTER_RESTORE[tree],
       })
     },
-    [client],
-  )
-
-  const restoreContentVersion = useCallback(
-    async (historyId: string, variantId?: string | null) => {
+    async restoreContentVersion(historyId: string, variantId?: string | null) {
       await client.mutate({
         mutation: RestoreDocumentContentMutation,
         variables: { historyId, variantId: variantId ?? null },
       })
     },
-    [client],
-  )
+    async purgeDeletedNode(tree: PurgeableTree, nodeId: string) {
+      await client.mutate({
+        mutation: PURGE_DELETED[tree].node,
+        variables: { nodeId },
+        refetchQueries: TRASH_QUERIES,
+      })
+    },
+    async emptyTrash(trees: readonly PurgeableTree[]) {
+      await Promise.all(
+        trees.map((tree) =>
+          client.mutate({ mutation: PURGE_DELETED[tree].all }),
+        ),
+      )
+      await client.refetchQueries({ include: TRASH_QUERIES })
+    },
+  }
+}
 
-  return { restoreDeletedNode, restoreContentVersion }
+export function useRestoreActions() {
+  const client = useApolloClient()
+  return useMemo(() => restoreActions(client), [client])
 }

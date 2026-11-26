@@ -54,6 +54,11 @@ const tasks = {
       (m) => m.prunePublishHistory,
     ),
   ),
+  purgeAssetVersions: lazyTask(() =>
+    import('#worker/tasks/purge-asset-versions.js').then(
+      (m) => m.purgeAssetVersions,
+    ),
+  ),
   purgeDeletedAssets: lazyTask(() =>
     import('#worker/tasks/purge-deleted-assets.js').then(
       (m) => m.purgeDeletedAssets,
@@ -180,6 +185,7 @@ export async function startWorker(
       '15 3 * * * prunePublishHistory ?queue=publish',
       '*/15 * * * * reapAssetUploads',
       '30 3 * * * purgeDeletedAssets',
+      '35 3 * * * purgeAssetVersions',
       '45 3 * * * purgeDeletedCollectionItems',
       '0 4 * * * purgeStaleOauthClients',
       '15 4 * * * purgeExpiredClientAssertions',

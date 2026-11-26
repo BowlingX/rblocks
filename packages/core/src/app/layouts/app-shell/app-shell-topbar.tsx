@@ -122,7 +122,7 @@ export const AppShellTopbar = () => {
           </>
         }
       />
-      <AssetGalleryDialog {...gallery} readOnly={!can('asset_write')} />
+      <AssetGalleryDialog {...gallery} />
       <AdminDialog {...admin} />
       <ShortcutsDialog {...shortcutsDialog} />
     </>

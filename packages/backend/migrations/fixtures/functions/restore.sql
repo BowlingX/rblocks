@@ -302,7 +302,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.restore_deleted_asset_node(uuid, uuid, text, boolean, text) is 'Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets'' soft-delete marker. Assets already purged by the retention worker are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`.';
+comment on function app_public.restore_deleted_asset_node(uuid, uuid, text, boolean, text) is 'Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets'' soft-delete marker. Assets already deleted permanently are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`.';
 
 grant execute on function app_public.restore_deleted_asset_node(uuid, uuid, text, boolean, text) to ":DB_ROLE_USER";
 
