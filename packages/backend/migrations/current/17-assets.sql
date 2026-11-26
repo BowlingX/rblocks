@@ -51,6 +51,7 @@ create table app_public.asset (
   classification_model    text,
   classified_at           timestamptz,
   error_reason            app_public.asset_error_reason,
+  replaces_asset_id       uuid references app_public.asset(id) on delete cascade,
   search_text             tsvector not null default '',
   deleted_at              timestamptz,
   created_by              text references app_auth."user"(id) on delete set null,
@@ -63,7 +64,10 @@ create table app_public.asset (
   constraint asset_verified_has_size check (
     state not in ('uploaded', 'processing', 'ready') or size_bytes is not null
   ),
-  constraint asset_custom_metadata_size check (pg_column_size(custom_metadata) <= 65536)
+  constraint asset_custom_metadata_size check (pg_column_size(custom_metadata) <= 65536),
+  constraint asset_replacement_unlisted check (
+    replaces_asset_id is null or (state <> 'ready' and deleted_at is not null)
+  )
 );
 
 comment on table app_public.asset is E'@interface mode:single type:category\n@type image name:ImageAsset attributes:width,height,thumbhash,sha256\n@type video name:VideoAsset attributes:width,height,duration_seconds\n@type other name:FileAsset attributes:sha256\n@behavior -insert -delete\nA media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata.';
@@ -94,6 +98,8 @@ comment on column app_public.asset.classification_provider is 'Classifier provid
 comment on column app_public.asset.classification_model is 'Classifier model. Null when not classified.';
 comment on column app_public.asset.classified_at is 'When classification completed. Null when not classified.';
 comment on column app_public.asset.error_reason is 'Machine-readable failure reason. Null unless `failed`.';
+comment on column app_public.asset.replaces_asset_id is 'Set on the upload of a replacement file: the asset whose file it becomes once processed. Such an upload sits in no folder, counts as deleted and disappears when the replacement went through. Null for every asset in the library.';
+comment on constraint asset_replaces_asset_id_fkey on app_public.asset is E'@fieldName replacesAsset';
 comment on column app_public.asset.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nTrigger-maintained full-text search document over tree node names, tags, filename and alt text. Server-side only.';
 comment on column app_public.asset.deleted_at is E'@behavior +attribute:filterBy\nSoft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window.';
 comment on column app_public.asset.created_by is 'User who started the upload.';
@@ -111,6 +117,9 @@ create index asset_search_text_gin_idx on app_public.asset using gin (search_tex
 create index asset_sha256_idx on app_public.asset (sha256) where sha256 is not null;
 create index asset_deleted_at_idx on app_public.asset (deleted_at) where deleted_at is not null;
 create index asset_created_via_idx on app_public.asset (created_via) where created_via is not null;
+create index asset_replaces_asset_id_idx on app_public.asset (replaces_asset_id) where replaces_asset_id is not null;
+create unique index asset_replacement_in_flight_idx on app_public.asset (replaces_asset_id)
+  where replaces_asset_id is not null and state in ('pending', 'uploaded', 'processing');
 
 alter table app_public.asset enable row level security;
 
@@ -164,7 +173,7 @@ create trigger _900_graphql_delete
   for each row execute function app_private.tg__graphql_subscription('delete', 'asset:all');
 
 create trigger _900_graphql_published_update
-  after update of state, alt_text, caption, watermark, watermark_position, custom_metadata, width, height, thumbhash, deleted_at on app_public.asset
+  after update of state, storage_key, alt_text, caption, watermark, watermark_position, custom_metadata, width, height, thumbhash, deleted_at on app_public.asset
   for each row execute function app_private.tg__asset_published_notify();
 
 create trigger _901_graphql_id_insert

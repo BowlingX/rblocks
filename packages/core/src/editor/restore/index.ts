@@ -6,6 +6,8 @@ export {
 export type { ResolveFn, RestoreTarget } from './restore-conflict.types.js'
 export { RestoreDeletedDialog } from './restore-deleted-dialog.js'
 export {
+  purgeConfirmCopy,
+  purgeRowAction,
   restoreActionsColumn,
   restoreConfirmCopy,
   restoreRowAction,

@@ -261,8 +261,13 @@ it('authorization: asks for the write scope of the tree manage_tree changes, not
     `scope="${[...MCP_REQUIRED_SCOPES, ASSET_WRITE_SCOPE].join(' ')}"`,
   )
 
+  const purge = await manageTree({ tree: 'asset', action: 'empty_trash' })
+  expect(purge.status).toBe(403)
+
   const list = await manageTree({ tree: 'asset', action: 'list' })
   expect(list.status).toBe(200)
+  const trash = await manageTree({ tree: 'asset', action: 'trash' })
+  expect(trash.status).toBe(200)
 })
 
 it('authorization: answers the next request of a token the backend refused with a 401, so the client re-authenticates', async () => {

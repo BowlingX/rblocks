@@ -12,6 +12,7 @@ import {
 import { buildPoolHelpers } from '../helpers/worker-helpers.js'
 
 const auditIds: string[] = []
+const purgedNodeIds: string[] = []
 
 afterAll(async () => {
   await using handle = await openTestClient()
@@ -20,7 +21,43 @@ afterAll(async () => {
     `delete from app_public.audit_log where id = any($1::uuid[])`,
     [auditIds],
   )
+  await handle.client.query(
+    `delete from app_private.purged_tree_node where node_id = any($1::uuid[])`,
+    [purgedNodeIds],
+  )
 })
+
+async function newId(client: PoolClient) {
+  const { rows } = await client.query<{ id: string }>(`select uuidv7() as id`)
+  return rows[0]!.id
+}
+
+async function seedPurgedNode(client: PoolClient, daysAgo: number) {
+  const nodeId = await newId(client)
+  purgedNodeIds.push(nodeId)
+  await client.query(
+    `insert into app_private.purged_tree_node (tree, node_id, purged_at)
+     values ('template', $1, now() - make_interval(days => $2))`,
+    [nodeId, daysAgo],
+  )
+  return nodeId
+}
+
+async function seedAssetDeletion(client: PoolClient, assetId: string | null) {
+  const { rows } = await client.query<{ id: string }>(
+    `insert into app_public.audit_log (action, entity_type, entity_id, created_at)
+     values ('ASSET_DELETED', 'asset', uuidv7(), now() - make_interval(days => 400))
+     returning id`,
+  )
+  const id = rows[0]!.id
+  auditIds.push(id)
+  await client.query(
+    `insert into app_public.audit_asset_detail (audit_id, slug, node_type, asset_id)
+     values ($1, 'x', $2, $3)`,
+    [id, assetId ? 'asset' : 'folder', assetId],
+  )
+  return id
+}
 
 async function seedTemplateDeletion(
   client: PoolClient,
@@ -90,12 +127,9 @@ describe('pruneAuditLog', () => {
       restoredNode,
       400,
     )
-    const { rows: absent } = await client.query<{ id: string }>(
-      `select uuidv7() as id`,
-    )
     const restorableDeletion = await seedTemplateDeletion(
       client,
-      absent[0]!.id,
+      await newId(client),
       400,
     )
 
@@ -113,5 +147,32 @@ describe('pruneAuditLog', () => {
     await client.query(
       `delete from app_auth."user" where id = 'prune-audit-user'`,
     )
+  })
+
+  test('drops the deletion rows of purged trash entries and forgets old purges', async () => {
+    await using handle = await openTestClient()
+    const { client } = handle
+    await becomeOwner(client)
+
+    const oldPurge = await seedPurgedNode(client, 400)
+    const recentPurge = await seedPurgedNode(client, 1)
+    const purgedDeletion = await seedTemplateDeletion(client, recentPurge, 400)
+    const folderDeletion = await seedAssetDeletion(client, null)
+    const goneAssetDeletion = await seedAssetDeletion(
+      client,
+      await newId(client),
+    )
+
+    await pruneAuditLog({}, buildPoolHelpers(getDbPool()))
+
+    const left = await remaining(client)
+    expect(left.has(folderDeletion)).toBe(true)
+    expect(left.has(purgedDeletion)).toBe(false)
+    expect(left.has(goneAssetDeletion)).toBe(false)
+    const { rows } = await client.query<{ node_id: string }>(
+      `select node_id from app_private.purged_tree_node where node_id = any($1::uuid[])`,
+      [[oldPurge, recentPurge]],
+    )
+    expect(rows.map((row) => row.node_id)).toEqual([recentPurge])
   })
 })

@@ -33,6 +33,8 @@ export const ErrorCode = {
   AssetTooLarge: 'ASSET_TOO_LARGE',
   AssetMetadataTooLarge: 'ASSET_METADATA_TOO_LARGE',
   AssetConflict: 'ASSET_CONFLICT',
+  AssetReplaceKind: 'ASSET_REPLACE_KIND',
+  AssetReplaceInFlight: 'ASSET_REPLACE_IN_FLIGHT',
   StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
   TooManyIds: 'TOO_MANY_IDS',
   AdminLockout: 'ADMIN_LOCKOUT',
@@ -305,6 +307,18 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.CollectionUnknown,
     message:
       'The backend does not know this collection yet. It is added when the app syncs its schema.',
+  },
+  {
+    sqlstate: 'BL027',
+    code: ErrorCode.AssetReplaceKind,
+    message:
+      'The new file must be the same kind as the one it replaces: an image for an image, a video for a video, any other file for a file.',
+  },
+  {
+    sqlstate: 'BL028',
+    code: ErrorCode.AssetReplaceInFlight,
+    message:
+      'A new file for this asset is still uploading. Wait for it to finish or cancel it.',
   },
   {
     sqlstate: 'BL025',

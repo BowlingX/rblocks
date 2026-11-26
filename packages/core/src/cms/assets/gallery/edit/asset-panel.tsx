@@ -14,6 +14,7 @@ import { Text } from '#ui/text'
 import { assetSize, assetThumbhash } from '../asset-media.js'
 import { messages } from './asset-edit-dialog.lang.js'
 import { AssetFacts } from './asset-facts.js'
+import { AssetReplace } from './asset-replace.js'
 import styles from './styles.module.css'
 
 function previewStyle(asset: AssetGalleryAssetFragment) {
@@ -24,7 +25,11 @@ function previewStyle(asset: AssetGalleryAssetFragment) {
   } as CSSProperties
 }
 
-export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
+interface AssetPanelProps {
+  asset: AssetGalleryAssetFragment
+}
+
+export function AssetPanel({ asset }: AssetPanelProps) {
   const intl = useIntl()
 
   return (
@@ -67,6 +72,12 @@ export function AssetPanel({ asset }: { asset: AssetGalleryAssetFragment }) {
             </Button>
           )}
         </div>
+      </div>
+      <div className={styles['fileRow']}>
+        <Text size="sm" bold truncate>
+          {asset.originalFilename}
+        </Text>
+        <AssetReplace />
       </div>
       <AssetFacts asset={asset} />
     </>

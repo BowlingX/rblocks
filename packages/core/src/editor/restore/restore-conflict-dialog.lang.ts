@@ -6,6 +6,7 @@ export const messages = defineMessages({
   nameTitle: { defaultMessage: 'Choose a new name' },
   errorTitle: { defaultMessage: 'Couldn’t restore' },
   restore: { defaultMessage: 'Restore' },
+  deletePermanently: { defaultMessage: 'Delete permanently' },
   restoring: { defaultMessage: 'Restoring…' },
   close: { defaultMessage: 'Close' },
 })

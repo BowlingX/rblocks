@@ -21,17 +21,20 @@ import { getStorage, isStorageConfigured } from '#lib/storage/index.js'
 import { servicePgSettings } from '#pg/pg-settings.js'
 
 import {
+  credentialLookup,
+  type CredentialSource,
   lookupFailureResponse,
-  type SessionAuth,
-  sessionLookup,
 } from './session-lookup.js'
 
-interface AssetDownloadInfo {
+interface StoredFileInfo {
   storage_key: string
   content_type: string
   original_filename: string
   size_bytes: string | null
   etag: string | null
+}
+
+interface AssetDownloadInfo extends StoredFileInfo {
   watermark: boolean
   watermark_position: Anchor | null
   category: string
@@ -48,22 +51,34 @@ const DOWNLOAD_INFO_SQL = `select storage_key, content_type, original_filename, 
                                   watermark, watermark_position, category, state
                            from app_private.get_asset_download_info($1, $2)`
 
+const VERSION_DOWNLOAD_INFO_SQL = `select storage_key, content_type, original_filename, size_bytes, etag
+                                   from app_private.get_asset_version_download_info($1, $2)`
+
 function contentDisposition(filename: string): string {
   const ascii = filename.replaceAll(/[^ -~]/gu, '_').replaceAll(/["\\]/gu, '_')
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`
 }
 
+interface ByteRange {
+  start: number
+  endInclusive: number
+}
+
+function suffixRange(
+  suffix: number,
+  size: number,
+): ByteRange | 'unsatisfiable' {
+  if (suffix === 0 || size === 0) return 'unsatisfiable'
+  return { start: Math.max(size - suffix, 0), endInclusive: size - 1 }
+}
+
 function resolveRange(
   header: string | undefined,
   size: number,
-): { start: number; endInclusive: number } | 'unsatisfiable' | null {
+): ByteRange | 'unsatisfiable' | null {
   const match = header?.match(/^bytes=(\d*)-(\d*)$/iu)
   if (!match || (match[1] === '' && match[2] === '')) return null
-  if (match[1] === '') {
-    const suffix = Number(match[2])
-    if (suffix === 0) return 'unsatisfiable'
-    return { start: Math.max(size - suffix, 0), endInclusive: size - 1 }
-  }
+  if (match[1] === '') return suffixRange(Number(match[2]), size)
   const start = Number(match[1])
   if (start >= size) return 'unsatisfiable'
   const endInclusive =
@@ -92,7 +107,7 @@ type RangePlan =
 function resolveRangePlan(
   rangeHeader: string | undefined,
   ifRange: string | undefined,
-  info: AssetDownloadInfo,
+  info: StoredFileInfo,
 ): RangePlan {
   if (info.size_bytes == null) return { kind: 'full' }
   if (ifRange !== undefined && ifRange !== info.etag) return { kind: 'full' }
@@ -105,7 +120,7 @@ function resolveRangePlan(
 
 function notModifiedResponse(
   ifNoneMatch: string | undefined,
-  info: AssetDownloadInfo,
+  info: StoredFileInfo,
   cacheControl: string,
 ): { etag: string; 'cache-control': string } | null {
   if (!info.etag || ifNoneMatch !== info.etag) return null
@@ -114,7 +129,7 @@ function notModifiedResponse(
 
 function streamResponse(
   plan: RangePlan,
-  info: AssetDownloadInfo,
+  info: StoredFileInfo,
   body: ReadableStream | null,
   cacheControl: string,
 ): Response {
@@ -141,7 +156,7 @@ function streamResponse(
 
 async function streamOriginal(
   c: Context,
-  info: AssetDownloadInfo,
+  info: StoredFileInfo,
   cacheControl: string,
 ) {
   const notModified = notModifiedResponse(
@@ -212,23 +227,43 @@ function relayMarked(c: Context, info: AssetDownloadInfo) {
 
 export function registerAssetDownloadRoute(
   app: Hono,
-  auth: SessionAuth,
+  credentials: CredentialSource,
   withAppPgClient: WithAppPgClient,
 ) {
+  const streamForCredential = async (
+    c: Context,
+    query: { text: string; values: unknown[] },
+  ) => {
+    const lookup = await credentialLookup<StoredFileInfo>(
+      credentials,
+      withAppPgClient,
+      c.req.raw,
+      query,
+    )
+    if (typeof lookup === 'string') return lookupFailureResponse(c, lookup)
+    return streamOriginal(c, lookup, ORIGINAL_CACHE_CONTROL)
+  }
+
+  app.get('/api/assets/:id/versions/:versionId/download', async (c) => {
+    const { id, versionId } = c.req.param()
+    if (!isUuid(id) || !isUuid(versionId)) return c.text('Bad Request', 400)
+    if (!isStorageConfigured()) return c.text('Not Found', 404)
+    return await streamForCredential(c, {
+      text: VERSION_DOWNLOAD_INFO_SQL,
+      values: [id, versionId],
+    })
+  })
+
   app.get('/api/assets/:id/download', async (c) => {
     const id = c.req.param('id')
     if (!isUuid(id)) return c.text('Bad Request', 400)
     if (!isStorageConfigured()) return c.text('Not Found', 404)
 
     if (c.req.query(DOWNLOAD_ORIGINAL_PARAM) === '1') {
-      const lookup = await sessionLookup<AssetDownloadInfo>(
-        auth,
-        withAppPgClient,
-        c.req.raw.headers,
-        { text: DOWNLOAD_INFO_SQL, values: [id, true] },
-      )
-      if (typeof lookup === 'string') return lookupFailureResponse(c, lookup)
-      return streamOriginal(c, lookup, ORIGINAL_CACHE_CONTROL)
+      return streamForCredential(c, {
+        text: DOWNLOAD_INFO_SQL,
+        values: [id, true],
+      })
     }
 
     const info = await fetchDownloadInfo(withAppPgClient, id)

@@ -40,7 +40,6 @@ export const messages = {
     backToItems: { defaultMessage: 'Back to items' },
     restore: { defaultMessage: 'Restore' },
     restoreSelected: { defaultMessage: 'Restore selected' },
-    deletePermanently: { defaultMessage: 'Delete permanently' },
     deleteSelectedPermanently: {
       defaultMessage: 'Delete selected permanently',
     },

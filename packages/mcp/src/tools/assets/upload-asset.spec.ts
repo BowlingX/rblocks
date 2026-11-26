@@ -16,6 +16,7 @@ import {
   AbortAssetUploadMutation,
   AssetStateQuery,
   AssetUploadConfigQuery,
+  CreateAssetReplacementUploadMutation,
   CreateAssetUploadMutation,
   FinalizeAssetUploadMutation,
 } from './operations.js'
@@ -75,6 +76,16 @@ const created = answer(CreateAssetUploadMutation, {
   },
 })
 
+const replacement = answer(CreateAssetReplacementUploadMutation, {
+  createAssetReplacementUpload: {
+    method: 'PUT',
+    url: 'https://storage.test/put',
+    headers: { 'content-type': 'image/png' },
+    expiresAt: '2031-01-01T00:00:00Z',
+    asset: { rowId: 'u1', state: 'pending' },
+  },
+})
+
 const finalized = answer(FinalizeAssetUploadMutation, {
   finalizeAssetUpload: { asset: { rowId: 'a1', state: 'uploaded' } },
 })
@@ -83,27 +94,34 @@ const aborted = answer(AbortAssetUploadMutation, {
   abortAssetUpload: { asset: { rowId: 'a1', state: 'expired' } },
 })
 
-function imageState(state: 'processing' | 'ready') {
-  return answer(AssetStateQuery, {
-    assets: {
-      nodes: [
-        {
-          __typename: 'ImageAsset',
-          rowId: 'a1',
-          state,
-          contentType: 'image/png',
-          sizeBytes: '3',
-          errorReason: null,
-          assetTrees: { nodes: [{ rowId: 'n1' }] },
-          width: 10,
-          height: 20,
-          thumbhash: 'th',
-          sha256: 'sh',
-        },
-      ],
-    },
-  })
+function imageRow(
+  state: 'processing' | 'ready',
+  upload?: { rowId: string; replacesAssetId: string },
+) {
+  return {
+    __typename: 'ImageAsset' as const,
+    rowId: 'a1',
+    ...upload,
+    state,
+    contentType: 'image/png',
+    sizeBytes: '3',
+    errorReason: null,
+    assetTrees: { nodes: [{ rowId: 'n1' }] },
+    width: 10,
+    height: 20,
+    thumbhash: 'th',
+    sha256: 'sh',
+  }
 }
+
+function imageState(...row: Parameters<typeof imageRow>) {
+  return answer(AssetStateQuery, { assets: { nodes: [imageRow(...row)] } })
+}
+
+const promoted = answer(AssetStateQuery, {
+  assets: { nodes: [] },
+  assetVersion: { asset: imageRow('ready') },
+})
 
 const videoState = answer(AssetStateQuery, {
   assets: {
@@ -400,4 +418,59 @@ it('upload_asset from a source URL: fails when the registered asset cannot be re
   })
   expect(result.isError).toBe(true)
   expect(result.content[0]?.text).toBe('No asset "a1".')
+})
+
+it('upload_asset replace: presigns the upload of a replacement file', async () => {
+  client.queue(limits, replacement)
+  const result = await uploadAsset({
+    replace: 'a1',
+    contentType: 'image/png',
+    sizeBytes: 3,
+    filename: 'new.png',
+  })
+  expect(result.structuredContent).toMatchObject({
+    assetId: 'u1',
+    replaces: 'a1',
+    url: 'https://storage.test/put',
+  })
+  expect(result.structuredContent?.['slug']).toBeUndefined()
+  expect(client.lastCall().variables).toEqual({
+    assetId: 'a1',
+    filename: 'new.png',
+    contentType: 'image/png',
+    sizeBytes: '3',
+  })
+})
+
+it('upload_asset replace: reports the replaced asset once the upload is gone', async () => {
+  vi.useFakeTimers()
+  source.mockResolvedValue(fetched('image/png', 'new.png'))
+  client.queue(
+    limits,
+    replacement,
+    finalized,
+    imageState('processing', { rowId: 'u1', replacesAssetId: 'a1' }),
+    promoted,
+  )
+  const pending = uploadAsset({
+    replace: 'a1',
+    sourceUrl: 'https://cdn.example.com/new.png',
+  })
+  await vi.runAllTimersAsync()
+  const result = await pending
+  expect(result.structuredContent).toMatchObject({ assetId: 'a1', ready: true })
+  expect(result.structuredContent).not.toHaveProperty('replaces')
+  expect(client.lastCall().variables).toEqual({ assetId: 'u1' })
+})
+
+it('upload_asset replace: takes no folder or name', async () => {
+  const result = await uploadAsset({
+    replace: 'a1',
+    folder: 'f1',
+    contentType: 'image/png',
+    sizeBytes: 3,
+  })
+  expect(result.isError).toBe(true)
+  expect(result.content[0]?.text).toContain('`folder` and `name`')
+  expect(client.sent).toEqual([])
 })

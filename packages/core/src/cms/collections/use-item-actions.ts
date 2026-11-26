@@ -6,6 +6,7 @@ import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { CollectionSchema } from '#schema/collection.js'
 
+import { purgeConfirmCopy } from '#editor/restore'
 import { useActionToast } from '#errors/use-action-toast.js'
 import { type ConfirmCopy, useConfirmAction } from '#ui/dialog'
 
@@ -46,12 +47,10 @@ const DELETE_SUBTREE = deleteCopy({
   description: messages.deleteSubtreeDescription,
 })
 
-const PURGE_COPY: ConfirmCopy = {
-  title: messages.purgeTitle,
-  description: messages.purgeDescription,
-  action: messages.deletePermanently,
-  destructive: true,
-}
+const PURGE_COPY = purgeConfirmCopy(
+  messages.purgeTitle,
+  messages.purgeDescription,
+)
 
 const PURGE: BulkCopy = {
   one: PURGE_COPY,

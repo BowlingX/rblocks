@@ -20,8 +20,9 @@ import {
 const DESCRIPTION = [
   'Complete a presigned upload once the bytes are PUT, and wait until the asset',
   'is referenceable; also the way to keep waiting after upload_asset returned',
-  'before processing finished. Pass `cancel` to abandon an upload whose bytes',
-  'were never sent and free its slot.',
+  'before processing finished. For an upload that replaces a file, the result',
+  'is the replaced asset once it serves the new file. Pass `cancel` to abandon',
+  'an upload whose bytes were never sent and free its slot.',
 ].join(' ')
 
 const InputSchema = z.strictObject({

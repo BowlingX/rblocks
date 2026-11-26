@@ -44,9 +44,6 @@ export function AssetFacts({ asset }: { asset: AssetGalleryAssetFragment }) {
 
   return (
     <>
-      <Text size="sm" bold truncate>
-        {asset.originalFilename}
-      </Text>
       <dl className={styles['facts']}>
         {size ? (
           <Fact

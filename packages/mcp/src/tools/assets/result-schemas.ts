@@ -70,6 +70,12 @@ export const AssetStateSchema = z.object({
   state: z.enum(ASSET_STATES).describe('Only `ready` can be referenced.'),
   ready: z.boolean(),
   errorReason: z.string().nullish(),
+  replaces: z
+    .string()
+    .nullish()
+    .describe(
+      'On the upload of a replacement file: the asset whose file it becomes. Once it went through, the upload id answers with that asset.',
+    ),
   contentType: z.string().nullish(),
   sizeBytes: z.number().nullish(),
   nodeRowId: z

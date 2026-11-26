@@ -68,7 +68,11 @@ function usePagedUsages<TVariables extends object>(
 /** References to the tree node and its subtree, with `danglingOnly` just those a delete would break; skipped while `nodeId` is null. */
 export function useNodeUsages(nodeId: string | null, danglingOnly: boolean) {
   const variables = useMemo(
-    () => ({ nodeId: nodeId ?? '', danglingOnly, first: PAGE_SIZE }),
+    () => ({
+      nodeIds: nodeId ? [nodeId] : [],
+      danglingOnly,
+      first: PAGE_SIZE,
+    }),
     [nodeId, danglingOnly],
   )
   const { data, ...state } = useQuery(NodeUsagesQuery, {

@@ -37,7 +37,9 @@ export interface AssetGalleryTreeProps {
     parentId: string | null,
     parentName: string | null,
   ) => void
-  /** Hides folder management (create, rename, delete, drag & drop). */
+  /** Called after a folder and the assets below it moved to the trash. */
+  onFolderDeleted?: () => void
+  /** Hides folder management (trash, create, rename, delete, drag & drop). */
   readOnly?: boolean
   /** Dims and disables the panel, e.g. while files are uploading so queued files keep their target folder. */
   dimmed?: boolean
@@ -69,13 +71,17 @@ function useFolderLabel() {
   )
 }
 
-function useDeleteFolderConfirm({ dataSource, deleteNode }: GalleryTree) {
+function useDeleteFolderConfirm(
+  { dataSource, deleteNode }: GalleryTree,
+  onDeleted: (() => void) | undefined,
+) {
   const label = useFolderLabel()
   const deleteConfirmed = useCallback(
     async (nodeId: string) => {
       await deleteNode(nodeId)
+      onDeleted?.()
     },
-    [deleteNode],
+    [deleteNode, onDeleted],
   )
   return useConfirmAction(DELETE_COPY, deleteConfirmed, (nodeId) => {
     const node = dataSource?.getNode(nodeId)
@@ -160,6 +166,7 @@ function FolderTree({
       {...selectionProps}
       expandedIds={tree.expandedIds}
       onExpandedChange={tree.onExpandedChange}
+      showSearch
       enableDragDrop={!readOnly}
       onDrop={tree.handleDrop}
       canDrag={tree.canDrag}
@@ -180,12 +187,13 @@ export function AssetGalleryTree({
   selectedFolderId,
   onSelectFolder,
   onDropAsset,
+  onFolderDeleted,
   readOnly = false,
   dimmed = false,
 }: AssetGalleryTreeProps) {
   const intl = useIntl()
   const tree = useAssetGalleryTree({ onDropAsset })
-  const deleteConfirm = useDeleteFolderConfirm(tree)
+  const deleteConfirm = useDeleteFolderConfirm(tree, onFolderDeleted)
   const getNodeLabel = useFolderLabel()
 
   const { expandNode } = tree

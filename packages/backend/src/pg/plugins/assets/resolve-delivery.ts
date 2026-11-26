@@ -135,7 +135,7 @@ function toDeliveryRow(
     thumbhash: row.thumbhash,
     src,
     sources,
-    downloadUrl: toDownloadUrl(origin, row.id, row.state),
+    downloadUrl: toDownloadUrl(origin, row.id, row.state, row.etag),
     altText: row.alt_text,
     caption: row.caption,
     customMetadata: row.custom_metadata,

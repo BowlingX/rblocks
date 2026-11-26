@@ -867,9 +867,9 @@ export const UsageFragment = graphql(`
 `)
 
 export const NodeUsagesQuery = graphql(`
-  query McpNodeUsages($nodeId: UUID!, $first: Int!, $after: Cursor) {
+  query McpNodeUsages($nodeIds: [UUID!]!, $first: Int!, $after: Cursor) {
     treeNodeUsages(
-      pNodeId: $nodeId
+      pNodeIds: $nodeIds
       pDanglingOnly: false
       first: $first
       after: $after

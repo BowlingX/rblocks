@@ -1,11 +1,10 @@
 import type { IntlShape, MessageDescriptor } from 'react-intl'
 
-import { RotateCcw } from 'lucide-react'
+import { RotateCcw, Trash2 } from 'lucide-react'
 
 import type { ConfirmCopy } from '#ui/dialog'
 
 import {
-  type ColumnDef,
   type RowAction,
   type RowData,
   createActionsColumn,
@@ -14,6 +13,7 @@ import {
 import { messages } from './restore-conflict-dialog.lang.js'
 
 const RESTORE_ICON = <RotateCcw />
+const PURGE_ICON = <Trash2 />
 
 /** The row action that restores, for grids that offer more than restoring. */
 export function restoreRowAction(
@@ -28,25 +28,42 @@ export function restoreRowAction(
   }
 }
 
+/** The row action that deletes a trashed row permanently. */
+export function purgeRowAction(
+  intl: IntlShape,
+  onSelect: () => void,
+): RowAction {
+  return {
+    id: 'purge',
+    label: intl.formatMessage(messages.deletePermanently),
+    icon: PURGE_ICON,
+    tone: 'destructive',
+    onSelect,
+  }
+}
+
 /** The pinned actions column whose only entry restores the rows `canRestore` accepts. */
 export function restoreActionsColumn<TData extends RowData, TRow extends TData>(
   intl: IntlShape,
   canRestore: (row: TData) => row is TRow,
   onRestore: (row: TRow) => void,
-): ColumnDef<TData, unknown>
-export function restoreActionsColumn<TData extends RowData>(
-  intl: IntlShape,
-  canRestore: (row: TData) => boolean,
-  onRestore: (row: TData) => void,
-): ColumnDef<TData, unknown>
-export function restoreActionsColumn<TData extends RowData>(
-  intl: IntlShape,
-  canRestore: (row: TData) => boolean,
-  onRestore: (row: TData) => void,
 ) {
   return createActionsColumn<TData>((row) =>
     canRestore(row) ? [restoreRowAction(intl, () => onRestore(row))] : [],
   )
+}
+
+/** Destructive confirm copy whose action button reads "Delete permanently". */
+export function purgeConfirmCopy(
+  title: MessageDescriptor,
+  description: MessageDescriptor,
+): ConfirmCopy {
+  return {
+    title,
+    description,
+    action: messages.deletePermanently,
+    destructive: true,
+  }
 }
 
 /** Confirm copy whose action button reads "Restore". */

@@ -17,14 +17,15 @@ Applying a publish overwrites the published mirror, but nothing is lost silently
 
 The roads back are all `security definer` functions requiring `content_write` (`asset_write` for assets), except `orphaned_documents()`, which needs only `content_read` (`asset_read` for asset rows):
 
-| You need                                       | Function                                                       | Source of truth                                           |
-| ---------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
-| A previously published content version         | `restore_document_content(historyId, variantId?)`              | A `'publish'` history row                                 |
-| To undo an applied move / rename / metadata op | `revert_publish_operation` / `revert_symbol_publish_operation` | The op's `before_tree_state`                              |
-| A deleted page or symbol node or folder back   | `restore_deleted_tree_node` / `restore_deleted_symbol_node`    | Recorded publish ops (delete state or folded add payload) |
-| A deleted template node or folder back         | `restore_deleted_template_node`                                | `TEMPLATE_DELETED` audit rows (templates never publish)   |
-| A deleted asset node or folder back            | `restore_deleted_asset_node`                                   | `ASSET_DELETED` audit rows (assets never publish)         |
-| To find a deleted item at all                  | `orphaned_documents(trees?)`                                   | Publish ops + the audit log                               |
+| You need                                       | Function                                                       | Source of truth                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A previously published content version         | `restore_document_content(historyId, variantId?)`              | A `'publish'` history row                                                 |
+| To undo an applied move / rename / metadata op | `revert_publish_operation` / `revert_symbol_publish_operation` | The op's `before_tree_state`                                              |
+| A deleted page or symbol node or folder back   | `restore_deleted_tree_node` / `restore_deleted_symbol_node`    | Recorded publish ops (delete state or folded add payload)                 |
+| A deleted template node or folder back         | `restore_deleted_template_node`                                | `TEMPLATE_DELETED` audit rows (templates never publish)                   |
+| A deleted asset node or folder back            | `restore_deleted_asset_node`                                   | `ASSET_DELETED` audit rows (assets never publish)                         |
+| An earlier file of an asset                    | `restore_asset_version(versionId)`                             | The asset's [version ledger](/docs/architecture/database/assets#versions) |
+| To find a deleted item at all                  | `orphaned_documents(trees?)`                                   | Publish ops + the audit log                                               |
 
 ## Publish history rows
 
@@ -92,6 +93,19 @@ A single document's trash name is `Document.deletedName`: it reads the same publ
 
 Soft deletion itself removes no history rows; only a hard delete cascades them away (`on delete cascade`). Soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document. Asset rows stay listed until the [retention purge](/docs/architecture/database/assets#soft-delete-restore-and-retention-purge) removes the asset.
 
+## Deleting from the trash
+
+`purge_deleted_asset_node(nodeId)` deletes one trash entry permanently and `empty_asset_trash()` the whole asset trash; both need `asset_write` and return the number of assets deleted. Usages do not block them: content that still references a purged asset loses it.
+
+- The entry is expanded with `trash_closure`: the trashed node and every trashed node below it, whenever each was deleted. A restore takes only what was deleted together with the node.
+- An asset cannot be purged while its upload, or the upload of a file replacing it, is still running. `purge_deleted_asset_node` then fails with `BL028` and deletes nothing; `empty_asset_trash` keeps that asset and the folders above it in the trash and deletes the rest.
+- An asset goes when the trash lists it under one of those nodes. An asset deleted again later under another node is listed there and stays.
+- The asset rows are removed by [`purge_assets`](/docs/architecture/database/assets#soft-delete-restore-and-retention-purge), with their versions and storage objects.
+- Every node gets a row in `app_private.purged_tree_node` and an `ASSET_PURGED` audit row. The trash listing and the restore manifest skip tombstoned nodes, so a purged folder cannot be restored empty.
+- Purges take the asset tree lock exclusively; restores hold it shared.
+
+The tombstone table is keyed by tree and node, so the other trees can adopt it; today only the asset tree offers a purge. Collection items have [their own](/docs/architecture/database/collections).
+
 ## The audit record
 
 Every finished publish writes one `audit_log` row (`PUBLISH_APPLIED` or `PUBLISH_FAILED`) with an `audit_publish_detail` row carrying:
@@ -124,4 +138,4 @@ In GraphQL `AuditEvent` is an interface keyed on the target kind: `AuditPageEven
 
 ### Audit retention
 
-The `pruneAuditLog` worker task runs daily at 03:00 and deletes `audit_log` rows (and their detail rows) older than `AUDIT_LOG_RETENTION_DAYS` (default 365). `TEMPLATE_DELETED` and `ASSET_DELETED` rows whose node is still absent from its tree are kept regardless of age, because the trash restores from them. Publish operations are never pruned, so page and symbol events outlive the audit row of their publish; their `auditId` then reads as null.
+The `pruneAuditLog` worker task runs daily at 03:00 and deletes `audit_log` rows (and their detail rows) older than `AUDIT_LOG_RETENTION_DAYS` (default 365). `TEMPLATE_DELETED` and `ASSET_DELETED` rows the trash can still restore from are kept regardless of age: the node is absent from its tree, was not deleted permanently and, for an asset, the asset still exists. The tombstones of permanently deleted nodes go with the deletion rows they hide. Publish operations are never pruned, so page and symbol events outlive the audit row of their publish; their `auditId` then reads as null.

@@ -1,4 +1,7 @@
+import { useState } from 'react'
+
 import preview from '#.storybook/preview'
+import { Button } from '#ui/button'
 
 import * as Progress from './namespace.js'
 
@@ -47,6 +50,25 @@ export const Indeterminate = meta.story({
       <Progress.Bar />
     </Progress.Root>
   ),
+})
+
+/**
+ * Once a value arrives, the sweeping bar slides to the start and becomes it.
+ */
+export const SettlesIntoValue = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<number | null>(null)
+    return (
+      <div style={{ display: 'grid', gap: 12, width: 280 }}>
+        <Progress.Root value={value} aria-label="Uploading">
+          <Progress.Bar />
+        </Progress.Root>
+        <Button size="sm" onClick={() => setValue(value === null ? 24 : null)}>
+          {value === null ? 'Start' : 'Reset'}
+        </Button>
+      </div>
+    )
+  },
 })
 
 /**

@@ -14,6 +14,16 @@ export const assetsTypeDefs = gql`
     orderIndex: String
   }
 
+  input CreateAssetReplacementUploadInput {
+    """
+    The asset whose file is replaced. It keeps its id, name, folder and metadata.
+    """
+    assetId: UUID!
+    filename: String!
+    contentType: String!
+    sizeBytes: BigInt!
+  }
+
   input AssetUploadPartInput {
     partNumber: Int!
     etag: String!
@@ -75,6 +85,16 @@ export const assetsTypeDefs = gql`
     asset: Asset
   }
 
+  extend interface Asset {
+    """
+    The upload of a replacement file that is on its way for this asset,
+    uploading or being processed; \`abortAssetUpload\` cancels it while it
+    is uploading. Null when none is on its way, also once it went through or
+    failed.
+    """
+    replacementUpload: Asset
+  }
+
   extend type Query {
     """
     Accepted upload types with their size limits.
@@ -104,6 +124,26 @@ export const assetsTypeDefs = gql`
     ): CreateAssetMultipartUploadPayload
 
     """
+    Registers the upload of a new file for a \`ready\` asset and presigns a
+    single PUT upload. The payload's \`asset\` is the upload: an asset row of
+    its own whose id \`finalizeAssetUpload\` and \`abortAssetUpload\` take.
+    Once it is processed the asset serves the new file, the previous one
+    joins \`Asset.versions\` and the upload row disappears; its id then
+    names the new version (\`assetVersion\`). The file must be of the
+    asset's category; one replacement per asset at a time.
+    """
+    createAssetReplacementUpload(
+      input: CreateAssetReplacementUploadInput!
+    ): CreateAssetUploadPayload
+
+    """
+    Like \`createAssetReplacementUpload\`, for a multipart upload.
+    """
+    createAssetReplacementMultipartUpload(
+      input: CreateAssetReplacementUploadInput!
+    ): CreateAssetMultipartUploadPayload
+
+    """
     Presigns the upload of a single multipart part.
     """
     signAssetPart(
@@ -130,7 +170,8 @@ export const assetsTypeDefs = gql`
 
     """
     Verifies the uploaded bytes and moves the asset to \`uploaded\`,
-    enqueueing processing. Idempotent.
+    enqueueing processing. Idempotent: for a replacement that already went
+    through, the payload's \`asset\` is the asset that now serves the file.
     """
     finalizeAssetUpload(assetId: UUID!): FinalizeAssetUploadPayload
 

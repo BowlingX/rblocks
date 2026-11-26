@@ -92,7 +92,7 @@ it('names the referencing document and the target of each reference', async () =
   const result = await findUsages({ limit: 2 })
 
   expect(client.lastCall().variables).toEqual({
-    nodeId: NODE_ID,
+    nodeIds: [NODE_ID],
     first: 2,
     after: null,
   })

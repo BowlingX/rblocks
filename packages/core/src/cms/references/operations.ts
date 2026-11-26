@@ -69,13 +69,13 @@ export const UsageReferenceFragment = graphql(`
 
 export const NodeUsagesQuery = graphql(`
   query NodeUsages(
-    $nodeId: UUID!
+    $nodeIds: [UUID!]!
     $danglingOnly: Boolean!
     $first: Int!
     $after: Cursor
   ) {
     treeNodeUsages(
-      pNodeId: $nodeId
+      pNodeIds: $nodeIds
       pDanglingOnly: $danglingOnly
       first: $first
       after: $after

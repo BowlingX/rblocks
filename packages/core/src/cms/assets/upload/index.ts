@@ -12,11 +12,11 @@ export {
   type AssetProcessingEntry,
 } from './use-asset-processing.js'
 export { useAssetUppy, type UseAssetUppyOptions } from './use-asset-uppy.js'
+export { AssetUppyProvider } from './asset-uppy-provider.js'
 export {
   canRetryUpload,
   concernsUploads,
-  deriveUploadError,
-  deriveUploadStatus,
+  describeUpload,
   uploadFileProps,
   uploadRetryAction,
   type UploadFileStatus,

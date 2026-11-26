@@ -9,7 +9,7 @@ import { config } from '#config.js'
 import { getStorage, storageConfig } from '#lib/storage/index.js'
 import { createS3Client } from '#lib/storage/s3.js'
 
-import { openOwnerClient, withOwner } from './pg-session.js'
+import { becomeOwner, openOwnerClient, withOwner } from './pg-session.js'
 
 let bucketReady = false
 
@@ -122,4 +122,115 @@ export async function seedImageAsset(client: PoolClient, state = 'ready') {
     }),
   )
   return id
+}
+
+/** Uploads a fixture and inserts the asset row that holds it; returns the asset id. */
+export async function seedUploadedAsset(
+  fixture: string,
+  contentType: string,
+  extension: string,
+  state = 'uploaded',
+) {
+  const id = randomUUID()
+  const storageKey = `test/${id}.${extension}`
+  const bytes = await uploadFixture(storageKey, fixture, contentType)
+  await using owner = await openOwnerClient()
+  await seedAssetRow(owner.client, {
+    id,
+    state,
+    storageKey,
+    contentType,
+    sizeBytes: bytes.length,
+  })
+  return id
+}
+
+export const BEGIN_ASSET_REPLACEMENT = `select id from app_private.begin_asset_replacement($1, $2, $3, $4, 'bin', 200, 3600, 20)`
+
+/** Starts the upload of a replacement image as the session user; returns the id of its upload row. */
+export async function beginAssetReplacement(
+  client: PoolClient,
+  assetId: string,
+  filename = 'new.webp',
+) {
+  const { rows } = await client.query<{ id: string }>(BEGIN_ASSET_REPLACEMENT, [
+    assetId,
+    filename,
+    'image/webp',
+    'image',
+  ])
+  return rows[0]!.id
+}
+
+/** Finalizes a pending upload, then processes it as the owner the way the worker does; the session stays the owner. Returns the id of the asset that ends up with the file. */
+export async function processAssetUpload(
+  client: PoolClient,
+  uploadId: string,
+  sizeBytes = 200,
+) {
+  await client.query(`select app_private.mark_asset_uploaded($1, $2, $3)`, [
+    uploadId,
+    sizeBytes,
+    `etag-${uploadId}`,
+  ])
+  await becomeOwner(client)
+  await client.query(`select app_private.start_asset_processing($1)`, [
+    uploadId,
+  ])
+  const { rows } = await client.query<{ id: string }>(
+    `select asset.id from app_private.finish_asset_processing(
+       $1, 'image/webp', 640, 480, null, null, 'hash', 'sha', true
+     ) as asset where asset.id is not null`,
+    [uploadId],
+  )
+  return rows[0]?.id ?? null
+}
+
+/** A ledger row for one file of an asset; the file it serves now unless `replacedDaysAgo` is given. */
+export async function seedAssetVersion(
+  client: PoolClient,
+  params: {
+    assetId: string
+    version: number
+    storageKey: string
+    sizeBytes?: number
+    replacedDaysAgo?: number
+  },
+) {
+  const { rows } = await client.query<{ id: string }>(
+    `insert into app_public.asset_version
+       (asset_id, version, storage_key, content_type, original_filename, size_bytes, uploaded_at, replaced_at)
+     values ($1, $2, $3, 'image/png', $4, $5, now(), now() - make_interval(days => $6::int))
+     returning id`,
+    [
+      params.assetId,
+      params.version,
+      params.storageKey,
+      `version-${params.version}.png`,
+      params.sizeBytes ?? 100,
+      params.replacedDaysAgo ?? null,
+    ],
+  )
+  return rows[0]!.id
+}
+
+export function existingAssets(client: PoolClient, assetIds: string[]) {
+  return withOwner(client, async () => {
+    const { rows } = await client.query<{ id: string }>(
+      `select id from app_public.asset where id = any($1::uuid[])`,
+      [assetIds],
+    )
+    return rows.map((row) => row.id)
+  })
+}
+
+/** Object deletion jobs queued by this test's transaction. */
+export function deletionJobs(client: PoolClient) {
+  return withOwner(client, async () => {
+    const { rows } = await client.query<{ count: number }>(
+      `select count(*)::int as count from graphile_worker.jobs
+       where task_identifier = 'deleteAssetObjects' and created_at = now()`,
+    )
+    return rows[0]!.count
+  })
 }

@@ -8,6 +8,7 @@ import ThumbnailGenerator from '@uppy/thumbnail-generator'
 
 import type {
   AssetUploadConfigQuery as AssetUploadConfigResult,
+  CreateAssetReplacementUploadInput,
   CreateAssetUploadInput,
 } from '#gql/graphql.js'
 
@@ -31,6 +32,8 @@ import {
   AssetUploadPartsQuery,
   CompleteAssetMultipartUploadMutation,
   CreateAssetMultipartUploadMutation,
+  CreateAssetReplacementMultipartUploadMutation,
+  CreateAssetReplacementUploadMutation,
   CreateAssetUploadMutation,
   FinalizeAssetUploadMutation,
   SignAssetPartMutation,
@@ -58,6 +61,8 @@ export interface CreateAssetUppyOptions {
   autoProceed?: boolean
   getParentId?: () => string | null
   getSeedOrderIndex?: () => string | null
+  /** The asset whose file the one accepted upload replaces. Uploads add assets without it. */
+  replaces?: string
 }
 
 const SLUG_RETRY_LIMIT = 3
@@ -132,11 +137,28 @@ function withFreeSlug<TResult>(
   return attempt(0, nextSlug(usedSlugs, fileName, file.id))
 }
 
-function createUploadStarter(
-  uppy: AssetUppy,
+interface StartedUpload {
+  asset?: { rowId: string } | null
+}
+
+/** Where uploads go: registers the upload of a file, in one piece or in parts. */
+interface UploadTarget {
+  single: (
+    file: AssetUppyFile,
+  ) => Promise<
+    (StartedUpload & { url: string; headers: unknown }) | null | undefined
+  >
+  multipart: (
+    file: AssetUppyFile,
+  ) => Promise<
+    (StartedUpload & { uploadId: string; key: string }) | null | undefined
+  >
+}
+
+function newAssetTarget(
+  client: ApolloClient,
   { getParentId, getSeedOrderIndex }: CreateAssetUppyOptions,
-  abortAsset: AbortAsset,
-) {
+): UploadTarget {
   const usedSlugs = new Set<string>()
   let lastOrderIndex: string | null = null
 
@@ -147,40 +169,90 @@ function createUploadStarter(
     return lastOrderIndex
   }
 
-  return async function startUpload<
-    TResult extends { asset?: { rowId: string } | null },
-  >(
+  function begin<TResult>(
     file: AssetUppyFile,
-    mutationName: string,
-    mutate: (
-      input: CreateAssetUploadInput,
-    ) => Promise<TResult | null | undefined>,
+    mutate: (input: CreateAssetUploadInput) => Promise<TResult>,
   ) {
-    await abortAsset(uppy.getFile(file.id)?.meta.assetId)
     const orderIndex = claimOrderIndex()
     const parentId = getParentId?.() ?? null
-    const result = await withFreeSlug(usedSlugs, file, (slug) =>
+    return withFreeSlug(usedSlugs, file, (slug) =>
       mutate(uploadInputFor(file, slug, orderIndex, parentId)),
     )
+  }
+
+  return {
+    single: (file) =>
+      begin(file, (input) =>
+        client
+          .mutate({ mutation: CreateAssetUploadMutation, variables: { input } })
+          .then(({ data }) => data?.createAssetUpload),
+      ),
+    multipart: (file) =>
+      begin(file, (input) =>
+        client
+          .mutate({
+            mutation: CreateAssetMultipartUploadMutation,
+            variables: { input },
+          })
+          .then(({ data }) => data?.createAssetMultipartUpload),
+      ),
+  }
+}
+
+function replacementTarget(
+  client: ApolloClient,
+  assetId: string,
+): UploadTarget {
+  const inputFor = (
+    file: AssetUppyFile,
+  ): CreateAssetReplacementUploadInput => ({
+    assetId,
+    filename: file.name ?? 'file',
+    contentType: file.type,
+    sizeBytes: String(file.size ?? 0),
+  })
+  return {
+    single: (file) =>
+      client
+        .mutate({
+          mutation: CreateAssetReplacementUploadMutation,
+          variables: { input: inputFor(file) },
+        })
+        .then(({ data }) => data?.createAssetReplacementUpload),
+    multipart: (file) =>
+      client
+        .mutate({
+          mutation: CreateAssetReplacementMultipartUploadMutation,
+          variables: { input: inputFor(file) },
+        })
+        .then(({ data }) => data?.createAssetReplacementMultipartUpload),
+  }
+}
+
+function uploadStartHandlers(
+  uppy: AssetUppy,
+  target: UploadTarget,
+  abortAsset: AbortAsset,
+) {
+  async function start<TResult extends StartedUpload>(
+    file: AssetUppyFile,
+    register: (file: AssetUppyFile) => Promise<TResult | null | undefined>,
+  ) {
+    await abortAsset(uppy.getFile(file.id)?.meta.assetId)
+    const result = await register(file)
     const assetId = result?.asset?.rowId
-    if (!result || !assetId) {
-      throw new Error(`${mutationName} returned no payload`)
+    if (!result || !assetId) throw new Error('The upload was not registered')
+    if (!uppy.getFile(file.id)) {
+      await abortAsset(assetId)
+      throw new Error('The upload was cancelled')
     }
     uppy.setFileMeta(file.id, { assetId })
     return result
   }
-}
 
-type StartUpload = ReturnType<typeof createUploadStarter>
-
-function uploadStartHandlers(client: ApolloClient, startUpload: StartUpload) {
   return {
     async getUploadParameters(file: AssetUppyFile) {
-      const result = await startUpload(file, 'createAssetUpload', (input) =>
-        client
-          .mutate({ mutation: CreateAssetUploadMutation, variables: { input } })
-          .then(({ data }) => data?.createAssetUpload),
-      )
+      const result = await start(file, target.single)
       return {
         method: 'PUT' as const,
         url: result.url,
@@ -188,17 +260,7 @@ function uploadStartHandlers(client: ApolloClient, startUpload: StartUpload) {
       }
     },
     async createMultipartUpload(file: AssetUppyFile) {
-      const result = await startUpload(
-        file,
-        'createAssetMultipartUpload',
-        (input) =>
-          client
-            .mutate({
-              mutation: CreateAssetMultipartUploadMutation,
-              variables: { input },
-            })
-            .then(({ data }) => data?.createAssetMultipartUpload),
-      )
+      const result = await start(file, target.multipart)
       return { uploadId: result.uploadId, key: result.key }
     },
   }
@@ -316,6 +378,11 @@ function bindUploadLifecycle(uppy: AssetUppy, client: ApolloClient) {
         variables: { assetId },
       })
       .catch((error: unknown) => {
+        handledAssetIds.delete(assetId)
+        if (!uppy.getFile(file.id)) {
+          abortAsset(assetId)
+          return
+        }
         const code = extractErrorCode(error)
         uppy.setFileMeta(file.id, { serverErrorCode: code ?? 'generic' })
         uppy.setFileState(file.id, {
@@ -331,26 +398,32 @@ function bindUploadLifecycle(uppy: AssetUppy, client: ApolloClient) {
 }
 
 export function createAssetUppy(options: CreateAssetUppyOptions) {
-  const { client, config, intl, autoProceed = true } = options
+  const { client, config, intl, autoProceed = true, replaces } = options
   const uppy: AssetUppy = new Uppy<AssetMeta, AssetBody>({
+    id: replaces ? `replace-${replaces}` : 'uppy',
     autoProceed,
     locale: uppyLocale(intl),
     restrictions: {
       allowedFileTypes: allowedFileTypesFrom(config),
+      maxNumberOfFiles: replaces ? 1 : null,
     },
     onBeforeFileAdded: fileSizeGuard(config, intl),
   })
   const abortAsset = bindUploadLifecycle(uppy, client)
-  const startUpload = createUploadStarter(uppy, options, abortAsset)
+  const target = replaces
+    ? replacementTarget(client, replaces)
+    : newAssetTarget(client, options)
 
-  uppy.use(ThumbnailGenerator, {
-    thumbnailWidth: 320,
-    waitForThumbnailsBeforeUpload: false,
-  })
+  if (!replaces) {
+    uppy.use(ThumbnailGenerator, {
+      thumbnailWidth: 320,
+      waitForThumbnailsBeforeUpload: false,
+    })
+  }
 
   uppy.use(AwsS3, {
     shouldUseMultipart: (file) => (file.size ?? 0) > 100 * 1024 * 1024,
-    ...uploadStartHandlers(client, startUpload),
+    ...uploadStartHandlers(uppy, target, abortAsset),
     ...multipartPartHandlers(client),
     abortMultipartUpload: (_file, { key }) => abortAsset(key),
   })

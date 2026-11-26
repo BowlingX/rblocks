@@ -1,3 +1,4 @@
+import type { ResultOf } from '@graphql-typed-document-node/core'
 import type { ServerContext } from '@modelcontextprotocol/server'
 
 import { maxBytesByMimeType } from '@rblocks/core/cms/assets'
@@ -11,6 +12,7 @@ import { SLUG_PATTERN } from '#tools/slug.js'
 import {
   AbortAssetUploadMutation,
   AssetStateQuery,
+  AssetStateRowFragment,
   AssetUploadConfigQuery,
   FinalizeAssetUploadMutation,
 } from './operations.js'
@@ -104,25 +106,33 @@ async function putBytes(
   }
 }
 
+function intrinsics(row: ResultOf<typeof AssetStateRowFragment>) {
+  return {
+    ...('width' in row ? { width: row.width, height: row.height } : {}),
+    ...('thumbhash' in row
+      ? { thumbhash: row.thumbhash, sha256: row.sha256 }
+      : {}),
+  }
+}
+
+/** The state of an asset or upload; the id of an upload that replaced a file answers with the asset it went to. */
 export async function readAssetState(
   gql: GraphQLClient,
   assetId: string,
 ): Promise<AssetState> {
   const data = await gql(AssetStateQuery, { assetId })
-  const row = data.assets?.nodes?.[0]
+  const row = data.assets?.nodes?.[0] ?? data.assetVersion?.asset
   if (!row) throw new ToolError(`No asset "${assetId}".`)
-  const image = 'thumbhash' in row ? row : null
-  const sized = 'width' in row ? row : null
   return {
     assetId: row.rowId,
     state: row.state,
     ready: row.state === 'ready',
     errorReason: row.errorReason,
+    ...(row.replacesAssetId ? { replaces: row.replacesAssetId } : {}),
     contentType: row.contentType,
     sizeBytes: row.sizeBytes == null ? null : Number(row.sizeBytes),
     nodeRowId: row.assetTrees.nodes[0]?.rowId ?? null,
-    ...(sized ? { width: sized.width, height: sized.height } : {}),
-    ...(image ? { thumbhash: image.thumbhash, sha256: image.sha256 } : {}),
+    ...intrinsics(row),
   }
 }
 

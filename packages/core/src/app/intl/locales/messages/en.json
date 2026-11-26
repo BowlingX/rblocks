@@ -189,6 +189,12 @@
       "value": "Unique folder name"
     }
   ],
+  "/D4RUB": [
+    {
+      "type": 0,
+      "value": "File replaced"
+    }
+  ],
   "/GCoTA": [
     {
       "type": 0,
@@ -705,6 +711,20 @@
       "value": "App"
     }
   ],
+  "2saJsj": [
+    {
+      "type": 0,
+      "value": "Delete "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " permanently?"
+    }
+  ],
   "2vS6+U": [
     {
       "type": 0,
@@ -763,6 +783,12 @@
     {
       "type": 0,
       "value": "Symbol"
+    }
+  ],
+  "3HmHmJ": [
+    {
+      "type": 0,
+      "value": "Empty trash"
     }
   ],
   "3JxaKs": [
@@ -1183,6 +1209,12 @@
       "value": "It moves to the trash together with its children and can be restored from there."
     }
   ],
+  "5q3qC0": [
+    {
+      "type": 0,
+      "value": "Download"
+    }
+  ],
   "5sg7KC": [
     {
       "type": 0,
@@ -1539,6 +1571,12 @@
     {
       "type": 0,
       "value": "Nothing references this."
+    }
+  ],
+  "90A28q": [
+    {
+      "type": 0,
+      "value": "Every deleted item is deleted permanently. Content that still uses them loses them."
     }
   ],
   "95xmj8": [
@@ -2139,6 +2177,12 @@
       "value": "Thanks for confirming. We’ve now sent a verification link to your new address — the change completes once you confirm it there."
     }
   ],
+  "Dh/cQR": [
+    {
+      "type": 0,
+      "value": "A new file for this asset is still uploading. Wait for it to finish or cancel it."
+    }
+  ],
   "Di9aNL": [
     {
       "type": 0,
@@ -2496,6 +2540,12 @@
     {
       "type": 0,
       "value": "No account matches this identity. Ask an administrator for an invitation."
+    }
+  ],
+  "G22RMB": [
+    {
+      "type": 0,
+      "value": "The asset serves this file again. The current file stays in the list."
     }
   ],
   "G61uJQ": [
@@ -3523,6 +3573,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "NMAqW+": [
+    {
+      "type": 0,
+      "value": "The trash is empty."
+    }
+  ],
   "NMpezK": [
     {
       "type": 0,
@@ -3672,6 +3728,12 @@
     {
       "type": 0,
       "value": "Created"
+    }
+  ],
+  "OTVNIR": [
+    {
+      "type": 0,
+      "value": "The file could not be replaced."
     }
   ],
   "OUokT2": [
@@ -3834,6 +3896,12 @@
     {
       "type": 0,
       "value": "File type"
+    }
+  ],
+  "PjAeMV": [
+    {
+      "type": 0,
+      "value": "This cannot be undone. Content that still uses it loses it."
     }
   ],
   "PuU15u": [
@@ -4066,6 +4134,12 @@
       "value": "Your password is incorrect."
     }
   ],
+  "RdUpz5": [
+    {
+      "type": 0,
+      "value": "Couldn’t delete permanently"
+    }
+  ],
   "Rdlh9D": [
     {
       "type": 0,
@@ -4076,6 +4150,12 @@
     {
       "type": 0,
       "value": "The server could not be reached. Check your connection and try again."
+    }
+  ],
+  "Rl/my2": [
+    {
+      "type": 0,
+      "value": "The new file must be the same kind as the one it replaces: an image for an image, a video for a video, any other file for a file."
     }
   ],
   "RpdchI": [
@@ -4237,12 +4317,6 @@
     {
       "type": 0,
       "value": "Enter a slug."
-    }
-  ],
-  "ScwITu": [
-    {
-      "type": 0,
-      "value": "Restore deleted items"
     }
   ],
   "SgToND": [
@@ -4467,6 +4541,12 @@
       "value": "Enable"
     }
   ],
+  "TsWB1O": [
+    {
+      "type": 0,
+      "value": "Replace file"
+    }
+  ],
   "TwyMau": [
     {
       "type": 0,
@@ -4515,12 +4595,6 @@
     {
       "type": 0,
       "value": "Published by"
-    }
-  ],
-  "UOWviE": [
-    {
-      "type": 0,
-      "value": "No deleted items to restore."
     }
   ],
   "UaGiHn": [
@@ -5161,6 +5235,20 @@
     {
       "type": 0,
       "value": "OAuth client"
+    }
+  ],
+  "ZJMi4m": [
+    {
+      "type": 0,
+      "value": "Restore “"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "”?"
     }
   ],
   "ZLmyG9": [
@@ -6400,6 +6488,12 @@
       "value": "Caption of the asset"
     }
   ],
+  "gOiDT6": [
+    {
+      "type": 0,
+      "value": "Uploading the new file"
+    }
+  ],
   "gPDpKu": [
     {
       "type": 0,
@@ -6448,6 +6542,12 @@
     {
       "type": 0,
       "value": "A secret is stored"
+    }
+  ],
+  "gs5pVO": [
+    {
+      "type": 0,
+      "value": "Empty the trash?"
     }
   ],
   "gyrIEl": [
@@ -6546,6 +6646,12 @@
     {
       "type": 0,
       "value": "Original"
+    }
+  ],
+  "hsYiB1": [
+    {
+      "type": 0,
+      "value": "Uploaded by"
     }
   ],
   "hsYvDX": [
@@ -6736,6 +6842,12 @@
     {
       "type": 0,
       "value": "Press Enter to add"
+    }
+  ],
+  "j/I5tV": [
+    {
+      "type": 0,
+      "value": "Trash"
     }
   ],
   "jAavL/": [
@@ -6982,6 +7094,18 @@
       "pluralType": "cardinal"
     }
   ],
+  "jsbe08": [
+    {
+      "type": 0,
+      "value": "Processing the new file"
+    }
+  ],
+  "juyDIX": [
+    {
+      "type": 0,
+      "value": "Couldn’t restore the file"
+    }
+  ],
   "jvo0vs": [
     {
       "type": 0,
@@ -7169,6 +7293,12 @@
       "value": "This symbol is no longer available — returning to the start."
     }
   ],
+  "l601i8": [
+    {
+      "type": 0,
+      "value": "The file was never replaced"
+    }
+  ],
   "l63K3T": [
     {
       "type": 0,
@@ -7341,6 +7471,12 @@
     {
       "type": 0,
       "value": "This document has no content yet."
+    }
+  ],
+  "mXyd7u": [
+    {
+      "type": 0,
+      "value": "This cannot be undone and includes the deleted items inside it. Content that still uses them loses them."
     }
   ],
   "mcUhhf": [

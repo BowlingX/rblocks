@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createAssetUppy, type AssetUppy } from './create-asset-uppy.js'
 import {
   AbortAssetUploadMutation,
+  CreateAssetReplacementUploadMutation,
   CreateAssetUploadMutation,
   FinalizeAssetUploadMutation,
 } from './operations.js'
@@ -20,6 +21,22 @@ interface CreateCall {
   parentId: string | null
 }
 
+const FIXED_ANSWERS = new Map<unknown, unknown>([
+  [AbortAssetUploadMutation, { data: { abortAssetUpload: { asset: null } } }],
+  [
+    CreateAssetReplacementUploadMutation,
+    {
+      data: {
+        createAssetReplacementUpload: {
+          asset: { rowId: 'upload-1' },
+          url: 'https://storage.test/replacement-1',
+          headers: {},
+        },
+      },
+    },
+  ],
+])
+
 interface Harness {
   uppy: AssetUppy
   mutate: ReturnType<typeof vi.fn>
@@ -31,11 +48,13 @@ function createHarness({
   failFinalize = false,
   getParentId,
   getSeedOrderIndex,
+  replaces,
 }: {
   failCreateWithSlugConflict?: number
   failFinalize?: boolean
   getParentId?: () => string | null
   getSeedOrderIndex?: () => string | null
+  replaces?: string
 } = {}): Harness {
   let conflictsLeft = failCreateWithSlugConflict
   const createInputs: CreateCall[] = []
@@ -101,10 +120,7 @@ function createHarness({
         }
         return { data: { finalizeAssetUpload: { asset: null } } }
       }
-      if (mutation === AbortAssetUploadMutation) {
-        return { data: { abortAssetUpload: { asset: null } } }
-      }
-      return { data: {} }
+      return FIXED_ANSWERS.get(mutation) ?? { data: {} }
     },
   )
 
@@ -116,6 +132,7 @@ function createHarness({
     autoProceed: false,
     getParentId,
     getSeedOrderIndex,
+    replaces,
   })
   return { uppy, mutate, createCalls: () => createInputs }
 }
@@ -146,6 +163,18 @@ async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
+function abortedAssetIds(mutate: Harness['mutate']) {
+  return mutate.mock.calls.flatMap(([args]) => {
+    const { mutation, variables } = args as {
+      mutation: unknown
+      variables: { assetId?: string }
+    }
+    return mutation === AbortAssetUploadMutation ? [variables.assetId] : []
+  })
+}
+
+const UPLOADED = { status: 200, body: {}, uploadURL: '' }
+
 describe('createAssetUppy', () => {
   it('presigns via createAssetUpload and stores the asset id in file meta', async () => {
     const { uppy } = createHarness()
@@ -158,6 +187,29 @@ describe('createAssetUppy', () => {
     expect(uppy.getFile(id).meta.assetId).toBe('asset-1')
   })
 
+  it('uploads a replacement through createAssetReplacementUpload, one file at a time', async () => {
+    const { uppy, mutate } = createHarness({ replaces: 'asset-live' })
+    const id = addPng(uppy, 'photo.png')
+    const result = await awsS3Options(uppy).getUploadParameters(
+      uppy.getFile(id),
+      {},
+    )
+    expect(result.url).toBe('https://storage.test/replacement-1')
+    expect(mutate).toHaveBeenCalledWith({
+      mutation: CreateAssetReplacementUploadMutation,
+      variables: {
+        input: {
+          assetId: 'asset-live',
+          filename: 'photo.png',
+          contentType: 'image/png',
+          sizeBytes: '1',
+        },
+      },
+    })
+    expect(uppy.getFile(id).meta.assetId).toBe('upload-1')
+    expect(() => addPng(uppy, 'second.png')).toThrow(/only upload 1 file/u)
+  })
+
   it('abandons the pending asset of a failed attempt before retrying', async () => {
     const { uppy, mutate } = createHarness()
     const id = addPng(uppy, 'photo.png')
@@ -165,14 +217,7 @@ describe('createAssetUppy', () => {
     await options.getUploadParameters(uppy.getFile(id), {})
     await options.getUploadParameters(uppy.getFile(id), {})
 
-    const aborted = mutate.mock.calls.flatMap(([args]) => {
-      const { mutation, variables } = args as {
-        mutation: unknown
-        variables: { assetId?: string }
-      }
-      return mutation === AbortAssetUploadMutation ? [variables.assetId] : []
-    })
-    expect(aborted).toEqual(['asset-1'])
+    expect(abortedAssetIds(mutate)).toEqual(['asset-1'])
     expect(uppy.getFile(id).meta.assetId).toBe('asset-2')
   })
 
@@ -236,16 +281,38 @@ describe('createAssetUppy', () => {
     const id = addPng(uppy, 'photo.png')
     await awsS3Options(uppy).getUploadParameters(uppy.getFile(id), {})
 
-    uppy.emit('upload-success', uppy.getFile(id), {
-      status: 200,
-      body: {},
-      uploadURL: '',
-    })
+    uppy.emit('upload-success', uppy.getFile(id), UPLOADED)
     await flush()
 
     const file = uppy.getFile(id)
     expect(file.error).toBeTruthy()
     expect(file.meta.serverErrorCode).toBe('ASSET_TOO_LARGE')
+  })
+
+  it('aborts an upload that failed to finalize once its file is removed', async () => {
+    const { uppy, mutate } = createHarness({ failFinalize: true })
+    const id = addPng(uppy, 'photo.png')
+    await awsS3Options(uppy).getUploadParameters(uppy.getFile(id), {})
+    uppy.emit('upload-success', uppy.getFile(id), UPLOADED)
+    await flush()
+
+    uppy.removeFile(id)
+    await flush()
+
+    expect(abortedAssetIds(mutate)).toEqual(['asset-1'])
+  })
+
+  it('aborts an upload that was registered after its file was removed', async () => {
+    const { uppy, mutate } = createHarness()
+    const id = addPng(uppy, 'photo.png')
+    const registering = awsS3Options(uppy).getUploadParameters(
+      uppy.getFile(id),
+      {},
+    )
+    uppy.removeFile(id)
+
+    await expect(registering).rejects.toThrow('cancelled')
+    expect(abortedAssetIds(mutate)).toEqual(['asset-1'])
   })
 
   it('aborts a pending upload exactly once when the file is removed', async () => {
@@ -256,12 +323,7 @@ describe('createAssetUppy', () => {
     uppy.removeFile(id)
     await flush()
 
-    const abortCalls = () =>
-      mutate.mock.calls.filter(
-        ([args]) =>
-          (args as { mutation: unknown }).mutation === AbortAssetUploadMutation,
-      )
-    expect(abortCalls()).toHaveLength(1)
+    expect(abortedAssetIds(mutate)).toEqual(['asset-1'])
   })
 
   it('does not abort files whose upload already finalized', async () => {
@@ -269,21 +331,12 @@ describe('createAssetUppy', () => {
     const id = addPng(uppy, 'photo.png')
     await awsS3Options(uppy).getUploadParameters(uppy.getFile(id), {})
 
-    uppy.emit('upload-success', uppy.getFile(id), {
-      status: 200,
-      body: {},
-      uploadURL: '',
-    })
+    uppy.emit('upload-success', uppy.getFile(id), UPLOADED)
     await flush()
     uppy.removeFile(id)
     await flush()
 
-    expect(
-      mutate.mock.calls.filter(
-        ([args]) =>
-          (args as { mutation: unknown }).mutation === AbortAssetUploadMutation,
-      ),
-    ).toHaveLength(0)
+    expect(abortedAssetIds(mutate)).toEqual([])
   })
 
   it('maps upload-phase server errors to their error code', async () => {

@@ -11,12 +11,13 @@ import {
   createAssetUppy,
   type AssetUploadConfigValue,
   type AssetUppy,
+  type CreateAssetUppyOptions,
 } from './create-asset-uppy.js'
 
-export interface UseAssetUppyOptions {
-  getParentId?: () => string | null
-  getSeedOrderIndex?: () => string | null
-}
+export type UseAssetUppyOptions = Pick<
+  CreateAssetUppyOptions,
+  'getParentId' | 'getSeedOrderIndex' | 'replaces'
+>
 
 export function useAssetUppy(
   config: AssetUploadConfigValue,
@@ -25,13 +26,7 @@ export function useAssetUppy(
   const client = useApolloClient()
   const intl = useIntl()
   const [uppy] = useState(() =>
-    createAssetUppy({
-      client,
-      config,
-      intl,
-      getParentId: options?.getParentId,
-      getSeedOrderIndex: options?.getSeedOrderIndex,
-    }),
+    createAssetUppy({ client, config, intl, ...options }),
   )
   useDeferredDestroy(uppy)
   return uppy

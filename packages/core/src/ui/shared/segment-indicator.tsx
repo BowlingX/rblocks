@@ -13,6 +13,7 @@ import {
 import { prefersReducedMotion } from '#utils/reduced-motion.js'
 
 import styles from './segment-indicator.module.css'
+import { transitionTiming } from './transition-timing.js'
 
 interface Placement {
   segment: HTMLElement
@@ -49,15 +50,6 @@ function advance(prev: Indicator | null, next: Placement | null) {
     : slideFrom(prev, next)
 }
 
-function slideTiming(element: HTMLElement) {
-  const { transitionDuration, transitionTimingFunction } =
-    getComputedStyle(element)
-  return {
-    duration: Number(transitionDuration.slice(0, -1)) * 1000,
-    easing: transitionTimingFunction,
-  }
-}
-
 function useSlide(indicator: Indicator | null) {
   const ref = useRef<HTMLDivElement>(null)
   const slide = indicator?.slide
@@ -74,7 +66,7 @@ function useSlide(indicator: Indicator | null) {
         { transform: `translateX(${fromX}px) scaleX(${fromScale})` },
         { transform: 'none' },
       ],
-      slideTiming(element),
+      transitionTiming(element),
     )
   }, [slide, fromX, fromScale])
 

@@ -547,7 +547,7 @@ describe('collection item references', () => {
         cover: assetRef(asset),
       })
       const { rows } = await client.query<{ source_item_id: string }>(
-        'select source_item_id from app_public.tree_node_usages($1)',
+        'select source_item_id from app_public.tree_node_usages(array[$1]::uuid[])',
         [node],
       )
       expect(rows).toEqual([{ source_item_id: post.id }])

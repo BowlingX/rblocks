@@ -368,6 +368,24 @@ export type AssetGalleryAssetFragment = Unmasked<Gql.AssetGalleryAssetFragment>
 
 export type AssetGalleryItemFragment = Unmasked<Gql.AssetGalleryItemFragment>
 
+export type LiveAssetIdsQuery = Unmasked<Gql.LiveAssetIdsQuery>
+export type LiveAssetIdsQueryVariables = Gql.LiveAssetIdsQueryVariables
+
+export const mockLiveAssetIdsQueryBlocks = (
+  resolver: GraphQLResponseResolver<LiveAssetIdsQuery, LiveAssetIdsQueryVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.query<LiveAssetIdsQuery, LiveAssetIdsQueryVariables>(Gql.LiveAssetIdsDocument, resolver, options)
+
+export type AssetVersionRowFragment = Unmasked<Gql.AssetVersionRowFragment>
+
+export type AssetVersionsQuery = Unmasked<Gql.AssetVersionsQuery>
+export type AssetVersionsQueryVariables = Gql.AssetVersionsQueryVariables
+
+export const mockAssetVersionsQueryBlocks = (
+  resolver: GraphQLResponseResolver<AssetVersionsQuery, AssetVersionsQueryVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.query<AssetVersionsQuery, AssetVersionsQueryVariables>(Gql.AssetVersionsDocument, resolver, options)
+
 export type ReloadAssetGalleryAssetQuery = Unmasked<Gql.ReloadAssetGalleryAssetQuery>
 export type ReloadAssetGalleryAssetQueryVariables = Gql.ReloadAssetGalleryAssetQueryVariables
 
@@ -375,6 +393,14 @@ export const mockReloadAssetGalleryAssetQueryBlocks = (
   resolver: GraphQLResponseResolver<ReloadAssetGalleryAssetQuery, ReloadAssetGalleryAssetQueryVariables>,
   options?: RequestHandlerOptions,
 ) => blocks.query<ReloadAssetGalleryAssetQuery, ReloadAssetGalleryAssetQueryVariables>(Gql.ReloadAssetGalleryAssetDocument, resolver, options)
+
+export type RestoreAssetVersionMutation = Unmasked<Gql.RestoreAssetVersionMutation>
+export type RestoreAssetVersionMutationVariables = Gql.RestoreAssetVersionMutationVariables
+
+export const mockRestoreAssetVersionMutationBlocks = (
+  resolver: GraphQLResponseResolver<RestoreAssetVersionMutation, RestoreAssetVersionMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<RestoreAssetVersionMutation, RestoreAssetVersionMutationVariables>(Gql.RestoreAssetVersionDocument, resolver, options)
 
 export type AssetFolderNodesQuery = Unmasked<Gql.AssetFolderNodesQuery>
 export type AssetFolderNodesQueryVariables = Gql.AssetFolderNodesQueryVariables
@@ -433,6 +459,38 @@ export const mockCreateAssetMultipartUploadMutationBlocks = (
   resolver: GraphQLResponseResolver<CreateAssetMultipartUploadMutation, CreateAssetMultipartUploadMutationVariables>,
   options?: RequestHandlerOptions,
 ) => blocks.mutation<CreateAssetMultipartUploadMutation, CreateAssetMultipartUploadMutationVariables>(Gql.CreateAssetMultipartUploadDocument, resolver, options)
+
+export type CreateAssetReplacementUploadMutation = Unmasked<Gql.CreateAssetReplacementUploadMutation>
+export type CreateAssetReplacementUploadMutationVariables = Gql.CreateAssetReplacementUploadMutationVariables
+
+export const mockCreateAssetReplacementUploadMutationBlocks = (
+  resolver: GraphQLResponseResolver<CreateAssetReplacementUploadMutation, CreateAssetReplacementUploadMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<CreateAssetReplacementUploadMutation, CreateAssetReplacementUploadMutationVariables>(Gql.CreateAssetReplacementUploadDocument, resolver, options)
+
+export type CreateAssetReplacementMultipartUploadMutation = Unmasked<Gql.CreateAssetReplacementMultipartUploadMutation>
+export type CreateAssetReplacementMultipartUploadMutationVariables = Gql.CreateAssetReplacementMultipartUploadMutationVariables
+
+export const mockCreateAssetReplacementMultipartUploadMutationBlocks = (
+  resolver: GraphQLResponseResolver<CreateAssetReplacementMultipartUploadMutation, CreateAssetReplacementMultipartUploadMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<CreateAssetReplacementMultipartUploadMutation, CreateAssetReplacementMultipartUploadMutationVariables>(Gql.CreateAssetReplacementMultipartUploadDocument, resolver, options)
+
+export type AssetPendingReplacementQuery = Unmasked<Gql.AssetPendingReplacementQuery>
+export type AssetPendingReplacementQueryVariables = Gql.AssetPendingReplacementQueryVariables
+
+export const mockAssetPendingReplacementQueryBlocks = (
+  resolver: GraphQLResponseResolver<AssetPendingReplacementQuery, AssetPendingReplacementQueryVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.query<AssetPendingReplacementQuery, AssetPendingReplacementQueryVariables>(Gql.AssetPendingReplacementDocument, resolver, options)
+
+export type AssetReplacementUploadQuery = Unmasked<Gql.AssetReplacementUploadQuery>
+export type AssetReplacementUploadQueryVariables = Gql.AssetReplacementUploadQueryVariables
+
+export const mockAssetReplacementUploadQueryBlocks = (
+  resolver: GraphQLResponseResolver<AssetReplacementUploadQuery, AssetReplacementUploadQueryVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.query<AssetReplacementUploadQuery, AssetReplacementUploadQueryVariables>(Gql.AssetReplacementUploadDocument, resolver, options)
 
 export type SignAssetPartMutation = Unmasked<Gql.SignAssetPartMutation>
 export type SignAssetPartMutationVariables = Gql.SignAssetPartMutationVariables
@@ -935,6 +993,22 @@ export const mockRestoreDeletedAssetNodeMutationBlocks = (
   resolver: GraphQLResponseResolver<RestoreDeletedAssetNodeMutation, RestoreDeletedAssetNodeMutationVariables>,
   options?: RequestHandlerOptions,
 ) => blocks.mutation<RestoreDeletedAssetNodeMutation, RestoreDeletedAssetNodeMutationVariables>(Gql.RestoreDeletedAssetNodeDocument, resolver, options)
+
+export type PurgeDeletedAssetNodeMutation = Unmasked<Gql.PurgeDeletedAssetNodeMutation>
+export type PurgeDeletedAssetNodeMutationVariables = Gql.PurgeDeletedAssetNodeMutationVariables
+
+export const mockPurgeDeletedAssetNodeMutationBlocks = (
+  resolver: GraphQLResponseResolver<PurgeDeletedAssetNodeMutation, PurgeDeletedAssetNodeMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<PurgeDeletedAssetNodeMutation, PurgeDeletedAssetNodeMutationVariables>(Gql.PurgeDeletedAssetNodeDocument, resolver, options)
+
+export type EmptyAssetTrashMutation = Unmasked<Gql.EmptyAssetTrashMutation>
+export type EmptyAssetTrashMutationVariables = Gql.EmptyAssetTrashMutationVariables
+
+export const mockEmptyAssetTrashMutationBlocks = (
+  resolver: GraphQLResponseResolver<EmptyAssetTrashMutation, EmptyAssetTrashMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<EmptyAssetTrashMutation, EmptyAssetTrashMutationVariables>(Gql.EmptyAssetTrashDocument, resolver, options)
 
 export type RestoreDocumentContentMutation = Unmasked<Gql.RestoreDocumentContentMutation>
 export type RestoreDocumentContentMutationVariables = Gql.RestoreDocumentContentMutationVariables

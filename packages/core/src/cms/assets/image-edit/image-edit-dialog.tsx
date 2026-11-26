@@ -80,6 +80,7 @@ export function ImageEditDialog({
           assetId={assetId}
           intrinsicSize={intrinsicSize}
           thumbhash={record?.thumbhash}
+          version={record?.updatedAt}
           value={value}
           onApply={onApply}
           onOpenChange={onOpenChange}

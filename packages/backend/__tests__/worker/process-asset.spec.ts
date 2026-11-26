@@ -11,6 +11,7 @@ import {
   ensureTestBucket,
   objectDeletionQueued,
   seedAssetRow,
+  seedUploadedAsset,
   uploadFixture,
 } from '../helpers/storage.js'
 import { setup } from '../helpers/utils.js'
@@ -36,25 +37,6 @@ interface AssetStateRow {
   exif: Record<string, unknown> | null
   error_reason: string | null
   classification_status: string
-}
-
-async function seedUploadedAsset(
-  fixture: string,
-  contentType: string,
-  extension: string,
-): Promise<string> {
-  const id = randomUUID()
-  const storageKey = `test/${id}.${extension}`
-  const bytes = await uploadFixture(storageKey, fixture, contentType)
-  await using owner = await openOwnerClient()
-  await seedAssetRow(owner.client, {
-    id,
-    state: 'uploaded',
-    storageKey,
-    contentType,
-    sizeBytes: bytes.length,
-  })
-  return id
 }
 
 async function readAsset(id: string): Promise<AssetStateRow | undefined> {

@@ -103,12 +103,12 @@ function probes(targets: Targets): Probe[] {
     }),
     probe('audit: count', AdminAuditEventsCountQuery, {}),
     probe('usages: destinations', NodeUsagesQuery, {
-      nodeId: targets.destinations,
+      nodeIds: [targets.destinations],
       danglingOnly: false,
       first: 50,
     }),
     probe('usages: hottest symbol', NodeUsagesQuery, {
-      nodeId: targets.hotSymbol,
+      nodeIds: [targets.hotSymbol],
       danglingOnly: false,
       first: 50,
     }),

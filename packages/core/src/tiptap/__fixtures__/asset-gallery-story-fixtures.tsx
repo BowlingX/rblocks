@@ -6,6 +6,7 @@ import { StoryApolloProvider } from '#cms/apollo/apollo-provider.story-fixtures.
 import {
   folderSubtreeHandler,
   galleryNodeHandlers,
+  uploadConfigHandler,
 } from '#cms/assets/gallery/__fixtures__/gallery-story-mocks.js'
 import { Toast, Toaster } from '#ui/toast'
 
@@ -53,9 +54,10 @@ const galleryNodes = [
   },
 ] as GalleryNodes
 
-/** msw handlers serving a single-image gallery ("Sunset" / asset-sunset). */
+/** msw handlers serving a single-image gallery ("Sunset" / asset-sunset) that accepts uploads. */
 export const galleryStoryHandlers = [
   folderSubtreeHandler(),
+  uploadConfigHandler(),
   ...galleryNodeHandlers({
     folder: () => galleryNodes,
     search: () => galleryNodes,

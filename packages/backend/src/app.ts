@@ -104,7 +104,7 @@ export function createApp(app: Hono, deps: AppDeps) {
   )
 
   const withAppPgClient = makePgAdaptorWithPgClient(pool)
-  registerAssetDownloadRoute(app, auth, withAppPgClient)
+  registerAssetDownloadRoute(app, { auth, pool }, withAppPgClient)
   registerAssetProxyRoute(app, auth, withAppPgClient)
   registerAvatarRoute(app, pool)
 

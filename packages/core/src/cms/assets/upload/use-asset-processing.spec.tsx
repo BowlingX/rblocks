@@ -1,5 +1,5 @@
-import { renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { AssetState } from '#gql/graphql.js'
 
@@ -92,6 +92,21 @@ function assetChanged(rowId: string, state: AssetState) {
   }
 }
 
+function assetDeleted(rowId: string) {
+  return {
+    result: {
+      data: {
+        assetChanged: {
+          __typename: 'AssetChangedPayload',
+          event: 'delete',
+          id: rowId,
+          asset: null,
+        },
+      },
+    },
+  }
+}
+
 describe('useAssetProcessing', () => {
   it('records events for tracked assets only and leaves the rest without a render', async () => {
     const { wrapper, subscriptionLink } = createHarness()
@@ -113,5 +128,36 @@ describe('useAssetProcessing', () => {
     )
     expect(result.current.states.has('other')).toBe(false)
     expect(renders).toBe(settled + 1)
+  })
+
+  it('reports the deleted row of a tracked asset and takes states read elsewhere', async () => {
+    const { wrapper, subscriptionLink } = createHarness()
+    const onGone = vi.fn()
+    const { result } = renderHook(
+      () =>
+        useAssetProcessing({
+          tracks: (assetId) => assetId === 'mine',
+          onGone,
+        }),
+      { wrapper },
+    )
+    await waitFor(() => expect(subscriptionLink.operation).toBeDefined())
+
+    subscriptionLink.simulateResult(assetDeleted('other'))
+    subscriptionLink.simulateResult(assetDeleted('mine'))
+    await waitFor(() => expect(onGone).toHaveBeenCalledWith('mine'))
+    expect(onGone).toHaveBeenCalledTimes(1)
+
+    act(() =>
+      result.current.record({
+        rowId: 'mine',
+        state: 'failed',
+        errorReason: 'mime_mismatch',
+      }),
+    )
+    expect(result.current.states.get('mine')).toMatchObject({
+      state: 'failed',
+      errorReason: 'mime_mismatch',
+    })
   })
 })

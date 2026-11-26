@@ -94,6 +94,50 @@ const RestoreDeletedTreeNode = graphql(`
   }
 `)
 
+const AddAssetFolder = graphql(`
+  mutation RestoreSpecAddAssetFolder($name: String!) {
+    addAssetNode(input: { pName: $name, pNodeType: folder }) {
+      result {
+        rowId
+      }
+    }
+  }
+`)
+
+const DeleteAssetNode = graphql(`
+  mutation RestoreSpecDeleteAssetNode($nodeId: UUID!) {
+    deleteAssetNode(input: { pNodeId: $nodeId }) {
+      clientMutationId
+    }
+  }
+`)
+
+const AssetTrash = graphql(`
+  query RestoreSpecAssetTrash {
+    orphanedDocuments(pTrees: [asset]) {
+      nodes {
+        nodeId
+      }
+    }
+  }
+`)
+
+const PurgeDeletedAssetNode = graphql(`
+  mutation RestoreSpecPurgeDeletedAssetNode($nodeId: UUID!) {
+    purgeDeletedAssetNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+const EmptyAssetTrash = graphql(`
+  mutation RestoreSpecEmptyAssetTrash {
+    emptyAssetTrash(input: {}) {
+      result
+    }
+  }
+`)
+
 describe('restore GraphQL surface', () => {
   let authHeaders: Headers
 
@@ -164,6 +208,59 @@ describe('restore GraphQL surface', () => {
     expect(result?.slug).toBe('gql-restore')
     assert.ok(result?.__typename === 'PageNode')
     expect(result.documentId).toBe(documentId)
+  })
+
+  async function trashAssetFolder(name: string) {
+    const added = await runAuthenticatedGraphQLQuery(
+      AddAssetFolder,
+      authHeaders,
+      { name },
+    )
+    expect(added.errors).toBeUndefined()
+    const nodeId = added.data?.addAssetNode?.result?.rowId
+    assert.ok(nodeId)
+    const deleted = await runAuthenticatedGraphQLQuery(
+      DeleteAssetNode,
+      authHeaders,
+      { nodeId },
+    )
+    expect(deleted.errors).toBeUndefined()
+    return nodeId
+  }
+
+  async function assetTrash() {
+    const res = await runAuthenticatedGraphQLQuery(AssetTrash, authHeaders)
+    expect(res.errors).toBeUndefined()
+    return res.data?.orphanedDocuments?.nodes.map((node) => node?.nodeId)
+  }
+
+  test('purgeDeletedAssetNode removes a trash entry for good', async () => {
+    const purgedId = await trashAssetFolder('GQL Purge One')
+    const keptId = await trashAssetFolder('GQL Purge Two')
+    expect(await assetTrash()).toEqual(
+      expect.arrayContaining([purgedId, keptId]),
+    )
+
+    const purged = await runAuthenticatedGraphQLQuery(
+      PurgeDeletedAssetNode,
+      authHeaders,
+      { nodeId: purgedId },
+    )
+    expect(purged.errors).toBeUndefined()
+    expect(purged.data?.purgeDeletedAssetNode?.result).toBe(0)
+
+    const trash = await assetTrash()
+    expect(trash).toContain(keptId)
+    expect(trash).not.toContain(purgedId)
+  })
+
+  test('purge mutations require authentication', async () => {
+    const purged = await runAnonymousGraphQLQuery(PurgeDeletedAssetNode, {
+      nodeId: crypto.randomUUID(),
+    })
+    expect(purged.errors).toBeDefined()
+    const emptied = await runAnonymousGraphQLQuery(EmptyAssetTrash)
+    expect(emptied.errors).toBeDefined()
   })
 
   test('restore mutations require authentication', async () => {

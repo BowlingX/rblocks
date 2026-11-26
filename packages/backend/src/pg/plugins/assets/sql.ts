@@ -16,6 +16,7 @@ export interface AssetDeliveryRow {
   state: string
   content_type: string
   storage_key: string
+  etag: string | null
   width: number | null
   height: number | null
   thumbhash: string | null
@@ -40,7 +41,7 @@ export function assetDeliveryRows(client: PgClient, ids: readonly string[]) {
   return rowsForIds<AssetDeliveryRow>(
     client,
     ids,
-    `select id, category, state, content_type, storage_key,
+    `select id, category, state, content_type, storage_key, etag,
             width, height, thumbhash, alt_text, caption,
             watermark, watermark_position, custom_metadata
      from app_private.asset_delivery($1::uuid[])`,
@@ -54,18 +55,25 @@ export interface AssetUploadInfo {
   declared_size_bytes: number | null
 }
 
-export interface BeginAssetUploadParams {
-  parentId: string | null
-  slug: string
-  name: string | null
+interface PendingAssetParams {
   filename: string
   contentType: string
   category: string
   extension: string
   sizeBytes: number
-  orderIndex: string
   ttlSeconds: number
   maxPending: number
+}
+
+export interface BeginAssetUploadParams extends PendingAssetParams {
+  parentId: string | null
+  slug: string
+  name: string | null
+  orderIndex: string
+}
+
+export interface BeginAssetReplacementParams extends PendingAssetParams {
+  assetId: string
 }
 
 const ASSET_COLUMNS = 'id, state, storage_key, content_type'
@@ -101,6 +109,26 @@ export function beginAssetUpload(
   )
 }
 
+export function beginAssetReplacement(
+  client: PgClient,
+  params: BeginAssetReplacementParams,
+) {
+  return assetRow(
+    client,
+    'begin_asset_replacement($1, $2, $3, $4, $5, $6, $7, $8)',
+    [
+      params.assetId,
+      params.filename,
+      params.contentType,
+      params.category,
+      params.extension,
+      params.sizeBytes,
+      params.ttlSeconds,
+      params.maxPending,
+    ],
+  )
+}
+
 export async function getAssetUploadInfo(client: PgClient, assetId: string) {
   const { rows } = await client.query<AssetUploadInfo>({
     text: `select storage_key, state, multipart_upload_id, declared_size_bytes::float8 as declared_size_bytes
@@ -108,6 +136,14 @@ export async function getAssetUploadInfo(client: PgClient, assetId: string) {
     values: [assetId],
   })
   return rows[0] ?? null
+}
+
+export async function replacedAssetId(client: PgClient, uploadId: string) {
+  const { rows } = await client.query<{ asset_id: string }>({
+    text: `select asset_id from app_public.asset_version where id = $1`,
+    values: [uploadId],
+  })
+  return rows[0]?.asset_id ?? null
 }
 
 export async function setAssetMultipartId(

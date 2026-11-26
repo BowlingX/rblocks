@@ -1,13 +1,14 @@
 ---
 title: Assets
-description: The asset upload state machine, the asset tree, soft delete with retention purge, and the search, gallery and delivery surface.
+description: The asset upload state machine, file replacement with versions, the asset tree, the trash with its purge, and the search, gallery and delivery surface.
 ---
 
-Three tables (migrations `current/17`–`20`):
+Four tables (migrations `current/17`–`20` and `current/40`):
 
 - `app_public.asset`: one row per stored file.
 - `app_public.asset_tree`: the fourth editor tree.
 - `app_private.asset_upload`: in-flight upload bookkeeping.
+- `app_public.asset_version`: the files an asset has had since its file was first replaced.
 
 The [asset field](/docs/schema/fields/asset) references assets from documents; the [asset metadata schema](/docs/schema/assets) describes their API shape.
 
@@ -41,6 +42,38 @@ stateDiagram-v2
 `app_private.asset_upload` holds the declared size and content type, the multipart upload id and `expires_at`, keyed by `asset_id` (cascade). It is deleted at finalize.
 
 The `reapAssetUploads` worker aborts and expires stale `pending` uploads past `expires_at` and re-enqueues `processAsset` for `uploaded`/`processing` assets stuck without a live job.
+
+## Replacing a file
+
+A replacement goes through the same state machine on a row of its own, so the asset keeps serving its file until the new one is verified.
+
+`begin_asset_replacement` (behind `createAssetReplacementUpload` and `createAssetReplacementMultipartUpload`) registers a `pending` upload row whose `replaces_asset_id` points at the asset. Finalize, multipart, abort, the reaper and `processAsset` treat it like any other upload. Three things set it apart:
+
+- It sits in no folder and is born soft-deleted (check `asset_replacement_unlisted`), so the library, search and the trash never list it.
+- The asset must be `ready` and in the library, and the new file of the same `category` (`BL027` for another kind).
+- One replacement runs per asset (unique index `asset_replacement_in_flight_idx`, `BL028` for a second). `Asset.replacementUpload` is that upload, whoever started it; anyone with `asset_write` can abort it while it is still `pending`.
+
+`finish_asset_processing` hands such a row to `promote_asset_replacement`, which in one transaction:
+
+1. locks the asset, then the upload row (the order a purge of the asset cascades in);
+2. on the first replacement records the outgoing file as version 1;
+3. closes the current version (`replaced_at`) and inserts the new file as the next one;
+4. deletes the upload row, for which subscribers get a `delete` event; the new version keeps its id, so `assetVersion(rowId: <upload id>)` answers with the asset from then on;
+5. copies the file columns onto the asset (`apply_asset_version`) and writes an `ASSET_REPLACED` audit row for the uploader.
+
+Alt text, caption, tags, custom metadata and the tree node stay untouched. A classification that has not finished is marked `skipped`, since it describes the file that left, and `set_asset_classification` only writes while the status is `pending`. `storage_key` is part of the published-update trigger, so published pages revalidate.
+
+A failed or cancelled replacement leaves the asset as it was. Its row stays readable for the error reason, its object is deleted right away, and the trash purge removes the row; such an upload cannot be retried.
+
+### Versions
+
+`asset_version` is a ledger that includes the current file: per asset a `version` counted from 1, the file columns (`storage_key`, `content_type`, `original_filename`, `size_bytes`, `etag`, dimensions, `exif`, `thumbhash`, `sha256`), `uploaded_by` / `uploaded_at`, and `replaced_at`, which is null for the one file the asset serves (unique per asset). An asset whose file was never replaced has no rows.
+
+In GraphQL the rows are `Asset.versions` (`asset_read`), each with a `thumbnailUrl` and a `downloadUrl`; `storage_key` and `exif` stay server-side. The download route `GET /api/assets/:id/versions/:versionId/download` needs a session or an access token with `asset_read`.
+
+`restore_asset_version(versionId)` makes an earlier file the served one again (`asset_write`): it closes the current row, reopens the chosen one and copies its columns onto the asset. No object is copied and version ids stay stable. It audits `ASSET_VERSION_RESTORED`, does nothing for the current version and raises `BL028` while a replacement is in flight.
+
+The `purgeAssetVersions` worker (daily at 03:35) deletes versions replaced more than `ASSET_VERSION_RETENTION_DAYS` ago (default 30) and enqueues `deleteAssetObjects` for their keys in the same transaction. Image URLs rendered before a replacement keep resolving until then.
 
 ## Verification and processing metadata
 
@@ -89,7 +122,10 @@ Tree triggers drive the asset's `deleted_at`: removing the last node referencing
 
 `restore_deleted_asset_node` re-creates a deleted node or folder subtree from its `ASSET_DELETED` audit rows with the original ids, which re-links the assets and clears their markers; `orphaned_documents(array['asset'])` lists what can be restored. See [History & restore](/docs/architecture/history-restore).
 
-The `purgeDeletedAssets` worker hard-deletes rows soft-deleted longer than `ASSET_TRASH_RETENTION_DAYS` and enqueues `deleteAssetObjects` for their storage keys in the same statement, so a re-link racing the purge keeps its asset and a crash cannot separate row removal from object cleanup.
+`app_private.purge_assets` is the only code that deletes library assets (the one other delete is the upload row of a replacement that went through). It locks its victims, which re-checks `deleted_at` so a re-link racing the purge keeps its asset, takes only settled rows (`ready`, `failed`, `expired`) without a replacement in flight, and enqueues `deleteAssetObjects` for every object they held (the file, its versions, its replacement uploads) in the same transaction, so a crash cannot separate row removal from object cleanup. Two callers:
+
+- The `purgeDeletedAssets` worker (daily at 03:30) purges rows soft-deleted longer than `ASSET_TRASH_RETENTION_DAYS` (default 30).
+- `purge_deleted_asset_node(nodeId)` and `empty_asset_trash()` (`asset_write`) [delete trash entries permanently](/docs/architecture/history-restore#deleting-from-the-trash) on request.
 
 ## Search and gallery
 

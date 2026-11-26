@@ -16,6 +16,9 @@ language sql immutable parallel safe as $$
     when 'ASSET_DELETED' then 'deleted'
     when 'ASSET_UPLOADED' then 'uploaded'
     when 'ASSET_METADATA_UPDATED' then 'updated'
+    when 'ASSET_PURGED' then 'purged'
+    when 'ASSET_REPLACED' then 'replaced'
+    when 'ASSET_VERSION_RESTORED' then 'restored'
     when 'USER_CREATED' then 'created'
     when 'USER_INVITED' then 'invited'
     when 'INVITE_RESENT' then 'invite_resent'
@@ -164,7 +167,7 @@ begin
       where l.id = p_row_id;
     elsif p_target_kind = 'asset' then
       select l.id, l.entity_id::text, coalesce(nullif(d.name, ''), d.slug), d.slug_path, d.node_type, null,
-             case when l.action in ('ASSET_UPLOADED', 'ASSET_METADATA_UPDATED') then null else l.entity_id end,
+             nullif(l.entity_id, d.asset_id),
              null, d.asset_id, null, null, null, null, null,
              jsonb_strip_nulls(jsonb_build_object('previousSlugPath', d.old_slug_path, 'parentId', d.parent_id))
       into r

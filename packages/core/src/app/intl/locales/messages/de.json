@@ -189,6 +189,12 @@
       "value": "Eindeutiger Ordnername"
     }
   ],
+  "/D4RUB": [
+    {
+      "type": 0,
+      "value": "Datei ersetzt"
+    }
+  ],
   "/GCoTA": [
     {
       "type": 0,
@@ -701,6 +707,16 @@
       "value": "App"
     }
   ],
+  "2saJsj": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " endgültig löschen?"
+    }
+  ],
   "2vS6+U": [
     {
       "type": 0,
@@ -759,6 +775,12 @@
     {
       "type": 0,
       "value": "Symbol"
+    }
+  ],
+  "3HmHmJ": [
+    {
+      "type": 0,
+      "value": "Papierkorb leeren"
     }
   ],
   "3JxaKs": [
@@ -1183,6 +1205,12 @@
       "value": "Es wandert mit seinen Unterelementen in den Papierkorb und kann von dort wiederhergestellt werden."
     }
   ],
+  "5q3qC0": [
+    {
+      "type": 0,
+      "value": "Herunterladen"
+    }
+  ],
   "5sg7KC": [
     {
       "type": 0,
@@ -1539,6 +1567,12 @@
     {
       "type": 0,
       "value": "Nichts verweist hierauf."
+    }
+  ],
+  "90A28q": [
+    {
+      "type": 0,
+      "value": "Alle gelöschten Einträge werden endgültig gelöscht. Inhalte, die sie noch verwenden, verlieren sie."
     }
   ],
   "95xmj8": [
@@ -2143,6 +2177,12 @@
       "value": "Danke für die Bestätigung. Wir haben jetzt einen Verifizierungslink an deine neue Adresse gesendet — die Änderung wird abgeschlossen, sobald du sie dort bestätigst."
     }
   ],
+  "Dh/cQR": [
+    {
+      "type": 0,
+      "value": "Für dieses Asset wird noch eine neue Datei hochgeladen. Warte, bis der Upload fertig ist, oder brich ihn ab."
+    }
+  ],
   "Di9aNL": [
     {
       "type": 0,
@@ -2504,6 +2544,12 @@
     {
       "type": 0,
       "value": "Zu dieser Identität passt kein Konto. Bitte eine Administratorin oder einen Administrator um eine Einladung."
+    }
+  ],
+  "G22RMB": [
+    {
+      "type": 0,
+      "value": "Das Asset liefert wieder diese Datei aus. Die aktuelle Datei bleibt in der Liste."
     }
   ],
   "G61uJQ": [
@@ -3531,6 +3577,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "NMAqW+": [
+    {
+      "type": 0,
+      "value": "Der Papierkorb ist leer."
+    }
+  ],
   "NMpezK": [
     {
       "type": 0,
@@ -3680,6 +3732,12 @@
     {
       "type": 0,
       "value": "Erstellt"
+    }
+  ],
+  "OTVNIR": [
+    {
+      "type": 0,
+      "value": "Die Datei konnte nicht ersetzt werden."
     }
   ],
   "OUokT2": [
@@ -3846,6 +3904,12 @@
     {
       "type": 0,
       "value": "Dateityp"
+    }
+  ],
+  "PjAeMV": [
+    {
+      "type": 0,
+      "value": "Das lässt sich nicht rückgängig machen. Inhalte, die den Eintrag noch verwenden, verlieren ihn."
     }
   ],
   "PuU15u": [
@@ -4078,6 +4142,12 @@
       "value": "Dein Passwort ist falsch."
     }
   ],
+  "RdUpz5": [
+    {
+      "type": 0,
+      "value": "Endgültiges Löschen fehlgeschlagen"
+    }
+  ],
   "Rdlh9D": [
     {
       "type": 0,
@@ -4088,6 +4158,12 @@
     {
       "type": 0,
       "value": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+    }
+  ],
+  "Rl/my2": [
+    {
+      "type": 0,
+      "value": "Die neue Datei muss von derselben Art sein wie die ersetzte: ein Bild für ein Bild, ein Video für ein Video, jede andere Datei für eine Datei."
     }
   ],
   "RpdchI": [
@@ -4241,12 +4317,6 @@
     {
       "type": 0,
       "value": "Gib einen Slug ein."
-    }
-  ],
-  "ScwITu": [
-    {
-      "type": 0,
-      "value": "Gelöschte Einträge wiederherstellen"
     }
   ],
   "SgToND": [
@@ -4467,6 +4537,12 @@
       "value": "Aktivieren"
     }
   ],
+  "TsWB1O": [
+    {
+      "type": 0,
+      "value": "Datei ersetzen"
+    }
+  ],
   "TwyMau": [
     {
       "type": 0,
@@ -4515,12 +4591,6 @@
     {
       "type": 0,
       "value": "Veröffentlicht von"
-    }
-  ],
-  "UOWviE": [
-    {
-      "type": 0,
-      "value": "Keine gelöschten Einträge zum Wiederherstellen."
     }
   ],
   "UaGiHn": [
@@ -5153,6 +5223,20 @@
     {
       "type": 0,
       "value": "OAuth-Client"
+    }
+  ],
+  "ZJMi4m": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ wiederherstellen?"
     }
   ],
   "ZLmyG9": [
@@ -6376,6 +6460,12 @@
       "value": "Bildunterschrift des Assets"
     }
   ],
+  "gOiDT6": [
+    {
+      "type": 0,
+      "value": "Neue Datei wird hochgeladen"
+    }
+  ],
   "gPDpKu": [
     {
       "type": 0,
@@ -6424,6 +6514,12 @@
     {
       "type": 0,
       "value": "Ein Geheimnis ist gespeichert"
+    }
+  ],
+  "gs5pVO": [
+    {
+      "type": 0,
+      "value": "Papierkorb leeren?"
     }
   ],
   "gyrIEl": [
@@ -6522,6 +6618,12 @@
     {
       "type": 0,
       "value": "Original"
+    }
+  ],
+  "hsYiB1": [
+    {
+      "type": 0,
+      "value": "Hochgeladen von"
     }
   ],
   "hsYvDX": [
@@ -6712,6 +6814,12 @@
     {
       "type": 0,
       "value": "Enter drücken zum Hinzufügen"
+    }
+  ],
+  "j/I5tV": [
+    {
+      "type": 0,
+      "value": "Papierkorb"
     }
   ],
   "jAavL/": [
@@ -6958,6 +7066,18 @@
       "pluralType": "cardinal"
     }
   ],
+  "jsbe08": [
+    {
+      "type": 0,
+      "value": "Neue Datei wird verarbeitet"
+    }
+  ],
+  "juyDIX": [
+    {
+      "type": 0,
+      "value": "Die Datei konnte nicht wiederhergestellt werden"
+    }
+  ],
   "jvo0vs": [
     {
       "type": 0,
@@ -7141,6 +7261,12 @@
       "value": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Start."
     }
   ],
+  "l601i8": [
+    {
+      "type": 0,
+      "value": "Die Datei wurde nie ersetzt"
+    }
+  ],
   "l63K3T": [
     {
       "type": 0,
@@ -7313,6 +7439,12 @@
     {
       "type": 0,
       "value": "Dieses Dokument hat noch keinen Inhalt."
+    }
+  ],
+  "mXyd7u": [
+    {
+      "type": 0,
+      "value": "Das lässt sich nicht rückgängig machen und umfasst auch die gelöschten Einträge darin. Inhalte, die sie noch verwenden, verlieren sie."
     }
   ],
   "mcUhhf": [

@@ -465,3 +465,39 @@ export const DuplicateTemplateNodeMutation = graphql(`
     }
   }
 `)
+
+export const TreeTrashQuery = graphql(`
+  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {
+    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        nodeId
+        parentNodeId
+        lastKnownName
+        lastKnownSlugPath
+        nodeType
+        deletedAt
+        deletedBy
+      }
+    }
+  }
+`)
+
+export const PurgeDeletedAssetNodeMutation = graphql(`
+  mutation McpPurgeDeletedAssetNode($nodeId: UUID!) {
+    purged: purgeDeletedAssetNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptyAssetTrashMutation = graphql(`
+  mutation McpEmptyAssetTrash {
+    purged: emptyAssetTrash(input: {}) {
+      result
+    }
+  }
+`)

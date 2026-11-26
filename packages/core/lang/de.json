@@ -1755,9 +1755,6 @@
   "SZgqVM": {
     "defaultMessage": "Gib einen Slug ein."
   },
-  "ScwITu": {
-    "defaultMessage": "Gelöschte Einträge wiederherstellen"
-  },
   "SgToND": {
     "defaultMessage": "Von"
   },
@@ -1877,9 +1874,6 @@
   },
   "ULsJTk": {
     "defaultMessage": "Veröffentlicht von"
-  },
-  "UOWviE": {
-    "defaultMessage": "Keine gelöschten Einträge zum Wiederherstellen."
   },
   "UaGiHn": {
     "defaultMessage": "Spaltenbreite ändern"
@@ -3776,5 +3770,71 @@
   },
   "Mfx0+7": {
     "defaultMessage": "Erlaubt, ein Zugriffstoken gegen eine native Web-Sitzung zu tauschen"
+  },
+  "2saJsj": {
+    "defaultMessage": "{name} endgültig löschen?"
+  },
+  "3HmHmJ": {
+    "defaultMessage": "Papierkorb leeren"
+  },
+  "90A28q": {
+    "defaultMessage": "Alle gelöschten Einträge werden endgültig gelöscht. Inhalte, die sie noch verwenden, verlieren sie."
+  },
+  "RdUpz5": {
+    "defaultMessage": "Endgültiges Löschen fehlgeschlagen"
+  },
+  "gs5pVO": {
+    "defaultMessage": "Papierkorb leeren?"
+  },
+  "mXyd7u": {
+    "defaultMessage": "Das lässt sich nicht rückgängig machen und umfasst auch die gelöschten Einträge darin. Inhalte, die sie noch verwenden, verlieren sie."
+  },
+  "NMAqW+": {
+    "defaultMessage": "Der Papierkorb ist leer."
+  },
+  "j/I5tV": {
+    "defaultMessage": "Papierkorb"
+  },
+  "Rl/my2": {
+    "defaultMessage": "Die neue Datei muss von derselben Art sein wie die ersetzte: ein Bild für ein Bild, ein Video für ein Video, jede andere Datei für eine Datei."
+  },
+  "Dh/cQR": {
+    "defaultMessage": "Für dieses Asset wird noch eine neue Datei hochgeladen. Warte, bis der Upload fertig ist, oder brich ihn ab."
+  },
+  "/D4RUB": {
+    "defaultMessage": "Datei ersetzt"
+  },
+  "5q3qC0": {
+    "defaultMessage": "Herunterladen"
+  },
+  "G22RMB": {
+    "defaultMessage": "Das Asset liefert wieder diese Datei aus. Die aktuelle Datei bleibt in der Liste."
+  },
+  "OTVNIR": {
+    "defaultMessage": "Die Datei konnte nicht ersetzt werden."
+  },
+  "TsWB1O": {
+    "defaultMessage": "Datei ersetzen"
+  },
+  "ZJMi4m": {
+    "defaultMessage": "„{name}“ wiederherstellen?"
+  },
+  "gOiDT6": {
+    "defaultMessage": "Neue Datei wird hochgeladen"
+  },
+  "hsYiB1": {
+    "defaultMessage": "Hochgeladen von"
+  },
+  "jsbe08": {
+    "defaultMessage": "Neue Datei wird verarbeitet"
+  },
+  "juyDIX": {
+    "defaultMessage": "Die Datei konnte nicht wiederhergestellt werden"
+  },
+  "l601i8": {
+    "defaultMessage": "Die Datei wurde nie ersetzt"
+  },
+  "PjAeMV": {
+    "defaultMessage": "Das lässt sich nicht rückgängig machen. Inhalte, die den Eintrag noch verwenden, verlieren ihn."
   }
 }

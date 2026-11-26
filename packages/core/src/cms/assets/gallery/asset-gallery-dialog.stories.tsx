@@ -5,22 +5,30 @@ import { delay } from 'msw/utils/delay'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
+import type { AssetKind } from '#cms/assets'
 import type { AssetFolderNodesQuery } from '#cms/static/__mocks__/msw.js'
 
 import preview from '#.storybook/preview'
-import { assetUploadConfigFixture } from '#cms/assets/upload'
 import {
-  mockAssetUploadConfigQueryBlocks,
+  ADMIN_SESSION,
+  sessionHandler,
+  withAuthClient,
+} from '#app/auth/__fixtures__/auth-story-mocks.jsx'
+import { nodeUsagesHandler } from '#cms/references/references.story-fixtures.jsx'
+import {
   mockCreateAssetUploadMutationBlocks,
   mockFinalizeAssetUploadMutationBlocks,
+  mockLiveAssetIdsQueryBlocks,
   mockUpdateAssetMetadataMutationBlocks,
 } from '#cms/static/__mocks__/msw.js'
 import { Button } from '#ui/button'
 
 import {
+  deleteAssetNodeHandler,
   folderSubtreeHandler,
   galleryNodeHandlers,
   SAMPLE_THUMBHASH,
+  uploadConfigHandler,
 } from './__fixtures__/gallery-story-mocks.js'
 import { GalleryStoryProviders } from './__fixtures__/gallery-story-providers.jsx'
 import { AssetGalleryDialog } from './asset-gallery-dialog.js'
@@ -124,6 +132,7 @@ const finalizeSpy = fn()
 let uploadFinalized = false
 let uploadClassified = true
 let uploadDelayMs = 0
+const trashedNodeIds = new Set<string>()
 
 const uploadedItem = galleryItem({
   rowId: 'node-photo',
@@ -132,13 +141,17 @@ const uploadedItem = galleryItem({
   filename: 'photo.png',
 })
 
+const isTrashedAsset = (assetId: string) =>
+  trashedNodeIds.has(assetId.replace('asset-', 'node-'))
+
 function listedRootItems() {
-  if (!uploadFinalized) return rootItems
+  const listed = rootItems.filter((item) => !trashedNodeIds.has(item.rowId))
+  if (!uploadFinalized) return listed
   const classificationStatus: 'completed' | 'pending' = uploadClassified
     ? 'completed'
     : 'pending'
   return [
-    ...rootItems,
+    ...listed,
     {
       ...uploadedItem,
       asset: { ...uploadedItem.asset, classificationStatus },
@@ -176,11 +189,19 @@ const handlers = [
       },
     }),
   ),
-  mockAssetUploadConfigQueryBlocks(() =>
+  nodeUsagesHandler([]),
+  deleteAssetNodeHandler(({ nodeId }) => trashedNodeIds.add(nodeId)),
+  mockLiveAssetIdsQueryBlocks(({ variables }) =>
     HttpResponse.json({
-      data: { assetUploadConfig: assetUploadConfigFixture },
+      data: {
+        assetPreviews: [variables.ids]
+          .flat()
+          .filter((id) => !isTrashedAsset(id))
+          .map((rowId) => ({ __typename: 'ImageAsset' as const, rowId })),
+      },
     }),
   ),
+  uploadConfigHandler(),
   mockCreateAssetUploadMutationBlocks(({ variables }) =>
     HttpResponse.json({
       data: {
@@ -256,6 +277,10 @@ const meta = preview.meta({
   component: AssetGalleryDialog,
   beforeEach({ msw }) {
     msw.use(...handlers)
+    uploadFinalized = false
+    uploadClassified = true
+    uploadDelayMs = 0
+    trashedNodeIds.clear()
   },
   decorators: [
     (Story) => (
@@ -385,6 +410,24 @@ export const SortFromHeaders = meta.story({
   },
 })
 
+function gridRow(body: ReturnType<typeof within>, name: string) {
+  const row = body.getByText(name).closest('tr')
+  if (!row) throw new Error(`row for ${name} not found`)
+  return within(row)
+}
+
+async function chooseRowAction(
+  body: ReturnType<typeof within>,
+  rowName: string,
+  action: string,
+) {
+  const actions = gridRow(body, rowName).getByRole('button', {
+    name: 'Actions',
+  })
+  await userEvent.click(actions)
+  await userEvent.click(await body.findByRole('menuitem', { name: action }))
+}
+
 /**
  * A row's edit action opens the nested metadata dialog.
  */
@@ -393,8 +436,7 @@ export const NestedDialogs = meta.story({
   play: async ({ canvasElement }) => {
     const body = await awaitGallery(canvasElement)
 
-    await userEvent.click(body.getAllByRole('button', { name: 'Actions' })[0]!)
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Edit' }))
+    await chooseRowAction(body, 'Sunset', 'Edit')
     await body.findByRole('dialog', { name: 'Edit asset' })
   },
 })
@@ -410,6 +452,35 @@ async function awaitFileInput(canvasElement: HTMLElement) {
   })
 }
 
+const photoFile = () =>
+  new File(['png-bytes'], 'photo.png', { type: 'image/png' })
+
+async function uploadPhoto(canvasElement: HTMLElement) {
+  const body = await awaitGallery(canvasElement)
+  await userEvent.upload(await awaitFileInput(canvasElement), photoFile())
+  return body
+}
+
+async function expectRejected(canvasElement: HTMLElement, file: File) {
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.upload(await awaitFileInput(canvasElement), file, {
+    applyAccept: false,
+  })
+  await waitFor(() =>
+    expect(
+      body.getByText('This file type is not accepted.'),
+    ).toBeInTheDocument(),
+  )
+  return body
+}
+
+/** Leaves the root folder and returns, which re-queries its listing. */
+async function relistRoot(body: ReturnType<typeof within>) {
+  await selectFolder(body, 'Marketing')
+  await waitFor(() => expect(body.getByText('Hero banner')).toBeInTheDocument())
+  await selectFolder(body, 'Uncategorized')
+}
+
 /**
  * Picking a file uploads it in place: a row appears, finalizes, and settles
  * at "Processing" (no websocket in stories). Once the listing returns the
@@ -420,15 +491,8 @@ export const UploadFlow = meta.story({
   parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
-    uploadFinalized = false
     finalizeSpy.mockClear()
-    const body = await awaitGallery(canvasElement)
-    const input = await awaitFileInput(canvasElement)
-
-    await userEvent.upload(
-      input,
-      new File(['png-bytes'], 'photo.png', { type: 'image/png' }),
-    )
+    const body = await uploadPhoto(canvasElement)
     await waitFor(() => expect(body.getByText('photo.png')).toBeInTheDocument())
     await waitFor(() =>
       expect(finalizeSpy).toHaveBeenCalledWith({ assetId: 'asset-photo' }),
@@ -437,22 +501,14 @@ export const UploadFlow = meta.story({
       expect(body.getByText('Processing')).toBeInTheDocument(),
     )
 
-    await selectFolder(body, 'Marketing')
-    await waitFor(() =>
-      expect(body.getByText('Hero banner')).toBeInTheDocument(),
-    )
-    await selectFolder(body, 'Uncategorized')
+    await relistRoot(body)
     await waitFor(() => {
       expect(body.getAllByText('photo.png')).toHaveLength(1)
       expect(body.queryByText('Processing')).not.toBeInTheDocument()
     })
 
     uploadFinalized = false
-    await selectFolder(body, 'Marketing')
-    await waitFor(() =>
-      expect(body.getByText('Hero banner')).toBeInTheDocument(),
-    )
-    await selectFolder(body, 'Uncategorized')
+    await relistRoot(body)
     await waitFor(() => {
       expect(body.getByText('Sunset')).toBeInTheDocument()
       expect(body.queryByText('photo.png')).not.toBeInTheDocument()
@@ -469,35 +525,27 @@ export const UploadDimsTree = meta.story({
   parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
-    uploadFinalized = false
     uploadDelayMs = 400
-    try {
-      const body = await awaitGallery(canvasElement)
-      const input = await awaitFileInput(canvasElement)
+    const body = await awaitGallery(canvasElement)
+    const input = await awaitFileInput(canvasElement)
 
-      await expect(
+    await expect(
+      canvasElement.ownerDocument.querySelector('section[inert]'),
+    ).toBeNull()
+
+    await userEvent.upload(input, photoFile())
+    await waitFor(() =>
+      expect(
         canvasElement.ownerDocument.querySelector('section[inert]'),
-      ).toBeNull()
+      ).not.toBeNull(),
+    )
 
-      await userEvent.upload(
-        input,
-        new File(['png-bytes'], 'photo.png', { type: 'image/png' }),
-      )
-      await waitFor(() =>
-        expect(
-          canvasElement.ownerDocument.querySelector('section[inert]'),
-        ).not.toBeNull(),
-      )
-
-      await waitFor(() =>
-        expect(body.getByText('Processing')).toBeInTheDocument(),
-      )
-      await expect(
-        canvasElement.ownerDocument.querySelector('section[inert]'),
-      ).toBeNull()
-    } finally {
-      uploadDelayMs = 0
-    }
+    await waitFor(() =>
+      expect(body.getByText('Processing')).toBeInTheDocument(),
+    )
+    await expect(
+      canvasElement.ownerDocument.querySelector('section[inert]'),
+    ).toBeNull()
   },
 })
 
@@ -510,47 +558,23 @@ export const WaitsForClassification = meta.story({
   parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
-    uploadFinalized = false
     uploadClassified = false
     finalizeSpy.mockClear()
-    try {
-      const body = await awaitGallery(canvasElement)
-      const input = await awaitFileInput(canvasElement)
+    const body = await uploadPhoto(canvasElement)
+    await waitFor(() =>
+      expect(finalizeSpy).toHaveBeenCalledWith({ assetId: 'asset-photo' }),
+    )
 
-      await userEvent.upload(
-        input,
-        new File(['png-bytes'], 'photo.png', { type: 'image/png' }),
-      )
-      await waitFor(() =>
-        expect(finalizeSpy).toHaveBeenCalledWith({ assetId: 'asset-photo' }),
-      )
+    await relistRoot(body)
+    await waitFor(() => expect(body.getByText('Analyzing')).toBeInTheDocument())
+    expect(body.getAllByText('photo.png')).toHaveLength(1)
 
-      await selectFolder(body, 'Marketing')
-      await waitFor(() =>
-        expect(body.getByText('Hero banner')).toBeInTheDocument(),
-      )
-      await selectFolder(body, 'Uncategorized')
-      await waitFor(() =>
-        expect(body.getByText('Analyzing')).toBeInTheDocument(),
-      )
-      expect(body.getAllByText('photo.png')).toHaveLength(1)
-
-      uploadClassified = true
-      await selectFolder(body, 'Marketing')
-      await waitFor(() =>
-        expect(body.getByText('Hero banner')).toBeInTheDocument(),
-      )
-      await selectFolder(body, 'Uncategorized')
-      await waitFor(() =>
-        expect(body.queryByText('Analyzing')).not.toBeInTheDocument(),
-      )
-      await waitFor(() =>
-        expect(body.getAllByText('photo.png')).toHaveLength(1),
-      )
-    } finally {
-      uploadFinalized = false
-      uploadClassified = true
-    }
+    uploadClassified = true
+    await relistRoot(body)
+    await waitFor(() =>
+      expect(body.queryByText('Analyzing')).not.toBeInTheDocument(),
+    )
+    await waitFor(() => expect(body.getAllByText('photo.png')).toHaveLength(1))
   },
 })
 
@@ -566,27 +590,14 @@ export const ListedMidUploadKeepsTransfer = meta.story({
     uploadFinalized = true
     uploadDelayMs = 400
     finalizeSpy.mockClear()
-    try {
-      const body = await awaitGallery(canvasElement)
-      const input = await awaitFileInput(canvasElement)
-
-      await userEvent.upload(
-        input,
-        new File(['png-bytes'], 'photo.png', { type: 'image/png' }),
-      )
-      await waitFor(() =>
-        expect(body.getByRole('progressbar')).toBeInTheDocument(),
-      )
-      await waitFor(() =>
-        expect(finalizeSpy).toHaveBeenCalledWith({ assetId: 'asset-photo' }),
-      )
-      await waitFor(() =>
-        expect(body.getAllByText('photo.png')).toHaveLength(1),
-      )
-    } finally {
-      uploadFinalized = false
-      uploadDelayMs = 0
-    }
+    const body = await uploadPhoto(canvasElement)
+    await waitFor(() =>
+      expect(body.getByRole('progressbar')).toBeInTheDocument(),
+    )
+    await waitFor(() =>
+      expect(finalizeSpy).toHaveBeenCalledWith({ assetId: 'asset-photo' }),
+    )
+    await waitFor(() => expect(body.getAllByText('photo.png')).toHaveLength(1))
   },
 })
 
@@ -598,18 +609,10 @@ export const RejectsForbiddenType = meta.story({
   parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
-    const body = await awaitGallery(canvasElement)
-    const input = await awaitFileInput(canvasElement)
-
-    await userEvent.upload(
-      input,
+    await awaitGallery(canvasElement)
+    const body = await expectRejected(
+      canvasElement,
       new File(['zip-bytes'], 'archive.zip', { type: 'application/zip' }),
-      { applyAccept: false },
-    )
-    await waitFor(() =>
-      expect(
-        body.getByText('This file type is not accepted.'),
-      ).toBeInTheDocument(),
     )
     await expect(body.queryByText('archive.zip')).not.toBeInTheDocument()
   },
@@ -621,10 +624,12 @@ function PickerHost({
   mode = 'multi',
   maxSelectable,
   disabledAssetIds,
+  accept,
 }: {
   mode?: 'single' | 'multi'
   maxSelectable?: number
   disabledAssetIds?: string[]
+  accept?: AssetKind[]
 }) {
   const [open, setOpen] = useState(true)
   return (
@@ -636,17 +641,15 @@ function PickerHost({
         mode,
         maxSelectable,
         disabledAssetIds,
+        accept,
         onConfirm: pickerConfirmSpy,
       }}
     />
   )
 }
 
-function rowCheckbox(body: ReturnType<typeof within>, name: string) {
-  const row = body.getByText(name).closest('tr')
-  if (!row) throw new Error(`row for ${name} not found`)
-  return within(row).getByRole('checkbox', { name: 'Select row' })
-}
+const rowCheckbox = (body: ReturnType<typeof within>, name: string) =>
+  gridRow(body, name).getByRole('checkbox', { name: 'Select row' })
 
 /**
  * In multi-picker mode the footer shows the selection against the cap and
@@ -736,5 +739,116 @@ export const MultiPickerDisabledPicked = meta.story({
     await waitFor(() =>
       expect(body.getByText('1 of 2 selected')).toBeInTheDocument(),
     )
+  },
+})
+
+/** Uploads into the open picker and relists the folder until the listed asset has replaced the upload row. */
+async function uploadInPicker(canvasElement: HTMLElement) {
+  finalizeSpy.mockClear()
+  pickerConfirmSpy.mockClear()
+  const body = await uploadPhoto(canvasElement)
+  await waitFor(() => expect(finalizeSpy).toHaveBeenCalledOnce())
+  await relistRoot(body)
+  await waitFor(() =>
+    expect(
+      gridRow(body, 'photo.png').getByRole('button', { name: 'Actions' }),
+    ).toBeInTheDocument(),
+  )
+  return body
+}
+
+/** A single picker lists an uploaded file and leaves the choice to a click, so the file can be edited first. */
+export const PickerUploadWaitsForPick = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  render: () => <PickerHost mode="single" />,
+  play: async ({ canvasElement }) => {
+    const body = await uploadInPicker(canvasElement)
+    expect(pickerConfirmSpy).not.toHaveBeenCalled()
+
+    await userEvent.click(body.getByText('photo.png'))
+    await waitFor(() =>
+      expect(pickerConfirmSpy).toHaveBeenCalledWith([
+        expect.objectContaining({ rowId: 'node-photo' }),
+      ]),
+    )
+  },
+})
+
+/** A picker manages assets like the library; the row menu acts without picking the row. */
+export const PickerEditsFromMenu = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  render: () => <PickerHost mode="single" />,
+  play: async ({ canvasElement }) => {
+    pickerConfirmSpy.mockClear()
+    const body = await awaitGallery(canvasElement)
+    expect(body.getByRole('button', { name: 'Trash' })).toBeInTheDocument()
+
+    await chooseRowAction(body, 'Sunset', 'Edit')
+    await body.findByRole('dialog', { name: 'Edit asset' })
+    expect(pickerConfirmSpy).not.toHaveBeenCalled()
+  },
+})
+
+/** Deleting a ticked asset from the picker unticks it. */
+export const PickerDeleteUnticks = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  render: () => <PickerHost />,
+  play: async ({ canvasElement }) => {
+    const body = await awaitGallery(canvasElement)
+    await userEvent.click(rowCheckbox(body, 'Sunset'))
+    await userEvent.click(rowCheckbox(body, 'Harbor'))
+    await waitFor(() =>
+      expect(body.getByText('2 assets selected')).toBeInTheDocument(),
+    )
+
+    await chooseRowAction(body, 'Sunset', 'Delete')
+    const confirm = await body.findByRole('alertdialog')
+    await userEvent.click(
+      await within(confirm).findByRole('button', { name: 'Delete' }),
+    )
+
+    await waitFor(() =>
+      expect(body.getByText('1 asset selected')).toBeInTheDocument(),
+    )
+    expect(body.queryByText('Sunset')).toBeNull()
+    expect(rowCheckbox(body, 'Harbor')).toBeChecked()
+  },
+})
+
+/** A multi picker ticks the uploaded file. */
+export const PickerUploadTicksMulti = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  render: () => <PickerHost maxSelectable={2} />,
+  play: async ({ canvasElement }) => {
+    const body = await uploadInPicker(canvasElement)
+    await waitFor(() =>
+      expect(body.getByText('1 of 2 selected')).toBeInTheDocument(),
+    )
+    await waitFor(() => expect(rowCheckbox(body, 'photo.png')).toBeChecked())
+  },
+})
+
+/** A picker refuses uploads of kinds it cannot pick. */
+export const PickerRejectsOtherKind = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  render: () => <PickerHost mode="single" accept={['video']} />,
+  play: async ({ canvasElement }) => {
+    await expectRejected(canvasElement, photoFile())
+  },
+})
+
+/** Without `asset_write` the gallery only browses: no upload, no new folders, no row actions. */
+export const FollowsWritePermission = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+  decorators: [withAuthClient],
+  beforeEach({ msw }) {
+    msw.use(sessionHandler({ ...ADMIN_SESSION, permissions: ['asset_read'] }))
+  },
+  render: () => <DialogHost />,
+  play: async ({ canvasElement }) => {
+    const body = await awaitGallery(canvasElement)
+    expect(body.queryByRole('button', { name: 'Upload' })).toBeNull()
+    expect(body.queryByRole('button', { name: 'Create folder' })).toBeNull()
+    expect(body.queryByRole('button', { name: 'Actions' })).toBeNull()
   },
 })

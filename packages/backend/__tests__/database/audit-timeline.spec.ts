@@ -8,6 +8,7 @@ import {
   expectPgError,
   seedOauthClient,
 } from '../helpers/admin.js'
+import { deleteAssetNode, purgeAssetNode } from '../helpers/asset-tree.js'
 import {
   actThrough,
   becomeAnonymous,
@@ -16,6 +17,10 @@ import {
   withRootDb,
 } from '../helpers/pg-session.js'
 import { becomePublisher, submitAndApplyDraft } from '../helpers/publish.js'
+import {
+  beginAssetReplacement,
+  processAssetUpload,
+} from '../helpers/storage.js'
 import {
   addSyncedSymbol,
   addTreeNode,
@@ -77,15 +82,7 @@ async function beginUpload(client: PoolClient) {
 
 async function seedUploadedAsset(client: PoolClient) {
   const assetId = await beginUpload(client)
-  await client.query(`select app_private.mark_asset_uploaded($1, 50, 'etag')`, [
-    assetId,
-  ])
-  await becomeOwner(client)
-  await client.query(`select app_private.start_asset_processing($1)`, [assetId])
-  await client.query(
-    `select app_private.finish_asset_processing($1, 'image/png', 10, 10, null, null, null, 'sha', false)`,
-    [assetId],
-  )
+  await processAssetUpload(client, assetId, 50)
   return assetId
 }
 
@@ -215,6 +212,47 @@ describe('audit timeline', () => {
         })
       }))
 
+    test('replacing the file and restoring a version are attributed to who did them', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        const assetId = await seedUploadedAsset(client)
+        await becomeUser(client, 'editor-2', 'editor2@test.com', 'Editor Two')
+        await processAssetUpload(
+          client,
+          await beginAssetReplacement(client, assetId, 'new.png'),
+        )
+        await becomeUser(client)
+        await client.query(
+          `select app_public.restore_asset_version(v.id)
+           from app_public.asset_version v where v.asset_id = $1 and v.version = 1`,
+          [assetId],
+        )
+        await becomeOwner(client)
+
+        const events = await readEvents(
+          client,
+          `target_kind = 'asset' and target_id = $1`,
+          [assetId],
+        )
+        expect(
+          events.map((e) => [
+            e.action,
+            e.audit_action,
+            e.actor_user_id,
+            e.name,
+          ]),
+        ).toEqual([
+          [
+            'restored',
+            'ASSET_VERSION_RESTORED',
+            'test-user-id-000',
+            'photo.png',
+          ],
+          ['replaced', 'ASSET_REPLACED', 'editor-2', 'new.png'],
+          ['uploaded', 'ASSET_UPLOADED', 'test-user-id-000', 'photo.png'],
+        ])
+      }))
+
     test('a watermark-only edit is audited', () =>
       withRootDb(async (client) => {
         await becomeUser(client)
@@ -238,6 +276,34 @@ describe('audit timeline', () => {
         expect(events.map((e) => e.audit_action)).toContain(
           'ASSET_METADATA_UPDATED',
         )
+      }))
+
+    test('deleting a trashed asset permanently is a purged event that keeps its name', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        const assetId = await seedUploadedAsset(client)
+        await becomeUser(client)
+        const { rows } = await client.query<{ id: string }>(
+          `select id from app_public.asset_tree where asset_id = $1`,
+          [assetId],
+        )
+        const nodeId = rows[0]!.id
+        await deleteAssetNode(client, nodeId)
+        await purgeAssetNode(client, nodeId)
+        await becomeOwner(client)
+
+        const events = await readEvents(
+          client,
+          `target_kind = 'asset' and node_id = $1`,
+          [nodeId],
+        )
+        expect(events[0]).toMatchObject({
+          action: 'purged',
+          audit_action: 'ASSET_PURGED',
+          name: 'Photo',
+          node_type: 'asset',
+          actor_user_id: 'test-user-id-000',
+        })
       }))
   })
 
