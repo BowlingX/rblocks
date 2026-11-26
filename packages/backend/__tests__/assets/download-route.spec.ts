@@ -1,8 +1,11 @@
+import { SCOPE_BY_PERMISSION } from '@rblocks/core/auth-actions'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, test } from 'vitest'
 
+import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
 import { getStorage } from '#lib/storage/index.js'
 
+import { bearerHeaders, nativeAppSignIn } from '../helpers/oauth.js'
 import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   seedAssetRow,
@@ -11,22 +14,45 @@ import {
 } from '../helpers/storage.js'
 import {
   createTestUser,
+  getAuthPool,
   getTestApp,
   loginTestUser,
   setup,
+  signedInUser,
 } from '../helpers/utils.js'
 
 setup()
 
-function downloadRequest(
-  id: string,
-  headers?: Record<string, string> | Headers,
-  query = '',
-) {
+beforeAll(() => ensureNativeAppClient(getAuthPool()))
+
+type RequestHeaders = Record<string, string> | Headers
+
+function downloadRequest(id: string, headers?: RequestHeaders, query = '') {
   return getTestApp().request(`/api/assets/${id}/download${query}`, {
     method: 'GET',
     headers,
   })
+}
+
+async function accessToken(scope?: string) {
+  const { headers } = await signedInUser('asset-download')
+  const tokens = await nativeAppSignIn(getTestApp(), headers, scope)
+  return bearerHeaders(tokens.access_token)
+}
+
+async function expectAccessTokenGate(
+  request: (headers: RequestHeaders) => Response | Promise<Response>,
+  bytes: Buffer,
+) {
+  const res = await request(await accessToken())
+  expect(res.status).toBe(200)
+  expect(res.headers.get('cache-control')).toBe('private, no-store')
+  expect(Buffer.from(await res.arrayBuffer())).toEqual(bytes)
+
+  expect((await request(bearerHeaders('not-a-token'))).status).toBe(401)
+
+  const withoutAssetRead = await accessToken(SCOPE_BY_PERMISSION.content_read)
+  expect((await request(withoutAssetRead)).status).toBe(403)
 }
 
 describe('asset download route range support', () => {
@@ -219,6 +245,13 @@ describe('asset download route for watermarked assets', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store')
     expect(Buffer.from(await res.arrayBuffer())).toEqual(imageBytes)
   })
+
+  test('the original takes an access token that may read assets', async () => {
+    await expectAccessTokenGate(
+      (headers) => downloadRequest(imageId, headers, '?original=1'),
+      imageBytes,
+    )
+  })
 })
 
 describe('asset version download route', () => {
@@ -227,7 +260,7 @@ describe('asset version download route', () => {
   let versionId: string
   let versionBytes: Buffer
 
-  function versionRequest(asset: string, headers?: Headers) {
+  function versionRequest(asset: string, headers?: RequestHeaders) {
     return getTestApp().request(
       `/api/assets/${asset}/versions/${versionId}/download`,
       { method: 'GET', headers },
@@ -266,5 +299,12 @@ describe('asset version download route', () => {
     expect(Buffer.from(await res.arrayBuffer())).toEqual(versionBytes)
 
     expect((await versionRequest(randomUUID(), headers)).status).toBe(404)
+  })
+
+  test('takes an access token that may read assets', async () => {
+    await expectAccessTokenGate(
+      (headers) => versionRequest(assetId, headers),
+      versionBytes,
+    )
   })
 })

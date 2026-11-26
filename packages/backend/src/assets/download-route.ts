@@ -21,9 +21,9 @@ import { getStorage, isStorageConfigured } from '#lib/storage/index.js'
 import { servicePgSettings } from '#pg/pg-settings.js'
 
 import {
+  credentialLookup,
+  type CredentialSource,
   lookupFailureResponse,
-  type SessionAuth,
-  sessionLookup,
 } from './session-lookup.js'
 
 interface StoredFileInfo {
@@ -218,17 +218,17 @@ function relayMarked(c: Context, info: AssetDownloadInfo) {
 
 export function registerAssetDownloadRoute(
   app: Hono,
-  auth: SessionAuth,
+  credentials: CredentialSource,
   withAppPgClient: WithAppPgClient,
 ) {
-  const streamForSession = async (
+  const streamForCredential = async (
     c: Context,
     query: { text: string; values: unknown[] },
   ) => {
-    const lookup = await sessionLookup<StoredFileInfo>(
-      auth,
+    const lookup = await credentialLookup<StoredFileInfo>(
+      credentials,
       withAppPgClient,
-      c.req.raw.headers,
+      c.req.raw,
       query,
     )
     if (typeof lookup === 'string') return lookupFailureResponse(c, lookup)
@@ -239,7 +239,7 @@ export function registerAssetDownloadRoute(
     const { id, versionId } = c.req.param()
     if (!isUuid(id) || !isUuid(versionId)) return c.text('Bad Request', 400)
     if (!isStorageConfigured()) return c.text('Not Found', 404)
-    return await streamForSession(c, {
+    return await streamForCredential(c, {
       text: VERSION_DOWNLOAD_INFO_SQL,
       values: [id, versionId],
     })
@@ -251,7 +251,7 @@ export function registerAssetDownloadRoute(
     if (!isStorageConfigured()) return c.text('Not Found', 404)
 
     if (c.req.query(DOWNLOAD_ORIGINAL_PARAM) === '1') {
-      return streamForSession(c, {
+      return streamForCredential(c, {
         text: DOWNLOAD_INFO_SQL,
         values: [id, true],
       })
