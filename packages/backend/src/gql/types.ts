@@ -763,7 +763,7 @@ export type AssetVersion = Node & {
   asset?: Maybe<Asset>;
   assetId: Scalars['UUID']['output'];
   contentType: Scalars['String']['output'];
-  /** URL of this file as it was uploaded, streamed through the backend to signed-in users with `asset_read`. Null when storage is not configured. */
+  /** URL of this file as it was uploaded, streamed through the backend to a session or an access token with `asset_read`. Null when storage is not configured. */
   downloadUrl?: Maybe<Scalars['String']['output']>;
   durationSeconds?: Maybe<Scalars['Float']['output']>;
   etag?: Maybe<Scalars['String']['output']>;
