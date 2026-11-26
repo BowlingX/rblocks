@@ -213,6 +213,22 @@ export const RestoreDeletedAssetNodeMutation = graphql(`
   }
 `)
 
+export const PurgeDeletedAssetNodeMutation = graphql(`
+  mutation PurgeDeletedAssetNode($nodeId: UUID!) {
+    purgeDeletedAssetNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptyAssetTrashMutation = graphql(`
+  mutation EmptyAssetTrash {
+    emptyAssetTrash(input: {}) {
+      result
+    }
+  }
+`)
+
 export const RestoreDocumentContentMutation = graphql(`
   mutation RestoreDocumentContent($historyId: UUID!, $variantId: UUID) {
     restoreDocumentContent(

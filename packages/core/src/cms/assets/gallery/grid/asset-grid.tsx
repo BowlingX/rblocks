@@ -142,11 +142,11 @@ function rowPropsFor(
   { selection, onActivate, onDragStart }: RowPropsOptions,
 ): HTMLAttributes<HTMLTableRowElement> | undefined {
   if (isUploadRow(row)) return
-  if (selection?.isSelectable && !selection.isSelectable(row)) {
-    return { className: styles['disabledRow'], 'aria-disabled': true }
-  }
-  const props: HTMLAttributes<HTMLTableRowElement> = {}
-  if (onActivate) {
+  const selectable = selection?.isSelectable?.(row) ?? true
+  const props: HTMLAttributes<HTMLTableRowElement> = selectable
+    ? {}
+    : { className: styles['disabledRow'], 'aria-disabled': true }
+  if (selectable && onActivate) {
     props.onClick = () => onActivate(row)
   }
   if (onDragStart) {
@@ -189,7 +189,7 @@ export interface AssetGridProps {
   onRetryUpload?: (row: GalleryUploadRow) => void
   /** Called when a row is clicked, e.g. to open the asset or pick it. */
   onActivate?: (item: AssetGalleryItemData) => void
-  /** Picker selection wiring. In multi mode a checkbox column is added; non-selectable rows are disabled. */
+  /** Picker selection wiring. In multi mode a checkbox column is added; rows that cannot be selected are dimmed and take no click. */
   selection?: AssetGridSelection
   /** Hides row actions and disables row dragging. */
   readOnly?: boolean

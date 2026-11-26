@@ -84,6 +84,12 @@ Agents read and write [collection](/docs/schema/collections) items with the same
 - `delete_collection_item` reports what it would delete until it is called with `confirm`; `restore_collection_item` brings items back from the trash; references that were dropped when they were deleted stay dropped.
 - In a publishable collection every write lands in the draft publish. `publish_collection_item` and `unpublish_collection_item` only queue an item; it goes live when someone submits the draft publish in the editor.
 
+## Assets and the trash
+
+- `upload_asset` fetches a file from a URL or returns a presigned upload that `finish_asset_upload` completes. With `replace` the file becomes the new file of an existing asset, which keeps its id, usages and metadata; the earlier file stays as a [version](/docs/architecture/database/assets#versions). Once the replacement went through, the tools answer with the replaced asset.
+- `manage_tree` lists a tree's trash with `trash`, for all four trees and with the read scopes alone.
+- On the asset tree `purge` deletes one trash entry permanently, with everything trashed below it, and `empty_trash` the whole trash. Like `delete` they report what would go until called with `confirm`.
+
 ## Sender-constrained tokens
 
 The endpoint accepts bearer tokens and [DPoP](https://www.rfc-editor.org/rfc/rfc9449)-bound ones: a client that sends a DPoP proof at the token endpoint gets a bound token, and then calls the endpoint with `Authorization: DPoP <token>` and a fresh proof for its URL. A bound token sent as a bearer is refused, so a leaked one is useless without the client's key. The protected-resource metadata lists the accepted proof algorithms.

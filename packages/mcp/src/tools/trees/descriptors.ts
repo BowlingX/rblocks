@@ -7,6 +7,7 @@ import type {
 import { iteratePages } from '@rblocks/core/internal/content/page.js'
 import * as z from 'zod'
 
+import type { TreeKind } from '#gql/graphql.js'
 import type { GraphQLClient } from '#graphql/client.js'
 
 import { pageOf } from '#tools/paging.js'
@@ -26,10 +27,12 @@ import {
   DuplicateDocumentNodeMutation,
   DuplicateSymbolNodeMutation,
   DuplicateTemplateNodeMutation,
+  EmptyAssetTrashMutation,
   MoveAssetNodeMutation,
   MoveDocumentNodeMutation,
   MoveSymbolNodeMutation,
   MoveTemplateNodeMutation,
+  PurgeDeletedAssetNodeMutation,
   RenameAssetNodeMutation,
   RenameDocumentNodeMutation,
   RenameSymbolNodeMutation,
@@ -48,6 +51,29 @@ import {
 export const TREE_KINDS = ['page', 'symbol', 'template', 'asset'] as const
 
 export type TreeName = (typeof TREE_KINDS)[number]
+
+export const TreeSchema = z.enum(TREE_KINDS)
+
+/** What a destructive action reports until it is confirmed. */
+export const DRY_RUN_SHAPE = {
+  wouldDelete: z.number().describe('Set when nothing was deleted yet.'),
+  slugPaths: z.array(z.string()),
+  hint: z.string(),
+}
+
+export function dryRunOf(
+  affected: readonly { slugPath: string | null }[],
+  hint: string,
+) {
+  return {
+    confirmed: false,
+    wouldDelete: affected.length,
+    slugPaths: affected.flatMap((row) =>
+      row.slugPath == null ? [] : [row.slugPath],
+    ),
+    hint,
+  }
+}
 
 export const TreeRowSchema = z.object({
   nodeId: z.string(),
@@ -128,6 +154,8 @@ interface TreeDocuments {
 }
 
 interface TreeDescriptor {
+  /** The tree's name in the trash listing. */
+  kind: TreeKind
   scope: 'content' | 'asset'
   /** Page folders are URL-transparent and take none; the other trees derive one from the name unless given. */
   folderSlug: 'optional' | 'forbidden'
@@ -166,16 +194,19 @@ interface TreeDescriptor {
     gql: GraphQLClient,
     args: VariablesOf<typeof DuplicateDocumentNodeMutation>,
   ) => Promise<Duplicated | null>
+  /** Deletes one trash entry for good, or the whole trash for a null node, and answers the number of assets deleted. Absent while the tree's trash cannot be purged. */
+  purge?: (gql: GraphQLClient, nodeId: string | null) => Promise<number>
 }
 
 function defineTree(
-  scope: TreeDescriptor['scope'],
+  kind: TreeKind,
   folderSlug: TreeDescriptor['folderSlug'],
   docs: TreeDocuments,
 ): TreeDescriptor {
   const { update, duplicate } = docs
   return {
-    scope,
+    kind,
+    scope: kind === 'asset' ? 'asset' : 'content',
     folderSlug,
     subtree: (gql, rootId) =>
       Array.fromAsync(
@@ -202,7 +233,7 @@ function defineTree(
 }
 
 export const TREES: Record<TreeName, TreeDescriptor> = {
-  page: defineTree('content', 'forbidden', {
+  page: defineTree('document', 'forbidden', {
     subtree: DocumentSubtreeQuery,
     move: MoveDocumentNodeMutation,
     rename: RenameDocumentNodeMutation,
@@ -212,7 +243,7 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
     update: UpdateDocumentNodeMutation,
     duplicate: DuplicateDocumentNodeMutation,
   }),
-  symbol: defineTree('content', 'optional', {
+  symbol: defineTree('symbol', 'optional', {
     subtree: SymbolSubtreeQuery,
     move: MoveSymbolNodeMutation,
     rename: RenameSymbolNodeMutation,
@@ -222,7 +253,7 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
     update: UpdateSymbolNodeMutation,
     duplicate: DuplicateSymbolNodeMutation,
   }),
-  template: defineTree('content', 'optional', {
+  template: defineTree('template', 'optional', {
     subtree: TemplateSubtreeQuery,
     move: MoveTemplateNodeMutation,
     rename: RenameTemplateNodeMutation,
@@ -232,14 +263,48 @@ export const TREES: Record<TreeName, TreeDescriptor> = {
     update: UpdateTemplateNodeMutation,
     duplicate: DuplicateTemplateNodeMutation,
   }),
-  asset: defineTree('asset', 'optional', {
-    subtree: AssetSubtreeQuery,
-    move: MoveAssetNodeMutation,
-    rename: RenameAssetNodeMutation,
-    reslug: ReslugAssetNodeMutation,
-    remove: DeleteAssetNodeMutation,
-    addFolder: AddAssetFolderMutation,
-  }),
+  asset: {
+    ...defineTree('asset', 'optional', {
+      subtree: AssetSubtreeQuery,
+      move: MoveAssetNodeMutation,
+      rename: RenameAssetNodeMutation,
+      reslug: ReslugAssetNodeMutation,
+      remove: DeleteAssetNodeMutation,
+      addFolder: AddAssetFolderMutation,
+    }),
+    purge: async (gql, nodeId) => {
+      const { purged } =
+        nodeId === null
+          ? await gql(EmptyAssetTrashMutation, {})
+          : await gql(PurgeDeletedAssetNodeMutation, { nodeId })
+      return purged?.result ?? 0
+    },
+  },
+}
+
+/** The row with the node id `reference`, or else every row at that slug path. */
+export function rowsMatching<
+  Row extends { nodeId: string; slugPath: string | null },
+>(rows: readonly Row[], reference: string) {
+  const byId = rows.find((row) => row.nodeId === reference)
+  if (byId) return [byId]
+  const slugPath = reference.replaceAll(/^\/+|\/+$/gu, '')
+  return rows.filter((row) => row.slugPath === slugPath)
+}
+
+/** Everything below `rootId`, in no particular order. */
+export function descendantsOf<
+  Row extends { nodeId: string; parentId: string | null },
+>(rows: readonly Row[], rootId: string) {
+  const children = Map.groupBy(rows, (row) => row.parentId)
+  const collected: Row[] = []
+  const frontier = [rootId]
+  while (frontier.length > 0) {
+    const below = children.get(frontier.pop()!) ?? []
+    collected.push(...below)
+    frontier.push(...below.map((row) => row.nodeId))
+  }
+  return collected
 }
 
 const FOLDER_TYPENAMES = new Set([

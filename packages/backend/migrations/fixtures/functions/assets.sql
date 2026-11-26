@@ -1,3 +1,47 @@
+create or replace function app_private.register_pending_asset(
+  p_filename text,
+  p_content_type text,
+  p_category app_public.asset_category,
+  p_extension text,
+  p_size_bytes bigint,
+  p_ttl_seconds int,
+  p_max_pending int,
+  p_replaces_asset_id uuid default null
+) returns uuid as $$
+declare
+  v_user_id text := current_setting('jwt.claims.user_id', true);
+  v_id uuid := uuidv7();
+  v_pending_count int;
+begin
+  -- Parallel begins of one user would each count only committed uploads.
+  perform pg_advisory_xact_lock(hashtext('app_public.begin_asset_upload'), hashtext(v_user_id));
+  select count(*) into v_pending_count
+  from app_public.asset
+  where created_by = v_user_id and state = 'pending';
+
+  if v_pending_count >= p_max_pending then
+    raise exception 'Too many uploads in progress (limit %)', p_max_pending
+      using errcode = 'BL003';
+  end if;
+
+  insert into app_public.asset
+    (id, storage_key, content_type, category, original_filename, created_by, updated_by, replaces_asset_id, deleted_at)
+  values
+    (v_id, to_char(now() at time zone 'utc', 'YYYY/MM/') || v_id || '.' || p_extension,
+     p_content_type, p_category, p_filename, v_user_id, v_user_id, p_replaces_asset_id,
+     -- No tree node ever holds a replacement upload.
+     case when p_replaces_asset_id is not null then now() end);
+
+  insert into app_private.asset_upload (asset_id, declared_size_bytes, declared_content_type, expires_at)
+  values (v_id, p_size_bytes, p_content_type, now() + make_interval(secs => p_ttl_seconds));
+
+  return v_id;
+end;
+$$ language plpgsql volatile;
+
+comment on function app_private.register_pending_asset(text, text, app_public.asset_category, text, bigint, int, int, uuid) is 'Inserts a pending asset with a server-minted storage key and its upload bookkeeping row, within the uploader''s limit of pending uploads. The upload of a replacement file starts out soft-deleted, so nothing lists or delivers it. Returns the new asset id.';
+
+
 create or replace function app_private.begin_asset_upload(
   p_parent_id uuid,
   p_slug text,
@@ -12,32 +56,14 @@ create or replace function app_private.begin_asset_upload(
   p_max_pending int
 ) returns app_public.asset as $$
 declare
-  v_user_id text := current_setting('jwt.claims.user_id', true);
-  v_id uuid := uuidv7();
-  v_storage_key text;
-  v_pending_count int;
+  v_id uuid;
   result app_public.asset;
 begin
   perform app_private.assert_permission('asset_write');
 
-  -- Parallel begins of one user would each count only committed uploads.
-  perform pg_advisory_xact_lock(hashtext('app_public.begin_asset_upload'), hashtext(v_user_id));
-  select count(*) into v_pending_count
-  from app_public.asset
-  where created_by = v_user_id and state = 'pending';
-
-  if v_pending_count >= p_max_pending then
-    raise exception 'Too many uploads in progress (limit %)', p_max_pending
-      using errcode = 'BL003';
-  end if;
-
-  v_storage_key := to_char(now() at time zone 'utc', 'YYYY/MM/') || v_id || '.' || p_extension;
-
-  insert into app_public.asset (id, storage_key, content_type, category, original_filename, created_by, updated_by)
-  values (v_id, v_storage_key, p_content_type, p_category, p_filename, v_user_id, v_user_id);
-
-  insert into app_private.asset_upload (asset_id, declared_size_bytes, declared_content_type, expires_at)
-  values (v_id, p_size_bytes, p_content_type, now() + make_interval(secs => p_ttl_seconds));
+  v_id := app_private.register_pending_asset(
+    p_filename, p_content_type, p_category, p_extension, p_size_bytes, p_ttl_seconds, p_max_pending
+  );
 
   perform app_private.add_tree_node_impl(
     'app_public.asset_tree', p_parent_id, p_slug, v_id, p_order_index, 'asset',
@@ -53,6 +79,62 @@ $$ language plpgsql volatile security definer;
 comment on function app_private.begin_asset_upload(uuid, text, text, text, text, app_public.asset_category, text, bigint, text, int, int) is 'Registers a pending asset with a server-minted storage key, its upload bookkeeping row and its tree node. Called by the upload mutations before presigning.';
 
 grant execute on function app_private.begin_asset_upload(uuid, text, text, text, text, app_public.asset_category, text, bigint, text, int, int) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.asset_replacement_upload(a app_public.asset) returns app_public.asset
+language sql stable as $$
+  select s.* from app_public.asset s
+  where s.replaces_asset_id = a.id and s.state in ('pending', 'uploaded', 'processing')
+$$;
+
+comment on function app_public.asset_replacement_upload(app_public.asset) is 'The upload of a replacement file that is on its way for this asset, uploading or being processed; `abortAssetUpload` cancels it while it is uploading. Null when none is on its way, also once it went through or failed.';
+
+grant execute on function app_public.asset_replacement_upload(app_public.asset) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.begin_asset_replacement(
+  p_asset_id uuid,
+  p_filename text,
+  p_content_type text,
+  p_category app_public.asset_category,
+  p_extension text,
+  p_size_bytes bigint,
+  p_ttl_seconds int,
+  p_max_pending int
+) returns app_public.asset as $$
+declare
+  v_target app_public.asset;
+  v_id uuid;
+  result app_public.asset;
+begin
+  perform app_private.assert_permission('asset_write');
+
+  select * into v_target from app_public.asset where id = p_asset_id for no key update;
+  if not found or v_target.state <> 'ready' or v_target.deleted_at is not null then
+    raise exception 'Asset % cannot be replaced', p_asset_id
+      using errcode = 'BL002';
+  end if;
+  if v_target.category <> p_category then
+    raise exception 'Asset % holds a % file; a % file cannot replace it', p_asset_id, v_target.category, p_category
+      using errcode = 'BL027';
+  end if;
+  if (app_public.asset_replacement_upload(v_target)).id is not null then
+    raise exception 'Asset % has a replacement in flight', p_asset_id
+      using errcode = 'BL028';
+  end if;
+
+  v_id := app_private.register_pending_asset(
+    p_filename, p_content_type, p_category, p_extension, p_size_bytes, p_ttl_seconds, p_max_pending, p_asset_id
+  );
+
+  select * into strict result from app_public.asset where id = v_id;
+  return result;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_private.begin_asset_replacement(uuid, text, text, app_public.asset_category, text, bigint, int, int) is 'Registers the pending upload of a replacement file for a `ready` asset that is not in the trash: an asset row of its own with `replaces_asset_id` set and no tree node, so the upload, finalize and processing steps treat it like any upload. The file must be of the asset''s category (`BL027`) and only one replacement per asset may be in flight (`BL028`). Called by the replacement upload mutations before presigning.';
+
+grant execute on function app_private.begin_asset_replacement(uuid, text, text, app_public.asset_category, text, bigint, int, int) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.update_asset_metadata(
@@ -73,7 +155,7 @@ begin
 
   select revision into v_revision
   from app_public.asset
-  where id = p_asset_id
+  where id = p_asset_id and replaces_asset_id is null
   for update;
 
   if not found then
@@ -276,7 +358,7 @@ begin
 
   delete from app_private.asset_upload where asset_id = p_asset_id;
 
-  if p_delete_object then
+  if p_delete_object or result.replaces_asset_id is not null then
     perform graphile_worker.add_job(
       'deleteAssetObjects',
       json_build_object('keys', json_build_array(result.storage_key)),
@@ -290,7 +372,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_private.fail_asset_upload_internal(uuid, app_public.asset_error_reason, boolean) is 'Marks an in-flight asset as failed with a machine-readable reason, optionally enqueueing deletion of the stored object (rejected bytes). Worker/owner variant without a permission check.';
+comment on function app_private.fail_asset_upload_internal(uuid, app_public.asset_error_reason, boolean) is 'Marks an in-flight asset as failed with a machine-readable reason, optionally enqueueing deletion of the stored object (rejected bytes). The object of a replacement upload always goes, as such an upload cannot be retried. Worker/owner variant without a permission check.';
 
 
 create or replace function app_private.fail_asset_upload(
@@ -340,7 +422,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_private.expire_asset_upload_internal(uuid) is 'Expires a pending upload: removes its bookkeeping row and tree node (which soft-deletes the asset) and enqueues deletion of any bytes that reached storage. Returns null when the asset already left `pending` — safe under races with finalization.';
+comment on function app_private.expire_asset_upload_internal(uuid) is 'Expires a pending upload: removes its bookkeeping row and tree node (which soft-deletes the asset) and enqueues deletion of any bytes that reached storage. Returns null when the asset already left `pending`, which makes it safe under races with finalization.';
 
 
 create or replace function app_private.expire_asset_upload(
@@ -389,6 +471,12 @@ create or replace function app_private.finish_asset_processing(
 declare
   result app_public.asset;
 begin
+  if exists (select 1 from app_public.asset where id = p_asset_id and replaces_asset_id is not null) then
+    return app_private.promote_asset_replacement(
+      p_asset_id, p_content_type, p_width, p_height, p_duration_seconds, p_exif, p_thumbhash, p_sha256
+    );
+  end if;
+
   update app_public.asset
   set state = 'ready',
       content_type = coalesce(p_content_type, content_type),
@@ -419,7 +507,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_private.finish_asset_processing(uuid, text, int, int, double precision, jsonb, text, text, boolean) is 'Worker-only: stores extracted metadata and moves the asset to `ready`. The detected content type replaces the declared one. When p_classify is true the classification job is enqueued atomically with the transition; otherwise classification is marked skipped. Returns null when the asset is no longer `processing`.';
+comment on function app_private.finish_asset_processing(uuid, text, int, int, double precision, jsonb, text, text, boolean) is 'Worker-only: stores extracted metadata and moves the asset to `ready`. The detected content type replaces the declared one. When p_classify is true the classification job is enqueued atomically with the transition; otherwise classification is marked skipped. A replacement upload never becomes `ready`: its file is promoted onto the asset it replaces, which is returned. Returns null when the asset is no longer `processing`.';
 
 
 create or replace function app_private.set_asset_classification(
@@ -440,14 +528,14 @@ begin
       classification_model = coalesce(p_model, classification_model),
       classification_status = p_status,
       classified_at = case when p_status = 'completed' then now() else classified_at end
-  where id = p_asset_id
+  where id = p_asset_id and classification_status = 'pending'
   returning * into result;
 
   return result;
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_private.set_asset_classification(uuid, text, text[], text, text, app_public.asset_classification_status) is 'Worker-only: records classification results. Never overwrites user-provided alt text or tags. Returns null when the asset no longer exists.';
+comment on function app_private.set_asset_classification(uuid, text, text[], text, text, app_public.asset_classification_status) is 'Worker-only: records classification results. Never overwrites user-provided alt text or tags. Returns null when the asset no longer exists or no longer awaits classification, as after its file was replaced.';
 
 
 create or replace function app_private.retry_asset_processing(
@@ -464,6 +552,7 @@ begin
     and state = 'failed'
     and error_reason = 'processing_error'
     and size_bytes is not null
+    and replaces_asset_id is null
   returning * into result;
 
   if not found then
@@ -484,6 +573,6 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_private.retry_asset_processing(uuid) is 'Re-enqueues metadata processing for a failed asset whose bytes are still in storage (`processing_error`). Raises for validation failures whose bytes were deleted and for assets that never completed their upload.';
+comment on function app_private.retry_asset_processing(uuid) is 'Re-enqueues metadata processing for a failed asset whose bytes are still in storage (`processing_error`). Raises for validation failures whose bytes were deleted, for assets that never completed their upload and for replacement uploads, which are started again instead.';
 
 grant execute on function app_private.retry_asset_processing(uuid) to ":DB_ROLE_USER";

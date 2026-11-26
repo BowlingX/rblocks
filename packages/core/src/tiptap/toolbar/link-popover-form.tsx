@@ -12,6 +12,7 @@ import type { RichTextAssetsMeta } from '#schema'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
+import { useAssetRecord } from '#cms/assets/asset-records-context.js'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 import { fieldControls } from '#fields/controls/asset-controls'
 import { CustomControlProvider, JsonForm } from '#ui/form/json-form'
@@ -139,6 +140,10 @@ export function LinkPopoverForm({
   const { formData, handleChange, formKey } = useJsonFormState(initialValues)
   const proxyBase = useAssetProxyBase()
   const resolveDocumentHref = useOptionalWorkspaceConfig()?.resolveDocumentHref
+  const { destination } = formData
+  const assetVersion = useAssetRecord(
+    destination.kind === 'asset' ? (destination.assetRef?.id ?? null) : null,
+  )?.updatedAt
 
   const handleSubmit = useCallback(
     (event: IChangeEvent<LinkFormValues>) => {
@@ -167,7 +172,11 @@ export function LinkPopoverForm({
           onRemove={editing ? onRemove : undefined}
           onCancel={onCancel}
           submitLabel={intl.formatMessage(labels.submit)}
-          href={previewHref(formData, { proxyBase, resolveDocumentHref })}
+          href={previewHref(formData, {
+            proxyBase,
+            assetVersion,
+            resolveDocumentHref,
+          })}
         />
       </JsonForm>
     </CustomControlProvider>

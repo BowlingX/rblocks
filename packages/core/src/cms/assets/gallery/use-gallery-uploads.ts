@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react'
 
 import type { IntlShape } from 'react-intl'
 
@@ -25,13 +25,16 @@ import type { GalleryUploadRow } from './gallery-upload-row.js'
 
 import {
   canRetryUpload,
-  deriveUploadError,
-  deriveUploadStatus,
+  describeUpload,
   uploadFileProps,
   uploadRetryAction,
 } from '../upload/index.js'
 import { RetryAssetProcessingMutation } from '../upload/operations.js'
+import { galleryItemAssetId } from './gallery-selection.js'
 import { AssetGalleryAssetFragment } from './operations.js'
+
+/** Called once per upload when its asset is listed as `ready`. */
+export type AssetReadyListener = (item: AssetGalleryItemFragment) => void
 
 type ListedAsset = Pick<
   AssetGalleryAssetFragmentType,
@@ -42,12 +45,19 @@ function pipelineSettled(asset: ListedAsset): boolean {
   return asset.state === 'ready' && asset.classificationStatus !== 'pending'
 }
 
+function listedUpload(
+  file: AssetUppyFile,
+  listedAssets: ReadonlyMap<string, ListedAsset>,
+) {
+  const assetId = file.progress?.uploadComplete ? file.meta.assetId : undefined
+  return assetId ? listedAssets.get(assetId) : undefined
+}
+
 function isSwappedOut(
   file: AssetUppyFile,
   listedAssets: ReadonlyMap<string, ListedAsset>,
 ): boolean {
-  const assetId = file.progress?.uploadComplete ? file.meta.assetId : undefined
-  const listed = assetId ? listedAssets.get(assetId) : undefined
+  const listed = listedUpload(file, listedAssets)
   return listed != null && pipelineSettled(listed)
 }
 
@@ -86,9 +96,10 @@ function toUploadRow(
   file: AssetUppyFile,
   processing: AssetProcessingEntry | undefined,
 ): GalleryUploadRow {
-  const status = deriveUploadStatus(file, processing)
+  const upload = describeUpload(intl, file, processing)
   const props = uploadFileProps(file)
   return {
+    ...upload,
     kind: 'upload',
     id: `upload:${file.id}`,
     fileId: file.id,
@@ -96,13 +107,7 @@ function toUploadRow(
     sizeBytes: props.sizeBytes,
     mimeType: props.mimeType,
     previewUrl: props.previewUrl,
-    progress: status === 'uploading' ? (props.progress ?? null) : null,
-    status,
-    errorMessage:
-      status === 'failed'
-        ? deriveUploadError(intl, file, processing)
-        : undefined,
-    canRetry: status === 'failed' && canRetryUpload(file, processing),
+    canRetry: upload.status === 'failed' && canRetryUpload(file, processing),
     assetId: file.meta.assetId,
   }
 }
@@ -112,6 +117,7 @@ export interface UseGalleryUploadsOptions {
   processingStates: ReadonlyMap<string, AssetProcessingEntry>
   resetProcessing: (assetId: string) => void
   items: readonly AssetGalleryItemFragment[]
+  onAssetReady?: AssetReadyListener
 }
 
 export interface GalleryUploadsResult {
@@ -131,9 +137,7 @@ function fileProcessing(
   if (!assetId) return
   return (
     processingStates.get(assetId) ??
-    (file.progress?.uploadComplete
-      ? listedProcessingEntry(listedAssets.get(assetId))
-      : undefined)
+    listedProcessingEntry(listedUpload(file, listedAssets))
   )
 }
 
@@ -170,6 +174,29 @@ function useUploadRetry({
   )
 }
 
+function useListedUploadHandoff(
+  options: UseGalleryUploadsOptions,
+  files: Record<string, AssetUppyFile>,
+  listedAssets: ReadonlyMap<string, ListedAsset>,
+) {
+  const { uppy, items, onAssetReady } = options
+  const announced = useRef(new Set<string>())
+  const announceReady = useEffectEvent((assetId: string) => {
+    if (announced.current.has(assetId)) return
+    announced.current.add(assetId)
+    const item = items.find((listed) => galleryItemAssetId(listed) === assetId)
+    if (item) onAssetReady?.(item)
+  })
+  useEffect(() => {
+    for (const file of Object.values(files)) {
+      const listed = listedUpload(file, listedAssets)
+      if (!listed) continue
+      if (listed.state === 'ready') announceReady(listed.rowId)
+      if (pipelineSettled(listed)) uppy.removeFile(file.id)
+    }
+  }, [files, listedAssets, uppy])
+}
+
 export function useGalleryUploads(
   options: UseGalleryUploadsOptions,
 ): GalleryUploadsResult {
@@ -187,13 +214,7 @@ export function useGalleryUploads(
     [assets],
   )
 
-  useEffect(() => {
-    for (const file of Object.values(files)) {
-      if (isSwappedOut(file, listedAssets)) {
-        uppy.removeFile(file.id)
-      }
-    }
-  }, [files, listedAssets, uppy])
+  useListedUploadHandoff(options, files, listedAssets)
 
   const rows = useMemo<GalleryUploadRow[]>(
     () =>

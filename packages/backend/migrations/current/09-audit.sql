@@ -14,7 +14,8 @@ create type app_public.audit_action as enum (
   'OAUTH_CONSENT_GRANTED', 'OAUTH_CONSENT_REVOKED',
   'VARIANT_CREATED', 'VARIANT_UPDATED', 'VARIANT_DELETED',
   'COLLECTION_ITEM_CREATED', 'COLLECTION_ITEM_UPDATED', 'COLLECTION_ITEM_MOVED',
-  'COLLECTION_ITEM_DELETED', 'COLLECTION_ITEM_RESTORED', 'COLLECTION_ITEM_PURGED'
+  'COLLECTION_ITEM_DELETED', 'COLLECTION_ITEM_RESTORED', 'COLLECTION_ITEM_PURGED',
+  'ASSET_PURGED', 'ASSET_REPLACED', 'ASSET_VERSION_RESTORED'
 );
 
 create type app_public.audit_entity_type as enum (
@@ -34,7 +35,7 @@ create table app_public.audit_log (
 comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@type asset references:app_public.audit_asset_detail\n@type admin references:app_public.audit_admin_detail\n@type variant references:app_public.audit_variant_detail\n@type collection_item references:app_public.audit_collection_item_detail\n@behavior -insert -update -delete\nAudit trail for content management and administration operations. Documents and symbols are audited at publish time; templates, asset tree nodes, asset uploads, variant settings and collection item lifecycle changes are audited on direct edits; user, identity-provider, OAuth-client, OAuth-consent and login-settings changes are audited as `admin` rows. `auditEvents` flattens all of it into one timeline.';
 comment on column app_public.audit_log.action is 'The action that was performed.';
 comment on column app_public.audit_log.entity_type is 'The type of entity that was affected.';
-comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED` and `ASSET_METADATA_UPDATED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
+comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id. For asset tree rows: the `AssetTree` row id; for `ASSET_UPLOADED`, `ASSET_METADATA_UPDATED`, `ASSET_REPLACED` and `ASSET_VERSION_RESTORED` rows: the `Asset` id. For variant rows: the `DocumentVariant` id. For collection item rows: the `CollectionItem` id. For admin rows: the audit row id itself, since users, clients and providers have text ids (see `AuditAdminDetail`).';
 comment on column app_public.audit_log.user_id is 'The user who performed the action. Null for system actions and for changes made with the ops CLI, which has no session.';
 comment on column app_public.audit_log.client_id is 'The OAuth client the action went through: an app acting for the user, or a machine client acting as itself. Null for first-party sessions, the ops CLI and system actions.';
 
@@ -108,7 +109,7 @@ create table app_public.audit_asset_detail (
   order_index   text
 );
 
-comment on table app_public.audit_asset_detail is E'@behavior -insert -update -delete\nDetail data for asset tree direct-edit audit entries. Deletion rows are the source for `restoreDeletedAssetNode`.';
+comment on table app_public.audit_asset_detail is E'@behavior -insert -update -delete\nDetail data for asset tree direct-edit audit entries. Deletion rows are the source for `restoreDeletedAssetNode`; `ASSET_PURGED` rows record nodes deleted permanently from the trash.';
 comment on column app_public.audit_asset_detail.asset_id is 'The linked asset. Null for folder nodes.';
 comment on column app_public.audit_asset_detail.order_index is 'Sibling order of the node at the time of the action.';
 

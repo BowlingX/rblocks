@@ -94,6 +94,8 @@ export function fromLinkValue(
 
 export interface PreviewHrefOptions {
   proxyBase?: string | undefined
+  /** Changes with a linked asset, so its download never comes from a cache of an earlier file. */
+  assetVersion?: string | undefined
   /** The app's routing; core falls back to `/<slugPath>`. */
   resolveDocumentHref?: DocumentHrefResolver | undefined
 }
@@ -101,13 +103,13 @@ export interface PreviewHrefOptions {
 /** Where the form's current value points, for the footer's open action. */
 export function previewHref(
   values: LinkFormValues,
-  { proxyBase, resolveDocumentHref }: PreviewHrefOptions = {},
+  { proxyBase, assetVersion, resolveDocumentHref }: PreviewHrefOptions = {},
 ) {
   const value = toLinkAttrs(values)
   if (!value) return null
   const attrs = linkMarkAttrsFrom(value)
   const base = resolveLinkHref(attrs, {
-    asset: (asset) => assetDownloadUrl(asset.id, proxyBase),
+    asset: (asset) => assetDownloadUrl(asset.id, proxyBase, assetVersion),
     document: resolveDocumentHref ?? documentHref,
   })
   return base ? composeHref(base, attrs.query, attrs.anchor) : null

@@ -1,3 +1,5 @@
+import type { ResultOf } from '@graphql-typed-document-node/core'
+
 import { hasErrorCode } from '@rblocks/core/cms'
 import {
   assetExtensionForMime,
@@ -15,7 +17,10 @@ import { jsonResult, ToolError } from '#tools/result.js'
 import type { ProgressReporter } from './upload-lifecycle.js'
 
 import { fetchSource } from './fetch-source.js'
-import { CreateAssetUploadMutation } from './operations.js'
+import {
+  CreateAssetReplacementUploadMutation,
+  CreateAssetUploadMutation,
+} from './operations.js'
 import { AssetStateResultSchema } from './result-schemas.js'
 import {
   assertAcceptedMime,
@@ -42,6 +47,8 @@ const DESCRIPTION = [
   'this for files you hold yourself and for anything above 100 MB.',
   'An asset is referenceable once its state is `ready`; if processing is still',
   'running when this returns, finish_asset_upload waits for it.',
+  'With `replace` the file becomes the new file of that asset, which keeps its',
+  'id, usages and metadata.',
 ].join(' ')
 
 const InputSchema = z.strictObject({
@@ -68,16 +75,28 @@ const InputSchema = z.strictObject({
     .optional()
     .describe('Asset folder row id, as `nodeRowId` from find_assets.'),
   name: z.string().optional().describe('Display name for the library entry.'),
+  replace: z
+    .string()
+    .optional()
+    .describe(
+      'Asset id whose file this upload replaces; the new file must be of the same kind (image, video or other). Not with `folder` or `name`.',
+    ),
 })
 
 type UploadInput = z.infer<typeof InputSchema>
 
+const SLUG = z
+  .string()
+  .optional()
+  .describe('Slug of the new library entry; absent for a replacement.')
+
 const OutputSchema = z.union([
-  AssetStateResultSchema.extend({ slug: z.string() }),
+  AssetStateResultSchema.extend({ slug: SLUG }),
   z
     .object({
       assetId: z.string(),
-      slug: z.string(),
+      slug: SLUG,
+      replaces: z.string().optional(),
       method: z.string(),
       url: z.string(),
       headers: z
@@ -95,7 +114,25 @@ interface CreatedUpload {
   url: string
   headers: Record<string, string>
   expiresAt: string
-  slug: string
+  slug?: string
+}
+
+type UploadPayload = ResultOf<
+  typeof CreateAssetUploadMutation
+>['createAssetUpload']
+
+function registeredUpload(created: UploadPayload): CreatedUpload {
+  const assetId = created?.asset?.rowId
+  if (!created || !assetId) {
+    throw new ToolError('The upload was not registered; nothing changed.')
+  }
+  return {
+    assetId,
+    method: created.method,
+    url: created.url,
+    headers: signedHeaders(created.headers),
+    expiresAt: created.expiresAt,
+  }
 }
 
 interface UploadDetails {
@@ -122,19 +159,7 @@ async function claimSlug(
       contentType: details.contentType,
       sizeBytes: String(details.sizeBytes),
     })
-    const created = data.createAssetUpload
-    const assetId = created?.asset?.rowId
-    if (!created || !assetId) {
-      throw new ToolError('The upload was not registered; nothing changed.')
-    }
-    return {
-      assetId,
-      method: created.method,
-      url: created.url,
-      headers: signedHeaders(created.headers),
-      expiresAt: created.expiresAt,
-      slug,
-    }
+    return { ...registeredUpload(data.createAssetUpload), slug }
   } catch (error) {
     if (
       !hasErrorCode(error, ErrorCode.SlugConflict) ||
@@ -151,6 +176,15 @@ async function createUpload(
   input: UploadInput,
   details: { filename: string; contentType: string; sizeBytes: number },
 ): Promise<CreatedUpload> {
+  if (input.replace) {
+    const data = await gql(CreateAssetReplacementUploadMutation, {
+      assetId: input.replace,
+      filename: details.filename,
+      contentType: details.contentType,
+      sizeBytes: String(details.sizeBytes),
+    })
+    return registeredUpload(data.createAssetReplacementUpload)
+  }
   const parentId = input.folder ?? null
   return await claimSlug(
     gql,
@@ -269,6 +303,7 @@ async function createPresignedUpload(gql: GraphQLClient, input: UploadInput) {
   return jsonResult({
     assetId: created.assetId,
     slug: created.slug,
+    replaces: input.replace,
     method: created.method,
     url: created.url,
     headers: created.headers,
@@ -297,6 +332,11 @@ export function registerUploadAssetTool(
       annotations: { readOnlyHint: false, openWorldHint: true },
     },
     async (input, ctx) => {
+      if (input.replace && (input.folder || input.name)) {
+        throw new ToolError(
+          'A replacement keeps the library entry of its asset; drop `folder` and `name`.',
+        )
+      }
       const report = progressReporter(ctx)
       return input.sourceUrl
         ? await uploadFromSource(

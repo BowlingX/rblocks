@@ -5,8 +5,11 @@ import { useCallback } from 'react'
 import { Upload } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import type { AssetKind } from '#cms/assets'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
+import { useOptionalAuthClient } from '#app/auth/client.jsx'
+import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { UsageConfirm, UsageDialog } from '#cms/references'
 import { Button } from '#ui/button'
 import {
@@ -22,6 +25,7 @@ import type {
   AssetGalleryViewState,
 } from './gallery-state.js'
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
+import type { AssetReadyListener } from './use-gallery-uploads.js'
 
 import {
   AssetGalleryBrowser,
@@ -54,8 +58,9 @@ const deleteValues = (item: AssetGalleryItemFragment) => ({
 
 export interface AssetGalleryDialogContentProps {
   subscribeToChanges?: boolean
+  /** Hides upload, folder actions, edit, delete and drag & drop. Left out, it follows the user's `asset_write` permission. */
   readOnly?: boolean
-  /** When set, the gallery is a picker: management is disabled, rows become selectable, and a confirm bar is shown. */
+  /** When set, the gallery is a picker: a row click picks the asset (single) or rows get checkboxes and a confirm bar (multi). */
   picker?: AssetGalleryPickerConfig & { onCancel: () => void }
 }
 
@@ -120,12 +125,18 @@ function useLiveGalleryItems(
   return gallery
 }
 
-function useAssetRowDialogs(activeQuery: ActiveGalleryQuery) {
+function useAssetRowDialogs(
+  activeQuery: ActiveGalleryQuery,
+  onDeleted: () => void,
+) {
   const deleteAsset = useDeleteAssetNode(activeQuery)
   const edit = useDialogSubject<AssetGalleryItemFragment>()
   const deleteConfirmed = useCallback(
-    (item: AssetGalleryItemFragment) => deleteAsset(item.rowId),
-    [deleteAsset],
+    async (item: AssetGalleryItemFragment) => {
+      await deleteAsset(item.rowId)
+      onDeleted()
+    },
+    [deleteAsset, onDeleted],
   )
   const deleteConfirm = useConfirmAction(
     DELETE_COPY,
@@ -176,18 +187,23 @@ interface GalleryBrowserPaneProps extends Omit<
   'upload' | 'toolbarActions' | 'readOnly'
 > {
   readOnly: boolean
+  /** Media kinds uploads are limited to, so a picker only takes files it can pick. */
+  accept?: readonly AssetKind[]
   subscribeToProcessing: boolean
   onFilesAdded: () => void
+  onAssetReady?: AssetReadyListener
 }
 
 function GalleryBrowserPane({
   readOnly,
+  accept,
   subscribeToProcessing,
   onFilesAdded,
+  onAssetReady,
   ...browserProps
 }: GalleryBrowserPaneProps) {
   const { state, items, isSearching } = browserProps
-  const uploadConfig = useUploadConfig(readOnly)
+  const { config: uploadConfig, loading } = useUploadConfig(readOnly, accept)
   const { getParentId, getSeedOrderIndex } = useUploadSeed(
     state.folderId,
     items,
@@ -202,7 +218,8 @@ function GalleryBrowserPane({
     />
   )
 
-  if (!uploadConfig || readOnly) return renderBrowser()
+  if (loading) return null
+  if (!uploadConfig) return renderBrowser()
   return (
     <AssetGalleryUploadScope
       config={uploadConfig}
@@ -212,19 +229,22 @@ function GalleryBrowserPane({
       subscribeToProcessing={subscribeToProcessing}
       disabled={isSearching}
       onFilesAdded={onFilesAdded}
+      onAssetReady={onAssetReady}
     >
       {renderBrowser}
     </AssetGalleryUploadScope>
   )
 }
 
-export function AssetGalleryDialogContent({
-  subscribeToChanges = true,
-  readOnly = false,
-  picker,
-}: AssetGalleryDialogContentProps) {
-  const effectiveReadOnly = readOnly || Boolean(picker)
+type GalleryContentProps = AssetGalleryDialogContentProps & {
+  readOnly: boolean
+}
 
+function GalleryContent({
+  subscribeToChanges = true,
+  readOnly,
+  picker,
+}: GalleryContentProps) {
   const { state, isSearching, selectFolder, setSearch, setSort } =
     useAssetGalleryState(picker?.accept ?? null)
   const { activeQuery, loadMore, ...listing } = useLiveGalleryItems(
@@ -232,9 +252,15 @@ export function AssetGalleryDialogContent({
     subscribeToChanges,
   )
   const moveAsset = useMoveAssetToFolder(activeQuery)
-  const dialogs = useAssetRowDialogs(activeQuery)
-  const { selection, selectedCount, pickSingle, confirmMulti } =
-    useAssetPickerSelection(picker, listing.items)
+  const {
+    selection,
+    selectedCount,
+    pickSingle,
+    confirmMulti,
+    tickUploaded,
+    untickTrashed,
+  } = useAssetPickerSelection(picker, listing.items)
+  const dialogs = useAssetRowDialogs(activeQuery, untickTrashed)
   const resetSort = useCallback(() => setSort(DEFAULT_GALLERY_SORT), [setSort])
 
   return (
@@ -248,16 +274,17 @@ export function AssetGalleryDialogContent({
         onSortChange={setSort}
         onLoadMore={loadMore}
         onDropAsset={moveAsset}
-        onEditAsset={picker ? undefined : dialogs.edit.show}
-        onDeleteAsset={
-          effectiveReadOnly ? undefined : dialogs.deleteConfirm.request
-        }
-        onShowAssetUsage={effectiveReadOnly ? undefined : dialogs.usage.show}
+        onFolderDeleted={untickTrashed}
+        onEditAsset={dialogs.edit.show}
+        onDeleteAsset={dialogs.deleteConfirm.request}
+        onShowAssetUsage={dialogs.usage.show}
         onActivateAsset={picker ? pickSingle : dialogs.edit.show}
         selection={selection}
-        readOnly={effectiveReadOnly}
+        readOnly={readOnly}
+        accept={picker?.accept}
         subscribeToProcessing={subscribeToChanges}
         onFilesAdded={resetSort}
+        onAssetReady={tickUploaded}
       />
       {picker?.mode === 'multi' ? (
         <PickerFooter
@@ -267,7 +294,23 @@ export function AssetGalleryDialogContent({
           onConfirm={confirmMulti}
         />
       ) : null}
-      <AssetRowDialogs {...dialogs} readOnly={effectiveReadOnly} />
+      <AssetRowDialogs {...dialogs} readOnly={readOnly} />
     </>
   )
+}
+
+function PermittedGalleryContent(props: AssetGalleryDialogContentProps) {
+  const { can } = useCurrentUserPermissions()
+  return <GalleryContent {...props} readOnly={!can('asset_write')} />
+}
+
+export function AssetGalleryDialogContent({
+  readOnly,
+  ...props
+}: AssetGalleryDialogContentProps) {
+  const hasAuthClient = useOptionalAuthClient() != null
+  if (readOnly === undefined && hasAuthClient) {
+    return <PermittedGalleryContent {...props} />
+  }
+  return <GalleryContent {...props} readOnly={readOnly ?? false} />
 }

@@ -86,6 +86,9 @@
   "/AY03y": {
     "defaultMessage": "Unique folder name"
   },
+  "/D4RUB": {
+    "defaultMessage": "File replaced"
+  },
   "/GCoTA": {
     "defaultMessage": "Clear"
   },
@@ -287,6 +290,9 @@
   "2rUVsU": {
     "defaultMessage": "App"
   },
+  "2saJsj": {
+    "defaultMessage": "Delete {name} permanently?"
+  },
   "2vS6+U": {
     "defaultMessage": "Could not connect the account"
   },
@@ -316,6 +322,9 @@
   },
   "3HepmQ": {
     "defaultMessage": "Symbol"
+  },
+  "3HmHmJ": {
+    "defaultMessage": "Empty trash"
   },
   "3JxaKs": {
     "defaultMessage": "Template"
@@ -503,6 +512,9 @@
   "5m9miq": {
     "defaultMessage": "It moves to the trash together with its children and can be restored from there."
   },
+  "5q3qC0": {
+    "defaultMessage": "Download"
+  },
   "5sg7KC": {
     "defaultMessage": "Password"
   },
@@ -664,6 +676,9 @@
   },
   "9/QEeD": {
     "defaultMessage": "Nothing references this."
+  },
+  "90A28q": {
+    "defaultMessage": "Every deleted item is deleted permanently. Content that still uses them loses them."
   },
   "95xmj8": {
     "defaultMessage": "This app defines no collections yet."
@@ -921,6 +936,9 @@
   "Dddouo": {
     "defaultMessage": "Thanks for confirming. We’ve now sent a verification link to your new address — the change completes once you confirm it there."
   },
+  "Dh/cQR": {
+    "defaultMessage": "A new file for this asset is still uploading. Wait for it to finish or cancel it."
+  },
   "Di9aNL": {
     "defaultMessage": "Revoke invitation"
   },
@@ -1061,6 +1079,9 @@
   },
   "G1AsaX": {
     "defaultMessage": "No account matches this identity. Ask an administrator for an invitation."
+  },
+  "G22RMB": {
+    "defaultMessage": "The asset serves this file again. The current file stays in the list."
   },
   "G61uJQ": {
     "defaultMessage": "Rose"
@@ -1488,6 +1509,9 @@
   "NLbchx": {
     "defaultMessage": "{count, plural, one {Item deleted permanently} other {# items deleted permanently}}"
   },
+  "NMAqW+": {
+    "defaultMessage": "The trash is empty."
+  },
   "NMpezK": {
     "defaultMessage": "Authenticator code"
   },
@@ -1557,6 +1581,9 @@
   "ORGv1Q": {
     "defaultMessage": "Created"
   },
+  "OTVNIR": {
+    "defaultMessage": "The file could not be replaced."
+  },
   "OUokT2": {
     "defaultMessage": "A document holds at most 100 variants. Delete one before adding another."
   },
@@ -1625,6 +1652,9 @@
   },
   "PiZbK/": {
     "defaultMessage": "File type"
+  },
+  "PjAeMV": {
+    "defaultMessage": "This cannot be undone. Content that still uses it loses it."
   },
   "PuU15u": {
     "defaultMessage": "Not connected"
@@ -1731,11 +1761,17 @@
   "RbbiT3": {
     "defaultMessage": "Your password is incorrect."
   },
+  "RdUpz5": {
+    "defaultMessage": "Couldn’t delete permanently"
+  },
   "Rdlh9D": {
     "defaultMessage": "Errors"
   },
   "RgPRnt": {
     "defaultMessage": "The server could not be reached. Check your connection and try again."
+  },
+  "Rl/my2": {
+    "defaultMessage": "The new file must be the same kind as the one it replaces: an image for an image, a video for a video, any other file for a file."
   },
   "RpdchI": {
     "defaultMessage": "{count, plural, one {Item deleted} other {# items deleted}}"
@@ -1784,9 +1820,6 @@
   },
   "SZgqVM": {
     "defaultMessage": "Enter a slug."
-  },
-  "ScwITu": {
-    "defaultMessage": "Restore deleted items"
   },
   "SgToND": {
     "defaultMessage": "By"
@@ -1887,6 +1920,9 @@
   "TqSTI0": {
     "defaultMessage": "Enable"
   },
+  "TsWB1O": {
+    "defaultMessage": "Replace file"
+  },
   "TwyMau": {
     "defaultMessage": "Account"
   },
@@ -1907,9 +1943,6 @@
   },
   "ULsJTk": {
     "defaultMessage": "Published by"
-  },
-  "UOWviE": {
-    "defaultMessage": "No deleted items to restore."
   },
   "UaGiHn": {
     "defaultMessage": "Resize column"
@@ -2177,6 +2210,9 @@
   },
   "ZJ8AM5": {
     "defaultMessage": "OAuth client"
+  },
+  "ZJMi4m": {
+    "defaultMessage": "Restore “{name}”?"
   },
   "ZLmyG9": {
     "defaultMessage": "Contributors"
@@ -2673,6 +2709,9 @@
   "gFsbd3": {
     "defaultMessage": "Caption of the asset"
   },
+  "gOiDT6": {
+    "defaultMessage": "Uploading the new file"
+  },
   "gPDpKu": {
     "defaultMessage": "Secret rotated"
   },
@@ -2690,6 +2729,9 @@
   },
   "gnHI9Q": {
     "defaultMessage": "A secret is stored"
+  },
+  "gs5pVO": {
+    "defaultMessage": "Empty the trash?"
   },
   "gyrIEl": {
     "defaultMessage": "File"
@@ -2735,6 +2777,9 @@
   },
   "he9IcT": {
     "defaultMessage": "Original"
+  },
+  "hsYiB1": {
+    "defaultMessage": "Uploaded by"
   },
   "hsYvDX": {
     "defaultMessage": "Uploading"
@@ -2808,6 +2853,9 @@
   "j+KI9g": {
     "defaultMessage": "Press Enter to add"
   },
+  "j/I5tV": {
+    "defaultMessage": "Trash"
+  },
   "jAavL/": {
     "defaultMessage": "Open app"
   },
@@ -2877,6 +2925,12 @@
   "jsZzya": {
     "defaultMessage": "{count, plural, one {# reference} other {# references}}"
   },
+  "jsbe08": {
+    "defaultMessage": "Processing the new file"
+  },
+  "juyDIX": {
+    "defaultMessage": "Couldn’t restore the file"
+  },
   "jvo0vs": {
     "defaultMessage": "Save"
   },
@@ -2939,6 +2993,9 @@
   },
   "l5eE15": {
     "defaultMessage": "This symbol is no longer available — returning to the start."
+  },
+  "l601i8": {
+    "defaultMessage": "The file was never replaced"
   },
   "l63K3T": {
     "defaultMessage": "Edit Symbol"
@@ -3014,6 +3071,9 @@
   },
   "mLvo/E": {
     "defaultMessage": "This document has no content yet."
+  },
+  "mXyd7u": {
+    "defaultMessage": "This cannot be undone and includes the deleted items inside it. Content that still uses them loses them."
   },
   "mcUhhf": {
     "defaultMessage": "Reference"

@@ -2,7 +2,7 @@ import { defineMessage, defineMessages, type MessageValue } from 'react-intl'
 
 export const messages = {
   ...defineMessages({
-    title: { defaultMessage: 'Restore deleted items' },
+    title: { defaultMessage: 'Trash' },
     gridLabel: { defaultMessage: 'Deleted items' },
     colName: { defaultMessage: 'Name' },
     colPath: { defaultMessage: 'Path' },
@@ -17,11 +17,26 @@ export const messages = {
     kindFolder: { defaultMessage: 'Folder' },
     publishedYes: { defaultMessage: 'Yes' },
     publishedNo: { defaultMessage: 'No' },
-    empty: { defaultMessage: 'No deleted items to restore.' },
+    empty: { defaultMessage: 'The trash is empty.' },
     untitled: { defaultMessage: 'Untitled' },
     confirmRestoreDescription: {
       defaultMessage: 'The item returns to its previous location.',
     },
+    confirmPurgeDescription: {
+      defaultMessage:
+        'This cannot be undone. Content that still uses it loses it.',
+    },
+    confirmPurgeFolderDescription: {
+      defaultMessage:
+        'This cannot be undone and includes the deleted items inside it. Content that still uses them loses them.',
+    },
+    emptyTrash: { defaultMessage: 'Empty trash' },
+    confirmEmptyTitle: { defaultMessage: 'Empty the trash?' },
+    confirmEmptyDescription: {
+      defaultMessage:
+        'Every deleted item is deleted permanently. Content that still uses them loses them.',
+    },
+    purgeFailed: { defaultMessage: 'Couldn’t delete permanently' },
   }),
   deletedCount: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
@@ -29,5 +44,8 @@ export const messages = {
   }),
   confirmRestoreTitle: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: 'Restore {name}?',
+  }),
+  confirmPurgeTitle: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: 'Delete {name} permanently?',
   }),
 }

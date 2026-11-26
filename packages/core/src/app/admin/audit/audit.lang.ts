@@ -55,6 +55,7 @@ export const messages = {
     actionConsentRevoked: { defaultMessage: 'Access revoked' },
     actionRestored: { defaultMessage: 'Restored' },
     actionPurged: { defaultMessage: 'Deleted permanently' },
+    actionReplaced: { defaultMessage: 'File replaced' },
     showChanges: { defaultMessage: 'Show changes' },
     detailTitle: { defaultMessage: 'Publish changes' },
     detailNoComment: { defaultMessage: 'No publish comment' },

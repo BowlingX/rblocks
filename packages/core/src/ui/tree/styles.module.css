@@ -67,7 +67,8 @@
     background-color: var(--tree-item-surface);
     transition: background-color var(--blocks-transition-fast);
 
-    &[data-disabled] {
+    &[data-disabled],
+    &[data-match='false'] {
       color: var(--blocks-muted-foreground);
     }
 
@@ -92,10 +93,6 @@
     }
 
     &[data-dragging] {
-      opacity: 0.5;
-    }
-
-    &[data-match='false'] {
       opacity: 0.5;
     }
   }
@@ -259,8 +256,8 @@
   }
 
   .searchContainer {
-    padding: var(--blocks-spacing-sm);
-    border-bottom: 1px solid var(--blocks-border);
+    padding: var(--tree-search-padding, var(--blocks-spacing-sm));
+    border-bottom: var(--tree-search-border, 1px solid var(--blocks-border));
   }
 
   .emptyState {

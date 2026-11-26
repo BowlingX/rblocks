@@ -37,6 +37,34 @@
     background-color: var(--blocks-input-bg);
   }
 
+  .fileRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+  }
+
+  .versionFile {
+    display: grid;
+    gap: var(--blocks-spacing-xs);
+    min-inline-size: 0;
+  }
+
+  .versionCurrent {
+    justify-self: start;
+  }
+
+  .replaceProgress {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  .replaceError {
+    grid-column: 1 / -1;
+  }
+
   .facts {
     display: grid;
     grid-template-columns: max-content 1fr;

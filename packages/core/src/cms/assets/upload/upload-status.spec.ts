@@ -148,14 +148,12 @@ describe('uploadFileProps', () => {
       size: null,
       type: 'image/png',
       preview: 'blob:thumb',
-      progress: { percentage: 40 },
     } as unknown as AssetUppyFile
     expect(uploadFileProps(file)).toEqual({
       name: 'uppy-1',
       sizeBytes: undefined,
       previewUrl: 'blob:thumb',
       mimeType: 'image/png',
-      progress: 40,
     })
   })
 })

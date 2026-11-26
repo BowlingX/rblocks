@@ -1,23 +1,25 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
-import { UppyContextProvider, useUppyEvent } from '@uppy/react'
+import { useUppyEvent } from '@uppy/react'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
-
-import { useToast } from '#ui/toast'
 
 import type { AssetUploadConfigValue, AssetUppy } from '../upload/index.js'
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
 import {
+  AssetUppyProvider,
   concernsUploads,
   useAssetProcessing,
   useAssetUppy,
 } from '../upload/index.js'
 import { useGalleryDropzone } from './use-gallery-dropzone.js'
-import { useGalleryUploads } from './use-gallery-uploads.js'
+import {
+  type AssetReadyListener,
+  useGalleryUploads,
+} from './use-gallery-uploads.js'
 
 interface AssetGalleryUploadScopeProps {
   config: AssetUploadConfigValue
@@ -27,6 +29,7 @@ interface AssetGalleryUploadScopeProps {
   subscribeToProcessing: boolean
   disabled: boolean
   onFilesAdded: () => void
+  onAssetReady?: AssetReadyListener
   children: (upload: AssetGalleryUpload) => ReactNode
 }
 
@@ -38,13 +41,9 @@ export function AssetGalleryUploadScope({
 }: AssetGalleryUploadScopeProps) {
   const uppy = useAssetUppy(config, { getParentId, getSeedOrderIndex })
   return (
-    <UppyContextProvider
-      uppy={
-        uppy as unknown as ComponentProps<typeof UppyContextProvider>['uppy']
-      }
-    >
+    <AssetUppyProvider uppy={uppy}>
       <GalleryUploadBindings uppy={uppy} {...bindingProps} />
-    </UppyContextProvider>
+    </AssetUppyProvider>
   )
 }
 
@@ -61,9 +60,9 @@ function GalleryUploadBindings({
   subscribeToProcessing,
   disabled,
   onFilesAdded,
+  onAssetReady,
   children,
 }: GalleryUploadBindingsProps) {
-  const toast = useToast()
   const { states, reset } = useAssetProcessing({
     skip: !subscribeToProcessing,
     tracks: (assetId) => concernsUploads(uppy.getFiles(), assetId),
@@ -73,13 +72,11 @@ function GalleryUploadBindings({
     processingStates: states,
     resetProcessing: reset,
     items,
+    onAssetReady,
   })
   const dropzone = useGalleryDropzone({ disabled })
 
   useUppyEvent(uppy, 'files-added', onFilesAdded)
-  useUppyEvent(uppy, 'restriction-failed', (_file, restrictionError) => {
-    toast.add({ title: restrictionError.message, type: 'error' })
-  })
 
   const upload = useMemo<AssetGalleryUpload>(
     () => ({

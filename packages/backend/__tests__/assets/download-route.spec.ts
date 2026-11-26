@@ -4,7 +4,11 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { getStorage } from '#lib/storage/index.js'
 
 import { openOwnerClient } from '../helpers/pg-session.js'
-import { seedAssetRow, uploadFixture } from '../helpers/storage.js'
+import {
+  seedAssetRow,
+  seedAssetVersion,
+  uploadFixture,
+} from '../helpers/storage.js'
 import {
   createTestUser,
   getTestApp,
@@ -214,5 +218,53 @@ describe('asset download route for watermarked assets', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toBe('private, no-store')
     expect(Buffer.from(await res.arrayBuffer())).toEqual(imageBytes)
+  })
+})
+
+describe('asset version download route', () => {
+  const assetId = randomUUID()
+  const versionKey = `test/${assetId}-v1.jpg`
+  let versionId: string
+  let versionBytes: Buffer
+
+  function versionRequest(asset: string, headers?: Headers) {
+    return getTestApp().request(
+      `/api/assets/${asset}/versions/${versionId}/download`,
+      { method: 'GET', headers },
+    )
+  }
+
+  beforeAll(async () => {
+    versionBytes = await uploadFixture(versionKey, 'tiny.jpg', 'image/jpeg')
+
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: assetId,
+      state: 'ready',
+      storageKey: `test/${assetId}.png`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+    })
+    versionId = await seedAssetVersion(owner.client, {
+      assetId,
+      version: 1,
+      storageKey: versionKey,
+      sizeBytes: versionBytes.length,
+      replacedDaysAgo: 1,
+    })
+  })
+
+  test('streams the file of a version to a session that may read assets', async () => {
+    expect((await versionRequest(assetId)).status).toBe(401)
+
+    const user = await createTestUser('asset-version-download@test.com')
+    const { headers } = await loginTestUser(user.id)
+    const res = await versionRequest(assetId, headers)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+    expect(res.headers.get('content-disposition')).toContain('version-1.png')
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(versionBytes)
+
+    expect((await versionRequest(randomUUID(), headers)).status).toBe(404)
   })
 })

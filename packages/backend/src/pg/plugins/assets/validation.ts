@@ -4,6 +4,7 @@ import { SafeError } from 'postgraphile/grafast'
 
 import type {
   AssetUploadPartInput,
+  CreateAssetReplacementUploadInput,
   CreateAssetUploadInput,
 } from '#gql-types.js'
 
@@ -15,7 +16,7 @@ import {
 
 import type { AssetUploadInfo } from './sql.js'
 
-export const MAX_MULTIPART_PARTS = 10000
+const MAX_MULTIPART_PARTS = 10000
 
 export function assertStorageConfigured() {
   if (!isStorageConfigured()) {
@@ -42,7 +43,9 @@ export function declaredUploadSize(sizeBytes: string, maxBytes: number | null) {
   return size
 }
 
-export function validateUploadInput(input: CreateAssetUploadInput) {
+function validateFile(
+  input: Pick<CreateAssetUploadInput, 'filename' | 'contentType' | 'sizeBytes'>,
+) {
   const contentType = resolveAssetMime(
     input.contentType.toLowerCase(),
     input.filename,
@@ -58,16 +61,28 @@ export function validateUploadInput(input: CreateAssetUploadInput) {
   )
   const entry = ASSET_MIME_TYPES[contentType]
   return {
-    parentId: input.parentId ?? null,
-    slug: input.slug,
-    name: input.name ?? null,
     filename: input.filename,
     contentType,
     category: entry.category,
     extension: entry.extension,
     sizeBytes,
+  }
+}
+
+export function validateUploadInput(input: CreateAssetUploadInput) {
+  return {
+    ...validateFile(input),
+    parentId: input.parentId ?? null,
+    slug: input.slug,
+    name: input.name ?? null,
     orderIndex: input.orderIndex ?? 'a0',
   }
+}
+
+export function validateReplacementInput(
+  input: CreateAssetReplacementUploadInput,
+) {
+  return { ...validateFile(input), assetId: input.assetId }
 }
 
 export function uploadStateError() {

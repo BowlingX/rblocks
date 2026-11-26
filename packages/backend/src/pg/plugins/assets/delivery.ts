@@ -7,12 +7,18 @@ import {
   list,
   type Step,
 } from 'postgraphile/grafast'
-import { extendSchema, gql } from 'postgraphile/utils'
+import { extendSchema } from 'postgraphile/utils'
 
 import { config } from '#config.js'
-import { isReadyImage, toDownloadUrl } from '#lib/assets/delivery.js'
+import {
+  isReadyImage,
+  toDownloadUrl,
+  toVersionDownloadUrl,
+} from '#lib/assets/delivery.js'
 import { isImgproxyConfigured, renditionSigner } from '#lib/assets/imgproxy.js'
 import { watermarkConfig } from '#lib/assets/watermark.js'
+
+import { deliveryTypeDefs } from './delivery.typedefs.js'
 
 type DeliverySpec = readonly [
   key: string,
@@ -25,6 +31,12 @@ type DownloadSpec = readonly [
   origin: string | null | undefined,
   id: string,
   state: string,
+  etag: string | null,
+]
+type VersionDownloadSpec = readonly [
+  origin: string | null | undefined,
+  assetId: string,
+  id: string,
 ]
 
 interface AssetStep extends Step {
@@ -34,14 +46,19 @@ interface AssetStep extends Step {
       | 'storage_key'
       | 'state'
       | 'category'
+      | 'etag'
       | 'watermark'
       | 'watermark_position',
   ): Step
 }
 
-function deliverySpec($asset: AssetStep) {
+interface VersionStep extends Step {
+  get(column: 'id' | 'asset_id' | 'storage_key'): Step
+}
+
+function deliverySpec($asset: AssetStep, $storageKey: Step) {
   return list([
-    $asset.get('storage_key'),
+    $storageKey,
     $asset.get('state'),
     $asset.get('category'),
     $asset.get('watermark'),
@@ -54,6 +71,7 @@ function downloadSpec($asset: AssetStep) {
     context().get('requestOrigin'),
     $asset.get('id'),
     $asset.get('state'),
+    $asset.get('etag'),
   ]) as Step<DownloadSpec>
 }
 
@@ -75,21 +93,42 @@ function toImgproxyUrl(size: number) {
 const plans = {
   thumbnailUrl($asset: AssetStep) {
     return lambda(
-      deliverySpec($asset),
+      deliverySpec($asset, $asset.get('storage_key')),
       toImgproxyUrl(config.ASSET_THUMBNAIL_SIZE),
     )
   },
   previewUrl($asset: AssetStep) {
     return lambda(
-      deliverySpec($asset),
+      deliverySpec($asset, $asset.get('storage_key')),
       toImgproxyUrl(config.ASSET_PREVIEW_SIZE),
     )
   },
   downloadUrl($asset: AssetStep) {
-    return lambda(downloadSpec($asset), ([origin, id, state]: DownloadSpec) =>
-      toDownloadUrl(origin, id, state),
+    return lambda(downloadSpec($asset), (spec: DownloadSpec) =>
+      toDownloadUrl(...spec),
     )
   },
+}
+
+function versionPlans(assetOf: ($version: VersionStep) => AssetStep) {
+  return {
+    thumbnailUrl($version: VersionStep) {
+      return lambda(
+        deliverySpec(assetOf($version), $version.get('storage_key')),
+        toImgproxyUrl(config.ASSET_THUMBNAIL_SIZE),
+      )
+    },
+    downloadUrl($version: VersionStep) {
+      const $spec = list([
+        context().get('requestOrigin'),
+        $version.get('asset_id'),
+        $version.get('id'),
+      ]) as Step<VersionDownloadSpec>
+      return lambda($spec, (spec: VersionDownloadSpec) =>
+        toVersionDownloadUrl(...spec),
+      )
+    },
+  }
 }
 
 const watermarkConfigPlans = {
@@ -98,69 +137,12 @@ const watermarkConfigPlans = {
   positions: ($config: Step) => access($config, 'positions'),
 }
 
-export const AssetDeliveryPlugin = extendSchema(
-  () => ({
-    typeDefs: gql`
-      """
-      How the server watermarks images, the same for every asset.
-      """
-      type AssetWatermarkConfig {
-        """
-        Whether watermarks are switched on. While false no rendition carries one, whatever an asset or a placement stores.
-        """
-        enabled: Boolean!
-        """
-        Position used unless the asset or a placement picks one of \`positions\`.
-        """
-        position: AssetAnchor!
-        """
-        Positions an asset or a placement may move the watermark to. Any other position falls back to \`position\`.
-        """
-        positions: [AssetAnchor!]!
-      }
+export const AssetDeliveryPlugin = extendSchema((build) => {
+  const assetResource = build.input.pgRegistry.pgResources['asset']
+  if (!assetResource) throw new Error('pgResource missing for asset')
 
-      extend type Query {
-        """
-        Whether the server watermarks images, and the positions a watermark may take.
-        """
-        assetWatermarkConfig: AssetWatermarkConfig!
-      }
-
-      extend interface Asset {
-        """
-        Signed rendition URL sized for gallery tiles (WebP). Null unless the asset is a ready image and image delivery is configured.
-        """
-        thumbnailUrl: String
-
-        """
-        Signed rendition URL sized for detail previews (WebP). Null unless the asset is a ready image and image delivery is configured.
-        """
-        previewUrl: String
-
-        """
-        Stable public URL of the original file, streamed through the backend. Null until the upload is verified or when storage is not configured.
-        """
-        downloadUrl: String
-      }
-
-      extend type ImageAsset {
-        thumbnailUrl: String
-        previewUrl: String
-        downloadUrl: String
-      }
-
-      extend type VideoAsset {
-        thumbnailUrl: String
-        previewUrl: String
-        downloadUrl: String
-      }
-
-      extend type FileAsset {
-        thumbnailUrl: String
-        previewUrl: String
-        downloadUrl: String
-      }
-    `,
+  return {
+    typeDefs: deliveryTypeDefs,
     objects: {
       Query: {
         plans: { assetWatermarkConfig: () => constant(watermarkConfig) },
@@ -169,7 +151,14 @@ export const AssetDeliveryPlugin = extendSchema(
       ImageAsset: { plans },
       VideoAsset: { plans },
       FileAsset: { plans },
+      AssetVersion: {
+        plans: versionPlans(
+          ($version) =>
+            assetResource.get({
+              id: $version.get('asset_id'),
+            }) as unknown as AssetStep,
+        ),
+      },
     },
-  }),
-  'AssetDeliveryPlugin',
-)
+  }
+}, 'AssetDeliveryPlugin')

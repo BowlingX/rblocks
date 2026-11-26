@@ -4,6 +4,7 @@
 
     display: block;
     position: relative;
+    container-type: inline-size;
     inline-size: 100%;
     block-size: var(--progress-size, 0.375rem);
     overflow: hidden;
@@ -16,16 +17,19 @@
   }
 
   .indicator {
+    --progress-sweep-size: 40cqi;
+
     display: block;
     block-size: 100%;
     border-radius: inherit;
     background-color: var(--progress-accent);
-    transition: width var(--blocks-transition-fast);
+    transition:
+      width var(--blocks-transition-fast),
+      translate var(--blocks-transition-slow);
   }
 
   .indicator[data-indeterminate] {
-    inline-size: 40%;
-    animation: progress-indeterminate 1.4s ease-in-out infinite;
+    inline-size: var(--progress-sweep-size);
   }
 
   .value {
@@ -51,15 +55,5 @@
 
   .toneDestructive {
     --progress-accent: var(--blocks-destructive);
-  }
-
-  @keyframes progress-indeterminate {
-    0% {
-      translate: -100% 0;
-    }
-
-    100% {
-      translate: 350% 0;
-    }
   }
 }

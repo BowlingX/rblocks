@@ -48,7 +48,10 @@ export function useAssetGalleryRefresh({
     skip,
     ignoreResults: true,
     onData({ data }) {
-      if (data.data?.assetChanged?.event) scheduleInvalidate()
+      const changed = data.data?.assetChanged
+      if (changed?.event && !changed.asset?.replacesAssetId) {
+        scheduleInvalidate()
+      }
     },
   })
 }

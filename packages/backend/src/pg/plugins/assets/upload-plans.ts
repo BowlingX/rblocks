@@ -7,10 +7,10 @@ import {
 import { constant, sideEffect, type Step } from 'postgraphile/grafast'
 
 import type {
+  CreateAssetReplacementUploadInput,
   CreateAssetUploadInput,
   MutationAbortAssetUploadArgs,
   MutationCompleteAssetMultipartUploadArgs,
-  MutationCreateAssetUploadArgs,
   MutationFinalizeAssetUploadArgs,
   MutationRetryAssetProcessingArgs,
   MutationSignAssetPartArgs,
@@ -27,11 +27,13 @@ import {
 } from '#lib/storage/index.js'
 
 import {
+  beginAssetReplacement,
   beginAssetUpload,
   expireAssetUpload,
   failAssetUpload,
   getAssetUploadInfo,
   markAssetUploaded,
+  replacedAssetId,
   retryAssetProcessing,
   setAssetMultipartId,
   type AssetRow,
@@ -45,39 +47,52 @@ import {
   partsSizeError,
   tooLargeError,
   uploadStateError,
+  validateReplacementInput,
   validateUploadInput,
 } from './validation.js'
 
-function toBeginParams(rawInput: CreateAssetUploadInput) {
-  const input = validateUploadInput(rawInput)
+interface BegunUpload {
+  row: AssetRow
+  contentType: string
+  sizeBytes: number
+}
+
+type Begin<TInput> = (client: PgClient, input: TInput) => Promise<BegunUpload>
+
+function pendingLimits() {
   return {
-    ...input,
     ttlSeconds: config.ASSET_PENDING_TTL_HOURS * 3600,
     maxPending: config.ASSET_MAX_PENDING_PER_USER,
   }
 }
 
-type BeginParams = ReturnType<typeof toBeginParams>
+const beginUpload: Begin<CreateAssetUploadInput> = async (client, input) => {
+  const params = { ...validateUploadInput(input), ...pendingLimits() }
+  return { ...params, row: await beginAssetUpload(client, params) }
+}
 
-function beginUploadPlan<T>(
+const beginReplacement: Begin<CreateAssetReplacementUploadInput> = async (
+  client,
+  input,
+) => {
+  const params = { ...validateReplacementInput(input), ...pendingLimits() }
+  return { ...params, row: await beginAssetReplacement(client, params) }
+}
+
+function beginUploadPlan<TInput, T>(
   executor: PgExecutor,
-  fieldArgs: TypedFieldArgs<MutationCreateAssetUploadArgs>,
-  complete: (
-    client: PgClient,
-    row: AssetRow,
-    params: BeginParams,
-  ) => Promise<T>,
+  begin: Begin<TInput>,
+  complete: (client: PgClient, upload: BegunUpload) => Promise<T>,
 ) {
-  return sideEffectWithPgClient(
-    executor,
-    fieldArgs.getRaw('input'),
-    async (client, input) => {
-      assertStorageConfigured()
-      const params = toBeginParams(input)
-      const row = await beginAssetUpload(client, params)
-      return complete(client, row, params)
-    },
-  )
+  return (_$root: Step, fieldArgs: TypedFieldArgs<{ input: TInput }>) =>
+    sideEffectWithPgClient(
+      executor,
+      fieldArgs.getRaw('input'),
+      async (client, input) => {
+        assertStorageConfigured()
+        return complete(client, await begin(client, input))
+      },
+    )
 }
 
 interface MultipartIds {
@@ -148,47 +163,41 @@ export function uploadQueryPlans(executor: PgExecutor) {
   }
 }
 
-function createAssetUploadPlan(executor: PgExecutor) {
-  return (
-    _$root: Step,
-    fieldArgs: TypedFieldArgs<MutationCreateAssetUploadArgs>,
-  ) =>
-    beginUploadPlan(executor, fieldArgs, async (_client, row, params) => {
-      const presigned = await getStorage().presignUpload(
-        row.storage_key,
-        storageUploadContentType(params.contentType),
-        params.sizeBytes,
-      )
-      return {
-        assetId: row.id,
-        method: presigned.method,
-        url: presigned.url,
-        headers: presigned.headers,
-        expiresAt: presigned.expiresAt.toISOString(),
-      }
-    })
+async function presignSingleUpload(
+  _client: PgClient,
+  { row, contentType, sizeBytes }: BegunUpload,
+) {
+  const presigned = await getStorage().presignUpload(
+    row.storage_key,
+    storageUploadContentType(contentType),
+    sizeBytes,
+  )
+  return {
+    assetId: row.id,
+    method: presigned.method,
+    url: presigned.url,
+    headers: presigned.headers,
+    expiresAt: presigned.expiresAt.toISOString(),
+  }
 }
 
-function createAssetMultipartUploadPlan(executor: PgExecutor) {
-  return (
-    _$root: Step,
-    fieldArgs: TypedFieldArgs<MutationCreateAssetUploadArgs>,
-  ) =>
-    beginUploadPlan(executor, fieldArgs, async (client, row, params) => {
-      const { uploadId } = await getStorage().createMultipartUpload(
-        row.storage_key,
-        storageUploadContentType(params.contentType),
-      )
-      try {
-        await setAssetMultipartId(client, row.id, uploadId)
-      } catch (error) {
-        await getStorage()
-          .abortMultipartUpload(row.storage_key, uploadId)
-          .catch(() => {})
-        throw error
-      }
-      return { assetId: row.id, uploadId, key: row.id }
-    })
+async function startMultipartUpload(
+  client: PgClient,
+  { row, contentType }: BegunUpload,
+) {
+  const { uploadId } = await getStorage().createMultipartUpload(
+    row.storage_key,
+    storageUploadContentType(contentType),
+  )
+  try {
+    await setAssetMultipartId(client, row.id, uploadId)
+  } catch (error) {
+    await getStorage()
+      .abortMultipartUpload(row.storage_key, uploadId)
+      .catch(() => {})
+    throw error
+  }
+  return { assetId: row.id, uploadId, key: row.id }
 }
 
 function signAssetPartPlan(executor: PgExecutor) {
@@ -299,7 +308,11 @@ async function finalizeUpload(
   info: AssetUploadInfo | null,
   assetId: string,
 ) {
-  if (!info) throw uploadStateError()
+  if (!info) {
+    const replaced = await replacedAssetId(client, assetId)
+    if (!replaced) throw uploadStateError()
+    return { assetId: replaced, tooLargeAbove: null }
+  }
   if (info.state !== 'pending') {
     const row = await markAssetUploaded(client, assetId, null, null)
     return { assetId: row.id, tooLargeAbove: null }
@@ -354,8 +367,26 @@ function retryAssetProcessingPlan(executor: PgExecutor) {
 
 export function uploadMutationPlans(executor: PgExecutor) {
   return {
-    createAssetUpload: createAssetUploadPlan(executor),
-    createAssetMultipartUpload: createAssetMultipartUploadPlan(executor),
+    createAssetUpload: beginUploadPlan(
+      executor,
+      beginUpload,
+      presignSingleUpload,
+    ),
+    createAssetMultipartUpload: beginUploadPlan(
+      executor,
+      beginUpload,
+      startMultipartUpload,
+    ),
+    createAssetReplacementUpload: beginUploadPlan(
+      executor,
+      beginReplacement,
+      presignSingleUpload,
+    ),
+    createAssetReplacementMultipartUpload: beginUploadPlan(
+      executor,
+      beginReplacement,
+      startMultipartUpload,
+    ),
     signAssetPart: signAssetPartPlan(executor),
     completeAssetMultipartUpload: completeAssetMultipartUploadPlan(executor),
     abortAssetUpload: abortAssetUploadPlan(executor),

@@ -2,15 +2,16 @@
 
 import { useMemo } from 'react'
 
-import { Folder } from 'lucide-react'
+import { Folder, Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import type { OrphanedDocumentRow } from '#cms/restore'
-
+import { type OrphanedDocumentRow, canPurgeTree } from '#cms/restore'
 import { Badge } from '#ui/badge'
+import { Button } from '#ui/button'
 import {
   type CellContext,
   ExpandToggle,
+  createActionsColumn,
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
@@ -28,7 +29,7 @@ import {
   type RestoreGridDialogProps,
   RestoreGridDialog,
 } from './restore-grid-dialog.js'
-import { restoreActionsColumn } from './restore-row-action.js'
+import { purgeRowAction, restoreRowAction } from './restore-row-action.js'
 
 const getRowId = (row: OrphanedTreeRow) => row.nodeId ?? row.documentId ?? ''
 const getSubRows = (row: OrphanedTreeRow) => row.subRows
@@ -94,14 +95,18 @@ function DeletedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   )
 }
 
+type RowHandler = (row: OrphanedDocumentRow) => void
+
 export interface RestoreDeletedDialogViewProps extends RestoreGridDialogProps {
   rows: OrphanedDocumentRow[]
-  onRestore: (row: OrphanedDocumentRow) => void
+  onRestore: RowHandler
+  /** Offers "Delete permanently" on the rows whose tree supports it. */
+  onPurge?: RowHandler
+  /** Offers "Empty trash" in the footer while items are listed. */
+  onEmptyTrash?: () => void
 }
 
-function useOrphanColumns(
-  onRestore: RestoreDeletedDialogViewProps['onRestore'],
-) {
+function useOrphanColumns(onRestore: RowHandler, onPurge?: RowHandler) {
   const intl = useIntl()
   return useMemo(
     () =>
@@ -143,23 +148,44 @@ function useOrphanColumns(
           size: 150,
           user: (row) => row.deletedByUser,
         }),
-        restoreActionsColumn(intl, canRestore, onRestore),
+        createActionsColumn<OrphanedTreeRow>((row) => {
+          if (!canRestore(row)) return []
+          const restore = restoreRowAction(intl, () => onRestore(row))
+          return onPurge && canPurgeTree(row.tree)
+            ? [restore, purgeRowAction(intl, () => onPurge(row))]
+            : [restore]
+        }),
       ]),
-    [intl, onRestore],
+    [intl, onRestore, onPurge],
   )
 }
 
 export function RestoreDeletedDialogView({
   rows,
   onRestore,
+  onPurge,
+  onEmptyTrash,
   ...props
 }: RestoreDeletedDialogViewProps) {
+  const intl = useIntl()
   const treeRows = useMemo(() => buildOrphanTree(rows), [rows])
-  const columns = useOrphanColumns(onRestore)
+  const columns = useOrphanColumns(onRestore, onPurge)
 
   return (
     <RestoreGridDialog<OrphanedTreeRow>
       {...props}
+      actions={
+        onEmptyTrash && rows.length > 0 ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            startIcon={<Trash2 />}
+            onClick={onEmptyTrash}
+          >
+            {intl.formatMessage(messages.emptyTrash)}
+          </Button>
+        ) : null
+      }
       messages={messages}
       countMessage={messages.deletedCount}
       loadedCount={rows.length}
