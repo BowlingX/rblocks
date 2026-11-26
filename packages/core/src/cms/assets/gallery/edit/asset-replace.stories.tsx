@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { openSubscriptions } from '#cms/apollo/apollo.story-fixtures.js'
+import { SocketReconnectedContext } from '#cms/apollo/socket-reconnected.js'
 import {
   AssetEditDialogHost,
   type DialogBody,
@@ -19,6 +20,7 @@ import {
   mockAbortAssetUploadMutationBlocks,
   mockAssetChangedSubscriptionBlocks,
   mockAssetPendingReplacementQueryBlocks,
+  mockAssetReplacementUploadQueryBlocks,
   mockAssetVersionsQueryBlocks,
   mockCreateAssetReplacementUploadMutationBlocks,
   mockFinalizeAssetUploadMutationBlocks,
@@ -37,13 +39,24 @@ const abortSpy = fn()
 const restoreSpy = fn()
 const assetChanges = openSubscriptions<AssetChangedSubscription>()
 
+const reconnectListeners = new Set<() => void>()
+const onSocketReconnect = (listener: () => void) => {
+  reconnectListeners.add(listener)
+  return () => {
+    reconnectListeners.delete(listener)
+  }
+}
+function reconnectSocket() {
+  for (const listener of reconnectListeners) listener()
+}
+
 let pendingElsewhere = false
 let startsElsewhereFirst = false
 let promoted = false
 let currentVersion = 2
 let versionCount = 2
 
-const uploadRow = (state: 'pending' | 'uploaded' | 'expired') => ({
+const uploadRow = (state: 'pending' | 'uploaded' | 'expired' | 'failed') => ({
   __typename: 'ImageAsset' as const,
   rowId: UPLOAD_ID,
   state,
@@ -101,6 +114,23 @@ const handlers = [
           rowId: baseAsset.rowId,
           replacementUpload: pendingElsewhere ? uploadRow('pending') : null,
         }),
+      },
+    }),
+  ),
+  mockAssetReplacementUploadQueryBlocks(() =>
+    HttpResponse.json({
+      data: {
+        assets: {
+          __typename: 'AssetConnection' as const,
+          nodes: promoted
+            ? []
+            : [
+                {
+                  ...uploadRow('failed'),
+                  errorReason: 'mime_mismatch' as const,
+                },
+              ],
+        },
       },
     }),
   ),
@@ -221,7 +251,9 @@ const meta = preview.meta({
       <GalleryStoryProviders
         workspaceConfig={{ schemaRegistry: {}, componentRegistry: {} }}
       >
-        <Story />
+        <SocketReconnectedContext value={onSocketReconnect}>
+          <Story />
+        </SocketReconnectedContext>
       </GalleryStoryProviders>
     ),
   ],
@@ -364,6 +396,42 @@ export const ReplaceFails = meta.story({
         ).toBeInTheDocument()
       },
       { timeout: 5000 },
+    )
+    await expect(
+      body.getByRole('button', { name: 'Replace file' }),
+    ).toBeEnabled()
+  },
+})
+
+/** A replacement applied while the socket was down shows the new file once the socket reconnects. */
+export const ReplaceAppliedAfterReconnect = meta.story({
+  render: () => <AssetEditDialogHost />,
+  play: async ({ canvasElement }) => {
+    const body = await pickReplacement(canvasElement)
+    expect(body.queryByText(REPLACED_NAME)).toBeNull()
+
+    promoted = true
+    reconnectSocket()
+    await waitFor(() =>
+      expect(body.getByText(REPLACED_NAME)).toBeInTheDocument(),
+    )
+    await waitFor(() =>
+      expect(body.queryByText('Processing the new file')).toBeNull(),
+    )
+  },
+})
+
+/** A replacement that failed while the socket was down shows why once the socket reconnects. */
+export const ReplaceFailedAfterReconnect = meta.story({
+  render: () => <AssetEditDialogHost />,
+  play: async ({ canvasElement }) => {
+    const body = await pickReplacement(canvasElement)
+
+    reconnectSocket()
+    await waitFor(() =>
+      expect(
+        body.getByText('The file content does not match its file type.'),
+      ).toBeInTheDocument(),
     )
     await expect(
       body.getByRole('button', { name: 'Replace file' }),
