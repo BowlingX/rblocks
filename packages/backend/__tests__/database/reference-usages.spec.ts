@@ -25,8 +25,8 @@ async function reference(
 
 async function usages(
   client: PoolClient,
-  nodeIds: string[],
-  danglingOnly = true,
+  nodeIds: string[] | null,
+  danglingOnly: boolean | null = true,
 ) {
   const { rows } = await client.query<{
     variant_id: string
@@ -124,9 +124,9 @@ describe('tree_node_usages', () => {
       await reference(client, trashed.documentId, [['asset', kept]])
       await deleteTreeNode(client, trashed.nodeId)
 
-      expect(await usages(client, [folder])).toEqual([
-        { variant_id: variantId, kind: 'asset', target: kept },
-      ])
+      const dangling = [{ variant_id: variantId, kind: 'asset', target: kept }]
+      expect(await usages(client, [folder])).toEqual(dangling)
+      expect(await usages(client, [folder], null)).toEqual(dangling)
       expect(await usages(client, [folder], false)).toEqual(
         [kept, placedTwice]
           .toSorted()
@@ -247,6 +247,7 @@ describe('tree_node_usages', () => {
       ])
 
       expect(await usages(client, [])).toEqual([])
+      expect(await usages(client, null)).toEqual([])
       expect(await usages(client, [randomUUID()])).toEqual([])
       expect(await usages(client, [randomUUID(), symbol.nodeId])).toEqual([
         { variant_id: variantId, kind: 'symbol', target: symbol.documentId },
