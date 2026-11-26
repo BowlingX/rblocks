@@ -711,6 +711,28 @@ comment on function app_public.collection_item_deleted_by_user(app_public.collec
 grant execute on function app_public.collection_item_deleted_by_user(app_public.collection_item) to ":DB_ROLE_USER";
 
 
+create or replace function app_public.collection_item_created_by_user(p_item app_public.collection_item)
+returns app_public.user_profile
+language sql stable as $$
+  select up.* from app_public.user_profile up where up.id = p_item.created_by
+$$;
+
+comment on function app_public.collection_item_created_by_user(app_public.collection_item) is 'Who created the item; a machine client acting as itself appears with its own profile. Null once the user is gone.';
+
+grant execute on function app_public.collection_item_created_by_user(app_public.collection_item) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.collection_item_updated_by_user(p_item app_public.collection_item)
+returns app_public.user_profile
+language sql stable as $$
+  select up.* from app_public.user_profile up where up.id = p_item.updated_by
+$$;
+
+comment on function app_public.collection_item_updated_by_user(app_public.collection_item) is 'Who last changed the item; a machine client acting as itself appears with its own profile. Null once the user is gone.';
+
+grant execute on function app_public.collection_item_updated_by_user(app_public.collection_item) to ":DB_ROLE_USER";
+
+
 create or replace function app_private.collection_title_field(p_collection_id uuid) returns text
 language sql stable as $$
   select c.title_field

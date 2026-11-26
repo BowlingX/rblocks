@@ -2500,6 +2500,8 @@ export type CollectionItem = Node & {
   collectionId: Scalars['UUID']['output'];
   createdAt: Scalars['Datetime']['output'];
   createdBy?: Maybe<Scalars['String']['output']>;
+  /** Who created the item; a machine client acting as itself appears with its own profile. Null once the user is gone. */
+  createdByUser?: Maybe<UserProfile>;
   /** Set when the draft is deleted. In a publishable collection the item stays live until the deletion is published. */
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
   /** Who deleted the draft. Null while not deleted or once the user is gone. */
@@ -2540,6 +2542,8 @@ export type CollectionItem = Node & {
   treePath?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
   updatedAt: Scalars['Datetime']['output'];
   updatedBy?: Maybe<Scalars['String']['output']>;
+  /** Who last changed the item; a machine client acting as itself appears with its own profile. Null once the user is gone. */
+  updatedByUser?: Maybe<UserProfile>;
   /** Reads and enables pagination through a set of `ContentRef`. */
   usages: ContentRefConnection;
 };
