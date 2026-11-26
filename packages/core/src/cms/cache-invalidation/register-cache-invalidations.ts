@@ -181,7 +181,9 @@ export function collectionChangedTags(
   payload: CollectionChangedSubscription['collectionChanged'],
 ) {
   const name = payload?.collection?.name
-  return name ? collectionTags(name, payload?.itemIds) : []
+  return name && payload?.event !== 'draft'
+    ? collectionTags(name, payload?.itemIds)
+    : []
 }
 
 type VariantChange =

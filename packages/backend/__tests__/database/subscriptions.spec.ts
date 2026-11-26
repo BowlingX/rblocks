@@ -241,6 +241,76 @@ describe('pg_notify subscription triggers', () => {
     )
   })
 
+  test('collection:changed announces draft writes of a publishable collection with their items, re-saves included', async () => {
+    const notes = defineCollection({
+      name: 'sub-draft-writes',
+      titleField: 'title',
+      publishable: true,
+      fields: z.object({ title: field.string() }),
+    })
+    const item = await committed(async (client) => {
+      await syncIndexSpec(client, { collections: [notes] })
+      return createItem(client, 'sub-draft-writes', { title: 'First' })
+    })
+    const expectAnnounced = async (title: string) => {
+      const events = await observeNotifications(
+        ['collection:changed'],
+        async (client) => {
+          await becomePublisher(client)
+          await updateItem(client, item.id, { title })
+        },
+        1,
+      )
+      expect(events.map((e) => e.payload)).toEqual([
+        { event: 'draft', id: item.collection_id, items: [item.id] },
+      ])
+    }
+    try {
+      await expectAnnounced('Second')
+      await expectAnnounced('Third')
+    } finally {
+      await dropItems([item.id])
+      await using cleanup = await openOwnerClient()
+      await cleanup.client.query(
+        `delete from app_public.collection where name = 'sub-draft-writes'`,
+      )
+    }
+  })
+
+  test('collection:changed announces a draft write of a session without a user, which has no draft publish to join', async () => {
+    const notes = defineCollection({
+      name: 'sub-userless',
+      titleField: 'title',
+      publishable: true,
+      fields: z.object({ title: field.string() }),
+    })
+    const item = await committed(async (client) => {
+      await syncIndexSpec(client, { collections: [notes] })
+      return createItem(client, 'sub-userless', { title: 'First' })
+    })
+    try {
+      const events = await observeNotifications(
+        ['collection:changed'],
+        async (client) => {
+          await client.query(
+            'select app_private.collection_items_written($1, array[$2]::uuid[])',
+            [item.collection_id, item.id],
+          )
+        },
+        1,
+      )
+      expect(events.map((e) => e.payload)).toEqual([
+        { event: 'draft', id: item.collection_id, items: [item.id] },
+      ])
+    } finally {
+      await dropItems([item.id])
+      await using cleanup = await openOwnerClient()
+      await cleanup.client.query(
+        `delete from app_public.collection where name = 'sub-userless'`,
+      )
+    }
+  })
+
   test('collection:changed announces a write of a publishable collection that queues no operation', async () => {
     const notes = defineCollection({
       name: 'sub-quiet',
@@ -272,7 +342,7 @@ describe('pg_notify subscription triggers', () => {
         {
           channel: 'collection:changed',
           payload: {
-            event: 'changed',
+            event: 'draft',
             id: item.collection_id,
             items: [item.id],
           },

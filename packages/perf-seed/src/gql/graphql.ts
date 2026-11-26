@@ -2452,7 +2452,7 @@ export type Collection = Node & {
 export type CollectionChangedPayload = {
   __typename?: 'CollectionChangedPayload';
   collection?: Maybe<Collection>;
-  /** `changed` after writes, `reindex` after the collection was reindexed. */
+  /** `changed` after writes that change live reads, `draft` after writes of a publishable collection, which change only its drafts until published, `reindex` after the collection was reindexed. */
   event: Scalars['String']['output'];
   id?: Maybe<Scalars['UUID']['output']>;
   /** The changed items; null after a reindex, when more than 100 items changed, or when `collection` is null. */
@@ -10037,7 +10037,7 @@ export type Subscription = {
   assetChangedById?: Maybe<AssetChangedPayload>;
   /** Event stream for asset_tree rows (insert/update/delete). */
   assetTreeChanged?: Maybe<AssetTreeChangedPayload>;
-  /** Changes of a collection, one event per write statement: every write of a collection without a publish flow, and draft writes of a publishable collection that queue no publish operation (its live changes come through `publishChanged`). `collection` is null for collections the session may not read. */
+  /** Changes of a collection, one event per write statement: every item write, as `draft` in a publishable collection, whose live changes come through `publishChanged`, and every reindex. `collection` is null for collections the session may not read. */
   collectionChanged?: Maybe<CollectionChangedPayload>;
   /** Signal that a content restore landed for a document. */
   documentContentRestored?: Maybe<DocumentContentRestoredPayload>;

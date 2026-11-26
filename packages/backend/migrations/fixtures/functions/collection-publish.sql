@@ -36,14 +36,14 @@ language plpgsql volatile security definer set search_path = pg_catalog, public 
 declare
   v_collection app_public.collection;
   v_publish_id uuid;
-  v_queued boolean;
 begin
   select * into v_collection from app_public.collection where id = p_collection_id;
   if p_data_changed then
     perform app_private.sync_item_refs(p_ids, not v_collection.publishable);
   end if;
+  perform app_private.notify_collection_changed(
+    p_collection_id, p_ids, case when v_collection.publishable then 'draft' else 'changed' end);
   if not v_collection.publishable then
-    perform app_private.notify_collection_changed(p_collection_id, p_ids);
     return null;
   end if;
   v_publish_id := app_private.get_or_create_current_publish();
@@ -69,33 +69,25 @@ begin
     from queued q
     where po.publish_id = v_publish_id and po.tree = 'collection' and po.target_id = q.id
       and po.status = 'pending' and po.operation is distinct from q.operation
-    returning po.id
-  ),
-  inserted as (
-    insert into app_public.publish_operation (publish_id, tree, operation, target_id, payload, created_by)
-    select v_publish_id, 'collection', q.operation, q.id, q.payload, app_public.current_user_id()
-    from queued q
-    where q.operation is not null
-    on conflict (publish_id, tree, target_id, operation) do update
-    set payload = excluded.payload,
-        status = 'pending',
-        error_reason = null,
-        created_by = excluded.created_by,
-        created_via = excluded.created_via,
-        updated_at = now()
-    returning id
   )
-  select exists (select from superseded) or exists (select from inserted) into v_queued;
-  if not v_queued then
-    perform app_private.notify_collection_changed(p_collection_id, p_ids);
-  end if;
+  insert into app_public.publish_operation (publish_id, tree, operation, target_id, payload, created_by)
+  select v_publish_id, 'collection', q.operation, q.id, q.payload, app_public.current_user_id()
+  from queued q
+  where q.operation is not null
+  on conflict (publish_id, tree, target_id, operation) do update
+  set payload = excluded.payload,
+      status = 'pending',
+      error_reason = null,
+      created_by = excluded.created_by,
+      created_via = excluded.created_via,
+      updated_at = now();
 
   perform app_private.add_publish_contributor(v_publish_id);
   return v_publish_id;
 end;
 $$;
 
-comment on function app_private.collection_items_written(uuid, uuid[], boolean, boolean) is 'Follows up item writes: syncs draft references when `p_data_changed` and, in a publishable collection, queues each item''s operation in the draft publish and returns that publish (null otherwise). `p_unpublish` takes items offline, off publishes them; null keeps a pending unpublish when the write leaves the data. Writes that queue nothing announce `collection:changed`.';
+comment on function app_private.collection_items_written(uuid, uuid[], boolean, boolean) is 'Follows up item writes: syncs draft references when `p_data_changed` and, in a publishable collection, queues each item''s operation in the draft publish and returns that publish (null otherwise). `p_unpublish` takes items offline, off publishes them; null keeps a pending unpublish when the write leaves the data. Announces every call on `collection:changed`, as `draft` in a publishable collection.';
 
 
 create or replace function app_public.queue_collection_item_unpublish(p_id uuid)
