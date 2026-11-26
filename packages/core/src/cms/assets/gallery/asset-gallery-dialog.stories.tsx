@@ -742,13 +742,18 @@ export const MultiPickerDisabledPicked = meta.story({
   },
 })
 
-/** Uploads into the open picker and relists the folder, as the live listing would. */
+/** Uploads into the open picker and relists the folder until the listed asset has replaced the upload row. */
 async function uploadInPicker(canvasElement: HTMLElement) {
   finalizeSpy.mockClear()
   pickerConfirmSpy.mockClear()
   const body = await uploadPhoto(canvasElement)
   await waitFor(() => expect(finalizeSpy).toHaveBeenCalledOnce())
   await relistRoot(body)
+  await waitFor(() =>
+    expect(
+      gridRow(body, 'photo.png').getByRole('button', { name: 'Actions' }),
+    ).toBeInTheDocument(),
+  )
   return body
 }
 
@@ -758,7 +763,6 @@ export const PickerUploadWaitsForPick = meta.story({
   render: () => <PickerHost mode="single" />,
   play: async ({ canvasElement }) => {
     const body = await uploadInPicker(canvasElement)
-    await waitFor(() => expect(body.getAllByText('photo.png')).toHaveLength(1))
     expect(pickerConfirmSpy).not.toHaveBeenCalled()
 
     await userEvent.click(body.getByText('photo.png'))
