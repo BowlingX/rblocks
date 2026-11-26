@@ -69,7 +69,7 @@ A failed or cancelled replacement leaves the asset as it was. Its row stays read
 
 `asset_version` is a ledger that includes the current file: per asset a `version` counted from 1, the file columns (`storage_key`, `content_type`, `original_filename`, `size_bytes`, `etag`, dimensions, `exif`, `thumbhash`, `sha256`), `uploaded_by` / `uploaded_at`, and `replaced_at`, which is null for the one file the asset serves (unique per asset). An asset whose file was never replaced has no rows.
 
-In GraphQL the rows are `Asset.versions` (`asset_read`), each with a `thumbnailUrl` and a `downloadUrl`; `storage_key` and `exif` stay server-side. The download route `GET /api/assets/:id/versions/:versionId/download` needs a session with `asset_read`.
+In GraphQL the rows are `Asset.versions` (`asset_read`), each with a `thumbnailUrl` and a `downloadUrl`; `storage_key` and `exif` stay server-side. The download route `GET /api/assets/:id/versions/:versionId/download` needs a session or an access token with `asset_read`.
 
 `restore_asset_version(versionId)` makes an earlier file the served one again (`asset_write`): it closes the current row, reopens the chosen one and copies its columns onto the asset. No object is copied and version ids stay stable. It audits `ASSET_VERSION_RESTORED`, does nothing for the current version and raises `BL028` while a replacement is in flight.
 

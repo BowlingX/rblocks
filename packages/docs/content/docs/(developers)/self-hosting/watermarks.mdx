@@ -123,7 +123,8 @@ What the server guarantees:
   caller: a session for the editor proxy, a session or an API client for the delivery query.
 - The public download and the gallery thumbnails and previews take no placement and follow the
   asset. The download of a watermarked image is a marked rendition capped at
-  `ASSET_DOWNLOAD_MAX_SIZE`; the original (`?original=1`) needs a session with `asset_read`.
+  `ASSET_DOWNLOAD_MAX_SIZE`; the original (`?original=1`) needs a session or an access token with
+  `asset_read`.
 - The unmarked crop source of the image dialog is served to authenticated `asset_read` sessions only.
 - Whoever may edit a document can switch the watermark off for a placement in it, and anyone with
   `asset_write` can switch it off for the asset. Editors with `asset_read` can reach the original
