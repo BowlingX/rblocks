@@ -65,12 +65,14 @@ comment on function app_private.lock_index_spec(boolean) is 'Transaction lock on
 create or replace function app_private.sync_index_spec(p_spec jsonb) returns integer
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
+  v_revision text := p_spec ->> 'revision';
   v_changed integer;
   v_documents_changed boolean;
   v_fields_changed boolean;
 begin
   perform app_private.assert_permission('schema_sync');
   perform app_private.lock_index_spec();
+  p_spec := p_spec - 'revision';
 
   with incoming as (
     select owner.kind, entry.key as name, entry.value -> 'search' as search
@@ -128,10 +130,12 @@ begin
     perform graphile_worker.add_job('reindexSearch', '{"part": "meta"}'::json,
       queue_name := 'reindex', job_key := 'reindex-meta:documents', job_key_mode := 'replace');
   end if;
-  return v_changed + v_fields_changed::integer + app_private.sync_collections(p_spec -> 'collections');
+  v_changed := v_changed + v_fields_changed::integer + app_private.sync_collections(p_spec -> 'collections');
+  perform app_private.record_site_schema(coalesce(v_revision, 'spec:' || md5(p_spec::text)));
+  return v_changed;
 end;
 $$;
 
-comment on function app_private.sync_index_spec(jsonb) is 'Stores the content index spec an app derives from its schemas: search specs of component types, document types and collections, the indexed meta fields of document types, and the collections with their indexed fields. Queues reindexes for what changed and returns how many types and collections changed. Needs `schema_sync`.';
+comment on function app_private.sync_index_spec(jsonb) is 'Stores the content index spec an app derives from its schemas: search specs of component types, document types and collections, the indexed meta fields of document types, and the collections with their indexed fields. Queues reindexes for what changed and returns how many types and collections changed. Records the spec''s `revision`, or `spec:` and the md5 of the spec without one, as the site schema revision. Needs `schema_sync`.';
 
 grant execute on function app_private.sync_index_spec(jsonb) to ":DB_ROLE_USER";

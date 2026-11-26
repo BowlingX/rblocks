@@ -14,6 +14,8 @@ Fields carry two markers: `search` (fulltext) and, in collections, `index` (filt
 
 The spec lives in the database: markers in the stored JSON would cost bytes on every object, go stale with schema changes, and would have to sit inside each Y.Doc, since the collaboration server has no schema. A sync queues a `reindexSearch` job for the types whose entries changed.
 
+A sync also records the spec's optional `revision`, or `spec:` and the md5 of the spec without one, in `app_private.site_schema`, and announces a changed revision through the `siteSchemaChanged` subscription, so clients holding the site's schemas load them again.
+
 | Table                     | Holds                                                                                                                                                                                                                               |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app_private.search_spec` | `(owner_kind, owner_name)` → `search_entry[]` (path, weight, richtext) for every type.                                                                                                                                              |

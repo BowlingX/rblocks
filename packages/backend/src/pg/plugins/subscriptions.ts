@@ -168,6 +168,10 @@ const subscriptionPlans = {
     subscribePlan: subscribe('collection:changed', CONTENT_READ_PERMISSIONS),
     plan: passthroughPlan,
   },
+  siteSchemaChanged: {
+    subscribePlan: subscribe('site_schema:changed', CONTENT_READ_PERMISSIONS),
+    plan: passthroughPlan,
+  },
 }
 
 // SQL trigger `app_private.tg__graphql_subscription` fires pg_notify with
@@ -220,6 +224,13 @@ export const SubscriptionsPlugin = extendSchema((build) => {
         plans: {
           event(event: JSONParseStep<Payload>) {
             return event.get('event')
+          },
+        },
+      },
+      SiteSchemaChangedPayload: {
+        plans: {
+          revision(event: JSONParseStep<{ revision: string }>) {
+            return event.get('revision')
           },
         },
       },

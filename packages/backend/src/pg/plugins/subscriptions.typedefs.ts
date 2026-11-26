@@ -77,6 +77,12 @@ export const subscriptionsTypeDefs = gql`
     """
     itemIds: [UUID!]
   }
+  type SiteSchemaChangedPayload {
+    """
+    The revision the app synced its schemas with, or \`spec:\` and a hash of the index spec when it reported none.
+    """
+    revision: String!
+  }
 
   extend type Subscription {
     """
@@ -143,6 +149,11 @@ export const subscriptionsTypeDefs = gql`
     Changes of a collection, one event per write statement: every write of a collection without a publish flow, and draft writes of a publishable collection that queue no publish operation (its live changes come through \`publishChanged\`). \`collection\` is null for collections the session may not read.
     """
     collectionChanged: CollectionChangedPayload
+
+    """
+    Signal that an app synced schemas that differ from the last synced ones, so clients holding the site's schemas load them again.
+    """
+    siteSchemaChanged: SiteSchemaChangedPayload
 
     """
     Signal that document meta was reindexed after the indexed meta fields changed, so reads filtering or sorting by meta may have changed.

@@ -16,16 +16,21 @@ interface ListenerHandle extends AsyncDisposable {
 async function openListener(channels: string[]): Promise<ListenerHandle> {
   const client = await getDbPool().connect()
   const events: Notification[] = []
-  client.on('notification', (msg) => {
+  const collect = (msg: { channel: string; payload?: string }) => {
     if (!msg.payload) return
     events.push({ channel: msg.channel, payload: JSON.parse(msg.payload) })
-  })
+  }
+  const release = () => {
+    client.off('notification', collect)
+    client.release()
+  }
+  client.on('notification', collect)
   try {
     for (const ch of channels) {
       await client.query(`LISTEN "${ch}"`)
     }
   } catch (e) {
-    client.release()
+    release()
     throw e
   }
   return {
@@ -36,7 +41,7 @@ async function openListener(channels: string[]): Promise<ListenerHandle> {
           await client.query(`UNLISTEN "${ch}"`).catch(() => {})
         }
       } finally {
-        client.release()
+        release()
       }
     },
   }

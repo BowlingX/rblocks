@@ -1,3 +1,4 @@
+import { scopesForPermissions } from '@rblocks/core/auth-actions'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
@@ -526,6 +527,30 @@ describe('GraphQL subscriptions end-to-end', () => {
         [Object.values(ids)],
       )
     }
+  })
+
+  test('siteSchemaChanged announces a new revision to a token reading published content and refuses sessions without a content read', async () => {
+    const query = `subscription { siteSchemaChanged { revision } }`
+    await using owner = await openOwnerClient()
+    await using subscriber = await openWsSubscriber(
+      serverHandle.port,
+      await serviceBearerHeaders(),
+    )
+    const stream = subscriber.subscribe<{
+      siteSchemaChanged: { revision: string } | null
+    }>(query)
+    const msg = await triggerUntilMessage(stream.next(), () =>
+      owner.client.query('select app_private.record_site_schema($1)', [
+        `subs-${crypto.randomUUID()}`,
+      ]),
+    )
+    expect(msg.payload?.data?.siteSchemaChanged?.revision).toMatch(/^subs-/u)
+
+    await expectSubscriptionRejected({}, query)
+    await expectSubscriptionRejected(
+      await serviceBearerHeaders(scopesForPermissions(['asset_read'])),
+      query,
+    )
   })
 
   test('assetChanged and assetTreeChanged reject anonymous subscribers', async () => {

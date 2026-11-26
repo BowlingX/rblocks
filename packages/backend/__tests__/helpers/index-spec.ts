@@ -8,13 +8,14 @@ import {
 export async function syncIndexSpec(
   client: PoolClient,
   sources: ContentIndexSources,
+  revision?: string,
 ) {
   await client.query(
     `select set_config('jwt.claims.permissions', concat_ws(' ', current_setting('jwt.claims.permissions', true), 'schema_sync'), true)`,
   )
   const { rows } = await client.query<{ changed: number }>(
     `select app_private.sync_index_spec($1::jsonb) as changed`,
-    [JSON.stringify(buildContentIndexSpec(sources))],
+    [JSON.stringify({ ...buildContentIndexSpec(sources), revision })],
   )
   return rows[0]!.changed
 }

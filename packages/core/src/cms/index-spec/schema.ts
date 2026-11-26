@@ -14,6 +14,7 @@ export const INDEX_KEY_SEGMENT = /^[\w-]+$/u
 const MAX_OWNERS = 1000
 const MAX_ENTRIES = 256
 const MAX_DATA_SCHEMA_LENGTH = 512 * 1024
+const MAX_REVISION_LENGTH = 256
 
 const jsonPath = z.string().min(1).max(1024)
 const ownerName = z.string().min(1).max(128)
@@ -91,6 +92,8 @@ function owners<T extends z.ZodType>(name: z.ZodType<string>, owner: T) {
  */
 export const contentIndexSpecSchema = z.object({
   version: z.literal(1),
+  /** The app's schema revision; the backend announces a changed one to clients. */
+  revision: z.string().min(1).max(MAX_REVISION_LENGTH).optional(),
   components: owners(ownerName, searchOwnerSchema),
   documents: owners(ownerName, documentOwnerSchema),
   collections: owners(z.string().regex(COLLECTION_NAME), collectionOwnerSchema),
