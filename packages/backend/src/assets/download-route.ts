@@ -59,17 +59,26 @@ function contentDisposition(filename: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`
 }
 
+interface ByteRange {
+  start: number
+  endInclusive: number
+}
+
+function suffixRange(
+  suffix: number,
+  size: number,
+): ByteRange | 'unsatisfiable' {
+  if (suffix === 0 || size === 0) return 'unsatisfiable'
+  return { start: Math.max(size - suffix, 0), endInclusive: size - 1 }
+}
+
 function resolveRange(
   header: string | undefined,
   size: number,
-): { start: number; endInclusive: number } | 'unsatisfiable' | null {
+): ByteRange | 'unsatisfiable' | null {
   const match = header?.match(/^bytes=(\d*)-(\d*)$/iu)
   if (!match || (match[1] === '' && match[2] === '')) return null
-  if (match[1] === '') {
-    const suffix = Number(match[2])
-    if (suffix === 0) return 'unsatisfiable'
-    return { start: Math.max(size - suffix, 0), endInclusive: size - 1 }
-  }
+  if (match[1] === '') return suffixRange(Number(match[2]), size)
   const start = Number(match[1])
   if (start >= size) return 'unsatisfiable'
   const endInclusive =
