@@ -67,7 +67,7 @@ export const subscriptionsTypeDefs = gql`
   }
   type CollectionChangedPayload {
     """
-    \`changed\` after writes, \`reindex\` after the collection was reindexed.
+    \`changed\` after writes that change live reads, \`draft\` after writes of a publishable collection, which change only its drafts until published, \`reindex\` after the collection was reindexed.
     """
     event: String!
     id: UUID
@@ -146,7 +146,7 @@ export const subscriptionsTypeDefs = gql`
     assetTreeChanged: AssetTreeChangedPayload
 
     """
-    Changes of a collection, one event per write statement: every write of a collection without a publish flow, and draft writes of a publishable collection that queue no publish operation (its live changes come through \`publishChanged\`). \`collection\` is null for collections the session may not read.
+    Changes of a collection, one event per write statement: every item write, as \`draft\` in a publishable collection, whose live changes come through \`publishChanged\`, and every reindex. \`collection\` is null for collections the session may not read.
     """
     collectionChanged: CollectionChangedPayload
 

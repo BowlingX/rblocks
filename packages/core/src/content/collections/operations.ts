@@ -343,6 +343,7 @@ export const ContentImportCollectionItemsMutation = graphql(`
 export const ContentCollectionChangedSubscription = graphql(`
   subscription ContentCollectionChanged {
     collectionChanged {
+      event
       collection {
         rowId
         name

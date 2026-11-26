@@ -503,7 +503,7 @@ language sql volatile as $$
   )::text);
 $$;
 
-comment on function app_private.notify_collection_changed(uuid, uuid[], text) is 'Announces on `collection:changed` that reads of the collection changed; `items` names the changed items, null after a reindex or when more than 100 changed.';
+comment on function app_private.notify_collection_changed(uuid, uuid[], text) is 'Announces on `collection:changed` that reads of the collection changed: `changed` for live reads, `draft` for draft reads only, `reindex` after a reindex. `items` names the changed items, null after a reindex or when more than 100 changed.';
 
 
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void

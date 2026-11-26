@@ -101,17 +101,29 @@ describe('publishTags', () => {
 describe('collectionChangedTags', () => {
   test('tags the listings with the changed items, or every item-tagged read when they are unknown', () => {
     const collection = { rowId: 'c', name: 'notes' }
-    expect(collectionChangedTags({ collection, itemIds: [ITEM] })).toEqual([
-      collectionCacheTag('notes'),
-      collectionItemCacheTag(ITEM),
-    ])
-    expect(collectionChangedTags({ collection, itemIds: null })).toEqual([
-      collectionCacheTag('notes'),
-      collectionItemsCacheTag('notes'),
-    ])
-    expect(collectionChangedTags({ collection: null, itemIds: null })).toEqual(
-      [],
-    )
+    expect(
+      collectionChangedTags({ event: 'changed', collection, itemIds: [ITEM] }),
+    ).toEqual([collectionCacheTag('notes'), collectionItemCacheTag(ITEM)])
+    expect(
+      collectionChangedTags({ event: 'reindex', collection, itemIds: null }),
+    ).toEqual([collectionCacheTag('notes'), collectionItemsCacheTag('notes')])
+    expect(
+      collectionChangedTags({
+        event: 'changed',
+        collection: null,
+        itemIds: null,
+      }),
+    ).toEqual([])
+  })
+
+  test('leaves the live reads alone after draft writes of a publishable collection', () => {
+    expect(
+      collectionChangedTags({
+        event: 'draft',
+        collection: { rowId: 'c', name: 'notes' },
+        itemIds: [ITEM],
+      }),
+    ).toEqual([])
   })
 })
 
