@@ -543,9 +543,19 @@ type CollectionItem implements Node {
   treePath(pPublished: Boolean): [UUID]
 
   """
+  Who created the item; a machine client acting as itself appears with its own profile. Null once the user is gone.
+  """
+  createdByUser: UserProfile
+
+  """
   Who deleted the draft. Null while not deleted or once the user is gone.
   """
   deletedByUser: UserProfile
+
+  """
+  Who last changed the item; a machine client acting as itself appears with its own profile. Null once the user is gone.
+  """
+  updatedByUser: UserProfile
 
   """
   Ancestors in the draft tree (needs `content_read`) or with `pPublished` the live one, root first. Empty for roots and outside trees; unreadable items are left out.

@@ -16,10 +16,12 @@ import {
   rejectionOf,
   sources,
   submissions,
+  updateItem,
   type Item,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import {
+  becomeOwner,
   becomeUser,
   openOwnerClient,
   withOwner,
@@ -79,6 +81,39 @@ describe('collection items', () => {
       )
       expect(rows[0]!.deleted_at).not.toBeNull()
       expect(await listItems(client, 'redirects')).toEqual([])
+    })
+  })
+
+  test('names who created an item and who last changed it, nobody once the user is gone', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const created = await createItem(client, 'redirects', redirect('/a'))
+      const editors = async () => {
+        const { rows } = await client.query(
+          `select (app_public.collection_item_created_by_user(i)).name as created,
+                  (app_public.collection_item_updated_by_user(i)).name as updated
+           from app_public.collection_item i where i.id = $1`,
+          [created.id],
+        )
+        return rows[0]
+      }
+      expect(await editors()).toEqual({
+        created: 'Test User',
+        updated: 'Test User',
+      })
+
+      await becomeOwner(client)
+      await becomeUser(client, 'second-editor', 'second@example.com', 'Second')
+      await updateItem(client, created.id, redirect('/b'))
+      expect(await editors()).toEqual({
+        created: 'Test User',
+        updated: 'Second',
+      })
+
+      await withOwner(client, () =>
+        client.query(`delete from app_auth."user" where id = 'second-editor'`),
+      )
+      expect(await editors()).toEqual({ created: 'Test User', updated: null })
     })
   })
 
