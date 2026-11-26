@@ -125,6 +125,23 @@ describe('asset download route range support', () => {
     expect(zeroSuffix.headers.get('content-range')).toBe(`bytes */${size}`)
   })
 
+  test('a suffix range of an empty file returns 416', async () => {
+    const emptyId = randomUUID()
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: emptyId,
+      state: 'ready',
+      storageKey: `test/${emptyId}.bin`,
+      contentType: 'application/pdf',
+      sizeBytes: 0,
+      etag: 'empty',
+    })
+
+    const res = await downloadRequest(emptyId, { range: 'bytes=-5' })
+    expect(res.status).toBe(416)
+    expect(res.headers.get('content-range')).toBe('bytes */0')
+  })
+
   test('multi-range and reversed ranges fall back to a full 200', async () => {
     const multi = await downloadRequest(assetId, { range: 'bytes=0-1,4-5' })
     expect(multi.status).toBe(200)
