@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.38.0] - 2026-11-26
+
+### 🚀 Features
+
+- Tree node usages take several nodes
+- Asset picker management, file replace with versions, trash purge
+
+### 🐛 Bug Fixes
+
+- A null pDanglingOnly counts as the default in tree node usages
+
+### 📚 Documentation
+
+- The asset download descriptions name access tokens
 ## [0.37.1] - 2026-11-22
 
 ### 🐛 Bug Fixes
