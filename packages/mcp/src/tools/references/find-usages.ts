@@ -144,7 +144,7 @@ async function usagePage(gql: GraphQLClient, args: FindUsagesInput) {
   }
   if (args.nodeRowId && !args.itemId) {
     const data = await gql(NodeUsagesQuery, {
-      nodeId: args.nodeRowId,
+      nodeIds: [args.nodeRowId],
       ...pageArgs(args),
     })
     return pageOf(data.treeNodeUsages, usageOf)
