@@ -17,7 +17,7 @@ export const DEFAULT_ASSET_PROXY_BASE = '/api/assets'
 /** Query flag that asks the proxy route for the unmarked source. */
 export const PROXY_CLEAN_PARAM = 'clean'
 
-/** Query flag that asks the download route for the session-gated original. */
+/** Query flag that asks the download route for the original, which needs a session or an access token with `asset_read`. */
 export const DOWNLOAD_ORIGINAL_PARAM = 'original'
 
 function routeBase(basePath: string) {
@@ -66,7 +66,7 @@ export function assetDownloadUrl(
   )
 }
 
-/** The session-gated original behind a delivered `downloadUrl`. */
+/** The original behind a delivered `downloadUrl`; it needs a session or an access token with `asset_read`. */
 export function originalDownloadUrl(downloadUrl: string) {
   return withQuery(downloadUrl, { [DOWNLOAD_ORIGINAL_PARAM]: '1' })
 }

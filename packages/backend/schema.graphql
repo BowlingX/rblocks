@@ -2769,7 +2769,7 @@ type AssetVersion implements Node {
   thumbnailUrl: String
 
   """
-  URL of this file as it was uploaded, streamed through the backend to signed-in users with `asset_read`. Null when storage is not configured.
+  URL of this file as it was uploaded, streamed through the backend to a session or an access token with `asset_read`. Null when storage is not configured.
   """
   downloadUrl: String
 }
