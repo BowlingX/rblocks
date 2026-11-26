@@ -6,6 +6,7 @@ import * as z from 'zod'
 import { graphql } from '#gql/gql.js'
 import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 
+import { openOwnerClient } from '../helpers/pg-session.js'
 import {
   errorCode,
   runAuthenticatedGraphQLQuery,
@@ -50,4 +51,22 @@ test('syncs a valid spec for a schema:sync client and refuses anything else', as
       spec: buildContentIndexSpec({}),
     })
   }
+})
+
+test('records the schema revision a sync reports and refuses an overlong one', async () => {
+  const headers = await serviceBearerHeaders(HOST_APP_CLIENT_SCOPES)
+  const revision = `gql-${crypto.randomUUID()}`
+  const sync = (value: string) =>
+    runAuthenticatedGraphQLQuery(SyncMutation, headers, {
+      spec: { ...buildContentIndexSpec({}), revision: value },
+    })
+
+  expect((await sync(revision)).errors).toBeUndefined()
+  await using owner = await openOwnerClient()
+  const { rows } = await owner.client.query(
+    'select revision from app_private.site_schema',
+  )
+  expect(rows).toEqual([{ revision }])
+
+  expect(errorCode((await sync('r'.repeat(257))).errors)).toBe('INVALID_INPUT')
 })

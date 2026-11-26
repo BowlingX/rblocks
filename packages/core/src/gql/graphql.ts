@@ -9988,6 +9988,12 @@ export type SignAssetPartPayload = {
   url: Scalars['String']['output'];
 };
 
+export type SiteSchemaChangedPayload = {
+  __typename?: 'SiteSchemaChangedPayload';
+  /** The revision the app synced its schemas with, or `spec:` and a hash of the index spec when it reported none. */
+  revision: Scalars['String']['output'];
+};
+
 /** All input for the `submitPublish` mutation. */
 export type SubmitPublishInput = {
   /**
@@ -10058,6 +10064,8 @@ export type Subscription = {
    * Content syncs of a pending draft op are not announced.
    */
   publishOperationChanged?: Maybe<PublishOperationChangedPayload>;
+  /** Signal that an app synced schemas that differ from the last synced ones, so clients holding the site's schemas load them again. */
+  siteSchemaChanged?: Maybe<SiteSchemaChangedPayload>;
   /** Event stream for symbol_tree rows (insert/update/delete). */
   symbolTreeChanged?: Maybe<SymbolTreeChangedPayload>;
   /** Event stream for template_tree rows (insert/update/delete). */
