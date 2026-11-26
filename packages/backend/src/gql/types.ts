@@ -7703,7 +7703,7 @@ export type Query = Node & {
   templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   treeChildren?: Maybe<DocumentTreeConnection>;
-  /** The references to the given page, symbol, template or asset tree nodes (with their subtrees), ordered by referencing variant or collection item. With `pDanglingOnly` (default) only those a delete of all these nodes would break: targets a tree node outside the subtrees keeps alive are skipped. References from documents inside the subtrees or in the trash, and from deleted collection items, are always skipped. Unknown nodes are ignored; empty without a known node. Nodes of several trees fail with `BL013`. Requires `content_read`, plus `asset_read` for asset nodes. */
+  /** The references to the given nodes of one tree (with their subtrees) from documents outside them and from collection items, none of them deleted, ordered by referencing variant or collection item; with `pDanglingOnly` (default, also for null) only those a delete of all these nodes would break. Unknown nodes are ignored and nodes of several trees fail with `BL013`; requires `content_read`, plus `asset_read` for asset nodes. */
   treeNodeUsages?: Maybe<ContentRefConnection>;
   /** The variants whose published content places any of the given assets, each once. Works for callers that may not read the assets themselves, such as a cache invalidation client with `content_read_published`. */
   variantsPublishingAssets?: Maybe<DocumentVariantConnection>;
@@ -8924,7 +8924,7 @@ export type QueryTreeNodeUsagesArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   pDanglingOnly?: InputMaybe<Scalars['Boolean']['input']>;
-  pNodeIds: Array<InputMaybe<Scalars['UUID']['input']>>;
+  pNodeIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
 };
 
 

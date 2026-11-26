@@ -8,6 +8,7 @@ declare
   v_trees app_public.tree_kind[];
   v_tree app_public.tree_kind;
   v_paths ltree[];
+  v_dangling_only boolean := coalesce(p_dangling_only, true);
   v_documents uuid[];
   v_assets uuid[];
 begin
@@ -29,7 +30,7 @@ begin
     select array_agg(distinct t.asset_id) into v_assets
     from app_public.asset_tree t
     where t.path <@ any (v_paths) and t.asset_id is not null
-      and not (p_dangling_only and exists (
+      and not (v_dangling_only and exists (
         select 1 from app_public.asset_tree o
         where o.asset_id = t.asset_id and not o.path <@ any (v_paths)
       ));
@@ -37,7 +38,7 @@ begin
     select array_agg(distinct t.document_id) into v_documents
     from app_private.content_tree_node t
     where t.tree = v_tree and t.path <@ any (v_paths) and t.document_id is not null
-      and not (p_dangling_only and exists (
+      and not (v_dangling_only and exists (
         select 1 from app_private.content_tree_node o
         where o.document_id = t.document_id
           and not (o.tree = v_tree and o.path <@ any (v_paths))
@@ -63,8 +64,8 @@ begin
      order by ref.variant_id, ref.source_item_id, ref.id'
   using coalesce(v_assets, '{}'), coalesce(v_documents, '{}');
 end;
-$$ language plpgsql stable strict security definer set search_path = pg_catalog, public;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
-comment on function app_public.tree_node_usages(uuid[], boolean) is 'The references to the given page, symbol, template or asset tree nodes (with their subtrees), ordered by referencing variant or collection item. With `pDanglingOnly` (default) only those a delete of all these nodes would break: targets a tree node outside the subtrees keeps alive are skipped. References from documents inside the subtrees or in the trash, and from deleted collection items, are always skipped. Unknown nodes are ignored; empty without a known node. Nodes of several trees fail with `BL013`. Requires `content_read`, plus `asset_read` for asset nodes.';
+comment on function app_public.tree_node_usages(uuid[], boolean) is 'The references to the given nodes of one tree (with their subtrees) from documents outside them and from collection items, none of them deleted, ordered by referencing variant or collection item; with `pDanglingOnly` (default, also for null) only those a delete of all these nodes would break. Unknown nodes are ignored and nodes of several trees fail with `BL013`; requires `content_read`, plus `asset_read` for asset nodes.';
 
 grant execute on function app_public.tree_node_usages(uuid[], boolean) to ":DB_ROLE_USER";
